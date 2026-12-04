@@ -19,13 +19,14 @@ export function createSupabaseAuth({ url, publishableKey, secret, redirectUrl, p
   }
   const clearCookie = () => COOKIE_NAME + '=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' + (production ? '; Secure' : '');
 
-  async function request(path, { method = 'GET', body, accessToken } = {}) {
+  async function request(path, { method = 'GET', body, accessToken, headers: extraHeaders = {} } = {}) {
     const response = await fetch(baseUrl + path, {
       method,
       headers: {
         apikey: publishableKey,
         ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}),
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {})
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...extraHeaders
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {})
     });
@@ -202,5 +203,13 @@ export function createSupabaseAuth({ url, publishableKey, secret, redirectUrl, p
     return { status: 200, body: { ok: true }, setCookie: clearCookie() };
   }
 
-  return { configured, userFromSession, register, login, logout };
+  async function requestForUser(req, res, path, options = {}) {
+    if (!configured) return { ok: false, status: 503, data: { error: 'Supabase authentication is not configured.' } };
+    const session = await sessionFor(req, res);
+    if (!session?.access_token) return { ok: false, status: 401, data: { error: 'Sign in to continue.' } };
+    try { return await request(path, { ...options, accessToken: session.access_token }); }
+    catch { return { ok: false, status: 503, data: { error: 'Supabase is temporarily unavailable.' } }; }
+  }
+
+  return { configured, userFromSession, requestForUser, register, login, logout };
 }
