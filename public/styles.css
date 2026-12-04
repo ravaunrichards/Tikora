@@ -13,3 +13,10 @@
 .mobile-nav button{gap:2px;font-size:initial}.mobile-nav .ui-icon{width:23px;height:23px;margin-bottom:1px}.mobile-nav button.active .ui-icon{stroke-width:2.35}
 .nav-item:focus-visible,.mobile-nav button:focus-visible,.rail-link:focus-visible,.circle-action:focus-visible{outline:3px solid #82b4ff;outline-offset:-3px;border-radius:10px}
 @media(max-width:760px){.circle-action .ui-icon{width:20px;height:20px}.mobile-nav .ui-icon{width:22px;height:22px}}
+
+/* Icon alignment inside feature actions and cards */
+.composer-actions button,.post-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.composer-actions .ui-icon{width:18px;height:18px}.post-actions .ui-icon{width:17px;height:17px}
+.group-card .group-icon .ui-icon{width:24px;height:24px}
+.profile-about p{display:flex;align-items:flex-start;gap:9px}.profile-about .ui-icon{width:17px;height:17px;flex:0 0 17px;color:var(--blue);margin-top:1px}
+.comment-form button{display:grid;place-items:center;min-width:40px;min-height:38px}.comment-form button .ui-icon{width:17px;height:17px}
