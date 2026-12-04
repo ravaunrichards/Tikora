@@ -2,6 +2,21 @@ const $ = s => document.querySelector(s);
 
 const uiIcon = name => {
   const paths = {
+    sparkles:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="m19 14 1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1Z"/>',
+    brain:'<path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7.5A3.5 3.5 0 0 0 12 18Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7.5A3.5 3.5 0 0 1 12 18Z"/><path d="M8 8h.01M16 8h.01M7 14h.01M17 14h.01"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+    film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4m-4 8h4m10-8h4m-4 8h4"/>',
+    shopping:'<path d="M3 3h2l2.4 12.5a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/>',
+    gamepad:'<path d="M6 12h4m-2-2v4m7-2h.01M18 11h.01"/><path d="M6 7h12a4 4 0 0 1 3.9 4.9l-1 4a3 3 0 0 1-4.8 1.6L14 16H10l-2.1 1.5a3 3 0 0 1-4.8-1.6l-1-4A4 4 0 0 1 6 7Z"/>',
+    message:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
+    page:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+    wallet:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 15h.01"/>',
+    megaphone:'<path d="m3 11 18-5v12L3 13v-2Z"/><path d="m7 14 2 7h4l-2-6"/>',
+    bookmark:'<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4Z"/>',
+    users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.2 1.1-1.8 1.4-1.8 3.2M12 17h.01"/>',
+    heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
+    video:'<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3Z"/>',
     image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
     smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>',
     edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
@@ -28,6 +43,26 @@ const uiIcon = name => {
 };
 
 const state = { user:null, view:'feed', feed:[], people:[], groups:[], notifications:[], conversations:[], activeConversation:null, profile:null, searchResults:null };
+
+const featureLinks = [
+ {id:'meta-ai',label:'Meta AI',icon:'sparkles',description:'AI-powered assistance and discovery for TIKORA.',status:'planned'},
+ {id:'memories',label:'Memories',icon:'clock',description:'Revisit posts and moments from this date in previous years.',status:'planned'},
+ {id:'saved',label:'Saved',icon:'bookmark',description:'A private place for posts, links and media you choose to save.',status:'planned'},
+ {id:'ads-manager',label:'Ads Manager',icon:'megaphone',description:'Create, manage and measure advertising campaigns.',status:'planned'},
+ {id:'creator-dashboard',label:'Creator Dashboard',icon:'video',description:'Creator insights, audience growth and publishing tools.',status:'planned'},
+ {id:'events',label:'Events',icon:'calendar',description:'Discover, create and manage community events.',status:'planned'},
+ {id:'feeds',label:'Feeds',icon:'users',description:'Browse posts from friends, pages and followed communities.',status:'planned'},
+ {id:'gaming-video',label:'Gaming Video',icon:'film',description:'Watch gaming streams and creator video content.',status:'planned'},
+ {id:'marketplace',label:'Marketplace',icon:'shopping',description:'Discover items listed by the TIKORA community.',status:'planned'},
+ {id:'messenger-kids',label:'Messenger Kids',icon:'message',description:'A parent-managed messaging experience for younger users.',status:'planned'},
+ {id:'orders-payments',label:'Orders and Payments',icon:'wallet',description:'Review purchases, orders, payment methods and receipts.',status:'planned'},
+ {id:'pages',label:'Pages',icon:'page',description:'Create and manage public pages for organizations and creators.',status:'planned'},
+ {id:'play-games',label:'Play Games',icon:'gamepad',description:'Discover casual games and community play experiences.',status:'planned'},
+ {id:'reels',label:'Reels',icon:'film',description:'Explore short-form videos shared by the community.',status:'planned'},
+ {id:'support',label:'Support',icon:'help',description:'Find help with your account, safety and platform features.',status:'planned'},
+ {id:'your-ad-activity',label:'Your Ad Activity',icon:'megaphone',description:'Review advertising interactions and personalization controls.',status:'planned'}
+];
+
 const fallbackAvatar = name => `https://ui-avatars.com/api/?name=${encodeURIComponent(name||'User')}&background=dce8fb&color=2457a7&size=128`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const avatar = u => esc(u?.avatar || fallbackAvatar(u?.name));
@@ -37,7 +72,28 @@ let toastTimer;
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
 function showAuth(){ $('#app').classList.add('hidden');$('#auth-screen').classList.remove('hidden'); }
 function showApp(){ $('#auth-screen').classList.add('hidden');$('#app').classList.remove('hidden');$('#top-avatar').src=avatar(state.user);$('#rail-avatar').src=avatar(state.user);$('#top-name').textContent=state.user.name.split(' ')[0];$('#rail-name').textContent=state.user.name; }
-function activateNav(view,{navigate=true}={}){state.view=view;document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));if(navigate)history.pushState({view},'',view==='feed'?'/':'/#/'+view);renderView();}
+
+function renderFeatureNavigation(){
+ const root=$('#feature-nav-items'),toggle=$('#feature-nav-toggle');
+ if(!root||!toggle)return;
+ const expanded=localStorage.getItem('tikora:sidebar-expanded')==='true';
+ root.innerHTML=featureLinks.map((item,index)=>`<button class="rail-link feature-link ${expanded||index<5?'':'feature-extra'}" data-feature="${item.id}" type="button">${uiIcon(item.icon)}<span>${item.label}</span></button>`).join('');
+ root.querySelectorAll('[data-feature]').forEach(button=>button.addEventListener('click',()=>activateNav('feature:'+button.dataset.feature)));
+ toggle.querySelector('.toggle-label').textContent=expanded?'See Less':'See More';
+ toggle.querySelector('.toggle-chevron').textContent=expanded?'⌃':'⌄';
+ toggle.setAttribute('aria-expanded',String(expanded));
+ toggle.onclick=()=>{localStorage.setItem('tikora:sidebar-expanded',String(!expanded));renderFeatureNavigation()};
+}
+function renderFeaturePage(id){
+ const item=featureLinks.find(link=>link.id===id);
+ if(!item){setContent('<section class="card empty-state"><h3>Feature not found</h3></section>');return}
+ const live=item.id==='feeds';
+ setContent(`<section class="card feature-page"><div class="feature-page-icon">${uiIcon(item.icon)}</div><div class="page-heading"><h1>${item.label}</h1></div><p>${item.description}</p><div class="feature-status"><strong>${live?'Available':'Not yet available'}</strong><span>${live?'Open the main feed to see recent community posts.':'This destination is reserved in navigation, but its full product workflow has not been implemented yet.'}</span></div><div class="feature-actions"><button class="primary" id="feature-home">Go to Home Feed</button>${item.id==='support'?'<button class="secondary" id="feature-help">Contact support</button>':''}</div></section>`);
+ $('#feature-home')?.addEventListener('click',()=>activateNav('feed'));
+ $('#feature-help')?.addEventListener('click',()=>toast('Support contact options are not configured yet.'));
+}
+
+function activateNav(view,{navigate=true}={}){state.view=view;document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));if(navigate)history.pushState({view},'',view==='feed'?'/':view.startsWith('feature:')?'/#/feature/'+view.slice(8):'/#/'+view);renderView();}
 function setContent(html){$('#main-content').innerHTML=html;}
 function storyRow(){const others=state.people.slice(0,5);return `<div class="stories"><button class="story story-add" id="story-create"><span class="add-circle">${uiIcon('camera')}</span><strong>Create a story</strong></button>${others.map((p,i)=>`<button class="story" data-profile="${esc(p.id)}"><img src="${avatar(p)}" alt=""><strong>${esc(p.name.split(' ')[0])}</strong></button>`).join('')}</div>`;}
 function composer(){return `<section class="card"><div class="composer-top"><img class="avatar" src="${avatar(state.user)}" alt=""><button class="composer-open" id="open-composer">What's on your mind, ${esc(state.user.name.split(' ')[0])}?</button></div><div class="composer-actions"><button id="post-photo" class="photo">${uiIcon('image')} Photo / link</button><button id="post-feeling" class="feeling">${uiIcon('smile')} Feeling / activity</button><button id="post-text">${uiIcon('edit')} Write post</button></div></section>`;}
@@ -61,15 +117,16 @@ async function renderMessages(){activateSilent('messages');state.conversations=(
 async function renderNotifications(){activateSilent('notifications');state.notifications=(await api('/notifications')).notifications;setContent(`<div class="page-heading"><h1>Notifications</h1><button class="text-button" id="mark-read">Mark all read</button></div><section class="card">${state.notifications.length?state.notifications.map(n=>`<div class="notice-item ${n.read?'':'unread'}"><div class="notice-icon">${n.type==='message'?uiIcon('message'):n.type==='friend'?uiIcon('users'):n.type==='reaction'?uiIcon('heart'):uiIcon('bell')}</div><div><p>${esc(n.text)}</p><small>${timeAgo(n.createdAt)}</small></div></div>`).join(''):`<div class="empty-state"><div class="empty-icon">${uiIcon('bell')}</div><h3>All quiet for now</h3><p>Your notifications will show up here.</p></div>`}</section>`);$('#mark-read').onclick=async()=>{await api('/notifications/read',{method:'POST',body:'{}'});toast('Notifications marked as read.');renderNotifications();updateNotificationDot()};}
 async function updateNotificationDot(){try{const n=(await api('/notifications')).notifications;$('#notification-dot').classList.toggle('hidden',!n.some(x=>!x.read));}catch{}}
 async function renderSearch(q){activateSilent('search');state.searchQuery=q;history.replaceState({view:'search'},'',`/#/search?q=${encodeURIComponent(q)}`);const data=await api(`/search?q=${encodeURIComponent(q)}`);setContent(`<div class="page-heading"><h1>Search results</h1></div><section class="card"><h3>People</h3>${data.users.length?`<div class="suggested-list">${data.users.map(p=>`<div class="person-row"><img class="avatar" src="${avatar(p)}" alt=""><div class="person-meta"><strong>${esc(p.name)}</strong><small>@${esc(p.username)}</small></div><button class="mini-btn" data-profile="${esc(p.id)}">View</button></div>`).join('')}</div>`:'<p class="muted">No matching people.</p>'}</section><section class="card"><h3>Posts</h3>${data.posts.length?data.posts.map(postCard).join(''):'<p class="muted">No matching posts.</p>'}</section><section class="card"><h3>Groups</h3>${data.groups.length?data.groups.map(g=>`<div class="group-row"><div class="group-icon">${uiIcon('users')}</div><div><strong>${esc(g.name)}</strong><small>${esc(g.description)}</small></div></div>`).join(''):'<p class="muted">No matching groups.</p>'}</section>`);bindFeed();document.querySelectorAll('[data-profile]').forEach(el=>el.addEventListener('click',()=>openProfile(el.dataset.profile)));}
-async function renderView(){try{if(state.view==='feed'){await loadPeople();await loadFeed();await renderFeed()}else if(state.view==='friends')await renderFriends();else if(state.view==='groups')await renderGroups();else if(state.view==='messages')await renderMessages();else if(state.view==='notifications')await renderNotifications();else if(state.view==='profile'&&state.profile)renderProfile(state.profile);else if(state.view==='search'&&state.searchQuery)await renderSearch(state.searchQuery);else setContent('<section class="card empty-state"><h3>Page not found</h3><p>Choose a section from the navigation to continue.</p><button class="primary" id="go-home">Go to Home</button></section>');$('#go-home')?.addEventListener('click',()=>activateNav('feed'));}catch(e){setContent(`<section class="card empty-state"><h3>Could not load this page</h3><p>${esc(e.message)}</p><button class="primary" id="retry-view">Try again</button></section>`);$('#retry-view').onclick=renderView;}}
+async function renderView(){try{if(state.view==='feed'){await loadPeople();await loadFeed();await renderFeed()}else if(state.view==='friends')await renderFriends();else if(state.view==='groups')await renderGroups();else if(state.view==='messages')await renderMessages();else if(state.view==='notifications')await renderNotifications();else if(state.view==='profile'&&state.profile)renderProfile(state.profile);else if(state.view==='search'&&state.searchQuery)await renderSearch(state.searchQuery);else if(state.view.startsWith('feature:'))renderFeaturePage(state.view.slice(8));else setContent('<section class="card empty-state"><h3>Page not found</h3><p>Choose a section from the navigation to continue.</p><button class="primary" id="go-home">Go to Home</button></section>');$('#go-home')?.addEventListener('click',()=>activateNav('feed'));}catch(e){setContent(`<section class="card empty-state"><h3>Could not load this page</h3><p>${esc(e.message)}</p><button class="primary" id="retry-view">Try again</button></section>`);$('#retry-view').onclick=renderView;}}
 function bindNavigation(){document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>activateNav(el.dataset.view)));$('#home-brand').onclick=()=>activateNav('feed');$('#rail-profile').onclick=()=>openProfile(state.user.id);$('#profile-menu').onclick=()=>openProfile(state.user.id);$('#rail-notifications').onclick=()=>activateNav('notifications');$('#notifications-btn').onclick=()=>activateNav('notifications');$('#see-people').onclick=()=>activateNav('friends');$('#see-groups').onclick=()=>activateNav('groups');$('#search-form').addEventListener('submit',async e=>{e.preventDefault();const q=$('#search-input').value.trim();if(q)try{await renderSearch(q)}catch(err){toast(err.message)}});$('#logout-btn').onclick=async()=>{try{await api('/auth/logout',{method:'POST',body:'{}'})}finally{state.user=null;showAuth()}};}
-async function renderSidebar(){try{await loadPeople();await loadGroups();const suggestions=state.people.filter(p=>p.friendship!=='accepted').slice(0,4);$('#suggested-people').innerHTML=suggestions.length?suggestions.map(p=>`<div class="person-row"><img class="avatar" src="${avatar(p)}" alt=""><div class="person-meta"><strong>${esc(p.name)}</strong><small>Suggested for you</small></div><button class="mini-btn" data-sidebar-add="${esc(p.id)}">Add</button></div>`).join(''):'<small style="color:var(--muted)">No new suggestions.</small>';$('#suggested-groups').innerHTML=state.groups.slice(0,3).map(g=>`<div class="group-row"><div class="group-icon">◉</div><div class="person-meta"><strong>${esc(g.name)}</strong><small>${g.members.length} members</small></div></div>`).join('')||'<small style="color:var(--muted)">No groups yet.</small>';$('#shortcut-groups').innerHTML=state.groups.filter(g=>g.isMember).slice(0,3).map(g=>`<button class="rail-link" data-shortcut-group="${esc(g.id)}">${uiIcon('users')}${esc(g.name)}</button>`).join('');document.querySelectorAll('[data-sidebar-add]').forEach(btn=>btn.onclick=async()=>{try{await api(`/friends/${btn.dataset.sidebarAdd}/request`,{method:'POST',body:'{}'});toast('Friend request sent.');renderSidebar()}catch(e){toast(e.message)}});$('#shortcut-groups').querySelectorAll('button').forEach(b=>b.onclick=()=>activateNav('groups'));}catch{}}
+async function renderSidebar(){renderFeatureNavigation();try{await loadPeople();await loadGroups();const suggestions=state.people.filter(p=>p.friendship!=='accepted').slice(0,4);$('#suggested-people').innerHTML=suggestions.length?suggestions.map(p=>`<div class="person-row"><img class="avatar" src="${avatar(p)}" alt=""><div class="person-meta"><strong>${esc(p.name)}</strong><small>Suggested for you</small></div><button class="mini-btn" data-sidebar-add="${esc(p.id)}">Add</button></div>`).join(''):'<small style="color:var(--muted)">No new suggestions.</small>';$('#suggested-groups').innerHTML=state.groups.slice(0,3).map(g=>`<div class="group-row"><div class="group-icon">◉</div><div class="person-meta"><strong>${esc(g.name)}</strong><small>${g.members.length} members</small></div></div>`).join('')||'<small style="color:var(--muted)">No groups yet.</small>';$('#shortcut-groups').innerHTML=state.groups.filter(g=>g.isMember).slice(0,3).map(g=>`<button class="rail-link" data-shortcut-group="${esc(g.id)}">${uiIcon('users')}${esc(g.name)}</button>`).join('');document.querySelectorAll('[data-sidebar-add]').forEach(btn=>btn.onclick=async()=>{try{await api(`/friends/${btn.dataset.sidebarAdd}/request`,{method:'POST',body:'{}'});toast('Friend request sent.');renderSidebar()}catch(e){toast(e.message)}});$('#shortcut-groups').querySelectorAll('button').forEach(b=>b.onclick=()=>activateNav('groups'));}catch{}}
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const error=$('#login-error');error.textContent='';try{const data=await api('/auth/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});state.user=data.user;showApp();bindNavigation();await renderSidebar();await updateNotificationDot();activateNav('feed')}catch(err){error.textContent=err.message}});
 $('#register-form').addEventListener('submit',async e=>{e.preventDefault();const error=$('#register-error');error.textContent='';try{const data=await api('/auth/register',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});if(data.confirmationRequired){error.textContent=data.message||'Check your email to complete registration, then log in.';return;}if(!data.user)throw new Error('Your account was created, but no active session was returned. Please log in.');state.user=data.user;showApp();bindNavigation();await renderSidebar();activateNav('feed');toast('Welcome to TIKORA!')}catch(err){error.textContent=err.message}});
 async function restoreRoute(){
   const raw=location.hash.replace(/^#\/?/,'');
   if(!raw)return activateNav('feed',{navigate:false});
   const [path,query='']=raw.split('?');const params=new URLSearchParams(query);
+  if(path.startsWith('feature/'))return activateNav('feature:'+path.slice(8),{navigate:false});
   if(['feed','friends','groups','messages','notifications'].includes(path))return activateNav(path,{navigate:false});
   if(path.startsWith('profile/'))return openProfile(decodeURIComponent(path.slice(8)));
   if(path==='search'&&params.get('q'))return renderSearch(params.get('q'));
