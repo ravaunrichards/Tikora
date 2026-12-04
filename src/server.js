@@ -11,7 +11,7 @@ const scrypt = promisify(crypto.scrypt);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, '..', 'public');
 const PORT = Number(process.env.PORT || 3000);
-const SESSION_SECRET = process.env.SESSION_SECRET || 'development-only-change-this-secret-before-deploying';
+const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'development-only-change-this-secret-before-deploying');
 const supabaseAuth = createSupabaseAuth({ url: process.env.SUPABASE_URL, publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY, secret: SESSION_SECRET, production: process.env.NODE_ENV === 'production' });
 // Signed HttpOnly Supabase session cookies are the production authentication source.
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp' };
@@ -44,6 +44,12 @@ async function route(req, res) {
     const authState = supabaseAuth.configured ? await supabaseAuth.userFromSession(req, res) : null;
     if (authState?.error) return json(res, authState.error.status, authState.error.body);
     const user = supabaseAuth.configured ? authState.user : (process.env.NODE_ENV === 'production' ? null : legacySessionUser(req));
+    if (supabaseAuth.configured && user) {
+      const cached = db.users.find(u => u.id === user.id);
+      if (cached) Object.assign(cached, user);
+      else db.users.push({ ...user, passwordHash: null });
+      saveStore();
+    }
     try {
       if (method==='POST' && p==='/api/auth/register') {
         if (supabaseAuth.configured) { const result = await supabaseAuth.register(input, res); if (result.setCookie) res.setHeader('Set-Cookie', result.setCookie); return json(res, result.status, result.body); }
