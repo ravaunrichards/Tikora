@@ -90,7 +90,7 @@ export function createSupabaseAuth({ url, publishableKey, secret, production = f
   }
   async function logout(req, res) {
     const session = readSession(req);
-    if (configured && session?.access_token) await request('/auth/v1/logout?scope=local', { method: 'POST', accessToken: session.access_token });
+    try { if (configured && session?.access_token) await request('/auth/v1/logout?scope=local', { method: 'POST', accessToken: session.access_token }); } catch { /* Always clear this device's local session, even if remote revocation is temporarily unavailable. */ }
     return { status: 200, body: { ok: true }, setCookie: clearCookie() };
   }
   async function me(req, res) {
