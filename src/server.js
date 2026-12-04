@@ -80,7 +80,72 @@ async function route(req, res) {
       if(method==='GET'&&p==='/api/users')return json(res,200,{users:db.users.filter(u=>u.id!==user.id).map(u=>({...safeUser(u),friendship:db.friendships.find(f=>(f.from===user.id&&f.to===u.id)||(f.to===user.id&&f.from===u.id))?.status||null}))});
       m=p.match(/^\/api\/users\/([^/]+)$/);
       if(method==='GET'&&m){const target=db.users.find(u=>u.id===m[1]);if(!target)return json(res,404,{error:'Profile not found.'});return json(res,200,{user:safeUser(target),posts:db.posts.filter(x=>x.userId===target.id).map(x=>publicPost(x,user.id)),friendship:db.friendships.find(f=>(f.from===user.id&&f.to===target.id)||(f.to===user.id&&f.from===target.id))?.status||null});}
-      if(method==='PATCH'&&p==='/api/users/me'){for(const key of ['name','bio','location','avatar','cover'])if(input[key]!==undefined){const val=String(input[key]).trim();if(val.length>(key==='bio'?500: key==='cover'||key==='avatar'?2000:120))return json(res,400,{error:`${key} is too long.`});if(['avatar','cover'].includes(key)&&val&&!/^https:\/\//i.test(val))return json(res,400,{error:'Profile images must use HTTPS URLs.'});user[key]=val;}saveStore();return json(res,200,{user:safeUser(user)});}
+      if (p === '/api/users/me/details' && method === 'GET') {
+        if (supabaseAuth.configured) {
+          const result = await supabaseAuth.requestForUser(req, res, '/rest/v1/profile_details?id=eq.' + encodeURIComponent(user.id) + '&select=*');
+          if (!result.ok) return json(res, result.status, { error: result.data.message || result.data.error || 'Could not load profile details.' });
+          return json(res, 200, { details: Array.isArray(result.data) ? (result.data[0] || null) : null });
+        }
+        const details = db.profileDetails?.find(x => x.id === user.id) || null;
+        return json(res, 200, { details });
+      }
+      if (p === '/api/users/me/details' && method === 'PATCH') {
+        const allowed = {
+          phone_number: 40, hometown: 120, work: 160, education: 160,
+          relationship_status: 60, website: 300
+        };
+        const values = {};
+        for (const [key, max] of Object.entries(allowed)) if (input[key] !== undefined) {
+          const value = String(input[key] || '').trim();
+          if (value.length > max) return json(res, 400, { error: key + ' is too long.' });
+          if (key === 'website' && value && !/^https:\/\//i.test(value)) return json(res, 400, { error: 'Website must use HTTPS.' });
+          values[key] = value || null;
+        }
+        for (const key of ['phone_visibility','email_visibility','profile_visibility','friend_list_visibility']) if (input[key] !== undefined) {
+          const choices = key === 'profile_visibility' || key === 'friend_list_visibility' ? ['public','friends','private'] : ['private','friends','public'];
+          if (!choices.includes(input[key])) return json(res, 400, { error: 'Invalid ' + key + ' value.' });
+          values[key] = input[key];
+        }
+        for (const key of ['review_tagged_posts','review_tags']) if (input[key] !== undefined) {
+          if (typeof input[key] !== 'boolean') return json(res, 400, { error: key + ' must be true or false.' });
+          values[key] = input[key];
+        }
+        for (const key of ['interests','hobbies']) if (input[key] !== undefined) {
+          const list = Array.isArray(input[key]) ? input[key] : String(input[key]).split(',');
+          values[key] = [...new Set(list.map(v => String(v).trim()).filter(Boolean))].slice(0, 40);
+          if (values[key].some(v => v.length > 60)) return json(res, 400, { error: key + ' entries must be 60 characters or fewer.' });
+        }
+        values.updated_at = now();
+        if (supabaseAuth.configured) {
+          const result = await supabaseAuth.requestForUser(req, res, '/rest/v1/profile_details?on_conflict=id', {
+            method: 'POST', body: { id: user.id, ...values },
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' }
+          });
+          if (!result.ok) return json(res, result.status, { error: result.data.message || result.data.error || 'Could not save profile details.' });
+          return json(res, 200, { details: Array.isArray(result.data) ? result.data[0] : result.data });
+        }
+        db.profileDetails ||= [];
+        const existing = db.profileDetails.find(x => x.id === user.id);
+        if (existing) Object.assign(existing, values);
+        else db.profileDetails.push({ id: user.id, ...values, created_at: now() });
+        saveStore();
+        return json(res, 200, { details: db.profileDetails.find(x => x.id === user.id) });
+      }
+      if(method==='PATCH'&&p==='/api/users/me'){
+        const values={};
+        for(const key of ['name','bio','location','avatar','cover'])if(input[key]!==undefined){
+          const val=String(input[key]).trim();
+          if(val.length>(key==='bio'?500:key==='cover'||key==='avatar'?2000:120))return json(res,400,{error:key+' is too long.'});
+          if(['avatar','cover'].includes(key)&&val&&!/^https:\/\//i.test(val))return json(res,400,{error:'Profile images must use HTTPS URLs.'});
+          values[key]=val;
+        }
+        if(supabaseAuth.configured){
+          const profilePayload={id:user.id,...(values.name!==undefined?{display_name:values.name}:{}),...(values.bio!==undefined?{bio:values.bio}:{}),...(values.location!==undefined?{location:values.location}:{}),...(values.avatar!==undefined?{avatar_url:values.avatar}:{}),...(values.cover!==undefined?{cover_url:values.cover}:{})};
+          const result=await supabaseAuth.requestForUser(req,res,'/rest/v1/profiles?on_conflict=id',{method:'POST',body:profilePayload,headers:{Prefer:'resolution=merge-duplicates,return=representation'}});
+          if(!result.ok)return json(res,result.status,{error:result.data.message||result.data.error||'Could not save your profile.'});
+        }
+        Object.assign(user,values);saveStore();return json(res,200,{user:safeUser(user)});
+      }
       m=p.match(/^\/api\/friends\/([^/]+)\/request$/);
       if(method==='POST'&&m){if(m[1]===user.id||!db.users.some(u=>u.id===m[1]))return json(res,400,{error:'Invalid friend.'});let f=db.friendships.find(x=>(x.from===user.id&&x.to===m[1])||(x.to===user.id&&x.from===m[1]));if(f){if(f.status==='pending'&&f.to===user.id){f.status='accepted';notify(m[1],user.id,'friend',`${user.name} accepted your friend request.`);}else return json(res,409,{error:'A friend request or friendship already exists.'});}else{f={id:uid(),from:user.id,to:m[1],status:'pending',createdAt:now()};db.friendships.push(f);notify(m[1],user.id,'friend',`${user.name} sent you a friend request.`);}saveStore();return json(res,200,{friendship:f});}
       m=p.match(/^\/api\/friends\/([^/]+)\/accept$/);

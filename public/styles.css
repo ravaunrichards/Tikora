@@ -129,3 +129,15 @@ body:not(.home-view) .main-content{width:100%;max-width:1180px;margin:0 auto}
  .header-dropdown{right:0;width:min(290px,calc(100vw - 20px))}
  .account-menu-panel{width:min(310px,calc(100vw - 20px))}
 }
+
+/* Profile editor: clear section hierarchy and comfortable mobile form controls. */
+.profile-editor-modal{width:min(720px,calc(100vw - 28px));max-height:min(88vh,900px);overflow:auto}
+.profile-editor-modal .modal-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profile-editor-modal .modal-body h3{grid-column:1/-1;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.profile-editor-modal .field{min-width:0;display:flex;flex-direction:column;gap:5px}
+.profile-editor-modal .field label{font-size:12px;font-weight:750;color:#4b5669}
+.profile-editor-modal .field input,.profile-editor-modal .field textarea,.profile-editor-modal .field select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;color:var(--ink)}
+.profile-editor-modal .setting-check{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;font-size:13px;color:#465166}
+.profile-editor-modal .setting-check input{margin-top:3px}
+.profile-editor-modal .modal-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:600px){.profile-editor-modal .modal-body{grid-template-columns:1fr}.profile-editor-modal .modal-body h3,.profile-editor-modal .setting-check,.profile-editor-modal .modal-actions{grid-column:1}}
