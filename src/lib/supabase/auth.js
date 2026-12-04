@@ -3,8 +3,9 @@ import { createHmac as nodeCreateHmac, timingSafeEqual } from 'node:crypto';
 const COOKIE_NAME = 'tikora_session';
 const DAY = 24 * 60 * 60;
 
-export function createSupabaseAuth({ url, publishableKey, secret, production = false }) {
+export function createSupabaseAuth({ url, publishableKey, secret, redirectUrl, production = false }) {
   const baseUrl = String(url || '').replace(/\/+$/, '');
+  const safeRedirectUrl = String(redirectUrl || '').trim();
   const configured = Boolean(baseUrl && publishableKey && secret);
   const sign = value => nodeCreateHmac('sha256', secret).update(value).digest('hex');
 
@@ -126,7 +127,8 @@ export function createSupabaseAuth({ url, publishableKey, secret, production = f
     if (name.length < 2 || username.length < 3 || !/^[a-z0-9_]+$/.test(username) || !/^\S+@\S+\.\S+$/.test(email) || password.length < 10) {
       return { status: 400, body: { error: 'Enter your name, a valid username and email, and a password of at least 10 characters.' } };
     }
-    const result = await request('/auth/v1/signup', {
+    const signupPath = '/auth/v1/signup' + (safeRedirectUrl ? '?redirect_to=' + encodeURIComponent(safeRedirectUrl) : '');
+    const result = await request(signupPath, {
       method: 'POST',
       body: { email, password, data: { display_name: name, full_name: name, username } }
     });
@@ -165,7 +167,8 @@ export function createSupabaseAuth({ url, publishableKey, secret, production = f
       method: 'POST', body: { email, password }
     });
     if (!result.ok || !result.data.access_token) {
-      return { status: 401, body: { error: 'Email or password is incorrect.' } };
+      const message = result.data.msg || result.data.message || result.data.error_description || result.data.error || 'Email or password is incorrect.';
+      return { status: result.status || 401, body: { error: message } };
     }
     saveSession(res, result.data);
     const authUser = result.data.user;
