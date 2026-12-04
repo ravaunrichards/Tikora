@@ -29,6 +29,13 @@ test('Development fallback supports health, registration, session persistence, f
   assert.equal(profileDetails.status,200);assert.equal(profileDetails.body.details.phone_visibility,'private');
   assert.deepEqual(profileDetails.body.details.interests,['music','technology']);
   const restoredDetails=await request('/api/users/me/details');assert.equal(restoredDetails.status,200);assert.equal(restoredDetails.body.details.hometown,'Kingston');
+  const event=await request('/api/events',{method:'POST',body:JSON.stringify({title:'TIKORA Community Meetup',description:'A real event workflow test',location:'Kingston',starts_at:'2030-01-01T18:00:00.000Z',visibility:'public'})});
+  assert.equal(event.status,201);assert.equal(event.body.event.title,'TIKORA Community Meetup');
+  const rsvp=await request('/api/events/'+event.body.event.id+'/rsvp',{method:'POST',body:JSON.stringify({status:'going'})});
+  assert.equal(rsvp.status,200);assert.equal(rsvp.body.rsvp.status,'going');
+  const events=await request('/api/events');assert.equal(events.status,200);assert.equal(events.body.events[0].myRsvp,'going');
+  const invalidRsvp=await request('/api/events/'+event.body.event.id+'/rsvp',{method:'POST',body:JSON.stringify({status:'maybe'})});assert.equal(invalidRsvp.status,400);
+
   const invalidPrivacy=await request('/api/users/me/details',{method:'PATCH',body:JSON.stringify({phone_visibility:'everyone'})});assert.equal(invalidPrivacy.status,400);
 
   const loggedOut=await request('/api/auth/logout',{method:'POST',body:'{}'});assert.equal(loggedOut.status,200);
