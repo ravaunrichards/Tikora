@@ -11,7 +11,7 @@ const now = () => new Date().toISOString();
 // Local persistence is retained only for development compatibility.
 // Do not seed fake users, posts, messages, friendships, or metrics.
 export function initialState() {
-  return { users: [], posts: [], friendships: [], groups: [], messages: [], notifications: [], sessions: [], profileDetails: [] };
+  return { users: [], posts: [], friendships: [], groups: [], messages: [], notifications: [], sessions: [], profileDetails: [], events: [], eventRsvps: [] };
 }
 export function loadStore() {
   fs.mkdirSync(dataDir, { recursive: true });
