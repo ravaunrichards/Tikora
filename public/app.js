@@ -74,15 +74,19 @@ function showAuth(){ $('#app').classList.add('hidden');$('#auth-screen').classLi
 function showApp(){ $('#auth-screen').classList.add('hidden');$('#app').classList.remove('hidden');$('#top-avatar').src=avatar(state.user);$('#rail-avatar').src=avatar(state.user);$('#top-name').textContent=state.user.name.split(' ')[0];$('#rail-name').textContent=state.user.name; }
 
 function renderFeatureNavigation(){
- const root=$('#feature-nav-items'),toggle=$('#feature-nav-toggle');
- if(!root||!toggle)return;
  const expanded=localStorage.getItem('tikora:sidebar-expanded')==='true';
- root.innerHTML=featureLinks.map((item,index)=>`<button class="rail-link feature-link ${expanded||index<5?'':'feature-extra'}" data-feature="${item.id}" type="button">${uiIcon(item.icon)}<span>${item.label}</span></button>`).join('');
- root.querySelectorAll('[data-feature]').forEach(button=>button.addEventListener('click',()=>activateNav('feature:'+button.dataset.feature)));
- toggle.querySelector('.toggle-label').textContent=expanded?'See Less':'See More';
- toggle.querySelector('.toggle-chevron').textContent=expanded?'⌃':'⌄';
- toggle.setAttribute('aria-expanded',String(expanded));
- toggle.onclick=()=>{localStorage.setItem('tikora:sidebar-expanded',String(!expanded));renderFeatureNavigation()};
+ const roots=[$('#feature-nav-items'),$('#mobile-feature-nav-items')].filter(Boolean);
+ const toggles=[$('#feature-nav-toggle'),$('#mobile-feature-nav-toggle')].filter(Boolean);
+ roots.forEach(root=>{
+  root.innerHTML=featureLinks.map((item,index)=>`<button class="rail-link feature-link ${expanded||index<5?'':'feature-extra'}" data-feature="${item.id}" type="button">${uiIcon(item.icon)}<span>${item.label}</span></button>`).join('');
+  root.querySelectorAll('[data-feature]').forEach(button=>button.addEventListener('click',()=>activateNav('feature:'+button.dataset.feature)));
+ });
+ toggles.forEach(toggle=>{
+  toggle.querySelector('.toggle-label').textContent=expanded?'See Less':'See More';
+  toggle.querySelector('.toggle-chevron').textContent=expanded?'⌃':'⌄';
+  toggle.setAttribute('aria-expanded',String(expanded));
+  toggle.onclick=()=>{localStorage.setItem('tikora:sidebar-expanded',String(!expanded));renderFeatureNavigation()};
+ });
 }
 function renderFeaturePage(id){
  const item=featureLinks.find(link=>link.id===id);
