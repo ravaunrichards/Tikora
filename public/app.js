@@ -165,28 +165,26 @@ async function restoreRoute(){
   return activateNav('feed',{navigate:false});
 }
 async function restoreSession(){
-  const status=$('#session-status'),retry=$('#retry-session'),card=$('.auth-card'),brand=$('.auth-brand');
-  function showProblem(message){
-    $('#app').classList.add('hidden');$('#auth-screen').classList.remove('hidden');
-    card?.classList.add('hidden');brand?.classList.add('hidden');status.classList.remove('hidden');
-    status.querySelector('p').textContent=message;retry.disabled=false;
-  }
-  async function attempt(){
-    retry.disabled=true;showProblem('Restoring your TIKORA session…');
-    try{
-      const me=await api('/auth/me');status.classList.add('hidden');
-      if(me.user){state.user=me.user;showApp();bindNavigation();await renderSidebar();await updateNotificationDot();await restoreRoute();}
-      else{card?.classList.remove('hidden');brand?.classList.remove('hidden');showAuth();}
-    }catch(error){
-      showProblem('TIKORA could not restore your saved session. You can still sign in below; your saved account and password have not been changed. If sign-in fails, the form will show the exact server error.');
-      // Never lock the user out of the login form just because automatic session
-      // restoration failed. Keep retry available while allowing a fresh sign-in.
-      card?.classList.remove('hidden');brand?.classList.remove('hidden');
-      const message=status.querySelector('p');
-      if(message) message.setAttribute('role','alert');
+  const status=$('#session-status'),card=$('.auth-card'),brand=$('.auth-brand');
+  // Session restoration is silent: never place a warning or recovery banner
+  // above the normal login and registration experience.
+  status?.classList.add('hidden');
+  try{
+    const me=await api('/auth/me');
+    if(me.user){
+      state.user=me.user;
+      showApp();bindNavigation();await renderSidebar();await updateNotificationDot();await restoreRoute();
+      return;
     }
+  }catch(error){
+    // A failed session check must not interrupt normal sign-in.
   }
-  retry?.addEventListener('click',attempt);await attempt();
+  $('#app').classList.add('hidden');
+  $('#auth-screen').classList.remove('hidden');
+  card?.classList.remove('hidden');
+  brand?.classList.remove('hidden');
+  status?.classList.add('hidden');
+  showAuth();
 }
 window.addEventListener('popstate',()=>{if(state.user)restoreRoute()});
 window.addEventListener('hashchange',()=>{if(state.user)restoreRoute()});
