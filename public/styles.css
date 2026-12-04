@@ -80,3 +80,15 @@
 .mobile-explore-head{justify-content:flex-end!important;margin:0 0 6px!important}
 .mobile-feature-toggle{background:transparent!important;padding:5px 2px!important}
 .feature-heading,.rail-heading{display:none!important}
+
+
+/* Non-home destinations use the full page canvas; feature navigation belongs on Home only. */
+body:not(.home-view) .left-rail,
+body:not(.home-view) .right-rail,
+body:not(.home-view) .mobile-explore{display:none!important}
+body:not(.home-view) .layout{display:block;width:100%;max-width:none;padding-left:clamp(14px,3vw,42px);padding-right:clamp(14px,3vw,42px)}
+body:not(.home-view) .main-content{width:100%;max-width:1180px;margin:0 auto}
+@media(max-width:760px){
+ body:not(.home-view) .layout{padding:12px 10px}
+ body:not(.home-view) .main-content{max-width:none}
+}
