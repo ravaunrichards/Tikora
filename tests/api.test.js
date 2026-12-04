@@ -25,6 +25,12 @@ test('Development fallback supports health, registration, session persistence, f
   let reaction=await request(`/api/posts/${post.body.post.id}/reactions`,{method:'POST',body:JSON.stringify({reaction:'like'})});assert.equal(reaction.status,200);assert.equal(reaction.body.post.myReaction,'like');
   let comment=await request(`/api/posts/${post.body.post.id}/comments`,{method:'POST',body:JSON.stringify({text:'Nice update'})});assert.equal(comment.status,201);assert.equal(comment.body.comment.text,'Nice update');
   let group=await request('/api/groups',{method:'POST',body:JSON.stringify({name:'Test Community',description:'A test group'})});assert.equal(group.status,201);assert.equal(group.body.group.name,'Test Community');
+  const profileDetails=await request('/api/users/me/details',{method:'PATCH',body:JSON.stringify({phone_number:'+18765550123',phone_visibility:'private',hometown:'Kingston',work:'Community builder',interests:['music','technology'],review_tags:true})});
+  assert.equal(profileDetails.status,200);assert.equal(profileDetails.body.details.phone_visibility,'private');
+  assert.deepEqual(profileDetails.body.details.interests,['music','technology']);
+  const restoredDetails=await request('/api/users/me/details');assert.equal(restoredDetails.status,200);assert.equal(restoredDetails.body.details.hometown,'Kingston');
+  const invalidPrivacy=await request('/api/users/me/details',{method:'PATCH',body:JSON.stringify({phone_visibility:'everyone'})});assert.equal(invalidPrivacy.status,400);
+
   const loggedOut=await request('/api/auth/logout',{method:'POST',body:'{}'});assert.equal(loggedOut.status,200);
   const protectedRoute=await request('/api/feed');assert.equal(protectedRoute.status,401);
 });
