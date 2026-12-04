@@ -36,3 +36,24 @@
 .post-author small .ui-icon{width:12px;height:12px;vertical-align:-2px;margin-left:3px}
 .rail-link:focus-visible,.nav-item:focus-visible,.mobile-nav button:focus-visible,.circle-action:focus-visible{outline:3px solid #82b4ff;outline-offset:2px}
 @media(max-width:760px){.mobile-nav .ui-icon{width:22px;height:22px}.circle-action .ui-icon{width:20px;height:20px}}
+
+/* Facebook-inspired expandable Explore navigation */
+.feature-heading{margin-top:16px!important}
+.feature-nav{display:flex;flex-direction:column;gap:2px}
+.feature-nav-items{display:flex;flex-direction:column}
+.feature-link{min-height:44px;cursor:pointer}
+.feature-link .ui-icon{background:#e1ebff;color:var(--blue);padding:7px}
+.feature-link span{font-size:13px;font-weight:650}
+.feature-extra{display:none}
+.feature-nav:has(#feature-nav-toggle[aria-expanded="true"]) .feature-extra{display:flex}
+.feature-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--blue);font-weight:750;margin-top:3px}
+.feature-toggle .toggle-chevron{font-size:21px;line-height:1;margin-left:auto}
+.feature-page{padding:28px;min-height:280px}
+.feature-page-icon{width:58px;height:58px;border-radius:16px;background:#e6efff;color:var(--blue);display:grid;place-items:center;margin-bottom:18px}
+.feature-page-icon .ui-icon{width:30px;height:30px}
+.feature-page .page-heading{margin-bottom:8px}
+.feature-page>p{color:var(--muted);line-height:1.6}
+.feature-status{display:flex;flex-direction:column;gap:5px;background:#f4f6fa;border-radius:12px;padding:15px;margin:20px 0;color:#596579;font-size:13px}
+.feature-status strong{color:var(--ink)}
+.feature-actions{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.feature-page{padding:20px}.feature-page-icon{width:52px;height:52px}}
