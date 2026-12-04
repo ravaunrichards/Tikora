@@ -20,3 +20,19 @@
 .group-card .group-icon .ui-icon{width:24px;height:24px}
 .profile-about p{display:flex;align-items:flex-start;gap:9px}.profile-about .ui-icon{width:17px;height:17px;flex:0 0 17px;color:var(--blue);margin-top:1px}
 .comment-form button{display:grid;place-items:center;min-width:40px;min-height:38px}.comment-form button .ui-icon{width:17px;height:17px}
+
+/* Consistent SVG icon treatment across all feature surfaces */
+.ui-icon{width:21px;height:21px;display:inline-block;flex:0 0 auto;vertical-align:middle;stroke:currentColor;transition:color .18s ease,transform .18s ease}
+.nav-item .ui-icon{width:25px;height:25px}.mobile-nav .ui-icon{width:23px;height:23px}
+.search-icon .ui-icon{width:20px;height:20px}.circle-action .ui-icon{width:21px;height:21px}
+.rail-link{gap:12px}.rail-link>.ui-icon{width:34px;height:34px;padding:7px;border-radius:11px;background:#e1ebff;color:var(--blue)}
+.composer-actions button,.post-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.composer-actions .ui-icon{width:18px;height:18px}.post-actions .ui-icon{width:17px;height:17px}
+.group-card .group-icon .ui-icon{width:24px;height:24px}
+.profile-about p{display:flex;align-items:flex-start;gap:9px}.profile-about .ui-icon{width:17px;height:17px;flex:0 0 17px;color:var(--blue);margin-top:1px}
+.comment-form button{display:grid;place-items:center;min-width:40px;min-height:38px}.comment-form button .ui-icon{width:17px;height:17px}
+.notice-icon .ui-icon{width:19px;height:19px}.empty-icon .ui-icon{width:34px;height:34px}
+.story-add .add-circle{display:grid;place-items:center}.story-add .add-circle .ui-icon{width:19px;height:19px;stroke:white}
+.post-author small .ui-icon{width:12px;height:12px;vertical-align:-2px;margin-left:3px}
+.rail-link:focus-visible,.nav-item:focus-visible,.mobile-nav button:focus-visible,.circle-action:focus-visible{outline:3px solid #82b4ff;outline-offset:2px}
+@media(max-width:760px){.mobile-nav .ui-icon{width:22px;height:22px}.circle-action .ui-icon{width:20px;height:20px}}
