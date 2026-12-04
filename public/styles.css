@@ -71,5 +71,5 @@
  .mobile-feature-nav .feature-link>.ui-icon{width:30px;height:30px;padding:6px;flex:0 0 30px}
  .mobile-feature-nav .feature-link span{font-size:12px;white-space:normal;line-height:1.2}
  .mobile-feature-nav .feature-extra{display:none}
- .mobile-feature-nav:has(#mobile-feature-nav-toggle[aria-expanded="true"]) .feature-extra{display:flex}
+ .mobile-explore:has(#mobile-feature-nav-toggle[aria-expanded="true"]) .feature-extra{display:flex}
 }
