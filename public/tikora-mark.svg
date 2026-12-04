@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <path d="M76 13v66.5a25.5 25.5 0 1 1-13-22.2V40.5c14.1 6.4 25.2 7.2 38 6.1V30.8c-11.8.8-19.8-4.1-25-17.8Z" fill="#25F4EE" transform="translate(-5 2)"/>
-  <path d="M76 13v66.5a25.5 25.5 0 1 1-13-22.2V40.5c14.1 6.4 25.2 7.2 38 6.1V30.8c-11.8.8-19.8-4.1-25-17.8Z" fill="#FE2C55" transform="translate(5 -1)"/>
-  <path d="M76 13v66.5a25.5 25.5 0 1 1-13-22.2V40.5c14.1 6.4 25.2 7.2 38 6.1V30.8c-11.8.8-19.8-4.1-25-17.8Z" fill="#111318"/>
-  <path d="M76 13v66.5a25.5 25.5 0 1 1-13-22.2V40.5c14.1 6.4 25.2 7.2 38 6.1V30.8c-11.8.8-19.8-4.1-25-17.8Z" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">TIKORA mark</title>
+  <defs>
+    <linearGradient id="tile" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#287BFF"/>
+      <stop offset="1" stop-color="#4638C8"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="77" y1="24" x2="108" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#65E7F4"/>
+      <stop offset="1" stop-color="#35BDEB"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#tile)"/>
+  <path d="M27 29.5C27 26.5 29.5 24 32.5 24H96c3.2 0 5.5 2.6 5.5 5.7v15.1c0 3.1-2.3 5.7-5.5 5.7H76.4v48c0 3.1-2.5 5.5-5.5 5.5H56.7c-3 0-5.5-2.4-5.5-5.5v-48H32.5c-3 0-5.5-2.6-5.5-5.7V29.5Z" fill="#fff"/>
+  <path d="M82 24h14c3.2 0 5.5 2.6 5.5 5.7v15.1c0 3.1-2.3 5.7-5.5 5.7H82l9.5-13.2L82 24Z" fill="url(#accent)"/>
+  <path d="M15 17c10-8 22-12 36-13" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2.5" stroke-linecap="round"/>
 </svg>
