@@ -5,17 +5,20 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { db, saveStore, uid, now } from './store.js';
+import { createSupabaseAuth } from './lib/supabase/auth.js';
 const scrypt = promisify(crypto.scrypt);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, '..', 'public');
 const PORT = Number(process.env.PORT || 3000);
-const SESSION_SECRET = process.env.SESSION_SECRET || 'development-only-change-this-secret-before-deploying';
+const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'development-only-change-this-secret-before-deploying');
+const supabaseAuth = createSupabaseAuth({ url: process.env.SUPABASE_URL, publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY, secret: SESSION_SECRET, production: process.env.NODE_ENV === 'production' });
+// Signed HttpOnly Supabase session cookies are the production authentication source.
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp' };
 const safeUser = u => u && ({ id:u.id, name:u.name, username:u.username, bio:u.bio || '', location:u.location || '', avatar:u.avatar || '', cover:u.cover || '', createdAt:u.createdAt });
 const json = (res, status, body, headers={}) => { res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', ...headers }); res.end(JSON.stringify(body)); };
 const cookie = (req, name) => (req.headers.cookie || '').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1);
 const sign = value => crypto.createHmac('sha256', SESSION_SECRET).update(value).digest('hex');
-function sessionUser(req) {
+function legacySessionUser(req) {
   const raw = cookie(req, 'sid'); if (!raw) return null;
   const [id, sig] = decodeURIComponent(raw).split('.'); const expected = id ? sign(id) : ''; if (!id || !sig || sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   const session = db.sessions.find(s => s.id === id && new Date(s.expiresAt) > new Date());
@@ -37,9 +40,19 @@ async function route(req, res) {
   if (method === 'GET' && p === '/api/health') return json(res,200,{ok:true,service:'tikora',timestamp:now()});
   if (p.startsWith('/api/')) {
     let input; try { if (!['GET','HEAD'].includes(method)) input=await body(req); } catch(e) { return json(res,e.status||400,{error:e.message}); }
-    const user = sessionUser(req);
+    const authState = supabaseAuth.configured ? await supabaseAuth.userFromSession(req, res) : null;
+    if (authState?.error) return json(res, authState.error.status, authState.error.body);
+    const user = supabaseAuth.configured ? authState.user : (process.env.NODE_ENV === 'production' ? null : legacySessionUser(req));
+    if (supabaseAuth.configured && user) {
+      const cached = db.users.find(u => u.id === user.id);
+      if (cached) Object.assign(cached, user);
+      else db.users.push({ ...user, passwordHash: null });
+      saveStore();
+    }
     try {
       if (method==='POST' && p==='/api/auth/register') {
+        if (supabaseAuth.configured) { const result = await supabaseAuth.register(input, res); if (result.setCookie) res.setHeader('Set-Cookie', result.setCookie); return json(res, result.status, result.body); }
+        if (process.env.NODE_ENV === 'production') return json(res, 503, {error:'Supabase authentication is not configured. Please contact support.'});
         const name=String(input.name||'').trim(), username=String(input.username||'').trim().toLowerCase(), email=String(input.email||'').trim().toLowerCase(), password=String(input.password||'');
         if (name.length<2 || username.length<3 || !/^[a-z0-9_]+$/.test(username) || !/^\S+@\S+\.\S+$/.test(email) || password.length<10) return json(res,400,{error:'Enter a name, username (3+ letters/numbers/underscores), valid email, and password of at least 10 characters.'});
         if (db.users.some(u=>u.email===email || u.username===username)) return json(res,409,{error:'That email or username is already registered.'});
@@ -47,13 +60,16 @@ async function route(req, res) {
         const sid=uid(); db.sessions.push({id:sid,userId:created.id,expiresAt:new Date(Date.now()+7*86400000).toISOString()}); saveStore(); return json(res,201,{user:safeUser(created)},{'Set-Cookie':`sid=${encodeURIComponent(sid+'.'+sign(sid))}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${process.env.NODE_ENV==='production'?'; Secure':''}`});
       }
       if (method==='POST' && p==='/api/auth/login') {
+        if (supabaseAuth.configured) { const result = await supabaseAuth.login(input, res); if (result.setCookie) res.setHeader('Set-Cookie', result.setCookie); return json(res, result.status, result.body); }
+        if (process.env.NODE_ENV === 'production') return json(res, 503, {error:'Supabase authentication is not configured. Please contact support.'});
         const email=String(input.email||'').trim().toLowerCase(), password=String(input.password||''); const found=db.users.find(u=>u.email===email);
         if (!found?.passwordHash) return json(res,401,{error:'Email or password is incorrect.'});
         const [salt, expected]=found.passwordHash.split(':'); const actual=(await scrypt(password,salt,64)).toString('hex'); if (actual.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(actual),Buffer.from(expected))) return json(res,401,{error:'Email or password is incorrect.'});
         const sid=uid(); db.sessions.push({id:sid,userId:found.id,expiresAt:new Date(Date.now()+7*86400000).toISOString()}); saveStore(); return json(res,200,{user:safeUser(found)},{'Set-Cookie':`sid=${encodeURIComponent(sid+'.'+sign(sid))}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${process.env.NODE_ENV==='production'?'; Secure':''}`});
       }
-      if (method==='POST' && p==='/api/auth/logout') { const sid=cookie(req,'sid'); if(sid){const id=decodeURIComponent(sid).split('.')[0]; db.sessions=db.sessions.filter(s=>s.id!==id); saveStore();} return json(res,200,{ok:true},{'Set-Cookie':'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'}); }
-      if (method==='GET' && p==='/api/auth/me') return json(res,200,{user:safeUser(user)});
+      if (method==='POST' && p==='/api/auth/logout') {
+        if (supabaseAuth.configured) { const result = await supabaseAuth.logout(req, res); res.setHeader('Set-Cookie', result.setCookie); return json(res, result.status, result.body); } const sid=cookie(req,'sid'); if(sid){const id=decodeURIComponent(sid).split('.')[0]; db.sessions=db.sessions.filter(s=>s.id!==id); saveStore();} return json(res,200,{ok:true},{'Set-Cookie':'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'}); }
+      if (method==='GET' && p==='/api/auth/me') { if (supabaseAuth.configured) return json(res,200,{user:user ? {id:user.id,name:user.name,username:user.username,bio:user.bio||'',location:user.location||'',avatar:user.avatar||'',cover:user.cover||'',createdAt:user.createdAt} : null}); if (process.env.NODE_ENV === 'production') return json(res,503,{error:'Supabase authentication is not configured.'}); return json(res,200,{user:safeUser(user)}); }
       requireAuth(user);
       if (method==='GET' && p==='/api/feed') return json(res,200,{posts:db.posts.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).map(x=>publicPost(x,user.id))});
       if (method==='POST' && p==='/api/posts') { const text=String(input.text||'').trim(), imageUrl=String(input.imageUrl||'').trim(); if(!text && !imageUrl)return json(res,400,{error:'Add text or an image URL to publish a post.'}); if(text.length>5000 || imageUrl.length>2000 || (imageUrl && !/^https:\/\//i.test(imageUrl)))return json(res,400,{error:'Post is too long or image URL is invalid. Use an HTTPS image URL.'}); const post={id:uid(),userId:user.id,text,imageUrl,createdAt:now(),reactions:{},comments:[]};db.posts.unshift(post);saveStore();return json(res,201,{post:publicPost(post,user.id)}); }

@@ -5,7 +5,7 @@ TIKORA is your social network for connecting with friends, sharing moments, and 
 ## Current capabilities
 
 - Responsive social feed and post composer (text posts and HTTPS image URLs)
-- Registration, sign-in, sign-out, signed session cookie, and password hashing
+- Registration, sign-in and sign-out through Supabase Auth in production, with signed HttpOnly session cookies and automatic refresh-token rotation
 - User profiles and profile editing
 - Reactions and comments
 - Friend requests and friend lists
@@ -56,7 +56,7 @@ All API endpoints are prefixed by `/api`.
 
 ## Production readiness
 
-This repository is not production-ready. Its existing API still uses a local JSON store and custom password/session handling; it must be migrated to Supabase Auth and the provisioned Supabase Postgres tables before real accounts or social activity are enabled. Do not deploy the local JSON API as the production backend. The former seeded evaluation users, posts, messages, and groups have been removed from new local data stores. Supabase Auth provider settings, email delivery, redirect URLs, storage upload integration, realtime subscriptions, CSRF/rate limiting, moderation, observability, backups, and end-to-end tests still require implementation and verification.
+This repository is not production-ready. Its existing API still uses a local JSON store and custom password/session handling; it must be migrated to Supabase Auth and the provisioned Supabase Postgres tables before real accounts or social activity are enabled. Do not deploy the local JSON API as the production backend. The former seeded evaluation users, posts, messages, and groups have been removed from new local data stores. Supabase Auth is the production identity provider when SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and a strong SESSION_SECRET are configured. The production API refuses the legacy local-password fallback. Supabase Auth provider settings, email delivery and redirect URLs must be configured in the Supabase dashboard. The social API data migration from the legacy JSON store to the existing Supabase tables remains a separate required phase; do not treat local JSON social data as production persistence. Storage upload integration, realtime subscriptions, CSRF/rate limiting, moderation, observability, backups, and full end-to-end tests still require implementation and verification.
 
 ## Project isolation
 
