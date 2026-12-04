@@ -80,6 +80,66 @@ async function route(req, res) {
       if(method==='GET'&&p==='/api/users')return json(res,200,{users:db.users.filter(u=>u.id!==user.id).map(u=>({...safeUser(u),friendship:db.friendships.find(f=>(f.from===user.id&&f.to===u.id)||(f.to===user.id&&f.from===u.id))?.status||null}))});
       m=p.match(/^\/api\/users\/([^/]+)$/);
       if(method==='GET'&&m){const target=db.users.find(u=>u.id===m[1]);if(!target)return json(res,404,{error:'Profile not found.'});return json(res,200,{user:safeUser(target),posts:db.posts.filter(x=>x.userId===target.id).map(x=>publicPost(x,user.id)),friendship:db.friendships.find(f=>(f.from===user.id&&f.to===target.id)||(f.to===user.id&&f.from===target.id))?.status||null});}
+      if (p === '/api/events' && method === 'GET') {
+        if (supabaseAuth.configured) {
+          const query = '/rest/v1/events?or=(visibility.eq.public,owner_id.eq.' + encodeURIComponent(user.id) + ')&select=*&order=starts_at.asc';
+          const [eventsResult, rsvpsResult] = await Promise.all([
+            supabaseAuth.requestForUser(req, res, query),
+            supabaseAuth.requestForUser(req, res, '/rest/v1/event_rsvps?user_id=eq.' + encodeURIComponent(user.id) + '&select=event_id,status')
+          ]);
+          if (!eventsResult.ok) return json(res, eventsResult.status, { error: eventsResult.data.message || 'Could not load events.' });
+          if (!rsvpsResult.ok) return json(res, rsvpsResult.status, { error: rsvpsResult.data.message || 'Could not load your RSVPs.' });
+          const own = new Map((rsvpsResult.data || []).map(r => [r.event_id, r.status]));
+          return json(res, 200, { events: (eventsResult.data || []).map(e => ({ ...e, myRsvp: own.get(e.id) || null })) });
+        }
+        const events = (db.events || []).filter(e => e.visibility === 'public' || e.owner_id === user.id)
+          .sort((a,b) => new Date(a.starts_at) - new Date(b.starts_at))
+          .map(e => ({ ...e, myRsvp: (db.eventRsvps || []).find(r => r.event_id === e.id && r.user_id === user.id)?.status || null }));
+        return json(res, 200, { events });
+      }
+      if (p === '/api/events' && method === 'POST') {
+        const title = String(input.title || '').trim();
+        const description = String(input.description || '').trim();
+        const location = String(input.location || '').trim();
+        const startsAt = new Date(input.starts_at);
+        const endsAt = input.ends_at ? new Date(input.ends_at) : null;
+        const visibility = input.visibility === 'private' ? 'private' : 'public';
+        const capacity = input.capacity === '' || input.capacity === undefined || input.capacity === null ? null : Number(input.capacity);
+        if (title.length < 3 || title.length > 120) return json(res, 400, { error: 'Event title must contain 3–120 characters.' });
+        if (description.length > 2000 || location.length > 200) return json(res, 400, { error: 'Event description or location is too long.' });
+        if (!Number.isFinite(startsAt.getTime()) || (endsAt && (!Number.isFinite(endsAt.getTime()) || endsAt <= startsAt))) return json(res, 400, { error: 'Enter a valid start time and an end time after the start.' });
+        if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) return json(res, 400, { error: 'Capacity must be between 1 and 100000.' });
+        const record = { owner_id: user.id, title, description, location, starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() || null, visibility, capacity };
+        if (supabaseAuth.configured) {
+          const result = await supabaseAuth.requestForUser(req, res, '/rest/v1/events', { method: 'POST', body: record, headers: { Prefer: 'return=representation' } });
+          if (!result.ok) return json(res, result.status, { error: result.data.message || result.data.error || 'Could not create event.' });
+          const event = Array.isArray(result.data) ? result.data[0] : result.data;
+          return json(res, 201, { event: { ...event, myRsvp: null } });
+        }
+        const event = { id: uid(), ...record, created_at: now(), updated_at: now() };
+        db.events ||= []; db.events.push(event); saveStore();
+        return json(res, 201, { event: { ...event, myRsvp: null } });
+      }
+      let eventMatch = p.match(/^\/api\/events\/([^/]+)\/rsvp$/);
+      if (eventMatch && method === 'POST') {
+        const status = input.status || 'going';
+        if (!['going','interested'].includes(status)) return json(res, 400, { error: 'RSVP status must be going or interested.' });
+        if (supabaseAuth.configured) {
+          const result = await supabaseAuth.requestForUser(req, res, '/rest/v1/event_rsvps?on_conflict=event_id,user_id', {
+            method: 'POST', body: { event_id: eventMatch[1], user_id: user.id, status },
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' }
+          });
+          if (!result.ok) return json(res, result.status, { error: result.data.message || result.data.error || 'Could not update RSVP.' });
+          return json(res, 200, { rsvp: Array.isArray(result.data) ? result.data[0] : result.data });
+        }
+        const event = (db.events || []).find(e => e.id === eventMatch[1] && e.visibility === 'public');
+        if (!event) return json(res, 404, { error: 'Public event not found.' });
+        db.eventRsvps ||= [];
+        let rsvp = db.eventRsvps.find(x => x.event_id === event.id && x.user_id === user.id);
+        if (rsvp) rsvp.status = status;
+        else { rsvp = { id: uid(), event_id: event.id, user_id: user.id, status, created_at: now() }; db.eventRsvps.push(rsvp); }
+        saveStore(); return json(res, 200, { rsvp });
+      }
       if (p === '/api/users/me/details' && method === 'GET') {
         if (supabaseAuth.configured) {
           const result = await supabaseAuth.requestForUser(req, res, '/rest/v1/profile_details?id=eq.' + encodeURIComponent(user.id) + '&select=*');
