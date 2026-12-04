@@ -177,8 +177,13 @@ async function restoreSession(){
       const me=await api('/auth/me');status.classList.add('hidden');
       if(me.user){state.user=me.user;showApp();bindNavigation();await renderSidebar();await updateNotificationDot();await restoreRoute();}
       else{card?.classList.remove('hidden');brand?.classList.remove('hidden');showAuth();}
-    }catch{
-      showProblem('TIKORA could not verify your session because the server or authentication service did not respond. Your saved sign-in has not been cleared. Try again.');
+    }catch(error){
+      showProblem('TIKORA could not restore your saved session. You can still sign in below; your saved account and password have not been changed. If sign-in fails, the form will show the exact server error.');
+      // Never lock the user out of the login form just because automatic session
+      // restoration failed. Keep retry available while allowing a fresh sign-in.
+      card?.classList.remove('hidden');brand?.classList.remove('hidden');
+      const message=status.querySelector('p');
+      if(message) message.setAttribute('role','alert');
     }
   }
   retry?.addEventListener('click',attempt);await attempt();
