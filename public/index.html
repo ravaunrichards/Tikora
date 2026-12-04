@@ -12,6 +12,7 @@
       <form id="register-form" class="register-form"><label>Your name<input name="name" required minlength="2" placeholder="Full name"></label><label>Username<input name="username" required minlength="3" pattern="[A-Za-z0-9_]+" placeholder="yourname"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" required minlength="10" placeholder="At least 10 characters"></label><button class="success full" type="submit">Create your TIKORA account</button><p class="auth-error" id="register-error"></p></form>
     </section>
   </div>
+  <div id="session-status" class="session-status hidden" role="status" aria-live="polite"><div class="session-spinner" aria-hidden="true"></div><p>Restoring your TIKORA session…</p><button id="retry-session" class="primary">Try again</button></div>
   <div id="app" class="hidden">
     <header class="topbar">
       <div class="top-left"><button class="brand" id="home-brand" aria-label="TIKORA home"><img class="brand-mark" src="/tikora-mark.svg" alt=""><span>TIKORA</span></button><form id="search-form" class="search-box"><span>⌕</span><input id="search-input" placeholder="Search TIKORA" aria-label="Search TIKORA"></form></div>
