@@ -5,7 +5,6 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { db, saveStore, uid, now } from './store.js';
-import { createHmac } from 'node:crypto';
 import { createSupabaseAuth } from './lib/supabase/auth.js';
 const scrypt = promisify(crypto.scrypt);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
