@@ -50,12 +50,20 @@ export function createSupabaseAuth({ url, publishableKey, secret, production = f
     let session = readSession(req);
     if (!session?.access_token || !session?.refresh_token) return null;
     if (Number(session.expires_at || 0) <= Math.floor(Date.now() / 1000) + 45) {
-      const refreshed = await request('/auth/v1/token?grant_type=refresh_token', {
-        method: 'POST', body: { refresh_token: session.refresh_token }
-      });
+      let refreshed;
+      try {
+        refreshed = await request('/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST', body: { refresh_token: session.refresh_token }
+        });
+      } catch {
+        throw Object.assign(new Error('Authentication service is temporarily unavailable.'), { status: 503 });
+      }
       if (!refreshed.ok || !refreshed.data.access_token) {
-        res.setHeader('Set-Cookie', clearCookie());
-        return null;
+        if ([400, 401, 403].includes(refreshed.status)) {
+          res.setHeader('Set-Cookie', clearCookie());
+          return null;
+        }
+        throw Object.assign(new Error('Authentication service is temporarily unavailable.'), { status: 503 });
       }
       session = {
         access_token: refreshed.data.access_token,
@@ -71,10 +79,18 @@ export function createSupabaseAuth({ url, publishableKey, secret, production = f
     if (!configured) return { error: { status: 503, body: { error: 'Supabase authentication is not configured. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SESSION_SECRET.' } } };
     const session = await sessionFor(req, res);
     if (!session) return { user: null };
-    const authResult = await request('/auth/v1/user', { accessToken: session.access_token });
+    let authResult;
+    try {
+      authResult = await request('/auth/v1/user', { accessToken: session.access_token });
+    } catch {
+      throw Object.assign(new Error('Authentication service is temporarily unavailable.'), { status: 503 });
+    }
     if (!authResult.ok || !authResult.data?.id) {
-      res.setHeader('Set-Cookie', clearCookie());
-      return { user: null };
+      if ([401, 403].includes(authResult.status)) {
+        res.setHeader('Set-Cookie', clearCookie());
+        return { user: null };
+      }
+      throw Object.assign(new Error('Authentication service is temporarily unavailable.'), { status: 503 });
     }
     const authUser = authResult.data;
     const profilePath = '/rest/v1/profiles?id=eq.' + encodeURIComponent(authUser.id) + '&select=id,username,display_name,bio,location,avatar_url,cover_url,created_at';
