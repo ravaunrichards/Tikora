@@ -1,0 +1,102 @@
+import { createHmac as nodeCreateHmac } from 'node:crypto';
+
+const COOKIE_NAME = 'tikora_session';
+const DAY = 24 * 60 * 60;
+
+export function createSupabaseAuth({ url, publishableKey, secret, production = false }) {
+  const baseUrl = String(url || '').replace(/\\/+$/, '');
+  const configured = Boolean(baseUrl && publishableKey && secret);
+  const sign = value => nodeCreateHmac('sha256', secret).update(value).digest('hex');
+  function cookieValue(req) {
+    return (req.headers.cookie || '').split(';').map(v => v.trim())
+      .find(v => v.startsWith(COOKIE_NAME + '='))?.slice(COOKIE_NAME.length + 1);
+  }
+  function cookieHeader(session, maxAge = 30 * DAY) {
+    const payload = Buffer.from(JSON.stringify(session)).toString('base64url');
+    return `${COOKIE_NAME}=${encodeURIComponent(payload + '.' + sign(payload))}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${production ? '; Secure' : ''}`;
+  }
+  const clearCookie = () => `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${production ? '; Secure' : ''}`;
+  async function request(path, { method = 'GET', body, accessToken } = {}) {
+    const response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { apikey: publishableKey, ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    return { ok: response.ok, status: response.status, data };
+  }
+  function readSession(req) {
+    const raw = cookieValue(req);
+    if (!raw) return null;
+    try {
+      const [payload, signature] = decodeURIComponent(raw).split('.');
+      if (!payload || !signature || sign(payload) !== signature) return null;
+      return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    } catch { return null; }
+  }
+  async function sessionFor(req, res) {
+    let session = readSession(req);
+    if (!session?.access_token || !session?.refresh_token) return null;
+    if (Number(session.expires_at || 0) <= Math.floor(Date.now() / 1000) + 45) {
+      const refreshed = await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } });
+      if (!refreshed.ok || !refreshed.data.access_token) { res.setHeader('Set-Cookie', clearCookie()); return null; }
+      session = { access_token: refreshed.data.access_token, refresh_token: refreshed.data.refresh_token || session.refresh_token, expires_at: refreshed.data.expires_at || Math.floor(Date.now() / 1000) + (refreshed.data.expires_in || 3600) };
+      res.setHeader('Set-Cookie', cookieHeader(session));
+    }
+    return session;
+  }
+  async function userFromSession(req, res) {
+    if (!configured) return { error: { status: 503, body: { error: 'Supabase authentication is not configured. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SESSION_SECRET.' } } };
+    const session = await sessionFor(req, res);
+    if (!session) return { user: null };
+    const authResult = await request('/auth/v1/user', { accessToken: session.access_token });
+    if (!authResult.ok || !authResult.data?.id) { res.setHeader('Set-Cookie', clearCookie()); return { user: null }; }
+    const authUser = authResult.data;
+    const profileResult = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,username,display_name,bio,location,avatar_url,cover_url,created_at`, { accessToken: session.access_token });
+    const profile = profileResult.ok && Array.isArray(profileResult.data) ? profileResult.data[0] : null;
+    const metadata = authUser.user_metadata || {};
+    const name = profile?.display_name || metadata.display_name || metadata.full_name || authUser.email?.split('@')[0] || 'TIKORA member';
+    const username = profile?.username || metadata.username || authUser.email?.split('@')[0]?.replace(/[^a-z0-9_]/gi, '').toLowerCase() || `member_${authUser.id.slice(0, 8)}`;
+    return { user: { id: authUser.id, name, username, email: authUser.email || '', bio: profile?.bio || '', location: profile?.location || '', avatar: profile?.avatar_url || '', cover: profile?.cover_url || '', createdAt: profile?.created_at || authUser.created_at || new Date().toISOString() } };
+  }
+  function saveSession(res, data) {
+    res.setHeader('Set-Cookie', cookieHeader({ access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at || Math.floor(Date.now() / 1000) + (data.expires_in || 3600) }));
+  }
+  async function register(input, res) {
+    if (!configured) return { status: 503, body: { error: 'Supabase authentication is not configured.' } };
+    const name = String(input.name || '').trim(), username = String(input.username || '').trim().toLowerCase(), email = String(input.email || '').trim().toLowerCase(), password = String(input.password || '');
+    if (name.length < 2 || username.length < 3 || !/^[a-z0-9_]+$/.test(username) || !/^\\S+@\\S+\\.\\S+$/.test(email) || password.length < 10) return { status: 400, body: { error: 'Enter your name, a valid username and email, and a password of at least 10 characters.' } };
+    const result = await request('/auth/v1/signup', { method: 'POST', body: { email, password, data: { display_name: name, full_name: name, username } } });
+    if (!result.ok) return { status: result.status, body: { error: result.data.msg || result.data.message || result.data.error_description || result.data.error || 'Could not create your account.' } };
+    if (!result.data.access_token || !result.data.refresh_token) return { status: 202, body: { user: null, confirmationRequired: true, message: 'Your account request was received. Check your email to complete sign-up, then log in.' } };
+    saveSession(res, result.data);
+    const authUser = result.data.user;
+    const user = { id: authUser.id, name, username, email, bio: '', location: '', avatar: '', cover: '', createdAt: authUser.created_at || new Date().toISOString() };
+    return { status: 201, body: { user } };
+  }
+  async function login(input, res) {
+    if (!configured) return { status: 503, body: { error: 'Supabase authentication is not configured.' } };
+    const email = String(input.email || '').trim().toLowerCase(), password = String(input.password || '');
+    if (!email || !password) return { status: 400, body: { error: 'Enter your email and password.' } };
+    const result = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+    if (!result.ok || !result.data.access_token) return { status: 401, body: { error: 'Email or password is incorrect.' } };
+    saveSession(res, result.data);
+    const authUser = result.data.user, metadata = authUser.user_metadata || {};
+    const profileResult = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=username,display_name,bio,location,avatar_url,cover_url,created_at`, { accessToken: result.data.access_token });
+    const profile = profileResult.ok && Array.isArray(profileResult.data) ? profileResult.data[0] : null;
+    const user = { id: authUser.id, name: profile?.display_name || metadata.display_name || metadata.full_name || authUser.email.split('@')[0], username: profile?.username || metadata.username || authUser.email.split('@')[0], email: authUser.email, bio: profile?.bio || '', location: profile?.location || '', avatar: profile?.avatar_url || '', cover: profile?.cover_url || '', createdAt: profile?.created_at || authUser.created_at || new Date().toISOString() };
+    return { status: 200, body: { user } };
+  }
+  async function logout(req, res) {
+    const session = readSession(req);
+    if (configured && session?.access_token) await request('/auth/v1/logout?scope=local', { method: 'POST', accessToken: session.access_token });
+    return { status: 200, body: { ok: true }, setCookie: clearCookie() };
+  }
+  async function me(req, res) {
+    const result = await userFromSession(req, res);
+    if (result.error) return { status: result.error.status, body: result.error.body };
+    return { status: 200, body: { user: result.user } };
+  }
+  return { configured, userFromSession, register, login, logout, me };
+}
