@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1769e0"><meta name="description" content="TIKORA is your social network to connect with friends, share moments, and build communities.">
-  <title>TIKORA — Your Social Network</title><link rel="stylesheet" href="/styles.css">
+  <title>TIKORA</title><link rel="icon" type="image/svg+xml" href="/tikora-mark.svg"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen hidden">
-    <section class="auth-brand"><div class="brand-mark">T</div><h1>TIKORA</h1><p>Your people. Your moments. Your community.</p></section>
+    <section class="auth-brand"><img class="brand-mark" src="/tikora-mark.svg" alt="TIKORA logo"><h1>TIKORA</h1><p>Your people. Your moments. Your community.</p></section>
     <section class="auth-card"><form id="login-form"><h2>Welcome back</h2><label>Email<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><button class="primary full" type="submit">Log in</button><p class="auth-error" id="login-error"></p><div class="auth-divider"><span>or create an account</span></div></form>
       <form id="register-form" class="register-form"><label>Your name<input name="name" required minlength="2" placeholder="Full name"></label><label>Username<input name="username" required minlength="3" pattern="[A-Za-z0-9_]+" placeholder="yourname"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" required minlength="10" placeholder="At least 10 characters"></label><button class="success full" type="submit">Create your TIKORA account</button><p class="auth-error" id="register-error"></p></form>
-    </section><p class="auth-foot">TIKORA — Your Social Network.</p>
+    </section>
   </div>
   <div id="app" class="hidden">
     <header class="topbar">
-      <div class="top-left"><button class="brand" id="home-brand" aria-label="TIKORA home"><span class="brand-mark">T</span><span>TIKORA</span></button><form id="search-form" class="search-box"><span>⌕</span><input id="search-input" placeholder="Search TIKORA" aria-label="Search TIKORA"></form></div>
+      <div class="top-left"><button class="brand" id="home-brand" aria-label="TIKORA home"><img class="brand-mark" src="/tikora-mark.svg" alt=""><span>TIKORA</span></button><form id="search-form" class="search-box"><span>⌕</span><input id="search-input" placeholder="Search TIKORA" aria-label="Search TIKORA"></form></div>
       <nav class="top-nav" aria-label="Main navigation"><button class="nav-item active" data-view="feed" title="Home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-view="friends" title="Friends"><span>♧</span><small>Friends</small></button><button class="nav-item" data-view="groups" title="Groups"><span>◉</span><small>Groups</small></button><button class="nav-item" data-view="messages" title="Messages"><span>▤</span><small>Messages</small></button></nav>
       <div class="top-actions"><button class="circle-action" id="notifications-btn" aria-label="Notifications">♧<i id="notification-dot" class="dot hidden"></i></button><button class="profile-menu" id="profile-menu"><img id="top-avatar" alt="Your profile"><span id="top-name">Profile</span>⌄</button><button class="logout-btn" id="logout-btn">Log out</button></div>
     </header>
