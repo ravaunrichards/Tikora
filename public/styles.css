@@ -141,3 +141,17 @@ body:not(.home-view) .main-content{width:100%;max-width:1180px;margin:0 auto}
 .profile-editor-modal .setting-check input{margin-top:3px}
 .profile-editor-modal .modal-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
 @media(max-width:600px){.profile-editor-modal .modal-body{grid-template-columns:1fr}.profile-editor-modal .modal-body h3,.profile-editor-modal .setting-check,.profile-editor-modal .modal-actions{grid-column:1}}
+
+/* Events: readable Facebook-inspired cards and responsive RSVP actions. */
+.events-list{display:grid;gap:12px;margin-top:16px}
+.event-card{display:flex;gap:18px;padding:18px;align-items:flex-start}
+.event-date{width:68px;min-width:68px;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:center;background:#f7f9fc;color:var(--blue)}
+.event-date strong{display:block;font-size:27px;line-height:1.15;padding:9px 4px 2px}
+.event-date span{display:block;font-size:11px;font-weight:750;padding:0 4px 9px;text-transform:uppercase}
+.event-content{min-width:0;flex:1}
+.event-content h3{margin:4px 0 6px;font-size:18px}
+.event-content p{margin:0 0 9px;color:#596579;white-space:pre-wrap}
+.event-content small,.event-meta{font-size:12px;color:var(--muted)}
+.event-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rsvp-state{font-size:12px;font-weight:750;color:var(--green);margin-right:auto}
+@media(max-width:560px){.event-card{gap:12px;padding:13px}.event-date{width:56px;min-width:56px}.event-date strong{font-size:23px}.event-content h3{font-size:16px}}

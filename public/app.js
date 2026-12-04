@@ -88,6 +88,58 @@ function renderFeatureNavigation(){
   toggle.onclick=()=>{localStorage.setItem('tikora:sidebar-expanded',String(!expanded));renderFeatureNavigation()};
  });
 }
+async function renderEvents(){
+ activateSilent('feature:events');
+ const data=await api('/events');
+ const events=data.events||[];
+ const cards=events.map(e=>{
+  const date=new Date(e.starts_at);
+  const end=e.ends_at?new Date(e.ends_at):null;
+  return `<article class="card event-card">
+   <div class="event-date"><strong>${date.toLocaleDateString(undefined,{day:'2-digit'})}</strong><span>${date.toLocaleDateString(undefined,{month:'short',year:'numeric'})}</span></div>
+   <div class="event-content"><div class="event-meta">${e.visibility==='private'?'Private event':'Public event'} · ${e.location?esc(e.location):'Location to be announced'}</div>
+    <h3>${esc(e.title)}</h3><p>${esc(e.description||'')}</p>
+    <small>${date.toLocaleString()} ${end?' – '+end.toLocaleString():''}</small>
+    <div class="event-actions">${e.myRsvp?'<span class="rsvp-state">Your response: '+esc(e.myRsvp)+'</span>':''}
+     ${e.visibility==='public'?'<button class="secondary" data-event-rsvp="'+esc(e.id)+'" data-rsvp-status="interested">Interested</button><button class="primary" data-event-rsvp="'+esc(e.id)+'" data-rsvp-status="going">Going</button>':''}
+    </div>
+   </div>
+  </article>`;
+ }).join('');
+ setContent(`<div class="page-heading"><h1>Events</h1><button class="primary" id="create-event">＋ Create event</button></div>
+ <section class="card welcome"><h1>Discover and plan together</h1><p>Create community events, share the details and let people RSVP.</p></section>
+ <div class="events-list">${cards||'<section class="card empty-state"><h3>No events yet</h3><p>There are no public events to show. Create the first one.</p></section>'}</div>`);
+ $('#create-event').onclick=()=>openEventModal();
+ document.querySelectorAll('[data-event-rsvp]').forEach(button=>button.addEventListener('click',async()=>{
+  try{await api('/events/'+button.dataset.eventRsvp+'/rsvp',{method:'POST',body:JSON.stringify({status:button.dataset.rsvpStatus})});toast('Your RSVP was saved.');await renderEvents()}
+  catch(err){toast(err.message)}
+ }));
+}
+function openEventModal(){
+ const modal=document.createElement('div');modal.className='modal-backdrop';
+ modal.innerHTML=`<section class="modal"><div class="modal-head"><h2>Create an event</h2><button class="modal-close" type="button" aria-label="Close">×</button></div>
+ <form class="modal-body" id="event-form">
+  <div class="field"><label>Event name</label><input name="title" required minlength="3" maxlength="120" placeholder="Community meetup"></div>
+  <div class="field"><label>Description</label><textarea name="description" maxlength="2000" placeholder="What is happening?"></textarea></div>
+  <div class="field"><label>Location</label><input name="location" maxlength="200" placeholder="Venue or online"></div>
+  <div class="field"><label>Starts</label><input name="starts_at" type="datetime-local" required></div>
+  <div class="field"><label>Ends (optional)</label><input name="ends_at" type="datetime-local"></div>
+  <div class="field"><label>Visibility</label><select name="visibility"><option value="public">Public</option><option value="private">Private</option></select></div>
+  <div class="field"><label>Capacity (optional)</label><input name="capacity" type="number" min="1" max="100000"></div>
+  <div class="modal-actions"><button type="button" class="secondary modal-cancel">Cancel</button><button class="primary" type="submit">Create event</button></div>
+ </form></section>`;
+ document.body.append(modal);
+ modal.querySelectorAll('.modal-close,.modal-cancel').forEach(b=>b.onclick=()=>modal.remove());
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});
+ modal.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget));
+  values.starts_at=new Date(values.starts_at).toISOString();
+  values.ends_at=values.ends_at?new Date(values.ends_at).toISOString():null;
+  values.capacity=values.capacity?Number(values.capacity):null;
+  try{await api('/events',{method:'POST',body:JSON.stringify(values)});modal.remove();toast('Event created.');await renderEvents()}
+  catch(err){toast(err.message)}
+ };
+}
 function renderFeaturePage(id){
  const item=featureLinks.find(link=>link.id===id);
  if(!item){setContent('<section class="card empty-state"><h3>Feature not found</h3></section>');return}
@@ -174,7 +226,7 @@ async function renderMessages(){activateSilent('messages');state.conversations=(
 async function renderNotifications(){activateSilent('notifications');state.notifications=(await api('/notifications')).notifications;setContent(`<div class="page-heading"><h1>Notifications</h1><button class="text-button" id="mark-read">Mark all read</button></div><section class="card">${state.notifications.length?state.notifications.map(n=>`<div class="notice-item ${n.read?'':'unread'}"><div class="notice-icon">${n.type==='message'?uiIcon('message'):n.type==='friend'?uiIcon('users'):n.type==='reaction'?uiIcon('heart'):uiIcon('bell')}</div><div><p>${esc(n.text)}</p><small>${timeAgo(n.createdAt)}</small></div></div>`).join(''):`<div class="empty-state"><div class="empty-icon">${uiIcon('bell')}</div><h3>All quiet for now</h3><p>Your notifications will show up here.</p></div>`}</section>`);$('#mark-read').onclick=async()=>{await api('/notifications/read',{method:'POST',body:'{}'});toast('Notifications marked as read.');renderNotifications();updateNotificationDot()};}
 async function updateNotificationDot(){try{const n=(await api('/notifications')).notifications;$('#notification-dot').classList.toggle('hidden',!n.some(x=>!x.read));}catch{}}
 async function renderSearch(q){activateSilent('search');state.searchQuery=q;history.replaceState({view:'search'},'',`/#/search?q=${encodeURIComponent(q)}`);const data=await api(`/search?q=${encodeURIComponent(q)}`);setContent(`<div class="page-heading"><h1>Search results</h1></div><section class="card"><h3>People</h3>${data.users.length?`<div class="suggested-list">${data.users.map(p=>`<div class="person-row"><img class="avatar" src="${avatar(p)}" alt=""><div class="person-meta"><strong>${esc(p.name)}</strong><small>@${esc(p.username)}</small></div><button class="mini-btn" data-profile="${esc(p.id)}">View</button></div>`).join('')}</div>`:'<p class="muted">No matching people.</p>'}</section><section class="card"><h3>Posts</h3>${data.posts.length?data.posts.map(postCard).join(''):'<p class="muted">No matching posts.</p>'}</section><section class="card"><h3>Groups</h3>${data.groups.length?data.groups.map(g=>`<div class="group-row"><div class="group-icon">${uiIcon('users')}</div><div><strong>${esc(g.name)}</strong><small>${esc(g.description)}</small></div></div>`).join(''):'<p class="muted">No matching groups.</p>'}</section>`);bindFeed();document.querySelectorAll('[data-profile]').forEach(el=>el.addEventListener('click',()=>openProfile(el.dataset.profile)));}
-async function renderView(){try{if(state.view==='feed'){await loadPeople();await loadFeed();await renderFeed()}else if(state.view==='friends')await renderFriends();else if(state.view==='groups')await renderGroups();else if(state.view==='messages')await renderMessages();else if(state.view==='notifications')await renderNotifications();else if(state.view==='profile'&&state.profile)renderProfile(state.profile);else if(state.view==='search'&&state.searchQuery)await renderSearch(state.searchQuery);else if(state.view.startsWith('feature:'))renderFeaturePage(state.view.slice(8));else setContent('<section class="card empty-state"><h3>Page not found</h3><p>Choose a section from the navigation to continue.</p><button class="primary" id="go-home">Go to Home</button></section>');$('#go-home')?.addEventListener('click',()=>activateNav('feed'));}catch(e){setContent(`<section class="card empty-state"><h3>Could not load this page</h3><p>${esc(e.message)}</p><button class="primary" id="retry-view">Try again</button></section>`);$('#retry-view').onclick=renderView;}}
+async function renderView(){try{if(state.view==='feed'){await loadPeople();await loadFeed();await renderFeed()}else if(state.view==='friends')await renderFriends();else if(state.view==='groups')await renderGroups();else if(state.view==='messages')await renderMessages();else if(state.view==='notifications')await renderNotifications();else if(state.view==='profile'&&state.profile)renderProfile(state.profile);else if(state.view==='feature:events')await renderEvents();else if(state.view==='search'&&state.searchQuery)await renderSearch(state.searchQuery);else if(state.view.startsWith('feature:'))renderFeaturePage(state.view.slice(8));else setContent('<section class="card empty-state"><h3>Page not found</h3><p>Choose a section from the navigation to continue.</p><button class="primary" id="go-home">Go to Home</button></section>');$('#go-home')?.addEventListener('click',()=>activateNav('feed'));}catch(e){setContent(`<section class="card empty-state"><h3>Could not load this page</h3><p>${esc(e.message)}</p><button class="primary" id="retry-view">Try again</button></section>`);$('#retry-view').onclick=renderView;}}
 function bindNavigation(){
  document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{closeHeaderMenus();activateNav(el.dataset.view)}));
  document.querySelectorAll('[data-feature]').forEach(el=>el.addEventListener('click',()=>{closeHeaderMenus();activateNav('feature:'+el.dataset.feature)}));
