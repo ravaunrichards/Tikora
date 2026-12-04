@@ -138,6 +138,7 @@ async function openEditProfile(u){
  <div class="field"><label>Phone number</label><input name="phone_number" type="tel" maxlength="40" value="${esc(details.phone_number||'')}"></div>
  <div class="field"><label>Phone visibility</label><select name="phone_visibility"><option value="private">Only me</option><option value="friends">Friends</option><option value="public">Public</option></select></div>
  <h3>Privacy and tagging</h3>
+ <div class="field"><label>Email visibility</label><select name="email_visibility"><option value="private">Only me</option><option value="friends">Friends</option><option value="public">Public</option></select></div>
  <div class="field"><label>Profile visibility</label><select name="profile_visibility"><option value="public">Public</option><option value="friends">Friends</option><option value="private">Only me</option></select></div>
  <div class="field"><label>Friend list visibility</label><select name="friend_list_visibility"><option value="friends">Friends</option><option value="public">Public</option><option value="private">Only me</option></select></div>
  <label class="setting-check"><input type="checkbox" name="review_tagged_posts"> Review posts you're tagged in before they appear on your profile</label>
@@ -149,7 +150,7 @@ async function openEditProfile(u){
  </form></section>`;
  document.body.append(modal);
  const form=modal.querySelector('form');
- for(const [name,value] of Object.entries({phone_visibility:details.phone_visibility||'private',profile_visibility:details.profile_visibility||'public',friend_list_visibility:details.friend_list_visibility||'friends'})){form.elements[name].value=value}
+ for(const [name,value] of Object.entries({phone_visibility:details.phone_visibility||'private',email_visibility:details.email_visibility||'private',profile_visibility:details.profile_visibility||'public',friend_list_visibility:details.friend_list_visibility||'friends'})){form.elements[name].value=value}
  form.elements.review_tagged_posts.checked=details.review_tagged_posts!==false;
  form.elements.review_tags.checked=details.review_tags!==false;
  modal.querySelectorAll('.modal-close,.modal-cancel').forEach(b=>b.onclick=()=>modal.remove());
@@ -158,7 +159,7 @@ async function openEditProfile(u){
   e.preventDefault();const values=Object.fromEntries(new FormData(form));
   const base={name:values.name,bio:values.bio,location:values.location,avatar:values.avatar,cover:values.cover};
   const detailPayload={};
-  for(const key of ['hometown','work','education','relationship_status','website','phone_number','phone_visibility','profile_visibility','friend_list_visibility'])detailPayload[key]=values[key]||'';
+  for(const key of ['hometown','work','education','relationship_status','website','phone_number','phone_visibility','email_visibility','profile_visibility','friend_list_visibility'])detailPayload[key]=values[key]||'';
   for(const key of ['interests','hobbies'])detailPayload[key]=values[key].split(',').map(v=>v.trim()).filter(Boolean);
   detailPayload.review_tagged_posts=form.elements.review_tagged_posts.checked;
   detailPayload.review_tags=form.elements.review_tags.checked;
