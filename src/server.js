@@ -34,7 +34,7 @@ function publicPost(p, viewerId) {
 }
 async function route(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`); const p = url.pathname; const method = req.method;
-  if (method === 'GET' && p === '/api/health') return json(res,200,{ok:true,service:'social-network',timestamp:now()});
+  if (method === 'GET' && p === '/api/health') return json(res,200,{ok:true,service:'tikora',timestamp:now()});
   if (p.startsWith('/api/')) {
     let input; try { if (!['GET','HEAD'].includes(method)) input=await body(req); } catch(e) { return json(res,e.status||400,{error:e.message}); }
     const user = sessionUser(req);
@@ -87,5 +87,5 @@ async function route(req, res) {
   fs.readFile(file,(err,data)=>{if(err){fs.readFile(path.join(publicDir,'index.html'),(e,d)=>{if(e)return json(res,404,{error:'Not found'});res.writeHead(200,{'Content-Type':MIME['.html']});res.end(d);});return;}res.writeHead(200,{'Content-Type':MIME[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});res.end(data);});
 }
 const server=http.createServer((req,res)=>{route(req,res).catch(()=>json(res,500,{error:'Unexpected server error.'}));});
-async function bootstrap(){ const demo=db.users.find(u=>u.email==='demo@example.com'); if(demo && !demo.passwordHash){const salt=crypto.randomBytes(16).toString('hex');const hash=(await scrypt('DemoPass123!',salt,64)).toString('hex');demo.passwordHash=`${salt}:${hash}`;saveStore();} server.listen(PORT,'0.0.0.0',()=>console.log(`Social Network running at http://localhost:${PORT}`)); }
+async function bootstrap(){ const demo=db.users.find(u=>u.email==='demo@example.com'); if(demo && !demo.passwordHash){const salt=crypto.randomBytes(16).toString('hex');const hash=(await scrypt('DemoPass123!',salt,64)).toString('hex');demo.passwordHash=`${salt}:${hash}`;saveStore();} server.listen(PORT,'0.0.0.0',()=>console.log(`TIKORA running at http://localhost:${PORT}`)); }
 bootstrap().catch(err=>{console.error('Startup failed:',err);process.exitCode=1;});
