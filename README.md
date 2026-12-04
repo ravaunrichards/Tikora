@@ -1,6 +1,6 @@
 # TIKORA — Your Social Network
 
-TIKORA is an independent social networking application with its own product identity, branding, frontend, and HTTP API.
+TIKORA is your social network for connecting with friends, sharing moments, and building communities. It has its own product identity, branding, frontend, and HTTP API.
 
 ## Current capabilities
 
