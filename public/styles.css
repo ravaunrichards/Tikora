@@ -73,3 +73,10 @@
  .mobile-feature-nav .feature-extra{display:none}
  .mobile-explore:has(#mobile-feature-nav-toggle[aria-expanded="true"]) .feature-extra{display:flex}
 }
+
+
+/* Clean navigation presentation: no Shortcut/Explore title bars or bordered panels. */
+.mobile-explore{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+.mobile-explore-head{justify-content:flex-end!important;margin:0 0 6px!important}
+.mobile-feature-toggle{background:transparent!important;padding:5px 2px!important}
+.feature-heading,.rail-heading{display:none!important}
