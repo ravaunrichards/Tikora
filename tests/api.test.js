@@ -13,7 +13,7 @@ let cookie='';
 async function request(url, options={}) {const res=await fetch(`http://127.0.0.1:${port}${url}`,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...(options.headers||{})}});const sc=res.headers.get('set-cookie');if(sc)cookie=sc.split(';')[0];let body={};try{body=await res.json()}catch{}return {status:res.status,body};}
 test('Development fallback supports health, registration, session persistence, feed, posting, reactions, groups, and logout',async t=>{
   fs.rmSync(dbPath,{force:true});
-  server=spawn(process.execPath,['src/server.js'],{cwd:root,env:{...process.env,PORT:String(port),SESSION_SECRET:'test-secret-with-enough-entropy'},stdio:'ignore'});
+  server=spawn(process.execPath,['src/server.js'],{cwd:root,env:{...process.env,PORT:String(port),SESSION_SECRET:'test-secret-with-enough-entropy',SUPABASE_URL:'',SUPABASE_PUBLISHABLE_KEY:''},stdio:'ignore'});
   t.after(()=>{server?.kill('SIGTERM');fs.rmSync(dbPath,{force:true});});
   let health;for(let i=0;i<40;i++){try{health=await request('/api/health');if(health.status===200)break}catch{}await delay(100)}
   assert.equal(health.status,200);assert.equal(health.body.ok,true);
