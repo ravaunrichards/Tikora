@@ -19,6 +19,7 @@ test('Development fallback supports health, registration, session persistence, f
   assert.equal(health.status,200);assert.equal(health.body.ok,true);
   let registration=await request('/api/auth/register',{method:'POST',body:JSON.stringify({name:'Test User',username:'testuser',email:'testuser@example.com',password:'DemoPass123!'})});
   assert.equal(registration.status,201);assert.equal(registration.body.user.username,'testuser');
+  const restoredSession=await request('/api/auth/me');assert.equal(restoredSession.status,200);assert.equal(restoredSession.body.user.username,'testuser');
   let feed=await request('/api/feed');assert.equal(feed.status,200);assert.equal(feed.body.posts.length,0);
   let post=await request('/api/posts',{method:'POST',body:JSON.stringify({text:'Test post from automated suite'})});assert.equal(post.status,201);assert.equal(post.body.post.text,'Test post from automated suite');
   let reaction=await request(`/api/posts/${post.body.post.id}/reactions`,{method:'POST',body:JSON.stringify({reaction:'like'})});assert.equal(reaction.status,200);assert.equal(reaction.body.post.myReaction,'like');
