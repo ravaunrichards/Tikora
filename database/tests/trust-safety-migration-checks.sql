@@ -17,6 +17,50 @@ begin
     raise exception 'content_reports table missing';
   end if;
 
+  if not exists (select 1 from pg_tables where schemaname='public' and tablename='conversations')
+    or not exists (select 1 from pg_tables where schemaname='public' and tablename='conversation_participants')
+    or not exists (select 1 from pg_tables where schemaname='public' and tablename='direct_messages') then
+    raise exception 'direct messaging tables missing';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.conversations'::regclass)
+    or not (select relrowsecurity from pg_class where oid='public.conversation_participants'::regclass)
+    or not (select relrowsecurity from pg_class where oid='public.direct_messages'::regclass) then
+    raise exception 'direct messaging RLS is not enabled';
+  end if;
+  if has_table_privilege('anon','public.direct_messages','SELECT')
+    or has_table_privilege('anon','public.conversations','SELECT') then
+    raise exception 'anonymous role can read private messages or conversations';
+  end if;
+  if has_table_privilege('authenticated','public.conversations','INSERT')
+    or has_table_privilege('authenticated','public.conversation_participants','INSERT')
+    or has_table_privilege('authenticated','public.direct_messages','DELETE') then
+    raise exception 'client has unsafe direct messaging table privileges';
+  end if;
+  if not has_column_privilege('authenticated','public.direct_messages','body','INSERT')
+    or has_column_privilege('authenticated','public.direct_messages','read_at','INSERT') then
+    raise exception 'direct message insert column grants are unsafe';
+  end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='tikora_start_direct_conversation'
+      and p.prosecdef is true
+  ) then
+    raise exception 'secure direct conversation RPC missing';
+  end if;
+  if exists (
+    select 1 from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+    where p.oid='public.tikora_start_direct_conversation(uuid)'::regprocedure
+      and acl.grantee=0 and acl.privilege_type='EXECUTE'
+  ) then
+    raise exception 'PUBLIC role can execute direct conversation RPC';
+  end if;
+  if not exists (
+    select 1 from pg_policies where schemaname='public' and tablename='direct_messages'
+      and policyname='TIKORA participants read direct messages'
+  ) then
+    raise exception 'participant-only direct message read policy missing';
+  end if;
+
   if not (select relrowsecurity from pg_class where oid='public.profiles'::regclass) then
     raise exception 'profiles RLS is not enabled';
   end if;
