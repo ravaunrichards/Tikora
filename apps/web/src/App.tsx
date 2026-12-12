@@ -18,6 +18,7 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [loadingFeed, setLoadingFeed] = useState(false);
+  const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
 
   useEffect(() => {
     if (!supabase) return;
@@ -29,12 +30,18 @@ export default function App() {
   const loadProduct = useCallback(async () => {
     if (!supabase || !session) return;
     setLoadingFeed(true);
-    const [profileResult, postResult] = await Promise.all([
+    const [profileResult, followsResult] = await Promise.all([
       supabase.from("profiles").select("id,username,display_name,bio,avatar_url").eq("id", session.user.id).maybeSingle(),
-      supabase.from("posts").select("id,author_id,content,created_at").eq("visibility", "public").order("created_at", { ascending: false }).limit(50)
+      supabase.from("follows").select("following_id").eq("follower_id", session.user.id)
     ]);
     if (profileResult.error) setMessage(profileResult.error.message);
     else setProfile(profileResult.data as Profile | null);
+    if (followsResult.error) setMessage(followsResult.error.message);
+    const followedIds = ((followsResult.data ?? []) as { following_id: string }[]).map(row => row.following_id);
+    const basePostsQuery = supabase.from("posts").select("id,author_id,content,created_at").eq("visibility", "public").order("created_at", { ascending: false }).limit(50);
+    const postResult = feedMode === "following"
+      ? followedIds.length ? await basePostsQuery.in("author_id", followedIds) : { data: [], error: null }
+      : await basePostsQuery;
     if (postResult.error) {
       setMessage(postResult.error.message);
       setPosts([]);
@@ -70,7 +77,7 @@ export default function App() {
       comments: comments.filter(comment => comment.post_id === row.id)
     })));
     setLoadingFeed(false);
-  }, [session]);
+  }, [session, feedMode]);
 
   useEffect(() => { void loadProduct(); }, [loadProduct]);
 
@@ -130,8 +137,8 @@ export default function App() {
 
   return <main className="social-app">
     <header className="social-topbar"><a className="brand" href="#"><span className="brand-mark">T</span><span>TIKORA</span></a><div className="social-account"><span className="avatar">{(profile?.display_name || session.user.email || "T").slice(0,1).toUpperCase()}</span><span>{profile?.display_name || session.user.email}</span><button className="signout" onClick={signOut}>Sign out</button></div></header>
-    <div className="social-layout"><aside className="social-sidebar"><p className="eyebrow">YOUR SPACE</p><a className="social-nav active" href="#feed">⌂　For You</a><a className="social-nav" href="#following">♡　Following</a><a className="social-nav" href="#live">◉　LIVE</a><a className="social-nav" href="#discover">⌕　Discover</a><div className="profile-mini"><strong>{profile?.display_name || "Your profile"}</strong><span>@{profile?.username || "setting-up"}</span><p>{profile?.bio || "Welcome to your TIKORA creator space."}</p></div></aside>
-    <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>For You</h1><p className="muted">Fresh posts from the TIKORA community.</p></div></div>
+    <div className="social-layout"><aside className="social-sidebar"><p className="eyebrow">YOUR SPACE</p><button type="button" className={feedMode === "for-you" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("for-you")}>⌂　For You</button><button type="button" className={feedMode === "following" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("following")}>♡　Following</button><span className="social-nav disabled" aria-disabled="true">◉　LIVE · setup pending</span><span className="social-nav disabled" aria-disabled="true">⌕　Discover · setup pending</span><div className="profile-mini"><strong>{profile?.display_name || "Your profile"}</strong><span>@{profile?.username || "setting-up"}</span><p>{profile?.bio || "Welcome to your TIKORA creator space."}</p></div></aside>
+    <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>{feedMode === "for-you" ? "For You" : "Following"}</h1><p className="muted">{feedMode === "for-you" ? "Fresh public posts from the TIKORA community." : "Recent public posts from creators you follow."}</p></div></div>
       <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
       {message && <p className="form-message" role="status">{message}</p>}
       {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div></div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button><span className="comment-count">{post.comments.length} {post.comments.length === 1 ? "comment" : "comments"}</span></div><div className="comment-list">{post.comments.map(comment => <div className="comment-item" key={comment.id}><strong>{comment.author?.display_name || "TIKORA creator"}</strong><span>{comment.content}</span></div>)}</div><form className="comment-form" onSubmit={event => void addComment(event, post.id)}><input aria-label="Write a comment" maxLength={2000} value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} placeholder="Add a comment…" /><button type="submit" disabled={busy || !(commentDrafts[post.id] ?? "").trim()}>Comment</button></form></article>)}</div>}
