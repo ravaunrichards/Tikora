@@ -334,6 +334,44 @@ begin
 end;
 $cohost_teams$;
 
+
+-- Verify least-privilege grants on LIVE tables.
+do $live_grants$
+begin
+  if not has_table_privilege('anon','public.live_sessions','SELECT')
+    or not has_table_privilege('authenticated','public.live_sessions','SELECT') then
+    raise exception 'LIVE session discovery SELECT grants are missing';
+  end if;
+  if not has_table_privilege('authenticated','public.live_participants','SELECT')
+    or has_table_privilege('anon','public.live_participants','SELECT') then
+    raise exception 'LIVE participant SELECT grants are unsafe';
+  end if;
+  if has_table_privilege('authenticated','public.live_sessions','INSERT')
+    or has_table_privilege('authenticated','public.live_sessions','UPDATE')
+    or has_table_privilege('authenticated','public.live_participants','INSERT')
+    or has_table_privilege('authenticated','public.live_participants','UPDATE') then
+    raise exception 'Clients can directly mutate LIVE sessions or participant roles';
+  end if;
+  if not has_table_privilege('authenticated','public.live_chat_messages','SELECT')
+    or not has_column_privilege('authenticated','public.live_chat_messages','body','INSERT')
+    or has_column_privilege('authenticated','public.live_chat_messages','is_pinned','INSERT') then
+    raise exception 'LIVE chat grants are missing or overly broad';
+  end if;
+  if not has_table_privilege('anon','public.live_gifts','SELECT')
+    or not has_table_privilege('authenticated','public.live_battles','SELECT') then
+    raise exception 'Public LIVE gift/battle read grants are missing';
+  end if;
+  if not has_column_privilege('authenticated','public.live_reports','category','INSERT')
+    or has_column_privilege('authenticated','public.live_reports','status','INSERT') then
+    raise exception 'LIVE report insert grants are missing or allow status spoofing';
+  end if;
+  if not has_table_privilege('authenticated','public.live_cohost_invitations','SELECT')
+    or has_table_privilege('authenticated','public.live_cohost_invitations','INSERT') then
+    raise exception 'Co-host invitation grants are missing or allow direct writes';
+  end if;
+end;
+$live_grants$;
+
 select 'TIKORA database migration checks passed' as result;
 
 
