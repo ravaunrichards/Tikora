@@ -69,6 +69,14 @@ have been run and recorded. External account setup is tracked separately.
   - Keeps moderation-state writes server/admin-only by not granting client update policies.
 - Commit: `ffe9130762907a1a925dd8cac98bd45f5220594a`.
 
+
+## Verification evidence
+
+- Web CI run `48951531292` completed successfully: dependency install, TypeScript typecheck, and Vite production build all passed.
+- Database migration CI run `48951655330` completed successfully: all four SQL migrations applied to a disposable PostgreSQL 16 database and the trust/safety privilege and RLS assertions passed.
+- Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. A fresh provider typecheck is running; do not treat the fix as verified until that run succeeds.
+- The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
+
 ## Mandatory verification still outstanding
 
 1. Review every repository path and existing migration in full; migration path is aligned to the existing `database/migrations/` convention.
