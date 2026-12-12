@@ -4,7 +4,7 @@ const METRIC_KEYS = Object.freeze([
   "activeUsers",
   "liveSessions",
   "openReports",
-  "publishedPosts"
+  "publishedPosts",
 ]);
 
 /** Return aggregate operational counts only; this API deliberately excludes PII. */
@@ -17,11 +17,11 @@ export async function getAdminDashboardSnapshot({ actor, repository, now = () =>
   const metrics = {};
   for (const key of METRIC_KEYS) {
     if (!counts || !Object.prototype.hasOwnProperty.call(counts, key)) {
-      throw new TypeError(\`Dashboard metric \${key} is missing from the repository response\`);
+      throw new TypeError(`Dashboard metric ${key} is missing from the repository response`);
     }
     const value = counts[key];
     if (!Number.isSafeInteger(value) || value < 0) {
-      throw new TypeError(\`Dashboard metric \${key} must be a non-negative safe integer\`);
+      throw new TypeError(`Dashboard metric ${key} must be a non-negative safe integer`);
     }
     metrics[key] = value;
   }
