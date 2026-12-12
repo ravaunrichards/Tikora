@@ -60,7 +60,7 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
       client.from("live_sessions")
         .select("id,host_user_id,title,room_name,cohost_layout,max_cohosts,status,visibility")
         .eq("status", "live")
-        .or(`host_user_id.eq.${userId},visibility.eq.public`)
+        .or(`host_user_id.eq.${userId},visibility.eq.public,visibility.eq.followers`)
         .order("started_at", { ascending: false })
         .limit(30),
       client.from("live_participants").select("session_id")
