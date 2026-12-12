@@ -125,14 +125,19 @@ export async function runAuditedAdminAction({
     throw new TypeError("A verified actor id is required");
   }
 
-  const allowed = hasAdminPermission(actor, permission);
+  const requiredPermissions = Array.isArray(permission) ? permission : [permission];
+  if (!requiredPermissions.length || requiredPermissions.some(item => typeof item !== "string" || !item.trim())) {
+    throw new TypeError("permission must be a non-empty permission string or array");
+  }
+  const missingPermission = requiredPermissions.find(item => !hasAdminPermission(actor, item));
+  const allowed = missingPermission === undefined;
   const base = { actorId: actor.id, action, requestId, targetType, targetId, reason, metadata };
   if (!allowed) {
-    await recordAdminAuditEvent(auditSink, { ...base, outcome: "denied", occurredAt: now() });
-    const error = new Error(`Admin permission required: ${permission}`);
+    await recordAdminAuditEvent(auditSink, { ...base, outcome: "denied", metadata: { ...metadata, requiredPermissions }, occurredAt: now() });
+    const error = new Error(`Admin permission required: ${missingPermission}`);
     error.name = "AdminAuthorizationError";
     error.code = "ADMIN_PERMISSION_DENIED";
-    error.permission = permission;
+    error.permission = missingPermission;
     throw error;
   }
 
