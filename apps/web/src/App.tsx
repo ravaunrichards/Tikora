@@ -17,6 +17,8 @@ export default function App() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [draft, setDraft] = useState("");
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [displayNameDraft, setDisplayNameDraft] = useState("");
+  const [bioDraft, setBioDraft] = useState("");
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
 
@@ -35,7 +37,12 @@ export default function App() {
       supabase.from("follows").select("following_id").eq("follower_id", session.user.id)
     ]);
     if (profileResult.error) setMessage(profileResult.error.message);
-    else setProfile(profileResult.data as Profile | null);
+    else {
+      const currentProfile = profileResult.data as Profile | null;
+      setProfile(currentProfile);
+      setDisplayNameDraft(currentProfile?.display_name ?? "");
+      setBioDraft(currentProfile?.bio ?? "");
+    }
     if (followsResult.error) setMessage(followsResult.error.message);
     const followedIds = ((followsResult.data ?? []) as { following_id: string }[]).map(row => row.following_id);
     const basePostsQuery = supabase.from("posts").select("id,author_id,content,created_at").eq("visibility", "public").order("created_at", { ascending: false }).limit(50);
@@ -111,6 +118,25 @@ export default function App() {
     if (result.error) { setMessage(result.error.message); await loadProduct(); }
   }
 
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !session) return;
+    const displayName = displayNameDraft.trim();
+    const bio = bioDraft.trim();
+    if (!displayName || displayName.length > 60 || bio.length > 160) {
+      setMessage("Display name must be 1–60 characters and bio must be 160 characters or fewer.");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.from("profiles").update({ display_name: displayName, bio, updated_at: new Date().toISOString() }).eq("id", session.user.id);
+    if (error) setMessage(error.message);
+    else {
+      setProfile(current => current ? { ...current, display_name: displayName, bio } : current);
+      setMessage("Profile updated.");
+    }
+    setBusy(false);
+  }
+
   async function toggleFollow(post: FeedPost) {
     if (!supabase || !session || post.author_id === session.user.id) return;
     const result = post.following
@@ -147,7 +173,7 @@ export default function App() {
 
   return <main className="social-app">
     <header className="social-topbar"><a className="brand" href="#"><span className="brand-mark">T</span><span>TIKORA</span></a><div className="social-account"><span className="avatar">{(profile?.display_name || session.user.email || "T").slice(0,1).toUpperCase()}</span><span>{profile?.display_name || session.user.email}</span><button className="signout" onClick={signOut}>Sign out</button></div></header>
-    <div className="social-layout"><aside className="social-sidebar"><p className="eyebrow">YOUR SPACE</p><button type="button" className={feedMode === "for-you" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("for-you")}>⌂　For You</button><button type="button" className={feedMode === "following" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("following")}>♡　Following</button><span className="social-nav disabled" aria-disabled="true">◉　LIVE · setup pending</span><span className="social-nav disabled" aria-disabled="true">⌕　Discover · setup pending</span><div className="profile-mini"><strong>{profile?.display_name || "Your profile"}</strong><span>@{profile?.username || "setting-up"}</span><p>{profile?.bio || "Welcome to your TIKORA creator space."}</p></div></aside>
+    <div className="social-layout"><aside className="social-sidebar"><p className="eyebrow">YOUR SPACE</p><button type="button" className={feedMode === "for-you" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("for-you")}>⌂　For You</button><button type="button" className={feedMode === "following" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("following")}>♡　Following</button><span className="social-nav disabled" aria-disabled="true">◉　LIVE · setup pending</span><span className="social-nav disabled" aria-disabled="true">⌕　Discover · setup pending</span><form className="profile-mini profile-edit" onSubmit={saveProfile}><strong>Edit your profile</strong><span>@{profile?.username || "setting-up"}</span><label htmlFor="display-name">Display name</label><input id="display-name" value={displayNameDraft} onChange={event => setDisplayNameDraft(event.target.value)} maxLength={60} required /><label htmlFor="profile-bio">Bio</label><textarea id="profile-bio" value={bioDraft} onChange={event => setBioDraft(event.target.value)} maxLength={160} rows={3} /><button type="submit" disabled={busy}>Save profile</button></form></aside>
     <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>{feedMode === "for-you" ? "For You" : "Following"}</h1><p className="muted">{feedMode === "for-you" ? "Fresh public posts from the TIKORA community." : "Recent public posts from creators you follow."}</p></div></div>
       <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
       {message && <p className="form-message" role="status">{message}</p>}
