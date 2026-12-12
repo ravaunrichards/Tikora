@@ -13,6 +13,15 @@ export const REPORT_DECISIONS = Object.freeze([
 ]);
 
 const CONTENT_TYPES = new Set(["post", "comment"]);
+const DECISION_PERMISSIONS = Object.freeze({
+  dismiss: "reports.resolve",
+  remove_content: "content.moderate",
+  limit_content: "content.moderate",
+  restore_content: "content.moderate",
+  suspend_account: "users.restrict",
+  ban_account: "users.restrict",
+  end_live_session: "live.terminate"
+});
 
 export async function listOpenReports({ actor, repository, limit, cursor }) {
   if (!actor || !repository || typeof repository.listOpenReports !== "function") {
@@ -39,7 +48,7 @@ export async function resolveContentReport({
 
   return runAuditedAdminAction({
     actor,
-    permission: "reports.resolve",
+    permission: ["reports.resolve", DECISION_PERMISSIONS[decision]],
     action: "moderation.report.resolve",
     requestId,
     auditSink,
