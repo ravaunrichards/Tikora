@@ -10,6 +10,26 @@ alter table public.live_participants
   add constraint live_participants_team_side_check
   check (team_side is null or team_side in ('team_a','team_b'));
 
+
+-- A co-host who leaves or is removed must release their team assignment.
+create or replace function private.tikora_clear_inactive_cohost_team()
+returns trigger
+language plpgsql set search_path = ''
+as $clear_team$
+begin
+  if new.role <> 'cohost' or new.status <> 'active'
+    or (tg_op = 'UPDATE' and old.status <> 'active' and new.status = 'active') then
+    new.team_side := null;
+  end if;
+  return new;
+end;
+$clear_team$;
+
+drop trigger if exists tikora_clear_inactive_cohost_team on public.live_participants;
+create trigger tikora_clear_inactive_cohost_team
+  before insert or update of role, status on public.live_participants
+  for each row execute function private.tikora_clear_inactive_cohost_team();
+
 create or replace function public.tikora_assign_live_cohost_team(
   p_session_id uuid,
   p_cohost_user_id uuid,
