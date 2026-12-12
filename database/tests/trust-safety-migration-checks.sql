@@ -394,6 +394,39 @@ begin
 end;
 $live_chat_policies$;
 
+
+-- Verify notification table security, trigger coverage and authenticated ownership.
+do $notification_catalog$
+declare
+  trigger_name text;
+begin
+  if not (select relrowsecurity from pg_class where oid='public.notifications'::regclass)
+    or not (select relrowsecurity from pg_class where oid='public.notification_preferences'::regclass) then
+    raise exception 'Notification RLS is not enabled';
+  end if;
+  if has_table_privilege('authenticated','public.notifications','INSERT')
+    or has_column_privilege('authenticated','public.notifications','payload','UPDATE') then
+    raise exception 'Clients have unsafe notification write privileges';
+  end if;
+  if not has_table_privilege('authenticated','public.notifications','SELECT')
+    or not has_column_privilege('authenticated','public.notifications','read_at','UPDATE') then
+    raise exception 'Notification read or read-state grants are missing';
+  end if;
+  foreach trigger_name in array array[
+    'tikora_notify_follow_insert',
+    'tikora_notify_like_insert',
+    'tikora_notify_comment_insert',
+    'tikora_notify_message_insert',
+    'tikora_notify_cohost_invitation_insert',
+    'tikora_notify_live_started_insert'
+  ] loop
+    if not exists (select 1 from pg_trigger where tgname=trigger_name and not tgisinternal) then
+      raise exception 'Notification event trigger missing: %', trigger_name;
+    end if;
+  end loop;
+end;
+$notification_catalog$;
+
 select 'TIKORA database migration checks passed' as result;
 
 
@@ -608,6 +641,50 @@ begin
   if not rejected then raise exception 'Non-host changed co-host team assignment'; end if;
 end;
 $cohost_non_host$;
+
+
+reset role;
+
+-- Follow triggers create notifications; recipients can only read and mark their own.
+insert into public.follows (follower_id, following_id)
+values
+  ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b2'),
+  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a1');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', true);
+
+do $notification_runtime$
+declare
+  own_count integer;
+  foreign_count integer;
+  insert_rejected boolean := false;
+begin
+  select count(*) into own_count from public.notifications
+  where recipient_user_id='00000000-0000-4000-8000-0000000000b2';
+  if own_count <> 1 then raise exception 'Follow notification was not delivered to recipient'; end if;
+
+  select count(*) into foreign_count from public.notifications
+  where recipient_user_id='00000000-0000-4000-8000-0000000000a1';
+  if foreign_count <> 0 then raise exception 'User can read another account notifications'; end if;
+
+  update public.notifications set read_at=now()
+  where recipient_user_id='00000000-0000-4000-8000-0000000000b2' and read_at is null;
+  if not found then raise exception 'Recipient could not mark own notification read'; end if;
+
+  begin
+    insert into public.notifications (recipient_user_id, actor_user_id, notification_type)
+    values (
+      '00000000-0000-4000-8000-0000000000b2',
+      '00000000-0000-4000-8000-0000000000a1',
+      'follow'
+    );
+  exception when insufficient_privilege then
+    insert_rejected := true;
+  end;
+  if not insert_rejected then raise exception 'Client can forge notification rows'; end if;
+end;
+$notification_runtime$;
 
 reset role;
 rollback;
