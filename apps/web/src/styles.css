@@ -110,3 +110,20 @@
 .live-start-form input, .live-start-form select { width: 100%; min-height: 44px; border: 1px solid var(--border, #dedbe5); border-radius: 10px; padding: 10px 12px; background: var(--surface, #fff); color: inherit; font: inherit; }
 .live-start-form button { justify-self: start; border: 0; border-radius: 10px; padding: 11px 16px; background: #171717; color: #fff; font: inherit; cursor: pointer; }
 .live-start-form button:disabled { opacity: .45; cursor: not-allowed; }
+
+
+.live-room-stage.layout-grid_2, .live-room-stage.layout-versus_1v1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.live-room-stage.layout-grid_3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.live-room-stage.layout-grid_4, .live-room-stage.layout-versus_2v2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.live-room-stage.layout-versus_2v2 .live-room-tile:nth-child(1),
+.live-room-stage.layout-versus_2v2 .live-room-tile:nth-child(2) { border-bottom: 3px solid #7c3aed; }
+.live-room-stage.layout-versus_2v2 .live-room-tile:nth-child(3),
+.live-room-stage.layout-versus_2v2 .live-room-tile:nth-child(4) { border-top: 3px solid #0ea5e9; }
+@media (max-width: 700px) {
+  .live-room-stage.layout-grid_3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .live-room-stage.layout-grid_2, .live-room-stage.layout-versus_1v1,
+  .live-room-stage.layout-grid_3, .live-room-stage.layout-grid_4,
+  .live-room-stage.layout-versus_2v2 { grid-template-columns: 1fr; }
+}
