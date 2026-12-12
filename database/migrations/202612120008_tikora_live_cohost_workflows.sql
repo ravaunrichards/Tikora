@@ -42,6 +42,9 @@ create policy "TIKORA cohost invitations visible to parties"
     or inviter_user_id = (select auth.uid())
   );
 
+revoke insert, update, delete on public.live_cohost_invitations from anon, authenticated;
+grant select on public.live_cohost_invitations to authenticated;
+
 -- The host selects the screen arrangement; clients cannot bypass allowed layouts.
 create or replace function public.tikora_set_live_cohost_layout(
   p_session_id uuid,
@@ -134,6 +137,10 @@ begin
       and lp.user_id = p_invitee_user_id
       and lp.status = 'active'
   ) then raise exception 'This account already participates in the LIVE'; end if;
+
+  update public.live_cohost_invitations
+  set status = 'expired', responded_at = now()
+  where session_id = p_session_id and status = 'pending' and expires_at <= now();
 
   select count(*) into v_active
   from public.live_participants lp
