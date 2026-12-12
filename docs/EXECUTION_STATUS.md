@@ -24,7 +24,7 @@ have been run and recorded. External account setup is tracked separately.
 
 | Phase | Scope | Status | Evidence / next gate |
 |---|---|---|---|
-| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,485 entries, 2,732 directories, 2,753 files, 2,681 zero-byte .gitkeep files, and 72 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
+| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,490 entries, 2,732 directories, 2,758 files, 2,678 zero-byte .gitkeep files, and 80 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
 | 02 | Repository structure | IN PROGRESS | Added root workspace, shared LIVE types/validators, scripts, security policy, backend deployment helper and feature entry points. Removed 11 .gitkeep placeholders only after adding real files; 2,699 remain. |
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
@@ -37,7 +37,7 @@ have been run and recorded. External account setup is tracked separately.
 | 11 | Effects, filters and animations | NOT STARTED | Requires platform-specific media/effects pipeline. |
 | 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS, comment loading/submission UI and a database guard that rejects comments on blocked creators' posts; web CI passed. Reply threads, moderation controls and live-project verification remain. |
 | 13 | Messaging and inbox | IN PROGRESS | Added one-to-one conversation/message schema, participant-only RLS, block/account enforcement, read receipts, Realtime publication hook, and web inbox/search/send UI. Database security assertions and live Supabase/realtime verification remain. |
-| 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
+| 14 | Notifications | IN PROGRESS | Added notification table/preferences, trigger-driven follow/like/comment/message/co-host/LIVE events, recipient-only RLS, and Realtime web panel with read controls. Push notifications and preference UI remain. |
 | 15 | Video LIVE | IN PROGRESS | Added start/end/token Edge Functions, LiveKit browser connection, participant tiles, host controls and visibility-aware Realtime chat. Needs dedicated TIKORA/LiveKit credentials and two-device browser verification. |
 | 16 | Audio-only LIVE | IN PROGRESS | LIVE room client disables camera and enables microphone-only publishing for audio-only mode; real browser/device audio testing remains. |
 | 17 | Gaming LIVE | IN PROGRESS | LIVE room client supports browser screen-share control for gaming mode; game capture compatibility and real streaming QA remain. |
@@ -60,7 +60,7 @@ have been run and recorded. External account setup is tracked separately.
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
-## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Twenty-nine have since been removed after real files were added; 2,681 remain. The repository is not fully implemented.\n\n## Changes made in this execution
+## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Thirty-two have since been removed after real files were added; 2,678 remain. The repository is not fully implemented.\n\n## Changes made in this execution
 
 - `database/migrations/202612120004_tikora_trust_safety_comments.sql`: adds account/content moderation state, comments, user blocks and content reports, with RLS and protected moderation fields.
 - `database/migrations/202612120005_tikora_block_enforcement.sql`: enforces reciprocal block visibility across profiles, posts, comments, likes and follows. The boolean helper is in the non-exposed `private` schema and does not expose another user's block list.
@@ -84,10 +84,12 @@ have been run and recorded. External account setup is tracked separately.
 - `apps/web/src/features/cohost/LiveHub.tsx`: start LIVE, list sessions, search/invite creators, accept/decline invitations, remove co-hosts, choose layout, join or end a LIVE.
 - `apps/web/src/features/live/LiveRoom.tsx`: LiveKit browser connection, local/remote media tiles, camera/microphone controls and Gaming screen-share control.
 - `apps/web/src/features/live/LiveChat.tsx`: Realtime session chat with profile labels, recent message history and authenticated message submission.
+- `database/migrations/202612120013_tikora_notifications.sql`: recipient-scoped notification tables, preferences and event triggers.
+- `apps/web/src/features/notifications/NotificationPanel.tsx`: Realtime notification feed with mark-read controls.
 - `shared/types/live.ts`, `shared/validators/live.ts`, and `security/live-safety/live-join-policy.ts`: shared LIVE contracts and centralized access decisions.
 - `packages/provider-integrations/src/live-cohost.ts` plus tests for layout and join policy.
 - Added module/integration facades, deployment guidance, a placeholder inventory script and migration filename validator.
-- Removed 29 .gitkeep files only from directories that now contain real implementation or documentation files.
+- Removed 32 .gitkeep files only from directories that now contain real implementation or documentation files.
 
 ## Verification evidence
 
@@ -116,6 +118,9 @@ have been run and recorded. External account setup is tracked separately.
 - Database migration CI run `48958291204` completed successfully after migrations 010–011 and runtime 2v2 team-assignment checks; least-privilege LIVE client grants were verified.
 - Web CI run `48957992933` completed successfully after Team A/Team B assignment UI and 2v2 participant ordering were added.
 - Repository health run `48958361611` completed successfully after the latest placeholder cleanup: migration naming, placeholder inventory, provider tests, web typecheck/build, and Deno checks for all three LIVE Edge Functions passed.
+- Database migration CI run `48959116238` completed successfully after migration 013; notification RLS, trigger coverage and recipient-only runtime delivery/read-state tests passed.
+- Repository health run `48959116252` completed successfully: migration naming, placeholder inventory, provider tests, web typecheck/build and Deno checks passed.
+- Web CI run `48959084324` completed successfully after the notifications panel and shared notification types were integrated.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
