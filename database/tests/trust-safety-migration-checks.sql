@@ -258,4 +258,42 @@ end;
 $rls$;
 
 reset role;
+
+-- A banned account must not publish a post or upload a new media object.
+update public.profiles
+set account_status='banned'
+where id='00000000-0000-4000-8000-0000000000b2';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', true);
+
+do $ban$
+declare
+  post_rejected boolean := false;
+  media_rejected boolean := false;
+begin
+  begin
+    insert into public.posts (author_id, content, visibility)
+    values ('00000000-0000-4000-8000-0000000000b2', 'banned post', 'public');
+    raise exception using errcode='P0001', message='banned post unexpectedly succeeded';
+  exception when insufficient_privilege then
+    post_rejected := true;
+  end;
+  if not post_rejected then
+    raise exception 'banned account post was not rejected';
+  end if;
+
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('tikora-media', '00000000-0000-4000-8000-0000000000b2/banned-upload.jpg');
+    raise exception using errcode='P0001', message='banned media upload unexpectedly succeeded';
+  exception when insufficient_privilege then
+    media_rejected := true;
+  end;
+  if not media_rejected then
+    raise exception 'banned account media upload was not rejected';
+  end if;
+end;
+$ban$;
+
+reset role;
 rollback;
