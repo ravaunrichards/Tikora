@@ -46,7 +46,7 @@ declare
   v_team_b integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
-  if p_team_side not in ('team_a','team_b') then raise exception 'Choose Team A or Team B'; end if;
+  if p_team_side is null or p_team_side not in ('team_a','team_b') then raise exception 'Choose Team A or Team B'; end if;
 
   select * into v_session from public.live_sessions
   where id = p_session_id for update;
