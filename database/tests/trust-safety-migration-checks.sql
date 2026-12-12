@@ -372,6 +372,28 @@ begin
 end;
 $live_grants$;
 
+
+-- Verify visibility-aware LIVE chat policies.
+do $live_chat_policies$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='live_chat_messages'
+      and policyname='TIKORA authorized viewers read LIVE chat'
+  ) then raise exception 'Visibility-aware LIVE chat read policy missing'; end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='live_chat_messages'
+      and policyname='TIKORA authorized participants send LIVE chat'
+  ) then raise exception 'Visibility-aware LIVE chat insert policy missing'; end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='live_sessions'
+      and policyname='TIKORA followers can read follower LIVE sessions'
+  ) then raise exception 'Follower-only LIVE session visibility policy missing'; end if;
+end;
+$live_chat_policies$;
+
 select 'TIKORA database migration checks passed' as result;
 
 
