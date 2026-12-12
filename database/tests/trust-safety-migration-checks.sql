@@ -71,8 +71,17 @@ begin
   ) then
     raise exception 'block-check helper must not be exposed in public schema';
   end if;
-  if has_function_privilege('public','private.tikora_accounts_block_each_other(uuid)','EXECUTE') then
+  if exists (
+    select 1
+    from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+    where p.oid = 'private.tikora_accounts_block_each_other(uuid)'::regprocedure
+      and acl.grantee = 0 and acl.privilege_type = 'EXECUTE'
+  ) then
     raise exception 'PUBLIC role can execute private block-check helper';
+  end if;
+  if not has_function_privilege('authenticated','private.tikora_accounts_block_each_other(uuid)','EXECUTE') then
+    raise exception 'authenticated role cannot execute helper from row policies';
   end if;
 
   if not exists (
