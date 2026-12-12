@@ -13,8 +13,7 @@ const audit = () => {
   return { events, append: async event => { events.push(event); } };
 };
 const counts = {
-  activeUsers: 120, liveSessions: 4, openReports: 9,
-  pendingAppeals: 2, publishedPosts: 850, pendingVerifications: 6
+  activeUsers: 120, liveSessions: 4, openReports: 9, publishedPosts: 850
 };
 
 test("dashboard returns bounded aggregate metrics without user records", async () => {
