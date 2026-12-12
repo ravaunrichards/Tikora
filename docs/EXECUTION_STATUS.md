@@ -139,3 +139,14 @@ have been run and recorded. External account setup is tracked separately.
 - Apple Developer team, signing certificates/profiles and App Store Connect access.
 
 Never commit these secrets or reuse credentials from a different project.
+
+
+## Creator discovery implementation added on 2026-12-12
+
+- `apps/web/src/features/discovery/DiscoveryHub.tsx` adds creator discovery and public-post search using the existing Supabase profile/post tables.
+- Active creators are listed by recent profile creation; search matches username/display name and public post text. Results include creator follow actions and image/video post previews.
+- The Discover navigation item now opens the implemented feature instead of showing a disabled “setup pending” label.
+- Responsive discovery layouts were added to `apps/web/src/styles.css`.
+- Web CI run `48958775077` completed successfully: npm install, TypeScript typecheck and Vite production build passed.
+- Repository health run `489587...` (run 80) completed successfully for the same push, including recursive placeholder audit and the repository's broader checks.
+- One `.gitkeep` was removed from the discovery feature directory after the implementation was committed. The recursive tree still contains 2,680 placeholders; remaining feature directories must be implemented or intentionally retired before their placeholders are removed.
