@@ -17,8 +17,8 @@ have been run and recorded. External account setup is tracked separately.
   and a LiveKit LIVE foundation (exact migration paths and full contents still require
   a complete tree review).
 - Existing GitHub Actions configuration includes web CI and provider integration CI.
-- No connected Supabase, LiveKit, PayPal, app-store, or production-host credentials
-  have been verified in this execution.
+- The connected Supabase account currently lists only the separate `Minglora` project. It is not a TIKORA environment and must not receive TIKORA migrations or credentials.
+- No dedicated TIKORA Supabase project, LiveKit, PayPal, app-store, or production-host credentials have been verified in this execution.
 
 ## Phase ledger
 
@@ -82,14 +82,14 @@ have been run and recorded. External account setup is tracked separately.
 - Web CI run `48952072052` completed successfully after Following feed and follow/unfollow UI changes: TypeScript typecheck and Vite production build passed.
 - Web CI run `48952157294` completed successfully after profile editing: TypeScript typecheck and Vite production build passed.
 - Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
-- Database migration CI run `48952735079` completed successfully after the block-enforcement migration was corrected; all five migrations applied and the trust/safety and block-policy assertions passed.
+- Database migration CI run `48952735079` completed successfully after the initial dollar-quoting correction; all five migrations applied and the trust/safety and block-policy assertions passed. The helper was subsequently moved from `public` into the non-exposed `private` schema, and CI is rerunning against that hardened version.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
 
 ## Mandatory verification still outstanding
 
 1. Review every repository path and existing migration in full; migration path is aligned to the existing `database/migrations/` convention.
 2. Run the existing CI workflow and inspect job logs.
-3. Apply the new migration to a dedicated TIKORA Supabase project and test its policies.
+3. Create/select a dedicated TIKORA Supabase project (never reuse Minglora), then apply the migrations and test its policies.
 4. Add automated database/RLS tests, including banned-account and block visibility cases.
 5. Verify web build/typecheck and add component/e2e tests.
 6. Verify LiveKit and PayPal sandbox workflows with valid credentials.
