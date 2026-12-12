@@ -90,7 +90,7 @@ have been run and recorded. External account setup is tracked separately.
 - Database migration CI run `48955567145` completed successfully after hardening conversation participant visibility with a private security-definer membership check.
 - Web CI run `48955674639` completed successfully after adding the messaging inbox; TypeScript typecheck and Vite production build passed.
 - Web CI run `48955706554` completed successfully after inbox styling; TypeScript typecheck and Vite production build passed.
-- Database migration CI run `48955753279` was triggered after adding messaging security catalog assertions; result is pending at this documentation update.
+- Database migration CI run `48955753279` completed successfully after adding messaging security catalog assertions; all eight migrations applied and the messaging privilege/RLS checks passed.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
