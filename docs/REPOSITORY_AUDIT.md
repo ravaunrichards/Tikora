@@ -103,3 +103,13 @@ The initial LIVE implementation has since been expanded:
 - Added scripts for migration naming validation and recursive placeholder inventory.
 
 The 2,699 remaining .gitkeep placeholders are still outstanding. Only 11 placeholders were removed after real implementation files were added in their respective directories. The LIVE implementation still needs real Supabase/LiveKit credentials and multi-device browser testing before production use.
+
+
+## Creator discovery implementation added on 2026-12-12
+
+- `apps/web/src/features/discovery/DiscoveryHub.tsx` implements active-creator discovery, username/display-name search, public-post text search, follow actions, and image/video previews.
+- The main app navigation now opens Discover, and responsive styling is included in `apps/web/src/styles.css`.
+- Web CI run `48958775077` passed dependency installation, TypeScript typecheck and Vite production build.
+- The feature directory's `.gitkeep` was removed only after the real implementation was committed.
+
+The latest repository tree after this feature contains 2,680 remaining zero-byte `.gitkeep` placeholders. The remaining placeholders are not treated as implementations; continue replacing them with cohesive, tested feature code or removing obsolete empty directories.
