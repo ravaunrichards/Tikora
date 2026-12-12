@@ -45,6 +45,31 @@ create policy "TIKORA cohost invitations visible to parties"
 revoke insert, update, delete on public.live_cohost_invitations from anon, authenticated;
 grant select on public.live_cohost_invitations to authenticated;
 
+-- Let active LIVE participants read the session metadata needed to reconnect.
+-- SECURITY DEFINER avoids recursive RLS between live_sessions and live_participants.
+create or replace function private.tikora_is_active_live_participant(target_session_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $active_live_member$
+  select auth.uid() is not null and exists (
+    select 1 from public.live_participants lp
+    where lp.session_id = target_session_id
+      and lp.user_id = auth.uid()
+      and lp.status = 'active'
+  );
+$active_live_member$;
+
+revoke all on function private.tikora_is_active_live_participant(uuid) from public;
+grant execute on function private.tikora_is_active_live_participant(uuid) to authenticated;
+
+drop policy if exists "TIKORA active LIVE participants can read session" on public.live_sessions;
+create policy "TIKORA active LIVE participants can read session"
+  on public.live_sessions for select to authenticated
+  using (
+    host_user_id = (select auth.uid())
+    or private.tikora_is_active_live_participant(id)
+  );
+
 -- The host selects the screen arrangement; clients cannot bypass allowed layouts.
 create or replace function public.tikora_set_live_cohost_layout(
   p_session_id uuid,
