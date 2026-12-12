@@ -1,6 +1,6 @@
 # TIKORA execution status
 
-Last updated: 2026-12-12
+Last updated: 2026-12-12 (repository inventory and root workspace entry point added)
 
 This file is an evidence ledger, not a claim that TIKORA is production-ready.
 A phase is only marked complete after its code, tests, and relevant environment checks
@@ -24,7 +24,7 @@ have been run and recorded. External account setup is tracked separately.
 
 | Phase | Scope | Status | Evidence / next gate |
 |---|---|---|---|
-| 01 | Repository inspection and audit | IN PROGRESS | Confirmed React/Vite/Supabase web app and recent commits. Full tree, full migration inventory, tests, and runtime checks remain. |
+| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,474 entries, 2,725 directories, 2,749 files, 2,710 zero-byte .gitkeep files, and 39 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
 | 02 | Repository structure | NOT STARTED | Inventory before adding directories; avoid empty or duplicate folders. |
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
@@ -60,7 +60,7 @@ have been run and recorded. External account setup is tracked separately.
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
-## Changes made in this execution
+## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The 2,710 placeholders have not been replaced, and no claim is made that all feature folders are implemented.\n\n## Changes made in this execution
 
 - `database/migrations/202612120004_tikora_trust_safety_comments.sql`: adds account/content moderation state, comments, user blocks and content reports, with RLS and protected moderation fields.
 - `database/migrations/202612120005_tikora_block_enforcement.sql`: enforces reciprocal block visibility across profiles, posts, comments, likes and follows. The boolean helper is in the non-exposed `private` schema and does not expose another user's block list.
