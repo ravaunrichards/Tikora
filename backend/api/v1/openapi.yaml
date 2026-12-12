@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: TIKORA Edge API
+  version: 1.0.0
+  description: Versioned documentation for currently implemented authenticated Supabase Edge Function endpoints.
+servers:
+  - url: https://{project}.supabase.co
+    variables:
+      project:
+        default: your-tikora-project
+security:
+  - bearerAuth: []
+paths:
+  /functions/v1/live-session-start:
+    post:
+      summary: Start a LIVE broadcast
+      operationId: startLiveSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                description: { type: string, maxLength: 1000 }
+                visibility: { type: string, enum: [public, followers, subscribers, private] }
+                broadcast_mode: { type: string, enum: [video_audio, audio_only, gaming] }
+                game_title: { type: string, maxLength: 100 }
+                allow_cohost: { type: boolean }
+                allow_multi_guest: { type: boolean }
+                max_cohosts: { type: integer, minimum: 0, maximum: 3 }
+      responses:
+        "200": { description: LIVE session created }
+        "400": { description: Invalid request }
+        "401": { description: Authentication required }
+        "403": { description: Account cannot start LIVE }
+        "409": { description: Host already has an active LIVE }
+        "503": { description: LIVE provider is not configured }
+  /functions/v1/livekit-token:
+    post:
+      summary: Request a short-lived LiveKit room token
+      operationId: createLiveKitToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id]
+              properties:
+                session_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Authorized room token issued }
+        "400": { description: Invalid session identifier }
+        "401": { description: Authentication required }
+        "403": { description: LIVE access denied }
+        "404": { description: LIVE session not found or inactive }
+        "503": { description: LIVE provider is not configured }
+  /functions/v1/live-session-end:
+    post:
+      summary: End the caller's LIVE broadcast
+      operationId: endLiveSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id]
+              properties:
+                session_id: { type: string, format: uuid }
+      responses:
+        "200": { description: LIVE session ended }
+        "401": { description: Authentication required }
+        "403": { description: Only the host may end the session }
+        "409": { description: LIVE session already ended }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
