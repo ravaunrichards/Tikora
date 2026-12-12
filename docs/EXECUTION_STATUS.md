@@ -30,8 +30,8 @@ have been run and recorded. External account setup is tracked separately.
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
 | 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
 | 06 | Profiles and social graph | IN PROGRESS | Added profile editing, creator follow/unfollow controls, a functional Following feed, block records and database-enforced reciprocal block visibility; block/unblock UI and full social-graph verification remain. |
-| 07 | Video upload and publishing | NOT STARTED | Requires storage, upload pipeline, transcoding and playback. |
-| 08 | Feed and discovery | PARTIAL | Text feed exists; short-video feeds, ranking and discovery remain. |
+| 07 | Video upload and publishing | IN PROGRESS | Added owner-scoped Supabase Storage bucket and photo/video post fields, plus browser upload and feed playback. Resumable large uploads, transcoding, moderation pipeline and production playback verification remain. |
+| 08 | Feed and discovery | PARTIAL | Public text and media posts display in the feed; Following feed exists. Short-video ranking, recommendation and discovery remain. |
 | 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
 | 10 | Music and audio | NOT STARTED | Licensing/provider dependencies must be selected. |
 | 11 | Effects, filters and animations | NOT STARTED | Requires platform-specific media/effects pipeline. |
@@ -64,6 +64,12 @@ have been run and recorded. External account setup is tracked separately.
 
 - Added `database/migrations/202612120004_tikora_trust_safety_comments.sql`.
 - Added `database/migrations/202612120005_tikora_block_enforcement.sql`.
+- Added `database/migrations/202612120006_tikora_media_publishing.sql`.
+  - Adds image/video attachment metadata to posts and permits media-only posts.
+  - Creates a public playback bucket with a 250 MB per-object cap and an explicit image/video MIME allowlist.
+  - Restricts upload, object listing, update and delete to the authenticated owner path.
+  - Adds restrictive post policies requiring attached objects to be under the publishing user's UUID path.
+- Added browser photo/video upload and feed playback to `apps/web/src/App.tsx`; the app removes an uploaded object if post creation fails.
   - Enforces reciprocal block visibility at the database boundary for profiles, posts, comments, likes and follow relationships.
   - Uses a narrowly scoped security-definer boolean helper so users do not receive direct read access to other users' block lists.
   - Prevents blocked accounts from commenting on each other's posts.
