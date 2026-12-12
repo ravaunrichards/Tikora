@@ -7,10 +7,10 @@ Inspected tree SHA: 6d4f08fa58b72c0b9b44cd9aea396f6108b98089
 
 ## Inventory
 
-The latest recursive Git tree contained 5,501 entries:
+The latest recursive Git tree contained 5,494 entries:
 - 2,732 directories
-- 2,769 files
-- 2,699 zero-byte `.gitkeep` placeholder files
+- 2,762 files
+- 2,692 zero-byte `.gitkeep` placeholder files
 - 70 non-placeholder files
 
 The tree response was not truncated. The repository is therefore a large feature-directory map, not a completed implementation of every named feature.
