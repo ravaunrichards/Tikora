@@ -67,6 +67,11 @@ Deno.serve(async (request: Request) => {
   if (profileError) return respond({ error: "Unable to verify account status" }, 500);
   if (!profile || profile.account_status !== "active") return respond({ error: "This account cannot start a LIVE" }, 403);
 
+  const { data: activeSession, error: activeSessionError } = await admin.from("live_sessions")
+    .select("id").eq("host_user_id", authData.user.id).eq("status", "live").limit(1).maybeSingle();
+  if (activeSessionError) return respond({ error: "Unable to check existing LIVE sessions" }, 500);
+  if (activeSession) return respond({ error: "End your current LIVE before starting another broadcast" }, 409);
+
   const roomName = `tikora-${crypto.randomUUID()}`;
   const roomService = new RoomServiceClient(livekitUrl, livekitKey, livekitSecret);
   let roomCreated = false;
