@@ -24,7 +24,7 @@ have been run and recorded. External account setup is tracked separately.
 
 | Phase | Scope | Status | Evidence / next gate |
 |---|---|---|---|
-| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,501 entries, 2,732 directories, 2,769 files, 2,699 zero-byte .gitkeep files, and 70 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
+| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,494 entries, 2,732 directories, 2,762 files, 2,692 zero-byte .gitkeep files, and 70 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
 | 02 | Repository structure | IN PROGRESS | Added root workspace, shared LIVE types/validators, scripts, security policy, backend deployment helper and feature entry points. Removed 11 .gitkeep placeholders only after adding real files; 2,699 remain. |
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
@@ -86,7 +86,7 @@ have been run and recorded. External account setup is tracked separately.
 - `shared/types/live.ts`, `shared/validators/live.ts`, and `security/live-safety/live-join-policy.ts`: shared LIVE contracts and centralized access decisions.
 - `packages/provider-integrations/src/live-cohost.ts` plus tests for layout and join policy.
 - Added module/integration facades, deployment guidance, a placeholder inventory script and migration filename validator.
-- Removed 11 .gitkeep files only from directories that now contain real implementation or documentation files.
+- Removed 18 .gitkeep files only from directories that now contain real implementation or documentation files.
 
 ## Verification evidence
 
@@ -107,6 +107,10 @@ have been run and recorded. External account setup is tracked separately.
 - Provider integration CI run `48956874432` completed successfully after adding co-host layout and LIVE join-policy tests.
 - PostgreSQL 16 migration CI run `48957149156` completed successfully after renaming the co-host migration to the unique sequence `202612120009`.
 - Web CI run `48956768888` completed successfully after adding LIVE creation controls, co-host management UI and LiveKit room client integration.
+- Web CI run `48957613590` completed successfully after adding persisted co-host layout rendering and Realtime invitation/membership refresh.
+- Provider integration CI run `48957542569` completed successfully after adding non-owner host-role rejection coverage.
+- Database migration CI run `48957599629` completed successfully after adding Supabase Realtime publication registration for co-host invitations and participants.
+- Repository health run `48957656624` completed successfully: migration naming checks, recursive placeholder audit, provider tests, web typecheck/build, and Deno type-checking for all three LIVE Edge Functions passed.
 - The first repository-health workflow attempt failed before install because setup-node caching expected a lockfile that the repository does not yet contain; caching was removed and the workflow was committed for a retry.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
