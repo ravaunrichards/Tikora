@@ -12,5 +12,7 @@ export {
   verifyLiveKitWebhook
 } from "./live-platform.js";
 export type { LiveParticipantRole, AuthorizedLiveJoin } from "./live-platform.js";
+export { getLiveModePolicy, validateLiveModeSelection } from "./live-modes.js";
+export type { LiveBroadcastMode, LiveModePolicy } from "./live-modes.js";
 export { createPayPalOrder, capturePayPalOrder, verifyPayPalWebhook } from "./paypal.js";
 export { createStripeClient, verifyStripeWebhook } from "./stripe.js";
