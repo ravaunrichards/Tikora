@@ -173,3 +173,21 @@
 .discovery-post p { overflow-wrap: anywhere; }
 .discovery-post time { color: var(--muted, #a0a1ad); font-size: .78rem; }
 @media (max-width: 560px) { .discovery-search > div { flex-direction: column; } .creator-grid, .discovery-post-grid { grid-template-columns: 1fr 1fr; } }
+
+
+.notification-panel .feed-heading { align-items: center; }
+.notification-panel .feed-heading > button, .notification-item > button { border: 0; border-radius: 9px; padding: 9px 12px; background: #eeeaf3; color: #332b3d; font: inherit; cursor: pointer; }
+.notification-panel button:disabled { opacity: .45; cursor: not-allowed; }
+.notification-list { display: grid; gap: 0; margin-top: 16px; }
+.notification-item { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--border, #eee); }
+.notification-item.unread { background: color-mix(in srgb, #7c3aed 5%, transparent); }
+.notification-avatar { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: #eee6ff; color: #5b21b6; font-weight: 750; }
+.notification-copy { flex: 1; min-width: 0; }
+.notification-copy p { margin: 0 0 4px; }
+.notification-copy time { color: #888; font-size: 12px; }
+.notification-item.read { opacity: .78; }
+@media (max-width: 520px) {
+  .notification-item { align-items: flex-start; flex-wrap: wrap; }
+  .notification-copy { flex-basis: calc(100% - 56px); }
+  .notification-item > button { margin-left: 52px; }
+}
