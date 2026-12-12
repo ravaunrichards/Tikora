@@ -118,6 +118,33 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
 
   useEffect(() => { void loadHub(); }, [loadHub]);
   useEffect(() => { void loadParticipants(); }, [loadParticipants]);
+  useEffect(() => {
+    const incoming = client.channel(`tikora-cohost-incoming-${userId}`)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "live_cohost_invitations",
+        filter: `invitee_user_id=eq.${userId}`
+      }, () => { void loadHub(); })
+      .subscribe();
+    const outgoing = client.channel(`tikora-cohost-outgoing-${userId}`)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "live_cohost_invitations",
+        filter: `inviter_user_id=eq.${userId}`
+      }, () => { void loadHub(); })
+      .subscribe();
+    const participantsChannel = selectedId
+      ? client.channel(`tikora-live-members-${selectedId}`)
+          .on("postgres_changes", {
+            event: "*", schema: "public", table: "live_participants",
+            filter: `session_id=eq.${selectedId}`
+          }, () => { void loadParticipants(); })
+          .subscribe()
+      : null;
+    return () => {
+      void client.removeChannel(incoming);
+      void client.removeChannel(outgoing);
+      if (participantsChannel) void client.removeChannel(participantsChannel);
+    };
+  }, [client, userId, selectedId, loadHub, loadParticipants]);
 
   async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
