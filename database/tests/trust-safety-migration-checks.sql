@@ -427,6 +427,25 @@ begin
 end;
 $notification_catalog$;
 
+
+-- Verify saved-post privacy and least-privilege grants.
+do $bookmark_catalog$
+begin
+  if not (select relrowsecurity from pg_class where oid='public.post_bookmarks'::regclass) then
+    raise exception 'Saved post RLS is not enabled';
+  end if;
+  if not has_table_privilege('authenticated','public.post_bookmarks','SELECT')
+    or not has_table_privilege('authenticated','public.post_bookmarks','INSERT')
+    or not has_table_privilege('authenticated','public.post_bookmarks','DELETE') then
+    raise exception 'Saved post client grants are missing';
+  end if;
+  if has_table_privilege('anon','public.post_bookmarks','SELECT')
+    or has_table_privilege('authenticated','public.post_bookmarks','UPDATE') then
+    raise exception 'Saved post grants are too broad';
+  end if;
+end;
+$bookmark_catalog$;
+
 select 'TIKORA database migration checks passed' as result;
 
 
@@ -685,6 +704,29 @@ begin
   if not insert_rejected then raise exception 'Client can forge notification rows'; end if;
 end;
 $notification_runtime$;
+
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
+
+do $bookmark_runtime$
+declare
+  saved_count integer;
+begin
+  insert into public.post_bookmarks (post_id, user_id)
+  values ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000a1');
+
+  select count(*) into saved_count from public.post_bookmarks
+  where user_id='00000000-0000-4000-8000-0000000000a1';
+  if saved_count <> 1 then raise exception 'User cannot read their saved post'; end if;
+
+  delete from public.post_bookmarks
+  where post_id='00000000-0000-4000-8000-0000000000c3'
+    and user_id='00000000-0000-4000-8000-0000000000a1';
+  if not found then raise exception 'User cannot remove their saved post'; end if;
+end;
+$bookmark_runtime$;
 
 reset role;
 rollback;
