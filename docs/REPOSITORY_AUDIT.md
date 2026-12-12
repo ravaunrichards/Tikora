@@ -7,11 +7,11 @@ Inspected tree SHA: 6d4f08fa58b72c0b9b44cd9aea396f6108b98089
 
 ## Inventory
 
-The latest recursive Git tree contained 5,494 entries:
+The latest recursive Git tree contained 5,485 entries:
 - 2,732 directories
-- 2,762 files
-- 2,692 zero-byte `.gitkeep` placeholder files
-- 70 non-placeholder files
+- 2,753 files
+- 2,681 zero-byte `.gitkeep` placeholder files
+- 72 non-placeholder files
 
 The tree response was not truncated. The repository is therefore a large feature-directory map, not a completed implementation of every named feature.
 
@@ -92,7 +92,7 @@ This document records the repository inventory and implementation gaps. It does 
 
 The initial LIVE implementation has since been expanded:
 
-- Migration `202612120009_tikora_live_cohost_workflows.sql` adds host invitations, acceptance/decline, removal, voluntary departure, layout persistence, and active co-host session visibility.
+- Migration `202612120009_tikora_live_cohost_workflows.sql` adds host invitations, acceptance/decline, removal, voluntary departure, layout persistence, and active co-host session visibility. Migration `202612120010_tikora_live_cohost_teams.sql` adds Team A/Team B assignments for 2v2. Migration `202612120011_tikora_live_client_grants.sql` adds least-privilege client grants for LIVE surfaces.
 - `supabase/functions/live-session-start` creates LiveKit rooms and records active sessions after checking the authenticated account.
 - `supabase/functions/livekit-token` issues short-lived publish/subscribe tokens after verifying account status, LIVE status, membership, visibility, follow state and reciprocal blocks.
 - `supabase/functions/live-session-end` is host-only and closes the room/session.
