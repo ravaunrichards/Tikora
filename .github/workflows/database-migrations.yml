@@ -73,6 +73,8 @@ jobs:
             unique (bucket_id, name)
           );
           alter table storage.objects enable row level security;
+          grant select, insert, update, delete on storage.objects to authenticated;
+          grant select on storage.buckets to authenticated;
           create function storage.foldername(object_name text)
           returns text[]
           language sql immutable strict
