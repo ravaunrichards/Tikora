@@ -77,6 +77,9 @@ Deno.serve(async (request: Request) => {
 
   const isActiveMember = membership?.status === "active";
   const role = (isHost ? "host" : isActiveMember ? membership.role : "viewer") as LiveParticipantRole;
+  if (!isHost && isActiveMember && !["cohost", "guest", "moderator", "viewer"].includes(role)) {
+    return respond({ error: "Invalid LIVE participant role" }, 403);
+  }
 
   let isFollower = false;
   if (!isHost && !isActiveMember && live.visibility === "followers") {
