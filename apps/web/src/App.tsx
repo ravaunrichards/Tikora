@@ -75,7 +75,8 @@ export default function App() {
     const [authorsResult, likesResult, commentsResult, bookmarksResult] = await Promise.all([
       authorIds.length ? supabase.from("profiles").select("id,username,display_name,bio,avatar_url").in("id", authorIds) : Promise.resolve({ data: [], error: null }),
       postIds.length ? supabase.from("post_likes").select("post_id,user_id").in("post_id", postIds) : Promise.resolve({ data: [], error: null }),
-      postIds.length ? supabase.from("post_comments").select("id,post_id,author_id,content,created_at").in("post_id", postIds).eq("moderation_status", "visible").order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null })
+      postIds.length ? supabase.from("post_comments").select("id,post_id,author_id,content,created_at").in("post_id", postIds).eq("moderation_status", "visible").order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null }),
+      postIds.length ? supabase.from("post_bookmarks").select("post_id,user_id").eq("user_id", session.user.id).in("post_id", postIds) : Promise.resolve({ data: [], error: null })
     ]);
     if (authorsResult.error) setMessage(authorsResult.error.message);
     if (likesResult.error) setMessage(likesResult.error.message);
