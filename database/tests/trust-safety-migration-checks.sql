@@ -268,7 +268,8 @@ begin
     'public.tikora_set_live_cohost_layout(uuid,text)',
     'public.tikora_invite_live_cohost(uuid,uuid)',
     'public.tikora_respond_live_cohost_invitation(uuid,boolean)',
-    'public.tikora_remove_live_cohost(uuid,uuid)'
+    'public.tikora_remove_live_cohost(uuid,uuid)',
+    'public.tikora_leave_live_cohost(uuid)'
   ] loop
     if not exists (
       select 1 from pg_proc p
