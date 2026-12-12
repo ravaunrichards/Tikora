@@ -60,7 +60,7 @@ have been run and recorded. External account setup is tracked separately.
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
-## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Eleven have since been removed after real files were added; 2,699 remain. The repository is not fully implemented.\n\n## Changes made in this execution
+## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Eighteen have since been removed after real files were added; 2,692 remain. The repository is not fully implemented.\n\n## Changes made in this execution
 
 - `database/migrations/202612120004_tikora_trust_safety_comments.sql`: adds account/content moderation state, comments, user blocks and content reports, with RLS and protected moderation fields.
 - `database/migrations/202612120005_tikora_block_enforcement.sql`: enforces reciprocal block visibility across profiles, posts, comments, likes and follows. The boolean helper is in the non-exposed `private` schema and does not expose another user's block list.
@@ -77,7 +77,7 @@ have been run and recorded. External account setup is tracked separately.
 
 ## LIVE implementation added in this execution
 
-- `database/migrations/202612120009_tikora_live_cohost_workflows.sql`: host-only invitation, invitee acceptance/decline, host removal, co-host self-departure, exact layout capacity checks, invitation expiry, private invitation reads and active-member session visibility.
+- `database/migrations/202612120009_tikora_live_cohost_workflows.sql`: host-only invitation, invitee acceptance/decline, host removal, co-host self-departure, exact layout capacity checks, invitation expiry, private invitation reads, active-member session visibility, and Realtime publication for invitation/participant updates.
 - `supabase/functions/live-session-start/index.ts`: authenticated session creation and LiveKit room provisioning with cleanup on failed database insert.
 - `supabase/functions/livekit-token/index.ts`: authenticated, short-lived token issuance using database-derived roles, account state, audience visibility, follow state and reciprocal block checks.
 - `supabase/functions/live-session-end/index.ts`: host-authorized room shutdown and session finalization.
