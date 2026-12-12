@@ -42,7 +42,7 @@ have been run and recorded. External account setup is tracked separately.
 | 16 | Audio-only LIVE | IN PROGRESS | LIVE room client disables camera and enables microphone-only publishing for audio-only mode; real browser/device audio testing remains. |
 | 17 | Gaming LIVE | IN PROGRESS | LIVE room client supports browser screen-share control for gaming mode; game capture compatibility and real streaming QA remain. |
 | 18 | Multi-guest LIVE | NOT STARTED | Separate participant/invitation workflow required. |
-| 19 | Co-host LIVE | IN PROGRESS | Added host invitation/accept/decline/remove/leave RPCs, exact 2/3/4-host layouts, split/versus modes, capacity and block checks, control panel and provider tests. Live multi-device publishing and production credential checks remain. |
+| 19 | Co-host LIVE | IN PROGRESS | Added host invitation/accept/decline/remove/leave RPCs, exact 2/3/4-host layouts, split/versus modes, Team A/Team B assignment for 2v2, capacity and block checks, control panel and provider tests. Live multi-device publishing and production credential checks remain. |
 | 20 | Gifts and battles | NOT STARTED | Requires ledger-backed virtual goods and realtime battle state. |
 | 21 | Creator economy | NOT STARTED | Requires eligibility, ledger, reporting and payout controls. |
 | 22 | Wallet and payments | PARTIAL | PayPal provider foundation exists; server-side order/capture/webhook verification remains. |
@@ -55,7 +55,7 @@ have been run and recorded. External account setup is tracked separately.
 | 29 | PayPal integration | PARTIAL | Provider foundation exists; sandbox credentials, webhooks, reconciliation and tests remain. |
 | 30 | Android and iOS | NOT STARTED | No verified native app builds or store signing. |
 | 31 | Third-party providers | PARTIAL | Provider package/CI foundation exists; provider inventory and live health checks remain. |
-| 32 | Database and backend completion | IN PROGRESS | Added migration 009 for co-host invitations, participant role transitions, layouts, secure RPC grants and active-participant session visibility. Full backend audit and remaining domains are outstanding. |
+| 32 | Database and backend completion | IN PROGRESS | Added migrations 009–010 for co-host invitations, participant role transitions, layouts, Team A/Team B assignment, secure RPC grants and active-participant session visibility. Full backend audit and remaining domains are outstanding. |
 | 33 | Testing and QA | PARTIAL | Web CI passed after LIVE panel syntax correction; PostgreSQL 16 CI passed after migration 009 and co-host RPC/RLS assertions; provider CI passed layout and join-policy tests. Browser E2E, real LiveKit sandbox, two-device, load and mobile QA remain. |
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
