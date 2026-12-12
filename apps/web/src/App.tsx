@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { id: string; username: string; display_name: string; bio: string; avatar_url: string | null };
-type Post = { id: string; author_id: string; content: string; created_at: string };
+type Post = { id: string; author_id: string; content: string; created_at: string; media_url: string | null; media_type: "image" | "video" | null; media_storage_path: string | null };
 type PostComment = { id: string; post_id: string; author_id: string; content: string; created_at: string; author: Profile | null };
 type FeedPost = Post & { author: Profile | null; likes: number; liked: boolean; following: boolean; comments: PostComment[] };
 
@@ -16,6 +16,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [draft, setDraft] = useState("");
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [displayNameDraft, setDisplayNameDraft] = useState("");
   const [bioDraft, setBioDraft] = useState("");
@@ -45,7 +46,7 @@ export default function App() {
     }
     if (followsResult.error) setMessage(followsResult.error.message);
     const followedIds = ((followsResult.data ?? []) as { following_id: string }[]).map(row => row.following_id);
-    const basePostsQuery = supabase.from("posts").select("id,author_id,content,created_at").eq("visibility", "public").order("created_at", { ascending: false }).limit(50);
+    const basePostsQuery = supabase.from("posts").select("id,author_id,content,created_at,media_url,media_type,media_storage_path").eq("visibility", "public").order("created_at", { ascending: false }).limit(50);
     const postResult = feedMode === "following"
       ? followedIds.length ? await basePostsQuery.in("author_id", followedIds) : { data: [], error: null }
       : await basePostsQuery;
@@ -101,11 +102,45 @@ export default function App() {
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !session || !draft.trim()) return;
+    if (!supabase || !session || (!draft.trim() && !mediaFile)) return;
     setBusy(true);
-    const { error } = await supabase.from("posts").insert({ author_id: session.user.id, content: draft.trim(), visibility: "public" });
-    if (error) setMessage(error.message);
-    else { setDraft(""); setMessage("Your post is published."); await loadProduct(); }
+    let uploadedPath: string | null = null;
+    let mediaFields: { media_url?: string; media_storage_path?: string; media_type?: "image" | "video" } = {};
+    if (mediaFile) {
+      const extension = mediaFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "media";
+      uploadedPath = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("tikora-media").upload(uploadedPath, mediaFile, {
+        cacheControl: "3600",
+        contentType: mediaFile.type,
+        upsert: false
+      });
+      if (uploadError) {
+        setMessage(uploadError.message);
+        setBusy(false);
+        return;
+      }
+      const publicUrl = supabase.storage.from("tikora-media").getPublicUrl(uploadedPath).data.publicUrl;
+      mediaFields = {
+        media_url: publicUrl,
+        media_storage_path: uploadedPath,
+        media_type: mediaFile.type.startsWith("video/") ? "video" : "image"
+      };
+    }
+    const { error } = await supabase.from("posts").insert({
+      author_id: session.user.id,
+      content: draft.trim(),
+      visibility: "public",
+      ...mediaFields
+    });
+    if (error) {
+      setMessage(error.message);
+      if (uploadedPath) await supabase.storage.from("tikora-media").remove([uploadedPath]);
+    } else {
+      setDraft("");
+      setMediaFile(null);
+      setMessage("Your post is published.");
+      await loadProduct();
+    }
     setBusy(false);
   }
 
@@ -175,9 +210,9 @@ export default function App() {
     <header className="social-topbar"><a className="brand" href="#"><span className="brand-mark">T</span><span>TIKORA</span></a><div className="social-account"><span className="avatar">{(profile?.display_name || session.user.email || "T").slice(0,1).toUpperCase()}</span><span>{profile?.display_name || session.user.email}</span><button className="signout" onClick={signOut}>Sign out</button></div></header>
     <div className="social-layout"><aside className="social-sidebar"><p className="eyebrow">YOUR SPACE</p><button type="button" className={feedMode === "for-you" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("for-you")}>⌂　For You</button><button type="button" className={feedMode === "following" ? "social-nav active" : "social-nav"} onClick={() => setFeedMode("following")}>♡　Following</button><span className="social-nav disabled" aria-disabled="true">◉　LIVE · setup pending</span><span className="social-nav disabled" aria-disabled="true">⌕　Discover · setup pending</span><form className="profile-mini profile-edit" onSubmit={saveProfile}><strong>Edit your profile</strong><span>@{profile?.username || "setting-up"}</span><label htmlFor="display-name">Display name</label><input id="display-name" value={displayNameDraft} onChange={event => setDisplayNameDraft(event.target.value)} maxLength={60} required /><label htmlFor="profile-bio">Bio</label><textarea id="profile-bio" value={bioDraft} onChange={event => setBioDraft(event.target.value)} maxLength={160} rows={3} /><button type="submit" disabled={busy}>Save profile</button></form></aside>
     <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>{feedMode === "for-you" ? "For You" : "Following"}</h1><p className="muted">{feedMode === "for-you" ? "Fresh public posts from the TIKORA community." : "Recent public posts from creators you follow."}</p></div></div>
-      <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
+      <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="media-upload-row"><label htmlFor="post-media">Add a photo or video</label><input id="post-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={event => { const file = event.target.files?.[0] ?? null; const allowed = ["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"]; if (file && (!allowed.includes(file.type) || file.size > 262144000)) { setMessage("Choose a JPG, PNG, WebP, MP4, WebM or MOV file up to 250 MB."); setMediaFile(null); event.currentTarget.value = ""; return; } setMediaFile(file); }} /><span className="media-upload-hint">Up to 250 MB · JPG, PNG, WebP, MP4, WebM or MOV</span>{mediaFile && <span className="media-file-name">{mediaFile.name} <button type="button" onClick={() => setMediaFile(null)}>Remove</button></span>}</div><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || (!draft.trim() && !mediaFile)}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
       {message && <p className="form-message" role="status">{message}</p>}
-      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div>{post.author_id !== session.user.id && <button className="follow-button" onClick={() => void toggleFollow(post)}>{post.following ? "Following" : "Follow"}</button>}</div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button><span className="comment-count">{post.comments.length} {post.comments.length === 1 ? "comment" : "comments"}</span></div><div className="comment-list">{post.comments.map(comment => <div className="comment-item" key={comment.id}><strong>{comment.author?.display_name || "TIKORA creator"}</strong><span>{comment.content}</span></div>)}</div><form className="comment-form" onSubmit={event => void addComment(event, post.id)}><input aria-label="Write a comment" maxLength={2000} value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} placeholder="Add a comment…" /><button type="submit" disabled={busy || !(commentDrafts[post.id] ?? "").trim()}>Comment</button></form></article>)}</div>}
+      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div>{post.author_id !== session.user.id && <button className="follow-button" onClick={() => void toggleFollow(post)}>{post.following ? "Following" : "Follow"}</button>}</div>{post.content.trim() && <p className="post-content">{post.content}</p>}{post.media_url && (post.media_type === "video" ? <video className="post-media" src={post.media_url} controls playsInline preload="metadata" /> : <img className="post-media" src={post.media_url} alt={`${post.author?.display_name || "Creator"} shared media`} loading="lazy" />)}<div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button><span className="comment-count">{post.comments.length} {post.comments.length === 1 ? "comment" : "comments"}</span></div><div className="comment-list">{post.comments.map(comment => <div className="comment-item" key={comment.id}><strong>{comment.author?.display_name || "TIKORA creator"}</strong><span>{comment.content}</span></div>)}</div><form className="comment-form" onSubmit={event => void addComment(event, post.id)}><input aria-label="Write a comment" maxLength={2000} value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} placeholder="Add a comment…" /><button type="submit" disabled={busy || !(commentDrafts[post.id] ?? "").trim()}>Comment</button></form></article>)}</div>}
     </section></div>
   </main>;
 }
