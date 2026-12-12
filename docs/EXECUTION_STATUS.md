@@ -29,7 +29,7 @@ have been run and recorded. External account setup is tracked separately.
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
 | 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
-| 06 | Profiles and social graph | IN PROGRESS | Added profile editing, creator follow/unfollow controls and a functional Following feed; privacy controls, block UI and full social-graph verification remain. |
+| 06 | Profiles and social graph | IN PROGRESS | Added profile editing, creator follow/unfollow controls, a functional Following feed, block records and database-enforced reciprocal block visibility; block/unblock UI and full social-graph verification remain. |
 | 07 | Video upload and publishing | NOT STARTED | Requires storage, upload pipeline, transcoding and playback. |
 | 08 | Feed and discovery | PARTIAL | Text feed exists; short-video feeds, ranking and discovery remain. |
 | 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
@@ -49,20 +49,24 @@ have been run and recorded. External account setup is tracked separately.
 | 23 | Search and discovery | NOT STARTED | Requires indexed, permission-aware search. |
 | 24 | Recommendation engine | NOT STARTED | Requires event collection, ranking and safety controls. |
 | 25 | Administration dashboard | NOT STARTED | Requires admin roles, audit trail and protected workflows. |
-| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, blocks, reports and visibility policies; admin workflow and SQL verification remain. |
+| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, reports, user blocks and restrictive policies; migration 005 enforces reciprocal block visibility for profiles, posts, comments, likes and follows. Admin workflow and live-project verification remain. |
 | 27 | Supabase integration | PARTIAL | Client foundation and migrations exist; full RLS/storage/realtime/edge-function audit remains. |
 | 28 | LiveKit integration | PARTIAL | Server/client foundation exists; credentials, webhooks, egress/ingress and end-to-end tests remain. |
 | 29 | PayPal integration | PARTIAL | Provider foundation exists; sandbox credentials, webhooks, reconciliation and tests remain. |
 | 30 | Android and iOS | NOT STARTED | No verified native app builds or store signing. |
 | 31 | Third-party providers | PARTIAL | Provider package/CI foundation exists; provider inventory and live health checks remain. |
 | 32 | Database and backend completion | IN PROGRESS | Core social and LIVE schema exists; added safety/comments migration; full backend audit remains. |
-| 33 | Testing and QA | NOT STARTED | CI exists, but no test run has been verified in this session. |
+| 33 | Testing and QA | PARTIAL | Web TypeScript/build CI and PostgreSQL 16 migration/security-policy CI pass; component, browser E2E, realtime, provider sandbox, load and mobile QA remain. |
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
 ## Changes made in this execution
 
 - Added `database/migrations/202612120004_tikora_trust_safety_comments.sql`.
+- Added `database/migrations/202612120005_tikora_block_enforcement.sql`.
+  - Enforces reciprocal block visibility at the database boundary for profiles, posts, comments, likes and follow relationships.
+  - Uses a narrowly scoped security-definer boolean helper so users do not receive direct read access to other users' block lists.
+  - Prevents blocked accounts from commenting on each other's posts.
   - Adds account and post moderation state.
   - Adds post comments, user blocks, and content reports.
   - Adds indexes and row-level security policies.
@@ -78,6 +82,7 @@ have been run and recorded. External account setup is tracked separately.
 - Web CI run `48952072052` completed successfully after Following feed and follow/unfollow UI changes: TypeScript typecheck and Vite production build passed.
 - Web CI run `48952157294` completed successfully after profile editing: TypeScript typecheck and Vite production build passed.
 - Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
+- Database migration CI run `48952735079` completed successfully after the block-enforcement migration was corrected; all five migrations applied and the trust/safety and block-policy assertions passed.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
 
 ## Mandatory verification still outstanding
