@@ -7,11 +7,11 @@ Inspected tree SHA: 6d4f08fa58b72c0b9b44cd9aea396f6108b98089
 
 ## Inventory
 
-The latest recursive Git tree contained 5,485 entries:
+The latest recursive Git tree contained 5,490 entries:
 - 2,732 directories
-- 2,753 files
-- 2,681 zero-byte `.gitkeep` placeholder files
-- 72 non-placeholder files
+- 2,758 files
+- 2,678 zero-byte `.gitkeep` placeholder files
+- 80 non-placeholder files
 
 The tree response was not truncated. The repository is therefore a large feature-directory map, not a completed implementation of every named feature.
 
@@ -92,7 +92,7 @@ This document records the repository inventory and implementation gaps. It does 
 
 The initial LIVE implementation has since been expanded:
 
-- Migration `202612120009_tikora_live_cohost_workflows.sql` adds host invitations, acceptance/decline, removal, voluntary departure, layout persistence, and active co-host session visibility. Migration `202612120010_tikora_live_cohost_teams.sql` adds Team A/Team B assignments for 2v2. Migration `202612120011_tikora_live_client_grants.sql` adds least-privilege client grants for LIVE surfaces.
+- Migration `202612120009_tikora_live_cohost_workflows.sql` adds host invitations, acceptance/decline, removal, voluntary departure, layout persistence, and active co-host session visibility. Migration `202612120010_tikora_live_cohost_teams.sql` adds Team A/Team B assignments for 2v2. Migration `202612120011_tikora_live_client_grants.sql` adds least-privilege client grants for LIVE surfaces. Migration `202612120012_tikora_live_chat_access.sql` adds follower-aware LIVE chat policies. Migration `202612120013_tikora_notifications.sql` adds the in-app notification pipeline.
 - `supabase/functions/live-session-start` creates LiveKit rooms and records active sessions after checking the authenticated account.
 - `supabase/functions/livekit-token` issues short-lived publish/subscribe tokens after verifying account status, LIVE status, membership, visibility, follow state and reciprocal blocks.
 - `supabase/functions/live-session-end` is host-only and closes the room/session.
@@ -113,3 +113,11 @@ The 2,699 remaining .gitkeep placeholders are still outstanding. Only 11 placeho
 - The feature directory's `.gitkeep` was removed only after the real implementation was committed.
 
 The latest repository tree after this feature contains 2,680 remaining zero-byte `.gitkeep` placeholders. The remaining placeholders are not treated as implementations; continue replacing them with cohesive, tested feature code or removing obsolete empty directories.
+
+
+## Notifications implementation
+
+- `database/migrations/202612120013_tikora_notifications.sql` creates recipient-scoped notifications and preferences, with triggers for follows, likes, comments, direct messages, co-host invitations and new LIVE sessions.
+- `apps/web/src/features/notifications/NotificationPanel.tsx` displays recent activity, marks individual or all notifications read, and refreshes from Supabase Realtime.
+- `shared/types/notifications.ts` and `modules/notifications/index.ts` provide shared notification contracts.
+- Notifications are inserted by database triggers; clients cannot forge notification rows or edit notification payloads.
