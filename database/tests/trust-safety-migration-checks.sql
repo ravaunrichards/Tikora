@@ -264,6 +264,18 @@ begin
       and policyname='TIKORA cohost invitations visible to parties'
   ) then raise exception 'Co-host invitation party-only read policy missing'; end if;
 
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='private' and p.proname='tikora_is_active_live_participant'
+      and p.prosecdef is true
+  ) then raise exception 'Private active LIVE participant lookup missing'; end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='live_sessions'
+      and policyname='TIKORA active LIVE participants can read session'
+  ) then raise exception 'Active LIVE participant session read policy missing'; end if;
+
   foreach routine in array array[
     'public.tikora_set_live_cohost_layout(uuid,text)',
     'public.tikora_invite_live_cohost(uuid,uuid)',
