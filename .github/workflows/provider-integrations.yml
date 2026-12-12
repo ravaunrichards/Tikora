@@ -1,0 +1,27 @@
+name: Provider integrations
+
+on:
+  push:
+    paths:
+      - "packages/provider-integrations/**"
+      - ".github/workflows/provider-integrations.yml"
+  pull_request:
+    paths:
+      - "packages/provider-integrations/**"
+      - ".github/workflows/provider-integrations.yml"
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/provider-integrations
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/provider-integrations/package.json
+      - run: npm install
+      - run: npm run typecheck
