@@ -30,7 +30,7 @@ function ParticipantTile({ participant }: { participant: Participant }) {
   const hasVideo = [...participant.videoTrackPublications.values()].some(publication => publication.track);
   return <article className="live-room-tile">
     <video ref={setVideoElement} autoPlay playsInline muted={participant.isLocal} className={hasVideo ? "live-room-video" : "live-room-video hidden"} />
-    <audio ref={setAudioElement} autoPlay />
+    <audio ref={setAudioElement} autoPlay muted={participant.isLocal} />
     {!hasVideo && <div className="live-room-avatar">{participant.identity.slice(0, 1).toUpperCase()}</div>}
     <span className="live-room-name">{participant.identity}{participant.isLocal ? " · You" : ""}</span>
   </article>;
