@@ -4,9 +4,7 @@ const METRIC_KEYS = Object.freeze([
   "activeUsers",
   "liveSessions",
   "openReports",
-  "pendingAppeals",
-  "publishedPosts",
-  "pendingVerifications"
+  "publishedPosts"
 ]);
 
 /** Return aggregate operational counts only; this API deliberately excludes PII. */
