@@ -8,6 +8,7 @@ type JoinResponse = {
   role: "host" | "cohost" | "guest" | "moderator" | "viewer";
   canPublish: boolean;
   broadcastMode: "video_audio" | "audio_only" | "gaming";
+  cohostLayout: "grid_2" | "grid_3" | "grid_4" | "versus_1v1" | "versus_2v2";
 };
 
 function ParticipantTile({ participant }: { participant: Participant }) {
@@ -146,7 +147,7 @@ export function LiveRoom({
   return <section className="live-room-shell">
     <header className="live-room-header"><div><p className="eyebrow">TIKORA LIVE · {joinInfo?.broadcastMode?.replace("_", " ").toUpperCase()}</p><h2>Live broadcast</h2><p className="muted">Signed in as {joinInfo?.role ?? "viewer"}</p></div><button type="button" onClick={() => void leave()}>Leave LIVE</button></header>
     {error && <p className="form-message" role="status">{error}</p>}
-    <div className="live-room-stage">{participants.map(participant => <ParticipantTile key={participant.identity} participant={participant} />)}</div>
+    <div className={`live-room-stage layout-${joinInfo?.cohostLayout ?? "grid_2"}`}>{participants.map(participant => <ParticipantTile key={participant.identity} participant={participant} />)}</div>
     {joinInfo?.broadcastMode === "gaming" && joinInfo.canPublish && <button type="button" onClick={() => void toggleScreenShare()}>{sharingScreen ? "Stop screen sharing" : "Share screen"}</button>}
     <p className="muted">Camera and microphone permissions are requested by your browser. A host, co-host or multi-guest can publish; viewers can only watch and listen.</p>
   </section>;
