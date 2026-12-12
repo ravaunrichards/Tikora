@@ -15,6 +15,9 @@ This package is a server-side integration foundation for TIKORA. It contains rea
 Create a dedicated Supabase project for TIKORA. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and server-only `SUPABASE_SECRET_KEY`. The public client uses the publishable key; the admin client must remain on trusted servers. Enable RLS on every exposed table and write ownership-aware policies before exposing data.
 
 ### LiveKit
+
+Webhook adapters must preserve the exact request bytes. The helper accepts a UTF-8 string or Node Buffer and passes the decoded raw body to the LiveKit SDK; do not parse and re-serialize the payload before signature verification.
+
 Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. Mint participant tokens only after the TIKORA backend has authenticated the user and authorized the requested room and publishing role. Never ship the API secret to clients.
 
 ### PayPal
