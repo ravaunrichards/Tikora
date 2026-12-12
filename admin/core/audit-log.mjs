@@ -21,7 +21,7 @@ function sanitize(value, key, seen, depth) {
   if (value === null || value === undefined || typeof value === "boolean" || typeof value === "number") return value ?? null;
   if (typeof value === "string") return value.slice(0, MAX_STRING_LENGTH);
   if (typeof value === "bigint") return value.toString();
-  if (typeof value !== "object") return \`[UNSUPPORTED:\${typeof value}]\`;
+  if (typeof value !== "object") return `[UNSUPPORTED:${typeof value}]`;
   if (depth >= MAX_DEPTH) return "[MAX_DEPTH]";
   if (seen.has(value)) return "[CIRCULAR]";
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
@@ -60,10 +60,10 @@ export function createAdminAuditEvent({
 }) {
   for (const [name, value] of Object.entries({ actorId, action, requestId })) {
     if (typeof value !== "string" || value.trim().length === 0) {
-      throw new TypeError(\`\${name} must be a non-empty string\`);
+      throw new TypeError(`${name} must be a non-empty string`);
     }
   }
-  if (!OUTCOMES.has(outcome)) throw new TypeError(\`Unsupported audit outcome: \${outcome}\`);
+  if (!OUTCOMES.has(outcome)) throw new TypeError(`Unsupported audit outcome: ${outcome}`);
   if (reason !== null && (typeof reason !== "string" || reason.length > 500)) {
     throw new TypeError("reason must be a string of at most 500 characters");
   }
@@ -129,7 +129,7 @@ export async function runAuditedAdminAction({
   const base = { actorId: actor.id, action, requestId, targetType, targetId, reason, metadata };
   if (!allowed) {
     await recordAdminAuditEvent(auditSink, { ...base, outcome: "denied", occurredAt: now() });
-    const error = new Error(\`Admin permission required: \${permission}\`);
+    const error = new Error(`Admin permission required: ${permission}`);
     error.name = "AdminAuthorizationError";
     error.code = "ADMIN_PERMISSION_DENIED";
     error.permission = permission;
