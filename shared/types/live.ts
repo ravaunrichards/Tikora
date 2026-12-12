@@ -8,6 +8,7 @@ export interface LiveCoHostParticipant {
   displayName: string;
   role: "host" | "cohost";
   isPublishing: boolean;
+  teamSide?: "team_a" | "team_b" | null;
 }
 
 export interface LiveSessionSummary {
