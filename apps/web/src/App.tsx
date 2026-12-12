@@ -267,13 +267,16 @@ export default function App() {
   async function searchMessageUsers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !session || !messageSearch.trim()) return;
-    const term = messageSearch.trim().replace(/[,%]/g, "");
-    const { data, error } = await supabase.from("profiles")
-      .select("id,username,display_name,bio,avatar_url")
-      .or(`username.ilike.%${term}%,display_name.ilike.%${term}%`)
-      .neq("id", session.user.id).eq("account_status", "active").limit(10);
-    if (error) setMessage(error.message);
-    else setMessageSearchResults((data ?? []) as Profile[]);
+    const term = messageSearch.trim().replace(/[,%_\\\\]/g, "");
+    if (!term) return;
+    const columns = "id,username,display_name,bio,avatar_url";
+    const [byUsername, byName] = await Promise.all([
+      supabase.from("profiles").select(columns).ilike("username", `%${term}%`).neq("id", session.user.id).eq("account_status", "active").limit(10),
+      supabase.from("profiles").select(columns).ilike("display_name", `%${term}%`).neq("id", session.user.id).eq("account_status", "active").limit(10)
+    ]);
+    if (byUsername.error) setMessage(byUsername.error.message);
+    else if (byName.error) setMessage(byName.error.message);
+    else setMessageSearchResults([...new Map([...((byUsername.data ?? []) as Profile[]), ...((byName.data ?? []) as Profile[])].map(person => [person.id, person])).values()].slice(0, 10));
   }
 
   async function openDirectConversation(otherUserId: string) {
