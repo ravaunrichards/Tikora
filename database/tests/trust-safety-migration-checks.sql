@@ -115,6 +115,22 @@ begin
     raise exception 'owner-scoped media delete policy missing';
   end if;
 
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='posts'
+      and policyname='TIKORA active accounts publish posts' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'active-account post publishing guard missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='TIKORA active accounts upload media' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'active-account media upload guard missing';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='profiles'
