@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Room, RoomEvent, type Participant } from "livekit-client";
+import { LiveChat } from "./LiveChat";
 
 type JoinResponse = {
   serverUrl: string;
@@ -10,6 +11,7 @@ type JoinResponse = {
   broadcastMode: "video_audio" | "audio_only" | "gaming";
   cohostLayout: "grid_2" | "grid_3" | "grid_4" | "versus_1v1" | "versus_2v2";
   hostUserId: string;
+  userId: string;
   cohostTeams: { user_id: string; team_side: "team_a" | "team_b" | null }[];
 };
 
@@ -160,6 +162,7 @@ export function LiveRoom({
     {error && <p className="form-message" role="status">{error}</p>}
     <div className={`live-room-stage layout-${joinInfo?.cohostLayout ?? "grid_2"}`}>{participants.map(participant => <ParticipantTile key={participant.identity} participant={participant} />)}</div>
     {joinInfo?.broadcastMode === "gaming" && joinInfo.canPublish && <button type="button" onClick={() => void toggleScreenShare()}>{sharingScreen ? "Stop screen sharing" : "Share screen"}</button>}
+    {joinInfo && <LiveChat client={client} sessionId={sessionId} userId={joinInfo.userId} />}
     <p className="muted">Camera and microphone permissions are requested by your browser. A host, co-host or multi-guest can publish; viewers can only watch and listen.</p>
   </section>;
 }
