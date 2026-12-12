@@ -213,3 +213,5 @@
 
 /* Profile photo management */
 .profile-avatar-editor{display:flex;align-items:center;gap:12px;margin:8px 0}.profile-avatar-editor>img{width:54px;height:54px;object-fit:cover;border-radius:50%}.profile-avatar-editor>div{display:grid;gap:5px;min-width:0}.profile-avatar-editor input{max-width:100%;font-size:11px}.avatar-image{width:34px;height:34px;object-fit:cover;border-radius:50%}
+
+.post-author .delete-post-button{margin-left:8px;border:1px solid #f0c9d2;background:#fff7f8;color:#a12645;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}.post-author .delete-post-button:disabled{opacity:.5;cursor:not-allowed}
