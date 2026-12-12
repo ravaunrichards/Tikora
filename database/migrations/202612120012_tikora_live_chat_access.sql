@@ -1,6 +1,22 @@
 -- TIKORA LIVE chat access for public, follower-only and active participants.
 -- Messages remain bound to the LIVE session and authenticated sender.
 
+-- Followers can discover and read follower-only LIVE session metadata.
+drop policy if exists "TIKORA followers can read follower LIVE sessions" on public.live_sessions;
+create policy "TIKORA followers can read follower LIVE sessions"
+  on public.live_sessions for select to authenticated
+  using (
+    status = 'live'
+    and visibility = 'followers'
+    and exists (
+      select 1 from public.follows f
+      where f.follower_id = (select auth.uid())
+        and f.following_id = live_sessions.host_user_id
+    )
+    and not private.tikora_accounts_block_each_other(live_sessions.host_user_id)
+  );
+
+
 drop policy if exists "Live chat is readable for public sessions" on public.live_chat_messages;
 create policy "TIKORA authorized viewers read LIVE chat"
   on public.live_chat_messages for select to anon, authenticated
