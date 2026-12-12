@@ -62,6 +62,29 @@ begin
   ) then
     raise exception 'restrictive profile moderation policy missing';
   end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='profiles'
+      and policyname='TIKORA block profile visibility' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'restrictive profile block policy missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='posts'
+      and policyname='TIKORA block post visibility' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'restrictive post block policy missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='post_comments'
+      and policyname='TIKORA block comment visibility' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'restrictive comment block policy missing';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='live_sessions'
