@@ -36,7 +36,7 @@ have been run and recorded. External account setup is tracked separately.
 | 10 | Music and audio | NOT STARTED | Licensing/provider dependencies must be selected. |
 | 11 | Effects, filters and animations | NOT STARTED | Requires platform-specific media/effects pipeline. |
 | 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS, comment loading/submission UI and a database guard that rejects comments on blocked creators' posts; web CI passed. Reply threads, moderation controls and live-project verification remain. |
-| 13 | Messaging and inbox | NOT STARTED | Requires message schema, realtime and UI. |
+| 13 | Messaging and inbox | IN PROGRESS | Added one-to-one conversation/message schema, participant-only RLS, block/account enforcement, read receipts, Realtime publication hook, and web inbox/search/send UI. Database security assertions and live Supabase/realtime verification remain. |
 | 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
 | 15 | Video LIVE | PARTIAL | LiveKit/Supabase foundation exists; end-to-end stream verification remains. |
 | 16 | Audio-only LIVE | PARTIAL | Mode foundation exists; real audio room flow remains unverified. |
@@ -70,6 +70,11 @@ have been run and recorded. External account setup is tracked separately.
 - `apps/web/src/styles.css`: styles media upload and feed playback.
 - `database/tests/trust-safety-migration-checks.sql` and `.github/workflows/database-migrations.yml`: run PostgreSQL 16 migration checks plus authenticated RLS behavior tests.
 
+- `database/migrations/202612120008_tikora_direct_messaging.sql`: adds one-to-one conversations, participant membership, direct messages, recipient read receipts, private RLS policies, block/active-account checks, a security-definer conversation-start RPC, and optional Supabase Realtime publication registration.
+- `apps/web/src/App.tsx`: adds an authenticated inbox, creator lookup, conversation creation, message sending, read marking, and Realtime message refresh.
+- `apps/web/src/styles.css`: adds responsive inbox, conversation list, thread, and message styles.
+- `database/tests/trust-safety-migration-checks.sql`: adds catalog/privilege assertions for private messaging tables, RLS, insert grants, and the protected conversation RPC.
+
 ## Verification evidence
 
 - Web CI run `48951531292` completed successfully: dependency install, TypeScript typecheck, and Vite production build all passed.
@@ -81,15 +86,20 @@ have been run and recorded. External account setup is tracked separately.
 - Web CI runs `48952935063` and `48952943263` completed successfully after photo/video upload and feed playback were added; both passed TypeScript typecheck and Vite production build.
 - Database migration CI run `48953242500` completed successfully: all seven migrations applied; authenticated RLS tests verified reciprocal block visibility, rejection of blocked comments, and that users can upload only into their own media path.
 - Database migration CI run `48953261249` completed successfully: all seven migrations applied, and authenticated RLS tests passed for reciprocal blocks, blocked-comment rejection, owner-only media upload, and banned-account rejection for both post publishing and media upload.
+- Database migration CI run `48955515202` completed successfully after adding the direct messaging migration; all eight migrations applied to PostgreSQL 16.
+- Database migration CI run `48955567145` completed successfully after hardening conversation participant visibility with a private security-definer membership check.
+- Web CI run `48955674639` completed successfully after adding the messaging inbox; TypeScript typecheck and Vite production build passed.
+- Web CI run `48955706554` completed successfully after inbox styling; TypeScript typecheck and Vite production build passed.
+- Database migration CI run `48955753279` was triggered after adding messaging security catalog assertions; result is pending at this documentation update.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
 
-1. Review every repository path and existing migration in full; migration path is aligned to the existing `database/migrations/` convention.
+1. Review every repository path and existing migration in full; the migration path is aligned to the existing `database/migrations/` convention.
 2. Existing web, provider and PostgreSQL CI workflows were run; failures were inspected, corrected and rerun successfully. Continue adding coverage as each feature lands.
 3. Create/select a dedicated TIKORA Supabase project (never reuse Minglora), then apply the migrations and test its policies.
 4. Automated PostgreSQL/RLS tests now cover banned-account and reciprocal block visibility cases; expand coverage for the remaining tables and workflows.
-5. Verify web build/typecheck and add component/e2e tests.
+5. Verify web build/typecheck and add component/e2e tests; messaging UI currently has CI typecheck/build coverage but no browser E2E.
 6. Verify LiveKit and PayPal sandbox workflows with valid credentials.
 7. Build and test Android/iOS apps before claiming mobile support.
 8. Deploy only after secrets, migrations, tests, monitoring and rollback are configured.
