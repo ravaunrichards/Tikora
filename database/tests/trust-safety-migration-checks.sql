@@ -172,3 +172,75 @@ end;
 $$;
 
 select 'TIKORA database migration checks passed' as result;
+
+
+-- Exercise RLS as a real authenticated role, not only catalog metadata.
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000a1', 'tikora-rls-a@example.test', '{}'::jsonb),
+  ('00000000-0000-4000-8000-0000000000b2', 'tikora-rls-b@example.test', '{}'::jsonb);
+insert into public.posts (author_id, content, visibility)
+values ('00000000-0000-4000-8000-0000000000b2', 'blocked creator post', 'public');
+insert into public.user_blocks (blocker_id, blocked_id)
+values ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a1');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
+
+do $rls$
+declare
+  blocked_profile_count integer;
+  own_profile_count integer;
+  blocked_post_count integer;
+  blocked_comment_rejected boolean := false;
+  foreign_media_rejected boolean := false;
+begin
+  select count(*) into blocked_profile_count
+    from public.profiles where id='00000000-0000-4000-8000-0000000000b2';
+  if blocked_profile_count <> 0 then
+    raise exception 'blocked profile is still visible to the blocked account';
+  end if;
+
+  select count(*) into own_profile_count
+    from public.profiles where id='00000000-0000-4000-8000-0000000000a1';
+  if own_profile_count <> 1 then
+    raise exception 'account cannot read its own profile';
+  end if;
+
+  select count(*) into blocked_post_count
+    from public.posts where author_id='00000000-0000-4000-8000-0000000000b2';
+  if blocked_post_count <> 0 then
+    raise exception 'blocked creator post is still visible';
+  end if;
+
+  begin
+    insert into public.post_comments (post_id, author_id, content)
+    select id, '00000000-0000-4000-8000-0000000000a1', 'should be rejected'
+    from public.posts
+    where author_id='00000000-0000-4000-8000-0000000000b2';
+    raise exception using errcode='P0001', message='blocked comment unexpectedly succeeded';
+  exception when insufficient_privilege then
+    blocked_comment_rejected := true;
+  end;
+  if not blocked_comment_rejected then
+    raise exception 'blocked comment was not rejected';
+  end if;
+
+  insert into storage.objects (bucket_id, name)
+  values ('tikora-media', '00000000-0000-4000-8000-0000000000a1/allowed.jpg');
+
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('tikora-media', '00000000-0000-4000-8000-0000000000b2/forbidden.jpg');
+    raise exception using errcode='P0001', message='cross-account media upload unexpectedly succeeded';
+  exception when insufficient_privilege then
+    foreign_media_rejected := true;
+  end;
+  if not foreign_media_rejected then
+    raise exception 'cross-account media upload was not rejected';
+  end if;
+end;
+$rls$;
+
+reset role;
+rollback;
