@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TikoraNotification, TikoraNotificationType } from "../../../../../shared/types/notifications.js";
+import { NotificationPreferences } from "./NotificationPreferences";
 
 type NotificationRow = TikoraNotification;
 type ActorProfile = { id: string; username: string; display_name: string };
@@ -83,6 +84,7 @@ export function NotificationPanel({ client, userId }: { client: SupabaseClient; 
   return <section className="social-main notification-panel">
     <div className="feed-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p className="muted">{unread} unread notification{unread === 1 ? "" : "s"}</p></div><button type="button" disabled={busy || unread === 0} onClick={() => void markAllRead()}>Mark all read</button></div>
     {error && <p className="form-message" role="status">{error}</p>}
+    <NotificationPreferences client={client} userId={userId} />
     {loading ? <p className="muted">Loading notifications…</p> : items.length === 0
       ? <div className="empty-feed"><h2>You’re all caught up.</h2><p>New follows, likes, comments, messages and LIVE invitations will appear here.</p></div>
       : <div className="notification-list">{items.map(item => {
