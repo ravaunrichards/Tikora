@@ -49,14 +49,14 @@ have been run and recorded. External account setup is tracked separately.
 | 23 | Search and discovery | NOT STARTED | Requires indexed, permission-aware search. |
 | 24 | Recommendation engine | NOT STARTED | Requires event collection, ranking and safety controls. |
 | 25 | Administration dashboard | NOT STARTED | Requires admin roles, audit trail and protected workflows. |
-| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, reports, user blocks and restrictive policies; migrations 005 and 007 enforce reciprocal block visibility and reject blocked comment targets. Admin workflow, block UI and live-project verification remain. |
+| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, reports, user blocks and restrictive policies; migrations 005 and 007 enforce reciprocal block visibility, reject blocked comment targets, and prevent banned/suspended accounts from publishing or uploading media. Admin workflow, block UI and live-project verification remain. |
 | 27 | Supabase integration | PARTIAL | Client foundation and migrations exist; full RLS/storage/realtime/edge-function audit remains. |
 | 28 | LiveKit integration | PARTIAL | Server/client foundation exists; credentials, webhooks, egress/ingress and end-to-end tests remain. |
 | 29 | PayPal integration | PARTIAL | Provider foundation exists; sandbox credentials, webhooks, reconciliation and tests remain. |
 | 30 | Android and iOS | NOT STARTED | No verified native app builds or store signing. |
 | 31 | Third-party providers | PARTIAL | Provider package/CI foundation exists; provider inventory and live health checks remain. |
 | 32 | Database and backend completion | IN PROGRESS | Core social and LIVE schema exists; migrations 004–007 add trust/safety, comments, reciprocal blocks, media storage and active-account publishing guards; full backend audit remains. |
-| 33 | Testing and QA | PARTIAL | Web TypeScript/build CI passes. PostgreSQL 16 CI applies all seven migrations and runs authenticated RLS behavior tests for reciprocal blocks, blocked comments and owner-scoped media uploads; banned-account behavior test is running. Component, browser E2E, realtime, provider sandbox, load and mobile QA remain. |
+| 33 | Testing and QA | PARTIAL | Web TypeScript/build CI passes. PostgreSQL 16 CI applies all seven migrations and runs authenticated RLS behavior tests for reciprocal blocks, blocked comments, owner-scoped media uploads, and banned-account publishing/upload rejection. Component, browser E2E, realtime, provider sandbox, load and mobile QA remain. |
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
@@ -80,15 +80,15 @@ have been run and recorded. External account setup is tracked separately.
 - Database migration CI run `48953019526` completed successfully: all six then-existing migrations applied and trust/safety, reciprocal block, private-helper, media-bucket and storage-policy assertions passed.
 - Web CI runs `48952935063` and `48952943263` completed successfully after photo/video upload and feed playback were added; both passed TypeScript typecheck and Vite production build.
 - Database migration CI run `48953242500` completed successfully: all seven migrations applied; authenticated RLS tests verified reciprocal block visibility, rejection of blocked comments, and that users can upload only into their own media path.
-- Database migration CI run `48953261249` adds tests that banned accounts cannot publish posts or upload media; its final result is pending.
+- Database migration CI run `48953261249` completed successfully: all seven migrations applied, and authenticated RLS tests passed for reciprocal blocks, blocked-comment rejection, owner-only media upload, and banned-account rejection for both post publishing and media upload.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
 
 1. Review every repository path and existing migration in full; migration path is aligned to the existing `database/migrations/` convention.
-2. Run the existing CI workflow and inspect job logs.
+2. Existing web, provider and PostgreSQL CI workflows were run; failures were inspected, corrected and rerun successfully. Continue adding coverage as each feature lands.
 3. Create/select a dedicated TIKORA Supabase project (never reuse Minglora), then apply the migrations and test its policies.
-4. Add automated database/RLS tests, including banned-account and block visibility cases.
+4. Automated PostgreSQL/RLS tests now cover banned-account and reciprocal block visibility cases; expand coverage for the remaining tables and workflows.
 5. Verify web build/typecheck and add component/e2e tests.
 6. Verify LiveKit and PayPal sandbox workflows with valid credentials.
 7. Build and test Android/iOS apps before claiming mobile support.
@@ -96,7 +96,7 @@ have been run and recorded. External account setup is tracked separately.
 
 ## External configuration required
 
-- Dedicated TIKORA Supabase project URL and publishable key; server-side secret only in a secure backend.
+- Dedicated TIKORA Supabase project URL and publishable key; server-side secret only in a secure backend. The only connected organization currently listed is `Minglora-Social-Network`; a separate TIKORA project must be created there only after the user selects that organization and approves any quoted cost.
 - LiveKit server URL, API key and API secret.
 - PayPal sandbox app credentials and webhook ID.
 - Hosting/CI deployment secrets and domains.
