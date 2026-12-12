@@ -1,0 +1,67 @@
+name: Bug report
+description: Report a reproducible defect in TIKORA.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include passwords, access tokens, session cookies, private user data, or production secrets."
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the observed problem.
+      placeholder: A concise description of the defect.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Give numbered, repeatable steps.
+      placeholder: "1. Sign in...\n2. Open...\n3. Select..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Authentication and accounts
+        - Profiles and social graph
+        - Video creation and publishing
+        - Feed and recommendations
+        - Search and discovery
+        - Comments and interactions
+        - Messaging and notifications
+        - LIVE and co-host
+        - Creator tools and monetization
+        - Commerce
+        - Moderation and safety
+        - Administration
+        - Infrastructure and deployment
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser/device, OS, and deployment or commit if known.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or screenshots
+      description: Attach sanitized evidence. Remove all secrets and personal data.
