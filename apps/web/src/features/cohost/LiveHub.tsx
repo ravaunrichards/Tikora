@@ -22,7 +22,7 @@ type Invitation = {
   expires_at: string;
   session?: Pick<LiveSession, "title"> | null;
 };
-type Participant = { user_id: string; role: string; status: string };
+type Participant = { user_id: string; role: string; status: string; team_side: "team_a" | "team_b" | null };
 type Person = { id: string; username: string; display_name: string };
 
 const layouts = [
@@ -108,7 +108,7 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
   const loadParticipants = useCallback(async () => {
     if (!selected || !isHost) { setParticipants([]); return; }
     const { data, error } = await client.from("live_participants")
-      .select("user_id,role,status")
+      .select("user_id,role,status,team_side")
       .eq("session_id", selected.id)
       .eq("role", "cohost")
       .eq("status", "active");
@@ -238,6 +238,19 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
     setBusy(false);
   }
 
+  async function assignTeam(personId: string, teamSide: "team_a" | "team_b") {
+    if (!selected) return;
+    setBusy(true);
+    const { error } = await client.rpc("tikora_assign_live_cohost_team", {
+      p_session_id: selected.id,
+      p_cohost_user_id: personId,
+      p_team_side: teamSide
+    });
+    setNotice(error ? error.message : "Co-host team assignment updated.");
+    await loadParticipants();
+    setBusy(false);
+  }
+
   async function changeLayout(layout: string) {
     if (!selected) return;
     setBusy(true);
@@ -281,8 +294,8 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
         <div className="live-cohost-header"><div><p className="eyebrow">CO-HOST CONTROL ROOM</p><h2>{selected.title}</h2><p className="muted">{activeHostCount} active host{activeHostCount === 1 ? "" : "s"} · {selected.max_cohosts} co-host seats</p></div><div className="live-room-actions"><span className="live-status">LIVE</span><button type="button" onClick={() => setInRoom(true)}>Join LIVE</button>{isHost && <button type="button" className="secondary-button" disabled={busy} onClick={() => void endLive()}>End LIVE</button>}</div></div>
         <div className="live-layout-grid">{layouts.map(layout => <button key={layout.value} type="button" disabled={!isHost || busy || activeHostCount !== layout.count} className={selected.cohost_layout === layout.value ? "live-layout-option selected" : "live-layout-option"} onClick={() => void changeLayout(layout.value)}><strong>{layout.label}</strong><span>{layout.count} active hosts required</span></button>)}</div>
         {isHost ? <>
-          <h3>Active co-hosts</h3>
-          {participants.length === 0 ? <p className="muted">No co-hosts have joined this LIVE yet.</p> : <ul className="live-cohost-list">{participants.map(person => <li key={person.user_id}><span>{participantProfiles.find(profile => profile.id === person.user_id)?.display_name ?? person.user_id}</span><button type="button" className="secondary-button" disabled={busy} onClick={() => void remove(person.user_id)}>Remove</button></li>)}</ul>}
+          <h3>Active co-hosts</h3><p className="muted">For 2v2, assign one co-host to Team A with you and two co-hosts to Team B before selecting the versus layout.</p>
+          {participants.length === 0 ? <p className="muted">No co-hosts have joined this LIVE yet.</p> : <ul className="live-cohost-list">{participants.map(person => <li key={person.user_id}><span>{participantProfiles.find(profile => profile.id === person.user_id)?.display_name ?? person.user_id}</span><label className="live-team-label">Team <select aria-label="Assign co-host team" value={person.team_side ?? ""} disabled={busy} onChange={event => { const value = event.target.value; if (value === "team_a" || value === "team_b") void assignTeam(person.user_id, value); }}><option value="">Unassigned</option><option value="team_a">Team A</option><option value="team_b">Team B</option></select></label><button type="button" className="secondary-button" disabled={busy} onClick={() => void remove(person.user_id)}>Remove</button></li>)}</ul>}
           <form className="live-invite-search" onSubmit={searchCreators}><label htmlFor="cohost-search">Invite a creator as co-host</label><div><input id="cohost-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search username or display name" /><button type="submit">Search</button></div></form>
           {people.length > 0 && <ul className="live-cohost-list">{people.map(person => <li key={person.id}><span>{person.display_name} <small>@{person.username}</small></span><button type="button" disabled={busy || activeHostCount - 1 >= selected.max_cohosts} onClick={() => void invite(person.id)}>Invite</button></li>)}</ul>}
         </> : <p className="muted">Only the LIVE host can invite or remove co-hosts and change the screen layout.</p>}
