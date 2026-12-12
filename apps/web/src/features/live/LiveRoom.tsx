@@ -74,6 +74,7 @@ export function LiveRoom({
 
       const nextRoom = new Room({ adaptiveStream: true, dynacast: true });
       activeRoom = nextRoom;
+      setRoom(nextRoom);
       const refresh = () => {
         if (!disposed) setParticipants([nextRoom.localParticipant, ...nextRoom.remoteParticipants.values()]);
       };
