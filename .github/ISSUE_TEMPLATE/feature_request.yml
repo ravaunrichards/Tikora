@@ -1,0 +1,52 @@
+name: Feature request
+description: Propose a user or platform capability.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+      description: What user need or problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the desired user experience and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions that demonstrate the feature works.
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Product area
+      options:
+        - Accounts and profiles
+        - Video creation and publishing
+        - Feed and recommendations
+        - Search and discovery
+        - Social interactions
+        - Messaging and notifications
+        - LIVE and co-host
+        - Creator tools and monetization
+        - Commerce
+        - Moderation and safety
+        - Administration
+        - Platform and infrastructure
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and additional context
+      description: Include constraints, dependencies, and examples where useful.
