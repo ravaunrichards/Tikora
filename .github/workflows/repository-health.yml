@@ -21,3 +21,8 @@ jobs:
       - run: npm run check:migrations
       - run: npm run audit:placeholders
       - run: npm run check
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/live-session-start/index.ts supabase/functions/livekit-token/index.ts supabase/functions/live-session-end/index.ts
