@@ -24,7 +24,7 @@ export async function listOpenReports({ actor, repository, limit, cursor }) {
 
 /**
  * Resolve a report and its target in one repository transaction. The adapter's
- * \`resolveReport\` method must atomically apply the target change (when any) and
+ * `resolveReport` method must atomically apply the target change (when any) and
  * set content_reports.status/reviewed_by/reviewed_at.
  */
 export async function resolveContentReport({
