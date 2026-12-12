@@ -44,6 +44,11 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [inRoom, setInRoom] = useState(false);
+  const [showStartForm, setShowStartForm] = useState(false);
+  const [startTitle, setStartTitle] = useState("");
+  const [startMode, setStartMode] = useState<"video_audio" | "audio_only" | "gaming">("video_audio");
+  const [startVisibility, setStartVisibility] = useState<"public" | "followers" | "private">("public");
+  const [gameTitle, setGameTitle] = useState("");
 
   const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
   const isHost = selected?.host_user_id === userId;
@@ -113,6 +118,50 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
 
   useEffect(() => { void loadHub(); }, [loadHub]);
   useEffect(() => { void loadParticipants(); }, [loadParticipants]);
+
+  async function startLive(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!startTitle.trim()) return;
+    setBusy(true);
+    const { data, error } = await client.functions.invoke("live-session-start", {
+      body: {
+        title: startTitle.trim(),
+        broadcast_mode: startMode,
+        visibility: startVisibility,
+        game_title: startMode === "gaming" ? gameTitle.trim() : undefined,
+        allow_cohost: true,
+        allow_multi_guest: true,
+        max_cohosts: 3
+      }
+    });
+    if (error || !data?.session?.id) {
+      setNotice(error?.message ?? data?.error ?? "Unable to start LIVE.");
+    } else {
+      setNotice("Your LIVE room is ready. Join to start broadcasting.");
+      setStartTitle("");
+      setGameTitle("");
+      setShowStartForm(false);
+      await loadHub();
+      setSelectedId(data.session.id);
+    }
+    setBusy(false);
+  }
+
+  async function endLive() {
+    if (!selected) return;
+    setBusy(true);
+    const { error } = await client.functions.invoke("live-session-end", {
+      body: { session_id: selected.id }
+    });
+    if (error) setNotice(error.message);
+    else {
+      setNotice("Your LIVE session has ended.");
+      setInRoom(false);
+      setSelectedId("");
+      await loadHub();
+    }
+    setBusy(false);
+  }
 
   async function searchCreators(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -192,7 +241,8 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
   if (loading) return <section className="social-main"><p className="muted">Loading LIVE sessions…</p></section>;
 
   return <section className="social-main live-hub">
-    <div className="feed-heading"><div><p className="eyebrow">REAL-TIME BROADCASTS</p><h1>LIVE</h1><p className="muted">Watch active broadcasts and manage independent co-hosts on one screen.</p></div><button type="button" onClick={() => void loadHub()}>Refresh</button></div>
+    <div className="feed-heading"><div><p className="eyebrow">REAL-TIME BROADCASTS</p><h1>LIVE</h1><p className="muted">Start a broadcast, watch creators and manage independent co-hosts on one screen.</p></div><div className="live-room-actions"><button type="button" onClick={() => setShowStartForm(value => !value)}>Start LIVE</button><button type="button" onClick={() => void loadHub()}>Refresh</button></div></div>
+    {showStartForm && <form className="live-start-form" onSubmit={startLive}><h2>Start a LIVE broadcast</h2><label htmlFor="live-title">LIVE title</label><input id="live-title" value={startTitle} onChange={event => setStartTitle(event.target.value)} maxLength={120} required placeholder="What are you going live about?" /><label htmlFor="live-mode">Broadcast mode</label><select id="live-mode" value={startMode} onChange={event => setStartMode(event.target.value as typeof startMode)}><option value="video_audio">Video + audio</option><option value="audio_only">Audio-only</option><option value="gaming">Gaming / screen share</option></select>{startMode === "gaming" && <><label htmlFor="live-game-title">Game title</label><input id="live-game-title" value={gameTitle} onChange={event => setGameTitle(event.target.value)} maxLength={100} required /></>}<label htmlFor="live-visibility">Who can watch?</label><select id="live-visibility" value={startVisibility} onChange={event => setStartVisibility(event.target.value as typeof startVisibility)}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Private / invited participants</option></select><button type="submit" disabled={busy || !startTitle.trim()}> {busy ? "Starting…" : "Create LIVE room"}</button></form>
     {notice && <p className="form-message" role="status">{notice}</p>}
     {invitations.length > 0 && <section className="live-invitations"><h2>Co-host invitations</h2>{invitations.map(inviteItem => <article key={inviteItem.id} className="live-invitation"><div><strong>{inviteItem.session?.title}</strong><span>Invitation expires {new Date(inviteItem.expires_at).toLocaleTimeString()}</span></div><button type="button" disabled={busy} onClick={() => void respond(inviteItem.id, true)}>Accept</button><button type="button" className="secondary-button" disabled={busy} onClick={() => void respond(inviteItem.id, false)}>Decline</button></article>)}</section>}
     {sessions.length === 0 ? <div className="empty-feed"><h2>No public LIVE broadcasts are active.</h2><p>LIVE session creation and broadcast publishing are not enabled in this web client yet. This panel manages co-hosts for existing active sessions.</p></div> : <>
@@ -201,7 +251,7 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
         {sessions.map(item => <option key={item.id} value={item.id}>{item.title}{item.host_user_id === userId ? " · Your LIVE" : ""}</option>)}
       </select>
       {selected && <div className="live-cohost-card">
-        <div className="live-cohost-header"><div><p className="eyebrow">CO-HOST CONTROL ROOM</p><h2>{selected.title}</h2><p className="muted">{activeHostCount} active host{activeHostCount === 1 ? "" : "s"} · {selected.max_cohosts} co-host seats</p></div><div className="live-room-actions"><span className="live-status">LIVE</span><button type="button" onClick={() => setInRoom(true)}>Join LIVE</button></div></div>
+        <div className="live-cohost-header"><div><p className="eyebrow">CO-HOST CONTROL ROOM</p><h2>{selected.title}</h2><p className="muted">{activeHostCount} active host{activeHostCount === 1 ? "" : "s"} · {selected.max_cohosts} co-host seats</p></div><div className="live-room-actions"><span className="live-status">LIVE</span><button type="button" onClick={() => setInRoom(true)}>Join LIVE</button>{isHost && <button type="button" className="secondary-button" disabled={busy} onClick={() => void endLive()}>End LIVE</button>}</div></div>
         <div className="live-layout-grid">{layouts.map(layout => <button key={layout.value} type="button" disabled={!isHost || busy || activeHostCount !== layout.count} className={selected.cohost_layout === layout.value ? "live-layout-option selected" : "live-layout-option"} onClick={() => void changeLayout(layout.value)}><strong>{layout.label}</strong><span>{layout.count} active hosts required</span></button>)}</div>
         {isHost ? <>
           <h3>Active co-hosts</h3>
