@@ -341,7 +341,9 @@ select 'TIKORA database migration checks passed' as result;
 begin;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000a1', 'tikora-rls-a@example.test', '{}'::jsonb),
-  ('00000000-0000-4000-8000-0000000000b2', 'tikora-rls-b@example.test', '{}'::jsonb);
+  ('00000000-0000-4000-8000-0000000000b2', 'tikora-rls-b@example.test', '{}'::jsonb),
+  ('00000000-0000-4000-8000-0000000000c4', 'tikora-rls-c@example.test', '{}'::jsonb),
+  ('00000000-0000-4000-8000-0000000000d5', 'tikora-rls-d@example.test', '{}'::jsonb);
 insert into public.posts (id, author_id, content, visibility)
 values ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000b2', 'blocked creator post', 'public');
 insert into public.user_blocks (blocker_id, blocked_id)
@@ -440,6 +442,104 @@ begin
   end if;
 end;
 $ban$;
+
+
+reset role;
+
+-- Exercise 2v2 team enforcement using the host's authenticated JWT.
+insert into public.live_sessions (
+  id, host_user_id, room_name, title, status, visibility, allow_cohost, max_cohosts, cohost_layout
+) values (
+  '00000000-0000-4000-8000-0000000000e6',
+  '00000000-0000-4000-8000-0000000000a1',
+  'tikora-ci-cohost-room',
+  'Co-host team test',
+  'live',
+  'public',
+  true,
+  3,
+  'grid_4'
+);
+insert into public.live_participants (session_id, user_id, role, status)
+values
+  ('00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000b2', 'cohost', 'active'),
+  ('00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000c4', 'cohost', 'active'),
+  ('00000000-0000-4000-8000-0000000000e6', '00000000-0000-4000-8000-0000000000d5', 'cohost', 'active');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
+
+do $cohost_runtime$
+declare
+  invalid_layout_rejected boolean := false;
+  team_layout_rejected boolean := false;
+  non_host_assignment_rejected boolean := false;
+  saved_layout text;
+begin
+  begin
+    perform public.tikora_set_live_cohost_layout(
+      '00000000-0000-4000-8000-0000000000e6', 'versus_2v2'
+    );
+  exception when raise_exception then
+    invalid_layout_rejected := true;
+  end;
+  if not invalid_layout_rejected then
+    raise exception '2v2 layout accepted without team assignments';
+  end if;
+
+  perform public.tikora_assign_live_cohost_team(
+    '00000000-0000-4000-8000-0000000000e6',
+    '00000000-0000-4000-8000-0000000000b2',
+    'team_a'
+  );
+  perform public.tikora_assign_live_cohost_team(
+    '00000000-0000-4000-8000-0000000000e6',
+    '00000000-0000-4000-8000-0000000000c4',
+    'team_b'
+  );
+  perform public.tikora_assign_live_cohost_team(
+    '00000000-0000-4000-8000-0000000000e6',
+    '00000000-0000-4000-8000-0000000000d5',
+    'team_b'
+  );
+  perform public.tikora_set_live_cohost_layout(
+    '00000000-0000-4000-8000-0000000000e6', 'versus_2v2'
+  );
+
+  select cohost_layout into saved_layout from public.live_sessions
+  where id='00000000-0000-4000-8000-0000000000e6';
+  if saved_layout <> 'versus_2v2' then
+    raise exception 'Valid 2v2 team assignment did not persist the layout';
+  end if;
+
+  select count(*) <> 0 into team_layout_rejected
+  from public.live_participants
+  where session_id='00000000-0000-4000-8000-0000000000e6'
+    and role='cohost' and status='active'
+    and team_side is null;
+  if team_layout_rejected then
+    raise exception 'An active co-host has no team assignment in a valid 2v2 layout';
+  end if;
+end;
+$cohost_runtime$;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', true);
+do $cohost_non_host$
+declare
+  rejected boolean := false;
+begin
+  begin
+    perform public.tikora_assign_live_cohost_team(
+      '00000000-0000-4000-8000-0000000000e6',
+      '00000000-0000-4000-8000-0000000000c4',
+      'team_a'
+    );
+  exception when raise_exception then
+    rejected := true;
+  end;
+  if not rejected then raise exception 'Non-host changed co-host team assignment'; end if;
+end;
+$cohost_non_host$;
 
 reset role;
 rollback;
