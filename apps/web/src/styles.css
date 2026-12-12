@@ -82,3 +82,23 @@
   .live-invitation { flex-wrap: wrap; }
   .live-invite-search > div { flex-direction: column; }
 }
+
+
+.live-room-actions { display: flex; align-items: center; gap: 10px; }
+.live-room-actions button, .live-room-header button, .live-room-shell > button { border: 0; border-radius: 10px; padding: 10px 14px; background: #171717; color: #fff; font: inherit; cursor: pointer; }
+.live-room-shell { width: min(100%, 1100px); margin: 0 auto; padding: 24px; }
+.live-room-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.live-room-header h2 { margin: 4px 0; }
+.live-room-stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.live-room-tile { position: relative; display: grid; place-items: center; min-height: 230px; overflow: hidden; border-radius: 16px; background: #17131f; color: #fff; }
+.live-room-video { width: 100%; height: 100%; min-height: 230px; object-fit: cover; }
+.live-room-video.hidden { display: none; }
+.live-room-avatar { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #5b21b6; font-size: 30px; font-weight: 700; }
+.live-room-name { position: absolute; left: 12px; bottom: 12px; border-radius: 8px; padding: 5px 9px; background: #0009; font-size: 12px; }
+.live-room-shell audio { display: none; }
+@media (max-width: 600px) {
+  .live-room-shell { padding: 14px; }
+  .live-room-header { align-items: flex-start; flex-direction: column; }
+  .live-room-tile { min-height: 190px; }
+  .live-room-video { min-height: 190px; }
+}
