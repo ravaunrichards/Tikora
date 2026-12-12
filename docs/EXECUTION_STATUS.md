@@ -35,7 +35,7 @@ have been run and recorded. External account setup is tracked separately.
 | 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
 | 10 | Music and audio | NOT STARTED | Licensing/provider dependencies must be selected. |
 | 11 | Effects, filters and animations | NOT STARTED | Requires platform-specific media/effects pipeline. |
-| 12 | Comments and engagement | IN PROGRESS | Added comments schema and RLS migration; UI and database execution/tests remain. |
+| 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS and connected comment loading/submission UI; web CI passed. Reply threads, moderation controls and live-project verification remain. |
 | 13 | Messaging and inbox | NOT STARTED | Requires message schema, realtime and UI. |
 | 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
 | 15 | Video LIVE | PARTIAL | LiveKit/Supabase foundation exists; end-to-end stream verification remains. |
@@ -74,6 +74,7 @@ have been run and recorded. External account setup is tracked separately.
 
 - Web CI run `48951531292` completed successfully: dependency install, TypeScript typecheck, and Vite production build all passed.
 - Database migration CI run `48951655330` completed successfully: all four SQL migrations applied to a disposable PostgreSQL 16 database and the trust/safety privilege and RLS assertions passed.
+- Web CI run `48951906251` completed successfully after the comment UI integration: TypeScript typecheck and Vite production build passed.
 - Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
 
