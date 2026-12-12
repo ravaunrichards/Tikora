@@ -27,9 +27,9 @@ have been run and recorded. External account setup is tracked separately.
 | 01 | Repository inspection and audit | IN PROGRESS | Confirmed React/Vite/Supabase web app and recent commits. Full tree, full migration inventory, tests, and runtime checks remain. |
 | 02 | Repository structure | NOT STARTED | Inventory before adding directories; avoid empty or duplicate folders. |
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
-| 04 | Authentication and accounts | PARTIAL | Supabase email OTP exists; recovery, deletion, sessions, account settings and authorization audit remain. |
+| 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
 | 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
-| 06 | Profiles and social graph | IN PROGRESS | Added creator follow/unfollow controls and a functional Following feed; profile editing, privacy controls, block UI and full social-graph verification remain. |
+| 06 | Profiles and social graph | IN PROGRESS | Added profile editing, creator follow/unfollow controls and a functional Following feed; privacy controls, block UI and full social-graph verification remain. |
 | 07 | Video upload and publishing | NOT STARTED | Requires storage, upload pipeline, transcoding and playback. |
 | 08 | Feed and discovery | PARTIAL | Text feed exists; short-video feeds, ranking and discovery remain. |
 | 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
@@ -76,6 +76,7 @@ have been run and recorded. External account setup is tracked separately.
 - Database migration CI run `48951655330` completed successfully: all four SQL migrations applied to a disposable PostgreSQL 16 database and the trust/safety privilege and RLS assertions passed.
 - Web CI run `48951906251` completed successfully after the comment UI integration: TypeScript typecheck and Vite production build passed.
 - Web CI run `48952072052` completed successfully after Following feed and follow/unfollow UI changes: TypeScript typecheck and Vite production build passed.
+- Web CI run `48952157294` completed successfully after profile editing: TypeScript typecheck and Vite production build passed.
 - Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
 
