@@ -179,8 +179,8 @@ begin;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000a1', 'tikora-rls-a@example.test', '{}'::jsonb),
   ('00000000-0000-4000-8000-0000000000b2', 'tikora-rls-b@example.test', '{}'::jsonb);
-insert into public.posts (author_id, content, visibility)
-values ('00000000-0000-4000-8000-0000000000b2', 'blocked creator post', 'public');
+insert into public.posts (id, author_id, content, visibility)
+values ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000b2', 'blocked creator post', 'public');
 insert into public.user_blocks (blocker_id, blocked_id)
 values ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a1');
 
@@ -215,9 +215,7 @@ begin
 
   begin
     insert into public.post_comments (post_id, author_id, content)
-    select id, '00000000-0000-4000-8000-0000000000a1', 'should be rejected'
-    from public.posts
-    where author_id='00000000-0000-4000-8000-0000000000b2';
+    values ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000a1', 'should be rejected');
     raise exception using errcode='P0001', message='blocked comment unexpectedly succeeded';
   exception when insufficient_privilege then
     blocked_comment_rejected := true;
