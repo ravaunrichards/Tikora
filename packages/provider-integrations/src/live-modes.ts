@@ -1,4 +1,5 @@
-export type LiveBroadcastMode = "video_audio" | "audio_only" | "gaming";
+import type { LiveBroadcastMode } from "../../../shared/types/live.js";
+export type { LiveBroadcastMode } from "../../../shared/types/live.js";
 
 export interface LiveModePolicy {
   mode: LiveBroadcastMode;
