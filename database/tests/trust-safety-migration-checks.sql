@@ -84,6 +84,37 @@ begin
     raise exception 'authenticated role cannot execute helper from row policies';
   end if;
 
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='posts' and column_name='media_storage_path'
+  ) then
+    raise exception 'post media storage path column missing';
+  end if;
+  if not exists (
+    select 1 from storage.buckets
+    where id='tikora-media' and public is true and file_size_limit=262144000
+  ) then
+    raise exception 'TIKORA media bucket configuration missing';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='storage.objects'::regclass) then
+    raise exception 'storage.objects RLS is not enabled';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='TIKORA upload own media'
+  ) then
+    raise exception 'owner-scoped media upload policy missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='TIKORA delete own media'
+  ) then
+    raise exception 'owner-scoped media delete policy missing';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='profiles'
