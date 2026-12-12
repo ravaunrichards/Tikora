@@ -29,7 +29,7 @@ have been run and recorded. External account setup is tracked separately.
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | PARTIAL | Supabase email OTP exists; recovery, deletion, sessions, account settings and authorization audit remain. |
 | 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
-| 06 | Profiles and social graph | PARTIAL | Profile table and basic follows schema exist; UI and privacy/block flows remain. |
+| 06 | Profiles and social graph | IN PROGRESS | Added creator follow/unfollow controls and a functional Following feed; profile editing, privacy controls, block UI and full social-graph verification remain. |
 | 07 | Video upload and publishing | NOT STARTED | Requires storage, upload pipeline, transcoding and playback. |
 | 08 | Feed and discovery | PARTIAL | Text feed exists; short-video feeds, ranking and discovery remain. |
 | 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
@@ -75,6 +75,7 @@ have been run and recorded. External account setup is tracked separately.
 - Web CI run `48951531292` completed successfully: dependency install, TypeScript typecheck, and Vite production build all passed.
 - Database migration CI run `48951655330` completed successfully: all four SQL migrations applied to a disposable PostgreSQL 16 database and the trust/safety privilege and RLS assertions passed.
 - Web CI run `48951906251` completed successfully after the comment UI integration: TypeScript typecheck and Vite production build passed.
+- Web CI run `48952072052` completed successfully after Following feed and follow/unfollow UI changes: TypeScript typecheck and Vite production build passed.
 - Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
 
