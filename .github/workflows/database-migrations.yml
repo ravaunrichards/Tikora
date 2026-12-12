@@ -39,7 +39,7 @@ jobs:
       PGPASSWORD: postgres
       PGDATABASE: tikora
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Prepare minimal Supabase auth schema for migration testing
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
