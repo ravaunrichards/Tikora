@@ -24,7 +24,7 @@ have been run and recorded. External account setup is tracked separately.
 
 | Phase | Scope | Status | Evidence / next gate |
 |---|---|---|---|
-| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,494 entries, 2,732 directories, 2,762 files, 2,692 zero-byte .gitkeep files, and 70 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
+| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,485 entries, 2,732 directories, 2,753 files, 2,681 zero-byte .gitkeep files, and 72 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
 | 02 | Repository structure | IN PROGRESS | Added root workspace, shared LIVE types/validators, scripts, security policy, backend deployment helper and feature entry points. Removed 11 .gitkeep placeholders only after adding real files; 2,699 remain. |
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
@@ -60,7 +60,7 @@ have been run and recorded. External account setup is tracked separately.
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
-## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Eighteen have since been removed after real files were added; 2,692 remain. The repository is not fully implemented.\n\n## Changes made in this execution
+## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Twenty-nine have since been removed after real files were added; 2,681 remain. The repository is not fully implemented.\n\n## Changes made in this execution
 
 - `database/migrations/202612120004_tikora_trust_safety_comments.sql`: adds account/content moderation state, comments, user blocks and content reports, with RLS and protected moderation fields.
 - `database/migrations/202612120005_tikora_block_enforcement.sql`: enforces reciprocal block visibility across profiles, posts, comments, likes and follows. The boolean helper is in the non-exposed `private` schema and does not expose another user's block list.
@@ -86,7 +86,7 @@ have been run and recorded. External account setup is tracked separately.
 - `shared/types/live.ts`, `shared/validators/live.ts`, and `security/live-safety/live-join-policy.ts`: shared LIVE contracts and centralized access decisions.
 - `packages/provider-integrations/src/live-cohost.ts` plus tests for layout and join policy.
 - Added module/integration facades, deployment guidance, a placeholder inventory script and migration filename validator.
-- Removed 18 .gitkeep files only from directories that now contain real implementation or documentation files.
+- Removed 29 .gitkeep files only from directories that now contain real implementation or documentation files.
 
 ## Verification evidence
 
