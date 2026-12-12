@@ -62,16 +62,16 @@ have been run and recorded. External account setup is tracked separately.
 
 ## Changes made in this execution
 
-- Added `supabase/migrations/20261212010000_tikora_safety_comments.sql`.
+- Added `database/migrations/202612120004_tikora_trust_safety_comments.sql`.
   - Adds account and post moderation state.
   - Adds post comments, user blocks, and content reports.
   - Adds indexes and row-level security policies.
   - Keeps moderation-state writes server/admin-only by not granting client update policies.
-- Commit: `d2abf579b21a0f438487a99a37b3ff156e37075c`.
+- Commit: `ffe9130762907a1a925dd8cac98bd45f5220594a`.
 
 ## Mandatory verification still outstanding
 
-1. Review every repository path and existing migration in full.
+1. Review every repository path and existing migration in full; migration path is aligned to the existing `database/migrations/` convention.
 2. Run the existing CI workflow and inspect job logs.
 3. Apply the new migration to a dedicated TIKORA Supabase project and test its policies.
 4. Add automated database/RLS tests, including banned-account and block visibility cases.
