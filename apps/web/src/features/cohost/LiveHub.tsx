@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { LiveRoom } from "../live/LiveRoom";
 
 type LiveSession = {
   id: string;
@@ -42,6 +43,7 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [inRoom, setInRoom] = useState(false);
 
   const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
   const isHost = selected?.host_user_id === userId;
@@ -172,6 +174,7 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
     return () => { cancelled = true; };
   }, [client, participantIds.join("|")]);
 
+  if (inRoom && selected) return <LiveRoom client={client} sessionId={selected.id} onLeave={() => setInRoom(false)} />;
   if (loading) return <section className="social-main"><p className="muted">Loading LIVE sessions…</p></section>;
 
   return <section className="social-main live-hub">
@@ -180,11 +183,11 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
     {invitations.length > 0 && <section className="live-invitations"><h2>Co-host invitations</h2>{invitations.map(inviteItem => <article key={inviteItem.id} className="live-invitation"><div><strong>{inviteItem.session?.title}</strong><span>Invitation expires {new Date(inviteItem.expires_at).toLocaleTimeString()}</span></div><button type="button" disabled={busy} onClick={() => void respond(inviteItem.id, true)}>Accept</button><button type="button" className="secondary-button" disabled={busy} onClick={() => void respond(inviteItem.id, false)}>Decline</button></article>)}</section>}
     {sessions.length === 0 ? <div className="empty-feed"><h2>No public LIVE broadcasts are active.</h2><p>LIVE session creation and broadcast publishing are not enabled in this web client yet. This panel manages co-hosts for existing active sessions.</p></div> : <>
       <label className="live-field-label" htmlFor="live-session-select">Active LIVE session</label>
-      <select id="live-session-select" value={selectedId} onChange={event => setSelectedId(event.target.value)}>
+      <select id="live-session-select" value={selectedId} onChange={event => { setInRoom(false); setSelectedId(event.target.value); }}>
         {sessions.map(item => <option key={item.id} value={item.id}>{item.title}{item.host_user_id === userId ? " · Your LIVE" : ""}</option>)}
       </select>
       {selected && <div className="live-cohost-card">
-        <div className="live-cohost-header"><div><p className="eyebrow">CO-HOST CONTROL ROOM</p><h2>{selected.title}</h2><p className="muted">{activeHostCount} active host{activeHostCount === 1 ? "" : "s"} · {selected.max_cohosts} co-host seats</p></div><span className="live-status">LIVE</span></div>
+        <div className="live-cohost-header"><div><p className="eyebrow">CO-HOST CONTROL ROOM</p><h2>{selected.title}</h2><p className="muted">{activeHostCount} active host{activeHostCount === 1 ? "" : "s"} · {selected.max_cohosts} co-host seats</p></div><div className="live-room-actions"><span className="live-status">LIVE</span><button type="button" onClick={() => setInRoom(true)}>Join LIVE</button></div></div>
         <div className="live-layout-grid">{layouts.map(layout => <button key={layout.value} type="button" disabled={!isHost || busy || activeHostCount !== layout.count} className={selected.cohost_layout === layout.value ? "live-layout-option selected" : "live-layout-option"} onClick={() => void changeLayout(layout.value)}><strong>{layout.label}</strong><span>{layout.count} active hosts required</span></button>)}</div>
         {isHost ? <>
           <h3>Active co-hosts</h3>
