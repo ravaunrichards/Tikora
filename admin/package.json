@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "check": "node --check core/authorization.mjs && node --check core/audit-log.mjs && node --check core/validation.mjs && node --test",
+    "check": "node --check core/authorization.mjs && node --check core/audit-log.mjs && node --check core/validation.mjs && node --check dashboard/dashboard.mjs && node --check users/account-management.mjs && node --check moderation/review-queue.mjs && node --check live-cohost-management/cohost-service.mjs && node --test",
     "test": "node --test"
   }
 }
