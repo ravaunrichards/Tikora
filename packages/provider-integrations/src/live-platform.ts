@@ -1,8 +1,8 @@
 import { AccessToken, RoomServiceClient, WebhookReceiver } from "livekit-server-sdk";
 import { config } from "./config.js";
 
-import type { LiveParticipantRole } from "../../../shared/types/live.js";
-export type { LiveParticipantRole } from "../../../shared/types/live.js";
+import type { LiveParticipantRole } from "../../../shared/types/live.ts";
+export type { LiveParticipantRole } from "../../../shared/types/live.ts";
 
 export interface AuthorizedLiveJoin {
   userId: string;
