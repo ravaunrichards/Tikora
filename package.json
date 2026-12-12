@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "TIKORA social video, creator, LIVE and commerce platform",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "apps/web",
     "packages/provider-integrations"
@@ -13,6 +15,8 @@
     "build": "npm run build --workspace @tikora/web",
     "typecheck": "npm run typecheck --workspace @tikora/web",
     "typecheck:providers": "npm run typecheck --workspace @tikora/provider-integrations",
-    "check": "npm run typecheck && npm run typecheck:providers && npm run build"
+    "check": "npm run typecheck && npm run typecheck:providers && npm run build",
+    "audit:placeholders": "node scripts/maintenance/audit-placeholders.mjs",
+    "check:migrations": "node scripts/database/check-migrations.mjs"
   }
 }
