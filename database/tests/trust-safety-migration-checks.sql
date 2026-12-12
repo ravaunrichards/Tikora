@@ -116,6 +116,23 @@ begin
   end if;
 
 
+
+  if not exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname='private' and p.proname='tikora_can_comment_on_post'
+      and p.prosecdef is true
+  ) then
+    raise exception 'private comment eligibility helper missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='post_comments'
+      and policyname='TIKORA comment target allowed' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'restrictive comment target guard missing';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='posts'
