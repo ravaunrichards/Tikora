@@ -165,6 +165,110 @@ create policy "TIKORA active users submit reports" on public.content_reports
     )
   );
 
+
+-- Extend moderation visibility to social graph and existing LIVE surfaces.
+drop policy if exists "TIKORA active likes visibility" on public.post_likes;
+create policy "TIKORA active likes visibility" on public.post_likes
+  as restrictive for select to anon, authenticated
+  using (
+    user_id = (select auth.uid())
+    or (
+      exists (
+        select 1 from public.profiles liker
+        where liker.id = post_likes.user_id and liker.account_status = 'active'
+      )
+      and exists (
+        select 1 from public.posts p
+        join public.profiles author on author.id = p.author_id
+        where p.id = post_likes.post_id
+          and p.moderation_status = 'visible'
+          and author.account_status = 'active'
+      )
+    )
+  );
+
+drop policy if exists "TIKORA active follows visibility" on public.follows;
+create policy "TIKORA active follows visibility" on public.follows
+  as restrictive for select to anon, authenticated
+  using (
+    follower_id = (select auth.uid())
+    or (
+      exists (select 1 from public.profiles a where a.id = follows.follower_id and a.account_status = 'active')
+      and exists (select 1 from public.profiles b where b.id = follows.following_id and b.account_status = 'active')
+    )
+  );
+
+drop policy if exists "TIKORA active LIVE host visibility" on public.live_sessions;
+create policy "TIKORA active LIVE host visibility" on public.live_sessions
+  as restrictive for select to anon, authenticated
+  using (
+    host_user_id = (select auth.uid())
+    or exists (
+      select 1 from public.profiles p
+      where p.id = live_sessions.host_user_id and p.account_status = 'active'
+    )
+  );
+
+drop policy if exists "TIKORA active LIVE participant visibility" on public.live_participants;
+create policy "TIKORA active LIVE participant visibility" on public.live_participants
+  as restrictive for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or (
+      exists (
+        select 1 from public.profiles participant
+        where participant.id = live_participants.user_id and participant.account_status = 'active'
+      )
+      and exists (
+        select 1 from public.live_sessions s
+        join public.profiles host on host.id = s.host_user_id
+        where s.id = live_participants.session_id and host.account_status = 'active'
+      )
+    )
+  );
+
+drop policy if exists "TIKORA active LIVE chat visibility" on public.live_chat_messages;
+create policy "TIKORA active LIVE chat visibility" on public.live_chat_messages
+  as restrictive for select to anon, authenticated
+  using (
+    user_id = (select auth.uid())
+    or (
+      exists (
+        select 1 from public.profiles speaker
+        where speaker.id = live_chat_messages.user_id and speaker.account_status = 'active'
+      )
+      and exists (
+        select 1 from public.live_sessions s
+        join public.profiles host on host.id = s.host_user_id
+        where s.id = live_chat_messages.session_id and host.account_status = 'active'
+      )
+    )
+  );
+
+drop policy if exists "TIKORA active LIVE gift visibility" on public.live_gifts;
+create policy "TIKORA active LIVE gift visibility" on public.live_gifts
+  as restrictive for select to anon, authenticated
+  using (
+    exists (
+      select 1 from public.live_sessions s
+      join public.profiles host on host.id = s.host_user_id
+      where s.id = live_gifts.session_id and host.account_status = 'active'
+    )
+    and exists (select 1 from public.profiles sender where sender.id = live_gifts.sender_user_id and sender.account_status = 'active')
+    and exists (select 1 from public.profiles recipient where recipient.id = live_gifts.recipient_user_id and recipient.account_status = 'active')
+  );
+
+drop policy if exists "TIKORA active LIVE battle visibility" on public.live_battles;
+create policy "TIKORA active LIVE battle visibility" on public.live_battles
+  as restrictive for select to anon, authenticated
+  using (
+    exists (
+      select 1 from public.live_sessions s
+      join public.profiles host on host.id = s.host_user_id
+      where s.id = live_battles.session_id and host.account_status = 'active'
+    )
+  );
+
 -- Lock moderation fields away from end-user updates. The previous core migration
 -- grants table-level update; revoke it before granting only editable user columns.
 revoke update on public.profiles from authenticated;
