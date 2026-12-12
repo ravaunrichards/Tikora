@@ -207,11 +207,25 @@ begin
     return v_invitation.session_id;
   end if;
 
+  if auth.uid() = v_session.host_user_id then
+    raise exception 'The LIVE host cannot accept a co-host invitation to their own session';
+  end if;
+
   if not exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and p.account_status = 'active'
   ) or private.tikora_accounts_block_each_other(v_session.host_user_id) then
     raise exception 'You are not eligible to join this LIVE as a co-host';
+  end if;
+
+  if exists (
+    select 1 from public.live_participants lp
+    where lp.session_id = v_session.id
+      and lp.user_id = auth.uid()
+      and lp.status = 'active'
+      and lp.role <> 'cohost'
+  ) then
+    raise exception 'You are already participating in this LIVE with another role';
   end if;
 
   select count(*) into v_active
@@ -263,16 +277,37 @@ begin
 end;
 $remove_cohost$;
 
+create or replace function public.tikora_leave_live_cohost(
+  p_session_id uuid
+) returns void
+language plpgsql security definer set search_path = ''
+as $leave_cohost$
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+
+  update public.live_participants
+  set status = 'left', left_at = now()
+  where session_id = p_session_id
+    and user_id = auth.uid()
+    and role = 'cohost'
+    and status = 'active';
+
+  if not found then raise exception 'You are not an active co-host in this LIVE'; end if;
+end;
+$leave_cohost$;
+
 -- No direct invitation writes or privileged participant-role edits are granted.
 revoke all on function public.tikora_set_live_cohost_layout(uuid, text) from public;
 revoke all on function public.tikora_invite_live_cohost(uuid, uuid) from public;
 revoke all on function public.tikora_respond_live_cohost_invitation(uuid, boolean) from public;
 revoke all on function public.tikora_remove_live_cohost(uuid, uuid) from public;
+revoke all on function public.tikora_leave_live_cohost(uuid) from public;
 
 grant execute on function public.tikora_set_live_cohost_layout(uuid, text) to authenticated;
 grant execute on function public.tikora_invite_live_cohost(uuid, uuid) to authenticated;
 grant execute on function public.tikora_respond_live_cohost_invitation(uuid, boolean) to authenticated;
 grant execute on function public.tikora_remove_live_cohost(uuid, uuid) to authenticated;
+grant execute on function public.tikora_leave_live_cohost(uuid) to authenticated;
 
 comment on table public.live_cohost_invitations is
   'Host invitations for independent co-host broadcasters; distinct from multi-guest invitations.';
