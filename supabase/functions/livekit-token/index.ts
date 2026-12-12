@@ -62,7 +62,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: live, error: liveError } = await admin
     .from("live_sessions")
-    .select("id,host_user_id,room_name,status,visibility,allow_cohost,allow_multi_guest")
+    .select("id,host_user_id,room_name,status,visibility,allow_cohost,allow_multi_guest,broadcast_mode")
     .eq("id", payload.session_id).maybeSingle();
   if (liveError) return respond({ error: "Unable to load LIVE session" }, 500);
   if (!live || live.status !== "live") return respond({ error: "LIVE session is not active" }, 404);
@@ -119,6 +119,7 @@ Deno.serve(async (request: Request) => {
     token: await token.toJwt(),
     role,
     sessionId: live.id,
-    canPublish
+    canPublish,
+    broadcastMode: live.broadcast_mode
   });
 });
