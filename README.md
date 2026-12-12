@@ -41,7 +41,7 @@ Review and apply SQL files in `database/migrations/` in lexical filename order t
 
 ## LIVE implementation
 
-The browser LIVE panel can start and end a broadcast, connect to LiveKit, and manage co-host invitations. Co-host supports independent host tiles in two-, three-, and four-host layouts, including 1v1 and 2v2 arrangements. For 2v2, the host assigns one co-host to Team A and two to Team B; the room orders tiles by team. Audio-only mode disables camera publishing; Gaming mode exposes screen sharing. LIVE chat is stored per session and delivered through Supabase Realtime with visibility and block checks. The notification center surfaces follows, likes, comments, messages, co-host invitations and new LIVE sessions.
+The browser LIVE panel can start and end a broadcast, connect to LiveKit, and manage co-host invitations. Co-host supports independent host tiles in two-, three-, and four-host layouts, including 1v1 and 2v2 arrangements. For 2v2, the host assigns one co-host to Team A and two to Team B; the room orders tiles by team. Audio-only mode disables camera publishing; Gaming mode exposes screen sharing. LIVE chat is stored per session and delivered through Supabase Realtime with visibility and block checks. The notification center surfaces follows, likes, comments, messages, co-host invitations and new LIVE sessions. Users can also save public posts and review them in a Saved posts collection.
 
 Deploy the Edge Functions with `bash backend/edge-functions/deploy.sh` after linking a dedicated TIKORA Supabase project and setting `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. See [the Edge Function guide](supabase/functions/README.md) and [co-host design](documentation/features/live-cohost.md).
 
