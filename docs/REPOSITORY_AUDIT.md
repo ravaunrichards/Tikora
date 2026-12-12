@@ -1,17 +1,17 @@
 # TIKORA repository audit
 
-Audit date: 2026-12-12
+Audit date: 2026-12-12 (updated after LIVE implementation)
 Repository: https://github.com/ravaunrichards/Tikora
 Branch inspected: main
 Inspected tree SHA: 6d4f08fa58b72c0b9b44cd9aea396f6108b98089
 
 ## Inventory
 
-The recursive Git tree contained 5,474 entries:
-- 2,725 directories
-- 2,749 files
-- 2,710 zero-byte `.gitkeep` placeholder files
-- 39 non-placeholder files
+The latest recursive Git tree contained 5,501 entries:
+- 2,732 directories
+- 2,769 files
+- 2,699 zero-byte `.gitkeep` placeholder files
+- 70 non-placeholder files
 
 The tree response was not truncated. The repository is therefore a large feature-directory map, not a completed implementation of every named feature.
 
@@ -86,3 +86,20 @@ Provider code includes LiveKit and PayPal foundations. These are not proof that 
 ## Status
 
 This document records the repository inventory and implementation gaps. It does not mark the product complete and does not claim the 2,710 placeholders have been replaced.
+
+
+## Follow-up implementation added on 2026-12-12
+
+The initial LIVE implementation has since been expanded:
+
+- Migration `202612120009_tikora_live_cohost_workflows.sql` adds host invitations, acceptance/decline, removal, voluntary departure, layout persistence, and active co-host session visibility.
+- `supabase/functions/live-session-start` creates LiveKit rooms and records active sessions after checking the authenticated account.
+- `supabase/functions/livekit-token` issues short-lived publish/subscribe tokens after verifying account status, LIVE status, membership, visibility, follow state and reciprocal blocks.
+- `supabase/functions/live-session-end` is host-only and closes the room/session.
+- `apps/web/src/features/cohost/LiveHub.tsx` provides start LIVE, invite/accept/decline/remove co-host, layout selection, join and end controls.
+- `apps/web/src/features/live/LiveRoom.tsx` connects to LiveKit and renders local/remote participant media; Gaming LIVE exposes screen sharing.
+- Shared LIVE types and validators live under `shared/`; LIVE access decisions are centralized in `security/live-safety/live-join-policy.ts`.
+- Provider tests cover layout constraints and join authorization. PostgreSQL CI checks migration syntax, RLS and RPC grants.
+- Added scripts for migration naming validation and recursive placeholder inventory.
+
+The 2,699 remaining .gitkeep placeholders are still outstanding. Only 11 placeholders were removed after real implementation files were added in their respective directories. The LIVE implementation still needs real Supabase/LiveKit credentials and multi-device browser testing before production use.
