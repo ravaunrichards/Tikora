@@ -149,3 +149,27 @@
   .live-chat-message { grid-template-columns: 1fr auto; }
   .live-chat-message span { grid-column: 1 / -1; }
 }
+
+
+/* Creator and public-post discovery */
+.discovery-main { max-width: 1040px; }
+.discovery-search { display: grid; gap: 9px; padding: 20px; margin: 22px 0; border: 1px solid var(--line, #292a35); border-radius: 18px; background: var(--surface, #151620); }
+.discovery-search label { font-size: .88rem; font-weight: 650; }
+.discovery-search > div { display: flex; gap: 10px; }
+.discovery-search input { flex: 1; min-width: 0; }
+.discovery-section { margin: 28px 0; }
+.discovery-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.discovery-section-heading h2 { margin: 0; font-size: 1.1rem; }
+.discovery-section-heading span { color: var(--muted, #a0a1ad); font-size: .82rem; }
+.creator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.creator-card { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 7px; padding: 16px; border: 1px solid var(--line, #292a35); border-radius: 16px; background: var(--surface, #151620); }
+.creator-card > span:not(.avatar) { color: var(--muted, #a0a1ad); font-size: .84rem; }
+.creator-card p { min-height: 36px; margin: 2px 0 8px; color: var(--muted, #a0a1ad); font-size: .84rem; }
+.creator-card button { width: 100%; }
+.discovery-post-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.discovery-post { overflow: hidden; padding: 14px; border: 1px solid var(--line, #292a35); border-radius: 16px; background: var(--surface, #151620); }
+.discovery-post .post-author { margin-bottom: 10px; }
+.discovery-post img, .discovery-post video { display: block; width: 100%; max-height: 320px; margin: 8px 0; border-radius: 10px; object-fit: cover; background: #08090d; }
+.discovery-post p { overflow-wrap: anywhere; }
+.discovery-post time { color: var(--muted, #a0a1ad); font-size: .78rem; }
+@media (max-width: 560px) { .discovery-search > div { flex-direction: column; } .creator-grid, .discovery-post-grid { grid-template-columns: 1fr 1fr; } }
