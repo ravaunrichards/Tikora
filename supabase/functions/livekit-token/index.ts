@@ -111,6 +111,11 @@ Deno.serve(async (request: Request) => {
   if (!decision.allowed) return respond({ error: decision.reason }, 403);
 
   const canPublish = decision.canPublish;
+  const { data: cohostTeams, error: teamsError } = await admin.from("live_participants")
+    .select("user_id,team_side")
+    .eq("session_id", live.id).eq("role", "cohost").eq("status", "active");
+  if (teamsError) return respond({ error: "Unable to load LIVE team layout" }, 500);
+
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
     identity: user.id,
     ttl: 900
@@ -130,6 +135,8 @@ Deno.serve(async (request: Request) => {
     sessionId: live.id,
     canPublish,
     broadcastMode: live.broadcast_mode,
-    cohostLayout: live.cohost_layout
+    cohostLayout: live.cohost_layout,
+    hostUserId: live.host_user_id,
+    cohostTeams: cohostTeams ?? []
   });
 });
