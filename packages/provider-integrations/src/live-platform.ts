@@ -87,5 +87,6 @@ export async function listLiveRoomParticipants(roomName: string) {
 // The HTTP adapter must pass the untouched raw request body and Authorization header.
 export async function verifyLiveKitWebhook(rawBody: string | Buffer, authorization: string) {
   const receiver = new WebhookReceiver(config.livekit.apiKey(), config.livekit.apiSecret());
-  return receiver.receive(rawBody, authorization);
+  const body = typeof rawBody === "string" ? rawBody : rawBody.toString("utf8");
+  return receiver.receive(body, authorization);
 }
