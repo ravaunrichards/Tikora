@@ -1,43 +1,93 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
-type LiveMode = "video" | "audio" | "gaming";
-
-const liveModes: { id: LiveMode; title: string; detail: string; icon: string }[] = [
-  { id: "video", title: "Video + Audio", detail: "Go LIVE with your camera and microphone.", icon: "▣" },
-  { id: "audio", title: "Audio-only", detail: "Host a voice-first room for your community.", icon: "♫" },
-  { id: "gaming", title: "Gaming", detail: "Broadcast gameplay with optional camera and mic.", icon: "⌘" }
-];
+type Profile = { id: string; username: string; display_name: string; bio: string; avatar_url: string | null };
+type Post = { id: string; author_id: string; content: string; created_at: string };
+type FeedPost = Post & { author: Profile | null; likes: number; liked: boolean };
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selectedMode, setSelectedMode] = useState<LiveMode>("video");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [draft, setDraft] = useState("");
+  const [loadingFeed, setLoadingFeed] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-    });
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  const loadProduct = useCallback(async () => {
+    if (!supabase || !session) return;
+    setLoadingFeed(true);
+    const [profileResult, postResult] = await Promise.all([
+      supabase.from("profiles").select("id,username,display_name,bio,avatar_url").eq("id", session.user.id).maybeSingle(),
+      supabase.from("posts").select("id,author_id,content,created_at").eq("visibility", "public").order("created_at", { ascending: false }).limit(50)
+    ]);
+    if (profileResult.error) setMessage(profileResult.error.message);
+    else setProfile(profileResult.data as Profile | null);
+    if (postResult.error) {
+      setMessage(postResult.error.message);
+      setPosts([]);
+      setLoadingFeed(false);
+      return;
+    }
+    const rows = (postResult.data ?? []) as Post[];
+    const authorIds = [...new Set(rows.map(row => row.author_id))];
+    const postIds = rows.map(row => row.id);
+    const [authorsResult, likesResult] = await Promise.all([
+      authorIds.length ? supabase.from("profiles").select("id,username,display_name,bio,avatar_url").in("id", authorIds) : Promise.resolve({ data: [], error: null }),
+      postIds.length ? supabase.from("post_likes").select("post_id,user_id").in("post_id", postIds) : Promise.resolve({ data: [], error: null })
+    ]);
+    if (authorsResult.error) setMessage(authorsResult.error.message);
+    if (likesResult.error) setMessage(likesResult.error.message);
+    const authors = new Map(((authorsResult.data ?? []) as Profile[]).map(author => [author.id, author]));
+    const likes = (likesResult.data ?? []) as { post_id: string; user_id: string }[];
+    setPosts(rows.map(row => ({
+      ...row,
+      author: authors.get(row.author_id) ?? null,
+      likes: likes.filter(like => like.post_id === row.id).length,
+      liked: likes.some(like => like.post_id === row.id && like.user_id === session.user.id)
+    })));
+    setLoadingFeed(false);
+  }, [session]);
+
+  useEffect(() => { void loadProduct(); }, [loadProduct]);
 
   async function sendSignInLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true);
     setMessage("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin }
-    });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin } });
     setMessage(error ? error.message : "Check your email for your secure sign-in link.");
     setBusy(false);
+  }
+
+  async function publish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !session || !draft.trim()) return;
+    setBusy(true);
+    const { error } = await supabase.from("posts").insert({ author_id: session.user.id, content: draft.trim(), visibility: "public" });
+    if (error) setMessage(error.message);
+    else { setDraft(""); setMessage("Your post is published."); await loadProduct(); }
+    setBusy(false);
+  }
+
+  async function toggleLike(post: FeedPost) {
+    if (!supabase || !session) return;
+    setPosts(current => current.map(item => item.id === post.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item));
+    const result = post.liked
+      ? await supabase.from("post_likes").delete().eq("post_id", post.id).eq("user_id", session.user.id)
+      : await supabase.from("post_likes").insert({ post_id: post.id, user_id: session.user.id });
+    if (result.error) { setMessage(result.error.message); await loadProduct(); }
   }
 
   async function signOut() {
@@ -46,95 +96,17 @@ export default function App() {
     if (error) setMessage(error.message);
   }
 
-  const displayName =
-    session?.user.user_metadata?.display_name ||
-    session?.user.user_metadata?.full_name ||
-    session?.user.email ||
-    "Creator";
+  if (!isSupabaseConfigured) return <main className="setup-page"><div className="brand"><span className="brand-mark">T</span><span>TIKORA</span></div><section className="setup-card"><p className="eyebrow">DATABASE CONNECTION REQUIRED</p><h1>Bring your community <span>to life.</span></h1><p className="muted">Create a dedicated TIKORA Supabase project, add its URL and publishable key to <code>apps/web/.env.local</code>, then apply the TIKORA database migrations.</p><p className="warning">Do not use the Minglora project. Never put a Supabase secret key in this browser app.</p></section></main>;
 
-  if (!isSupabaseConfigured) {
-    return (
-      <main className="setup-page">
-        <div className="brand"><span className="brand-mark">T</span><span>TIKORA</span></div>
-        <section className="setup-card">
-          <p className="eyebrow">WEB APPLICATION FOUNDATION</p>
-          <h1>Your world.<br /><span>Your community.</span></h1>
-          <p className="muted">The web app is in place. Connect a dedicated TIKORA Supabase project to enable secure sign-in.</p>
-          <div className="setup-steps">
-            <div><b>01</b><span>Create a dedicated TIKORA project in Supabase.</span></div>
-            <div><b>02</b><span>Copy <code>.env.example</code> to <code>.env.local</code>.</span></div>
-            <div><b>03</b><span>Set the project URL and publishable key, then restart Vite.</span></div>
-          </div>
-          <p className="warning">Do not connect this app to the existing Minglora project. Never put a Supabase secret key in a browser app.</p>
-        </section>
-        <footer>TIKORA · Original platform · Built for creators</footer>
-      </main>
-    );
-  }
+  if (!session) return <main className="auth-page"><div className="auth-art"><div className="brand"><span className="brand-mark">T</span><span>TIKORA</span></div><div className="hero-copy"><p className="eyebrow">CREATE · CONNECT · DISCOVER</p><h1>Make your<br />moment <span>matter.</span></h1><p>A place for your videos, your people and the things you love.</p></div></div><section className="auth-panel"><div className="auth-form-wrap"><p className="eyebrow">WELCOME TO TIKORA</p><h2>Sign in or create<br />your account</h2><p className="muted">We'll email you a secure, one-time sign-in link.</p><form onSubmit={sendSignInLink}><label htmlFor="email">Email address</label><input id="email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" /><button type="submit" disabled={busy}>{busy ? "Sending link…" : "Continue with email"}</button></form>{message && <p className="form-message" role="status">{message}</p>}<p className="fine-print">By continuing, you agree to TIKORA's Terms of Service and Privacy Policy.</p></div></section></main>;
 
-  if (!session) {
-    return (
-      <main className="auth-page">
-        <div className="auth-art">
-          <div className="brand"><span className="brand-mark">T</span><span>TIKORA</span></div>
-          <div className="hero-copy">
-            <p className="eyebrow">CREATE · CONNECT · DISCOVER</p>
-            <h1>Make your<br />moment <span>matter.</span></h1>
-            <p>A place for your videos, your people and the things you love.</p>
-          </div>
-          <div className="orb orb-one" /><div className="orb orb-two" />
-          <span className="art-caption">YOUR STAGE IS WAITING</span>
-        </div>
-        <section className="auth-panel">
-          <div className="auth-form-wrap">
-            <p className="eyebrow">WELCOME TO TIKORA</p>
-            <h2>Sign in or create<br />your account</h2>
-            <p className="muted">We'll email you a secure, one-time sign-in link.</p>
-            <form onSubmit={sendSignInLink}>
-              <label htmlFor="email">Email address</label>
-              <input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
-              <button type="submit" disabled={busy}>{busy ? "Sending link…" : "Continue with email"}</button>
-            </form>
-            {message && <p className="form-message" role="status">{message}</p>}
-            <p className="fine-print">By continuing, you agree to TIKORA's Terms of Service and Privacy Policy.</p>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  return (
-    <main className="app-page">
-      <header className="topbar">
-        <div className="brand"><span className="brand-mark">T</span><span>TIKORA</span></div>
-        <div className="account"><span className="avatar">{String(displayName).slice(0, 1).toUpperCase()}</span><span>{displayName}</span><button className="signout" onClick={signOut}>Sign out</button></div>
-      </header>
-      <div className="app-layout">
-        <aside className="sidebar">
-          <p className="eyebrow">YOUR SPACE</p>
-          {["For You", "Following", "Friends", "LIVE", "Discover", "Inbox", "Profile"].map(item =>
-            <div className={item === "For You" ? "nav-item active" : "nav-item"} key={item}><span>{({ "For You": "⌂", Following: "♡", Friends: "◎", LIVE: "◉", Discover: "⌕", Inbox: "▤", Profile: "◌" } as Record<string, string>)[item]}</span>{item}</div>
-          )}
-          <div className="sidebar-note">TIKORA is being built in verified development phases. Features appear as their backend and app flows are completed.</div>
-        </aside>
-        <section className="workspace">
-          <div className="welcome-row"><div><p className="eyebrow">YOUR CREATOR SPACE</p><h1>Welcome to TIKORA.</h1><p className="muted">Your account is signed in. Choose what you want to explore next.</p></div><div className="welcome-mark">T</div></div>
-          <section className="live-section">
-            <div className="section-heading"><div><p className="eyebrow">TIKORA LIVE</p><h2>Every way to go LIVE.</h2></div><span className="coming-label">LIVE EXPERIENCE IN DEVELOPMENT</span></div>
-            <div className="mode-grid">
-              {liveModes.map(mode => <button key={mode.id} className={selectedMode === mode.id ? "mode-card selected" : "mode-card"} onClick={() => setSelectedMode(mode.id)}>
-                <span className="mode-icon">{mode.icon}</span><strong>{mode.title}</strong><span>{mode.detail}</span><i>{selectedMode === mode.id ? "Selected" : "Choose mode"}</i>
-              </button>)}
-            </div>
-            <div className="mode-detail"><div><strong>{liveModes.find(mode => mode.id === selectedMode)?.title}</strong><p>Mode selection preview only. Starting a broadcast will be enabled after the authenticated LIVE API, role authorization and client media pipeline are implemented and tested.</p></div><span className="status-pill">Not connected</span></div>
-          </section>
-          <section className="roadmap">
-            <p className="eyebrow">PLATFORM BUILD</p><h2>Built in connected parts.</h2>
-            <div className="roadmap-grid"><div><b>01</b><strong>Identity</strong><span>Email sign-in foundation</span></div><div><b>02</b><strong>Social</strong><span>Profiles, follows and feeds</span></div><div><b>03</b><strong>Creator</strong><span>Publishing and studio tools</span></div><div><b>04</b><strong>LIVE</strong><span>Video, audio and gaming</span></div><div><b>05</b><strong>Commerce</strong><span>Gifts, shop and payments</span></div><div><b>06</b><strong>Trust</strong><span>Safety and moderation</span></div></div>
-          </section>
-          {message && <p className="form-message" role="status">{message}</p>}
-        </section>
-      </div>
-    </main>
-  );
+  return <main className="social-app">
+    <header className="social-topbar"><a className="brand" href="#"><span className="brand-mark">T</span><span>TIKORA</span></a><div className="social-account"><span className="avatar">{(profile?.display_name || session.user.email || "T").slice(0,1).toUpperCase()}</span><span>{profile?.display_name || session.user.email}</span><button className="signout" onClick={signOut}>Sign out</button></div></header>
+    <div className="social-layout"><aside className="social-sidebar"><p className="eyebrow">YOUR SPACE</p><a className="social-nav active" href="#feed">⌂　For You</a><a className="social-nav" href="#following">♡　Following</a><a className="social-nav" href="#live">◉　LIVE</a><a className="social-nav" href="#discover">⌕　Discover</a><div className="profile-mini"><strong>{profile?.display_name || "Your profile"}</strong><span>@{profile?.username || "setting-up"}</span><p>{profile?.bio || "Welcome to your TIKORA creator space."}</p></div></aside>
+    <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>For You</h1><p className="muted">Fresh posts from the TIKORA community.</p></div></div>
+      <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
+      {message && <p className="form-message" role="status">{message}</p>}
+      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div></div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button></div></article>)}</div>}
+    </section></div>
+  </main>;
 }
