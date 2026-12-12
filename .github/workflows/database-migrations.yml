@@ -59,6 +59,7 @@ jobs:
             select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
           $authuid$;
           create schema storage;
+          grant usage on schema storage to authenticated;
           create table storage.buckets (
             id text primary key,
             name text not null,
