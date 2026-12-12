@@ -9,3 +9,5 @@
 .social-nav{border:0;background:transparent;font:inherit;text-align:left;width:100%;cursor:pointer}.social-nav.disabled{opacity:.48;cursor:not-allowed}
 
 .post-author{justify-content:flex-start}.follow-button{margin-left:auto;border:1px solid #d8c9f7;background:#fff;color:#6632c8;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer}.follow-button:hover{background:#f5f0ff}
+
+.profile-edit label{font-size:11px;color:#77778a;margin-top:4px}.profile-edit input,.profile-edit textarea{width:100%;min-width:0;border:1px solid #dedee8;border-radius:9px;padding:9px 10px;font:inherit;font-size:12px;outline-color:#8050d8;resize:vertical}.profile-edit button{border:0;border-radius:9px;background:#713ed0;color:#fff;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer}.profile-edit button:disabled{opacity:.5;cursor:not-allowed}
