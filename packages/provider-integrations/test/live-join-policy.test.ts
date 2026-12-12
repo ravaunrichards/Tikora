@@ -49,3 +49,7 @@ test("enforces separate co-host and multi-guest settings", () => {
   assert.equal(authorizeLiveJoin({ ...base, role: "cohost", isActiveParticipant: true, allowCoHost: false }).allowed, false);
   assert.equal(authorizeLiveJoin({ ...base, role: "guest", isActiveParticipant: true, allowMultiGuest: false }).allowed, false);
 });
+
+test("denies a non-owner claiming the host role", () => {
+  assert.equal(authorizeLiveJoin({ ...base, role: "host" }).allowed, false);
+});
