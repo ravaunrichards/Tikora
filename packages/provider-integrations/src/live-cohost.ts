@@ -1,13 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-export type LiveCoHostLayout = "grid_2" | "grid_3" | "grid_4" | "versus_1v1" | "versus_2v2";
-
-export interface LiveCoHostParticipant {
-  userId: string;
-  displayName: string;
-  role: "host" | "cohost";
-  isPublishing: boolean;
-}
+import type { LiveCoHostLayout, LiveCoHostParticipant } from "../../../shared/types/live.js";
+export type { LiveCoHostLayout, LiveCoHostParticipant } from "../../../shared/types/live.js";
 
 export interface LiveCoHostLayoutState {
   layout: LiveCoHostLayout;
