@@ -51,13 +51,15 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
 
   const loadHub = useCallback(async () => {
     setLoading(true);
-    const [sessionResult, inviteResult] = await Promise.all([
+    const [sessionResult, membershipResult, inviteResult] = await Promise.all([
       client.from("live_sessions")
         .select("id,host_user_id,title,room_name,cohost_layout,max_cohosts,status,visibility")
         .eq("status", "live")
         .or(`host_user_id.eq.${userId},visibility.eq.public`)
         .order("started_at", { ascending: false })
         .limit(30),
+      client.from("live_participants").select("session_id")
+        .eq("user_id", userId).eq("status", "active"),
       client.from("live_cohost_invitations")
         .select("id,session_id,inviter_user_id,invitee_user_id,status,expires_at")
         .eq("invitee_user_id", userId)
@@ -66,8 +68,20 @@ export function LiveHub({ client, userId }: { client: SupabaseClient; userId: st
         .order("created_at", { ascending: false })
     ]);
     if (sessionResult.error) setNotice(sessionResult.error.message);
+    if (membershipResult.error) setNotice(membershipResult.error.message);
     else {
-      const rows = (sessionResult.data ?? []) as LiveSession[];
+      const memberSessionIds = [...new Set((membershipResult.data ?? []).map(item => item.session_id))];
+      const memberSessions = memberSessionIds.length
+        ? await client.from("live_sessions")
+            .select("id,host_user_id,title,room_name,cohost_layout,max_cohosts,status,visibility")
+            .in("id", memberSessionIds).eq("status", "live")
+        : { data: [], error: null };
+      if (memberSessions.error) setNotice(memberSessions.error.message);
+      const rows = [...new Map([
+        ...((sessionResult.data ?? []) as LiveSession[]),
+        ...((memberSessions.data ?? []) as LiveSession[])
+      ].map(item => [item.id, item])).values()]
+        .sort((a, b) => a.title.localeCompare(b.title));
       setSessions(rows);
       if (!selectedId && rows.length) setSelectedId(rows[0].id);
       if (selectedId && !rows.some(row => row.id === selectedId)) setSelectedId(rows[0]?.id ?? "");
