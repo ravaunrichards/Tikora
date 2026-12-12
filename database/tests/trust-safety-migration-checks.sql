@@ -232,6 +232,62 @@ begin
 end;
 $$;
 
+
+-- Verify secure TIKORA LIVE co-host workflow contracts.
+do $cohost_catalog$
+declare
+  routine text;
+begin
+  if not exists (
+    select 1 from pg_tables where schemaname='public' and tablename='live_cohost_invitations'
+  ) then raise exception 'LIVE co-host invitation table missing'; end if;
+
+  if not (select relrowsecurity from pg_class where oid='public.live_cohost_invitations'::regclass) then
+    raise exception 'LIVE co-host invitations RLS is not enabled';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='live_sessions'
+      and column_name='cohost_layout'
+  ) then raise exception 'LIVE co-host layout setting missing'; end if;
+
+  if has_table_privilege('authenticated','public.live_cohost_invitations','INSERT')
+    or has_table_privilege('authenticated','public.live_cohost_invitations','UPDATE')
+    or has_table_privilege('authenticated','public.live_cohost_invitations','DELETE') then
+    raise exception 'Clients have unsafe direct co-host invitation write privileges';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='live_cohost_invitations'
+      and policyname='TIKORA cohost invitations visible to parties'
+  ) then raise exception 'Co-host invitation party-only read policy missing'; end if;
+
+  foreach routine in array array[
+    'public.tikora_set_live_cohost_layout(uuid,text)',
+    'public.tikora_invite_live_cohost(uuid,uuid)',
+    'public.tikora_respond_live_cohost_invitation(uuid,boolean)',
+    'public.tikora_remove_live_cohost(uuid,uuid)'
+  ] loop
+    if not exists (
+      select 1 from pg_proc p
+      where p.oid = routine::regprocedure and p.prosecdef is true
+    ) then raise exception 'Secure co-host RPC missing or not SECURITY DEFINER: %', routine; end if;
+
+    if exists (
+      select 1 from pg_proc p
+      cross join lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+      where p.oid = routine::regprocedure and acl.grantee=0 and acl.privilege_type='EXECUTE'
+    ) then raise exception 'PUBLIC can execute co-host RPC: %', routine; end if;
+
+    if not has_function_privilege('authenticated', routine, 'EXECUTE') then
+      raise exception 'Authenticated users cannot execute co-host RPC: %', routine;
+    end if;
+  end loop;
+end;
+$cohost_catalog$;
+
 select 'TIKORA database migration checks passed' as result;
 
 
