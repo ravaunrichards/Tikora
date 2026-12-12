@@ -217,3 +217,5 @@
 .post-author .delete-post-button{margin-left:8px;border:1px solid #f0c9d2;background:#fff7f8;color:#a12645;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}.post-author .delete-post-button:disabled{opacity:.5;cursor:not-allowed}
 
 .report-post-button{margin-left:8px;border:1px solid #e2dce5;background:#fff;color:#62536c;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}.report-post-button:disabled{opacity:.5;cursor:not-allowed}
+
+.creator-block-button{margin-left:6px;border:1px solid #ead6db;background:#fff8f9;color:#9b2944;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
