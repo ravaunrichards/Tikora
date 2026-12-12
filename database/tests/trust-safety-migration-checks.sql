@@ -55,6 +55,26 @@ begin
     raise exception 'authenticated role can set report review status';
   end if;
 
+
+  if not exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname='private' and p.proname='tikora_accounts_block_each_other'
+      and p.prosecdef is true
+  ) then
+    raise exception 'private reciprocal block-check helper missing';
+  end if;
+  if exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname='public' and p.proname='tikora_accounts_block_each_other'
+  ) then
+    raise exception 'block-check helper must not be exposed in public schema';
+  end if;
+  if has_function_privilege('public','private.tikora_accounts_block_each_other(uuid)','EXECUTE') then
+    raise exception 'PUBLIC role can execute private block-check helper';
+  end if;
+
   if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='profiles'
