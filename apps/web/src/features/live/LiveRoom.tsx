@@ -105,6 +105,9 @@ export function LiveRoom({
       } catch (connectError) {
         setError(connectError instanceof Error ? connectError.message : "Unable to connect to LIVE.");
         await nextRoom.disconnect();
+        if (data.role === "cohost") {
+          await client.rpc("tikora_leave_live_cohost", { p_session_id: sessionId });
+        }
       } finally {
         if (!disposed) setConnecting(false);
       }
@@ -119,6 +122,10 @@ export function LiveRoom({
 
   async function leave() {
     if (room) await room.disconnect();
+    if (joinInfo?.role === "cohost") {
+      const { error: leaveError } = await client.rpc("tikora_leave_live_cohost", { p_session_id: sessionId });
+      if (leaveError) setError(leaveError.message);
+    }
     onLeave();
   }
 
