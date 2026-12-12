@@ -123,6 +123,9 @@ have been run and recorded. External account setup is tracked separately.
 - Database migration CI run `48959116238` completed successfully after migration 013; notification RLS, trigger coverage and recipient-only runtime delivery/read-state tests passed.
 - Repository health run `48959116252` completed successfully: migration naming, placeholder inventory, provider tests, web typecheck/build and Deno checks passed.
 - Web CI run `48959084324` completed successfully after the notifications panel and shared notification types were integrated.
+- Database migration CI run `48959341265` completed successfully after migration 014; saved-post RLS, grants and authenticated bookmark create/remove behavior passed.
+- Web CI run `48959463027` completed successfully after saved-post collection and bookmark controls were integrated.
+- Repository health run `48959463026` completed successfully after the Saved posts page: migration naming, placeholder inventory, provider tests, web typecheck/build and Deno checks passed.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
