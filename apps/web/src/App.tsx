@@ -5,7 +5,8 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Profile = { id: string; username: string; display_name: string; bio: string; avatar_url: string | null };
 type Post = { id: string; author_id: string; content: string; created_at: string };
-type FeedPost = Post & { author: Profile | null; likes: number; liked: boolean };
+type PostComment = { id: string; post_id: string; author_id: string; content: string; created_at: string; author: Profile | null };
+type FeedPost = Post & { author: Profile | null; likes: number; liked: boolean; comments: PostComment[] };
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -15,6 +16,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [draft, setDraft] = useState("");
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [loadingFeed, setLoadingFeed] = useState(false);
 
   useEffect(() => {
@@ -42,19 +44,30 @@ export default function App() {
     const rows = (postResult.data ?? []) as Post[];
     const authorIds = [...new Set(rows.map(row => row.author_id))];
     const postIds = rows.map(row => row.id);
-    const [authorsResult, likesResult] = await Promise.all([
+    const [authorsResult, likesResult, commentsResult] = await Promise.all([
       authorIds.length ? supabase.from("profiles").select("id,username,display_name,bio,avatar_url").in("id", authorIds) : Promise.resolve({ data: [], error: null }),
-      postIds.length ? supabase.from("post_likes").select("post_id,user_id").in("post_id", postIds) : Promise.resolve({ data: [], error: null })
+      postIds.length ? supabase.from("post_likes").select("post_id,user_id").in("post_id", postIds) : Promise.resolve({ data: [], error: null }),
+      postIds.length ? supabase.from("post_comments").select("id,post_id,author_id,content,created_at").in("post_id", postIds).eq("moderation_status", "visible").order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null })
     ]);
     if (authorsResult.error) setMessage(authorsResult.error.message);
     if (likesResult.error) setMessage(likesResult.error.message);
+    if (commentsResult.error && commentsResult.error.code !== "42P01") setMessage(commentsResult.error.message);
+    const rawComments = (commentsResult.data ?? []) as Omit<PostComment, "author">[];
+    const commentAuthorIds = [...new Set(rawComments.map(comment => comment.author_id))];
+    const commentAuthorsResult = commentAuthorIds.length
+      ? await supabase.from("profiles").select("id,username,display_name,bio,avatar_url").in("id", commentAuthorIds)
+      : { data: [], error: null };
+    if (commentAuthorsResult.error) setMessage(commentAuthorsResult.error.message);
     const authors = new Map(((authorsResult.data ?? []) as Profile[]).map(author => [author.id, author]));
+    const commentAuthors = new Map(((commentAuthorsResult.data ?? []) as Profile[]).map(author => [author.id, author]));
     const likes = (likesResult.data ?? []) as { post_id: string; user_id: string }[];
+    const comments = rawComments.map(comment => ({ ...comment, author: commentAuthors.get(comment.author_id) ?? null }));
     setPosts(rows.map(row => ({
       ...row,
       author: authors.get(row.author_id) ?? null,
       likes: likes.filter(like => like.post_id === row.id).length,
-      liked: likes.some(like => like.post_id === row.id && like.user_id === session.user.id)
+      liked: likes.some(like => like.post_id === row.id && like.user_id === session.user.id),
+      comments: comments.filter(comment => comment.post_id === row.id)
     })));
     setLoadingFeed(false);
   }, [session]);
@@ -90,6 +103,21 @@ export default function App() {
     if (result.error) { setMessage(result.error.message); await loadProduct(); }
   }
 
+  async function addComment(event: FormEvent<HTMLFormElement>, postId: string) {
+    event.preventDefault();
+    if (!supabase || !session) return;
+    const content = (commentDrafts[postId] ?? "").trim();
+    if (!content) return;
+    setBusy(true);
+    const { error } = await supabase.from("post_comments").insert({ post_id: postId, author_id: session.user.id, content });
+    if (error) setMessage(error.message);
+    else {
+      setCommentDrafts(current => ({ ...current, [postId]: "" }));
+      await loadProduct();
+    }
+    setBusy(false);
+  }
+
   async function signOut() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
@@ -106,7 +134,7 @@ export default function App() {
     <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>For You</h1><p className="muted">Fresh posts from the TIKORA community.</p></div></div>
       <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
       {message && <p className="form-message" role="status">{message}</p>}
-      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div></div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button></div></article>)}</div>}
+      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div></div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button><span className="comment-count">{post.comments.length} {post.comments.length === 1 ? "comment" : "comments"}</span></div><div className="comment-list">{post.comments.map(comment => <div className="comment-item" key={comment.id}><strong>{comment.author?.display_name || "TIKORA creator"}</strong><span>{comment.content}</span></div>)}</div><form className="comment-form" onSubmit={event => void addComment(event, post.id)}><input aria-label="Write a comment" maxLength={2000} value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} placeholder="Add a comment…" /><button type="submit" disabled={busy || !(commentDrafts[post.id] ?? "").trim()}>Comment</button></form></article>)}</div>}
     </section></div>
   </main>;
 }
