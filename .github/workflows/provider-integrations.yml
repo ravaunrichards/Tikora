@@ -1,7 +1,8 @@
-name: Provider integrations
+name: TIKORA Provider Integrations
 
 on:
   push:
+    branches: [main]
     paths:
       - "packages/provider-integrations/**"
       - ".github/workflows/provider-integrations.yml"
@@ -9,20 +10,39 @@ on:
     paths:
       - "packages/provider-integrations/**"
       - ".github/workflows/provider-integrations.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-integrations-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   typecheck:
+    name: Type-check and test provider integrations
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: packages/provider-integrations
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: packages/provider-integrations/package.json
-      - run: npm install
-      - run: npm run typecheck
-      - run: npm test
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check provider integrations
+        run: npm run typecheck
+
+      - name: Test provider integrations
+        run: npm test
