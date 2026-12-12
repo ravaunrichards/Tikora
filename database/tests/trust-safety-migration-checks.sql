@@ -474,7 +474,6 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1
 do $cohost_runtime$
 declare
   invalid_layout_rejected boolean := false;
-  team_layout_rejected boolean := false;
   non_host_assignment_rejected boolean := false;
 begin
   begin
@@ -507,14 +506,6 @@ begin
     '00000000-0000-4000-8000-0000000000e6', 'versus_2v2'
   );
 
-  select count(*) <> 0 into team_layout_rejected
-  from public.live_participants
-  where session_id='00000000-0000-4000-8000-0000000000e6'
-    and role='cohost' and status='active'
-    and team_side is null;
-  if team_layout_rejected then
-    raise exception 'An active co-host has no team assignment in a valid 2v2 layout';
-  end if;
 end;
 $cohost_runtime$;
 
@@ -522,11 +513,19 @@ reset role;
 do $cohost_persisted$
 declare
   saved_layout text;
+  unassigned_count integer;
 begin
   select cohost_layout into saved_layout from public.live_sessions
   where id='00000000-0000-4000-8000-0000000000e6';
   if saved_layout <> 'versus_2v2' then
     raise exception 'Valid 2v2 team assignment did not persist the layout';
+  end if;
+  select count(*) into unassigned_count
+  from public.live_participants
+  where session_id='00000000-0000-4000-8000-0000000000e6'
+    and role='cohost' and status='active' and team_side is null;
+  if unassigned_count <> 0 then
+    raise exception 'An active co-host has no team assignment in a valid 2v2 layout';
   end if;
 end;
 $cohost_persisted$;
