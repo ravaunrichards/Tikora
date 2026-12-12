@@ -447,6 +447,8 @@ $ban$;
 reset role;
 
 -- Exercise 2v2 team enforcement using the host's authenticated JWT.
+update public.profiles set account_status='active' where id='00000000-0000-4000-8000-0000000000b2';
+delete from public.user_blocks where blocker_id='00000000-0000-4000-8000-0000000000b2' and blocked_id='00000000-0000-4000-8000-0000000000a1';
 insert into public.live_sessions (
   id, host_user_id, room_name, title, status, visibility, allow_cohost, max_cohosts, cohost_layout
 ) values (
