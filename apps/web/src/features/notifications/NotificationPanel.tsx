@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { TikoraNotification, TikoraNotificationType } from "../../../../shared/types/notifications.js";
+import type { TikoraNotification, TikoraNotificationType } from "../../../../../shared/types/notifications.js";
 
 type NotificationRow = TikoraNotification;
 type ActorProfile = { id: string; username: string; display_name: string };
