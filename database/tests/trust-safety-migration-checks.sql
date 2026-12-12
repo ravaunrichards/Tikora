@@ -476,7 +476,6 @@ declare
   invalid_layout_rejected boolean := false;
   team_layout_rejected boolean := false;
   non_host_assignment_rejected boolean := false;
-  saved_layout text;
 begin
   begin
     perform public.tikora_set_live_cohost_layout(
@@ -508,12 +507,6 @@ begin
     '00000000-0000-4000-8000-0000000000e6', 'versus_2v2'
   );
 
-  select cohost_layout into saved_layout from public.live_sessions
-  where id='00000000-0000-4000-8000-0000000000e6';
-  if saved_layout <> 'versus_2v2' then
-    raise exception 'Valid 2v2 team assignment did not persist the layout';
-  end if;
-
   select count(*) <> 0 into team_layout_rejected
   from public.live_participants
   where session_id='00000000-0000-4000-8000-0000000000e6'
@@ -525,6 +518,20 @@ begin
 end;
 $cohost_runtime$;
 
+reset role;
+do $cohost_persisted$
+declare
+  saved_layout text;
+begin
+  select cohost_layout into saved_layout from public.live_sessions
+  where id='00000000-0000-4000-8000-0000000000e6';
+  if saved_layout <> 'versus_2v2' then
+    raise exception 'Valid 2v2 team assignment did not persist the layout';
+  end if;
+end;
+$cohost_persisted$;
+
+set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', true);
 do $cohost_non_host$
 declare
