@@ -45,3 +45,40 @@
   .conversation-list { max-height: 220px; overflow-y: auto; }
   .message-thread { min-height: 440px; }
 }
+
+
+/* LIVE co-host control panel */
+.live-hub .feed-heading { align-items: center; }
+.live-hub .feed-heading > button,
+.live-invitation button,
+.live-cohost-list button,
+.live-invite-search button,
+.live-layout-option,
+.live-cohost-card > button { border: 0; border-radius: 10px; padding: 10px 14px; background: #171717; color: #fff; font: inherit; cursor: pointer; }
+.live-hub .feed-heading > button { background: #f0e9ff; color: #4c1d95; }
+.live-hub button:disabled { opacity: .45; cursor: not-allowed; }
+.live-field-label, .live-invite-search label { display: block; margin: 18px 0 8px; font-weight: 650; }
+.live-hub select, .live-invite-search input { width: 100%; min-height: 44px; border: 1px solid var(--border, #dedbe5); border-radius: 10px; padding: 10px 12px; background: var(--surface, #fff); color: inherit; font: inherit; }
+.live-cohost-card, .live-invitations { margin-top: 20px; border: 1px solid var(--border, #e7e3ed); border-radius: 16px; padding: 20px; background: var(--surface, #fff); }
+.live-cohost-header, .live-invitation, .live-cohost-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.live-cohost-header h2, .live-invitations h2 { margin: 4px 0; }
+.live-status { border-radius: 999px; padding: 5px 10px; background: #fee2e2; color: #991b1b; font-size: 12px; font-weight: 750; letter-spacing: .06em; }
+.live-layout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 20px 0; }
+.live-layout-option { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-height: 76px; background: #f4f1f8; color: #26212f; text-align: left; }
+.live-layout-option span, .live-invitation span { font-size: 12px; color: #6b6574; }
+.live-layout-option.selected { outline: 2px solid #7c3aed; background: #f0e9ff; }
+.live-layout-option:disabled { opacity: .42; }
+.live-cohost-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.live-cohost-list li { padding: 10px 0; border-bottom: 1px solid var(--border, #eee); }
+.live-cohost-list small { color: #777; }
+.live-invite-search { margin-top: 22px; }
+.live-invite-search > div { display: flex; gap: 8px; }
+.live-invite-search input { flex: 1; min-width: 0; }
+.live-invitation { justify-content: flex-start; padding: 12px 0; border-top: 1px solid var(--border, #eee); }
+.live-invitation > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.live-invitation .secondary-button, .live-cohost-list .secondary-button { background: #eeeaf3; color: #332b3d; }
+@media (max-width: 600px) {
+  .live-cohost-card, .live-invitations { padding: 14px; }
+  .live-invitation { flex-wrap: wrap; }
+  .live-invite-search > div { flex-direction: column; }
+}
