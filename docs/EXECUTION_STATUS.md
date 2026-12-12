@@ -29,13 +29,13 @@ have been run and recorded. External account setup is tracked separately.
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
 | 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
-| 06 | Profiles and social graph | IN PROGRESS | Added profile editing, creator follow/unfollow controls, a functional Following feed, block records and database-enforced reciprocal block visibility; block/unblock UI and full social-graph verification remain. |
+| 06 | Profiles and social graph | IN PROGRESS | Added profile editing, creator follow/unfollow controls, a functional Following feed, and database-enforced reciprocal block visibility; block/unblock UI and full social-graph verification remain. |
 | 07 | Video upload and publishing | IN PROGRESS | Added owner-scoped Supabase Storage bucket and photo/video post fields, plus browser upload and feed playback. Resumable large uploads, transcoding, moderation pipeline and production playback verification remain. |
 | 08 | Feed and discovery | PARTIAL | Public text and media posts display in the feed; Following feed exists. Short-video ranking, recommendation and discovery remain. |
 | 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
 | 10 | Music and audio | NOT STARTED | Licensing/provider dependencies must be selected. |
 | 11 | Effects, filters and animations | NOT STARTED | Requires platform-specific media/effects pipeline. |
-| 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS and connected comment loading/submission UI; web CI passed. Reply threads, moderation controls and live-project verification remain. |
+| 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS, comment loading/submission UI and a database guard that rejects comments on blocked creators' posts; web CI passed. Reply threads, moderation controls and live-project verification remain. |
 | 13 | Messaging and inbox | NOT STARTED | Requires message schema, realtime and UI. |
 | 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
 | 15 | Video LIVE | PARTIAL | LiveKit/Supabase foundation exists; end-to-end stream verification remains. |
@@ -49,50 +49,39 @@ have been run and recorded. External account setup is tracked separately.
 | 23 | Search and discovery | NOT STARTED | Requires indexed, permission-aware search. |
 | 24 | Recommendation engine | NOT STARTED | Requires event collection, ranking and safety controls. |
 | 25 | Administration dashboard | NOT STARTED | Requires admin roles, audit trail and protected workflows. |
-| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, reports, user blocks and restrictive policies; migration 005 enforces reciprocal block visibility for profiles, posts, comments, likes and follows. Admin workflow and live-project verification remain. |
+| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, reports, user blocks and restrictive policies; migrations 005 and 007 enforce reciprocal block visibility and reject blocked comment targets. Admin workflow, block UI and live-project verification remain. |
 | 27 | Supabase integration | PARTIAL | Client foundation and migrations exist; full RLS/storage/realtime/edge-function audit remains. |
 | 28 | LiveKit integration | PARTIAL | Server/client foundation exists; credentials, webhooks, egress/ingress and end-to-end tests remain. |
 | 29 | PayPal integration | PARTIAL | Provider foundation exists; sandbox credentials, webhooks, reconciliation and tests remain. |
 | 30 | Android and iOS | NOT STARTED | No verified native app builds or store signing. |
 | 31 | Third-party providers | PARTIAL | Provider package/CI foundation exists; provider inventory and live health checks remain. |
-| 32 | Database and backend completion | IN PROGRESS | Core social and LIVE schema exists; added safety/comments migration; full backend audit remains. |
-| 33 | Testing and QA | PARTIAL | Web TypeScript/build CI and PostgreSQL 16 migration/security-policy CI pass; component, browser E2E, realtime, provider sandbox, load and mobile QA remain. |
+| 32 | Database and backend completion | IN PROGRESS | Core social and LIVE schema exists; migrations 004–007 add trust/safety, comments, reciprocal blocks, media storage and active-account publishing guards; full backend audit remains. |
+| 33 | Testing and QA | PARTIAL | Web TypeScript/build CI passes. PostgreSQL 16 CI applies all seven migrations and runs authenticated RLS behavior tests for reciprocal blocks, blocked comments and owner-scoped media uploads; banned-account behavior test is running. Component, browser E2E, realtime, provider sandbox, load and mobile QA remain. |
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
 ## Changes made in this execution
 
-- Added `database/migrations/202612120004_tikora_trust_safety_comments.sql`.
-- Added `database/migrations/202612120005_tikora_block_enforcement.sql`.
-- Added `database/migrations/202612120006_tikora_media_publishing.sql`.
-  - Adds image/video attachment metadata to posts and permits media-only posts.
-  - Creates a public playback bucket with a 250 MB per-object cap and an explicit image/video MIME allowlist.
-  - Restricts upload, object listing, update and delete to the authenticated owner path.
-  - Adds restrictive post policies requiring attached objects to be under the publishing user's UUID path.
-- Added browser photo/video upload and feed playback to `apps/web/src/App.tsx`; the app removes an uploaded object if post creation fails.
-  - Enforces reciprocal block visibility at the database boundary for profiles, posts, comments, likes and follow relationships.
-  - Uses a narrowly scoped security-definer boolean helper so users do not receive direct read access to other users' block lists.
-  - Prevents blocked accounts from commenting on each other's posts.
-  - Adds account and post moderation state.
-  - Adds post comments, user blocks, and content reports.
-  - Adds indexes and row-level security policies.
-  - Keeps moderation-state writes server/admin-only by not granting client update policies.
-- Commit: `ffe9130762907a1a925dd8cac98bd45f5220594a`.
-
+- `database/migrations/202612120004_tikora_trust_safety_comments.sql`: adds account/content moderation state, comments, user blocks and content reports, with RLS and protected moderation fields.
+- `database/migrations/202612120005_tikora_block_enforcement.sql`: enforces reciprocal block visibility across profiles, posts, comments, likes and follows. The boolean helper is in the non-exposed `private` schema and does not expose another user's block list.
+- `database/migrations/202612120006_tikora_media_publishing.sql`: adds image/video post metadata, a public playback bucket, MIME and file-size restrictions, owner-scoped object policies, and post-to-owner path checks.
+- `database/migrations/202612120007_tikora_active_publishing_guard.sql`: blocks suspended/banned accounts from publishing posts or uploading media; adds a private, security-definer comment-target predicate so blocked creators' posts cannot receive comments.
+- `apps/web/src/App.tsx`: adds photo/video upload, public feed playback, comment loading/submission, follow/unfollow, Following feed, and profile editing. Failed post creation cleans up its uploaded media object.
+- `apps/web/src/styles.css`: styles media upload and feed playback.
+- `database/tests/trust-safety-migration-checks.sql` and `.github/workflows/database-migrations.yml`: run PostgreSQL 16 migration checks plus authenticated RLS behavior tests.
 
 ## Verification evidence
 
 - Web CI run `48951531292` completed successfully: dependency install, TypeScript typecheck, and Vite production build all passed.
-- Database migration CI run `48951655330` completed successfully: all four SQL migrations applied to a disposable PostgreSQL 16 database and the trust/safety privilege and RLS assertions passed.
-- Web CI run `48951906251` completed successfully after the comment UI integration: TypeScript typecheck and Vite production build passed.
-- Web CI run `48952072052` completed successfully after Following feed and follow/unfollow UI changes: TypeScript typecheck and Vite production build passed.
-- Web CI run `48952157294` completed successfully after profile editing: TypeScript typecheck and Vite production build passed.
-- Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
-- Database migration CI run `48952735079` completed successfully after the initial dollar-quoting correction; all five migrations applied and the trust/safety and block-policy assertions passed. The helper was subsequently moved from `public` into the non-exposed `private` schema; run `48952838504` passed the hardened helper and ACL assertions.
-- Database migration CI run `48953019526` completed successfully: all six migrations applied in PostgreSQL 16 and the trust/safety, reciprocal block, private-helper, media-bucket and storage-policy assertions passed. The first media test attempt exposed a test assertion using the wrong policy name; the assertion was corrected and the rerun passed.
-- Web CI run `48952935063` completed successfully after media upload/publishing integration: TypeScript typecheck and Vite production build passed.
-- Web CI run `48952943263` completed successfully after media upload/playback styling: TypeScript typecheck and Vite production build passed.
-- The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
+- Database migration CI run `48951655330` completed successfully: all four then-existing SQL migrations applied to disposable PostgreSQL 16 and trust/safety privilege and RLS assertions passed.
+- Web CI runs `48951906251`, `48952072052`, and `48952157294` completed successfully after comments, Following feed/follow controls, and profile editing; each passed TypeScript typecheck and Vite production build.
+- Provider integration CI run `48951778760` completed successfully after fixing LiveKit webhook verification's `Buffer | string` type mismatch by converting Buffer bodies to UTF-8.
+- Database migration CI run `48952838504` completed successfully after moving the reciprocal block helper to the non-exposed `private` schema and validating its ACLs.
+- Database migration CI run `48953019526` completed successfully: all six then-existing migrations applied and trust/safety, reciprocal block, private-helper, media-bucket and storage-policy assertions passed.
+- Web CI runs `48952935063` and `48952943263` completed successfully after photo/video upload and feed playback were added; both passed TypeScript typecheck and Vite production build.
+- Database migration CI run `48953242500` completed successfully: all seven migrations applied; authenticated RLS tests verified reciprocal block visibility, rejection of blocked comments, and that users can upload only into their own media path.
+- Database migration CI run `48953261249` adds tests that banned accounts cannot publish posts or upload media; its final result is pending.
+- The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
 
