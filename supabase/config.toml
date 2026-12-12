@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.live-session-start]
 verify_jwt = true
+
+[functions.live-session-end]
+verify_jwt = true
