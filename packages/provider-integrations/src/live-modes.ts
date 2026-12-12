@@ -1,5 +1,5 @@
-import type { LiveBroadcastMode } from "../../../shared/types/live.js";
-export type { LiveBroadcastMode } from "../../../shared/types/live.js";
+import type { LiveBroadcastMode } from "../../../shared/types/live.ts";
+export type { LiveBroadcastMode } from "../../../shared/types/live.ts";
 
 export interface LiveModePolicy {
   mode: LiveBroadcastMode;
