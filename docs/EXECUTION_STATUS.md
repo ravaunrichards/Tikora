@@ -112,6 +112,9 @@ have been run and recorded. External account setup is tracked separately.
 - Database migration CI run `48957599629` completed successfully after adding Supabase Realtime publication registration for co-host invitations and participants.
 - Repository health run `48957656624` completed successfully: migration naming checks, recursive placeholder audit, provider tests, web typecheck/build, and Deno type-checking for all three LIVE Edge Functions passed.
 - The first repository-health workflow attempt failed before install because setup-node caching expected a lockfile that the repository does not yet contain; caching was removed and the workflow was committed for a retry.
+- Database migration CI run `48958291204` completed successfully after migrations 010–011 and runtime 2v2 team-assignment checks; least-privilege LIVE client grants were verified.
+- Web CI run `48957992933` completed successfully after Team A/Team B assignment UI and 2v2 participant ordering were added.
+- Repository health run `48958361611` completed successfully after the latest placeholder cleanup: migration naming, placeholder inventory, provider tests, web typecheck/build, and Deno checks for all three LIVE Edge Functions passed.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
