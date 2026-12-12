@@ -1,0 +1,18 @@
+{
+  "name": "tikora",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TIKORA social video, creator, LIVE and commerce platform",
+  "engines": { "node": ">=22" },
+  "workspaces": [
+    "apps/web",
+    "packages/provider-integrations"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @tikora/web",
+    "build": "npm run build --workspace @tikora/web",
+    "typecheck": "npm run typecheck --workspace @tikora/web",
+    "typecheck:providers": "npm run typecheck --workspace @tikora/provider-integrations",
+    "check": "npm run typecheck && npm run typecheck:providers && npm run build"
+  }
+}
