@@ -13,21 +13,19 @@ type JoinResponse = {
 function ParticipantTile({ participant }: { participant: Participant }) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
+  const videoTrack = [...participant.videoTrackPublications.values()].find(publication => publication.track)?.track ?? null;
+  const audioTrack = [...participant.audioTrackPublications.values()].find(publication => publication.track)?.track ?? null;
 
   useEffect(() => {
-    const videoPublication = [...participant.videoTrackPublications.values()].find(publication => publication.track);
-    const audioPublication = [...participant.audioTrackPublications.values()].find(publication => publication.track);
-    const videoTrack = videoPublication?.track;
-    const audioTrack = audioPublication?.track;
     if (videoTrack && videoElement) videoTrack.attach(videoElement);
     if (audioTrack && audioElement) audioTrack.attach(audioElement);
     return () => {
       if (videoTrack && videoElement) videoTrack.detach(videoElement);
       if (audioTrack && audioElement) audioTrack.detach(audioElement);
     };
-  }, [participant, videoElement, audioElement]);
+  }, [videoTrack, audioTrack, videoElement, audioElement]);
 
-  const hasVideo = [...participant.videoTrackPublications.values()].some(publication => publication.track);
+  const hasVideo = Boolean(videoTrack);
   return <article className="live-room-tile">
     <video ref={setVideoElement} autoPlay playsInline muted={participant.isLocal} className={hasVideo ? "live-room-video" : "live-room-video hidden"} />
     <audio ref={setAudioElement} autoPlay muted={participant.isLocal} />
