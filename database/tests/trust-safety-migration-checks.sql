@@ -110,7 +110,7 @@ begin
   if not exists (
     select 1 from pg_policies
     where schemaname='storage' and tablename='objects'
-      and policyname='TIKORA delete own media'
+      and policyname='TIKORA delete own media objects'
   ) then
     raise exception 'owner-scoped media delete policy missing';
   end if;
