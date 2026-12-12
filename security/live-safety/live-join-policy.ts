@@ -1,4 +1,4 @@
-import type { LiveParticipantRole, LiveVisibility } from "../../shared/types/live.js";
+import type { LiveParticipantRole, LiveVisibility } from "../../shared/types/live.ts";
 
 export interface LiveJoinContext {
   accountStatus: string | null;
