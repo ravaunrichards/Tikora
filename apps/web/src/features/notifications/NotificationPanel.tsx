@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { TikoraNotification, TikoraNotificationType } from "../../../../shared/types/notifications.js";
 
-type NotificationRow = {
-  id: string;
-  actor_user_id: string | null;
-  notification_type: "follow" | "like" | "comment" | "message" | "live_started" | "live_cohost_invite";
-  entity_type: string | null;
-  entity_id: string | null;
-  payload: Record<string, unknown>;
-  read_at: string | null;
-  created_at: string;
-};
+type NotificationRow = TikoraNotification;
 type ActorProfile = { id: string; username: string; display_name: string };
 
-const descriptions: Record<NotificationRow["notification_type"], string> = {
+const descriptions: Record<TikoraNotificationType, string> = {
   follow: "started following you",
   like: "liked one of your posts",
   comment: "commented on your post",
