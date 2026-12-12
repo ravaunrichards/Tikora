@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { LiveCoHostLayout, LiveCoHostParticipant } from "../../../shared/types/live.js";
-export type { LiveCoHostLayout, LiveCoHostParticipant } from "../../../shared/types/live.js";
+import type { LiveCoHostLayout, LiveCoHostParticipant } from "../../../shared/types/live.ts";
+export type { LiveCoHostLayout, LiveCoHostParticipant } from "../../../shared/types/live.ts";
 
 export interface LiveCoHostLayoutState {
   layout: LiveCoHostLayout;
