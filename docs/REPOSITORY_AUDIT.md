@@ -7,11 +7,11 @@ Inspected tree SHA: 6d4f08fa58b72c0b9b44cd9aea396f6108b98089
 
 ## Inventory
 
-The latest recursive Git tree contained 5,490 entries:
-- 2,732 directories
-- 2,758 files
-- 2,678 zero-byte `.gitkeep` placeholder files
-- 80 non-placeholder files
+The latest recursive Git tree contained 5,496 entries:
+- 2,733 directories
+- 2,763 files
+- 2,677 zero-byte `.gitkeep` placeholder files
+- 86 non-placeholder files
 
 The tree response was not truncated. The repository is therefore a large feature-directory map, not a completed implementation of every named feature.
 
@@ -121,3 +121,11 @@ The latest repository tree after this feature contains 2,680 remaining zero-byte
 - `apps/web/src/features/notifications/NotificationPanel.tsx` displays recent activity, marks individual or all notifications read, and refreshes from Supabase Realtime.
 - `shared/types/notifications.ts` and `modules/notifications/index.ts` provide shared notification contracts.
 - Notifications are inserted by database triggers; clients cannot forge notification rows or edit notification payloads.
+
+
+## Saved posts implementation
+
+- `database/migrations/202612120014_tikora_post_bookmarks.sql` creates an owner-scoped bookmarks table with RLS, public-post visibility checks, scoped grants and optional Realtime publication.
+- `apps/web/src/App.tsx` adds bookmark state and save/remove controls to feed posts.
+- `apps/web/src/features/bookmarks/SavedPostsHub.tsx` provides a Saved posts collection page.
+- `modules/bookmarks/index.ts` provides a reusable bookmark service.
