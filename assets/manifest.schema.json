@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tikora.example/schemas/asset-manifest.schema.json",
+  "title": "TIKORA Asset Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "assets"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path", "type", "category", "status", "description", "provenance", "license", "tags"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "path": { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "minLength": 3 },
+          "category": { "enum": ["branding", "icons", "images", "avatars", "animations", "arts", "badges", "effects", "filters", "fonts", "sounds", "stickers", "video-templates"] },
+          "status": { "enum": ["draft", "review", "approved", "deprecated"] },
+          "description": { "type": "string", "minLength": 8 },
+          "provenance": { "type": "string", "minLength": 8 },
+          "license": { "type": "string", "minLength": 4 },
+          "tags": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+        }
+      }
+    }
+  }
+}
