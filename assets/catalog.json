@@ -1,0 +1,28 @@
+{
+  "$schema": "./manifest.schema.json",
+  "version": 1,
+  "assets": [
+    {
+      "id": "tikora-brand-mark",
+      "path": "branding/logos/tikora-mark.svg",
+      "type": "image/svg+xml",
+      "category": "branding",
+      "status": "approved",
+      "description": "Original geometric TIKORA brand mark.",
+      "provenance": "Created for the TIKORA project.",
+      "license": "TIKORA project-owned original asset.",
+      "tags": ["brand", "logo", "identity"]
+    },
+    {
+      "id": "tikora-app-icon",
+      "path": "icons/app-icon.svg",
+      "type": "image/svg+xml",
+      "category": "icons",
+      "status": "approved",
+      "description": "Scalable application icon artwork using the TIKORA brand mark.",
+      "provenance": "Created for the TIKORA project.",
+      "license": "TIKORA project-owned original asset.",
+      "tags": ["app", "icon", "brand"]
+    }
+  ]
+}
