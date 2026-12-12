@@ -35,6 +35,26 @@ create index if not exists direct_messages_conversation_created_idx
 create index if not exists direct_messages_recipient_unread_idx
   on public.direct_messages (recipient_id, created_at desc) where read_at is null;
 
+create or replace function private.tikora_is_conversation_member(target_conversation_id uuid, target_user_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $tikora$
+  select auth.uid() is not null
+    and exists (
+      select 1 from public.conversation_participants caller
+      where caller.conversation_id = target_conversation_id
+        and caller.user_id = auth.uid()
+    )
+    and exists (
+      select 1 from public.conversation_participants target
+      where target.conversation_id = target_conversation_id
+        and target.user_id = target_user_id
+    );
+$tikora$;
+revoke all on function private.tikora_is_conversation_member(uuid, uuid) from public;
+grant execute on function private.tikora_is_conversation_member(uuid, uuid) to authenticated;
+
 alter table public.conversations enable row level security;
 alter table public.conversation_participants enable row level security;
 alter table public.direct_messages enable row level security;
@@ -50,7 +70,7 @@ create policy "TIKORA participants read conversations"
 drop policy if exists "TIKORA users read own conversation memberships" on public.conversation_participants;
 create policy "TIKORA users read own conversation memberships"
   on public.conversation_participants for select to authenticated
-  using (user_id = (select auth.uid()));
+  using (private.tikora_is_conversation_member(conversation_id, user_id));
 
 drop policy if exists "TIKORA participants read direct messages" on public.direct_messages;
 create policy "TIKORA participants read direct messages"
