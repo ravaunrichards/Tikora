@@ -133,6 +133,7 @@ Deno.serve(async (request: Request) => {
     token: await token.toJwt(),
     role,
     sessionId: live.id,
+    userId: user.id,
     canPublish,
     broadcastMode: live.broadcast_mode,
     cohostLayout: live.cohost_layout,
