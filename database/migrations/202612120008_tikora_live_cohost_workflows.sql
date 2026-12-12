@@ -73,14 +73,14 @@ begin
     and role = 'cohost'
     and status = 'active';
 
-  if p_layout in ('grid_3','versus_2v2') and v_hosts < 3 then
-    raise exception 'This layout requires at least three active hosts';
+  if p_layout in ('grid_2','versus_1v1') and v_hosts <> 2 then
+    raise exception 'This layout requires exactly two active hosts';
   end if;
-  if p_layout in ('grid_4','versus_2v2') and v_hosts < 4 then
-    raise exception 'This layout requires four active hosts';
+  if p_layout = 'grid_3' and v_hosts <> 3 then
+    raise exception 'This layout requires exactly three active hosts';
   end if;
-  if p_layout = 'versus_1v1' and v_hosts <> 2 then
-    raise exception 'Versus 1v1 requires exactly two active hosts';
+  if p_layout in ('grid_4','versus_2v2') and v_hosts <> 4 then
+    raise exception 'This layout requires exactly four active hosts';
   end if;
 
   update public.live_sessions set cohost_layout = p_layout, updated_at = now()
