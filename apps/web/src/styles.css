@@ -195,3 +195,17 @@
 
 .post-actions .bookmark-button { border: 0; border-radius: 8px; padding: 7px 10px; background: #f1edf6; color: #4a4056; font: inherit; cursor: pointer; }
 .post-actions .bookmark-button.saved { background: #fff1c2; color: #7a4b00; }
+
+
+/* Notification preference controls */
+.notification-preferences { margin: 22px 0; padding: 18px; border: 1px solid #ececf2; border-radius: 16px; background: #fff; }
+.notification-preferences-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notification-preferences-heading h2 { margin: 0; font-size: 1.05rem; }
+.notification-preferences-heading p { margin: 5px 0 0; color: #77778a; font-size: .85rem; }
+.notification-preferences-heading > span { color: #6d35d4; font-size: .8rem; }
+.notification-preference-list { display: grid; margin-top: 10px; }
+.notification-preference { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid #f0f0f4; cursor: pointer; }
+.notification-preference > span { display: grid; gap: 4px; }
+.notification-preference small { color: #77778a; line-height: 1.4; }
+.notification-preference input { width: 19px; height: 19px; accent-color: #713ed0; flex: 0 0 auto; }
+.notification-preferences-notice { color: #5d3aa6; font-size: .82rem; }
