@@ -2,6 +2,13 @@
 
 This folder contains deployable server-side functions for the dedicated TIKORA Supabase project.
 
+## live-session-start and live-session-end
+
+- `live-session-start` authenticates the caller, checks that the profile is active, creates a LiveKit room, and records a LIVE session in Supabase. If the database insert fails, it attempts to clean up the newly created room.
+- `live-session-end` is host-only, closes the LiveKit room, marks the session ended, and marks active participant rows as left.
+
+Both functions require the same LiveKit secrets listed below. The web LIVE panel calls these functions when a creator starts or ends a broadcast.
+
 ## livekit-token
 
 Issues a short-lived LiveKit access token after validating the Supabase JWT, account status, LIVE session state, participant role, audience visibility, and reciprocal block restrictions.
