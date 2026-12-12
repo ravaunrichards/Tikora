@@ -1,3 +1,5 @@
+import { authorizeLiveJoin } from "../../../security/live-safety/live-join-policy.ts";
+import type { LiveParticipantRole, LiveVisibility } from "../../../shared/types/live.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { AccessToken } from "npm:livekit-server-sdk@2";
 
@@ -74,24 +76,15 @@ Deno.serve(async (request: Request) => {
   if (membershipError) return respond({ error: "Unable to verify LIVE membership" }, 500);
 
   const isActiveMember = membership?.status === "active";
-  const role = isHost ? "host" : isActiveMember ? membership.role : "viewer";
-  if (!["host", "cohost", "guest", "moderator", "viewer"].includes(role)) {
-    return respond({ error: "LIVE role is not permitted" }, 403);
-  }
-  if (role === "cohost" && !live.allow_cohost) return respond({ error: "Co-hosting is disabled" }, 403);
-  if (role === "guest" && !live.allow_multi_guest) return respond({ error: "Multi-guest participation is disabled" }, 403);
+  const role = (isHost ? "host" : isActiveMember ? membership.role : "viewer") as LiveParticipantRole;
 
-  if (!isHost && !isActiveMember) {
-    if (live.visibility === "private" || live.visibility === "subscribers") {
-      return respond({ error: "This LIVE is not available to your account" }, 403);
-    }
-    if (live.visibility === "followers") {
-      const { data: follow, error: followError } = await admin.from("follows")
-        .select("follower_id").eq("follower_id", user.id)
-        .eq("following_id", live.host_user_id).maybeSingle();
-      if (followError) return respond({ error: "Unable to verify LIVE access" }, 500);
-      if (!follow) return respond({ error: "Follow the host to watch this LIVE" }, 403);
-    }
+  let isFollower = false;
+  if (!isHost && !isActiveMember && live.visibility === "followers") {
+    const { data: follow, error: followError } = await admin.from("follows")
+      .select("follower_id").eq("follower_id", user.id)
+      .eq("following_id", live.host_user_id).maybeSingle();
+    if (followError) return respond({ error: "Unable to verify LIVE access" }, 500);
+    isFollower = Boolean(follow);
   }
 
   const { data: blockRows, error: blockError } = await admin.from("user_blocks")
@@ -99,9 +92,22 @@ Deno.serve(async (request: Request) => {
     .or(`and(blocker_id.eq.${user.id},blocked_id.eq.${live.host_user_id}),and(blocker_id.eq.${live.host_user_id},blocked_id.eq.${user.id})`)
     .limit(1);
   if (blockError) return respond({ error: "Unable to verify LIVE safety restrictions" }, 500);
-  if (blockRows?.length) return respond({ error: "This LIVE is unavailable due to account safety settings" }, 403);
 
-  const canPublish = ["host", "cohost", "guest"].includes(role);
+  const decision = authorizeLiveJoin({
+    accountStatus: profile.account_status,
+    sessionStatus: live.status,
+    visibility: live.visibility as LiveVisibility,
+    role,
+    isHost,
+    isActiveParticipant: isActiveMember,
+    isFollower,
+    isBlocked: Boolean(blockRows?.length),
+    allowCoHost: live.allow_cohost,
+    allowMultiGuest: live.allow_multi_guest
+  });
+  if (!decision.allowed) return respond({ error: decision.reason }, 403);
+
+  const canPublish = decision.canPublish;
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
     identity: user.id,
     ttl: 900
