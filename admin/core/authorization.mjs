@@ -1,7 +1,7 @@
 /**
  * Server-side authorization primitives for TIKORA administration.
  *
- * IMPORTANT: \`actor.roles\` and \`actor.accountStatus\` must come from a trusted
+ * IMPORTANT: `actor.roles` and `actor.accountStatus` must come from a trusted
  * server-side identity/role lookup. Never pass client-supplied metadata here.
  */
 
@@ -67,7 +67,7 @@ export const ADMIN_ROLE_PERMISSIONS = Object.freeze({
 
 export class AdminAuthorizationError extends Error {
   constructor(permission) {
-    super(\`Admin permission required: \${permission}\`);
+    super(`Admin permission required: ${permission}`);
     this.name = "AdminAuthorizationError";
     this.code = "ADMIN_PERMISSION_DENIED";
     this.permission = permission;
