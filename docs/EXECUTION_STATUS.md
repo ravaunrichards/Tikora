@@ -1,6 +1,6 @@
 # TIKORA execution status
 
-Last updated: 2026-12-12 (repository inventory and root workspace entry point added)
+Last updated: 2026-12-12 (LIVE session lifecycle and co-host implementation added)
 
 This file is an evidence ledger, not a claim that TIKORA is production-ready.
 A phase is only marked complete after its code, tests, and relevant environment checks
@@ -24,8 +24,8 @@ have been run and recorded. External account setup is tracked separately.
 
 | Phase | Scope | Status | Evidence / next gate |
 |---|---|---|---|
-| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,474 entries, 2,725 directories, 2,749 files, 2,710 zero-byte .gitkeep files, and 39 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
-| 02 | Repository structure | NOT STARTED | Inventory before adding directories; avoid empty or duplicate folders. |
+| 01 | Repository inspection and audit | PARTIAL | Recursive main-branch tree inventory completed: 5,501 entries, 2,732 directories, 2,769 files, 2,699 zero-byte .gitkeep files, and 70 non-placeholder files. Full source review and runtime checks remain. See docs/REPOSITORY_AUDIT.md. |
+| 02 | Repository structure | IN PROGRESS | Added root workspace, shared LIVE types/validators, scripts, security policy, backend deployment helper and feature entry points. Removed 11 .gitkeep placeholders only after adding real files; 2,699 remain. |
 | 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
 | 04 | Authentication and accounts | IN PROGRESS | Supabase email OTP and authenticated profile editing are implemented; recovery, deletion, deactivation, session/device controls and authorization audit remain. |
 | 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
@@ -38,11 +38,11 @@ have been run and recorded. External account setup is tracked separately.
 | 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS, comment loading/submission UI and a database guard that rejects comments on blocked creators' posts; web CI passed. Reply threads, moderation controls and live-project verification remain. |
 | 13 | Messaging and inbox | IN PROGRESS | Added one-to-one conversation/message schema, participant-only RLS, block/account enforcement, read receipts, Realtime publication hook, and web inbox/search/send UI. Database security assertions and live Supabase/realtime verification remain. |
 | 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
-| 15 | Video LIVE | PARTIAL | LiveKit/Supabase foundation exists; end-to-end stream verification remains. |
-| 16 | Audio-only LIVE | PARTIAL | Mode foundation exists; real audio room flow remains unverified. |
-| 17 | Gaming LIVE | PARTIAL | Mode foundation exists; screen capture and streaming remain unverified. |
+| 15 | Video LIVE | IN PROGRESS | Added start/end/token Edge Functions, LiveKit browser connection, participant tiles, and host controls. Needs dedicated TIKORA/LiveKit credentials and two-device browser verification. |
+| 16 | Audio-only LIVE | IN PROGRESS | LIVE room client disables camera and enables microphone-only publishing for audio-only mode; real browser/device audio testing remains. |
+| 17 | Gaming LIVE | IN PROGRESS | LIVE room client supports browser screen-share control for gaming mode; game capture compatibility and real streaming QA remain. |
 | 18 | Multi-guest LIVE | NOT STARTED | Separate participant/invitation workflow required. |
-| 19 | Co-host LIVE | NOT STARTED | Distinct multi-host/team layouts required; do not merge with multi-guest. |
+| 19 | Co-host LIVE | IN PROGRESS | Added host invitation/accept/decline/remove/leave RPCs, exact 2/3/4-host layouts, split/versus modes, capacity and block checks, control panel and provider tests. Live multi-device publishing and production credential checks remain. |
 | 20 | Gifts and battles | NOT STARTED | Requires ledger-backed virtual goods and realtime battle state. |
 | 21 | Creator economy | NOT STARTED | Requires eligibility, ledger, reporting and payout controls. |
 | 22 | Wallet and payments | PARTIAL | PayPal provider foundation exists; server-side order/capture/webhook verification remains. |
@@ -51,16 +51,16 @@ have been run and recorded. External account setup is tracked separately.
 | 25 | Administration dashboard | NOT STARTED | Requires admin roles, audit trail and protected workflows. |
 | 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, reports, user blocks and restrictive policies; migrations 005 and 007 enforce reciprocal block visibility, reject blocked comment targets, and prevent banned/suspended accounts from publishing or uploading media. Admin workflow, block UI and live-project verification remain. |
 | 27 | Supabase integration | PARTIAL | Client foundation and migrations exist; full RLS/storage/realtime/edge-function audit remains. |
-| 28 | LiveKit integration | PARTIAL | Server/client foundation exists; credentials, webhooks, egress/ingress and end-to-end tests remain. |
+| 28 | LiveKit integration | IN PROGRESS | Added authenticated Edge Functions for room creation, role-checked short-lived token issuance and host shutdown; browser client connects and renders tracks. Credentials, webhook/egress/ingress, reconnect and multi-device tests remain. |
 | 29 | PayPal integration | PARTIAL | Provider foundation exists; sandbox credentials, webhooks, reconciliation and tests remain. |
 | 30 | Android and iOS | NOT STARTED | No verified native app builds or store signing. |
 | 31 | Third-party providers | PARTIAL | Provider package/CI foundation exists; provider inventory and live health checks remain. |
-| 32 | Database and backend completion | IN PROGRESS | Core social and LIVE schema exists; migrations 004–007 add trust/safety, comments, reciprocal blocks, media storage and active-account publishing guards; full backend audit remains. |
-| 33 | Testing and QA | PARTIAL | Web TypeScript/build CI passes. PostgreSQL 16 CI applies all seven migrations and runs authenticated RLS behavior tests for reciprocal blocks, blocked comments, owner-scoped media uploads, and banned-account publishing/upload rejection. Component, browser E2E, realtime, provider sandbox, load and mobile QA remain. |
+| 32 | Database and backend completion | IN PROGRESS | Added migration 009 for co-host invitations, participant role transitions, layouts, secure RPC grants and active-participant session visibility. Full backend audit and remaining domains are outstanding. |
+| 33 | Testing and QA | PARTIAL | Web CI passed after LIVE panel syntax correction; PostgreSQL 16 CI passed after migration 009 and co-host RPC/RLS assertions; provider CI passed layout and join-policy tests. Browser E2E, real LiveKit sandbox, two-device, load and mobile QA remain. |
 | 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
 | 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
 
-## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The 2,710 placeholders have not been replaced, and no claim is made that all feature folders are implemented.\n\n## Changes made in this execution
+## Repository inventory follow-up (2026-12-12)\n\n- Added `docs/REPOSITORY_AUDIT.md` with the complete recursive tree counts, existing implementation inventory, critical gaps, and implementation rules.\n- Added root `README.md` with setup, workspace commands, security boundaries, and honest feature status.\n- Added root `package.json` defining npm workspaces for `apps/web` and `packages/provider-integrations`, with root dev/build/typecheck/check commands.\n- These are repository foundation and audit commits only. The initial audit found 2,710 placeholders. Eleven have since been removed after real files were added; 2,699 remain. The repository is not fully implemented.\n\n## Changes made in this execution
 
 - `database/migrations/202612120004_tikora_trust_safety_comments.sql`: adds account/content moderation state, comments, user blocks and content reports, with RLS and protected moderation fields.
 - `database/migrations/202612120005_tikora_block_enforcement.sql`: enforces reciprocal block visibility across profiles, posts, comments, likes and follows. The boolean helper is in the non-exposed `private` schema and does not expose another user's block list.
@@ -74,6 +74,19 @@ have been run and recorded. External account setup is tracked separately.
 - `apps/web/src/App.tsx`: adds an authenticated inbox, creator lookup, conversation creation, message sending, read marking, and Realtime message refresh.
 - `apps/web/src/styles.css`: adds responsive inbox, conversation list, thread, and message styles.
 - `database/tests/trust-safety-migration-checks.sql`: adds catalog/privilege assertions for private messaging tables, RLS, insert grants, and the protected conversation RPC.
+
+## LIVE implementation added in this execution
+
+- `database/migrations/202612120009_tikora_live_cohost_workflows.sql`: host-only invitation, invitee acceptance/decline, host removal, co-host self-departure, exact layout capacity checks, invitation expiry, private invitation reads and active-member session visibility.
+- `supabase/functions/live-session-start/index.ts`: authenticated session creation and LiveKit room provisioning with cleanup on failed database insert.
+- `supabase/functions/livekit-token/index.ts`: authenticated, short-lived token issuance using database-derived roles, account state, audience visibility, follow state and reciprocal block checks.
+- `supabase/functions/live-session-end/index.ts`: host-authorized room shutdown and session finalization.
+- `apps/web/src/features/cohost/LiveHub.tsx`: start LIVE, list sessions, search/invite creators, accept/decline invitations, remove co-hosts, choose layout, join or end a LIVE.
+- `apps/web/src/features/live/LiveRoom.tsx`: LiveKit browser connection, local/remote media tiles, camera/microphone controls and Gaming screen-share control.
+- `shared/types/live.ts`, `shared/validators/live.ts`, and `security/live-safety/live-join-policy.ts`: shared LIVE contracts and centralized access decisions.
+- `packages/provider-integrations/src/live-cohost.ts` plus tests for layout and join policy.
+- Added module/integration facades, deployment guidance, a placeholder inventory script and migration filename validator.
+- Removed 11 .gitkeep files only from directories that now contain real implementation or documentation files.
 
 ## Verification evidence
 
@@ -91,6 +104,10 @@ have been run and recorded. External account setup is tracked separately.
 - Web CI run `48955674639` completed successfully after adding the messaging inbox; TypeScript typecheck and Vite production build passed.
 - Web CI run `48955706554` completed successfully after inbox styling; TypeScript typecheck and Vite production build passed.
 - Database migration CI run `48955753279` completed successfully after adding messaging security catalog assertions; all eight migrations applied and the messaging privilege/RLS checks passed.
+- Provider integration CI run `48956874432` completed successfully after adding co-host layout and LIVE join-policy tests.
+- PostgreSQL 16 migration CI run `48957149156` completed successfully after renaming the co-host migration to the unique sequence `202612120009`.
+- Web CI run `48956768888` completed successfully after adding LIVE creation controls, co-host management UI and LiveKit room client integration.
+- The first repository-health workflow attempt failed before install because setup-node caching expected a lockfile that the repository does not yet contain; caching was removed and the workflow was committed for a retry.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth and Storage schema. It verifies migration syntax and selected database security behavior; it is not a substitute for applying migrations to a dedicated live TIKORA Supabase project or testing real provider webhooks and JWTs.
 
 ## Mandatory verification still outstanding
