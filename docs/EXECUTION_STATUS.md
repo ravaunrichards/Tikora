@@ -1,0 +1,92 @@
+# TIKORA execution status
+
+Last updated: 2026-12-12
+
+This file is an evidence ledger, not a claim that TIKORA is production-ready.
+A phase is only marked complete after its code, tests, and relevant environment checks
+have been run and recorded. External account setup is tracked separately.
+
+## Repository baseline
+
+- Repository: https://github.com/ravaunrichards/Tikora
+- Default branch: `main`
+- Existing stack observed: React 19, TypeScript 5.9, Vite 7, Supabase JS 2.
+- Existing web app has email OTP sign-in, profile lookup, text-post publishing,
+  public feed retrieval, and post likes.
+- Existing Supabase migrations include the core profiles/posts/likes/follows schema
+  and a LiveKit LIVE foundation (exact migration paths and full contents still require
+  a complete tree review).
+- Existing GitHub Actions configuration includes web CI and provider integration CI.
+- No connected Supabase, LiveKit, PayPal, app-store, or production-host credentials
+  have been verified in this execution.
+
+## Phase ledger
+
+| Phase | Scope | Status | Evidence / next gate |
+|---|---|---|---|
+| 01 | Repository inspection and audit | IN PROGRESS | Confirmed React/Vite/Supabase web app and recent commits. Full tree, full migration inventory, tests, and runtime checks remain. |
+| 02 | Repository structure | NOT STARTED | Inventory before adding directories; avoid empty or duplicate folders. |
+| 03 | Design system and UI/UX | PARTIAL | Original TIKORA web styling exists; full responsive/accessibility audit remains. |
+| 04 | Authentication and accounts | PARTIAL | Supabase email OTP exists; recovery, deletion, sessions, account settings and authorization audit remain. |
+| 05 | Verification and security | NOT STARTED | Requires server-side verification and provider configuration. |
+| 06 | Profiles and social graph | PARTIAL | Profile table and basic follows schema exist; UI and privacy/block flows remain. |
+| 07 | Video upload and publishing | NOT STARTED | Requires storage, upload pipeline, transcoding and playback. |
+| 08 | Feed and discovery | PARTIAL | Text feed exists; short-video feeds, ranking and discovery remain. |
+| 09 | Video editor and creator studio | NOT STARTED | Requires media editing implementation. |
+| 10 | Music and audio | NOT STARTED | Licensing/provider dependencies must be selected. |
+| 11 | Effects, filters and animations | NOT STARTED | Requires platform-specific media/effects pipeline. |
+| 12 | Comments and engagement | IN PROGRESS | Added comments schema and RLS migration; UI and database execution/tests remain. |
+| 13 | Messaging and inbox | NOT STARTED | Requires message schema, realtime and UI. |
+| 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
+| 15 | Video LIVE | PARTIAL | LiveKit/Supabase foundation exists; end-to-end stream verification remains. |
+| 16 | Audio-only LIVE | PARTIAL | Mode foundation exists; real audio room flow remains unverified. |
+| 17 | Gaming LIVE | PARTIAL | Mode foundation exists; screen capture and streaming remain unverified. |
+| 18 | Multi-guest LIVE | NOT STARTED | Separate participant/invitation workflow required. |
+| 19 | Co-host LIVE | NOT STARTED | Distinct multi-host/team layouts required; do not merge with multi-guest. |
+| 20 | Gifts and battles | NOT STARTED | Requires ledger-backed virtual goods and realtime battle state. |
+| 21 | Creator economy | NOT STARTED | Requires eligibility, ledger, reporting and payout controls. |
+| 22 | Wallet and payments | PARTIAL | PayPal provider foundation exists; server-side order/capture/webhook verification remains. |
+| 23 | Search and discovery | NOT STARTED | Requires indexed, permission-aware search. |
+| 24 | Recommendation engine | NOT STARTED | Requires event collection, ranking and safety controls. |
+| 25 | Administration dashboard | NOT STARTED | Requires admin roles, audit trail and protected workflows. |
+| 26 | Moderation and trust & safety | IN PROGRESS | Added account/content moderation state, blocks, reports and visibility policies; admin workflow and SQL verification remain. |
+| 27 | Supabase integration | PARTIAL | Client foundation and migrations exist; full RLS/storage/realtime/edge-function audit remains. |
+| 28 | LiveKit integration | PARTIAL | Server/client foundation exists; credentials, webhooks, egress/ingress and end-to-end tests remain. |
+| 29 | PayPal integration | PARTIAL | Provider foundation exists; sandbox credentials, webhooks, reconciliation and tests remain. |
+| 30 | Android and iOS | NOT STARTED | No verified native app builds or store signing. |
+| 31 | Third-party providers | PARTIAL | Provider package/CI foundation exists; provider inventory and live health checks remain. |
+| 32 | Database and backend completion | IN PROGRESS | Core social and LIVE schema exists; added safety/comments migration; full backend audit remains. |
+| 33 | Testing and QA | NOT STARTED | CI exists, but no test run has been verified in this session. |
+| 34 | Deployment and release | NOT STARTED | No production deployment or app-store submission has been verified. |
+| 35 | Final verification | NOT STARTED | Blocked until all applicable implementation and verification gates pass. |
+
+## Changes made in this execution
+
+- Added `supabase/migrations/20261212010000_tikora_safety_comments.sql`.
+  - Adds account and post moderation state.
+  - Adds post comments, user blocks, and content reports.
+  - Adds indexes and row-level security policies.
+  - Keeps moderation-state writes server/admin-only by not granting client update policies.
+- Commit: `d2abf579b21a0f438487a99a37b3ff156e37075c`.
+
+## Mandatory verification still outstanding
+
+1. Review every repository path and existing migration in full.
+2. Run the existing CI workflow and inspect job logs.
+3. Apply the new migration to a dedicated TIKORA Supabase project and test its policies.
+4. Add automated database/RLS tests, including banned-account and block visibility cases.
+5. Verify web build/typecheck and add component/e2e tests.
+6. Verify LiveKit and PayPal sandbox workflows with valid credentials.
+7. Build and test Android/iOS apps before claiming mobile support.
+8. Deploy only after secrets, migrations, tests, monitoring and rollback are configured.
+
+## External configuration required
+
+- Dedicated TIKORA Supabase project URL and publishable key; server-side secret only in a secure backend.
+- LiveKit server URL, API key and API secret.
+- PayPal sandbox app credentials and webhook ID.
+- Hosting/CI deployment secrets and domains.
+- Android signing material and Play Console access.
+- Apple Developer team, signing certificates/profiles and App Store Connect access.
+
+Never commit these secrets or reuse credentials from a different project.
