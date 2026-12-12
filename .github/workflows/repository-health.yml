@@ -9,20 +9,40 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: repository-health-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   repository:
+    name: Repository checks
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npm run check:migrations
-      - run: npm run audit:placeholders
-      - run: npm run check
 
-      - uses: denoland/setup-deno@v2
+      - name: Install root dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate database migrations
+        run: npm run check:migrations
+
+      - name: Audit unfinished placeholders
+        run: npm run audit:placeholders
+
+      - name: Run project checks
+        run: npm run check
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/live-session-start/index.ts supabase/functions/livekit-token/index.ts supabase/functions/live-session-end/index.ts
+
+      - name: Type-check Supabase Edge Functions
+        run: deno check supabase/functions/live-session-start/index.ts supabase/functions/livekit-token/index.ts supabase/functions/live-session-end/index.ts
