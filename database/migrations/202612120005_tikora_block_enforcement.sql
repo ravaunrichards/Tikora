@@ -7,13 +7,13 @@
 create or replace function public.tikora_accounts_block_each_other(target_user_id uuid)
 returns boolean
 language sql stable security definer set search_path = ''
-as $
+as $tikora$
   select auth.uid() is not null and exists (
     select 1 from public.user_blocks b
     where (b.blocker_id = auth.uid() and b.blocked_id = target_user_id)
        or (b.blocked_id = auth.uid() and b.blocker_id = target_user_id)
   );
-$;
+$tikora$;
 revoke all on function public.tikora_accounts_block_each_other(uuid) from public;
 grant execute on function public.tikora_accounts_block_each_other(uuid) to anon, authenticated;
 
