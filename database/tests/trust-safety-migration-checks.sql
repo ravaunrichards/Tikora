@@ -301,6 +301,39 @@ begin
 end;
 $cohost_catalog$;
 
+
+-- Verify explicit Team A / Team B assignment for 2v2 co-host mode.
+do $cohost_teams$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='live_participants' and column_name='team_side'
+  ) then raise exception 'LIVE co-host team assignment column missing'; end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.live_participants'::regclass
+      and tgname='tikora_clear_inactive_cohost_team' and not tgisinternal
+  ) then raise exception 'Co-host team cleanup trigger missing'; end if;
+
+  if not exists (
+    select 1 from pg_proc p
+    where p.oid='public.tikora_assign_live_cohost_team(uuid,uuid,text)'::regprocedure
+      and p.prosecdef is true
+  ) then raise exception 'Secure co-host team assignment RPC missing'; end if;
+
+  if exists (
+    select 1 from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+    where p.oid='public.tikora_assign_live_cohost_team(uuid,uuid,text)'::regprocedure
+      and acl.grantee=0 and acl.privilege_type='EXECUTE'
+  ) then raise exception 'PUBLIC can execute co-host team assignment RPC'; end if;
+
+  if not has_function_privilege('authenticated','public.tikora_assign_live_cohost_team(uuid,uuid,text)','EXECUTE') then
+    raise exception 'Authenticated users cannot execute co-host team assignment RPC'; end if;
+end;
+$cohost_teams$;
+
 select 'TIKORA database migration checks passed' as result;
 
 
