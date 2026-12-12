@@ -1,0 +1,75 @@
+-- Run after all database/migrations/*.sql have been applied to the disposable CI database.
+do $$
+begin
+  if not exists (select 1 from pg_tables where schemaname='public' and tablename='profiles') then
+    raise exception 'profiles table missing';
+  end if;
+  if not exists (select 1 from pg_tables where schemaname='public' and tablename='posts') then
+    raise exception 'posts table missing';
+  end if;
+  if not exists (select 1 from pg_tables where schemaname='public' and tablename='post_comments') then
+    raise exception 'post_comments table missing';
+  end if;
+  if not exists (select 1 from pg_tables where schemaname='public' and tablename='user_blocks') then
+    raise exception 'user_blocks table missing';
+  end if;
+  if not exists (select 1 from pg_tables where schemaname='public' and tablename='content_reports') then
+    raise exception 'content_reports table missing';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid='public.profiles'::regclass) then
+    raise exception 'profiles RLS is not enabled';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.posts'::regclass) then
+    raise exception 'posts RLS is not enabled';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.post_comments'::regclass) then
+    raise exception 'post_comments RLS is not enabled';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.user_blocks'::regclass) then
+    raise exception 'user_blocks RLS is not enabled';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.content_reports'::regclass) then
+    raise exception 'content_reports RLS is not enabled';
+  end if;
+
+  if has_table_privilege('authenticated','public.profiles','UPDATE') then
+    raise exception 'authenticated role still has unrestricted profile UPDATE';
+  end if;
+  if has_column_privilege('authenticated','public.profiles','account_status','UPDATE') then
+    raise exception 'authenticated role can modify account_status';
+  end if;
+  if has_column_privilege('authenticated','public.profiles','display_name','UPDATE') is not true then
+    raise exception 'authenticated role cannot update display_name';
+  end if;
+  if has_table_privilege('authenticated','public.posts','UPDATE') then
+    raise exception 'authenticated role still has unrestricted post UPDATE';
+  end if;
+  if has_column_privilege('authenticated','public.posts','moderation_status','UPDATE') then
+    raise exception 'authenticated role can modify moderation_status';
+  end if;
+  if has_table_privilege('authenticated','public.content_reports','INSERT') then
+    raise exception 'authenticated role still has unrestricted report INSERT';
+  end if;
+  if has_column_privilege('authenticated','public.content_reports','status','INSERT') then
+    raise exception 'authenticated role can set report review status';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='profiles'
+      and policyname='TIKORA active account visibility' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'restrictive profile moderation policy missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='live_sessions'
+      and policyname='TIKORA active LIVE host visibility' and permissive='RESTRICTIVE'
+  ) then
+    raise exception 'restrictive LIVE moderation policy missing';
+  end if;
+end;
+$$;
+
+select 'TIKORA database migration checks passed' as result;
