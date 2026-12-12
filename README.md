@@ -31,11 +31,21 @@ npm run typecheck
 npm run typecheck:providers
 npm run build
 npm run check
+npm run check:migrations
+npm run audit:placeholders
 ```
 
 ## Database
 
 Review and apply SQL files in `database/migrations/` in lexical filename order to a dedicated TIKORA Supabase project. Read each migration before applying it. Do not apply these migrations to another product's database.
+
+## LIVE implementation
+
+The browser LIVE panel can start and end a broadcast, connect to LiveKit, and manage co-host invitations. Co-host supports independent host tiles in two-, three-, and four-host layouts, including 1v1 and 2v2 arrangements. Audio-only mode disables camera publishing; Gaming mode exposes screen sharing.
+
+Deploy the Edge Functions with `bash backend/edge-functions/deploy.sh` after linking a dedicated TIKORA Supabase project and setting `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. See [the Edge Function guide](supabase/functions/README.md) and [co-host design](documentation/features/live-cohost.md).
+
+This implementation is code-complete for the initial browser workflow only after external credentials and a two-device test pass. It is not yet production-verified. Native mobile clients, media recording/transcoding, token refresh/reconnect, advanced moderation overlays, and the admin console remain outstanding.
 
 ## Current implementation
 
