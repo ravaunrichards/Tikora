@@ -88,7 +88,10 @@ have been run and recorded. External account setup is tracked separately.
 - Web CI run `48952072052` completed successfully after Following feed and follow/unfollow UI changes: TypeScript typecheck and Vite production build passed.
 - Web CI run `48952157294` completed successfully after profile editing: TypeScript typecheck and Vite production build passed.
 - Provider integration CI previously exposed a real TypeScript failure in LiveKit webhook verification (`Buffer | string` passed where the SDK expects a string). The implementation now converts a Buffer to UTF-8 before calling the SDK. Fresh provider CI run `48951778760` completed successfully, including `npm run typecheck`.
-- Database migration CI run `48952735079` completed successfully after the initial dollar-quoting correction; all five migrations applied and the trust/safety and block-policy assertions passed. The helper was subsequently moved from `public` into the non-exposed `private` schema, and CI is rerunning against that hardened version.
+- Database migration CI run `48952735079` completed successfully after the initial dollar-quoting correction; all five migrations applied and the trust/safety and block-policy assertions passed. The helper was subsequently moved from `public` into the non-exposed `private` schema; run `48952838504` passed the hardened helper and ACL assertions.
+- Database migration CI run `48953019526` completed successfully: all six migrations applied in PostgreSQL 16 and the trust/safety, reciprocal block, private-helper, media-bucket and storage-policy assertions passed. The first media test attempt exposed a test assertion using the wrong policy name; the assertion was corrected and the rerun passed.
+- Web CI run `48952935063` completed successfully after media upload/publishing integration: TypeScript typecheck and Vite production build passed.
+- Web CI run `48952943263` completed successfully after media upload/playback styling: TypeScript typecheck and Vite production build passed.
 - The PostgreSQL CI harness uses a minimal local Supabase Auth schema. It verifies migration syntax and selected database security invariants; it is not a substitute for applying migrations to the live TIKORA Supabase project or testing real JWTs and provider webhooks.
 
 ## Mandatory verification still outstanding
