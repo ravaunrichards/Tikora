@@ -1,0 +1,10 @@
+# Animations Live
+
+LIVE overlays, status motion, and broadcast visual assets.
+
+## Asset requirements
+
+- Use original project artwork or assets with documented redistribution and commercial-use rights.
+- Record each publishable file in `assets/catalog.json` with a unique ID, relative path, media type, status, provenance, license, and tags.
+- Do not commit private user uploads, credentials, or unlicensed third-party media.
+- Run `npm run check --prefix assets` from the repository root after adding catalog entries.
