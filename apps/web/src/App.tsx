@@ -6,7 +6,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 type Profile = { id: string; username: string; display_name: string; bio: string; avatar_url: string | null };
 type Post = { id: string; author_id: string; content: string; created_at: string };
 type PostComment = { id: string; post_id: string; author_id: string; content: string; created_at: string; author: Profile | null };
-type FeedPost = Post & { author: Profile | null; likes: number; liked: boolean; comments: PostComment[] };
+type FeedPost = Post & { author: Profile | null; likes: number; liked: boolean; following: boolean; comments: PostComment[] };
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -74,6 +74,7 @@ export default function App() {
       author: authors.get(row.author_id) ?? null,
       likes: likes.filter(like => like.post_id === row.id).length,
       liked: likes.some(like => like.post_id === row.id && like.user_id === session.user.id),
+      following: followedIds.includes(row.author_id),
       comments: comments.filter(comment => comment.post_id === row.id)
     })));
     setLoadingFeed(false);
@@ -110,6 +111,15 @@ export default function App() {
     if (result.error) { setMessage(result.error.message); await loadProduct(); }
   }
 
+  async function toggleFollow(post: FeedPost) {
+    if (!supabase || !session || post.author_id === session.user.id) return;
+    const result = post.following
+      ? await supabase.from("follows").delete().eq("follower_id", session.user.id).eq("following_id", post.author_id)
+      : await supabase.from("follows").insert({ follower_id: session.user.id, following_id: post.author_id });
+    if (result.error) setMessage(result.error.message);
+    else await loadProduct();
+  }
+
   async function addComment(event: FormEvent<HTMLFormElement>, postId: string) {
     event.preventDefault();
     if (!supabase || !session) return;
@@ -141,7 +151,7 @@ export default function App() {
     <section className="social-main" id="feed"><div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>{feedMode === "for-you" ? "For You" : "Following"}</h1><p className="muted">{feedMode === "for-you" ? "Fresh public posts from the TIKORA community." : "Recent public posts from creators you follow."}</p></div></div>
       <form className="composer" onSubmit={publish}><label htmlFor="post-draft">Share something with your community</label><textarea id="post-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} placeholder="What's happening?" rows={3} /><div className="composer-footer"><span>{draft.length}/4000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Publishing…" : "Publish post"}</button></div></form>
       {message && <p className="form-message" role="status">{message}</p>}
-      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div></div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button><span className="comment-count">{post.comments.length} {post.comments.length === 1 ? "comment" : "comments"}</span></div><div className="comment-list">{post.comments.map(comment => <div className="comment-item" key={comment.id}><strong>{comment.author?.display_name || "TIKORA creator"}</strong><span>{comment.content}</span></div>)}</div><form className="comment-form" onSubmit={event => void addComment(event, post.id)}><input aria-label="Write a comment" maxLength={2000} value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} placeholder="Add a comment…" /><button type="submit" disabled={busy || !(commentDrafts[post.id] ?? "").trim()}>Comment</button></form></article>)}</div>}
+      {loadingFeed ? <p className="muted">Loading your feed…</p> : posts.length === 0 ? <div className="empty-feed"><h2>Your feed starts here.</h2><p>Be the first to publish a post and start the conversation.</p></div> : <div className="post-list">{posts.map(post => <article className="post-card" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name || "TIKORA creator"}</strong><span>@{post.author?.username || "creator"} · {new Date(post.created_at).toLocaleString()}</span></div>{post.author_id !== session.user.id && <button className="follow-button" onClick={() => void toggleFollow(post)}>{post.following ? "Following" : "Follow"}</button>}</div><p className="post-content">{post.content}</p><div className="post-actions"><button className={post.liked ? "like-button liked" : "like-button"} onClick={() => void toggleLike(post)} aria-pressed={post.liked}>♥ {post.likes} {post.likes === 1 ? "like" : "likes"}</button><span className="comment-count">{post.comments.length} {post.comments.length === 1 ? "comment" : "comments"}</span></div><div className="comment-list">{post.comments.map(comment => <div className="comment-item" key={comment.id}><strong>{comment.author?.display_name || "TIKORA creator"}</strong><span>{comment.content}</span></div>)}</div><form className="comment-form" onSubmit={event => void addComment(event, post.id)}><input aria-label="Write a comment" maxLength={2000} value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} placeholder="Add a comment…" /><button type="submit" disabled={busy || !(commentDrafts[post.id] ?? "").trim()}>Comment</button></form></article>)}</div>}
     </section></div>
   </main>;
 }
