@@ -21,6 +21,9 @@ export function authorizeLiveJoin(context: LiveJoinContext): LiveJoinDecision {
   if (context.accountStatus !== "active") {
     return { allowed: false, reason: "This account cannot join LIVE sessions" };
   }
+  if (context.role === "host" && !context.isHost) {
+    return { allowed: false, reason: "Only the LIVE owner can use the host role" };
+  }
   if (context.sessionStatus !== "live") {
     return { allowed: false, reason: "LIVE session is not active" };
   }
