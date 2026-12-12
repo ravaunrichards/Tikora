@@ -170,12 +170,12 @@ export default function App() {
     const { error } = await supabase.from("posts").delete().eq("id", post.id).eq("author_id", session.user.id);
     if (error) setMessage(error.message);
     else {
+      setMessage("Post deleted.");
       if (post.media_storage_path) {
         const { error: storageError } = await supabase.storage.from("tikora-media").remove([post.media_storage_path]);
         if (storageError) setMessage(`Post deleted, but its media cleanup needs attention: ${storageError.message}`);
       }
       setPosts(current => current.filter(item => item.id !== post.id));
-      else setMessage("Post deleted.");
     }
     setBusy(false);
   }
