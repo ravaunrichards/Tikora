@@ -38,7 +38,7 @@ have been run and recorded. External account setup is tracked separately.
 | 12 | Comments and engagement | IN PROGRESS | Added comments schema/RLS, comment loading/submission UI and a database guard that rejects comments on blocked creators' posts; web CI passed. Reply threads, moderation controls and live-project verification remain. |
 | 13 | Messaging and inbox | IN PROGRESS | Added one-to-one conversation/message schema, participant-only RLS, block/account enforcement, read receipts, Realtime publication hook, and web inbox/search/send UI. Database security assertions and live Supabase/realtime verification remain. |
 | 14 | Notifications | NOT STARTED | Requires event pipeline and push-provider configuration. |
-| 15 | Video LIVE | IN PROGRESS | Added start/end/token Edge Functions, LiveKit browser connection, participant tiles, and host controls. Needs dedicated TIKORA/LiveKit credentials and two-device browser verification. |
+| 15 | Video LIVE | IN PROGRESS | Added start/end/token Edge Functions, LiveKit browser connection, participant tiles, host controls and visibility-aware Realtime chat. Needs dedicated TIKORA/LiveKit credentials and two-device browser verification. |
 | 16 | Audio-only LIVE | IN PROGRESS | LIVE room client disables camera and enables microphone-only publishing for audio-only mode; real browser/device audio testing remains. |
 | 17 | Gaming LIVE | IN PROGRESS | LIVE room client supports browser screen-share control for gaming mode; game capture compatibility and real streaming QA remain. |
 | 18 | Multi-guest LIVE | NOT STARTED | Separate participant/invitation workflow required. |
@@ -83,6 +83,7 @@ have been run and recorded. External account setup is tracked separately.
 - `supabase/functions/live-session-end/index.ts`: host-authorized room shutdown and session finalization.
 - `apps/web/src/features/cohost/LiveHub.tsx`: start LIVE, list sessions, search/invite creators, accept/decline invitations, remove co-hosts, choose layout, join or end a LIVE.
 - `apps/web/src/features/live/LiveRoom.tsx`: LiveKit browser connection, local/remote media tiles, camera/microphone controls and Gaming screen-share control.
+- `apps/web/src/features/live/LiveChat.tsx`: Realtime session chat with profile labels, recent message history and authenticated message submission.
 - `shared/types/live.ts`, `shared/validators/live.ts`, and `security/live-safety/live-join-policy.ts`: shared LIVE contracts and centralized access decisions.
 - `packages/provider-integrations/src/live-cohost.ts` plus tests for layout and join policy.
 - Added module/integration facades, deployment guidance, a placeholder inventory script and migration filename validator.
