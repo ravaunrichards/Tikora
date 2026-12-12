@@ -2,3 +2,6 @@ project_id = "tikora"
 
 [functions.livekit-token]
 verify_jwt = true
+
+[functions.live-session-start]
+verify_jwt = true
