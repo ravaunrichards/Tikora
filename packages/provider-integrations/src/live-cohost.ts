@@ -105,3 +105,13 @@ export async function setLiveCoHostLayout(
   });
   if (error) throw new Error(`Unable to change co-host layout: ${error.message}`);
 }
+
+export async function leaveLiveCoHost(
+  client: SupabaseClient,
+  sessionId: string
+): Promise<void> {
+  const { error } = await client.rpc("tikora_leave_live_cohost", {
+    p_session_id: sessionId
+  });
+  if (error) throw new Error(`Unable to leave LIVE as co-host: ${error.message}`);
+}
