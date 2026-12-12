@@ -336,3 +336,23 @@ grant execute on function public.tikora_leave_live_cohost(uuid) to authenticated
 
 comment on table public.live_cohost_invitations is
   'Host invitations for independent co-host broadcasters; distinct from multi-guest invitations.';
+
+
+-- Enable invitation and participant state updates over Supabase Realtime when
+-- the publication exists. This remains safe in plain PostgreSQL CI.
+do $tikora_realtime$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    begin
+      alter publication supabase_realtime add table public.live_cohost_invitations;
+    exception when duplicate_object then
+      null;
+    end;
+    begin
+      alter publication supabase_realtime add table public.live_participants;
+    exception when duplicate_object then
+      null;
+    end;
+  end if;
+end;
+$tikora_realtime$;
