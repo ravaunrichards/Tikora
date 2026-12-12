@@ -4,7 +4,11 @@
 
 -- SECURITY DEFINER lets row policies check both directions without granting
 -- direct SELECT access to another user's private block list.
-create or replace function public.tikora_accounts_block_each_other(target_user_id uuid)
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.tikora_accounts_block_each_other(target_user_id uuid)
 returns boolean
 language sql stable security definer set search_path = ''
 as $tikora$
@@ -14,8 +18,8 @@ as $tikora$
        or (b.blocked_id = auth.uid() and b.blocker_id = target_user_id)
   );
 $tikora$;
-revoke all on function public.tikora_accounts_block_each_other(uuid) from public;
-grant execute on function public.tikora_accounts_block_each_other(uuid) to anon, authenticated;
+revoke all on function private.tikora_accounts_block_each_other(uuid) from public;
+grant execute on function private.tikora_accounts_block_each_other(uuid) to anon, authenticated;
 
 -- A blocked relationship is private to the blocker and suppresses the other
 -- account's profile from their view in both directions.
@@ -24,7 +28,7 @@ create policy "TIKORA block profile visibility" on public.profiles
   as restrictive for select to anon, authenticated
   using (
     id = (select auth.uid())
-    or not public.tikora_accounts_block_each_other(profiles.id)
+    or not private.tikora_accounts_block_each_other(profiles.id)
   );
 
 drop policy if exists "TIKORA block post visibility" on public.posts;
@@ -32,7 +36,7 @@ create policy "TIKORA block post visibility" on public.posts
   as restrictive for select to anon, authenticated
   using (
     author_id = (select auth.uid())
-    or not public.tikora_accounts_block_each_other(posts.author_id)
+    or not private.tikora_accounts_block_each_other(posts.author_id)
   );
 
 drop policy if exists "TIKORA block comment visibility" on public.post_comments;
@@ -41,7 +45,7 @@ create policy "TIKORA block comment visibility" on public.post_comments
   using (
     author_id = (select auth.uid())
     or (
-      not public.tikora_accounts_block_each_other(post_comments.author_id)
+      not private.tikora_accounts_block_each_other(post_comments.author_id)
       and not exists (
         select 1 from public.posts p
         join public.user_blocks b
@@ -57,7 +61,7 @@ create policy "TIKORA block like visibility" on public.post_likes
   as restrictive for select to anon, authenticated
   using (
     user_id = (select auth.uid())
-    or not exists (select 1 from public.posts p where p.id = post_likes.post_id and (public.tikora_accounts_block_each_other(p.author_id) or public.tikora_accounts_block_each_other(post_likes.user_id)))
+    or not exists (select 1 from public.posts p where p.id = post_likes.post_id and (private.tikora_accounts_block_each_other(p.author_id) or private.tikora_accounts_block_each_other(post_likes.user_id)))
   );
 
 drop policy if exists "TIKORA block follow visibility" on public.follows;
@@ -66,7 +70,7 @@ create policy "TIKORA block follow visibility" on public.follows
   using (
     follower_id = (select auth.uid())
     or (
-      not public.tikora_accounts_block_each_other(follows.follower_id) and not public.tikora_accounts_block_each_other(follows.following_id)
+      not private.tikora_accounts_block_each_other(follows.follower_id) and not private.tikora_accounts_block_each_other(follows.following_id)
     )
   );
 
@@ -88,6 +92,6 @@ create policy "TIKORA users create own comments" on public.post_comments
         and p.visibility = 'public'
         and p.moderation_status = 'visible'
         and author.account_status = 'active'
-        and not public.tikora_accounts_block_each_other(p.author_id)
+        and not private.tikora_accounts_block_each_other(p.author_id)
     )
   );
