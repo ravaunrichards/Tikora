@@ -1,10 +1,5 @@
-# Badges
+# badges
 
-Approved TIKORA project assets for this category. Add original or properly licensed files with provenance and license metadata in assets/catalog.json.
+TIKORA-owned or properly licensed badges resources. Add files only with documented provenance and usage rights. Register each publishable asset in the asset catalog with a unique ID, media type, status, license, and tags. Keep user uploads and private media in secured object storage, not Git.
 
-## Asset requirements
-
-- Use original project artwork or assets with documented redistribution and commercial-use rights.
-- Record each publishable file in `assets/catalog.json` with a unique ID, relative path, media type, status, provenance, license, and tags.
-- Do not commit private user uploads, credentials, or unlicensed third-party media.
-- Run `npm run check --prefix assets` from the repository root after adding catalog entries.
+Run `npm run check --prefix assets` after catalog changes.
