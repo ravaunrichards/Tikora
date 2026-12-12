@@ -9,6 +9,8 @@ type JoinResponse = {
   canPublish: boolean;
   broadcastMode: "video_audio" | "audio_only" | "gaming";
   cohostLayout: "grid_2" | "grid_3" | "grid_4" | "versus_1v1" | "versus_2v2";
+  hostUserId: string;
+  cohostTeams: { user_id: string; team_side: "team_a" | "team_b" | null }[];
 };
 
 function ParticipantTile({ participant }: { participant: Participant }) {
@@ -75,7 +77,16 @@ export function LiveRoom({
       activeRoom = nextRoom;
       setRoom(nextRoom);
       const refresh = () => {
-        if (!disposed) setParticipants([nextRoom.localParticipant, ...nextRoom.remoteParticipants.values()]);
+        if (disposed) return;
+        const all = [nextRoom.localParticipant, ...nextRoom.remoteParticipants.values()];
+        if (data.cohostLayout === "versus_2v2") {
+          const teams = new Map(data.cohostTeams.map(item => [item.user_id, item.team_side]));
+          const rank = (participant: Participant) => participant.identity === data.hostUserId
+            ? 0
+            : teams.get(participant.identity) === "team_a" ? 1 : 2;
+          all.sort((left, right) => rank(left) - rank(right));
+        }
+        setParticipants(all);
       };
       nextRoom
         .on(RoomEvent.ParticipantConnected, refresh)
