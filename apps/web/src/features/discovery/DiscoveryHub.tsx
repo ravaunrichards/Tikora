@@ -14,6 +14,7 @@ export function DiscoveryHub({ client, userId }: Props) {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [searched, setSearched] = useState(false);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
 
   const discover = useCallback(async (searchTerm = "") => {
     setLoading(true);
@@ -34,9 +35,15 @@ export function DiscoveryHub({ client, userId }: Props) {
       creatorQuery = creatorQuery.or(`username.ilike.%${safeTerm}%,display_name.ilike.%${safeTerm}%`);
       postQuery = postQuery.ilike("content", `%${safeTerm}%`);
     }
-    const [creatorResult, postResult] = await Promise.all([creatorQuery, postQuery]);
+    const [creatorResult, postResult, followsResult] = await Promise.all([
+      creatorQuery,
+      postQuery,
+      client.from("follows").select("following_id").eq("follower_id", userId)
+    ]);
     if (creatorResult.error) setNotice(creatorResult.error.message);
     if (postResult.error) setNotice(postResult.error.message);
+    if (followsResult.error) setNotice(followsResult.error.message);
+    setFollowingIds(((followsResult.data ?? []) as { following_id: string }[]).map(row => row.following_id));
     const foundCreators = (creatorResult.data ?? []) as Creator[];
     const foundPosts = (postResult.data ?? []) as DiscoverPost[];
     const authorIds = [...new Set(foundPosts.map(post => post.author_id))];
@@ -54,9 +61,15 @@ export function DiscoveryHub({ client, userId }: Props) {
   useEffect(() => { void discover(); }, [discover]);
 
   async function toggleFollow(creatorId: string) {
-    const { error } = await client.from("follows").insert({ follower_id: userId, following_id: creatorId });
-    if (error && error.code !== "23505") setNotice(error.message);
-    else setNotice("You are now following this creator.");
+    const isFollowing = followingIds.includes(creatorId);
+    const result = isFollowing
+      ? await client.from("follows").delete().eq("follower_id", userId).eq("following_id", creatorId)
+      : await client.from("follows").insert({ follower_id: userId, following_id: creatorId });
+    if (result.error) setNotice(result.error.message);
+    else {
+      setFollowingIds(current => isFollowing ? current.filter(id => id !== creatorId) : [...current, creatorId]);
+      setNotice(isFollowing ? "You unfollowed this creator." : "You are now following this creator.");
+    }
   }
 
   return <section className="social-main discovery-main">
@@ -67,7 +80,7 @@ export function DiscoveryHub({ client, userId }: Props) {
     </form>
     {notice && <p className="form-message" role="status">{notice}</p>}
     <div className="discovery-section"><div className="discovery-section-heading"><h2>{searched ? "Creators matching your search" : "Recently joined creators"}</h2><span>{creators.length} results</span></div>
-      {loading ? <p className="muted">Searching TIKORA…</p> : creators.length === 0 ? <p className="muted">No matching creators yet.</p> : <div className="creator-grid">{creators.map(creator => <article className="creator-card" key={creator.id}><span className="avatar">{(creator.display_name || "T").slice(0,1).toUpperCase()}</span><strong>{creator.display_name}</strong><span>@{creator.username}</span><p>{creator.bio || "Creator on TIKORA"}</p><button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button></article>)}</div>}
+      {loading ? <p className="muted">Searching TIKORA…</p> : creators.length === 0 ? <p className="muted">No matching creators yet.</p> : <div className="creator-grid">{creators.map(creator => <article className="creator-card" key={creator.id}>{creator.avatar_url ? <img className="avatar avatar-image" src={creator.avatar_url} alt="" /> : <span className="avatar">{(creator.display_name || "T").slice(0,1).toUpperCase()}</span>}<strong>{creator.display_name}</strong><span>@{creator.username}</span><p>{creator.bio || "Creator on TIKORA"}</p><button type="button" onClick={() => void toggleFollow(creator.id)}>{followingIds.includes(creator.id) ? "Following · Unfollow" : "Follow"}</button></article>)}</div>}
     </div>
     <div className="discovery-section"><div className="discovery-section-heading"><h2>{searched ? "Public posts matching your search" : "Explore public posts"}</h2><span>{posts.length} posts</span></div>
       {loading ? <p className="muted">Loading public posts…</p> : posts.length === 0 ? <p className="muted">No public posts to show.</p> : <div className="discovery-post-grid">{posts.map(post => <article className="discovery-post" key={post.id}><div className="post-author"><span className="avatar">{(post.author?.display_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{post.author?.display_name}</strong><span>@{post.author?.username}</span></div></div>{post.media_url && (post.media_type === "video" ? <video src={post.media_url} controls playsInline preload="metadata" /> : <img src={post.media_url} alt="Public creator post" loading="lazy" />)}<p>{post.content}</p><time>{new Date(post.created_at).toLocaleDateString()}</time></article>)}</div>}
