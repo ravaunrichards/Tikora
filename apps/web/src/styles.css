@@ -127,3 +127,7 @@
   .live-room-stage.layout-grid_3, .live-room-stage.layout-grid_4,
   .live-room-stage.layout-versus_2v2 { grid-template-columns: 1fr; }
 }
+
+
+.live-team-label { display: inline-flex; align-items: center; gap: 6px; color: #6b6574; font-size: 12px; }
+.live-team-label select { min-height: 34px; border: 1px solid var(--border, #dedbe5); border-radius: 8px; padding: 5px 8px; background: var(--surface, #fff); color: inherit; font: inherit; }
