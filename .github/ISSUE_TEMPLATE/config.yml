@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/ravaunrichards/Tikora/security/advisories/new
+    about: Do not disclose vulnerabilities in public issues.
+  - name: Read contribution and support guidance
+    url: https://github.com/ravaunrichards/Tikora/blob/main/.github/CONTRIBUTING.md
+    about: Review project checks and reporting expectations before opening an issue.
