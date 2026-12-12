@@ -5,7 +5,7 @@ export const ACCOUNT_STATUSES = Object.freeze(["active", "suspended", "banned", 
 
 /**
  * Change an account status through a server-side repository adapter.
- * The adapter must update only \`profiles.account_status\` and return the new profile.
+ * The adapter must update only `profiles.account_status` and return the new profile.
  */
 export async function setAccountStatus({
   actor, userId, status, reason, repository, auditSink, requestId, now = () => new Date()
