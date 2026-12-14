@@ -832,7 +832,7 @@ function App() {
         if (animateNewest && hydratedEvents[0]) {
           setActiveGiftCelebration(hydratedEvents[0])
           // The sender already played the success cue in sendGift; only remote viewers play it here.
-          if (giftSoundEnabled && hydratedEvents[0].senderId !== account.user.id) {
+          if (giftSoundEnabled && hydratedEvents[0].senderId !== account?.user?.id) {
             playTikoraGiftSound(hydratedEvents[0].coinsSpent, hydratedEvents[0].comboCount)
           }
         }
