@@ -355,7 +355,7 @@ on public.gift_events for select to authenticated
 using (public.can_view_tikora_live_room(room_id));
 
 -- Publish the gift event stream so the stage and top-gifter strip can refresh in real time.
-do $$
+do $
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -366,7 +366,24 @@ begin
     alter publication supabase_realtime add table public.gift_events;
   end if;
 end;
-$$;
+$;
+
+do $
+declare
+  v_table text;
+begin
+  foreach v_table in array array['creator_gift_earnings','user_gifter_level_badges'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = v_table
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', v_table);
+    end if;
+  end loop;
+end;
+$;
 
 -- Newly provisioned users receive the level-one badge through the profile trigger;
 -- backfill existing profiles and their already-earned levels idempotently.
