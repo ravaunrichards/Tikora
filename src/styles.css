@@ -1076,3 +1076,9 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .profile-heading-actions { width:100%; }
   .profile-heading-actions .button { flex:1; }
 }
+
+.livekit-local-preview { position:absolute; inset:0; z-index:1; overflow:hidden; border-radius:inherit; background:#070914; }
+.livekit-local-preview video { display:block; width:100%; height:100%; object-fit:cover; }
+.livekit-local-preview video::-webkit-media-controls { display:none; }
+.stage-tile { position:relative; overflow:hidden; }
+.stage-tile .tile-name,.stage-tile .tile-mic { z-index:3; }
