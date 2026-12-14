@@ -36,7 +36,8 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 010) |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
 | League | League A/B/C/D1 fragment references, daily ranking badges and leaderboard preview |
-| Gifter progression | 50-level XP threshold catalogue, sprite-sheet coordinates, earned-badge records and profile badge gallery; reference reward artwork is shown, but reward fulfilment remains unimplemented (migration 010) |
+| Gifter progression | Exact 50 cumulative gift-coin thresholds from the reference (1 to 97,500,000), local sprite-sheet badges, protected XP and earned-badge records, profile progress and secure opt-in/out controls (migrations 010–011) |
+| Gifter rewards | Four reference reward tokens are visible as artwork only; claim eligibility, reward definitions, fulfilment and redemption are not specified by the reference and remain unimplemented |
 
 ## Browser preview versus live service
 
@@ -55,9 +56,9 @@ The following migrations are committed, but they have **not** been applied to th
 7. `007_live_chat_and_cohost_formats.sql`
 8. `008_creator_stories.sql`
 9. `009_live_multi_guest.sql`
-10. `010_live_gifting_ledger.sql`
+10. `010_live_gifting_ledger.sql`\n11. `011_gifter_level_program.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–010, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009 and 010 add chat/participant/guest/gift/earning Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–011, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009 and 010 add chat/participant/guest/gift/earning Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
 
 
 ## Current visual effects boundary
@@ -68,3 +69,8 @@ Selected effects, stickers and text overlays are now applied to the local LiveKi
 ### Gifting payment boundary
 
 Migration 010 adds transaction-level gift-combo records and a creator gross gift-coin ledger. It does **not** set a creator revenue-share rate or coin-to-cash conversion, and gross gift coins are not withdrawable. Wallet top-ups, refunds, payouts and cash settlement remain blocked until a real payment provider and the platform's economics/compliance policy are integrated.
+
+
+### Gifter reward boundary
+
+The source reward screenshot displays four reward tokens but does not define reward names, level eligibility, claim conditions, fulfilment or redemption. The repository displays the supplied reward artwork but does not claim that rewards are currently claimable. These rules need a source-backed specification before a reward wallet or redemption flow is added.
