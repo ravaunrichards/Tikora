@@ -222,6 +222,7 @@ function App() {
   const [postMediaName, setPostMediaName] = useState('')
   const [postMediaType, setPostMediaType] = useState<'image' | 'video' | ''>('')
   const [commentDraft, setCommentDraft] = useState('')
+  const [sentComments, setSentComments] = useState<string[]>([])
   const [postCommentDraft, setPostCommentDraft] = useState('')
   const [commentsByPost, setCommentsByPost] = useSavedState<Record<string, PostComment[]>>('tikora.postComments', {})
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null)
