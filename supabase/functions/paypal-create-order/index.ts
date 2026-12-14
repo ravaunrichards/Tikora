@@ -118,7 +118,7 @@ Deno.serve(async (request: Request) => {
           paypal: {
             experience_context: {
               brand_name: 'Tikora',
-              landing_page: 'BILLING',
+              landing_page: 'GUEST_CHECKOUT',
               user_action: 'PAY_NOW',
               shipping_preference: 'NO_SHIPPING',
               return_url: appUrl + '/?paypal=success',
