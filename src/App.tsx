@@ -24,9 +24,10 @@ import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom } from './lib/livekit'
 import { Stories } from './Stories'
+import GiftGallery from './GiftGallery'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
-type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
+type Screen = 'home' | 'discover' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -116,7 +117,9 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: '⌂', label: 'Home' },
   { id: 'discover', icon: '⌕', label: 'Discover' },
   { id: 'live', icon: '◉', label: 'LIVE' },
+  { id: 'gifts', icon: '🎁', label: 'Gift Gallery' },
   { id: 'league', icon: '✧', label: 'League' },
+
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
 ]
@@ -3771,6 +3774,7 @@ function App() {
           {screen === 'home' && renderHome()}
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}
+          {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
           {screen === 'league' && renderLeague()}
           {screen === 'inbox' && renderInbox()}
           {screen === 'profile' && renderProfile()}
