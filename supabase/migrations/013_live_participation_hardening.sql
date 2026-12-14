@@ -6,6 +6,28 @@ alter table public.live_rooms
   add column if not exists multi_guest_layout text not null default 'Fluid Grid'
     check (multi_guest_layout in ('Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight'));
 
+ 
+-- Invitation RPCs are the only authenticated path for adding or changing
+-- Co-Host membership. Prevent direct client inserts/updates from bypassing
+-- invitation acceptance and the server-side capacity checks.
+drop policy if exists "only room hosts can add live participants" on public.live_participants;
+create policy "users can only create their own host participant row"
+on public.live_participants for insert to authenticated
+with check (
+  auth.uid() = user_id
+  and role = 'host'
+  and exists (
+    select 1 from public.live_rooms r
+    where r.id = room_id and r.host_id = auth.uid()
+  )
+);
+
+drop policy if exists "only room hosts may change participant roles" on public.live_participants;
+create policy "direct participant role updates are disabled"
+on public.live_participants for update to authenticated
+using (false)
+with check (false);
+
 create or replace function public.set_tikora_multi_guest_settings(
   p_room_id uuid,
   p_enabled boolean,
