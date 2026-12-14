@@ -126,6 +126,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
   const isOwner = Boolean(selectedClub && session?.user.id === selectedClub.creator_id)
   const isMember = Boolean(selectedClub && selectedClub.is_member)
   const canAccess = isOwner || isMember
+  const myFanLevel = members.find((member) => member.user_id === session?.user.id)?.fan_level ?? 0
   const displayName = session?.user.user_metadata?.display_name || creatorDisplayName || 'Tikora creator'
 
   const filteredClubs = useMemo(() => {
@@ -505,6 +506,21 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     await refreshClubDetails(selectedClub)
   }
 
+  async function updateMemberLevel(userId: string, fanLevel: number) {
+    if (!supabase || !selectedClub || !isOwner) return
+    const nextLevel = Math.max(1, Math.min(50, Math.round(fanLevel)))
+    const { error: updateError } = await supabase.from('fan_club_memberships')
+      .update({ fan_level: nextLevel })
+      .eq('fan_club_id', selectedClub.id)
+      .eq('user_id', userId)
+    if (updateError) {
+      onNotify('Fan Club level could not be updated: ' + updateError.message)
+      return
+    }
+    setMembers((current) => current.map((member) => member.user_id === userId ? { ...member, fan_level: nextLevel } : member))
+    onNotify('Fan Club level updated. This is separate from Gifter Level.')
+  }
+
   async function removeMember(userId: string) {
     if (!supabase || !selectedClub || !isOwner || userId === selectedClub.creator_id) return
     const { error: removeError } = await supabase.from('fan_club_memberships').delete().eq('fan_club_id', selectedClub.id).eq('user_id', userId)
@@ -633,7 +649,11 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
                       <section className="panel-card">
                         <div className="eyebrow">COMMUNITY PERKS</div><h2>Member benefits</h2>
                         <p className="studio-muted">Creators can set the milestones and benefits available to their supporters.</p>
-                        {perks.length ? <div className="fanclub-perk-list">{perks.map((perk) => <div className="fanclub-perk-row" key={perk.id}><span>LV {perk.min_level}</span><div><strong>{perk.name}</strong><small>{perk.description}</small></div>{isOwner && <button aria-label={'Remove ' + perk.name} onClick={() => void removePerk(perk.id)}>×</button>}</div>)}</div> : <div className="studio-empty">No member perks have been added yet.</div>}
+                        {perks.length ? <div className="fanclub-perk-list">{perks.map((perk) => {
+                          const unlocked = isOwner || myFanLevel >= perk.min_level
+                          return <div className="fanclub-perk-row" key={perk.id}><span>LV {perk.min_level}</span><div><strong>{perk.name}</strong><small>{perk.description}</small></div><span className={unlocked ? 'fanclub-perk-state unlocked' : 'fanclub-perk-state'}>{unlocked ? 'Unlocked' : 'Locked'}</span>{isOwner && <button aria-label={'Remove ' + perk.name} onClick={() => void removePerk(perk.id)}>×</button>}</div>
+                        })}</div> : <div className="studio-empty">No member perks have been added yet.</div>}
+                        {!isOwner && <p className="studio-note">Your Fan Club perks are based on your assigned Fan Club level. This is not your LIVE Gifter Level.</p>}
                         {isOwner && <form className="fanclub-perk-form" onSubmit={addPerk}>
                           <div className="eyebrow">ADD A MEMBER PERK</div>
                           <input className="text-field" value={perkNameDraft} onChange={(event) => setPerkNameDraft(event.target.value)} placeholder="Perk name" maxLength={70} required />
@@ -659,7 +679,8 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
                           <button className="button button-primary" type="submit" disabled={busy}>Save settings</button>
                         </form>
                         <div className="fanclub-setting-row"><div><strong>Show member badges</strong><small>Display fan levels in the community.</small></div><button className={clubSettings?.show_badges !== false ? 'switch-control on' : 'switch-control'} aria-pressed={clubSettings?.show_badges !== false} onClick={() => void toggleClubOption('show_badges')}><i /></button></div>
-                        <div className="fanclub-setting-row"><div><strong>Highlight top supporters</strong><small>Feature supporters in the club.</small></div><button className={clubSettings?.highlight_top_supporters !== false ? 'switch-control on' : 'switch-control'} aria-pressed={clubSettings?.highlight_top_supporters !== false} onClick={() => void toggleClubOption('highlight_top_supporters')}><i /></button></div>
+                        <div className="fanclub-setting-row"><div><strong>Highlight top supporters</strong><small>Feature members based on LIVE gifts sent to you.</small></div><button className={clubSettings?.highlight_top_supporters !== false ? 'switch-control on' : 'switch-control'} aria-pressed={clubSettings?.highlight_top_supporters !== false} onClick={() => void toggleClubOption('highlight_top_supporters')}><i /></button></div>
+                        <p className="studio-note">Fan Club levels are assigned here by the creator. They do not automatically follow Gifter Level, gift spending or paid membership.</p>
                         <button className="button button-outline full-button" onClick={() => void toggleClubAvailability()}>{selectedClub.enabled ? 'Pause new memberships' : 'Reopen Fan Club'}</button>
                       </section>}
                       {clubSettings?.highlight_top_supporters !== false && <section className="panel-card fanclub-top-supporters">
@@ -694,7 +715,9 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
                   {activeTab === 'Members' && !detailLoading && (
                     <section className="panel-card fanclub-content-panel">
                       <div className="section-heading-row compact"><div><div className="eyebrow">THE COMMUNITY</div><h2>Fan Club members</h2></div><span className="period-chip">{members.length}</span></div>
-                      <div className="fanclub-member-list">{members.map((member) => <article className="fanclub-member-row" key={member.user_id}><span className="fanclub-avatar">{member.display_name.slice(0, 1).toUpperCase()}</span><div><strong>{member.display_name}</strong><small>@{member.username} · Joined {timeLabel(member.joined_at)}</small></div><span className="fanclub-level">LV {member.fan_level}</span>{isOwner && member.user_id !== selectedClub.creator_id && <button className="fanclub-remove-member" onClick={() => void removeMember(member.user_id)}>Remove</button>}</article>)}</div>
+                      <div className="fanclub-member-list">{members.map((member) => <article className="fanclub-member-row" key={member.user_id}><span className="fanclub-avatar">{member.display_name.slice(0, 1).toUpperCase()}</span><div><strong>{member.display_name}</strong><small>@{member.username} · Joined {timeLabel(member.joined_at)}</small></div>{clubSettings?.show_badges !== false && <span className="fanclub-level">LV {member.fan_level}</span>}
+                      {isOwner && <select className="fanclub-level-select" aria-label={'Set ' + member.display_name + ' Fan Club level'} value={member.fan_level} onChange={(event) => void updateMemberLevel(member.user_id, Number(event.target.value))}>{Array.from({ length: 50 }, (_, index) => index + 1).map((level) => <option key={level} value={level}>Level {level}</option>)}</select>}
+                      {isOwner && member.user_id !== selectedClub.creator_id && <button className="fanclub-remove-member" onClick={() => void removeMember(member.user_id)}>Remove</button>}</article>)}</div>
                     </section>
                   )}
 
