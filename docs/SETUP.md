@@ -117,6 +117,11 @@ Apply migration 011 with `supabase db push` before this control is available. Th
 The gift tray uses locally synthesized Web Audio cues for light gifts, premium gifts and combo bursts, with a saved sound on/off preference. These cues are generated in the browser and do not depend on third-party audio files or paid credits. Playback requires a browser that supports the Web Audio API and a user-initiated gift action.
 
 
+### LIVE gift celebration layer
+
+The LIVE stage listens to the room's Realtime gift-event stream. A newly received event launches a short, gift-specific stage celebration using its catalogue `animation_key`, while the recent-gift feed and top-gifter ranking remain visible. The stage animation is pointer-transparent and respects `prefers-reduced-motion`.
+
+
 ## 10. Expanded LIVE gift reference catalogue
 
 Migration 012 imports 1,687 unique gift names and coin prices, grouped into the six source price bands, with image and detail-page URLs. The LIVE gift tray supports name/price search, price-band filters, favourites, quantity selection and incremental rendering.
