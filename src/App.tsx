@@ -968,24 +968,40 @@ function App() {
             <div className="sticker-grid">
               {visibleStickers.map((sticker) => <button key={sticker.name} className={selectedStickers.includes(sticker.name) ? 'sticker-card selected' : 'sticker-card'} onClick={() => { setSelectedStickers((current) => current.includes(sticker.name) ? current.filter((name) => name !== sticker.name) : [...current, sticker.name]); notify(sticker.name + ' added to your sticker tray') }}><span>{sticker.icon}</span><strong>{sticker.name}</strong><small>{sticker.category}</small></button>)}
             </div>
-            <div className="studio-note">Sticker and GIF selections are saved in this browser preview. A production editor will connect the picker to an approved media catalogue and overlay renderer.</div>
+            <div className="text-overlay-editor">
+              <div className="eyebrow">TEXT OVERLAY EDITOR</div>
+              <input className="text-field" value={overlayText} onChange={(event) => setOverlayText(event.target.value)} maxLength={80} placeholder="Enter text to place over your video" />
+              <div className="text-editor-controls">
+                {(['Bold','Outline','Italic'] as const).map((style) => <button type="button" key={style} className={overlayStyle === style ? 'selected' : ''} onClick={() => setOverlayStyle(style)}>{style}</button>)}
+                <label className="text-color-picker"><span>Text colour</span><input type="color" value={overlayColor} onChange={(event) => setOverlayColor(event.target.value)} /></label>
+              </div>
+              <div className={'overlay-text-preview overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText || 'Your text preview'}</div>
+              <div className="editor-overlay-actions"><button className="button button-outline" type="button" onClick={() => setOverlayText('')}>Clear text</button><button className="button button-primary" type="button" disabled={!overlayText.trim()} onClick={() => { setSelectedStickers((current) => current.includes('Text overlay') ? current : [...current, 'Text overlay']); notify('Text overlay saved to your creator draft') }}>Apply overlay</button></div>
+            </div>
+            <div className="studio-note">The reference editor includes text entry, style, colour and preset controls. Your current text design and selected stickers are kept in this browser preview.</div>
           </section>
         )}
 
         {studioTab === 'Fan Club' && (
           <div className="studio-overview-grid">
             <section className="panel-card fan-club-feature">
-              <div className="eyebrow">CREATOR COMMUNITY</div><h2>Fan Club settings</h2><p className="studio-muted">Give fans a place to grow with your channel through levels, badges and community rewards.</p>
+              <div className="eyebrow">CREATOR COMMUNITY</div><h2>Fan Club settings</h2><p className="studio-muted">Supporters can earn fan badges, access exclusive gifts, receive level-up notices and join your private community.</p>
               <div className="fan-club-toggle-row"><div><strong>Enable Fan Club</strong><span>Allow people to join your supporter community.</span></div><button className={fanClubEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle Fan Club" aria-pressed={fanClubEnabled} onClick={() => setFanClubEnabled((value) => !value)}><i /></button></div>
-              <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><span className="status-pill active">On in preview</span></div>
-              <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><span className="status-pill active">On in preview</span></div>
-              <p className="studio-note">Joining a real Fan Club, applying perks and sending rewards need authenticated account and server-side membership rules.</p>
+              <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><button className={fanBadgesVisible ? 'switch-control on' : 'switch-control'} aria-label="Toggle supporter badges" aria-pressed={fanBadgesVisible} onClick={() => setFanBadgesVisible((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><button className={highlightTopSupporters ? 'switch-control on' : 'switch-control'} aria-label="Toggle top supporter highlights" aria-pressed={highlightTopSupporters} onClick={() => setHighlightTopSupporters((value) => !value)}><i /></button></div>
+              <div className="fan-club-member-preview">
+                <div className="eyebrow">MEMBERSHIP PREVIEW</div><strong>{fanClubJoined ? 'You are in this Fan Club' : 'Join your own Fan Club preview'}</strong><span>{fanClubJoined ? 'Your member badge and exclusive rewards are enabled in this preview.' : 'Experience supporter levels, gifts and membership milestones.'}</span>
+                <button className="button button-primary" disabled={!fanClubEnabled} onClick={() => { setFanClubJoined((value) => !value); notify(fanClubJoined ? 'Fan Club membership preview left' : 'Fan Club membership preview joined') }}>{fanClubJoined ? 'Leave Fan Club' : 'Join Fan Club'}</button>
+              </div>
+              <label className="field-label" htmlFor="fan-community-link">Private fan community link</label><input id="fan-community-link" className="text-field" value={fanClubCommunityLink} onChange={(event) => setFanClubCommunityLink(event.target.value)} placeholder="Add a private community invite URL" />
+              <p className="studio-note">This saves the community link preference locally. A production Fan Club needs authenticated membership, eligibility checks, exclusive gifts and reward delivery.</p>
             </section>
             <section className="panel-card">
               <div className="eyebrow">SUPPORTER LEVELS</div><h2>Level milestones</h2>
               <div className="fan-perk-list">
-                {[['LV 1','Welcome badge','A first supporter identity.'],['LV 5','Early reward','An additional supporter milestone.'],['LV 10','Fan badge','A visible Fan Club level badge.'],['LV 20','Community perks','More ways to be recognised.'],['LV 30','Creator recognition','A higher supporter tier.'],['LV 40','Premium supporter','An advanced milestone.'],['LV 50','Elite supporter','Top-level Fan Club recognition.']].map(([level,name,detail]) => <div className="fan-perk-row" key={level}><span>{level}</span><div><strong>{name}</strong><small>{detail}</small></div></div>)}
+                {[['LV 1','Welcome fan badge','A first supporter identity.'],['LV 5','Exclusive gift','First special reward milestone.'],['LV 10','Fan badge upgrade','A visible supporter level badge.'],['LV 20','Community perks','Additional fan identity and perks.'],['LV 30','Creator recognition','A higher supporter tier.'],['LV 40','Premium supporter','Advanced badge and reward tier.'],['LV 50','Elite supporter','Top-level Fan Club recognition.']].map(([level,name,detail]) => <div className="fan-perk-row" key={level}><span>{level}</span><div><strong>{name}</strong><small>{detail}</small></div></div>)}
               </div>
+              <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Fan and gifter badge progression reference" loading="lazy" /><figcaption>Badge progression reference</figcaption></figure><figure><img src={gifterRewardsReference} alt="Supporter rewards reference" loading="lazy" /><figcaption>Supporter rewards reference</figcaption></figure></div>
             </section>
           </div>
         )}
@@ -1020,16 +1036,24 @@ function App() {
         {studioTab === 'Camera & media' && (
           <div className="studio-overview-grid">
             <section className="panel-card">
-              <div className="eyebrow">MEDIA GALLERY</div><h2>Choose media</h2><p className="studio-muted">Select a photo or video from your device to prepare a creator post or profile update.</p>
-              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device</small><input type="file" accept="image/*,video/*" onChange={(event) => setSelectedMediaName(event.currentTarget.files?.[0]?.name ?? '')} /></label>
-              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>Selected on this device; not uploaded yet.</small></div><button onClick={() => setSelectedMediaName('')}>Remove</button></div>}
-              <div className="studio-note">The gallery and upload controls are ready for connection to Tikora's private media storage. Selected files remain on this device until an upload flow is configured.</div>
+              <div className="eyebrow">MEDIA GALLERY</div><h2>Choose media</h2><p className="studio-muted">Select a photo or video from your device to prepare a creator post, story or profile update.</p>
+              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device</small><input type="file" accept="image/*,video/*" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; setSelectedMediaName(chosen.name); setSelectedMediaKind(chosen.type.startsWith('video/') ? 'video' : 'image'); setSelectedMediaUrl(URL.createObjectURL(chosen)) }} /></label>
+              {selectedMediaUrl && <div className="media-preview-stage">{selectedMediaKind === 'video' ? <video src={selectedMediaUrl} controls playsInline /> : <img src={selectedMediaUrl} alt="Selected local media preview" />}<span>{selectedMediaName}</span></div>}
+              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>Selected on this device; not uploaded yet.</small></div><button onClick={() => { setSelectedMediaName(''); setSelectedMediaUrl(''); setSelectedMediaKind('') }}>Remove</button></div>}
+              {selectedMediaKind === 'video' && <div className="media-editor-controls">
+                <div className="eyebrow">TRIM CLIP</div><div className="trim-range-row"><label>Start <strong>{clipStart}%</strong><input type="range" min="0" max={Math.max(0, clipEnd - 1)} value={clipStart} onChange={(event) => setClipStart(Math.min(Number(event.target.value), clipEnd - 1))} /></label><label>End <strong>{clipEnd}%</strong><input type="range" min={Math.min(100, clipStart + 1)} max="100" value={clipEnd} onChange={(event) => setClipEnd(Math.max(Number(event.target.value), clipStart + 1))} /></label></div>
+                <label className="field-label" htmlFor="creator-soundtrack">Soundtrack</label><select id="creator-soundtrack" className="text-field" value={selectedSoundtrack} onChange={(event) => setSelectedSoundtrack(event.target.value)}><option>No soundtrack</option><option>Original audio</option><option>Island mood</option><option>Creator beat</option><option>Acoustic morning</option></select>
+                <label className="field-label" htmlFor="creator-cover">Cover frame</label><select id="creator-cover" className="text-field" value={selectedCoverFrame} onChange={(event) => setSelectedCoverFrame(event.target.value)}><option>Auto</option><option>Frame 1</option><option>Frame 2</option><option>Frame 3</option><option>Frame 4</option></select>
+                <button className="button button-primary full-button" onClick={() => { setSelectedStickers((current) => overlayText.trim() && !current.includes('Text overlay') ? [...current, 'Text overlay'] : current); notify('Clip edit prepared in local draft preview') }}>Prepare edited clip</button>
+              </div>}
+              <div className="studio-note">Selected files can be previewed locally. Uploading, rendering, saving drafts and publishing require the connected media storage and video-processing service.</div>
             </section>
             <section className="panel-card">
-              <div className="eyebrow">PROFILE PHOTO</div><h2>Update your avatar</h2><p className="studio-muted">Choose a profile photo to prepare your creator identity.</p>
-              <label className="media-picker compact-media-picker"><span>◎</span><strong>Choose profile picture</strong><small>PNG, JPG or WebP</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setSelectedProfilePhotoName(event.currentTarget.files?.[0]?.name ?? '')} /></label>
-              {selectedProfilePhotoName && <div className="selected-media"><span>◎</span><div><strong>{selectedProfilePhotoName}</strong><small>Selected; not published yet.</small></div><button onClick={() => setSelectedProfilePhotoName('')}>Remove</button></div>}
-              <div className="editor-tool-list">{['Trim clip','Add text overlay','Apply an effect','Add stickers or GIFs','Select soundtrack','Choose cover frame'].map((tool) => <button key={tool} onClick={() => notify(tool + ' selected in editor preview')}>{tool}<span>→</span></button>)}</div>
+              <div className="eyebrow">PROFILE PHOTO</div><h2>Update your avatar</h2><p className="studio-muted">Choose a profile photo or use the Tikora default avatar.</p>
+              <label className="media-picker compact-media-picker"><span>◎</span><strong>Choose profile picture</strong><small>PNG, JPG or WebP</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; setSelectedProfilePhotoName(chosen.name); setSelectedProfilePhotoUrl(URL.createObjectURL(chosen)) }} /></label>
+              <div className="profile-photo-preview">{selectedProfilePhotoUrl ? <img src={selectedProfilePhotoUrl} alt="Selected profile photo preview" /> : <img src={defaultAvatarReference} alt="Tikora default profile avatar" />}<span>{selectedProfilePhotoName || 'Default Tikora avatar'}</span></div>
+              {selectedProfilePhotoName && <div className="selected-media"><span>◎</span><div><strong>{selectedProfilePhotoName}</strong><small>Selected; not published yet.</small></div><button onClick={() => { setSelectedProfilePhotoName(''); setSelectedProfilePhotoUrl('') }}>Remove</button></div>}
+              <div className="editor-tool-list">{['Trim clip','Add text overlay','Apply an effect','Add stickers or GIFs','Select soundtrack','Choose cover frame'].map((tool) => <button key={tool} onClick={() => { setStudioTab(tool === 'Apply an effect' ? 'Effects & filters' : tool === 'Add stickers or GIFs' || tool === 'Add text overlay' ? 'Stickers & GIFs' : 'Camera & media'); if (tool === 'Select soundtrack') setSelectedSoundtrack('Creator beat'); if (tool === 'Choose cover frame') setSelectedCoverFrame('Frame 1'); notify(tool + ' opened in the editor') }}>{tool}<span>→</span></button>)}</div>
             </section>
           </div>
         )}
