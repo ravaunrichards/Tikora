@@ -1,33 +1,32 @@
 # Tikora
 
-A mobile-first social video and live-streaming platform foundation inspired by the product flows documented in the separate reference repositories.
+A mobile-first social video and LIVE community built using the complete visual and feature reference collections held in two separate GitHub repositories.
+
+## Complete reference coverage
+
+Tikora indexes all **1,669 source assets** through its in-app Reference Vault: 519 permanent Reference screenshots and 1,150 Temporary-Reference files. The manifest stores each original repository path, category, file size and source URLs. Images load on demand from their original repositories; neither source repo is modified and the roughly 520.7 MB binary library is not duplicated in Tikora's Git history.
+
+See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md) and [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md).
 
 ## Product surfaces
 
-- Home feed and creator discovery
-- Live directory and live-room viewer
-- Live studio with title, audience, camera/audio mode controls and optional audio-only mode
-- Co-host room layouts: fixed grid, fluid grid, side-by-side, spotlight, roundtable, panels and full-screen
-- Live battles with team score, gift-based points and victory-lap state
-- Virtual gifts with coin prices, wallet balance and gifter progression, including the supplied 1–50 badge artwork
-- League rankings, rank fragments and creator profiles
-- Local-first interactions that remain usable before backend credentials are configured
-
-## Reference sources
-
-- [Reference](https://github.com/ravaunrichards/Reference) — TikTok product-flow screenshots.
-- [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) — grouped layouts, co-host/battle examples, gifts, badges, league and supporting artwork.
-
-Reference repositories are read-only inputs to this project. They are not copied into or modified by Tikora.
+- Home feed, creator discovery, creator profiles, comments, inbox and activity notifications.
+- Creator Studio: effects and filters, sticker/GIF tray, Fan Club controls, Livo assistant preferences, LIVE recordings, media gallery and profile-photo selectors.
+- LIVE Studio, camera/audio-only/gaming formats, live goals and creator tools.
+- Co-host rooms with side-by-side, grid, panel, spotlight and roundtable layouts.
+- Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
+- Team battles, gift scoring, top-gifter recognition and victory-lap preview.
+- Gift catalogue and wallet preview, 1–50 gifter progression badges, League A fragment bands and leaderboard.
+- Searchable Reference Vault covering every original image in both reference repositories.
 
 ## Stack
 
 - React 19.3 + TypeScript
 - Vite 8.4
-- Supabase-ready schema and optional client configuration
-- LiveKit-ready room connection adapter
+- Supabase schema, migrations and Edge Function
+- LiveKit room connection adapter
 
-Use Node.js 26 LTS (or a supported compatible Node release).
+Use Node.js 22.12 or later.
 
 ## Run locally
 
@@ -36,10 +35,10 @@ npm install
 npm run dev
 ```
 
-## Environment
+## Backend setup
 
-Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. LiveKit secrets must only be held by a trusted server or Supabase Edge Function; never place API secrets in browser variables.
+Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply the Supabase migrations and deploy the `livekit-token` Edge Function. LiveKit API secrets and Supabase service-role keys must remain server-side.
 
-## Current scope
+## Production boundary
 
-The first build is a functional front-end foundation with locally persisted demo state. Live video, authentication, wallet settlement, payment processing, and cross-user realtime behavior require configured backend services and are not represented as live production features until those integrations are deployed and verified.
+Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Actual camera effects and video rendering, persistent uploads, realtime multi-host publishing/chat, recording playback, AI voice assistance, payment settlement and production Fan Club transactions still require configured and deployed services. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.

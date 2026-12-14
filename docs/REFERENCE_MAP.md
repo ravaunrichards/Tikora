@@ -1,38 +1,44 @@
-# Tikora reference implementation map
+# Tikora: complete reference-to-product map
 
-The references remain in their own repositories. Tikora uses them as product and interaction guidance; it does not modify either source repository.
+## Source inventory
 
-| Reference area | Source collection | Tikora implementation |
-| --- | --- | --- |
-| Creator LIVE setup, practice/live controls, creator stats and LIVE menus | Reference screenshots around Screenshot_20261112_043751_TikTok.jpg through the following capture sequence | Live Studio modal, LIVE room controls, creator profile and room status |
-| Audio-only LIVE | Temporary-Reference/audio only live/audio-only mode.jpg and related captures | Audio-only format in Live Studio and an audio visual state inside the room |
-| Co-host room arrangements | Temporary-Reference/Guests Layout/ | Nine selectable arrangements: Side by Side, Fixed Grid, Fluid Grid, Fixed Panel, Fluid Panel, Full Screen, Roundtable 1, Roundtable 2 and Spotlight |
-| Real multi-host sessions and live battles | Temporary-Reference/Crop References/co host reference/ | Co-host invitation flow, multiple host tiles, team assignment, battle score strip, team selection and victory-lap state |
-| Gift names, visual families and coin values | Temporary-Reference/Video Gifts/Video Gifts.jpg | Gift tray with 12 gift types and matching coin costs |
-| Gifter level progression | Temporary-Reference/Gifters Badge Progressions/, Gifters_Badge_Groups/, Level_Badges_01-50_Individual/ and Crop References/Gifter level range sheets/ | Gifter XP, level calculation, progression bar and level badge collection placeholder |
-| League A fragments and ranking presentation | Temporary-Reference/League/ | League leaderboard and fragment-rule explainer |
+Both repositories are kept separate and untouched.
 
-## Gift catalogue carried into the first build
+| Source | Assets | Size | Tikora integration |
+| --- | ---: | ---: | --- |
+| [Reference](https://github.com/ravaunrichards/Reference) | 519 screenshots | 127.1 MB | Permanent product walkthroughs and creator interaction references |
+| [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) | 1,150 files | 393.6 MB | Temporary screenshots, cropped feature references, layouts, badges, gifts, league and avatar assets |
+| **Total** | **1,669 assets** | **520.7 MB** | Indexed in `public/reference-manifest.json` and searchable in Creator Studio → Reference Vault |
 
-| Gift | Coins |
-| --- | ---: |
-| Thumbs Up | 5 |
-| This is Fire | 10 |
-| Rose | 15 |
-| Love | 25 |
-| Happy Day | 50 |
-| Fancy Pearl | 100 |
-| 1st Place | 250 |
-| Let's Ride | 500 |
-| Gold Gummy | 1,000 |
-| Elite Status | 1,500 |
-| Ice Diamond | 2,000 |
-| Pure Royalty | 3,000 |
+The manifest stores each file's source repository, relative path, category, name, size and original GitHub/raw URL. Images load on demand from their original source repositories. Tikora does not create a second 520 MB copy in its Git history.
 
-## Product decisions for the first pass
+## Feature coverage map
 
-- Tikora has its own visual identity, typography, colour system and naming. Reference product screenshots are not copied as a complete interface.
-- Co-hosts are separate on-screen hosts in one room. The layout controls are labelled and modelled as co-host functionality.
-- Battle scores and gift coins in the browser preview are simulated. Production wallet deductions are performed by the send_gift database function.
-- Rank fragments are documented from the supplied League A reference image; the app labels them as demo scoring bands pending confirmation of final product rules.
-- The 50-level badge sprite sheet from Temporary-Reference/Badges_Level_01-50/ is copied into Tikora's public asset library and mapped into the gifter progression gallery.
+| Reference collection / workflow | Tikora destination |
+| --- | --- |
+| LIVE setup, practice mode, LIVE controls, goals, creator stats and settings | LIVE Studio modal and room controls |
+| Livo LIVE assistant and pin-card preference | Creator Studio → Livo assistant |
+| Co-host FAQs, friend suggestions, quick invites, suggested creators and region/type preferences | LIVE room → Co-host invitation flow and preference data foundation |
+| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | LIVE room → Layout picker |
+| Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
+| Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
+| Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
+| Gift catalogue and coin values | LIVE room → Send a gift |
+| Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
+| Gifter progression 1–50, badge sheets and reward groups | Profile → badge gallery and Creator Studio progression |
+| League A fragment rules and examples | League screen and rank-fragment explainer |
+| Effect picker categories: Trending, Intro & Outro, Basic, Vibe, Dynamic, Light and Fancy | Creator Studio → Effects & filters |
+| Sticker/GIF tray, emoji, text and mood overlays | Creator Studio → Stickers & GIFs |
+| Most-watch-time, Fan Club summary, LIVE milestones and recordings | Creator Studio overview and Recordings |
+| Gallery, profile-picture and media-selection workflows | Creator Studio → Camera & media |
+| Comments, photo/mention/voice/gift composer patterns | Post comments and LIVE chat controls |
+| Activity notifications | Notifications screen |
+| Default profile avatar and supporting avatar references | Creator Studio media selector and Reference Vault |
+
+## Product and implementation decisions
+
+- Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
+- Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or multi-guest mode.
+- The Reference Vault makes every source image discoverable by repository, collection and search.
+- Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
+- Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
