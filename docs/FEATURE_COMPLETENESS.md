@@ -24,8 +24,8 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Creator directory | Supabase creator profile lookup, local fallback for preview |
 | Inbox | Search, conversation list, persisted direct messages, message read-state updates |
 | Notifications | Read/unread view, Supabase notification records and database triggers |
-| Creator Studio | Effects catalogue applied as live camera preview filters, sticker/text overlays on the local LIVE camera preview, Fan Club preferences/membership path, Livo preferences, camera/media selection and local video trim/soundtrack/cover selectors |
-| Fan Club | Enable/disable, join preview and membership/perk schema |
+| Creator Studio | Effects catalogue applied as live camera preview filters, sticker/text overlays on the local LIVE camera preview, Fan Club management entry, Livo preferences, camera/media selection and local video trim/soundtrack/cover selectors |
+| Fan Club | Authenticated directory, creator-owned club creation/settings, join/leave, member-only text updates and chat, member roster and moderation, creator-managed perks, protected private community link, shared Heart Me identity and member contributions; database-enforced access controls and join/post notifications (migration 014) |
 | Livo | Assistant/pin-card preferences and creator shortcuts |
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, audience-authorized subscription-only viewer tokens, host/co-host/guest publishing authorization and remote audio/video track mounting |
@@ -40,9 +40,15 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Gifter progression | Exact 50 cumulative gift-coin thresholds from the reference (1 to 97,500,000), local sprite-sheet badges, protected XP and earned-badge records, profile progress and secure opt-in/out controls (migrations 010–011) |
 | Gifter rewards | Four reference reward tokens are visible as artwork only; claim eligibility, reward definitions, fulfilment and redemption are not specified by the reference and remain unimplemented |
 
+## Fan Club delivery boundary
+
+Migration 014 adds the secure Fan Club community tables, directory RPC, member/owner RLS policies, and notifications for joins and creator updates. The UI supports discover/join/leave, members-only text updates and chat, member roster moderation, creator settings, private community links, custom perk milestones and a shared Heart Me with one contribution per member.
+
+The existing fan_level field remains separate from the Gifter Level Up Program. The implementation does not convert gifts or gifter XP into Fan Club levels, and it does not invent a reward threshold schedule. Membership is free in this version; paid memberships, recurring billing, coin deductions, creator revenue share and cash payouts remain disabled pending provider integration and approved business rules. Migration 014 is committed but has not been applied to the connected Supabase project.
+
 ## Browser preview versus live service
 
-Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 010; exact gifter thresholds and program enrollment require migration 011; the expanded 1,687-entry catalogue requires migration 012. Migrations 001–013 are committed but have not been applied to the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
+Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 010; exact gifter thresholds and program enrollment require migration 011; the expanded 1,687-entry catalogue requires migration 012. Migrations 001–014 are committed but have not been applied to the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
 
 ## Database and deployment prerequisites
 
@@ -60,8 +66,10 @@ The following migrations are committed, but they have **not** been applied to th
 10. `010_live_gifting_ledger.sql`
 11. `011_gifter_level_program.sql`
 12. `012_live_gift_reference_catalogue.sql`
+13. `013_scheduled_feature_countdowns.sql`
+14. `014_fan_club_community.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–013, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–014, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
 
 
 ## Current visual effects boundary
