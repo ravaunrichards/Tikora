@@ -643,6 +643,8 @@ function App() {
   const [highlightTopSupporters, setHighlightTopSupporters] = useSavedState<boolean>('tikora.fanClub.topSupporters', true)
   const [fanClubCommunityLink, setFanClubCommunityLink] = useSavedState('tikora.fanClub.communityLink', '')
   const [fanClubRecordId, setFanClubRecordId] = useState<string | null>(null)
+  const [fanClubMemberCount, setFanClubMemberCount] = useState(0)
+  const [fanClubSaving, setFanClubSaving] = useState(false)
   const [fanClubPerkRows, setFanClubPerkRows] = useState<{ id: string; min_level: number; name: string; description: string }[]>([])
   const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string }[]>([])
   const [liveChatDraft, setLiveChatDraft] = useState('')
@@ -1785,16 +1787,28 @@ function App() {
       }
       if (!club) {
         setFanClubRecordId(null)
+        setFanClubMemberCount(0)
         return
       }
       setFanClubRecordId(club.id)
       setFanClubEnabled(club.enabled)
-      const { data: perks } = await apiClient.from('fan_club_perks')
-        .select('id, min_level, name, description')
-        .eq('fan_club_id', club.id)
-        .eq('enabled', true)
-        .order('min_level', { ascending: true })
-      if (!cancelled) setFanClubPerkRows(perks ?? [])
+      const [{ data: perks }, { count: memberCount, error: memberError }, { data: settings, error: settingsError }] = await Promise.all([
+        apiClient.from('fan_club_perks')
+          .select('id, min_level, name, description')
+          .eq('fan_club_id', club.id)
+          .eq('enabled', true)
+          .order('min_level', { ascending: true }),
+        apiClient.from('fan_club_memberships').select('*', { count: 'exact', head: true }).eq('fan_club_id', club.id),
+        apiClient.from('fan_club_private_settings').select('show_badges, highlight_top_supporters, community_link').eq('fan_club_id', club.id).maybeSingle(),
+      ])
+      if (cancelled) return
+      if (memberError) notify('Fan Club membership count could not be loaded: ' + memberError.message)
+      if (settingsError) notify('Fan Club preferences could not be loaded: ' + settingsError.message)
+      setFanClubMemberCount(memberCount ?? 0)
+      setFanBadgesVisible(settings?.show_badges ?? true)
+      setHighlightTopSupporters(settings?.highlight_top_supporters ?? true)
+      setFanClubCommunityLink(settings?.community_link ?? '')
+      setFanClubPerkRows(perks ?? [])
     }
     void loadFanClub()
     return () => { cancelled = true }
@@ -3108,12 +3122,12 @@ function App() {
     if (error) notify('Co-host preferences could not be saved: ' + error.message)
   }
 
-  async function saveFanClubSettings() {
+  async function saveFanClubSettings(nextEnabled = !fanClubEnabled) {
     if (!supabase || !session) {
-      setFanClubEnabled((value) => !value)
+      openAuth('Sign in')
       return
     }
-    const nextEnabled = !fanClubEnabled
+    setFanClubSaving(true)
     const { data, error } = await supabase.from('fan_clubs').upsert({
       creator_id: session.user.id,
       name: profileDisplayName + ' Fan Club',
@@ -3122,16 +3136,67 @@ function App() {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'creator_id' }).select('id').single()
     if (error) {
+      setFanClubSaving(false)
       notify('Fan Club settings could not be saved: ' + error.message)
+      return
+    }
+    const { error: preferencesError } = await supabase.from('fan_club_private_settings').upsert({
+      fan_club_id: data.id,
+      show_badges: fanBadgesVisible,
+      highlight_top_supporters: highlightTopSupporters,
+      community_link: fanClubCommunityLink.trim() || null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'fan_club_id' })
+    setFanClubSaving(false)
+    if (preferencesError) {
+      notify('Fan Club was saved, but private preferences could not be saved: ' + preferencesError.message)
       return
     }
     setFanClubRecordId(data.id)
     setFanClubEnabled(nextEnabled)
+    notify('Fan Club settings saved')
+  }
+
+  async function saveFanClubPreferences(patch: { show_badges?: boolean; highlight_top_supporters?: boolean; community_link?: string }) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    setFanClubSaving(true)
+    const { data: club, error: clubError } = await supabase.from('fan_clubs').upsert({
+      creator_id: session.user.id,
+      name: profileDisplayName + ' Fan Club',
+      description: 'Support and connect with ' + profileDisplayName + ' on Tikora.',
+      enabled: fanClubEnabled,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'creator_id' }).select('id').single()
+    if (clubError) {
+      setFanClubSaving(false)
+      notify('Fan Club preferences could not be saved: ' + clubError.message)
+      return
+    }
+    const { error } = await supabase.from('fan_club_private_settings').upsert({
+      fan_club_id: club.id,
+      show_badges: patch.show_badges ?? fanBadgesVisible,
+      highlight_top_supporters: patch.highlight_top_supporters ?? highlightTopSupporters,
+      community_link: patch.community_link ?? (fanClubCommunityLink.trim() || null),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'fan_club_id' })
+    setFanClubSaving(false)
+    if (error) {
+      notify('Fan Club preferences could not be saved: ' + error.message)
+      return
+    }
+    setFanClubRecordId(club.id)
+    if (patch.show_badges !== undefined) setFanBadgesVisible(patch.show_badges)
+    if (patch.highlight_top_supporters !== undefined) setHighlightTopSupporters(patch.highlight_top_supporters)
+    if (patch.community_link !== undefined) setFanClubCommunityLink(patch.community_link)
+    notify('Fan Club preferences saved')
   }
 
   async function toggleFanClubMembership() {
     if (!supabase || !session) {
-      setFanClubJoined((value) => !value)
+      openAuth('Sign in')
       return
     }
     let clubId = fanClubRecordId
@@ -3867,15 +3932,17 @@ function App() {
           <div className="studio-overview-grid">
             <section className="panel-card fan-club-feature">
               <div className="eyebrow">CREATOR COMMUNITY</div><h2>Fan Club settings</h2><p className="studio-muted">Supporters can earn fan badges, access exclusive gifts, receive level-up notices and join your private community.</p>
-              <div className="fan-club-toggle-row"><div><strong>Enable Fan Club</strong><span>Allow people to join your supporter community.</span></div><button className={fanClubEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle Fan Club" aria-pressed={fanClubEnabled} onClick={() => void saveFanClubSettings()}><i /></button></div>
-              <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><button className={fanBadgesVisible ? 'switch-control on' : 'switch-control'} aria-label="Toggle supporter badges" aria-pressed={fanBadgesVisible} onClick={() => setFanBadgesVisible((value) => !value)}><i /></button></div>
-              <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><button className={highlightTopSupporters ? 'switch-control on' : 'switch-control'} aria-label="Toggle top supporter highlights" aria-pressed={highlightTopSupporters} onClick={() => setHighlightTopSupporters((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Enable Fan Club</strong><span>Allow people to join your supporter community.</span></div><button className={fanClubEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle Fan Club" aria-pressed={fanClubEnabled} onClick={() => void saveFanClubSettings(!fanClubEnabled)} disabled={fanClubSaving}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><button className={fanBadgesVisible ? 'switch-control on' : 'switch-control'} aria-label="Toggle supporter badges" aria-pressed={fanBadgesVisible} disabled={fanClubSaving} onClick={() => void saveFanClubPreferences({ show_badges: !fanBadgesVisible })}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><button className={highlightTopSupporters ? 'switch-control on' : 'switch-control'} aria-label="Toggle top supporter highlights" aria-pressed={highlightTopSupporters} disabled={fanClubSaving} onClick={() => void saveFanClubPreferences({ highlight_top_supporters: !highlightTopSupporters })}><i /></button></div>
               <div className="fan-club-member-preview">
                 <div className="eyebrow">MEMBERSHIP PREVIEW</div><strong>{fanClubJoined ? 'You are in this Fan Club' : 'Join your own Fan Club preview'}</strong><span>{fanClubJoined ? 'Your member badge and exclusive rewards are enabled in this preview.' : 'Experience supporter levels, gifts and membership milestones.'}</span>
                 <button className="button button-primary" disabled={!fanClubEnabled} onClick={() => void toggleFanClubMembership()}>{fanClubJoined ? 'Leave Fan Club' : 'Join Fan Club'}</button>
               </div>
+              <div className="fan-club-toggle-row"><div><strong>Community members</strong><span>People currently enrolled in your Fan Club.</span></div><strong>{fanClubMemberCount.toLocaleString()}</strong></div>
               <label className="field-label" htmlFor="fan-community-link">Private fan community link</label><input id="fan-community-link" className="text-field" value={fanClubCommunityLink} onChange={(event) => setFanClubCommunityLink(event.target.value)} placeholder="Add a private community invite URL" />
-              <p className="studio-note">This saves the community link preference locally. A production Fan Club needs authenticated membership, eligibility checks, exclusive gifts and reward delivery.</p>
+              <button className="button button-outline full-button" type="button" disabled={fanClubSaving} onClick={() => void saveFanClubPreferences({ community_link: fanClubCommunityLink.trim() })}>{fanClubSaving ? 'Saving…' : 'Save community link'}</button>
+              <p className="studio-note">Community settings are stored against your authenticated creator account. Membership count is read from the Fan Club membership table.</p>
             </section>
             <section className="panel-card">
               <div className="eyebrow">SUPPORTER LEVELS</div><h2>Level milestones</h2>
