@@ -147,3 +147,6 @@ Apply migration `019_daily_creator_rankings_popular_live.sql` after migrations 0
 Daily standings and League points use gift-coin value received by creators. This migration deliberately does not replace or bypass the existing atomic `send_gift` wallet transaction. Ranking history is recalculated from persisted gift events rather than relying on a client clock or synthetic sample data. Popular LIVE lists only public rooms and uses recent server-side viewer heartbeats.
 
 The repository commit does not apply the migration to Supabase. Apply it to the Tikora Supabase project before configuring the app to show live results. The connected Supabase workspace must be checked to ensure it is the correct Tikora project, not another project.
+
+
+The Rankings → League guide includes the supplied League D2–D5 fragment thresholds and division promotion paths A3→A1, B5→B1, C5→C1 and D5→D1. These are display references only; no account is assigned to a division until a server-backed placement policy and stored tier field are defined. The Daily tab highlights the live top three and retains the supplied ranking badge artwork for positions 1–3, 4–10 and 11–20.

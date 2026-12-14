@@ -88,3 +88,35 @@
   .ranking-send-gifts { align-items: stretch; flex-direction: column; }
   .ranking-send-gifts .ranking-actions .button { flex: 1; }
 }
+
+
+.ranking-podium { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 10px; padding: 7px 0 10px; }
+.ranking-podium-card { display: grid; min-width: 0; justify-items: center; gap: 6px; padding: 13px 9px; border: 1px solid rgba(190,203,255,.12); border-radius: 13px; background: linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02)); text-align: center; }
+.ranking-podium-1 { order: 0; min-height: 142px; border-color: rgba(242,207,125,.34); background: linear-gradient(180deg,rgba(242,207,125,.13),rgba(255,255,255,.02)); }
+.ranking-podium-2 { order: -1; min-height: 126px; border-color: rgba(181,199,224,.24); }
+.ranking-podium-3 { order: 1; min-height: 118px; border-color: rgba(215,151,111,.22); }
+.ranking-podium-place { padding: 4px 9px; border-radius: 7px; color: #f7e3b7; background: rgba(255,77,134,.14); font-size: 9px; font-weight: 900; }
+.ranking-podium-2 .ranking-podium-place { color: #d8e6f4; background: rgba(164,185,212,.13); }
+.ranking-podium-3 .ranking-podium-place { color: #e9c1a5; background: rgba(206,139,98,.13); }
+.ranking-podium-card .ranking-avatar { width: 48px; height: 48px; flex-basis: 48px; }
+.ranking-podium-card > strong { overflow: hidden; max-width: 100%; color: #eff1fa; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-podium-card > small { overflow: hidden; max-width: 100%; color: #8792ae; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-podium-score { color: #f0d9a5; font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ranking-position { min-width: 34px; width: auto; padding: 0 4px; white-space: nowrap; }
+.league-promotion-paths { display: grid; gap: 10px; margin-top: 4px; padding: 13px; border: 1px solid rgba(190,203,255,.1); border-radius: 11px; background: rgba(255,255,255,.02); }
+.league-promotion-paths > .eyebrow { margin-bottom: 1px; }
+.league-promotion-row { display: grid; grid-template-columns: 75px minmax(0,1fr); align-items: center; gap: 8px; }
+.league-promotion-row > strong { color: #bec8df; font-size: 8px; white-space: nowrap; }
+.league-promotion-stages { display: flex; min-width: 0; align-items: center; gap: 4px; }
+.league-promotion-step { display: inline-flex; min-width: 0; align-items: center; gap: 4px; }
+.league-promotion-step b { padding: 5px 7px; border: 1px solid rgba(190,203,255,.16); border-radius: 7px; color: #dde5f6; background: rgba(255,255,255,.04); font-size: 8px; }
+.league-promotion-arrow { color: #76819d; font-size: 14px; }
+@media (max-width: 620px) {
+  .ranking-podium { gap: 6px; }
+  .ranking-podium-card { gap: 5px; padding: 10px 5px; }
+  .ranking-podium-card .ranking-avatar { width: 40px; height: 40px; flex-basis: 40px; }
+  .ranking-podium-card > strong { font-size: 9px; }
+  .league-promotion-row { grid-template-columns: 62px minmax(0,1fr); gap: 5px; }
+  .league-promotion-stages { flex-wrap: wrap; gap: 3px; }
+  .league-promotion-step b { padding: 4px 5px; font-size: 7px; }
+}

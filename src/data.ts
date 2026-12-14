@@ -133,6 +133,16 @@ export const leagueTiers = [
     ],
     reference: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/League/Screenshot_20261112_020335_TikTok%284%29.jpg',
   },
+  {
+    id: 'D2-D5',
+    name: 'League D2–D5',
+    fragments: [
+      { value: '0', range: 'Bottom 99%' },
+      { value: '1', range: 'Top 20%' },
+      { value: '2', range: 'Top 10%' },
+    ],
+    reference: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/League/Screenshot_20261112_020350_TikTok%281%29.jpg',
+  },
 ] as const
 
 export const giftCatalogueReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Video%20Gifts/Video%20Gifts.jpg'

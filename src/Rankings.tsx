@@ -68,6 +68,13 @@ const DAILY_BADGES = [
   'Screenshot_20261112_021407_TikTok(1).png',
 ]
 
+const LEAGUE_PROMOTION_PATHS = [
+  { label: 'League A', stages: ['A3', 'A2', 'A1'] },
+  { label: 'League B', stages: ['B5', 'B4', 'B3', 'B2', 'B1'] },
+  { label: 'League C', stages: ['C5', 'C4', 'C3', 'C2', 'C1'] },
+  { label: 'League D', stages: ['D5', 'D4', 'D3', 'D2', 'D1'] },
+]
+
 const numberFormat = new Intl.NumberFormat('en-US')
 
 function number(value: number | null | undefined) {
@@ -131,9 +138,10 @@ function RankingRow({
   scoreLabel: string
   extra?: string
 }) {
+  const positionStyle = position <= 3 ? 'ranking-position-' + position : 'ranking-position-other'
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
-      <span className={'ranking-position ranking-position-' + Math.min(position, 3)}>{position}</span>
+      <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
       <CreatorAvatar name={name} url={avatarUrl} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
@@ -274,9 +282,24 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery }: Ran
           </div>
           <p className="ranking-explainer">Creators are ranked by gift-coin value received during the current Jamaica calendar day. Gift sending continues to use Tikora’s existing secure LIVE gift flow.</p>
           {loading ? <p className="ranking-empty">Loading daily standings…</p> : dailyRows.length ? (
-            <div className="ranking-list">
-              {dailyRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
-            </div>
+            <>
+              <div className="ranking-podium" aria-label="Daily top three creators">
+                {dailyRows.slice(0, 3).map((row) => (
+                  <article className={'ranking-podium-card ranking-podium-' + row.ranking_position} key={row.creator_id}>
+                    <span className="ranking-podium-place">No. {row.ranking_position}</span>
+                    <CreatorAvatar name={row.display_name} url={row.avatar_url} />
+                    <strong>{row.display_name}</strong>
+                    <small>@{row.username.replace(/^@/, '')}</small>
+                    <span className="ranking-podium-score">{number(row.gift_coins)} coins</span>
+                  </article>
+                ))}
+              </div>
+              {dailyRows.length > 3 && (
+                <div className="ranking-list">
+                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                </div>
+              )}
+            </>
           ) : <p className="ranking-empty">No gifts have been recorded for today’s ranking yet.</p>}
           <div className="ranking-badge-reference">
             <div><strong>Daily ranking badges</strong><span>Badge artwork from the Temporary-Reference collection.</span></div>
@@ -305,7 +328,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery }: Ran
             <div className="eyebrow">REFERENCE DIVISIONS</div>
             <h2>League fragment guide</h2>
             <div className="league-tier-tabs">
-              {leagueTiers.map((tier) => <button key={tier.id} type="button" className={leagueTier === tier.id ? 'league-tier-tab active' : 'league-tier-tab'} onClick={() => setLeagueTier(tier.id)}>League {tier.id}</button>)}
+              {leagueTiers.map((tier) => <button key={tier.id} type="button" className={leagueTier === tier.id ? 'league-tier-tab active' : 'league-tier-tab'} onClick={() => setLeagueTier(tier.id)}>{tier.id === 'D2-D5' ? 'D2–D5' : 'League ' + tier.id}</button>)}
             </div>
             <span className="period-chip">{currentTier.name}</span>
             <div className="league-fragment-grid">
@@ -314,6 +337,22 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery }: Ran
             <div className="league-reference-image">
               <img src={currentTier.reference} alt={currentTier.name + ' fragment rules from the supplied reference'} loading="lazy" />
               <span>Original {currentTier.name} reference</span>
+            </div>
+            <div className="league-promotion-paths">
+              <div className="eyebrow">DIVISION PROMOTION PATH</div>
+              {LEAGUE_PROMOTION_PATHS.map((path) => (
+                <div className="league-promotion-row" key={path.label}>
+                  <strong>{path.label}</strong>
+                  <div className="league-promotion-stages">
+                    {path.stages.map((stage, index) => (
+                      <span className="league-promotion-step" key={stage}>
+                        {index > 0 && <span className="league-promotion-arrow" aria-hidden="true">›</span>}
+                        <b>{stage}</b>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
             <p className="ranking-reference-note">The supplied references define the fragment bands, but do not assign an account to a division automatically. The current leaderboard therefore displays the verified weekly score list without inventing division membership.</p>
           </section>
