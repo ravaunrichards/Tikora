@@ -497,6 +497,15 @@ function LiveKitRemoteAudio({ track }: { track: Track }) {
   return <div ref={containerRef} className="livekit-remote-audio-track" />
 }
 
+const gifterBadgeBands = [
+  { division: 'I', startLevel: 1, endLevel: 9, emblemLevel: 1, rangeLabel: 'Levels 1–9' },
+  { division: 'II', startLevel: 10, endLevel: 19, emblemLevel: 10, rangeLabel: 'Levels 10–19' },
+  { division: 'III', startLevel: 20, endLevel: 29, emblemLevel: 20, rangeLabel: 'Levels 20–29' },
+  { division: 'IV', startLevel: 30, endLevel: 39, emblemLevel: 30, rangeLabel: 'Levels 30–39' },
+  { division: 'V', startLevel: 40, endLevel: 49, emblemLevel: 40, rangeLabel: 'Levels 40–49' },
+  { division: 'VI', startLevel: 50, endLevel: 50, emblemLevel: 50, rangeLabel: 'Level 50+' },
+] as const
+
 function gifterBadgeSpritePosition(level: number) {
   const index = Math.max(0, Math.min(49, level - 1))
   const column = index % 5
@@ -3491,15 +3500,50 @@ function App() {
           </section>
           <section className="panel-card badge-panel">
             <div className="section-heading-row compact"><div><div className="eyebrow">BADGE COLLECTION</div><h2>Level badges</h2></div><span className="period-chip">1–50</span></div>
-            <div className="badge-grid">
-              {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => (
-                <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}>
-                  <span className="level-badge-art" style={{ backgroundPosition: gifterBadgeSpritePosition(level) }} role="img" aria-label={'Gifter level ' + level + ' badge'} />
-                  <small>LV {level}</small>
-                </div>
-              ))}
+            <div className="gifter-band-grid" aria-label="Six gifter badge progression divisions">
+              {gifterBadgeBands.map((band) => {
+                const firstThreshold = gifterThresholds[band.startLevel - 1] ?? defaultGifterLevelThresholds[band.startLevel - 1]
+                const lastThreshold = gifterThresholds[band.endLevel - 1] ?? defaultGifterLevelThresholds[band.endLevel - 1]
+                const bandSize = band.endLevel - band.startLevel + 1
+                const earnedCount = Math.max(0, Math.min(bandSize, gifterLevel - band.startLevel + 1))
+                const complete = earnedCount === bandSize
+                const current = !complete && earnedCount > 0
+                const progress = complete
+                  ? 100
+                  : gifterXp < firstThreshold
+                    ? 0
+                    : Math.min(100, Math.round(((gifterXp - firstThreshold) / Math.max(1, lastThreshold - firstThreshold)) * 100))
+                const bandStatus = complete ? 'Complete' : current ? 'In progress' : 'Locked'
+                return (
+                  <article className={'gifter-band-card ' + (complete ? 'complete' : current ? 'current' : 'locked')} key={band.division}>
+                    <div className="gifter-band-card-top">
+                      <span className="gifter-band-emblem" style={{ backgroundPosition: gifterBadgeSpritePosition(band.emblemLevel) }} role="img" aria-label={band.rangeLabel + ' badge tier'} />
+                      <div className="gifter-band-heading"><small>DIVISION {band.division}</small><strong>{band.rangeLabel}</strong></div>
+                      <span className="gifter-band-status">{bandStatus}</span>
+                    </div>
+                    <div className="gifter-band-track"><span style={{ width: progress + '%' }} /></div>
+                    <div className="gifter-band-meta"><span>{earnedCount}/{bandSize} badges earned</span><span>{firstThreshold.toLocaleString()}–{lastThreshold.toLocaleString()} coins</span></div>
+                  </article>
+                )
+              })}
             </div>
-            <p className="badge-footnote">Unlocked badges follow the exact cumulative gift-coin thresholds in the level progression reference. Locked badges remain muted until earned.</p>
+            <div className="gifter-badge-grid-heading"><span>All 50 individual badges</span><span>Cumulative coin threshold</span></div>
+            <div className="badge-grid">
+              {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => {
+                const threshold = gifterThresholds[level - 1] ?? defaultGifterLevelThresholds[level - 1]
+                const earned = level <= gifterLevel
+                const thresholdLabel = threshold.toLocaleString() + (threshold === 1 ? ' coin' : ' coins')
+                return (
+                  <div className={earned ? 'level-badge unlocked' : 'level-badge'} key={level} title={'Level ' + level + ' requires ' + thresholdLabel + ' in cumulative eligible gifts.'} aria-label={'Gifter level ' + level + ' badge, ' + thresholdLabel + ', ' + (earned ? 'earned' : 'locked')}>
+                    <span className="level-badge-art" style={{ backgroundPosition: gifterBadgeSpritePosition(level) }} role="img" aria-label={'Gifter level ' + level + ' badge artwork'} />
+                    <small>LV {level}</small>
+                    <span className="level-badge-threshold">{thresholdLabel}</span>
+                    <span className="level-badge-status">{earned ? 'Earned' : 'Locked'}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="badge-footnote">Each amount is the cumulative eligible gift-coin total required to earn that level. Gifts sent while opted out do not count; opting out preserves badges already earned. Division VI follows the reference label “Level 50+”, while the current catalogue awards through Level 50.</p>
           </section>
         </div>
         <section className="panel-card creator-gift-earnings-card">
