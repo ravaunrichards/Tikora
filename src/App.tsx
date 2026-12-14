@@ -568,7 +568,7 @@ function App() {
           return
         }
         const inviterIds = [...new Set(data.map((item: { invited_by: string }) => item.invited_by))]
-        const { data: profiles, error: profileError } = await client.from('profiles')
+        const { data: profiles, error: profileError } = await apiClient.from('profiles')
           .select('id, username, display_name, avatar_url')
           .in('id', inviterIds)
         if (cancelled) return
