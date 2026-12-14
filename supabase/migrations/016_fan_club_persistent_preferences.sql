@@ -1,11 +1,30 @@
--- Persist Fan Club presentation and private-community settings per creator.
-alter table public.fan_clubs
-  add column if not exists show_badges boolean not null default true,
-  add column if not exists highlight_top_supporters boolean not null default true,
-  add column if not exists community_link text;
+-- Keep private Fan Club invite URLs and creator-only presentation preferences
+-- outside fan_clubs, whose enabled rows are readable by the wider community.
+create table if not exists public.fan_club_private_settings (
+  fan_club_id uuid primary key references public.fan_clubs(id) on delete cascade,
+  show_badges boolean not null default true,
+  highlight_top_supporters boolean not null default true,
+  community_link text,
+  updated_at timestamptz not null default now(),
+  constraint fan_club_private_settings_link_length_check
+    check (community_link is null or char_length(community_link) <= 2048)
+);
 
-alter table public.fan_clubs
-  drop constraint if exists fan_clubs_community_link_length_check;
-alter table public.fan_clubs
-  add constraint fan_clubs_community_link_length_check
-  check (community_link is null or char_length(community_link) <= 2048);
+alter table public.fan_club_private_settings enable row level security;
+
+drop policy if exists "fan club owners manage private settings"
+  on public.fan_club_private_settings;
+create policy "fan club owners manage private settings"
+on public.fan_club_private_settings for all
+using (
+  exists (
+    select 1 from public.fan_clubs c
+    where c.id = fan_club_id and c.creator_id = auth.uid()
+  )
+)
+with check (
+  exists (
+    select 1 from public.fan_clubs c
+    where c.id = fan_club_id and c.creator_id = auth.uid()
+  )
+);
