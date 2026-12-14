@@ -138,3 +138,8 @@ The reference's four reward tokens do not specify unlock levels, claim criteria 
 - Does not infer USD cash value, licensed sound/animation files, creator settlement rates or payout entitlements from the third-party source.
 
 The migration is committed in Tikora but must still be applied and validated in the intended Supabase project.
+
+
+## Scheduled event countdowns
+
+Noticeboard, Guest Showdown and LIVE Show each have a separate event countdown card on the Home screen. These are product-defined schedule surfaces, not direct reproductions of a screen in the supplied Reference or Temporary-Reference image inventory. They follow Tikora's existing visual system and read independent, read-only schedule records from Supabase migration 013. The existing Co-host, Multi-Guest and LIVE battle flows remain separate and are not reused as substitutes for these event schedules.
