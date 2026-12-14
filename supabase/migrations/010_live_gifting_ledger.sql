@@ -227,7 +227,7 @@ set row_security = off
 as $$
 begin
   insert into public.user_gifter_level_badges(user_id, level)
-  select new.id, catalog.level
+  select new.user_id, catalog.level
   from public.gifter_level_catalog catalog
   where catalog.xp_required <= new.xp
   on conflict (user_id, level) do nothing;
@@ -438,7 +438,7 @@ $;
 -- Newly provisioned users receive the level-one badge through the profile trigger;
 -- backfill existing profiles and their already-earned levels idempotently.
 insert into public.user_gifter_level_badges(user_id, level)
-select p.id, catalog.level
+select p.user_id, catalog.level
 from public.gifter_progress p
 join public.gifter_level_catalog catalog on catalog.xp_required <= p.xp
 on conflict (user_id, level) do nothing;
