@@ -79,7 +79,7 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ ended: true, disconnected: true, participantCount: connectedParticipants.length })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'LiveKit room cleanup failed'
-      return jsonResponse({ ended: true, disconnected: false, error: 'The Tikora room is ended, but LiveKit could not confirm all participants disconnected: ' + message }, 502)
+      return jsonResponse({ ended: true, disconnected: false, error: 'The Tikora room is ended, but LiveKit could not confirm all participants disconnected: ' + message })
     }
   }
 
@@ -133,7 +133,7 @@ Deno.serve(async (request: Request) => {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'LiveKit participant removal failed'
       if (!message.toLowerCase().includes('participant does not exist')) {
-        return jsonResponse({ error: 'Tikora access was removed, but LiveKit could not confirm disconnection: ' + message, roleRemoved: true }, 502)
+        return jsonResponse({ removed: true, roleRemoved: true, disconnected: false, error: 'Tikora access was removed, but LiveKit could not confirm disconnection: ' + message })
       }
     }
 
