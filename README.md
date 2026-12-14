@@ -37,7 +37,7 @@ npm run dev
 
 ## Backend setup
 
-Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `006` in order and deploy the `livekit-token` Edge Function. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
+Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `007` in order and deploy the `livekit-token` Edge Function. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress; migration `007` adds persisted LIVE chat and server-enforced Co-host format limits. LiveKit API secrets and Supabase service-role keys must remain server-side.
 
 ## Production boundary
 
