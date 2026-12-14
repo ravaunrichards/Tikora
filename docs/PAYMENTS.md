@@ -12,7 +12,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 ## Configure the merchant
 
-1. Apply all migrations, including `020_wallet_topups.sql`:
+1. Apply all migrations, including `021_wallet_topups.sql`:
 
    ```bash
    supabase db push
@@ -50,7 +50,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 ## Configure coin packages
 
-Migration 020 deliberately inserts **no** packages and sets `active = false` by default. Tikora has no approved coin-to-currency price, currency or package tiers in its source requirements, so the migration does not invent them.
+Migration 021 deliberately inserts **no** packages and sets `active = false` by default. Tikora has no approved coin-to-currency price, currency or package tiers in its source requirements, so the migration does not invent them.
 
 A trusted administrator must define the package policy and add rows to `public.wallet_topup_packages` using the Supabase Dashboard or another privileged server-side process. Set a positive `coins` quantity, a positive two-decimal `amount`, a three-letter ISO `currency_code`, an ordering value and `active = true` only after approval. The browser role has read access to active packages only and cannot insert or alter packages. Do not grant client-side write policies to this table.
 
