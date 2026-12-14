@@ -589,6 +589,7 @@ function App() {
       setCreatorGiftCount(0)
       return
     }
+    const apiClient = client as NonNullable<typeof client>
     const userId = account.user.id
     let cancelled = false
     setWalletSynced(false)
@@ -596,13 +597,13 @@ function App() {
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
       const [walletResult, profileResult, catalogueResult, earningsResult] = await Promise.all([
-        client.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
-        client.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
-        client.from('gifts')
+        apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
+        apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
+        apiClient.from('gifts')
           .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
           .eq('active', true)
           .order('display_order', { ascending: true }),
-        client.rpc('get_tikora_creator_gift_summary'),
+        apiClient.rpc('get_tikora_creator_gift_summary'),
       ])
       if (cancelled) return
 
@@ -657,7 +658,7 @@ function App() {
     }
 
     void loadAccountGiftData()
-    const channel = client.channel('tikora-wallet-' + userId)
+    const channel = apiClient.channel('tikora-wallet-' + userId)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
@@ -682,7 +683,7 @@ function App() {
         table: 'creator_gift_earnings',
         filter: 'creator_id=eq.' + userId,
       }, async () => {
-        const { data, error } = await client.rpc('get_tikora_creator_gift_summary')
+        const { data, error } = await apiClient.rpc('get_tikora_creator_gift_summary')
         if (!error) {
           const summary = Array.isArray(data) ? data[0] : data
           setCreatorGrossGiftCoins(Number(summary?.gross_gift_coins ?? 0))
@@ -693,7 +694,7 @@ function App() {
 
     return () => {
       cancelled = true
-      void client.removeChannel(channel)
+      void apiClient.removeChannel(channel)
     }
   }, [session?.user.id])
 
@@ -1180,17 +1181,19 @@ function App() {
     const userSession = account as Session
     let cancelled = false
     async function loadWalletAndProgress() {
-      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: followRows, error: followsError }] = await Promise.all([
+      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: progress, error: progressError }, { data: followRows, error: followsError }] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userSession.user.id).maybeSingle(),
-        apiClient.from('profiles').select('gifter_xp, username, display_name, bio, avatar_path').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('profiles').select('username, display_name, bio, avatar_path').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('gifter_progress').select('xp').eq('user_id', userSession.user.id).maybeSingle(),
         apiClient.from('follows').select('followed_id').eq('follower_id', userSession.user.id),
       ])
       if (cancelled) return
       if (walletError) notify('Wallet could not be loaded: ' + walletError.message)
       else if (wallet) setCoinBalance(wallet.coins)
-      if (profileError) notify('Gifter progression could not be loaded: ' + profileError.message)
+      if (profileError) notify('Profile could not be loaded: ' + profileError.message)
       else if (profile) {
-        setGifterXp(profile.gifter_xp)
+        if (progressError) notify('Gifter progression could not be loaded: ' + progressError.message)
+        else if (progress) setGifterXp(Number(progress.xp))
         if (profile.display_name) setProfileDisplayName(profile.display_name)
         if (profile.username) setProfileUsername(profile.username)
         if (profile.bio !== null && profile.bio !== undefined) setProfileBio(profile.bio)
