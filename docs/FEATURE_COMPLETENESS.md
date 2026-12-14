@@ -29,7 +29,8 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Livo | Assistant/pin-card preferences and creator shortcuts |
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, viewer token path and remote audio/video track mounting |
-| Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |\n| Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 009) |
+| Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |
+| Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 009) |
 | LIVE chat | Room chat table, RLS, authenticated send, initial history load and realtime message subscription |
 | Gifts and wallet | Gift catalogue, quantity/favourite controls, wallet/gifter progression, secure send-gift RPC path |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
@@ -51,7 +52,8 @@ The following migrations are committed, but they have **not** been applied to th
 5. `005_activity_notifications_and_profile_media.sql`
 6. `006_live_battles_and_goals.sql`
 7. `007_live_chat_and_cohost_formats.sql`
-8. `008_creator_stories.sql`\n9. `009_live_multi_guest.sql`
+8. `008_creator_stories.sql`
+9. `009_live_multi_guest.sql`
 
 Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–009, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 so accepted Multi-Guest participants can publish, enable Realtime publication (migration 007 does this for chat/participants/battles), deploy `livekit-token` with server-side LiveKit secrets, configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups.
 
