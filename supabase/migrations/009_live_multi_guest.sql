@@ -1,0 +1,304 @@
+-- Multi-Guest is a separate LIVE participation system from Co-host.
+-- Guests are stored and invited independently so co-host composition limits remain unchanged.
+
+alter table public.live_rooms
+  add column if not exists multi_guest_enabled boolean not null default true,
+  add column if not exists multi_guest_limit integer not null default 8
+    check (multi_guest_limit between 1 and 8);
+
+create table if not exists public.live_guest_invitations (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.live_rooms(id) on delete cascade,
+  invited_by uuid not null references public.profiles(id) on delete cascade,
+  invited_user uuid not null references public.profiles(id) on delete cascade,
+  status text not null default 'pending'
+    check (status in ('pending','accepted','declined','cancelled','expired')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '10 minutes'),
+  responded_at timestamptz,
+  check (invited_by <> invited_user)
+);
+
+create unique index if not exists one_pending_guest_invite_per_room_user
+  on public.live_guest_invitations(room_id, invited_user)
+  where status = 'pending';
+
+create index if not exists live_guest_invites_inbox_idx
+  on public.live_guest_invitations(invited_user, status, expires_at desc);
+
+create table if not exists public.live_guest_participants (
+  room_id uuid not null references public.live_rooms(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  invitation_id uuid not null unique references public.live_guest_invitations(id) on delete cascade,
+  invited_by uuid not null references public.profiles(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  audio_only boolean not null default false,
+  primary key (room_id, user_id)
+);
+
+create index if not exists live_guest_participants_room_joined_idx
+  on public.live_guest_participants(room_id, joined_at asc);
+
+alter table public.live_guest_invitations enable row level security;
+alter table public.live_guest_participants enable row level security;
+
+create policy "guest invitations are visible to sender and recipient"
+on public.live_guest_invitations for select to authenticated
+using (invited_by = auth.uid() or invited_user = auth.uid());
+
+create policy "guest roster is visible to room viewers"
+on public.live_guest_participants for select to authenticated
+using (public.can_view_tikora_live_room(room_id));
+
+revoke all on public.live_guest_invitations from anon, authenticated;
+revoke all on public.live_guest_participants from anon, authenticated;
+grant select on public.live_guest_invitations to authenticated;
+grant select on public.live_guest_participants to authenticated;
+
+-- Include accepted guests as room members for private/follower-only room access.
+create or replace function public.is_tikora_live_room_member(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+set row_security = off
+as $$
+  select
+    exists (
+      select 1 from public.live_participants p
+      where p.room_id = p_room_id and p.user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.live_guest_participants g
+      where g.room_id = p_room_id and g.user_id = auth.uid()
+    );
+$$;
+
+create or replace function public.can_view_tikora_live_room(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+set row_security = off
+as $$
+  select exists (
+    select 1 from public.live_rooms r
+    where r.id = p_room_id
+      and (
+        r.host_id = auth.uid()
+        or public.is_tikora_live_room_member(r.id)
+        or (r.status = 'live' and r.audience = 'public')
+        or (
+          r.status = 'live' and r.audience = 'followers'
+          and exists (
+            select 1 from public.follows f
+            where f.follower_id = auth.uid() and f.followed_id = r.host_id
+          )
+        )
+      )
+  );
+$$;
+
+create or replace function public.send_tikora_guest_invitation(
+  p_room_id uuid,
+  p_invited_user uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+set row_security = off
+as $$
+declare
+  v_host_id uuid;
+  v_enabled boolean;
+  v_limit integer;
+  v_guest_count integer;
+  v_pending_count integer;
+  v_invite_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if p_invited_user is null or p_invited_user = auth.uid() then
+    raise exception 'Choose another creator to invite as a guest';
+  end if;
+
+  select host_id, multi_guest_enabled, multi_guest_limit
+    into v_host_id, v_enabled, v_limit
+  from public.live_rooms
+  where id = p_room_id and status = 'live'
+  for update;
+
+  if v_host_id is null or v_host_id <> auth.uid() then
+    raise exception 'Only the LIVE host can invite Multi-Guest participants';
+  end if;
+  if not v_enabled then raise exception 'Multi-Guest is currently disabled for this LIVE'; end if;
+
+  if exists (
+    select 1 from public.live_participants p
+    where p.room_id = p_room_id and p.user_id = p_invited_user
+  ) or exists (
+    select 1 from public.live_guest_participants g
+    where g.room_id = p_room_id and g.user_id = p_invited_user
+  ) then
+    raise exception 'This creator is already participating in the LIVE';
+  end if;
+
+  select count(*) into v_guest_count
+  from public.live_guest_participants where room_id = p_room_id;
+
+  select count(*) into v_pending_count
+  from public.live_guest_invitations
+  where room_id = p_room_id and status = 'pending' and expires_at > now();
+
+  if v_guest_count + v_pending_count >= v_limit then
+    raise exception 'The Multi-Guest room has reached its guest limit';
+  end if;
+
+  insert into public.live_guest_invitations(room_id, invited_by, invited_user)
+  values (p_room_id, auth.uid(), p_invited_user)
+  returning id into v_invite_id;
+
+  return v_invite_id;
+end;
+$$;
+
+create or replace function public.respond_to_tikora_guest_invitation(
+  p_invitation_id uuid,
+  p_accept boolean
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+set row_security = off
+as $$
+declare
+  v_invite public.live_guest_invitations%rowtype;
+  v_host_id uuid;
+  v_enabled boolean;
+  v_limit integer;
+  v_guest_count integer;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+
+  select * into v_invite
+  from public.live_guest_invitations
+  where id = p_invitation_id and invited_user = auth.uid()
+  for update;
+
+  if not found then raise exception 'Guest invitation not found'; end if;
+  if v_invite.status <> 'pending' then raise exception 'Guest invitation is no longer pending'; end if;
+
+  if v_invite.expires_at <= now() then
+    update public.live_guest_invitations set status = 'expired', responded_at = now()
+    where id = p_invitation_id;
+    raise exception 'Guest invitation has expired';
+  end if;
+
+  if not p_accept then
+    update public.live_guest_invitations set status = 'declined', responded_at = now()
+    where id = p_invitation_id;
+    return v_invite.room_id;
+  end if;
+
+  select host_id, multi_guest_enabled, multi_guest_limit
+    into v_host_id, v_enabled, v_limit
+  from public.live_rooms
+  where id = v_invite.room_id and status = 'live'
+  for update;
+
+  if v_host_id is null or v_host_id <> v_invite.invited_by then
+    raise exception 'This LIVE is no longer active';
+  end if;
+  if not v_enabled then raise exception 'The host has disabled Multi-Guest for this LIVE'; end if;
+
+  select count(*) into v_guest_count
+  from public.live_guest_participants where room_id = v_invite.room_id;
+
+  if v_guest_count >= v_limit then raise exception 'The Multi-Guest room is full'; end if;
+
+  if exists (
+    select 1 from public.live_participants p
+    where p.room_id = v_invite.room_id and p.user_id = auth.uid()
+  ) then
+    raise exception 'You are already a host or co-host in this LIVE';
+  end if;
+
+  insert into public.live_guest_participants(room_id, user_id, invitation_id, invited_by)
+  values (v_invite.room_id, auth.uid(), v_invite.id, v_invite.invited_by)
+  on conflict (room_id, user_id) do nothing;
+
+  update public.live_guest_invitations
+  set status = 'accepted', responded_at = now()
+  where id = v_invite.id;
+
+  return v_invite.room_id;
+end;
+$$;
+
+create or replace function public.remove_tikora_live_guest(
+  p_room_id uuid,
+  p_guest_user uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+set row_security = off
+as $$
+declare
+  v_host_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select host_id into v_host_id from public.live_rooms
+  where id = p_room_id and status = 'live' for update;
+  if v_host_id is null or v_host_id <> auth.uid() then
+    raise exception 'Only the LIVE host can remove a guest';
+  end if;
+  delete from public.live_guest_participants
+  where room_id = p_room_id and user_id = p_guest_user;
+  update public.live_guest_invitations
+  set status = 'cancelled', responded_at = now()
+  where room_id = p_room_id and invited_user = p_guest_user and status = 'pending';
+  return found;
+end;
+$$;
+
+create or replace function public.leave_tikora_multi_guest_room(p_room_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+set row_security = off
+as $$
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  delete from public.live_guest_participants
+  where room_id = p_room_id and user_id = auth.uid();
+  return found;
+end;
+$$;
+
+grant execute on function public.send_tikora_guest_invitation(uuid,uuid) to authenticated;
+grant execute on function public.respond_to_tikora_guest_invitation(uuid,boolean) to authenticated;
+grant execute on function public.remove_tikora_live_guest(uuid,uuid) to authenticated;
+grant execute on function public.leave_tikora_multi_guest_room(uuid) to authenticated;
+
+do $$
+declare
+  v_table text;
+begin
+  foreach v_table in array array['live_guest_invitations','live_guest_participants'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = v_table
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', v_table);
+    end if;
+  end loop;
+end;
+$$;
