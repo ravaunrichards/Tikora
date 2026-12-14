@@ -146,7 +146,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     setError('')
     const { data, error: directoryError } = await client.rpc('get_tikora_fan_club_directory')
     if (directoryError) {
-      setError('Fan Club directory is unavailable. Apply migration 017_fan_club_community.sql, then reload.')
+      setError('Fan Club directory is unavailable. Apply migration 018_fan_club_community.sql, then reload.')
       setLoading(false)
       return
     }
