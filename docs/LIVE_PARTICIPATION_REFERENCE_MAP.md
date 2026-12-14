@@ -55,7 +55,7 @@ Co-host's four supported compositions remain explicit: Host A vs Host B; Host A/
 - Multi-Guest membership: `live_guest_participants`; a guest can leave independently, and only the room owner can remove a guest.
 - LiveKit publishing remains limited to the room owner and accepted Co-host/Multi-Guest participants. Viewers receive subscribe-only tokens.
 - Host removal now removes the correct role record and calls LiveKit's room service to disconnect the participant. LiveKit Cloud can revoke the existing token; self-hosted deployments do not support server-side token revocation, so Tikora uses a 10-minute token TTL as an additional limit.
-- Host ending a LIVE remains a distinct room-ending action; deploying the updated Edge Function and applying migrations through 012 is required for the new removal and Co-host departure paths.
+- Host ending a LIVE remains a distinct room-ending action; deploying the updated Edge Function and applying migrations through 013 is required for the new removal and Co-host departure paths.
 
 ## Complete source library
 
