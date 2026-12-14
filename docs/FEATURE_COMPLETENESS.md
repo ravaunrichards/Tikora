@@ -17,7 +17,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Product area | What exists |
 | --- | --- |
 | Reference Vault | Search, source/category filters, lazy thumbnails and original-file links for all 1,669 assets |
-| Stories | Authenticated photo/video story publishing, public/follower audience rules, story viewer, view records and server-enforced 24-hour expiry (migration 008) |
+| Stories | Authenticated photo/video story publishing, public/follower audience rules, story viewer, view records and server-enforced 24-hour expiry (migration 009) |
 | Creator feed | Feed, text/image/video post preview, audience options, like/comment/repost/bookmark/share actions |
 | Comments | Persisted post comments, attachment images, emoji and creator-mention picker |
 | Creator identity | Supabase Auth flow, profile editing, private avatar upload and signed avatar URL |
@@ -30,22 +30,22 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, audience-authorized subscription-only viewer tokens, host/co-host/guest publishing authorization and remote audio/video track mounting |
 | Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |
-| Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 009) |
+| Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 010) |
 | LIVE chat | Room chat table, RLS, authenticated send, initial history load and realtime message subscription |
-| Gifts and wallet | 1,687-entry reference snapshot with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; authenticated wallet sync, atomic gift ledger, quantity/favourites, combo count, synthesized sound cues, full-stage gift celebrations and top-three LIVE gifter ranking (migrations 010 and 012 plus client audio) |
-| Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 010) |
+| Gifts and wallet | 1,687-entry reference snapshot with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; authenticated wallet sync, atomic gift ledger, quantity/favourites, combo count, synthesized sound cues, full-stage gift celebrations, top-three LIVE gifter ranking, and PayPal-hosted top-ups with signed webhook verification and atomic/idempotent wallet credit (migrations 011, 013 and 021) |
+| Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 011) |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
-| Rankings and League | Daily creator leaderboard ranked by gift-coin value received in Jamaica time; weekly League leaderboard using the existing `league_scores` / `send_gift` scoring; A/B/C/D1 and D2–D5 fragment rules plus A3→A1, B5→B1, C5→C1 and D5→D1 promotion paths; Popular LIVE public-room discovery ranked by recent viewer heartbeats; daily ranking history for completed days; and a Jamaica-midnight reset countdown (migration 019) |
-| Gifter progression | Exact 50 cumulative gift-coin thresholds from the reference (1 to 97,500,000), local sprite-sheet badges, protected XP and earned-badge records, profile progress and secure opt-in/out controls (migrations 010–011) |
+| Rankings and League | Daily creator leaderboard ranked by gift-coin value received in Jamaica time; weekly League leaderboard using the existing `league_scores` / `send_gift` scoring; A/B/C/D1 and D2–D5 fragment rules plus A3→A1, B5→B1, C5→C1 and D5→D1 promotion paths; Popular LIVE public-room discovery ranked by recent viewer heartbeats; daily ranking history for completed days; and a Jamaica-midnight reset countdown (migration 020) |
+| Gifter progression | Exact 50 cumulative gift-coin thresholds from the reference (1 to 97,500,000), local sprite-sheet badges, protected XP and earned-badge records, profile progress and secure opt-in/out controls (migrations 011–012) |
 | Gifter rewards | Four reference reward tokens are visible as artwork only; claim eligibility, reward definitions, fulfilment and redemption are not specified by the reference and remain unimplemented |
 
 ## Browser preview versus live service
 
-Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 010; exact gifter thresholds and program enrollment require migration 011; the expanded 1,687-entry catalogue requires migration 012. Migrations 001–019 are committed but have not been applied to the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
+Stories are server-backed and require migration 009 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 010 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 011; exact gifter thresholds and program enrollment require migration 012; the expanded 1,687-entry catalogue requires migration 013. Migrations 001–021 are committed but have not been applied to a Tikora Supabase project. The only Supabase project currently exposed to this workspace is named Minglora; do not apply Tikora migrations to it. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
 
 ## Database and deployment prerequisites
 
-The following migrations are committed, but they have **not** been applied to the user's Supabase project by this repository operation:
+The following migrations are committed in order, with unique versions:
 
 1. `001_tikora_core.sql`
 2. `002_live_room_access_hardening.sql`
@@ -55,20 +55,21 @@ The following migrations are committed, but they have **not** been applied to th
 6. `006_live_battles_and_goals.sql`
 7. `007_live_chat_and_cohost_formats.sql`
 8. `008_atomic_cohost_capacity.sql`
-9. `008_creator_stories.sql`
-10. `009_live_multi_guest.sql`
-11. `010_live_gifting_ledger.sql`
-12. `011_gifter_level_program.sql`
-13. `012_live_gift_reference_catalogue.sql`
-14. `013_tikora_feature_countdowns.sql`
-15. `014_help_centre_support_requests.sql`
-16. `015_live_guardians_and_viewer_rankings.sql`
-17. `016_fan_club_persistent_preferences.sql`
-18. `017_fan_club_community.sql`
-19. `018_live_participation_hardening.sql`
-20. `019_daily_creator_rankings_popular_live.sql`
+9. `009_creator_stories.sql`
+10. `010_live_multi_guest.sql`
+11. `011_live_gifting_ledger.sql`
+12. `012_gifter_level_program.sql`
+13. `013_live_gift_reference_catalogue.sql`
+14. `014_tikora_feature_countdowns.sql`
+15. `015_help_centre_support_requests.sql`
+16. `016_live_guardians_and_viewer_rankings.sql`
+17. `017_fan_club_persistent_preferences.sql`
+18. `018_fan_club_community.sql`
+19. `019_live_participation_hardening.sql`
+20. `020_daily_creator_rankings_popular_live.sql`
+21. `021_wallet_topups.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–019, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–021, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 010 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 010, 011 and 012 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure PayPal merchant secrets and webhook, define and activate approved wallet top-up packages, configure LiveKit Egress for recording, connect a production video-processing/effects export service, and configure AI services for Livo. Creator revenue-share policy, cash conversion and payouts still need separate business, legal and reconciliation work.
 
 
 ## Current visual effects boundary
@@ -78,7 +79,7 @@ Selected effects, stickers and text overlays are now applied to the local LiveKi
 
 ### Gifting payment boundary
 
-Migration 010 adds transaction-level gift-combo records and a creator gross gift-coin ledger. It does **not** set a creator revenue-share rate or coin-to-cash conversion, and gross gift coins are not withdrawable. Wallet top-ups, refunds, payouts and cash settlement remain blocked until a real payment provider and the platform's economics/compliance policy are integrated.
+Migration 011 adds transaction-level gift-combo records and a creator gross gift-coin ledger. Migration 021 adds PayPal-hosted wallet top-ups, server-side order/capture verification, signed webhook validation and an idempotent wallet-credit transaction. Packages remain inactive until Tikora defines coin quantities, fiat prices and a currency, and configures its PayPal merchant account. Tikora never receives raw card data. Saved-card vaulting is not implemented. Migration 021 does not define creator revenue share or coin-to-cash conversion; gross gift coins are not withdrawable. Refunds, payouts and cash settlement remain separate work.
 
 
 ### Gifter reward boundary
@@ -88,5 +89,10 @@ The source reward screenshot displays four reward tokens but does not define rew
 
 ## Independent event countdowns
 
-The Home screen includes three separate countdown cards for Noticeboard, Guest Showdown and LIVE Show. Each card reads its own shared Supabase schedule row, updates every second, changes to LIVE NOW when its start time is reached, and changes to ENDED when its end time is reached. The cards show NOT SCHEDULED until a start timestamp is configured. Migration 013 supplies the shared read-only schedule table and Realtime publication. Official event dates must be entered by a trusted platform administrator; the UI does not invent dates or allow public clients to modify them.
-| Fan Club and Heart Me | Authenticated Fan Club discovery, join/leave, member-only updates and chat, member roster and creator moderation, manual fan levels and perks, private community link, shared Heart Me identity and member contributions, supporter recognition and notifications (migration 017) |
+The Home screen includes three separate countdown cards for Noticeboard, Guest Showdown and LIVE Show. Each card reads its own shared Supabase schedule row, updates every second, changes to LIVE NOW when its start time is reached, and changes to ENDED when its end time is reached. The cards show NOT SCHEDULED until a start timestamp is configured. Migration 014 supplies the shared read-only schedule table and Realtime publication. Official event dates must be entered by a trusted platform administrator; the UI does not invent dates or allow public clients to modify them.
+| Fan Club and Heart Me | Authenticated Fan Club discovery, join/leave, member-only updates and chat, member roster and creator moderation, manual fan levels and perks, private community link, shared Heart Me identity and member contributions, supporter recognition and notifications (migration 018) |
+
+
+### Wallet top-up activation
+
+The checkout UI and PayPal Edge Functions are committed with migration 021. This is not an active merchant configuration: no coin package prices are seeded, and checkout cannot start until the platform sets approved package values, configures PayPal credentials and registers the webhook. PayPal hosts payment approval; Tikora does not collect card numbers, expiry dates or CVV. Saved-card storage and creator cash payouts are not implemented. See [PAYMENTS.md](PAYMENTS.md).

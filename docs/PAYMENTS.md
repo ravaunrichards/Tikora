@@ -1,0 +1,74 @@
+# Secure wallet top-ups
+
+Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order from an active server-configured package, redirects the signed-in user to PayPal, verifies the capture on the server, and credits coins through a single idempotent Postgres function.
+
+## Card-data boundary
+
+- Tikora does not render card-number, expiry-date or security-code inputs.
+- Card entry and payment authorization happen on PayPal's hosted approval page, not in Tikora's React application. The Orders API is configured to request the billing/card landing page; PayPal can still vary the available funding option according to merchant and buyer eligibility.
+- Tikora stores only the package/order snapshot, PayPal order/capture identifiers, status and wallet ledger reference. It does not store the card PAN, CVV or expiration date.
+- Saved-card storage is not implemented. The disabled save-card line in the wallet is informational, not a vaulting promise.
+- Whether PayPal offers a debit/credit card funding path depends on merchant-country, buyer-country and PayPal account eligibility. A Jamaican PayPal merchant can use standard Business Checkout; PayPal's country eligibility matrix does not list Jamaica for Expanded Checkout, and its saved-card/vault feature requires the expanded card-fields capability. Confirm the exact checkout options in the merchant account before activating live packages.
+
+## Configure the merchant
+
+1. Apply all migrations, including `021_wallet_topups.sql`:
+
+   ```bash
+   supabase db push
+   ```
+
+2. Create a PayPal REST app and first use sandbox credentials. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
+
+   ```bash
+   supabase secrets set PAYPAL_CLIENT_ID=<paypal-client-id>
+   supabase secrets set PAYPAL_CLIENT_SECRET=<paypal-client-secret>
+   supabase secrets set PAYPAL_API_BASE=https://api-m.sandbox.paypal.com
+   supabase secrets set PAYPAL_WEBHOOK_ID=<paypal-webhook-id>
+   supabase secrets set TIKORA_APP_URL=https://your-tikora-domain.example
+   ```
+
+   For live mode, use the live app credentials and set `PAYPAL_API_BASE=https://api-m.paypal.com`. The API base is allow-listed by the Edge Function; arbitrary hosts are rejected.
+
+3. Deploy the functions:
+
+   ```bash
+   supabase functions deploy paypal-create-order
+   supabase functions deploy paypal-capture-order
+   supabase functions deploy paypal-webhook
+   ```
+
+4. In the PayPal developer dashboard, register a webhook pointing to:
+
+   ```text
+   https://<your-supabase-project-ref>.supabase.co/functions/v1/paypal-webhook
+   ```
+
+   Subscribe to `PAYMENT.CAPTURE.COMPLETED` and save the webhook ID as `PAYPAL_WEBHOOK_ID`. The handler verifies the original event body with PayPal before it processes any capture. The endpoint has JWT verification disabled only because PayPal calls it directly; it verifies every event using PayPal's signature-verification API before processing it.
+
+5. Test the complete return, capture and webhook path with a sandbox buyer and merchant. Confirm the wallet increases once when both the browser capture and webhook arrive. Only then configure the live PayPal app.
+
+## Configure coin packages
+
+Migration 021 deliberately inserts **no** packages and sets `active = false` by default. Tikora has no approved coin-to-currency price, currency or package tiers in its source requirements, so the migration does not invent them.
+
+A trusted administrator must define the package policy and add rows to `public.wallet_topup_packages` using the Supabase Dashboard or another privileged server-side process. Set a positive `coins` quantity, a positive two-decimal `amount`, a three-letter ISO `currency_code`, an ordering value and `active = true` only after approval. The browser role has read access to active packages only and cannot insert or alter packages. Do not grant client-side write policies to this table.
+
+The backend snapshots the selected package's coin quantity, amount and currency into the order. Client-submitted prices and coin quantities are ignored. The PayPal purchase-unit custom reference is matched to the internal order before crediting.
+
+## Order and credit protections
+
+- Checkout requires an authenticated Supabase session.
+- Each browser checkout request uses a UUID idempotency key; PayPal also receives a stable request ID.
+- The capture function checks that the order belongs to the signed-in user and verifies the completed PayPal capture's amount, currency and order reference against the server-stored snapshot.
+- The public webhook verifies PayPal's signature and accepts only completed captures whose provider order ID, internal custom reference, amount and currency match a Tikora order.
+- Browser capture and webhook processing call the same database function. It locks the order, credits the wallet and inserts the `purchase` wallet transaction in one transaction. Repeated delivery with the same capture ID does not credit the wallet twice.
+- Authenticated users can read their own orders but cannot insert orders, edit payment status, change package pricing or call the credit RPC.
+
+## Not included
+
+This feature does not implement refunds, chargeback/dispute automation, creator revenue share, conversion of gift coins into cash, payouts, card vaulting or saved payment methods. Gross creator gift coins remain non-withdrawable. Define the platform's pricing, refunds, legal/compliance and support operations before enabling production packages.
+
+## Reference material
+
+The two reference repositories are visual asset libraries. They do not provide executable payment code, pricing terms, merchant credentials or card-processing rules. Tikora remains the source of truth for the implementation.

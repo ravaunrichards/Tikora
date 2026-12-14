@@ -77,10 +77,15 @@ Apply Supabase migrations `001` through `015` in order. The migrations cover:
 - LIVE viewer-ranking heartbeats and capped engagement windows, age-verified Top Viewer rankings, user-controlled ranking visibility, and weekly creator-specific Guardian standings.
 - Private Help Centre support requests with account-owner-only access and immutable client-submitted status.
 
-The Stories workflow requires migration 008 to be applied, and the `cleanup-expired-stories` Edge Function must be deployed and scheduled with a server-only `STORIES_CLEANUP_SECRET` so expired media files are removed. The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
+The Stories workflow requires migration 009 to be applied, and the `cleanup-expired-stories` Edge Function must be deployed and scheduled with a server-only `STORIES_CLEANUP_SECRET` so expired media files are removed. The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
 
 
-## Migration 008: ephemeral creator Stories
+## Migration 008: atomic co-host capacity
+
+- Adds atomic server-side capacity checks for pending and accepted Co-host invitations.
+- Keeps Duo, Trio, Squad and Team 2v2 host limits separate from the Multi-Guest roster.
+
+## Migration 009: ephemeral creator Stories
 
 - Adds authenticated creator story publishing with public/follower audience enforcement.
 - Stores story-view records and enforces a fixed 24-hour lifetime on the server.
@@ -100,12 +105,12 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–015 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–021 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
 
-## Migration 009: separate LIVE Multi-Guest
+## Migration 010: separate LIVE Multi-Guest
 
 - Adds room-level Multi-Guest enablement and guest capacity independently of the Co-host format.
 - Adds separate invitation and participant tables, with expiring invitations and RLS-protected roster visibility.
@@ -118,9 +123,9 @@ The visual workflows and source references are not a substitute for production m
 The migration and updated Edge Function are committed in Tikora; they still need to be applied/deployed to the target Supabase project.
 
 
-## Migration 010: LIVE gifting, combos and creator gross-gift records
+## Migration 011: LIVE gifting, combos and creator gross-gift records
 
-- Defines the starter gift catalogue metadata, order, animation keys and combo windows. Migration 012 expands the selectable catalogue to all 1,687 gifts in the linked gift-list reference.
+- Defines the starter gift catalogue metadata, order, animation keys and combo windows. Migration 013 expands the selectable catalogue to all 1,687 gifts in the linked gift-list reference.
 - Adds per-room sender/recipient/gift combo sessions and a combo count on each persisted gift event.
 - Keeps the atomic wallet debit, gift event, gifter XP and League score update in the `send_gift` RPC; the existing gift-event notification and goal/battle triggers continue to fire.
 - Adds a creator gross gift-coin ledger entry for each received gift, with an authenticated creator summary. This is gross gift-coin activity, not money or a withdrawable balance.
@@ -130,7 +135,7 @@ The migration and updated Edge Function are committed in Tikora; they still need
 No creator revenue-share percentage or coin-to-cash conversion is assumed. Cash settlements, wallet top-ups, refunds and withdrawals remain unavailable until their business rules and a payment provider are implemented.
 
 
-## Migration 011: exact gifter thresholds and program enrollment
+## Migration 012: exact gifter thresholds and program enrollment
 
 - Replaces the placeholder level increments with the 50 cumulative gift-coin thresholds transcribed from the supplied gifter progression screenshots.
 - Adds one protected membership row per account, with an authenticated RPC for opting in and out.
@@ -140,7 +145,7 @@ No creator revenue-share percentage or coin-to-cash conversion is assumed. Cash 
 The reference's four reward tokens do not specify unlock levels, claim criteria or redemption rules. Reward entitlement and fulfilment are intentionally not represented as active claims until those rules are defined.
 
 
-## Migration 012: expanded reference gift catalogue
+## Migration 013: expanded reference gift catalogue
 
 - Adds image and source-provenance fields to the existing gifts table.
 - Imports 1,687 unique names and coin prices from the gift-list site linked in `Reference/reference websites.txt`.
@@ -153,20 +158,20 @@ The migration is committed in Tikora but must still be applied and validated in 
 
 ## Scheduled event countdowns
 
-Noticeboard, Guest Showdown and LIVE Show each have a separate event countdown card on the Home screen. These are product-defined schedule surfaces, not direct reproductions of a screen in the supplied Reference or Temporary-Reference image inventory. They follow Tikora's existing visual system and read independent, read-only schedule records from Supabase migration 013. The existing Co-host, Multi-Guest and LIVE battle flows remain separate and are not reused as substitutes for these event schedules.
+Noticeboard, Guest Showdown and LIVE Show each have a separate event countdown card on the Home screen. These are product-defined schedule surfaces, not direct reproductions of a screen in the supplied Reference or Temporary-Reference image inventory. They follow Tikora's existing visual system and read independent, read-only schedule records from Supabase migration 014. The existing Co-host, Multi-Guest and LIVE battle flows remain separate and are not reused as substitutes for these event schedules.
 
 
-## Migration 014: Help Centre support requests
+## Migration 015: Help Centre support requests
 
 - Adds authenticated Contact Support and Report a Problem submissions in `public.support_requests`.
 - Stores category, subject, message, optional affected feature and reproduction steps, impact, contact email and status.
 - Enables row-level security so a signed-in user can create and read only their own request records. Client-side update/delete access is not granted.
 - Account Assistance uses Supabase Auth password-reset email and an in-app password update step after the recovery link is opened.
 
-Apply migration 014 to the target Supabase project before enabling request submission. Support-agent triage, email delivery and in-app replies are not implemented by this migration and require a separate privileged support workflow.
+Apply migration 015 to the target Supabase project before enabling request submission. Support-agent triage, email delivery and in-app replies are not implemented by this migration and require a separate privileged support workflow.
 
 
-## Migration 015: LIVE Top Viewer and Guardian rankings
+## Migration 016: LIVE Top Viewer and Guardian rankings
 
 - Adds viewer ranking visibility preferences with row-level security so each account can change only its own setting.
 - Adds a server-managed age-eligibility table. Top Viewer ranking RPC calls fail closed until a trusted verification workflow marks the viewer eligible for their region, matching the supplied age restriction reference.
@@ -175,15 +180,23 @@ Apply migration 014 to the target Supabase project before enabling request submi
 - Adds a weekly creator-specific Guardian leaderboard. It counts only the exact `ref-guardian-s-pledge-4999` gift sent to that creator; ordinary gifts, Enigmatic Creed and the other Guardian-named catalogue gifts do not count. Guardian standings reset Monday at 00:00 Jamaica time (UTC-5), matching the supplied LIVE ranking timing reference.
 - Does not grant cash value or invent other Guardian benefits. The Top Viewer age verification process and its trusted service-side integration must be configured before that ranking can be opened by a user.
 
-## Migration 019: daily creator rankings, League and Popular LIVE
+## Migration 020: daily creator rankings, League and Popular LIVE
 
 - Adds a daily creator leaderboard using gift-coin value received since 00:00 in `America/Jamaica`; the next update is the following Jamaica midnight. The existing atomic `send_gift` function and wallet ledger are not changed.
 - Adds completed-day ranking history for the previous 1–30 days, reconstructed from immutable `gift_events` by Jamaica calendar date. No sample snapshots or fabricated scores are used.
 - Adds a weekly League leaderboard read from the existing `league_scores` cycle written by `send_gift`, preserving the current weekly scoring rule.
 - Adds public-only Popular LIVE discovery, ordered by recent viewer heartbeats and then gift-coin activity. Private and follower-only rooms are excluded.
-- Adds the indexes and read-only RPC grants needed by the front end. Apply migration 019 after migrations 001–018 before the new ranking queries return data.
+- Adds the indexes and read-only RPC grants needed by the front end. Apply migration 020 after migrations 001–019 before the new ranking queries return data.
 
 ## Enigma and Guardian reference integration
 
 - The Enigma profile avatar is the original `Temporary-Reference/Crop References/Profile Picture/ENIGMA.png` asset, offered as a preset in Profile → Edit profile.
 - Enigmatic Creed and Guardian's Pledge are selected from the existing 1,687-item gift catalogue snapshot (4,999 coins each); the Guardian leaderboard is driven by Guardian's Pledge gift ledger events, not a parallel points system.
+
+
+## Migration 021: secure wallet top-ups
+
+- Adds inactive-by-default coin packages and per-user wallet top-up order snapshots.
+- Adds authenticated PayPal order creation and capture Edge Functions plus PayPal signature-verified webhook handling.
+- Credits verified payments through one idempotent database function that updates the wallet and immutable purchase transaction together.
+- Leaves package pricing unconfigured until Tikora defines an approved coin-to-currency price policy and connects the Tikora Supabase project and PayPal merchant account.

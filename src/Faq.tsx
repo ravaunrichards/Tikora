@@ -50,7 +50,7 @@ const faqItems: FaqItem[] = [
     id: 'stories',
     category: 'Friends & posts',
     question: 'How long do Stories stay visible?',
-    answer: 'Tikora Stories are designed to expire after 24 hours. The server-side expiry and removal of stored media require migration 008 and the scheduled cleanup-expired-stories Edge Function to be deployed and configured.',
+    answer: 'Tikora Stories are designed to expire after 24 hours. The server-side expiry and removal of stored media require migration 009 and the scheduled cleanup-expired-stories Edge Function to be deployed and configured.',
   },
   {
     id: 'start-live',
@@ -98,7 +98,7 @@ const faqItems: FaqItem[] = [
     id: 'gifter-level',
     category: 'Gifts & Gifter levels',
     question: 'How does Gifter Level progression work?',
-    answer: 'The Gifter Level Up Program has 50 levels based on cumulative gift coins spent while enrolled. Tikora uses the exact cumulative thresholds in migration 011, sourced from your progression references. Level 50 requires 97,500,000 cumulative gift coins. Earned levels and badges are shown on your profile.',
+    answer: 'The Gifter Level Up Program has 50 levels based on cumulative gift coins spent while enrolled. Tikora uses the exact cumulative thresholds in migration 012, sourced from your progression references. Level 50 requires 97,500,000 cumulative gift coins. Earned levels and badges are shown on your profile.',
   },
   {
     id: 'gifter-optout',
@@ -241,7 +241,7 @@ export default function Faq({
       .then(({ data, error }) => {
         if (!active) return
         if (error) {
-          setRequestsLoadError('Your request history is not available yet. Apply migration 014_help_centre_support_requests.sql to the connected Supabase project.')
+          setRequestsLoadError('Your request history is not available yet. Apply migration 015_help_centre_support_requests.sql to the connected Supabase project.')
           return
         }
         setRecentRequests((data ?? []) as SupportRequest[])
@@ -305,7 +305,7 @@ export default function Faq({
       if (error) {
         const migrationMissing = error.code === '42P01' || error.code === 'PGRST205'
         setSupportError(migrationMissing
-          ? 'The support request database is not installed yet. Apply supabase/migrations/014_help_centre_support_requests.sql, then try again.'
+          ? 'The support request database is not installed yet. Apply supabase/migrations/015_help_centre_support_requests.sql, then try again.'
           : 'Tikora could not save your request. Please try again later.')
         return
       }

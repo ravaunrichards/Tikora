@@ -1,6 +1,6 @@
 # Fan Club and Heart Me
 
-This document describes the Tikora Fan Club implementation added in migration 017 and the dedicated Fan Club workspace.
+This document describes the Tikora Fan Club implementation added in migration 018 and the dedicated Fan Club workspace.
 
 ## Reference mapping
 
@@ -20,7 +20,7 @@ The permanent and temporary source repositories are used as read-only references
 
 ## Data and access
 
-Migration 017_fan_club_community.sql adds:
+Migration 018_fan_club_community.sql adds:
 - fan_club_private_settings for owner-managed preferences and member-only community invite links.
 - fan_club_posts for creator-published members-only updates.
 - fan_club_messages for member/creator chat.
@@ -39,4 +39,4 @@ Private member records, posts, chat and Heart Me contributions are not made publ
 - Fan Club levels use the existing fan_level field and are manually assigned by the creator. They remain separate from the Gifter Level Up Program; Gifter XP and gift coin spend never convert into Fan Club levels.
 - Perk level thresholds are creator-configurable; the code does not claim that a specific gifter badge unlocks a particular Fan Club perk.
 - Paid subscriptions, renewals, refunds, coin spending, creator revenue share and payouts are not enabled. Those require a payment provider, verified webhooks and approved platform economics.
-- The migration is committed to GitHub as migration 017 and must be applied through the project's normal database migration process before the backend workspace is active. Creator-only preference writes reuse the owner-protected table introduced in migration 016; members can read the club settings row for their private community link.
+- The migration is committed to GitHub as migration 018 and must be applied through the project's normal database migration process before the backend workspace is active. Creator-only preference writes reuse the owner-protected table introduced in migration 017; members can read the club settings row for their private community link.

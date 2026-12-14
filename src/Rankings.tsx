@@ -197,7 +197,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       historyResult.error?.message,
     ].filter((message): message is string => Boolean(message))
     if (errorMessages.length) {
-      setErrorMessage('Ranking data is not available yet. Apply migration 019 to the Tikora Supabase project. ' + errorMessages[0])
+      setErrorMessage('Ranking data is not available yet. Apply migration 020 to the Tikora Supabase project. ' + errorMessages[0])
     } else {
       setErrorMessage('')
     }
@@ -257,7 +257,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       {!isSupabaseConfigured && (
         <div className="ranking-data-notice">
           <strong>Live ranking data needs a backend connection.</strong>
-          <span>Connect Tikora to its Supabase project and apply migration 019. No sample scores are shown as real rankings.</span>
+          <span>Connect Tikora to its Supabase project and apply migration 020. No sample scores are shown as real rankings.</span>
         </div>
       )}
       {isSupabaseConfigured && errorMessage && (
