@@ -647,10 +647,12 @@ function App() {
     const client = supabase
     const account = session
     if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
     let cancelled = false
     async function loadPersistentFeed() {
       try {
-        const { data: rows, error } = await client.from('posts')
+        const { data: rows, error } = await apiClient.from('posts')
           .select('id, author_id, body, media_path, topic, visibility, created_at')
           .order('created_at', { ascending: false })
           .limit(60)
@@ -659,11 +661,11 @@ function App() {
         const postIds = rows.map((row: { id: string }) => row.id)
         const authorIds = [...new Set(rows.map((row: { author_id: string }) => row.author_id))]
         const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }] = await Promise.all([
-          client.from('profiles').select('id, username, display_name, avatar_url').in('id', authorIds),
-          client.from('post_likes').select('post_id, user_id').in('post_id', postIds),
-          client.from('comments').select('id, post_id, author_id, body, media_path, created_at').in('post_id', postIds).order('created_at', { ascending: true }),
-          client.from('post_reposts').select('post_id, user_id').eq('user_id', account.user.id),
-          client.from('post_bookmarks').select('post_id, user_id').eq('user_id', account.user.id),
+          apiClient.from('profiles').select('id, username, display_name, avatar_url').in('id', authorIds),
+          apiClient.from('post_likes').select('post_id, user_id').in('post_id', postIds),
+          apiClient.from('comments').select('id, post_id, author_id, body, media_path, created_at').in('post_id', postIds).order('created_at', { ascending: true }),
+          apiClient.from('post_reposts').select('post_id, user_id').eq('user_id', userSession.user.id),
+          apiClient.from('post_bookmarks').select('post_id, user_id').eq('user_id', userSession.user.id),
         ])
         if (cancelled) return
         if (profileError) throw profileError
@@ -688,7 +690,7 @@ function App() {
         }
         const signedUrls = new Map<string, string>()
         await Promise.all(mediaPathList.map(async (path) => {
-          try { signedUrls.set(path, await getTikoraSignedMediaUrl(client, path)) }
+          try { signedUrls.set(path, await getTikoraSignedMediaUrl(apiClient, path)) }
           catch { /* An unavailable attachment should not hide its post or comment. */ }
         }))
 
@@ -696,7 +698,7 @@ function App() {
           const profile = authorNames.get(row.author_id)
           return {
             id: row.id,
-            creatorId: row.author_id === account.user.id ? 'you' : row.author_id,
+            creatorId: row.author_id === userSession.user.id ? 'you' : row.author_id,
             caption: row.body,
             topic: row.topic,
             art: 'art-orbit',
@@ -724,7 +726,7 @@ function App() {
         }
 
         setPosts(mappedPosts)
-        setLikedPosts(likeRows.filter((item: { user_id: string }) => item.user_id === account.user.id).map((item: { post_id: string }) => item.post_id))
+        setLikedPosts(likeRows.filter((item: { user_id: string }) => item.user_id === userSession.user.id).map((item: { post_id: string }) => item.post_id))
         setRepostedPosts(repostRows.map((item: { post_id: string }) => item.post_id))
         setBookmarkedPosts(bookmarkRows.map((item: { post_id: string }) => item.post_id))
         setCommentsByPost(groupedComments)
@@ -740,11 +742,13 @@ function App() {
     const client = supabase
     const account = session
     if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
     let cancelled = false
     async function loadWalletAndProgress() {
       const [{ data: wallet, error: walletError }, { data: profile, error: profileError }] = await Promise.all([
-        client.from('wallets').select('coins').eq('user_id', account.user.id).maybeSingle(),
-        client.from('profiles').select('gifter_xp').eq('id', account.user.id).maybeSingle(),
+        apiClient.from('wallets').select('coins').eq('user_id', userSession.user.id).maybeSingle(),
+        apiClient.from('profiles').select('gifter_xp').eq('id', userSession.user.id).maybeSingle(),
       ])
       if (cancelled) return
       if (walletError) notify('Wallet could not be loaded: ' + walletError.message)
@@ -760,13 +764,15 @@ function App() {
     const client = supabase
     const account = session
     if (!client || !account || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
     let cancelled = false
     async function loadDirectMessages() {
       const [sent, received] = await Promise.all([
-        client.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
-          .eq('sender_id', account.user.id).eq('recipient_id', activeChat).order('created_at', { ascending: true }).limit(200),
-        client.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
-          .eq('sender_id', activeChat).eq('recipient_id', account.user.id).order('created_at', { ascending: true }).limit(200),
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+          .eq('sender_id', userSession.user.id).eq('recipient_id', activeChat).order('created_at', { ascending: true }).limit(200),
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+          .eq('sender_id', activeChat).eq('recipient_id', userSession.user.id).order('created_at', { ascending: true }).limit(200),
       ])
       if (cancelled) return
       if (sent.error || received.error) {
@@ -776,14 +782,14 @@ function App() {
       const rows = [...(sent.data ?? []), ...(received.data ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
       const mapped: ChatMessage[] = rows.map((row) => ({
         id: row.id,
-        sender: row.sender_id === account.user.id ? 'you' : 'them',
+        sender: row.sender_id === userSession.user.id ? 'you' : 'them',
         text: row.body,
         time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
       }))
       setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
-      const unreadIds = rows.filter((row) => row.recipient_id === account.user.id && !row.read_at).map((row) => row.id)
+      const unreadIds = rows.filter((row) => row.recipient_id === userSession.user.id && !row.read_at).map((row) => row.id)
       if (unreadIds.length) {
-        await client.from('dm_messages').update({ read_at: new Date().toISOString() }).in('id', unreadIds)
+        await apiClient.from('dm_messages').update({ read_at: new Date().toISOString() }).in('id', unreadIds)
       }
     }
     void loadDirectMessages()
@@ -794,11 +800,13 @@ function App() {
     const client = supabase
     const account = session
     if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
     let cancelled = false
     async function loadPersistentNotifications() {
-      const { data, error } = await client.from('user_notifications')
+      const { data, error } = await apiClient.from('user_notifications')
         .select('id, notification_type, title, body, read_at, created_at')
-        .eq('user_id', account.user.id)
+        .eq('user_id', userSession.user.id)
         .order('created_at', { ascending: false })
         .limit(80)
       if (cancelled) return
