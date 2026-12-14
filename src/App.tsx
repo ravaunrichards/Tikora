@@ -1255,7 +1255,7 @@ function App() {
           id: room.host_id,
           name: room.host_display_name,
           handle: '@' + room.host_username,
-          initials: room.host_display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          initials: room.host_display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
           color: room.host_avatar_url ? 'url(' + room.host_avatar_url + ')' : colors[index % colors.length],
           followers: 'Tikora creator',
           category: 'Creator',
