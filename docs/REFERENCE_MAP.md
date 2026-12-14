@@ -54,3 +54,16 @@ The manifest stores each file's source repository, relative path, category, name
 - **LIVE host publishing:** when Supabase Auth and the LiveKit token Edge Function are configured, the host creates a `live_rooms` record, obtains a publish token, enables microphone/camera or screen share, and marks the room ended on exit.
 - **Account:** Supabase email/password sign-up, sign-in, session restore and sign-out.
 - **Creator assets:** real nine layout diagrams, four League A–D fragment references, eight daily ranking badges, fifty individual gifter badges, source gifter reward charts, audio-only reference and default avatar are wired into relevant screens.
+
+
+## Backend persistence and external service requirements
+
+Apply Supabase migrations `001` through `006` in order. The migrations cover:
+- Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
+- LIVE room audience/participant permissions.
+- Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
+- Post reposts/bookmarks, direct messages and the private `tikora-media` Storage bucket.
+- Activity notification triggers and profile-avatar access.
+- LIVE battle scoreboards and gift-driven goal/battle score updates.
+
+The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
