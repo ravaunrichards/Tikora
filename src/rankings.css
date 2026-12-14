@@ -120,3 +120,9 @@
   .league-promotion-stages { flex-wrap: wrap; gap: 3px; }
   .league-promotion-step b { padding: 4px 5px; font-size: 7px; }
 }
+
+.rankings-home-promo { display:flex; align-items:center; justify-content:space-between; gap:16px; border-color:rgba(244,203,127,.16); background:linear-gradient(110deg,rgba(31,34,59,.96),rgba(19,31,47,.95)); }
+.rankings-home-promo h2 { margin:5px 0; color:#f1dfb5; font-size:15px; }
+.rankings-home-promo p { margin:0; color:#96a2bd; font-size:10px; line-height:1.5; }
+.rankings-home-promo .button { flex:0 0 auto; }
+@media (max-width:580px) { .rankings-home-promo { align-items:flex-start; flex-direction:column; } }
