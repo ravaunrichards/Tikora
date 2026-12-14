@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger and migration 011 applies the exact 50-level gifter thresholds and program enrollment controls.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -101,3 +101,12 @@ Migration 010 extends the supplied 12-gift catalogue with categories, display or
 A successful `send_gift` call atomically debits the authenticated sender's coin wallet, records the gift, awards gifter XP, advances level-badge records, and creates a **gross gift-coin** entry for the recipient. Gross gift coins are not cash and are not withdrawable. Creator revenue share, coin-to-cash conversion, tax/compliance rules and payout settlement must be defined and configured before any cash value can be shown or paid.
 
 The wallet is readable from the authenticated Supabase account. Coin top-ups remain disabled until a payment provider, signed checkout flow, verified webhooks, idempotency, refund/chargeback handling and reconciliation are implemented. Do not add demo coins to signed-in accounts.
+
+
+## 9. Gifter Level Up Program
+
+Migration 011 updates the 50 cumulative gift-coin thresholds from the supplied gifter progression reference and adds a protected enrollment record. The profile shows the current level, the amount spent, the remaining amount to the next level, and badges from Tikora's local 5 × 10 sprite sheet.
+
+New accounts are enrolled by the database profile trigger. An account can opt out or opt back in from Profile → Gifter Level Up Program. Opting out preserves existing progress and badges while preventing future gifts from increasing the program's XP. The setting and progression are stored server-side; clients do not have direct write access to either table.
+
+Apply migration 011 with `supabase db push` before this control is available. The four reward artwork tokens in the reference do not specify claim thresholds or redemption rules; the UI does not invent claimable benefits from that artwork.
