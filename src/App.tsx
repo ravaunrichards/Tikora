@@ -12,6 +12,7 @@ import {
   leagueTiers,
   giftCatalogueReference,
   gifterRewardsReference,
+  gifterLevelThresholds as defaultGifterLevelThresholds,
   gifterProgressionReference,
   defaultAvatarReference,
   audioOnlyReference,
@@ -407,7 +408,10 @@ function App() {
   const [likedPosts, setLikedPosts] = useSavedState<string[]>('tikora.likes', [])
   const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
   const [coinBalance, setCoinBalance] = useSavedState<number>('tikora.coins', 1250)
-  const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 740)
+  const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 0)
+  const [gifterThresholds, setGifterThresholds] = useState<number[]>([...defaultGifterLevelThresholds])
+  const [gifterProgramEnrolled, setGifterProgramEnrolled] = useState(false)
+  const [gifterProgramBusy, setGifterProgramBusy] = useState(false)
   const [walletSynced, setWalletSynced] = useState(false)
   const [giftCatalog, setGiftCatalog] = useState<Gift[]>(gifts)
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
@@ -551,8 +555,13 @@ function App() {
   const selectedGiftRecipientId = giftRecipientOptions.some((participant) => participant.id === giftRecipientId)
     ? giftRecipientId
     : giftRecipientOptions[0]?.id ?? ''
-  const gifterLevel = Math.min(50, 1 + Math.floor(gifterXp / 500))
-  const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
+  const gifterLevel = gifterThresholds.reduce((level, threshold, index) => gifterXp >= threshold ? index + 1 : level, 0)
+  const nextLevelThreshold = gifterLevel < 50 ? gifterThresholds[gifterLevel] ?? 97500000 : null
+  const previousLevelThreshold = gifterLevel > 0 ? gifterThresholds[gifterLevel - 1] ?? 0 : 0
+  const nextLevelProgress = nextLevelThreshold === null
+    ? 100
+    : Math.min(100, Math.round(((gifterXp - previousLevelThreshold) / Math.max(1, nextLevelThreshold - previousLevelThreshold)) * 100))
+  const nextLevelRemaining = nextLevelThreshold === null ? 0 : Math.max(0, nextLevelThreshold - gifterXp)
 
   useEffect(() => {
     const client = supabase
