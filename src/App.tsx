@@ -1535,7 +1535,7 @@ function App() {
   }
 
   async function inviteCreator(creator: Creator) {
-    const currentHosts = participants.filter((participant) => participant.initials !== '+')
+    const currentHosts = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
     if (currentHosts.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
       notify('That creator is already on this LIVE stage')
       return
@@ -1819,7 +1819,7 @@ function App() {
   }
 
   async function chooseArrangement(nextArrangement: CoHostArrangement) {
-    const currentHostCount = participants.filter((participant) => participant.initials !== '+').length
+    const currentHostCount = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length
     const maximumHosts = nextArrangement === 'Duo' ? 2 : nextArrangement === 'Trio' ? 3 : 4
     if (currentHostCount > maximumHosts) {
       notify('Remove extra live hosts before switching to this smaller arrangement')
@@ -1840,7 +1840,7 @@ function App() {
       setParticipants((current) =>
         current
           .filter((participant) => participant.initials !== '+')
-          .map((participant, index) => ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
+          .map((participant, index) => participant.role === 'Guest' ? participant : ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
       )
     }
   }
@@ -3311,7 +3311,7 @@ function App() {
           <div className="room-topbar">
             <div className="room-host"><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} /><div><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></div></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
-            <button className="room-close" onClick={() => { setActiveRoom(null); if (activeRoom.isMine) notify('LIVE ended · session summary is available in your creator dashboard') }}>×</button>
+            <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
           <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span><button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
           {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
@@ -3327,7 +3327,7 @@ function App() {
             <div className="room-stage-area">
               {liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
               <div className="cohost-arrangement-bar">
-                <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Every tile is a separate live host.</span></div>
+                <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Co-host roles stay separate from Multi-Guest participants.</span></div>
                 <div className="cohost-arrangement-options">
                   {coHostArrangements.map((option) => (
                     <button key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} onClick={() => chooseArrangement(option.id)}>
@@ -3357,7 +3357,7 @@ function App() {
                     </div>
                   )
 
-                  if (arrangement === 'Team 2v2') {
+                  if (arrangement === 'Team 2v2' && !activeParticipants.some((participant) => participant.role === 'Guest')) {
                     return (['a', 'b'] as Team[]).map((team) => {
                       const teamParticipants = activeParticipants.filter((participant) => participant.team === team).slice(0, 2)
                       return (
