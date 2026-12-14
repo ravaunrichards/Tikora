@@ -119,6 +119,9 @@ type LiveRoom = {
 const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: '⌂', label: 'Home' },
   { id: 'discover', icon: '♧', label: 'Friends' },
+  { id: 'live', icon: '◉', label: 'Popular LIVE' },
+  { id: 'league', icon: '🏆', label: 'Rankings' },
+  { id: 'gifts', icon: '🎁', label: 'Send gifts' },
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
@@ -1263,8 +1266,7 @@ function App() {
 
   useEffect(() => {
     const client = supabase
-    const activeSession = session
-    if (!client || !activeSession) {
+    if (!client) {
       setBackendLiveRooms([])
       return
     }
@@ -1275,14 +1277,11 @@ function App() {
         const { data: rooms, error } = await apiClient.from('live_rooms')
           .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
           .eq('status', 'live')
+          .eq('audience', 'public')
           .order('started_at', { ascending: false })
           .limit(40)
         if (cancelled) return
-        if (error) {
-          notify('Live rooms could not be loaded: ' + error.message)
-          return
-        }
-        if (!rooms?.length) {
+        if (error || !rooms?.length) {
           setBackendLiveRooms([])
           return
         }
@@ -1301,7 +1300,7 @@ function App() {
           id: profile.id,
           name: profile.display_name,
           handle: '@' + profile.username,
-          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
           color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
           followers: 'Tikora creator',
           category: 'Creator',
@@ -1326,7 +1325,10 @@ function App() {
         }
         setBackendLiveRooms(liveRoomItems)
       } catch (error) {
-        if (!cancelled) notify(error instanceof Error ? error.message : 'Live rooms could not be loaded')
+        if (!cancelled) {
+          setBackendLiveRooms([])
+          notify(error instanceof Error ? error.message : 'Public LIVE rooms could not be loaded')
+        }
       }
     }
     void loadBackendLiveRooms()
@@ -1335,7 +1337,7 @@ function App() {
       cancelled = true
       window.clearInterval(refreshId)
     }
-  }, [session?.user.id])
+  }, [])
 
   useEffect(() => {
     const client = supabase
@@ -1440,7 +1442,7 @@ function App() {
           id: profile.id,
           name,
           handle: '@' + (profile.username || 'creator'),
-          initials: name.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          initials: name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
           color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
           followers: 'Tikora creator',
           category: 'Creator',
@@ -2017,7 +2019,7 @@ function App() {
         id: 'you',
         name: profileDisplayName,
         handle: '@' + profileUsername,
-        initials: profileDisplayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
+        initials: profileDisplayName.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
         followers: '1.2K',
         category: 'Creator',
@@ -3545,7 +3547,7 @@ function App() {
               <div className="hero-ring ring-two" />
               <div className="hero-core">t<span>.</span></div>
               <div className="floating-chip chip-top">✦  LIVE NOW</div>
-              <div className="floating-chip chip-bottom"><span className="pulse-dot" /> 2.4K creators online</div>
+              <div className="floating-chip chip-bottom"><span className="pulse-dot" /> {backendLiveRooms.length.toLocaleString()} public LIVE rooms</div>
             </div>
           </section>
 
@@ -3566,23 +3568,32 @@ function App() {
             <p className="feature-countdown-board-note">Noticeboard, Guest Showdown and LIVE Show each use their own start and end time. A countdown appears as soon as that event is officially scheduled.</p>
           </section>
 
+          <section className="rankings-home-promo panel-card">
+            <div>
+              <div className="eyebrow">CREATOR RANKINGS</div>
+              <h2>Daily Ranking · League · History</h2>
+              <p>Check today’s standings, League progress, Popular LIVE and the next daily update.</p>
+            </div>
+            <button className="button button-outline" onClick={() => setScreen('league')}>View rankings <span>→</span></button>
+          </section>
+
           <section className="live-rail-section">
             <div className="section-heading-row">
-              <div><div className="eyebrow">HAPPENING NOW</div><h2>Live rooms</h2></div>
+              <div><div className="eyebrow">HAPPENING NOW</div><h2>Popular LIVE</h2></div>
               <button className="text-button" onClick={() => setScreen('live')}>See all <span>→</span></button>
             </div>
             <div className="live-rail">
-              {creators.filter((creator) => creator.live).slice(0, 4).map((creator, index) => (
-                <button className="live-mini-card" key={creator.id} onClick={() => openRoom(creator)}>
+              {backendLiveRooms.slice(0, 4).map((item, index) => (
+                <button className="live-mini-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
                   <div className={'live-mini-art live-mini-' + index}>
-                    <Avatar initials={creator.initials} color={creator.color} size="large" live />
+                    <Avatar initials={item.host.initials} color={item.host.color} size="large" live />
                     <span className="live-tag"><i /> LIVE</span>
-                    <span className="viewer-count">◉ {['1.2K', '264', '89', '502'][index]}</span>
                   </div>
-                  <strong>{creator.name}</strong>
-                  <span>{creator.category} · {creator.handle}</span>
+                  <strong>{item.host.name}</strong>
+                  <span>{item.title} · {item.host.handle}</span>
                 </button>
               ))}
+              {!backendLiveRooms.length && <div className="studio-empty">No public LIVE rooms are active right now.</div>}
             </div>
           </section>
 
@@ -3779,45 +3790,94 @@ function App() {
     }
   }
 
+  async function openPopularLiveRoom(roomId: string) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    const knownRoom = backendLiveRooms.find((item) => item.id === roomId)
+    if (knownRoom) {
+      await joinBackendLiveRoom(knownRoom)
+      return
+    }
+    const { data: room, error } = await supabase.from('live_rooms')
+      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
+      .eq('id', roomId)
+      .eq('status', 'live')
+      .eq('audience', 'public')
+      .maybeSingle()
+    if (error || !room) {
+      notify(error?.message ?? 'This public LIVE has ended.')
+      return
+    }
+    const { data: profile, error: profileError } = await supabase.from('profiles')
+      .select('id, username, display_name, avatar_url')
+      .eq('id', room.host_id)
+      .maybeSingle()
+    if (profileError || !profile) {
+      notify(profileError?.message ?? 'The LIVE creator profile could not be loaded.')
+      return
+    }
+    const name = profile.display_name || profile.username || 'Tikora creator'
+    const username = profile.username || 'creator'
+    const item: BackendLiveRoom = {
+      id: room.id,
+      roomName: room.room_name,
+      title: room.title,
+      mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+      audience: room.audience,
+      host: {
+        id: profile.id,
+        name,
+        handle: '@' + username,
+        initials: name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+        color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
+        followers: 'Tikora creator',
+        category: 'Creator',
+      },
+      startedAt: room.started_at ?? '',
+      multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
+      cohostFormat: arrangementFromDatabase(room.cohost_format),
+      cohostEnabled: Boolean(room.cohost_enabled),
+    }
+    await joinBackendLiveRoom(item)
+  }
+
   function renderLiveDirectory() {
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="LIVE ON TIKORA" title="Live rooms" subtitle="Drop into a conversation, meet new people, or start your own room." action={<button className="button button-primary" onClick={openStudio}>◉ Go LIVE</button>} />
-        {backendLiveRooms.length > 0 && <section className="backend-live-section">
-          <div className="section-heading-row"><div><div className="eyebrow">LIVE NOW · CONNECTED ROOMS</div><h2>On Tikora right now</h2></div><span className="period-chip">{backendLiveRooms.length} active</span></div>
-          <div className="live-grid">
-            {backendLiveRooms.map((item) => <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
-              <div className="live-directory-art"><Avatar initials={item.host.initials} color={item.host.color} size="xl" live /><span className="live-tag"><i /> LIVE</span><span className="live-art-title">{item.title}</span></div>
-              <div className="live-directory-copy"><strong>{item.host.name}</strong><span>{item.mode} · {item.host.handle}</span></div>
-            </button>)}
+        <PageHeading
+          eyebrow="PUBLIC LIVE ON TIKORA"
+          title="Popular LIVE"
+          subtitle="Discover creators who are broadcasting to the public. Open a room to join the conversation."
+          action={<button className="button button-primary" onClick={openStudio}>◉ Go LIVE</button>}
+        />
+        <section className="backend-live-section">
+          <div className="section-heading-row">
+            <div><div className="eyebrow">PUBLIC ROOMS · LIVE NOW</div><h2>Creators on air</h2></div>
+            <span className="period-chip">{backendLiveRooms.length} active</span>
           </div>
-        </section>}
-        <div className="live-feature-card">
-          <div className="live-feature-visual">
-            <div className="feature-glow" />
-            <div className="feature-avatars">
-              <Avatar initials="NJ" color={creators[0].color} size="xl" live />
-              <Avatar initials="MR" color={creators[1].color} size="xl" live />
+          {backendLiveRooms.length ? (
+            <div className="live-grid">
+              {backendLiveRooms.map((item, index) => (
+                <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
+                  <div className={'live-directory-art live-art-' + (index % 4)}>
+                    <Avatar initials={item.host.initials} color={item.host.color} size="xl" live />
+                    <span className="live-tag"><i /> LIVE</span>
+                    <span className="live-art-title">{item.title}</span>
+                  </div>
+                  <div className="live-directory-copy"><strong>{item.host.name}</strong><span>{item.mode} · {item.host.handle}</span></div>
+                </button>
+              ))}
             </div>
-            <div className="live-battle-ribbon"><span>TEAM A</span><strong>VS</strong><span>TEAM B</span></div>
-            <div className="battle-score-preview"><strong>5,294</strong><span>LIVE BATTLE</span><strong>4,816</strong></div>
-          </div>
-          <div className="live-feature-copy"><div className="eyebrow">FEATURED LIVE BATTLE</div><h2>Bring the energy.</h2><p>Two teams. One room. Your community decides the moment.</p><button className="button button-primary" onClick={() => openRoom(creators[0])}>Enter featured room <span>→</span></button></div>
-        </div>
-        <div className="section-heading-row"><div><div className="eyebrow">RIGHT NOW</div><h2>Explore live creators</h2></div><span className="live-total"><i /> 2,400+ online</span></div>
-        <div className="live-grid">
-          {creators.filter((creator) => creator.live).map((creator, index) => (
-            <button className="live-directory-card" key={creator.id} onClick={() => openRoom(creator)}>
-              <div className={'live-directory-art live-art-' + index}>
-                <Avatar initials={creator.initials} color={creator.color} size="xl" live />
-                <span className="live-tag"><i /> LIVE</span>
-                <span className="viewer-count">◉ {['1.2K', '264', '89', '502'][index]}</span>
-                <span className="live-art-title">{['Late night melodies', 'Let’s talk ideas', 'Come hang out', 'Game night'][index]}</span>
-              </div>
-              <div className="live-directory-copy"><strong>{creator.name}</strong><span>{creator.category} · {creator.handle}</span></div>
-            </button>
-          ))}
-        </div>
+          ) : (
+            <div className="empty-state">
+              <span>◉</span><h3>No public LIVE rooms are active</h3>
+              <p>Public broadcasts will appear here when creators start a LIVE session.</p>
+              <button className="button button-primary" onClick={openStudio}>Start a LIVE</button>
+            </div>
+          )}
+        </section>
       </div>
     )
   }
@@ -3827,6 +3887,7 @@ function App() {
       <Rankings
         onOpenLiveDirectory={() => setScreen('live')}
         onOpenGiftGallery={() => setScreen('gifts')}
+        onOpenLiveRoom={(roomId) => { void openPopularLiveRoom(roomId) }}
       />
     )
   }
