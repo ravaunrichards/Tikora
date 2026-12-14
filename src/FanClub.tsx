@@ -66,6 +66,14 @@ type HeartContribution = {
   display_name?: string
 }
 
+type FanClubTopSupporter = {
+  user_id: string
+  display_name: string
+  username: string
+  total_coins: number
+  total_gifts: number
+}
+
 type FanClubSettings = {
   fan_club_id: string
   community_link: string
@@ -98,6 +106,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
   const [messages, setMessages] = useState<FanClubMessage[]>([])
   const [heartMe, setHeartMe] = useState<HeartMe | null>(null)
   const [heartContributions, setHeartContributions] = useState<HeartContribution[]>([])
+  const [topSupporters, setTopSupporters] = useState<FanClubTopSupporter[]>([])
   const [clubSettings, setClubSettings] = useState<FanClubSettings | null>(null)
   const [clubNameDraft, setClubNameDraft] = useState('')
   const [clubDescriptionDraft, setClubDescriptionDraft] = useState('')
@@ -159,6 +168,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
       setMessages([])
       setHeartMe(null)
       setHeartContributions([])
+      setTopSupporters([])
       setClubSettings(null)
       const { data: publicPerks } = client
         ? await client.from('fan_club_perks').select('id, min_level, name, description').eq('fan_club_id', club.id).eq('enabled', true).order('min_level')
@@ -177,6 +187,9 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
       client.from('fan_club_heart_me_votes').select('user_id, heart_symbol, note, created_at').eq('fan_club_id', club.id).order('created_at', { ascending: true }),
       client.from('fan_club_settings').select('fan_club_id, community_link, show_badges, highlight_top_supporters').eq('fan_club_id', club.id).maybeSingle(),
     ])
+    const topSupporterResult = settingsResult.data?.highlight_top_supporters !== false
+      ? await client.rpc('get_tikora_fan_club_top_supporters', { p_fan_club_id: club.id, p_limit: 5 })
+      : { data: [] }
 
     const userIds = [...new Set([
       ...((memberResult.data ?? []).map((item: { user_id: string }) => item.user_id)),
@@ -186,7 +199,9 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     const profilesResult = userIds.length
       ? await client.from('profiles').select('id, display_name, username').in('id', userIds)
       : { data: [] }
-    const profileMap = new Map((profilesResult.data ?? []).map((profile: { id: string; display_name: string; username: string }) => [profile.id, profile]))
+    const profileMap = new Map<string, { display_name: string; username: string }>(
+      (profilesResult.data ?? []).map((profile: { id: string; display_name: string; username: string }) => [profile.id, profile] as const),
+    )
 
     setMembers((memberResult.data ?? []).map((member: { user_id: string; fan_level: number; joined_at: string }) => {
       const profile = profileMap.get(member.user_id)
@@ -205,6 +220,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
       display_name: profileMap.get(item.user_id)?.display_name ?? 'Fan Club member',
     })))
     setClubSettings((settingsResult.data ?? null) as FanClubSettings | null)
+    setTopSupporters((topSupporterResult.data ?? []) as FanClubTopSupporter[])
     setClubNameDraft(club.name)
     setClubDescriptionDraft(club.description)
     setCommunityLinkDraft(settingsResult.data?.community_link ?? '')
@@ -228,11 +244,29 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
       setMessages([])
       setHeartMe(null)
       setHeartContributions([])
+      setTopSupporters([])
       setClubSettings(null)
       return
     }
     void refreshClubDetails(selectedClub)
   }, [selectedClub?.id, selectedClub?.is_member, session?.user.id])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !session || !selectedClub || !canAccess || activeTab !== 'Chat') return
+    const channel = client.channel('tikora-fan-club-chat-' + selectedClub.id)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'fan_club_messages',
+        filter: 'fan_club_id=eq.' + selectedClub.id,
+      }, (payload) => {
+        const message = payload.new as FanClubMessage
+        setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message])
+      })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [selectedClub?.id, session?.user.id, canAccess, activeTab])
 
   async function createClub() {
     if (!session) {
@@ -496,7 +530,15 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
           <h1>Fan Clubs</h1>
           <p>Join a creator’s community, share members-only updates and build its Heart Me together.</p>
         </div>
-        <button className="button button-primary" onClick={() => void createClub()} disabled={busy || !session}>
+        <button className="button button-primary" onClick={() => {
+          const ownClub = clubs.find((club) => club.creator_id === session?.user.id)
+          if (ownClub) {
+            setSelectedClubId(ownClub.id)
+            setActiveTab('Overview')
+          } else {
+            void createClub()
+          }
+        }} disabled={busy || !session}>
           {clubs.some((club) => club.creator_id === session?.user.id) ? 'Open your Fan Club' : 'Create your Fan Club'}
         </button>
       </header>
@@ -619,6 +661,10 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
                         <div className="fanclub-setting-row"><div><strong>Show member badges</strong><small>Display fan levels in the community.</small></div><button className={clubSettings?.show_badges !== false ? 'switch-control on' : 'switch-control'} aria-pressed={clubSettings?.show_badges !== false} onClick={() => void toggleClubOption('show_badges')}><i /></button></div>
                         <div className="fanclub-setting-row"><div><strong>Highlight top supporters</strong><small>Feature supporters in the club.</small></div><button className={clubSettings?.highlight_top_supporters !== false ? 'switch-control on' : 'switch-control'} aria-pressed={clubSettings?.highlight_top_supporters !== false} onClick={() => void toggleClubOption('highlight_top_supporters')}><i /></button></div>
                         <button className="button button-outline full-button" onClick={() => void toggleClubAvailability()}>{selectedClub.enabled ? 'Pause new memberships' : 'Reopen Fan Club'}</button>
+                      </section>}
+                      {clubSettings?.highlight_top_supporters !== false && <section className="panel-card fanclub-top-supporters">
+                        <div className="section-heading-row compact"><div><div className="eyebrow">COMMUNITY RECOGNITION</div><h2>Top supporters</h2></div><span className="period-chip">All-time LIVE gifts</span></div>
+                        {topSupporters.length ? <div className="fanclub-member-list">{topSupporters.map((supporter, index) => <article className="fanclub-member-row" key={supporter.user_id}><span className="fanclub-top-rank">{index + 1}</span><div><strong>{supporter.display_name}</strong><small>@{supporter.username} · {supporter.total_gifts.toLocaleString()} gifts sent to this creator</small></div><span className="fanclub-level">{supporter.total_coins.toLocaleString()} coins</span></article>)}</div> : <div className="studio-empty">No Fan Club members have sent LIVE gifts to this creator yet.</div>}
                       </section>}
                       {clubSettings?.community_link && <section className="panel-card">
                         <div className="eyebrow">PRIVATE COMMUNITY</div><h2>Member space</h2><p className="studio-muted">This invite is available only to current Fan Club members.</p><a className="button button-outline" href={clubSettings.community_link} target="_blank" rel="noreferrer">Open private community ↗</a>
