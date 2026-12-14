@@ -3796,6 +3796,59 @@ function App() {
     }
   }
 
+  async function openPopularLiveRoom(roomId: string) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    const knownRoom = backendLiveRooms.find((item) => item.id === roomId)
+    if (knownRoom) {
+      await joinBackendLiveRoom(knownRoom)
+      return
+    }
+    const { data: room, error } = await supabase.from('live_rooms')
+      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
+      .eq('id', roomId)
+      .eq('status', 'live')
+      .eq('audience', 'public')
+      .maybeSingle()
+    if (error || !room) {
+      notify(error?.message ?? 'This public LIVE has ended.')
+      return
+    }
+    const { data: profile, error: profileError } = await supabase.from('profiles')
+      .select('id, username, display_name, avatar_url')
+      .eq('id', room.host_id)
+      .maybeSingle()
+    if (profileError || !profile) {
+      notify(profileError?.message ?? 'The LIVE creator profile could not be loaded.')
+      return
+    }
+    const name = profile.display_name || profile.username || 'Tikora creator'
+    const username = profile.username || 'creator'
+    const item: BackendLiveRoom = {
+      id: room.id,
+      roomName: room.room_name,
+      title: room.title,
+      mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+      audience: room.audience,
+      host: {
+        id: profile.id,
+        name,
+        handle: '@' + username,
+        initials: name.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+        color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
+        followers: 'Tikora creator',
+        category: 'Creator',
+      },
+      startedAt: room.started_at ?? '',
+      multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
+      cohostFormat: arrangementFromDatabase(room.cohost_format),
+      cohostEnabled: Boolean(room.cohost_enabled),
+    }
+    await joinBackendLiveRoom(item)
+  }
+
   function renderLiveDirectory() {
     return (
       <div className="page-stack">
@@ -3840,16 +3893,7 @@ function App() {
       <Rankings
         onOpenLiveDirectory={() => setScreen('live')}
         onOpenGiftGallery={() => setScreen('gifts')}
-        onOpenLiveRoom={(roomId) => {
-          const room = backendLiveRooms.find((item) => item.id === roomId)
-          if (room) {
-            void joinBackendLiveRoom(room)
-          } else if (!session) {
-            openAuth('Sign in')
-          } else {
-            setScreen('live')
-          }
-        }}
+        onOpenLiveRoom={(roomId) => { void openPopularLiveRoom(roomId) }}
       />
     )
   }
