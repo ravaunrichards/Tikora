@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import {
   chats,
   multiGuestLayouts,
+  coHostReferenceAssets,
   creators,
   gifts,
   initialPosts,
@@ -1374,7 +1375,7 @@ function App() {
           .eq('room_id', liveRoom.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, layout').eq('id', liveRoom.id).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, layout, cohost_format').eq('id', liveRoom.id).maybeSingle(),
       ])
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
@@ -1383,6 +1384,9 @@ function App() {
         setMultiGuestLimit(roomConfig.multi_guest_limit)
         const savedGuestLayout = multiGuestLayouts.find((option) => option.name.toLowerCase().replace(/\s+/g, '_') === roomConfig.layout)
         if (savedGuestLayout) setMultiGuestLayout(savedGuestLayout.name)
+        if (coHostArrangements.some((option) => option.id === roomConfig.cohost_format)) {
+          setArrangement(roomConfig.cohost_format as CoHostArrangement)
+        }
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -1409,6 +1413,38 @@ function App() {
     }
     void loadLiveRoomState()
     return () => { cancelled = true }
+  }, [session?.user.id, activeRoom?.id])
+
+  useEffect(() => {
+    const client = supabase
+    const roomId = activeRoom?.id
+    if (!client || !session || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) return
+    const apiClient = client as NonNullable<typeof client>
+    const channel = apiClient.channel('tikora-live-room-config-' + roomId)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'live_rooms',
+        filter: 'id=eq.' + roomId,
+      }, (payload) => {
+        const updated = payload.new as {
+          cohost_format?: unknown
+          multi_guest_enabled?: unknown
+          multi_guest_limit?: unknown
+          layout?: unknown
+        }
+        if (typeof updated.cohost_format === 'string' && coHostArrangements.some((option) => option.id === updated.cohost_format)) {
+          setArrangement(updated.cohost_format as CoHostArrangement)
+        }
+        if (typeof updated.multi_guest_enabled === 'boolean') setMultiGuestEnabled(updated.multi_guest_enabled)
+        if (typeof updated.multi_guest_limit === 'number') setMultiGuestLimit(updated.multi_guest_limit)
+        if (typeof updated.layout === 'string') {
+          const selected = multiGuestLayouts.find((option) => option.name.toLowerCase().replace(/\s+/g, '_') === updated.layout)
+          if (selected) setMultiGuestLayout(selected.name)
+        }
+      })
+      .subscribe()
+    return () => { void apiClient.removeChannel(channel) }
   }, [session?.user.id, activeRoom?.id])
 
   useEffect(() => {
@@ -1896,7 +1932,9 @@ function App() {
       notify('This room has reached its co-host limit')
       return
     }
-    const nextTeam: Team = currentHosts.length % 2 === 0 ? 'a' : 'b'
+    const teamACount = currentHosts.filter((participant) => participant.team === 'a').length
+    const teamBCount = currentHosts.filter((participant) => participant.team === 'b').length
+    const nextTeam: Team = teamACount <= teamBCount ? 'a' : 'b'
     if (supabase && session && activeRoom?.id && creator.id.includes('-')) {
       const { data, error } = await supabase.rpc('send_tikora_cohost_invitation', {
         p_room_id: activeRoom.id,
@@ -2156,7 +2194,10 @@ function App() {
       },
     })
     if (error || data?.error) {
-      notify('Multi-Guest participant could not be removed: ' + (error?.message ?? data?.error ?? 'Unknown error'))
+      if (data?.roleRemoved) await refreshLiveParticipants(activeRoom.id)
+      notify(data?.roleRemoved
+        ? 'Multi-Guest access was removed, but LiveKit disconnection was not confirmed: ' + (error?.message ?? data?.error ?? 'Unknown error')
+        : 'Multi-Guest participant could not be removed: ' + (error?.message ?? data?.error ?? 'Unknown error'))
       return
     }
     setGuestInvites((current) => current.map((item) =>
@@ -2181,7 +2222,10 @@ function App() {
       },
     })
     if (error || data?.error) {
-      notify('Co-host could not be removed: ' + (error?.message ?? data?.error ?? 'Unknown error'))
+      if (data?.roleRemoved) await refreshLiveParticipants(activeRoom.id)
+      notify(data?.roleRemoved
+        ? 'Co-host membership was removed, but LiveKit disconnection was not confirmed: ' + (error?.message ?? data?.error ?? 'Unknown error')
+        : 'Co-host could not be removed: ' + (error?.message ?? data?.error ?? 'Unknown error'))
       return
     }
     await refreshLiveParticipants(activeRoom.id)
@@ -2230,10 +2274,10 @@ function App() {
       return
     }
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
-      const { error } = await supabase.from('live_rooms')
-        .update({ cohost_format: nextArrangement })
-        .eq('id', activeRoom.id)
-        .eq('host_id', session.user.id)
+      const { error } = await supabase.rpc('set_tikora_cohost_format', {
+        p_room_id: activeRoom.id,
+        p_cohost_format: nextArrangement,
+      })
       if (error) {
         notify('Co-host arrangement could not be saved: ' + error.message)
         return
@@ -2245,7 +2289,7 @@ function App() {
         let hostIndex = 0
         return current.map((participant) => {
           if (participant.initials === '+' || participant.role === 'Guest') return participant
-          const team: Team = hostIndex % 2 === 0 ? 'a' : 'b'
+          const team: Team = hostIndex < 2 ? 'a' : 'b'
           hostIndex += 1
           return { ...participant, team }
         })
@@ -3973,6 +4017,15 @@ function App() {
           </div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
+            <div className="cohost-reference-gallery">
+              <div className="eyebrow">CO-HOST WORKFLOW REFERENCES · 11 ORIGINAL CAPTURES</div>
+              <div className="cohost-reference-strip">
+                {coHostReferenceAssets.map((reference) => <a className="cohost-reference-card" href={reference.source} target="_blank" rel="noreferrer" key={reference.name}>
+                  <img src={reference.image} alt={reference.name} loading="lazy" decoding="async" />
+                  <span>{reference.name}</span>
+                </a>)}
+              </div>
+            </div>
             {activeRoom?.isMine && participants.some((item) => item.role === 'Co-host') && <div className="cohost-current-roster">
               <div className="eyebrow">CURRENT CO-HOSTS · {participants.filter((item) => item.role === 'Co-host').length}</div>
               {participants.filter((item) => item.role === 'Co-host').map((person) => <div className="cohost-current-row" key={person.id}>
