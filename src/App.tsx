@@ -1780,7 +1780,8 @@ function App() {
       notify('You joined the LIVE as a Multi-Guest participant.')
     } catch (connectionError) {
       await supabase.rpc('leave_tikora_multi_guest_room', { p_room_id: String(roomId) })
-      notify(connectionError instanceof Error ? connectionError.message : 'Could not connect to the Multi-Guest room.')
+      setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'accepted' } : item))
+      notify((connectionError instanceof Error ? connectionError.message : 'Could not connect to the Multi-Guest room.') + ' Your guest seat was released; ask the host to send a new invitation after reconnecting.')
     }
   }
 
@@ -3411,7 +3412,7 @@ function App() {
             {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
             <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
           </form></div>}
-          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Co-host layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>LIVE stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => setGiftTab(tab)}>{tab}</button>)}<button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
