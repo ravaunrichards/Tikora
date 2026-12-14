@@ -42,9 +42,9 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 ## Fan Club delivery boundary
 
-Migration 014 adds the secure Fan Club community tables, directory RPC, member/owner RLS policies, and notifications for joins and creator updates. The UI supports discover/join/leave, members-only text updates and chat, member roster moderation, creator settings, private community links, custom perk milestones and a shared Heart Me with one contribution per member.
+Migration 014 adds the secure Fan Club community tables, directory RPC, member/owner RLS policies, and notifications for joins and creator updates. The UI supports discover/join/leave, members-only text updates and chat, member roster moderation, creator settings, private community links, custom perk milestones and a shared Heart Me with one contribution per member. Member chat updates use Supabase Realtime when the migration is applied. Creators may assign a member's Fan Club level; the level is not calculated from gifter activity.
 
-The existing fan_level field remains separate from the Gifter Level Up Program. The implementation does not convert gifts or gifter XP into Fan Club levels, and it does not invent a reward threshold schedule. Membership is free in this version; paid memberships, recurring billing, coin deductions, creator revenue share and cash payouts remain disabled pending provider integration and approved business rules. Migration 014 is committed but has not been applied to the connected Supabase project.
+Fan Club levels use the existing fan_level field and are manually assigned by the club creator; they remain separate from the Gifter Level Up Program. LIVE gifts sent by a current member to the creator are aggregated for optional Top Supporters recognition, but gift coins and gifter XP do not change Fan Club levels. Membership is free in this version; paid memberships, recurring billing, coin deductions, creator revenue share and cash payouts remain disabled pending provider integration and approved business rules. Migration 014 is committed but has not been applied to the connected Supabase project.
 
 ## Browser preview versus live service
 
