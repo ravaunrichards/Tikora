@@ -153,17 +153,6 @@ begin
     raise exception 'This creator is already participating in the LIVE';
   end if;
 
-  select count(*) into v_guest_count
-  from public.live_guest_participants where room_id = p_room_id;
-
-  select count(*) into v_pending_count
-  from public.live_guest_invitations
-  where room_id = p_room_id and status = 'pending' and expires_at > now();
-
-  if v_guest_count + v_pending_count >= v_limit then
-    raise exception 'The Multi-Guest room has reached its guest limit';
-  end if;
-
   select id into v_invite_id
   from public.live_guest_invitations
   where room_id = p_room_id and invited_user = p_invited_user
@@ -175,6 +164,17 @@ begin
   set status = 'expired', responded_at = now()
   where room_id = p_room_id and invited_user = p_invited_user
     and status = 'pending' and expires_at <= now();
+
+  select count(*) into v_guest_count
+  from public.live_guest_participants where room_id = p_room_id;
+
+  select count(*) into v_pending_count
+  from public.live_guest_invitations
+  where room_id = p_room_id and status = 'pending' and expires_at > now();
+
+  if v_guest_count + v_pending_count >= v_limit then
+    raise exception 'The Multi-Guest room has reached its guest limit';
+  end if;
 
   insert into public.live_guest_invitations(room_id, invited_by, invited_user, room_name, room_title, room_mode, room_audience)
   values (p_room_id, auth.uid(), p_invited_user, v_room_name, v_room_title, v_room_mode, v_room_audience)
@@ -202,6 +202,18 @@ declare
   v_guest_count integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
+
+  -- Lock the LIVE room before the invitation row, matching the host-side
+  -- invitation/removal RPC lock order and preventing cross-action deadlocks.
+  select * into v_invite
+  from public.live_guest_invitations
+  where id = p_invitation_id and invited_user = auth.uid();
+
+  if not found then raise exception 'Guest invitation not found'; end if;
+
+  perform 1 from public.live_rooms
+  where id = v_invite.room_id
+  for update;
 
   select * into v_invite
   from public.live_guest_invitations
@@ -433,6 +445,7 @@ begin
 end;
 $$;
 
+revoke all on function public.send_gift(uuid, uuid, text, integer) from public, anon;
 grant execute on function public.send_gift(uuid, uuid, text, integer) to authenticated;
 
 drop policy if exists "gift events are visible to room participants" on public.gift_events;
