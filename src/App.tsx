@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import {
   chats,
   coHostLayouts,
@@ -18,7 +19,7 @@ import {
   type Gift,
 } from './data'
 import { useSavedState } from './lib/storage'
-import { isSupabaseConfigured } from './lib/supabase'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 
 type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -188,6 +189,16 @@ function PageHeading({ eyebrow, title, subtitle, action }: {
 
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
+  const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [authMode, setAuthMode] = useState<'Sign in' | 'Create account'>('Sign in')
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authDisplayName, setAuthDisplayName] = useState('')
+  const [authUsername, setAuthUsername] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState('')
   const [posts, setPosts] = useSavedState<FeedPost[]>('tikora.posts', initialPosts)
   const [likedPosts, setLikedPosts] = useSavedState<string[]>('tikora.likes', [])
   const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
@@ -304,6 +315,27 @@ function App() {
 
   const gifterLevel = Math.min(50, 1 + Math.floor(gifterXp / 500))
   const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthReady(true)
+      return
+    }
+    let mounted = true
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return
+      setSession(data.session)
+      if (error) setAuthError(error.message)
+      setAuthReady(true)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (mounted) setSession(nextSession)
+    })
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
 
   useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
@@ -664,6 +696,58 @@ function App() {
     setLiveMode('Camera')
   }
 
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) {
+      setAuthError('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the deployment environment.')
+      return
+    }
+    setAuthBusy(true)
+    setAuthError('')
+    try {
+      if (authMode === 'Sign in') {
+        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
+        if (error) throw error
+        setAuthOpen(false)
+        setAuthPassword('')
+        notify('Signed in to Tikora')
+      } else {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail.trim(),
+          password: authPassword,
+          options: { data: { display_name: authDisplayName.trim(), username: authUsername.trim() } },
+        })
+        if (error) throw error
+        if (data.session) {
+          setAuthOpen(false)
+          notify('Your Tikora account is ready')
+        } else {
+          setAuthError('Account created. Check your email to confirm your address, then sign in.')
+        }
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Authentication failed. Please try again.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  async function signOut() {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      notify(error.message)
+      return
+    }
+    notify('You have signed out of Tikora')
+  }
+
+  function openAuth(mode: 'Sign in' | 'Create account' = 'Sign in') {
+    setAuthMode(mode)
+    setAuthError('')
+    setAuthOpen(true)
+  }
+
   function renderPost(post: FeedPost) {
     const creator = getCreator(post.creatorId)
     const liked = likedPosts.includes(post.id)
@@ -969,7 +1053,7 @@ function App() {
       []
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button>} />
+        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions">{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
         {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={(event) => { event.preventDefault(); setProfileEditOpen(false); notify('Profile details saved in this browser preview') }}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
@@ -1271,7 +1355,7 @@ function App() {
         </div>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" />
-          <div><strong>Ravaun Richards</strong><span>@ravaun</span></div>
+          <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
           <button className="icon-button ghost-button" aria-label="Account options" onClick={() => setScreen('profile')}>•••</button>
         </div>
       </aside>
@@ -1309,6 +1393,20 @@ function App() {
         <button className="mobile-nav-item mobile-create" onClick={() => setCreateOpen(true)}><span>＋</span><small>Create</small></button>
       </nav>
 
+      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false) }}><form className="modal-card auth-modal" onSubmit={submitAuth}>
+        <div className="modal-heading"><div><div className="eyebrow">YOUR TIKORA ACCOUNT</div><h2>{authMode === 'Sign in' ? 'Welcome back.' : 'Join Tikora.'}</h2><p>{authMode === 'Sign in' ? 'Sign in to your creator account and continue.' : 'Create an account to build your creator profile and community.'}</p></div><button type="button" className="modal-close" onClick={() => setAuthOpen(false)}>×</button></div>
+        {!isSupabaseConfigured && <div className="auth-config-warning">Account registration is ready in the app, but the Supabase URL and public anon key are not configured in this deployment.</div>}
+        {authMode === 'Create account' && <>
+          <label className="field-label" htmlFor="auth-display-name">Display name</label><input id="auth-display-name" className="text-field" value={authDisplayName} onChange={(event) => setAuthDisplayName(event.target.value)} required maxLength={40} />
+          <label className="field-label" htmlFor="auth-username">Username</label><input id="auth-username" className="text-field" value={authUsername} onChange={(event) => setAuthUsername(event.target.value.replace(/[^a-zA-Z0-9_]/g, ''))} required minLength={3} maxLength={24} />
+        </>}
+        <label className="field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="text-field" type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required />
+        <label className="field-label" htmlFor="auth-password">Password</label><input id="auth-password" className="text-field" type="password" autoComplete={authMode === 'Sign in' ? 'current-password' : 'new-password'} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} minLength={8} required />
+        {authError && <p className="auth-error">{authError}</p>}
+        <button className="button button-primary full-button" type="submit" disabled={authBusy || !isSupabaseConfigured}>{authBusy ? 'Please wait…' : authMode === 'Sign in' ? 'Sign in' : 'Create account'}</button>
+        <button type="button" className="auth-mode-switch" onClick={() => { setAuthMode((mode) => mode === 'Sign in' ? 'Create account' : 'Sign in'); setAuthError('') }}>{authMode === 'Sign in' ? 'New to Tikora? Create an account' : 'Already have an account? Sign in'}</button>
+        <p className="demo-caption">Authentication uses Supabase Auth. Passwords are sent to Supabase directly and are not stored in Tikora's browser state.</p>
+      </form></div>}
       {studioOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStudioOpen(false) }}>
           <form className="modal-card studio-modal" onSubmit={startLive}>
