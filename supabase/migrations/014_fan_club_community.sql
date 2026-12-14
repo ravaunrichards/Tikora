@@ -347,12 +347,98 @@ as $$
     c.enabled
   from public.fan_clubs c
   join public.profiles p on p.id = c.creator_id
-  where c.enabled = true or c.creator_id = auth.uid()
+  where c.enabled = true
+     or c.creator_id = auth.uid()
+     or public.is_tikora_fan_club_member(c.id, auth.uid())
   order by c.created_at desc;
 $$;
 
 revoke all on function public.get_tikora_fan_club_directory() from public;
 grant execute on function public.get_tikora_fan_club_directory() to anon, authenticated;
+
+-- Keep Fan Club chat updates live for current members.
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'fan_club_messages'
+     ) then
+    execute 'alter publication supabase_realtime add table public.fan_club_messages';
+  end if;
+end;
+$;
+
+-- Top supporters are calculated from gifts sent to the creator, but only for
+-- current Fan Club members and only when the creator has enabled the display.
+create or replace function public.get_tikora_fan_club_top_supporters(
+  p_fan_club_id uuid,
+  p_limit integer default 5
+)
+returns table (
+  user_id uuid,
+  display_name text,
+  username text,
+  total_coins bigint,
+  total_gifts bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $
+declare
+  v_creator_id uuid;
+  v_highlight boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select c.creator_id into v_creator_id
+  from public.fan_clubs c
+  where c.id = p_fan_club_id;
+
+  if v_creator_id is null then
+    raise exception 'Fan Club not found';
+  end if;
+
+  if auth.uid() <> v_creator_id
+     and not public.is_tikora_fan_club_member(p_fan_club_id, auth.uid()) then
+    raise exception 'Join this Fan Club to view its supporters';
+  end if;
+
+  select coalesce(s.highlight_top_supporters, true) into v_highlight
+  from public.fan_club_settings s
+  where s.fan_club_id = p_fan_club_id;
+
+  if not coalesce(v_highlight, true) then
+    return;
+  end if;
+
+  return query
+    select
+      e.sender_id,
+      coalesce(p.display_name, p.username, 'Tikora member'),
+      coalesce(p.username, 'creator'),
+      sum(e.coins_spent)::bigint,
+      sum(e.quantity)::bigint
+    from public.gift_events e
+    join public.fan_club_memberships m
+      on m.user_id = e.sender_id and m.fan_club_id = p_fan_club_id
+    join public.profiles p on p.id = e.sender_id
+    where e.recipient_id = v_creator_id
+    group by e.sender_id, p.display_name, p.username
+    order by sum(e.coins_spent) desc, sum(e.quantity) desc, min(e.created_at) asc
+    limit greatest(1, least(coalesce(p_limit, 5), 10));
+end;
+$;
+
+revoke all on function public.get_tikora_fan_club_top_supporters(uuid,integer) from public, anon;
+grant execute on function public.get_tikora_fan_club_top_supporters(uuid,integer) to authenticated;
 
 -- Notify a creator when someone joins, and notify members when the creator
 -- publishes a members-only update. Chat messages are intentionally not push-notified.
