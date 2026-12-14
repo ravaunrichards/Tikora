@@ -1103,6 +1103,21 @@ function App() {
   }, [activeRoom?.id, session?.user.id, liveKitRoom])
 
   useEffect(() => {
+    if (!supabase || !activeRoom?.id || !activeRoom.isMine || !session || !multiGuestOpen) return
+    const client = supabase as NonNullable<typeof supabase>
+    const roomId = activeRoom.id
+    const channel = client.channel('tikora-live-guest-outbox-' + roomId)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_guest_invitations',
+        filter: 'room_id=eq.' + roomId,
+      }, () => { void openMultiGuestPanel() })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [activeRoom?.id, activeRoom?.isMine, session?.user.id, multiGuestOpen])
+
+  useEffect(() => {
     if (!supabase || !activeRoom?.id || !session) return
     const client = supabase as NonNullable<typeof supabase>
     const channel = client.channel('tikora-live-guest-roster-' + activeRoom.id)
