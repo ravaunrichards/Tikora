@@ -1442,7 +1442,7 @@ function App() {
           id: profile.id,
           name,
           handle: '@' + (profile.username || 'creator'),
-          initials: name.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          initials: name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
           color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
           followers: 'Tikora creator',
           category: 'Creator',
