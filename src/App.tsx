@@ -346,6 +346,7 @@ function App() {
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
   const [battle, setBattle] = useState(false)
+  const [backendBattleId, setBackendBattleId] = useState<string | null>(null)
   const [battleScore, setBattleScore] = useState({ a: 529, b: 218 })
   const [battleTeam, setBattleTeam] = useState<Team>('a')
   const [battleWinner, setBattleWinner] = useState<string | null>(null)
@@ -416,8 +417,9 @@ function App() {
   const [giftGoalTitle, setGiftGoalTitle] = useSavedState('tikora.live.giftGoalTitle', 'Reach our community goal')
   const [giftGoalTarget, setGiftGoalTarget] = useSavedState<number>('tikora.live.giftGoalTarget', 0)
   const [giftGoalProgress, setGiftGoalProgress] = useSavedState<number>('tikora.live.giftGoalProgress', 0)
-  const [giftGoalDraft, setGiftGoalDraft] = useState('1000')
+  const [giftGoalId, setGiftGoalId] = useState<string | null>(null)
   const [giftGoalTab, setGiftGoalTab] = useState<'Gift' | 'Viewer' | 'Like'>('Gift')
+  const [giftGoalDraft, setGiftGoalDraft] = useState('1000')
   const [giftTab, setGiftTab] = useState<'All gifts' | 'Favorites' | 'Special'>('All gifts')
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
@@ -857,6 +859,70 @@ function App() {
   }, [session?.user.id])
 
   useEffect(() => {
+    const client = supabase
+    const room = activeRoom
+    if (!client || !session || !room?.id || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(room.id)) {
+      setBackendBattleId(null)
+      return
+    }
+    let cancelled = false
+    async function loadLiveRoomState() {
+      const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }] = await Promise.all([
+        client.from('live_goals').select('id, title, goal_type, target_value, current_value')
+          .eq('room_id', room.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        client.from('live_battles').select('id, team_a_score, team_b_score')
+          .eq('room_id', room.id).eq('status', 'active').maybeSingle(),
+      ])
+      if (cancelled) return
+      if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
+      else if (goal) {
+        setGiftGoalId(goal.id)
+        setGiftGoalTitle(goal.title)
+        setGiftGoalTarget(goal.target_value)
+        setGiftGoalProgress(goal.current_value)
+        setGiftGoalTab(goal.goal_type === 'viewer' ? 'Viewer' : goal.goal_type === 'like' ? 'Like' : 'Gift')
+      } else {
+        setGiftGoalId(null)
+        setGiftGoalTarget(0)
+        setGiftGoalProgress(0)
+      }
+      if (battleError) notify('LIVE battle could not be loaded: ' + battleError.message)
+      else if (liveBattle) {
+        setBackendBattleId(liveBattle.id)
+        setBattleScore({ a: liveBattle.team_a_score, b: liveBattle.team_b_score })
+        setBattle(true)
+      } else {
+        setBackendBattleId(null)
+        setBattle(false)
+        setBattleScore({ a: 0, b: 0 })
+      }
+    }
+    void loadLiveRoomState()
+    return () => { cancelled = true }
+  }, [session?.user.id, activeRoom?.id])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !backendBattleId) return
+    const channel = client.channel('tikora-live-battle-' + backendBattleId)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'live_battles',
+        filter: 'id=eq.' + backendBattleId,
+      }, (payload) => {
+        const row = payload.new as { team_a_score?: number; team_b_score?: number; status?: string; winner_team?: string | null }
+        if (typeof row.team_a_score === 'number' && typeof row.team_b_score === 'number') {
+          setBattleScore({ a: row.team_a_score, b: row.team_b_score })
+          if (row.winner_team) setBattleWinner(row.winner_team === 'a' ? 'Team A' : row.winner_team === 'b' ? 'Team B' : 'Tie')
+          if (row.status === 'completed') setBattle(false)
+        }
+      })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [backendBattleId])
+
+  useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
@@ -1293,18 +1359,118 @@ function App() {
     setFavoriteGifts((current) => current.includes(giftId) ? current.filter((id) => id !== giftId) : [...current, giftId])
   }
 
-  function saveGiftGoal(event: FormEvent<HTMLFormElement>) {
+  async function saveGiftGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const target = Number(giftGoalDraft)
     if (!Number.isFinite(target) || target <= 0) {
-      notify('Enter a positive gift goal target')
+      notify('Enter a positive goal target')
       return
+    }
+    const title = giftGoalTab === 'Gift' ? 'Gift goal' : giftGoalTab === 'Viewer' ? 'Viewer goal' : 'Like goal'
+    if (supabase && session && activeRoom?.id && activeRoom.isMine) {
+      const { data, error } = await supabase.from('live_goals').insert({
+        room_id: activeRoom.id,
+        host_id: session.user.id,
+        goal_type: giftGoalTab.toLowerCase(),
+        title,
+        target_value: target,
+        current_value: 0,
+        is_public: true,
+        status: 'active',
+      }).select('id').single()
+      if (error) {
+        notify('LIVE goal could not be saved: ' + error.message)
+        return
+      }
+      setGiftGoalId(data.id)
+    } else if (supabase && session && activeRoom && !activeRoom.isMine) {
+      notify('Only the room host can set the shared LIVE goal')
+      return
+    } else {
+      setGiftGoalId(null)
     }
     setGiftGoalTarget(target)
     setGiftGoalProgress(0)
-    setGiftGoalTitle(giftGoalTab === 'Gift' ? 'Gift goal' : giftGoalTab === 'Viewer' ? 'Viewer goal' : 'Like goal')
+    setGiftGoalTitle(title)
     setGiftGoalOpen(false)
     notify('Your LIVE goal is set')
+  }
+
+  async function removeLiveGoal() {
+    if (supabase && session && giftGoalId && activeRoom?.isMine) {
+      const { error } = await supabase.from('live_goals').delete().eq('id', giftGoalId).eq('host_id', session.user.id)
+      if (error) {
+        notify('LIVE goal could not be removed: ' + error.message)
+        return
+      }
+    }
+    setGiftGoalId(null)
+    setGiftGoalTarget(0)
+    setGiftGoalProgress(0)
+    setGiftGoalOpen(false)
+    notify('LIVE goal removed')
+  }
+
+  async function toggleRoomBattle() {
+    if (!activeRoom) return
+    if (battle) {
+      if (supabase && session && backendBattleId && activeRoom.isMine) {
+        const { data, error } = await supabase.rpc('end_tikora_live_battle', { p_battle_id: backendBattleId })
+        if (error) {
+          notify('Battle could not be ended: ' + error.message)
+          return
+        }
+        const result = data as { winner_team: string; team_a_score: number; team_b_score: number }
+        setBattleWinner(result.winner_team === 'a' ? 'Team A' : result.winner_team === 'b' ? 'Team B' : 'Tie')
+      }
+      setBattle(false)
+      setBackendBattleId(null)
+      notify('LIVE battle ended')
+      return
+    }
+    if (supabase && session && activeRoom.id) {
+      if (!activeRoom.isMine) {
+        notify('Only the LIVE host can start a battle')
+        return
+      }
+      const { data, error } = await supabase.rpc('start_tikora_live_battle', { p_room_id: activeRoom.id })
+      if (error) {
+        notify('Battle could not be started: ' + error.message)
+        return
+      }
+      const battleId = String(data)
+      const { data: battleRecord, error: battleError } = await supabase.from('live_battles')
+        .select('team_a_score, team_b_score')
+        .eq('id', battleId)
+        .single()
+      if (battleError) {
+        notify('Battle started, but its scoreboard could not be loaded: ' + battleError.message)
+      } else {
+        setBattleScore({ a: battleRecord.team_a_score, b: battleRecord.team_b_score })
+      }
+      setBackendBattleId(battleId)
+    } else {
+      setBattleScore({ a: 0, b: 0 })
+      setBackendBattleId(null)
+    }
+    setBattle(true)
+    setBattleWinner(null)
+    notify('LIVE battle started')
+  }
+
+  async function selectBattleTeam(team: Team) {
+    if (supabase && session && activeRoom?.id && activeRoom.isMine) {
+      const { error } = await supabase.from('live_participants')
+        .update({ team })
+        .eq('room_id', activeRoom.id)
+        .eq('user_id', session.user.id)
+      if (error) {
+        notify('Team could not be updated: ' + error.message)
+        return
+      }
+    }
+    setBattleTeam(team)
+    setParticipants((current) => current.map((participant) => participant.id === session?.user.id ? { ...participant, team } : participant))
   }
 
   async function createPost(event: FormEvent<HTMLFormElement>) {
@@ -2436,7 +2602,7 @@ function App() {
             <div className="battle-panel">
               <div className="battle-scoreline"><strong>{battleScore.a.toLocaleString()}</strong><span>LIVE BATTLE</span><strong>{battleScore.b.toLocaleString()}</strong></div>
               <div className="battle-progress"><span style={{ width: (battleScore.a / Math.max(battleScore.a + battleScore.b, 1) * 100) + '%' }} /></div>
-              <div className="battle-teams"><button className={battleTeam === 'a' ? 'active' : ''} onClick={() => setBattleTeam('a')}>TEAM A · BOOST</button><button className={battleTeam === 'b' ? 'active' : ''} onClick={() => setBattleTeam('b')}>TEAM B · BOOST</button></div>
+              <div className="battle-teams"><button className={battleTeam === 'a' ? 'active' : ''} onClick={() => void selectBattleTeam('a')}>TEAM A · BOOST</button><button className={battleTeam === 'b' ? 'active' : ''} onClick={() => void selectBattleTeam('b')}>TEAM B · BOOST</button></div>
               {battleWinner && <div className="victory-lap">🏆 {battleWinner} takes the lead · Victory lap!</div>}
             </div>
           )}
@@ -2502,7 +2668,7 @@ function App() {
                 <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
-                <button className={battle ? 'room-control active' : 'room-control'} onClick={() => { setBattle((value) => !value); setBattleWinner(null) }}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
+                <button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>
@@ -2523,7 +2689,7 @@ function App() {
             <label className="field-label" htmlFor="gift-goal-title">Goal title</label><input id="gift-goal-title" className="text-field" value={giftGoalTitle} onChange={(event) => setGiftGoalTitle(event.target.value)} maxLength={60} />
             <label className="field-label" htmlFor="gift-goal-target">Target {giftGoalTab === 'Gift' ? 'coins' : giftGoalTab === 'Viewer' ? 'viewers' : 'likes'}</label><input id="gift-goal-target" className="text-field" type="number" min="1" value={giftGoalDraft} onChange={(event) => setGiftGoalDraft(event.target.value)} />
             <button className="button button-primary full-button" type="submit">Set LIVE goal <span>→</span></button>
-            {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => { setGiftGoalTarget(0); setGiftGoalProgress(0); setGiftGoalOpen(false); notify('LIVE goal removed') }}>Remove current goal</button>}
+            {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
             <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
           </form></div>}
           {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Co-host layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
