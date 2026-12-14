@@ -517,6 +517,11 @@ function App() {
   const [authUsername, setAuthUsername] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState('')
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false)
+  const [recoveryPassword, setRecoveryPassword] = useState('')
+  const [recoveryPasswordConfirm, setRecoveryPasswordConfirm] = useState('')
+  const [recoveryBusy, setRecoveryBusy] = useState(false)
+  const [recoveryError, setRecoveryError] = useState('')
   const [posts, setPosts] = useSavedState<FeedPost[]>('tikora.posts', initialPosts)
   const [likedPosts, setLikedPosts] = useSavedState<string[]>('tikora.likes', [])
   const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
@@ -735,8 +740,15 @@ function App() {
       if (error) setAuthError(error.message)
       setAuthReady(true)
     })
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, nextSession) => {
-      if (mounted) setSession(nextSession)
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return
+      setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecoveryOpen(true)
+        setRecoveryPassword('')
+        setRecoveryPasswordConfirm('')
+        setRecoveryError('')
+      }
     })
     return () => {
       mounted = false
@@ -2797,6 +2809,36 @@ function App() {
     }
   }
 
+  async function completePasswordRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setRecoveryError('')
+    if (!supabase) {
+      setRecoveryError('Supabase Auth is not configured for this deployment.')
+      return
+    }
+    if (recoveryPassword.length < 8) {
+      setRecoveryError('Use at least 8 characters for your new password.')
+      return
+    }
+    if (recoveryPassword !== recoveryPasswordConfirm) {
+      setRecoveryError('The passwords do not match.')
+      return
+    }
+    setRecoveryBusy(true)
+    try {
+      const { error } = await supabase.auth.updateUser({ password: recoveryPassword })
+      if (error) throw error
+      setPasswordRecoveryOpen(false)
+      setRecoveryPassword('')
+      setRecoveryPasswordConfirm('')
+      notify('Your Tikora password has been updated.')
+    } catch (error) {
+      setRecoveryError(error instanceof Error ? error.message : 'Tikora could not update your password. Request a new reset link and try again.')
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }
+
   async function signOut() {
     if (!supabase) return
     const { error } = await supabase.auth.signOut()
@@ -3788,7 +3830,7 @@ function App() {
           {screen === 'studio' && renderStudio()}
           {screen === 'notifications' && renderNotifications()}
           {screen === 'references' && renderReferenceVault()}
-          {screen === 'faq' && <Faq onOpenGiftGallery={() => setScreen('gifts')} />}
+          {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={() => setScreen('profile')} onOpenSignIn={() => { setScreen('profile'); openAuth('Sign in') }} />}
         </main>
       </div>
 
@@ -3823,6 +3865,14 @@ function App() {
         <button className="button button-primary full-button" type="submit" disabled={authBusy || !isSupabaseConfigured}>{authBusy ? 'Please wait…' : authMode === 'Sign in' ? 'Sign in' : 'Create account'}</button>
         <button type="button" className="auth-mode-switch" onClick={() => { setAuthMode((mode) => mode === 'Sign in' ? 'Create account' : 'Sign in'); setAuthError('') }}>{authMode === 'Sign in' ? 'New to Tikora? Create an account' : 'Already have an account? Sign in'}</button>
         <p className="demo-caption">Authentication uses Supabase Auth. Passwords are sent to Supabase directly and are not stored in Tikora's browser state.</p>
+      </form></div>}
+      {passwordRecoveryOpen && <div className="modal-backdrop password-recovery-backdrop"><form className="modal-card auth-modal password-recovery-modal" onSubmit={completePasswordRecovery}>
+        <div className="modal-heading"><div><div className="eyebrow">SECURE ACCOUNT RECOVERY</div><h2>Choose a new password.</h2><p>Set a new password for your Tikora account. Use at least 8 characters.</p></div><button type="button" className="modal-close" onClick={() => setPasswordRecoveryOpen(false)}>×</button></div>
+        <label className="field-label" htmlFor="recovery-password">New password</label><input id="recovery-password" className="text-field" type="password" autoComplete="new-password" value={recoveryPassword} onChange={(event) => setRecoveryPassword(event.target.value)} minLength={8} required />
+        <label className="field-label" htmlFor="recovery-password-confirm">Confirm new password</label><input id="recovery-password-confirm" className="text-field" type="password" autoComplete="new-password" value={recoveryPasswordConfirm} onChange={(event) => setRecoveryPasswordConfirm(event.target.value)} minLength={8} required />
+        {recoveryError && <p className="auth-error" role="alert">{recoveryError}</p>}
+        <button className="button button-primary full-button" type="submit" disabled={recoveryBusy}>{recoveryBusy ? 'Updating password…' : 'Update password'}</button>
+        <p className="demo-caption">Tikora sends the password update directly to Supabase Auth. Your password is not saved in Tikora's local storage.</p>
       </form></div>}
       {studioOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStudioOpen(false) }}>
