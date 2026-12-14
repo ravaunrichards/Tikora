@@ -307,10 +307,10 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     const client = supabase
     if (!client) return
     setBusy(true)
-    const { error: joinError } = await client.from('fan_club_memberships').upsert({
+    const { error: joinError } = await client.from('fan_club_memberships').insert({
       fan_club_id: club.id,
       user_id: session.user.id,
-    }, { onConflict: 'fan_club_id,user_id' })
+    })
     setBusy(false)
     if (joinError) {
       onNotify('You could not join this Fan Club: ' + joinError.message)
