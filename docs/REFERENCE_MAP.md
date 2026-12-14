@@ -60,7 +60,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `011` in order. The migrations cover:
+Apply Supabase migrations `001` through `013` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -138,3 +138,16 @@ The reference's four reward tokens do not specify unlock levels, claim criteria 
 - Does not infer USD cash value, licensed sound/animation files, creator settlement rates or payout entitlements from the third-party source.
 
 The migration is committed in Tikora but must still be applied and validated in the intended Supabase project.
+
+
+## Migration 013: independent Co-Host and Multi-Guest hardening
+
+- Adds a persisted cohost_enabled setting for each LIVE room, separate from multi_guest_enabled.
+- Enforces Duo, Trio, Squad and Team 2v2 Co-Host limits in the database, including active participants and pending invitations; the room owner counts as one host.
+- Rechecks the active composition and Co-Host enabled state when an invitation is accepted, so stale invitations cannot overfill a room.
+- Prevents a host from shrinking the selected composition below the current host roster.
+- Adds a host-only Multi-Guest settings RPC that validates the proposed capacity against joined guests and unexpired pending invitations.
+- Adds manage-live-participant, a server-side Edge Function that revokes a removed/left Co-Host or Multi-Guest membership and disconnects that identity from the active LiveKit room.
+- Keeps the Team 2v2 Co-Host columns intact when Multi-Guest participants are present; guests render in their own stage row and do not influence team assignment.
+
+The new migration and Edge Function are committed on the feature branch. They must be applied/deployed to the target Supabase project before the production flows use them.
