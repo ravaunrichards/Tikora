@@ -865,13 +865,15 @@ function App() {
       setBackendBattleId(null)
       return
     }
+    const apiClient = client as NonNullable<typeof client>
+    const liveRoom = room as LiveRoom
     let cancelled = false
     async function loadLiveRoomState() {
       const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }] = await Promise.all([
-        client.from('live_goals').select('id, title, goal_type, target_value, current_value')
-          .eq('room_id', room.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
-        client.from('live_battles').select('id, team_a_score, team_b_score')
-          .eq('room_id', room.id).eq('status', 'active').maybeSingle(),
+        apiClient.from('live_goals').select('id, title, goal_type, target_value, current_value')
+          .eq('room_id', liveRoom.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        apiClient.from('live_battles').select('id, team_a_score, team_b_score')
+          .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
       ])
       if (cancelled) return
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
