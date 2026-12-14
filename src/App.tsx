@@ -575,6 +575,200 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+  
+  // Authenticated wallets and gift catalogues are sourced from Supabase, never local demo state.
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) {
+      setWalletSynced(false)
+      setGiftCatalog(gifts)
+      setGiftCatalogError('')
+      setCreatorGrossGiftCoins(0)
+      setCreatorGiftCount(0)
+      return
+    }
+    const userId = account.user.id
+    let cancelled = false
+
+    async function loadAccountGiftData() {
+      setGiftCatalogLoading(true)
+      const [walletResult, profileResult, catalogueResult, earningsResult] = await Promise.all([
+        client.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
+        client.from('profiles').select('gifter_xp').eq('id', userId).maybeSingle(),
+        client.from('gifts')
+          .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
+          .eq('active', true)
+          .order('display_order', { ascending: true }),
+        client.rpc('get_tikora_creator_gift_summary'),
+      ])
+      if (cancelled) return
+
+      if (walletResult.error) {
+        setWalletSynced(false)
+        notify('Wallet balance could not be synchronized: ' + walletResult.error.message)
+      } else if (walletResult.data) {
+        setCoinBalance(Number(walletResult.data.coins))
+        setWalletSynced(true)
+      } else {
+        setWalletSynced(false)
+        notify('Your Tikora wallet has not been initialized for this account.')
+      }
+
+      if (profileResult.error) {
+        notify('Gifter progression could not be synchronized: ' + profileResult.error.message)
+      } else if (profileResult.data) {
+        setGifterXp(Number(profileResult.data.gifter_xp))
+      }
+
+      if (catalogueResult.error) {
+        setGiftCatalog([])
+        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 010 before sending real gifts.')
+      } else {
+        const mapped: Gift[] = (catalogueResult.data ?? []).map((item: {
+          id: string; name: string; emoji: string; coin_cost: number; tier: Gift['tier'];
+          category: string; animation_key: string; sound_key: string | null; combo_window_seconds: number
+        }) => ({
+          id: item.id,
+          name: item.name,
+          emoji: item.emoji,
+          coins: Number(item.coin_cost),
+          tier: item.tier,
+          category: item.category,
+          animationKey: item.animation_key,
+          soundKey: item.sound_key,
+          comboWindowSeconds: item.combo_window_seconds,
+        }))
+        setGiftCatalog(mapped)
+        setGiftCatalogError(mapped.length ? '' : 'No active LIVE gifts are configured in the catalogue.')
+      }
+
+      if (earningsResult.error) {
+        setCreatorGrossGiftCoins(0)
+        setCreatorGiftCount(0)
+      } else {
+        const summary = Array.isArray(earningsResult.data) ? earningsResult.data[0] : earningsResult.data
+        setCreatorGrossGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+        setCreatorGiftCount(Number(summary?.gift_count ?? 0))
+      }
+      setGiftCatalogLoading(false)
+    }
+
+    void loadAccountGiftData()
+    const channel = client.channel('tikora-wallet-' + userId)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'wallets',
+        filter: 'user_id=eq.' + userId,
+      }, (payload) => {
+        const nextCoins = Number((payload.new as { coins?: number }).coins)
+        if (Number.isFinite(nextCoins)) setCoinBalance(nextCoins)
+      })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void client.removeChannel(channel)
+    }
+  }, [session?.user.id])
+
+  // Live gift feed and top-gifter rankings are room-scoped and Realtime-backed.
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    const roomId = activeRoom?.id
+    if (!client || !account || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
+      setLiveGiftEvents([])
+      setLiveTopGifters([])
+      return
+    }
+    let cancelled = false
+
+    async function loadLiveGiftActivity() {
+      const [eventsResult, leaderboardResult] = await Promise.all([
+        client.from('gift_events')
+          .select('id, sender_id, recipient_id, gift_id, quantity, coins_spent, combo_count, animation_key, created_at')
+          .eq('room_id', roomId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        client.rpc('get_tikora_live_gift_leaderboard', { p_room_id: roomId, p_limit: 3 }),
+      ])
+      if (cancelled) return
+      if (eventsResult.error) {
+        setLiveGiftEvents([])
+      } else {
+        const rows = (eventsResult.data ?? []) as {
+          id: string; sender_id: string; recipient_id: string; gift_id: string; quantity: number;
+          coins_spent: number; combo_count: number; animation_key: string; created_at: string
+        }[]
+        const profileIds = [...new Set(rows.flatMap((row) => [row.sender_id, row.recipient_id]))]
+        const giftIds = [...new Set(rows.map((row) => row.gift_id))]
+        const [profilesResult, giftsResult] = await Promise.all([
+          profileIds.length
+            ? client.from('profiles').select('id, display_name, username').in('id', profileIds)
+            : Promise.resolve({ data: [], error: null }),
+          giftIds.length
+            ? client.from('gifts').select('id, name, emoji').in('id', giftIds)
+            : Promise.resolve({ data: [], error: null }),
+        ])
+        if (cancelled) return
+        const profileMap = new Map((profilesResult.data ?? []).map((profile: { id: string; display_name: string | null; username: string | null }) => [
+          profile.id, profile.display_name || profile.username || 'Tikora creator',
+        ]))
+        const giftMap = new Map((giftsResult.data ?? []).map((gift: { id: string; name: string; emoji: string }) => [
+          gift.id, gift,
+        ]))
+        setLiveGiftEvents(rows.map((row) => {
+          const gift = giftMap.get(row.gift_id)
+          return {
+            id: row.id,
+            senderId: row.sender_id,
+            senderName: profileMap.get(row.sender_id) ?? 'A viewer',
+            recipientId: row.recipient_id,
+            recipientName: profileMap.get(row.recipient_id) ?? 'A creator',
+            giftId: row.gift_id,
+            giftName: gift?.name ?? row.gift_id,
+            emoji: gift?.emoji ?? '🎁',
+            quantity: Number(row.quantity),
+            coinsSpent: Number(row.coins_spent),
+            comboCount: Number(row.combo_count ?? 1),
+            animationKey: row.animation_key || 'gift-pop',
+            createdAt: row.created_at,
+          }
+        }))
+      }
+
+      if (leaderboardResult.error) {
+        setLiveTopGifters([])
+      } else {
+        setLiveTopGifters((leaderboardResult.data ?? []).map((item: {
+          gifter_id: string; display_name: string; username: string; total_coins: number; total_gifts: number
+        }) => ({
+          gifterId: item.gifter_id,
+          displayName: item.display_name,
+          username: item.username,
+          totalCoins: Number(item.total_coins),
+          totalGifts: Number(item.total_gifts),
+        })))
+      }
+    }
+
+    void loadLiveGiftActivity()
+    const channel = client.channel('tikora-live-gifts-' + roomId)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'gift_events',
+        filter: 'room_id=eq.' + roomId,
+      }, () => { void loadLiveGiftActivity() })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void client.removeChannel(channel)
+    }
+  }, [activeRoom?.id, session?.user.id])
 
   useEffect(() => {
     const client = supabase
