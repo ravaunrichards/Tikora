@@ -100,7 +100,7 @@ type Participant = {
   role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
-type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean }
+type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; viewerCount: number; giftCoins: number }
 type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
@@ -1272,67 +1272,91 @@ function App() {
     }
     const apiClient = client as NonNullable<typeof client>
     let cancelled = false
+
     async function loadBackendLiveRooms() {
       try {
-        const { data: rooms, error } = await apiClient.from('live_rooms')
-          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
-          .eq('status', 'live')
-          .eq('audience', 'public')
-          .order('started_at', { ascending: false })
-          .limit(40)
+        const { data: rankedRooms, error } = await apiClient.rpc('get_tikora_popular_live', { p_limit: 40 })
         if (cancelled) return
-        if (error || !rooms?.length) {
+        if (error || !rankedRooms?.length) {
           setBackendLiveRooms([])
           return
         }
-        const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
-        const { data: profiles, error: profileError } = await apiClient.from('profiles')
-          .select('id, username, display_name, avatar_url')
-          .in('id', hostIds)
+
+        const ranked = rankedRooms as {
+          room_id: string
+          host_id: string
+          room_title: string
+          room_mode: string
+          started_at: string | null
+          host_name: string
+          host_username: string
+          host_avatar_url: string | null
+          viewer_count: number
+          gift_coins: number
+        }[]
+        const roomIds = ranked.map((room) => room.room_id)
+        const { data: roomRecords, error: roomError } = await apiClient.from('live_rooms')
+          .select('id, room_name, audience, multi_guest_layout, cohost_format, cohost_enabled')
+          .in('id', roomIds)
+          .eq('status', 'live')
+          .eq('audience', 'public')
         if (cancelled) return
-        if (profileError) throw profileError
+        if (roomError) throw roomError
+
+        const roomById = new Map((roomRecords ?? []).map((room: {
+          id: string
+          room_name: string
+          audience: 'public' | 'followers' | 'private'
+          multi_guest_layout: string | null
+          cohost_format: string | null
+          cohost_enabled: boolean
+        }) => [room.id, room]))
         const colors = [
           'linear-gradient(135deg,#f7a1c4,#7541a8)',
           'linear-gradient(135deg,#2dd4bf,#2563eb)',
           'linear-gradient(135deg,#fbbf24,#fb7185)',
+          'linear-gradient(135deg,#818cf8,#22d3ee)',
         ]
-        const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
-          id: profile.id,
-          name: profile.display_name,
-          handle: '@' + profile.username,
-          initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
-          followers: 'Tikora creator',
-          category: 'Creator',
-        }))
-        const liveRoomItems: BackendLiveRoom[] = []
-        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean }[]) {
-          const host = mappedHosts.find((creator) => creator.id === room.host_id)
-          if (host) {
-            liveRoomItems.push({
-              id: room.id,
-              roomName: room.room_name,
-              title: room.title,
-              mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
-              audience: room.audience,
-              host,
-              startedAt: room.started_at,
-              multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
-              cohostFormat: arrangementFromDatabase(room.cohost_format),
-              cohostEnabled: room.cohost_enabled,
-            })
+        const liveRoomItems: BackendLiveRoom[] = ranked.flatMap((room, index) => {
+          const record = roomById.get(room.room_id)
+          if (!record) return []
+          const hostName = room.host_name || room.host_username || 'Tikora creator'
+          const hostUsername = room.host_username || 'creator'
+          const host: Creator = {
+            id: room.host_id,
+            name: hostName,
+            handle: '@' + hostUsername,
+            initials: hostName.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            color: room.host_avatar_url ? 'url(' + room.host_avatar_url + ')' : colors[index % colors.length],
+            followers: 'Tikora creator',
+            category: 'Creator',
           }
-        }
+          return [{
+            id: room.room_id,
+            roomName: record.room_name,
+            title: room.room_title,
+            mode: room.room_mode === 'audio_only' ? 'Audio only' : room.room_mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+            audience: record.audience,
+            host,
+            startedAt: room.started_at ?? '',
+            multiGuestLayout: layoutFromDatabase(record.multi_guest_layout),
+            cohostFormat: arrangementFromDatabase(record.cohost_format),
+            cohostEnabled: Boolean(record.cohost_enabled),
+            viewerCount: Number(room.viewer_count ?? 0),
+            giftCoins: Number(room.gift_coins ?? 0),
+          }]
+        })
         setBackendLiveRooms(liveRoomItems)
       } catch (error) {
         if (!cancelled) {
           setBackendLiveRooms([])
-          notify(error instanceof Error ? error.message : 'Public LIVE rooms could not be loaded')
+          notify(error instanceof Error ? error.message : 'Popular LIVE rooms could not be loaded')
         }
       }
     }
+
     void loadBackendLiveRooms()
-    const refreshId = window.setInterval(() => { void loadBackendLiveRooms() }, 15000)
+    const refreshId = window.setInterval(() => { void loadBackendLiveRooms() }, 15_000)
     return () => {
       cancelled = true
       window.clearInterval(refreshId)
@@ -3588,6 +3612,7 @@ function App() {
                   <div className={'live-mini-art live-mini-' + index}>
                     <Avatar initials={item.host.initials} color={item.host.color} size="large" live />
                     <span className="live-tag"><i /> LIVE</span>
+                    <span className="viewer-count">◉ {item.viewerCount.toLocaleString()}</span>
                   </div>
                   <strong>{item.host.name}</strong>
                   <span>{item.title} · {item.host.handle}</span>
@@ -3779,7 +3804,7 @@ function App() {
         title: item.title,
         mode: item.mode,
         isMine: false,
-        viewers: 0,
+        viewers: item.viewerCount,
         audience: item.audience,
         canPublish: false,
         participationRole: 'viewer',
@@ -3864,6 +3889,7 @@ function App() {
                   <div className={'live-directory-art live-art-' + (index % 4)}>
                     <Avatar initials={item.host.initials} color={item.host.color} size="xl" live />
                     <span className="live-tag"><i /> LIVE</span>
+                    <span className="viewer-count">◉ {item.viewerCount.toLocaleString()} watching</span>
                     <span className="live-art-title">{item.title}</span>
                   </div>
                   <div className="live-directory-copy"><strong>{item.host.name}</strong><span>{item.mode} · {item.host.handle}</span></div>
