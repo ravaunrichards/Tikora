@@ -807,24 +807,36 @@ function App() {
   }
 
   function renderProfile() {
+    const visibleProfilePosts =
+      profileTab === 'Posts' ? posts :
+      profileTab === 'Liked' ? posts.filter((post) => likedPosts.includes(post.id)) :
+      []
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<button className="button button-outline" onClick={() => notify('Profile editor will connect to your account settings')}>Edit profile</button>} />
+        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button>} />
+        {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={(event) => { event.preventDefault(); setProfileEditOpen(false); notify('Profile details saved in this browser preview') }}>
+          <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
+          <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
+          <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
+          <label className="field-label" htmlFor="profile-bio">Bio</label><textarea id="profile-bio" className="text-area" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={160} rows={3} />
+          <div className="compose-footer"><span>{profileBio.length}/160</span><button className="button button-primary" type="submit">Save profile <span>→</span></button></div>
+        </form>}
         <section className="profile-hero">
           <div className="profile-cover"><div className="cover-line cover-line-one" /><div className="cover-line cover-line-two" /></div>
           <div className="profile-main">
-            <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="xl" />
-            <div className="profile-name"><h2>Ravaun Richards <span className="verified">✓</span></h2><p>@ravaun · Creator on Tikora</p><span>Building ideas, communities and things worth sharing. ✨</span></div>
-            <div className="profile-stats"><div><strong>1.2K</strong><span>Followers</span></div><div><strong>328</strong><span>Following</span></div><div><strong>18</strong><span>Moments</span></div></div>
+            <div className="profile-avatar-shell"><img src={defaultAvatarReference} alt="Tikora default profile avatar" /><span className="profile-avatar-add">＋</span></div>
+            <div className="profile-name"><h2>{profileDisplayName} <span className="verified">✓</span></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
+            <div className="profile-stats"><div><strong>1.2K</strong><span>Followers</span></div><div><strong>328</strong><span>Following</span></div><div><strong>18</strong><span>Likes</span></div></div>
           </div>
         </section>
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
-            <div className="eyebrow">SUPPORTER PROGRESSION</div>
+            <div className="eyebrow">GIFTER PROGRESSION</div>
             <div className="level-emblem"><img className="level-emblem-source" src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Level_Badges_01-50_Individual/level_' + String(gifterLevel).padStart(2, '0') + '.png'} alt={'Gifter level ' + gifterLevel + ' badge'} /><span>LV {gifterLevel}</span></div>
             <h2>Gifter level {gifterLevel}</h2><p>Your support helps creators feel the love.</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta"><span>{gifterXp.toLocaleString()} XP earned</span><span>{nextLevelProgress}%</span></div>
+            <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Progression map</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Reward badges</figcaption></figure></div>
           </section>
           <section className="panel-card badge-panel">
             <div className="section-heading-row compact"><div><div className="eyebrow">BADGE COLLECTION</div><h2>Level badges</h2></div><span className="period-chip">1–50</span></div>
@@ -836,11 +848,15 @@ function App() {
                 </div>
               ))}
             </div>
-            <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Gifter level progression</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Gifter reward badges</figcaption></figure></div>
-            <p className="badge-footnote">All 50 individual source badges are mapped level by level. Locked badges remain muted until your progress reaches them.</p>
+            <p className="badge-footnote">Every individual source badge is displayed by level. Locked badges remain muted until your progress reaches them.</p>
           </section>
         </div>
-        <div className="profile-posts"><div className="section-heading-row"><div><div className="eyebrow">YOUR MOMENTS</div><h2>Recent posts</h2></div></div>{posts.slice(0, 2).map(renderPost)}</div>
+        <section className="profile-posts">
+          <div className="profile-content-tabs">{(['Posts','Private','Reposts','Bookmarks','Liked'] as const).map((tab) => <button key={tab} className={profileTab === tab ? 'active' : ''} onClick={() => setProfileTab(tab)}>{tab}</button>)}</div>
+          {profileTab === 'Posts' && <div className="section-heading-row"><div><div className="eyebrow">YOUR MOMENTS</div><h2>Recent posts</h2></div></div>}
+          {profileTab === 'Liked' && <div className="section-heading-row"><div><div className="eyebrow">YOUR ACTIVITY</div><h2>Liked moments</h2></div></div>}
+          {visibleProfilePosts.length ? visibleProfilePosts.map(renderPost) : <div className="studio-empty">{profileTab === 'Private' ? 'Your private videos will appear here.' : profileTab === 'Reposts' ? 'Moments you repost will appear here.' : profileTab === 'Bookmarks' ? 'Your saved moments will appear here.' : profileTab === 'Liked' ? 'You have not liked any moments yet.' : 'You have not published any moments yet.'}</div>}
+        </section>
       </div>
     )
   }
