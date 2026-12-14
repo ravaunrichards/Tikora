@@ -10,9 +10,9 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md) and [docs/REFEREN
 
 ## Product surfaces
 
-- Home feed, creator discovery, creator profiles, comments, inbox and activity notifications.
-- Creator Studio: effects and filters, sticker/GIF tray, Fan Club controls, Livo assistant preferences, LIVE recordings, media gallery and profile-photo selectors.
-- LIVE Studio, camera/audio-only/gaming formats, live goals and creator tools.
+- Home feed, creator discovery, creator profiles, editable profiles, public/follower/private post audience, photo/video posting, likes, comments with photo/emoji/mentions, reposts, bookmarks, share destinations, inbox message threads and activity notifications.
+- Creator Studio: effects and filters, sticker/GIF tray, text overlays, Fan Club controls and join preview, Livo assistant preferences, LIVE Highlights/Replays/Clips, media gallery, video trim and profile-photo selectors.
+- LIVE Studio with public/followers/invite-only audience, auto/standard/high quality preference, camera/audio-only/gaming formats, comments/co-host/replay controls and gift goals.
 - Co-host rooms with side-by-side, grid, panel, spotlight and roundtable layouts.
 - Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
 - Team battles, gift scoring, top-gifter recognition and victory-lap preview.
@@ -41,4 +41,4 @@ Copy `.env.example` to `.env.local` and add the public Supabase URL/key when bac
 
 ## Production boundary
 
-Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Actual camera effects and video rendering, persistent uploads, realtime multi-host publishing/chat, recording playback, AI voice assistance, payment settlement and production Fan Club transactions still require configured and deployed services. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
+Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Actual camera effects, server-side post/comment/message persistence, realtime multi-host publishing, remote participant playback, recording playback, AI voice assistance, payment settlement and production Fan Club transactions still require configured and deployed services. Authenticated LIVE host publishing now creates a Supabase room and requests a LiveKit publish token when configured. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
