@@ -11,6 +11,10 @@ create table if not exists public.live_guest_invitations (
   room_id uuid not null references public.live_rooms(id) on delete cascade,
   invited_by uuid not null references public.profiles(id) on delete cascade,
   invited_user uuid not null references public.profiles(id) on delete cascade,
+  room_name text not null,
+  room_title text not null,
+  room_mode text not null,
+  room_audience text not null,
   status text not null default 'pending'
     check (status in ('pending','accepted','declined','cancelled','expired')),
   created_at timestamptz not null default now(),
@@ -118,14 +122,18 @@ declare
   v_guest_count integer;
   v_pending_count integer;
   v_invite_id uuid;
+  v_room_name text;
+  v_room_title text;
+  v_room_mode text;
+  v_room_audience text;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_invited_user is null or p_invited_user = auth.uid() then
     raise exception 'Choose another creator to invite as a guest';
   end if;
 
-  select host_id, multi_guest_enabled, multi_guest_limit
-    into v_host_id, v_enabled, v_limit
+  select host_id, multi_guest_enabled, multi_guest_limit, room_name, title, mode, audience
+    into v_host_id, v_enabled, v_limit, v_room_name, v_room_title, v_room_mode, v_room_audience
   from public.live_rooms
   where id = p_room_id and status = 'live'
   for update;
@@ -161,8 +169,8 @@ begin
   where room_id = p_room_id and invited_user = p_invited_user
     and status = 'pending' and expires_at <= now();
 
-  insert into public.live_guest_invitations(room_id, invited_by, invited_user)
-  values (p_room_id, auth.uid(), p_invited_user)
+  insert into public.live_guest_invitations(room_id, invited_by, invited_user, room_name, room_title, room_mode, room_audience)
+  values (p_room_id, auth.uid(), p_invited_user, v_room_name, v_room_title, v_room_mode, v_room_audience)
   returning id into v_invite_id;
 
   return v_invite_id;
