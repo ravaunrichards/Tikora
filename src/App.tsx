@@ -713,7 +713,7 @@ function App() {
           emoji: item.emoji,
           coins: Number(item.coin_cost),
           tier: item.tier,
-          category: item.category,
+          category: item.category ?? undefined,
           animationKey: item.animation_key,
           soundKey: item.sound_key,
           comboWindowSeconds: item.combo_window_seconds,
