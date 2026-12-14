@@ -128,7 +128,7 @@ This is a dated third-party snapshot, not a live TikTok API. Artwork remains hos
 
 ## 11. Separate Co-Host and Multi-Guest participation
 
-Co-Host and Multi-Guest are independent participation types. Co-Host is the additional-host system and enforces the selected composition: Duo (2 total hosts), Trio (3), Squad (4), or Team 2v2 (4 split into two teams). Multi-Guest has its own invitation inbox, roster, enable/disable setting and capacity of 1–8. Guests do not use Co-Host slots or change Co-Host team assignments.
+Co-Host and Multi-Guest are independent participation types. Co-Host is the additional-host system and enforces the selected composition: Duo (2 total hosts), Trio (3), Squad (4), or Team 2v2 (4 split into two teams). Multi-Guest has its own invitation inbox, roster, enable/disable setting and capacity of 1–8. Guests do not use Co-Host slots or change Co-Host team assignments. The four Co-Host composition choices render only the host/co-host roster. The nine Guest Layout references apply only to the separate Multi-Guest stage and are saved in the room's multi_guest_layout setting.
 
 Migration 013 adds a persisted per-room Co-Host invitation toggle, database capacity guards for both sending and accepting Co-Host invitations, protection against shrinking a composition below the current host count, and a host-only Multi-Guest settings RPC that prevents capacity from being lowered below joined guests plus live pending invitations.
 
