@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order, including `007_live_chat_and_cohost_formats.sql and 008_creator_stories.sql` for persisted LIVE chat and Co-host format limits.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -67,3 +67,15 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 The browser experience currently uses locally persisted preview data. The local gift demo changes the browser's sample balance only. Real authentication, feed persistence, cross-user live chat, co-host invitations, live video publishing, battle scoring and payment settlement are not live until the corresponding Supabase and LiveKit services are configured, deployed and connected.
 
 The included \`send_gift\` SQL function is the server-side atomic ledger foundation; production wallet top-ups still require a payment provider, verified webhooks, idempotency controls and reconciliation before money can be accepted.
+
+
+## 6. Expired Stories cleanup
+
+Deploy the scheduled cleanup function after applying migration 008:
+
+```bash
+supabase functions deploy cleanup-expired-stories
+supabase secrets set STORIES_CLEANUP_SECRET=<long-random-secret>
+```
+
+Configure a trusted scheduler to send an HTTP POST to the deployed function URL with `Authorization: Bearer <the-same-secret>` at least hourly. The function uses the server-side `SUPABASE_SERVICE_ROLE_KEY` to remove expired story objects and rows. Never place the cleanup secret or service-role key in browser code.
