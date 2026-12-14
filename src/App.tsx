@@ -29,7 +29,7 @@ type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
-type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' }
+type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
@@ -323,6 +323,8 @@ function App() {
   const [currentLeagueTier] = useState<LeagueTierId>('A')
   const [currentCreatorRegion] = useState('Caribbean')
   const [cohostInvites, setCohostInvites] = useState<CoHostInvite[]>([])
+  const [networkCreators, setNetworkCreators] = useState<Creator[]>([])
+  const [networkProfilesLoading, setNetworkProfilesLoading] = useState(false)
   const [giftGoalOpen, setGiftGoalOpen] = useState(false)
   const [giftGoalTitle, setGiftGoalTitle] = useSavedState('tikora.live.giftGoalTitle', 'Reach our community goal')
   const [giftGoalTarget, setGiftGoalTarget] = useSavedState<number>('tikora.live.giftGoalTarget', 0)
@@ -371,6 +373,81 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!supabase || !session) {
+      setNetworkCreators([])
+      return
+    }
+    let cancelled = false
+    setNetworkProfilesLoading(true)
+    supabase.from('profiles')
+      .select('id, username, display_name, avatar_url, bio')
+      .neq('id', session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(80)
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) {
+          setNetworkCreators([])
+          notify('Creator directory could not load: ' + error.message)
+          return
+        }
+        const colors = [
+          'linear-gradient(135deg,#f7a1c4,#7541a8)',
+          'linear-gradient(135deg,#2dd4bf,#2563eb)',
+          'linear-gradient(135deg,#fbbf24,#fb7185)',
+          'linear-gradient(135deg,#7dd3fc,#8b5cf6)',
+        ]
+        setNetworkCreators((data ?? []).map((profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null }, index: number) => ({
+          id: profile.id,
+          name: profile.display_name,
+          handle: '@' + profile.username,
+          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
+          followers: 'Tikora creator',
+          category: 'Creator',
+          region: 'Caribbean',
+        })))
+      })
+      .finally(() => { if (!cancelled) setNetworkProfilesLoading(false) })
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if (!supabase || !session) return
+    let cancelled = false
+    async function loadInvitations() {
+      const { data, error } = await supabase
+        .from('live_invitations')
+        .select('id, room_id, invited_by, team, status')
+        .eq('invited_user', session!.user.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+      if (cancelled || error || !data?.length) return
+      const inviterIds = [...new Set(data.map((item: { invited_by: string }) => item.invited_by))]
+      const { data: profiles } = await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', inviterIds)
+      if (cancelled) return
+      const inviteCreators = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }) => ({
+        id: profile.id,
+        name: profile.display_name,
+        handle: '@' + profile.username,
+        initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'CR',
+        color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
+        followers: 'Tikora creator',
+        category: 'Creator',
+      }))
+      setCohostInvites((current) => [
+        ...current.filter((item) => item.direction !== 'incoming'),
+        ...data.map((invite: { id: string; room_id: string; invited_by: string; team: Team; status: 'pending' }) => {
+          const creator = inviteCreators.find((item) => item.id === invite.invited_by) ?? inviteCreators[0]
+          return creator ? { creator, team: invite.team, status: 'pending' as const, invitationId: invite.id, direction: 'incoming' as const, roomId: invite.room_id } : null
+        }).filter((item): item is CoHostInvite => Boolean(item)),
+      ])
+    }
+    void loadInvitations()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
@@ -411,7 +488,7 @@ function App() {
 
   const filteredCohostCreators = useMemo(() => {
     const term = cohostSearch.trim().toLowerCase()
-    return creators.filter((creator) => {
+    return (networkCreators.length ? networkCreators : creators).filter((creator) => {
       const alreadyOnStage = participants.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)
       const alreadyInvited = cohostInvites.some((invite) => invite.creator.id === creator.id && invite.status === 'pending')
       const tabMatch =
@@ -424,9 +501,10 @@ function App() {
       const searchMatch = !term || [creator.name, creator.handle, creator.category, creator.region ?? ''].some((value) => value.toLowerCase().includes(term))
       return !alreadyOnStage && !alreadyInvited && tabMatch && regionMatch && typeMatch && searchMatch
     })
-  }, [cohostSearch, cohostTab, cohostRegion, cohostCreatorType, participants, cohostInvites, followedCreators, currentLeagueTier, currentCreatorRegion])
+  }, [cohostSearch, cohostTab, cohostRegion, cohostCreatorType, participants, cohostInvites, followedCreators, currentLeagueTier, currentCreatorRegion, networkCreators])
 
-  const pendingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending')
+  const pendingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending' && invite.direction !== 'incoming')
+  const incomingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending' && invite.direction === 'incoming')
 
   const matchingCreators = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -447,6 +525,8 @@ function App() {
   }
 
   function getCreator(id: string): Creator {
+    const networkCreator = networkCreators.find((creator) => creator.id === id)
+    if (networkCreator) return networkCreator
     if (id === 'you') {
       return {
         id: 'you',
@@ -614,7 +694,7 @@ function App() {
     }
   }
 
-  function inviteCreator(creator: Creator) {
+  async function inviteCreator(creator: Creator) {
     const currentHosts = participants.filter((participant) => participant.initials !== '+')
     if (currentHosts.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
       notify('That creator is already on this LIVE stage')
@@ -633,13 +713,62 @@ function App() {
       return
     }
     const nextTeam: Team = currentHosts.length % 2 === 0 ? 'a' : 'b'
-    setCohostInvites((current) => [{ creator, team: nextTeam, status: 'pending' }, ...current])
-    notify('Co-host invitation sent to ' + creator.name)
+    if (supabase && session && activeRoom?.id && creator.id.includes('-')) {
+      const { data, error } = await supabase.rpc('send_tikora_cohost_invitation', {
+        p_room_id: activeRoom.id,
+        p_invited_user: creator.id,
+        p_team: nextTeam,
+      })
+      if (error) {
+        notify('Invitation could not be sent: ' + error.message)
+        return
+      }
+      setCohostInvites((current) => [{ creator, team: nextTeam, status: 'pending', invitationId: String(data), direction: 'outgoing', roomId: activeRoom.id }, ...current])
+      notify('Co-host invitation sent to ' + creator.name)
+      return
+    }
+    setCohostInvites((current) => [{ creator, team: nextTeam, status: 'pending', direction: 'outgoing' }, ...current])
+    notify('Co-host invitation saved in local preview')
   }
 
-  function respondToCohostInvite(creatorId: string, accept: boolean) {
+  async function respondToCohostInvite(creatorId: string, accept: boolean) {
     const invite = cohostInvites.find((item) => item.creator.id === creatorId && item.status === 'pending')
     if (!invite) return
+    if (invite.invitationId && supabase && session) {
+      const { error } = await supabase.rpc('respond_to_tikora_cohost_invitation', {
+        p_invitation_id: invite.invitationId,
+        p_accept: accept,
+      })
+      if (error) {
+        notify('Invitation response failed: ' + error.message)
+        return
+      }
+      if (accept && invite.roomId) {
+        const { data: roomRecord, error: roomError } = await supabase
+          .from('live_rooms')
+          .select('id, room_name, title, mode, audience')
+          .eq('id', invite.roomId)
+          .eq('status', 'live')
+          .single()
+        if (roomError) {
+          notify('Invitation accepted, but the LIVE room could not be opened: ' + roomError.message)
+        } else {
+          try {
+            const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
+            await room.localParticipant.setMicrophoneEnabled(true)
+            if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
+            setLiveKitRoom(room)
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience })
+            setParticipants((current) => [...current.filter((participant) => participant.initials !== '+'), { id: session.user.id, name: profileDisplayName, initials: profileDisplayName.slice(0,2).toUpperCase(), color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Co-host', team: invite.team }])
+          } catch (error) {
+            notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
+          }
+        }
+      }
+      setCohostInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: accept ? 'accepted' : 'declined' } : item))
+      notify(accept ? 'Invitation accepted' : 'Invitation declined')
+      return
+    }
     if (accept) {
       setParticipants((current) => [
         ...current.filter((participant) => participant.initials !== '+'),
@@ -1727,9 +1856,10 @@ function App() {
               <label><span>Preferred region</span><select value={currentLeagueTier === 'A' ? cohostRegion : currentCreatorRegion} disabled={currentLeagueTier !== 'A'} onChange={(event) => setCohostRegion(event.target.value)}><option>All regions</option><option>Caribbean</option><option>North America</option><option>Europe</option></select></label>
             </div>
             <p className="cohost-region-note">{currentLeagueTier === 'A' ? 'League A creators can search their own and other regions.' : 'League ' + currentLeagueTier + ' creators can invite from their own region only: ' + currentCreatorRegion + '.'}</p>
-            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INVITATIONS WAITING</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><button className="button button-follow" onClick={() => respondToCohostInvite(invite.creator.id, true)}>Accept preview</button><button className="pending-decline" onClick={() => respondToCohostInvite(invite.creator.id, false)}>Decline</button></div>)}</div>}
+            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false)}>Decline</button></div>)}</div>}
+            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
             <div className="cohost-creator-list">
-              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region}</span></div><button className="button button-follow" onClick={() => inviteCreator(creator)}>＋ Invite</button></div>)}
+              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
               {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
             </div>
             <p className="demo-caption">Invitations remain pending until accepted. Accept preview demonstrates the host workflow; real cross-account invitations require the authenticated invitation service and LiveKit.</p>
