@@ -1,0 +1,32 @@
+# Tikora LIVE participation reference map
+
+## Co-host
+
+The Co-host feature is a host-composition system, separate from Multi-Guest. Supported compositions: Duo (Host A vs Host B), Trio (Host A, B and C), Squad (Host A, B, C and D), and Team 2v2 (Hosts A and B versus C and D).
+
+Reference captures live under `Temporary-Reference/Crop References/co host reference/`:
+- `Screenshot_20261116_191741_TikTok.jpg`
+- `Screenshot_20261116_192002_TikTok.jpg`
+- `Screenshot_20261116_192116_TikTok.jpg`
+- `Screenshot_20261116_193513_TikTok.jpg`
+- `Screenshot_20261116_215030_TikTok.jpg`
+- `Screenshot_20261116_222412_TikTok.jpg`
+- `Screenshot_20261118_145028_TikTok.jpg`
+- `Screenshot_20261118_171738_TikTok.jpg`
+- `Screenshot_20261118_172639_TikTok.jpg`
+- `Screenshot_20261118_173407_TikTok.jpg`
+- `Screenshot_20261118_173747_TikTok.jpg`
+
+## Multi-Guest
+
+The nine Multi-Guest layouts use the PNG assets under `Temporary-Reference/Crop References/Guests Layout/png/` and their matching original screenshots under `Temporary-Reference/Guests Layout/`: Side by Side, Fixed Grid, Fluid Grid, Fixed Panel, Fluid Panel, Full Screen, Roundtable 1, Roundtable 2, and Spotlight. These control only the separate Multi-Guest stage.
+
+Multi-Guest has its own invitation, roster, capacity, layout setting and publishing authorization. Guests do not count toward Co-host capacity or Team 2v2 assignments. A user cannot hold both roles in the same LIVE.
+
+## Security and deployment
+
+- Co-host membership is created only after invitation acceptance and is checked server-side against host capacity.
+- Multi-Guest capacity and invitation status are checked server-side.
+- Remote participant video is mounted in its own tile; remote audio is mounted separately.
+- `manage-live-participant` authenticates the caller and uses a server-only service-role client. Hosts can remove participants, a participant can leave their own seat, and only the room owner can end the room.
+- Apply migration `018_live_participation_hardening.sql` after migrations 001–017, then deploy `manage-live-participant` with service-role and LiveKit credentials.
