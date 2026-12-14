@@ -84,13 +84,13 @@ grant select on public.creator_gift_earnings to authenticated;
 
 create policy "creators can read their own gross gift earnings"
 on public.creator_gift_earnings for select to authenticated
-using (creator_id = auth.uid());
+using (creator_id = (select auth.uid()));
 
 create or replace function public.record_tikora_creator_gift_earning()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 begin
@@ -117,14 +117,14 @@ returns table(gross_gift_coins bigint, gift_count bigint)
 language sql
 security definer
 stable
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
   select
     coalesce(sum(e.gross_gift_coins), 0)::bigint,
     count(*)::bigint
   from public.creator_gift_earnings e
-  where e.creator_id = auth.uid();
+  where e.creator_id = (select auth.uid());
 $$;
 
 revoke all on function public.get_tikora_creator_gift_summary() from public, anon;
@@ -154,6 +154,50 @@ on conflict (level) do update set
   badge_sprite_column = excluded.badge_sprite_column,
   badge_sprite_row = excluded.badge_sprite_row;
 
+create table if not exists public.gifter_progress (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  xp bigint not null default 0 check (xp >= 0),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.gifter_progress enable row level security;
+revoke all on public.gifter_progress from anon, authenticated;
+grant select on public.gifter_progress to authenticated;
+
+create policy "users can read their own gifter progress"
+on public.gifter_progress for select to authenticated
+using ((select auth.uid()) = user_id);
+
+create or replace function public.initialize_tikora_gifter_progress()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.gifter_progress(user_id, xp)
+  values (new.id, 0)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists tikora_initialize_gifter_progress on public.profiles;
+create trigger tikora_initialize_gifter_progress
+after insert on public.profiles
+for each row execute function public.initialize_tikora_gifter_progress();
+
+revoke all on function public.initialize_tikora_gifter_progress() from public, anon, authenticated;
+
+insert into public.gifter_progress(user_id, xp)
+select p.id, coalesce(sum(e.coins_spent), 0)::bigint
+from public.profiles p
+left join public.gift_events e on e.sender_id = p.id
+group by p.id
+on conflict (user_id) do update
+set xp = excluded.xp,
+    updated_at = now();
+
 create table if not exists public.user_gifter_level_badges (
   user_id uuid not null references public.profiles(id) on delete cascade,
   level smallint not null references public.gifter_level_catalog(level),
@@ -167,7 +211,7 @@ alter table public.user_gifter_level_badges enable row level security;
 create policy "gifter level catalogue is readable by authenticated users"
 on public.gifter_level_catalog for select to authenticated using (true);
 create policy "users can read earned gifter badges"
-on public.user_gifter_level_badges for select to authenticated using (user_id = auth.uid());
+on public.user_gifter_level_badges for select to authenticated using (user_id = (select auth.uid()));
 
 revoke all on public.gifter_level_catalog from anon, authenticated;
 grant select on public.gifter_level_catalog to authenticated;
@@ -178,22 +222,23 @@ create or replace function public.sync_tikora_gifter_level_badges()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 begin
   insert into public.user_gifter_level_badges(user_id, level)
   select new.id, catalog.level
   from public.gifter_level_catalog catalog
-  where catalog.xp_required <= new.gifter_xp
+  where catalog.xp_required <= new.xp
   on conflict (user_id, level) do nothing;
   return new;
 end;
 $$;
 
 drop trigger if exists tikora_sync_gifter_level_badges on public.profiles;
+drop trigger if exists tikora_sync_gifter_level_badges on public.gifter_progress;
 create trigger tikora_sync_gifter_level_badges
-after insert or update on public.profiles
+after insert or update on public.gifter_progress
 for each row execute function public.sync_tikora_gifter_level_badges();
 
 revoke all on function public.sync_tikora_gifter_level_badges() from public, anon, authenticated;
@@ -284,10 +329,12 @@ begin
   insert into public.wallet_transactions (user_id, transaction_type, amount, reference_id, note)
   values (v_sender_id, 'gift_spend', -v_total, v_event_id, 'Sent ' || p_quantity || ' x ' || v_gift_name);
 
-  update public.profiles
-  set gifter_xp = gifter_xp + v_total, updated_at = now()
-  where id = v_sender_id
-  returning gifter_xp into v_xp;
+  insert into public.gifter_progress(user_id, xp, updated_at)
+  values (v_sender_id, v_total, now())
+  on conflict (user_id) do update
+  set xp = public.gifter_progress.xp + excluded.xp,
+      updated_at = now()
+  returning xp into v_xp;
 
   insert into public.league_scores (user_id, cycle_start, points)
   values (p_recipient_id, date_trunc('week', now())::date, v_total)
@@ -324,7 +371,7 @@ returns table(
 language plpgsql
 security definer
 stable
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 begin
@@ -375,7 +422,7 @@ do $
 declare
   v_table text;
 begin
-  foreach v_table in array array['creator_gift_earnings','user_gifter_level_badges','wallets','profiles'] loop
+  foreach v_table in array array['creator_gift_earnings','user_gifter_level_badges','gifter_progress','wallets'] loop
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime'
@@ -392,6 +439,6 @@ $;
 -- backfill existing profiles and their already-earned levels idempotently.
 insert into public.user_gifter_level_badges(user_id, level)
 select p.id, catalog.level
-from public.profiles p
-join public.gifter_level_catalog catalog on catalog.xp_required <= p.gifter_xp
+from public.gifter_progress p
+join public.gifter_level_catalog catalog on catalog.xp_required <= p.xp
 on conflict (user_id, level) do nothing;
