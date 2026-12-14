@@ -25,7 +25,7 @@ The manifest stores each file's source repository, relative path, category, name
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
 | Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries) |
-| Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
+| Fan Club discovery, join/leave, private member posts and chat, member roster, creator controls, perks and the shared Heart Me identity | Fan Club workspace and Creator Studio → Fan Club |
 | Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
 | League A fragment rules and examples | League screen and rank-fragment explainer |
 | Effect picker categories: Trending, Intro & Outro, Basic, Vibe, Dynamic, Light and Fancy | Creator Studio → Effects & filters |
@@ -42,7 +42,7 @@ The manifest stores each file's source repository, relative path, category, name
 - Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
 - Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity and participant records.
 - The Reference Vault makes every source image discoverable by repository, collection and search.
-- Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
+- Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and paid Fan Club subscriptions/payouts need production services.
 - Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
 
 
