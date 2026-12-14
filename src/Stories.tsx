@@ -103,7 +103,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         creatorName: name,
         creatorUsername: profile?.username ?? 'creator',
         avatarUrl: avatar.data?.signedUrl ?? '',
-        initials: name.split(/\\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
+        initials: name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
       }
     }))
     setStories(hydrated.filter((story) => story.mediaUrl))
