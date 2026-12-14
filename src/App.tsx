@@ -1303,14 +1303,17 @@ function App() {
         if (cancelled) return
         if (roomError) throw roomError
 
-        const roomById = new Map((roomRecords ?? []).map((room: {
+        type PublicRoomRecord = {
           id: string
           room_name: string
           audience: 'public' | 'followers' | 'private'
           multi_guest_layout: string | null
           cohost_format: string | null
           cohost_enabled: boolean
-        }) => [room.id, room]))
+        }
+        const roomById = new Map<string, PublicRoomRecord>(
+          (roomRecords ?? []).map((room: PublicRoomRecord) => [room.id, room] as const),
+        )
         const colors = [
           'linear-gradient(135deg,#f7a1c4,#7541a8)',
           'linear-gradient(135deg,#2dd4bf,#2563eb)',
