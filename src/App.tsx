@@ -198,7 +198,7 @@ function PageHeading({ eyebrow, title, subtitle, action }: {
 async function uploadTikoraDataUrl(
   client: NonNullable<typeof supabase>,
   userId: string,
-  folder: 'posts' | 'comments',
+  folder: 'posts' | 'comments' | 'profiles',
   dataUrl: string,
 ): Promise<string> {
   const response = await fetch(dataUrl)
@@ -392,6 +392,8 @@ function App() {
   const [selectedMediaKind, setSelectedMediaKind] = useState<'image' | 'video' | ''>('')
   const [selectedProfilePhotoName, setSelectedProfilePhotoName] = useState('')
   const [selectedProfilePhotoUrl, setSelectedProfilePhotoUrl] = useState('')
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState('')
+  const [profileAvatarPath, setProfileAvatarPath] = useState('')
   const [notifications, setNotifications] = useSavedState<NotificationItem[]>('tikora.notifications', studioNotificationSeed)
   const [referenceManifest, setReferenceManifest] = useState<ReferenceManifest | null>(null)
   const [referenceLoading, setReferenceLoading] = useState(false)
@@ -754,7 +756,17 @@ function App() {
       if (walletError) notify('Wallet could not be loaded: ' + walletError.message)
       else if (wallet) setCoinBalance(wallet.coins)
       if (profileError) notify('Gifter progression could not be loaded: ' + profileError.message)
-      else if (profile) setGifterXp(profile.gifter_xp)
+      else if (profile) {
+        setGifterXp(profile.gifter_xp)
+        if (profile.display_name) setProfileDisplayName(profile.display_name)
+        if (profile.username) setProfileUsername(profile.username)
+        if (profile.bio !== null && profile.bio !== undefined) setProfileBio(profile.bio)
+        if (profile.avatar_path) {
+          setProfileAvatarPath(profile.avatar_path)
+          try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(client, profile.avatar_path)) }
+          catch { setProfileAvatarUrl('') }
+        }
+      }
     }
     void loadWalletAndProgress()
     return () => { cancelled = true }
@@ -1591,16 +1603,30 @@ function App() {
   async function saveProfileEdits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (supabase && session) {
-      const { error } = await supabase.from('profiles')
-        .update({
-          display_name: profileDisplayName.trim(),
-          username: profileUsername.trim(),
-          bio: profileBio.trim(),
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', session.user.id)
-      if (error) {
-        notify('Profile could not be saved: ' + error.message)
+      let avatarPath = profileAvatarPath || null
+      try {
+        if (selectedProfilePhotoUrl && selectedProfilePhotoName) {
+          avatarPath = await uploadTikoraDataUrl(supabase, session.user.id, 'profiles', selectedProfilePhotoUrl)
+        }
+        const { error } = await supabase.from('profiles')
+          .update({
+            display_name: profileDisplayName.trim(),
+            username: profileUsername.trim(),
+            bio: profileBio.trim(),
+            avatar_path: avatarPath,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', session.user.id)
+        if (error) throw error
+        if (avatarPath) {
+          const signedUrl = await getTikoraSignedMediaUrl(supabase, avatarPath)
+          setProfileAvatarPath(avatarPath)
+          setProfileAvatarUrl(signedUrl)
+        }
+        setSelectedProfilePhotoName('')
+        setSelectedProfilePhotoUrl('')
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Profile could not be saved')
         return
       }
     }
@@ -1966,6 +1992,10 @@ function App() {
         <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions">{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
         {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={saveProfileEdits}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
+          <div className="profile-edit-avatar-row">
+            <img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Current profile avatar preview" />
+            <label className="media-picker compact-media-picker"><strong>Change profile photo</strong><small>Select an image from your device</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; if (chosen.size > 2500000) { notify('Choose an image smaller than 2.5 MB'); return }; setSelectedProfilePhotoName(chosen.name); setSelectedProfilePhotoUrl(URL.createObjectURL(chosen)) }} /></label>
+          </div>
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
           <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
           <label className="field-label" htmlFor="profile-bio">Bio</label><textarea id="profile-bio" className="text-area" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={160} rows={3} />
@@ -1974,7 +2004,7 @@ function App() {
         <section className="profile-hero">
           <div className="profile-cover"><div className="cover-line cover-line-one" /><div className="cover-line cover-line-two" /></div>
           <div className="profile-main">
-            <div className="profile-avatar-shell"><img src={defaultAvatarReference} alt="Tikora default profile avatar" /><span className="profile-avatar-add">＋</span></div>
+            <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /><span className="profile-avatar-add">＋</span></div>
             <div className="profile-name"><h2>{profileDisplayName} <span className="verified">✓</span></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
             <div className="profile-stats"><div><strong>1.2K</strong><span>Followers</span></div><div><strong>328</strong><span>Following</span></div><div><strong>18</strong><span>Likes</span></div></div>
           </div>
