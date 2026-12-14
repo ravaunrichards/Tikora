@@ -3,7 +3,7 @@ import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
 import {
   chats,
-  coHostLayouts,
+  multiGuestLayouts,
   creators,
   gifts,
   initialPosts,
@@ -28,7 +28,7 @@ import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
 type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
-type RoomLayout = (typeof coHostLayouts)[number]['name']
+type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
@@ -82,7 +82,6 @@ type Participant = {
   team: Team
 }
 type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string }
-type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
   handle: string
@@ -352,83 +351,64 @@ function LiveKitLocalPreview({
   </div>
 }
 
-function LiveKitRemoteStage({ room }: { room: Room }) {
-  const [remoteVideos, setRemoteVideos] = useState<RemoteVideoTrack[]>([])
-  const [remoteAudio, setRemoteAudio] = useState<RemoteVideoTrack[]>([])
+function LiveKitRemoteParticipantPreview({ room, identity }: { room: Room; identity: string }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    const addTrack = (track: Track, _publication: unknown, participant: { identity: string }) => {
-      const item = { identity: participant.identity, track }
-      if (track.kind === Track.Kind.Video) {
-        setRemoteVideos((current) => current.some((entry) => entry.track.sid === track.sid) ? current : [...current, item])
-      } else if (track.kind === Track.Kind.Audio) {
-        setRemoteAudio((current) => current.some((entry) => entry.track.sid === track.sid) ? current : [...current, item])
+    const attached = new Map<string, { track: Track; element: HTMLMediaElement }>()
+
+    const attachTrack = (track: Track, participantIdentity: string) => {
+      if (participantIdentity !== identity || !containerRef.current || attached.has(track.sid)) return
+      const element = track.attach()
+      element.setAttribute('playsinline', 'true')
+      if (track.kind === Track.Kind.Audio) {
+        if (element instanceof HTMLAudioElement) element.autoplay = true
+        element.style.display = 'none'
+      } else {
+        element.style.display = 'block'
+        element.style.width = '100%'
+        element.style.height = '100%'
+        element.style.objectFit = 'cover'
       }
+      containerRef.current.appendChild(element)
+      attached.set(track.sid, { track, element })
     }
-    const removeTrack = (track: Track, _publication: unknown, _participant: { identity: string }) => {
-      setRemoteVideos((current) => current.filter((item) => item.track.sid !== track.sid))
-      setRemoteAudio((current) => current.filter((item) => item.track.sid !== track.sid))
+
+    const detachTrack = (track: Track, participantIdentity: string) => {
+      if (participantIdentity !== identity) return
+      const media = attached.get(track.sid)
+      if (!media) return
+      media.track.detach(media.element)
+      media.element.remove()
+      attached.delete(track.sid)
     }
-    room.on(RoomEvent.TrackSubscribed, addTrack)
-    room.on(RoomEvent.TrackUnsubscribed, removeTrack)
-    room.remoteParticipants.forEach((participant) => {
-      participant.trackPublications.forEach((publication) => {
-        if (publication.track) addTrack(publication.track, publication, participant)
-      })
+
+    const handleSubscribed = (track: Track, _publication: unknown, participant: { identity: string }) => {
+      attachTrack(track, participant.identity)
+    }
+    const handleUnsubscribed = (track: Track, _publication: unknown, participant: { identity: string }) => {
+      detachTrack(track, participant.identity)
+    }
+
+    const remoteParticipant = Array.from(room.remoteParticipants.values()).find((participant) => participant.identity === identity)
+    remoteParticipant?.trackPublications.forEach((publication) => {
+      if (publication.track) attachTrack(publication.track, identity)
     })
+    room.on(RoomEvent.TrackSubscribed, handleSubscribed)
+    room.on(RoomEvent.TrackUnsubscribed, handleUnsubscribed)
+
     return () => {
-      room.off(RoomEvent.TrackSubscribed, addTrack)
-      room.off(RoomEvent.TrackUnsubscribed, removeTrack)
+      room.off(RoomEvent.TrackSubscribed, handleSubscribed)
+      room.off(RoomEvent.TrackUnsubscribed, handleUnsubscribed)
+      attached.forEach(({ track, element }) => {
+        track.detach(element)
+        element.remove()
+      })
+      attached.clear()
     }
-  }, [room])
+  }, [room, identity])
 
-  return <div className="livekit-remote-media-stage">
-    <div className="livekit-remote-video-grid">
-      {remoteVideos.map((item) => <LiveKitRemoteVideo key={item.track.sid} identity={item.identity} track={item.track} />)}
-    </div>
-    <div className="livekit-remote-audio">
-      {remoteAudio.map((item) => <LiveKitRemoteAudio key={item.track.sid} track={item.track} />)}
-    </div>
-  </div>
-}
-
-function LiveKitRemoteVideo({ identity, track }: RemoteVideoTrack) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!containerRef.current) return
-    const element = track.attach()
-    element.setAttribute('playsinline', 'true')
-    containerRef.current.appendChild(element)
-    return () => {
-      track.detach(element)
-      element.remove()
-    }
-  }, [track])
-  return <div className="livekit-remote-video-tile"><div className="livekit-remote-video-media" ref={containerRef} /><span>{identity}</span></div>
-}
-
-function LiveKitRemoteAudio({ track }: { track: Track }) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!containerRef.current) return
-    const element = track.attach()
-    if (element instanceof HTMLAudioElement) {
-      element.autoplay = true
-      element.controls = false
-    }
-    containerRef.current.appendChild(element)
-    return () => {
-      track.detach(element)
-      element.remove()
-    }
-  }, [track])
-  return <div ref={containerRef} className="livekit-remote-audio-track" />
-}
-
-function gifterBadgeSpritePosition(level: number) {
-  const index = Math.max(0, Math.min(49, level - 1))
-  const column = index % 5
-  const row = Math.floor(index / 5)
-  return `${(column / 4) * 100}% ${(row / 9) * 100}%`
+  return <div className="livekit-remote-participant-preview" ref={containerRef} aria-label="Live participant media" />
 }
 
 function App() {
@@ -485,8 +465,8 @@ function App() {
   const [liveCommentsEnabled, setLiveCommentsEnabled] = useSavedState<boolean>('tikora.live.commentsEnabled', true)
   const [liveCoHostsEnabled, setLiveCoHostsEnabled] = useSavedState<boolean>('tikora.live.cohostsEnabled', true)
   const [liveReplayEnabled, setLiveReplayEnabled] = useSavedState<boolean>('tikora.live.replayEnabled', true)
-  const [layout, setLayout] = useState<RoomLayout>('Side by Side')
-  const [layoutOpen, setLayoutOpen] = useState(false)
+  const [multiGuestLayout, setMultiGuestLayout] = useState<RoomLayout>('Fixed Grid')
+  const [multiGuestLayoutOpen, setMultiGuestLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
@@ -1387,13 +1367,15 @@ function App() {
           .eq('room_id', liveRoom.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit').eq('id', liveRoom.id).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, layout').eq('id', liveRoom.id).maybeSingle(),
       ])
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
       else if (roomConfig) {
         setMultiGuestEnabled(roomConfig.multi_guest_enabled)
         setMultiGuestLimit(roomConfig.multi_guest_limit)
+        const savedGuestLayout = multiGuestLayouts.find((option) => option.name.toLowerCase().replace(/\s+/g, '_') === roomConfig.layout)
+        if (savedGuestLayout) setMultiGuestLayout(savedGuestLayout.name)
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -1722,7 +1704,7 @@ function App() {
       { id: 'host-' + creator.id, name: creator.name, initials: creator.initials, color: creator.color, role: 'Host', team: 'a' },
       { id: 'slot-2', name: 'Open co-host spot', initials: '+', color: 'linear-gradient(135deg,#262d49,#414b70)', role: 'Co-host', team: 'b' },
     ])
-    setLayout('Side by Side')
+    setMultiGuestLayout('Fixed Grid')
     setArrangement('Duo')
     setMuted(false)
     setCameraOff(false)
@@ -1774,7 +1756,7 @@ function App() {
           room_name: roomName,
           title: liveTitle.trim() || 'Live on Tikora',
           mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
-          layout: layout.toLowerCase().replace(/\s+/g, '_'),
+          layout: multiGuestLayout.toLowerCase().replace(/\s+/g, '_'),
           audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
           cohost_format: arrangement,
           status: 'live',
@@ -1850,6 +1832,9 @@ function App() {
     if (roomId && activeRoom?.participationRole === 'guest' && supabase) {
       const { error } = await supabase.rpc('leave_tikora_multi_guest_room', { p_room_id: roomId })
       if (error) notify('You left the stream, but your guest seat could not be cleared: ' + error.message)
+    } else if (roomId && activeRoom?.participationRole === 'co_host' && supabase) {
+      const { error } = await supabase.rpc('leave_tikora_cohost_room', { p_room_id: roomId })
+      if (error) notify('You left the stream, but your Co-host role could not be cleared: ' + error.message)
     }
     await disconnectLiveMedia()
     setActiveRoom(null)
@@ -2141,13 +2126,17 @@ function App() {
   }
 
   async function removeMultiGuest(guestId: string) {
-    if (!supabase || !activeRoom?.id || !activeRoom.isMine) return
-    const { error } = await supabase.rpc('remove_tikora_live_guest', {
-      p_room_id: activeRoom.id,
-      p_guest_user: guestId,
+    if (!supabase || !activeRoom?.id || !activeRoom.roomName || !activeRoom.isMine) return
+    const { data, error } = await supabase.functions.invoke('livekit-token', {
+      body: {
+        action: 'remove-participant',
+        roomName: activeRoom.roomName,
+        participantIdentity: guestId,
+        participantRole: 'guest',
+      },
     })
-    if (error) {
-      notify('Guest could not be removed: ' + error.message)
+    if (error || data?.error) {
+      notify('Multi-Guest participant could not be removed: ' + (error?.message ?? data?.error ?? 'Unknown error'))
       return
     }
     setGuestInvites((current) => current.map((item) =>
@@ -2156,7 +2145,29 @@ function App() {
         : item,
     ))
     await refreshLiveParticipants(activeRoom.id)
-    notify('Multi-Guest participant removed.')
+    notify(data?.disconnected === false
+      ? 'Multi-Guest access removed. No connected LiveKit session was found.'
+      : 'Multi-Guest participant removed and disconnected.')
+  }
+
+  async function removeCoHost(coHostId: string) {
+    if (!supabase || !activeRoom?.id || !activeRoom.roomName || !activeRoom.isMine) return
+    const { data, error } = await supabase.functions.invoke('livekit-token', {
+      body: {
+        action: 'remove-participant',
+        roomName: activeRoom.roomName,
+        participantIdentity: coHostId,
+        participantRole: 'co_host',
+      },
+    })
+    if (error || data?.error) {
+      notify('Co-host could not be removed: ' + (error?.message ?? data?.error ?? 'Unknown error'))
+      return
+    }
+    await refreshLiveParticipants(activeRoom.id)
+    notify(data?.disconnected === false
+      ? 'Co-host access removed. No connected LiveKit session was found.'
+      : 'Co-host removed and disconnected from this LIVE.')
   }
 
   async function saveMultiGuestSettings(enabled: boolean, limit = multiGuestLimit) {
@@ -2174,7 +2185,24 @@ function App() {
     notify(enabled ? 'Multi-Guest is enabled for this LIVE.' : 'Multi-Guest is disabled for this LIVE.')
   }
 
+  async function saveMultiGuestLayout(nextLayout: RoomLayout) {
+    if (supabase && session && activeRoom?.id && activeRoom.isMine) {
+      const { error } = await supabase.from('live_rooms')
+        .update({ layout: nextLayout.toLowerCase().replace(/\s+/g, '_') })
+        .eq('id', activeRoom.id)
+        .eq('host_id', session.user.id)
+      if (error) {
+        notify('Multi-Guest layout could not be saved: ' + error.message)
+        return
+      }
+    }
+    setMultiGuestLayout(nextLayout)
+    setMultiGuestLayoutOpen(false)
+    notify('Multi-Guest stage layout updated.')
+  }
+
   async function chooseArrangement(nextArrangement: CoHostArrangement) {
+    if (!activeRoom?.isMine) return
     const currentHostCount = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length
     const maximumHosts = nextArrangement === 'Duo' ? 2 : nextArrangement === 'Trio' ? 3 : 4
     if (currentHostCount > maximumHosts) {
@@ -2183,7 +2211,7 @@ function App() {
     }
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
       const { error } = await supabase.from('live_rooms')
-        .update({ cohost_format: nextArrangement, layout: layout.toLowerCase().replace(/\s+/g, '_') })
+        .update({ cohost_format: nextArrangement })
         .eq('id', activeRoom.id)
         .eq('host_id', session.user.id)
       if (error) {
@@ -2193,11 +2221,15 @@ function App() {
     }
     setArrangement(nextArrangement)
     if (nextArrangement === 'Team 2v2') {
-      setParticipants((current) =>
-        current
-          .filter((participant) => participant.initials !== '+')
-          .map((participant, index) => participant.role === 'Guest' ? participant : ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
-      )
+      setParticipants((current) => {
+        let hostIndex = 0
+        return current.map((participant) => {
+          if (participant.initials === '+' || participant.role === 'Guest') return participant
+          const team: Team = hostIndex % 2 === 0 ? 'a' : 'b'
+          hostIndex += 1
+          return { ...participant, team }
+        })
+      })
     }
   }
 
@@ -3762,71 +3794,94 @@ function App() {
           )}
           <div className="room-workspace">
             <div className="room-stage-area">
-              {liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
-              <div className="live-gift-feed" aria-live="polite" aria-label="Recent LIVE gifts">
-                {liveGiftEvents.slice(0, 4).map((event) => <div className="live-gift-toast" key={event.id}>
-                  <span className={'live-gift-toast-emoji gift-animation-' + event.animationKey}>{event.emoji}</span>
-                  <span><strong>{event.senderName}</strong> sent {event.quantity > 1 ? event.quantity + ' × ' : ''}{event.giftName} to {event.recipientName}{event.comboCount > 1 ? <b> · {event.comboCount}× combo</b> : null}</span>
-                </div>)}
-              </div>
-              <div className="cohost-arrangement-bar">
-                <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Co-host roles stay separate from Multi-Guest participants.</span></div>
-                <div className="cohost-arrangement-options">
-                  {coHostArrangements.map((option) => (
-                    <button key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} onClick={() => chooseArrangement(option.id)}>
-                      <strong>{option.label}</strong><small>{option.description}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className={'room-stage stage-' + (layout === 'Side by Side' ? 'side' : layout === 'Spotlight' ? 'spotlight' : layout === 'Full Screen' ? 'full' : layout === 'Roundtable 1' || layout === 'Roundtable 2' ? 'roundtable' : layout === 'Fixed Panel' || layout === 'Fluid Panel' ? 'panel' : 'grid') + ' ' + (arrangement === 'Team 2v2' ? 'stage-format-teams' : 'stage-format-' + arrangement.toLowerCase())}>
-                {(() => {
-                  const activeParticipants = participants.filter((participant) => participant.initials !== '+')
-                  const arrangementSlots = arrangement === 'Duo' ? 2 : arrangement === 'Trio' ? 3 : 4
-                  const layoutSlots = layout === 'Fixed Grid' || layout === 'Fluid Grid' ? 9 : layout === 'Roundtable 2' ? 6 : layout === 'Fixed Panel' || layout === 'Fluid Panel' || layout === 'Spotlight' ? 5 : arrangementSlots
-                  const requestedSlots = arrangement === 'Team 2v2' ? 4 : layoutSlots
-                  const visibleSlots = Math.max(activeParticipants.length, requestedSlots)
+              {(() => {
+                const activeHosts = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
+                const activeGuests = participants.filter((participant) => participant.initials !== '+' && participant.role === 'Guest')
+                const arrangementSlots = arrangement === 'Duo' ? 2 : arrangement === 'Trio' ? 3 : 4
+                const visibleHostSlots = Math.max(activeHosts.length, arrangementSlots)
+                const selectedGuestLayout = multiGuestLayouts.find((option) => option.name === multiGuestLayout) ?? multiGuestLayouts[0]
+                const guestLayoutClass = multiGuestLayout === 'Side by Side' ? 'side' : multiGuestLayout === 'Spotlight' ? 'spotlight' : multiGuestLayout === 'Full Screen' ? 'full' : multiGuestLayout === 'Roundtable 1' || multiGuestLayout === 'Roundtable 2' ? 'roundtable' : multiGuestLayout === 'Fixed Panel' || multiGuestLayout === 'Fluid Panel' ? 'panel' : 'grid'
 
-                  const renderPlaceholder = (key: string) => (
-                    <button className="cohost-placeholder" key={key} onClick={() => setCoHostOpen(true)}>
-                      <span>＋</span><small>Invite co-host</small>
-                    </button>
-                  )
-                  const renderTile = (participant: Participant, index: number) => (
-                    <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
-                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.role === 'Guest' ? 'GUEST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
-                      <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
+                const renderTile = (participant: Participant, index: number) => {
+                  const isLocal = participant.id === session?.user.id
+                  const tileLabel = participant.role === 'Host' ? 'HOST' : participant.role === 'Guest' ? 'GUEST' : 'CO-HOST · TEAM ' + participant.team.toUpperCase()
+                  return (
+                    <div className={'stage-tile ' + (participant.role !== 'Guest' && index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
+                      {activeRoom.mode === 'Audio only'
+                        ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div>
+                        : liveKitRoom && isLocal
+                          ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} />
+                          : liveKitRoom
+                            ? <LiveKitRemoteParticipantPreview room={liveKitRoom} identity={participant.id} />
+                            : <div className="tile-orbit"><span>{participant.initials}</span></div>}
+                      <div className="tile-name"><span>{tileLabel}</span><strong>{participant.name}</strong></div>
+                      <span className="tile-mic">{isLocal && muted ? '◌' : isLocal && cameraOff ? '▣' : '♫'}</span>
                     </div>
                   )
+                }
 
-                  if (arrangement === 'Team 2v2' && !activeParticipants.some((participant) => participant.role === 'Guest')) {
-                    return (['a', 'b'] as Team[]).map((team) => {
-                      const teamParticipants = activeParticipants.filter((participant) => participant.team === team).slice(0, 2)
-                      return (
-                        <section className={'team-stage-column team-stage-' + team} key={team}>
-                          <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamParticipants.length}/2 hosts</span></div>
-                          <div className="team-stage-hosts">
-                            {teamParticipants.map((participant, index) => renderTile(participant, index))}
-                            {Array.from({ length: Math.max(0, 2 - teamParticipants.length) }, (_, index) => renderPlaceholder('team-' + team + '-' + index))}
-                          </div>
-                        </section>
-                      )
-                    })
-                  }
+                const renderHostPlaceholder = (key: string) => activeRoom.isMine
+                  ? <button className="cohost-placeholder" key={key} onClick={() => setCoHostOpen(true)}><span>＋</span><small>Invite co-host</small></button>
+                  : <div className="cohost-placeholder" key={key}><span>＋</span><small>Host spot</small></div>
 
-                  return Array.from({ length: visibleSlots }, (_, index) => {
-                    const participant = activeParticipants[index]
-                    return participant ? renderTile(participant, index) : renderPlaceholder('empty-' + index)
-                  })
-                })()}
-              </div>
-              <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+').length} live participants on screen <span>·</span> {layout}</div>
+                const renderGuestPlaceholder = (key: string) => activeRoom.isMine && multiGuestEnabled
+                  ? <button className="cohost-placeholder guest-stage-placeholder" key={key} onClick={() => void openMultiGuestPanel()}><span>＋</span><small>Invite guest</small></button>
+                  : <div className="cohost-placeholder guest-stage-placeholder" key={key}><span>＋</span><small>Guest spot</small></div>
+
+                return (
+                  <>
+                    <div className="cohost-arrangement-bar">
+                      <div className="cohost-arrangement-copy"><strong>Co-host composition</strong><span>Only the host and accepted co-hosts appear in this stage.</span></div>
+                      <div className="cohost-arrangement-options">
+                        {coHostArrangements.map((option) => (
+                          <button key={option.id} title={option.description} disabled={!activeRoom.isMine} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} onClick={() => void chooseArrangement(option.id)}>
+                            <strong>{option.label}</strong><small>{option.description}</small>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className={'room-stage host-stage ' + (arrangement === 'Team 2v2' ? 'stage-format-teams' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-side')}>
+                      {arrangement === 'Team 2v2'
+                        ? (['a', 'b'] as Team[]).map((team) => {
+                            const teamHosts = activeHosts.filter((participant) => participant.team === team).slice(0, 2)
+                            return (
+                              <section className={'team-stage-column team-stage-' + team} key={team}>
+                                <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamHosts.length}/2 hosts</span></div>
+                                <div className="team-stage-hosts">
+                                  {teamHosts.map((participant, index) => renderTile(participant, index))}
+                                  {Array.from({ length: Math.max(0, 2 - teamHosts.length) }, (_, index) => renderHostPlaceholder('host-team-' + team + '-' + index))}
+                                </div>
+                              </section>
+                            )
+                          })
+                        : Array.from({ length: visibleHostSlots }, (_, index) => activeHosts[index]
+                            ? renderTile(activeHosts[index], index)
+                            : renderHostPlaceholder('host-empty-' + index))}
+                    </div>
+                    <div className="stage-caption"><span className="pulse-dot" /> {activeHosts.length} live host{activeHosts.length === 1 ? '' : 's'} · {arrangement === 'Team 2v2' ? 'Host battle composition' : arrangement + ' composition'}</div>
+
+                    {(activeGuests.length > 0 || (activeRoom.isMine && multiGuestEnabled)) && <section className="multi-guest-stage-panel">
+                      <div className="multi-guest-stage-heading">
+                        <div><strong>Multi-Guest stage</strong><span>Separate from the Co-host stage and host composition.</span></div>
+                        <span>{activeGuests.length} / {multiGuestLimit} guests joined</span>
+                      </div>
+                      <div className={'room-stage multi-guest-stage stage-' + guestLayoutClass}>
+                        {Array.from({ length: activeGuests.length > 0
+                          ? Math.max(activeGuests.length, Math.min(multiGuestLimit, selectedGuestLayout.slots))
+                          : activeRoom.isMine && multiGuestEnabled ? 1 : 0 }, (_, index) => activeGuests[index]
+                            ? renderTile(activeGuests[index], index)
+                            : renderGuestPlaceholder('guest-empty-' + index))}
+                      </div>
+                      <div className="stage-caption"><span className="pulse-dot" /> {activeGuests.length} Multi-Guest participant{activeGuests.length === 1 ? '' : 's'} · {multiGuestLayout}</div>
+                    </section>}
+                  </>
+                )
+              })()}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
-                <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
-                <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
+                <button className="room-control" onClick={() => setMultiGuestLayoutOpen((value) => !value)} disabled={!activeRoom.isMine}><span>▦</span><small>Guest layout</small></button>
+                <button className="room-control" onClick={() => setCoHostOpen(true)} disabled={!activeRoom.isMine}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
                 <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
                 <button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
@@ -3854,7 +3909,7 @@ function App() {
             {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
             <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
           </form></div>}
-          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>LIVE stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {multiGuestLayoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setMultiGuestLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{multiGuestLayouts.map((option) => <div className="layout-option-wrap" key={option.name}><button className={multiGuestLayout === option.name ? 'layout-option selected' : 'layout-option'} onClick={() => void saveMultiGuestLayout(option.name)}><img src={option.image} alt={option.name + ' Multi-Guest layout'} loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button><a href={option.referenceImage} target="_blank" rel="noreferrer">Open original reference</a></div>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
@@ -3898,6 +3953,14 @@ function App() {
           </div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
+            {activeRoom?.isMine && participants.some((item) => item.role === 'Co-host') && <div className="cohost-current-roster">
+              <div className="eyebrow">CURRENT CO-HOSTS · {participants.filter((item) => item.role === 'Co-host').length}</div>
+              {participants.filter((item) => item.role === 'Co-host').map((person) => <div className="cohost-current-row" key={person.id}>
+                <Avatar initials={person.initials} color={person.color} size="small" />
+                <div><strong>{person.name}</strong><span>Co-host · Team {person.team.toUpperCase()}</span></div>
+                <button className="pending-decline" onClick={() => void removeCoHost(person.id)}>Remove</button>
+              </div>)}
+            </div>}
             <div className="cohost-filter-tabs">{(['Friends','Quick invites','People you may know','Suggested'] as const).map((tab) => <button key={tab} className={cohostTab === tab ? 'cohost-filter-tab active' : 'cohost-filter-tab'} onClick={() => setCohostTab(tab)}>{tab}</button>)}</div>
             <div className="search-box cohost-search"><span>⌕</span><input value={cohostSearch} onChange={(event) => setCohostSearch(event.target.value)} placeholder="Search creators by name or username" /></div>
             <div className="cohost-preference-row">
