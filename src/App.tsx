@@ -38,6 +38,9 @@ type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepte
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
 type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string }
 type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number }
+type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
+type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
+type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
@@ -120,6 +123,8 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
 ]
+
+const enigmaAvatarReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Profile%20Picture/ENIGMA.png'
 
 const coHostArrangements: { id: CoHostArrangement; label: string; description: string }[] = [
   { id: 'Duo', label: '2 hosts', description: 'Host A vs Host B' },
@@ -505,6 +510,18 @@ function EventCountdownCard({ feature, schedule }: { feature: FeatureCountdownDe
   )
 }
 
+function GuardianCountdown({ endsAt }: { endsAt: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const remaining = Math.max(0, Date.parse(endsAt) - now)
+  const days = Math.floor(remaining / 86_400_000)
+  const hours = Math.floor((remaining % 86_400_000) / 3_600_000)
+  return <span className="guardian-countdown">{String(days).padStart(2, '0')}d {String(hours).padStart(2, '0')}h</span>
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [session, setSession] = useState<Session | null>(null)
@@ -543,6 +560,14 @@ function App() {
   const [creatorGiftCount, setCreatorGiftCount] = useState(0)
   const [liveGiftEvents, setLiveGiftEvents] = useState<LiveGiftEvent[]>([])
   const [liveTopGifters, setLiveTopGifters] = useState<LiveTopGifter[]>([])
+  const [viewerRankingsOpen, setViewerRankingsOpen] = useState(false)
+  const [viewerRankingTab, setViewerRankingTab] = useState<LiveRankingTab>('Top viewers')
+  const [liveTopViewers, setLiveTopViewers] = useState<LiveTopViewer[]>([])
+  const [liveGuardianRankings, setLiveGuardianRankings] = useState<GuardianRankRow[]>([])
+  const [rankingBusy, setRankingBusy] = useState(false)
+  const [topViewerRankingError, setTopViewerRankingError] = useState('')
+  const [guardianRankingError, setGuardianRankingError] = useState('')
+  const [showInLiveRankings, setShowInLiveRankings] = useState(true)
   const [studioOpen, setStudioOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
@@ -1004,6 +1029,111 @@ function App() {
     }
   }, [activeRoom?.id, session?.user.id])
 
+  // Viewer watch-time is recorded through capped server heartbeats, never by client-supplied totals.
+  useEffect(() => {
+    const client = supabase
+    const roomId = activeRoom?.id
+    const isViewer = Boolean(session && activeRoom && !activeRoom.isMine && activeRoom.participationRole === 'viewer')
+    if (!client || !session || !roomId || !isViewer || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) return
+    let cancelled = false
+    const heartbeat = async () => {
+      const { error } = await client.rpc('record_tikora_live_viewer_heartbeat', { p_room_id: roomId })
+      if (error && !cancelled && !error.message.toLowerCase().includes('not ranked as viewers')) {
+        // Transient heartbeat errors do not interrupt the LIVE experience.
+      }
+    }
+    void heartbeat()
+    const timer = window.setInterval(() => { void heartbeat() }, 30_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [activeRoom?.id, activeRoom?.isMine, activeRoom?.participationRole, session?.user.id])
+
+  // Load the reference-based Top Viewer and weekly Guardian rankings for the active LIVE.
+  useEffect(() => {
+    if (!viewerRankingsOpen) return
+    const client = supabase
+    const account = session
+    const roomId = activeRoom?.id
+    if (!client || !account || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
+      setLiveTopViewers([])
+      setLiveGuardianRankings([])
+      setTopViewerRankingError(!account ? 'Sign in to view LIVE rankings.' : 'Connect to a LIVE room to view its rankings.')
+      setGuardianRankingError('')
+      return
+    }
+    let cancelled = false
+    const loadRankings = async () => {
+      setRankingBusy(true)
+      const [topResult, guardianResult, preferenceResult] = await Promise.all([
+        client.rpc('get_tikora_live_top_viewers', { p_room_id: roomId, p_limit: 10 }),
+        client.rpc('get_tikora_live_guardian_leaderboard', { p_room_id: roomId, p_limit: 10 }),
+        client.from('live_ranking_preferences').select('show_in_rankings').eq('user_id', account.user.id).maybeSingle(),
+      ])
+      if (cancelled) return
+      if (preferenceResult.data) setShowInLiveRankings(Boolean(preferenceResult.data.show_in_rankings))
+      if (topResult.error) {
+        setLiveTopViewers([])
+        setTopViewerRankingError(topResult.error.message.toLowerCase().includes('age eligibility')
+          ? 'Top Viewer rankings are locked until Tikora has verified your age eligibility for your region.'
+          : 'Top Viewer rankings could not be loaded. Apply migration 015 and confirm your LIVE access.')
+      } else {
+        const rows = (topResult.data ?? []).map((item: {
+          viewer_id: string; display_name: string; username: string; avatar_url: string | null; avatar_path: string | null;
+          ranking_position: number; total_points: number; gift_coins: number; like_points: number; comment_points: number; watch_seconds: number
+        }) => ({
+          viewerId: item.viewer_id,
+          displayName: item.display_name,
+          username: item.username,
+          avatarUrl: item.avatar_url ?? '',
+          rankingPosition: Number(item.ranking_position),
+          totalPoints: Number(item.total_points),
+          giftCoins: Number(item.gift_coins),
+          likePoints: Number(item.like_points),
+          commentPoints: Number(item.comment_points),
+          watchSeconds: Number(item.watch_seconds),
+        }))
+        setLiveTopViewers(rows)
+        setTopViewerRankingError('')
+      }
+      if (guardianResult.error) {
+        setLiveGuardianRankings([])
+        setGuardianRankingError('Guardian standings could not be loaded. Apply migration 015 and ensure migration 012 gift data is available.')
+      } else {
+        const rows = (guardianResult.data ?? []).map((item: {
+          creator_id: string; creator_display_name: string; gifter_id: string | null;
+          gifter_display_name: string | null; gifter_username: string | null; pledges_sent: number;
+          week_start: string; week_end: string; ranking_position: number
+        }) => ({
+          creatorId: item.creator_id,
+          creatorDisplayName: item.creator_display_name,
+          gifterId: item.gifter_id,
+          gifterDisplayName: item.gifter_display_name,
+          gifterUsername: item.gifter_username,
+          pledgesSent: Number(item.pledges_sent),
+          weekStart: item.week_start,
+          weekEnd: item.week_end,
+          rankingPosition: Number(item.ranking_position),
+        }))
+        setLiveGuardianRankings(rows)
+        setGuardianRankingError('')
+      }
+      setRankingBusy(false)
+    }
+    void loadRankings()
+    const channel = client.channel('tikora-live-viewer-rankings-' + roomId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gift_events' }, () => { void loadRankings() })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_chat_messages', filter: 'room_id=eq.' + roomId }, () => { void loadRankings() })
+      .subscribe()
+    const refresh = window.setInterval(() => { void loadRankings() }, 30_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(refresh)
+      void client.removeChannel(channel)
+    }
+  }, [viewerRankingsOpen, activeRoom?.id, session?.user.id])
+
   useEffect(() => {
     const client = supabase
     const activeSession = session
@@ -1392,7 +1522,7 @@ function App() {
     async function loadWalletAndProgress() {
       const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: progress, error: progressError }, { data: followRows, error: followsError }] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userSession.user.id).maybeSingle(),
-        apiClient.from('profiles').select('username, display_name, bio, avatar_path').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('profiles').select('username, display_name, bio, avatar_url, avatar_path').eq('id', userSession.user.id).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userSession.user.id).maybeSingle(),
         apiClient.from('follows').select('followed_id').eq('follower_id', userSession.user.id),
       ])
@@ -1409,7 +1539,10 @@ function App() {
         if (profile.avatar_path) {
           setProfileAvatarPath(profile.avatar_path)
           try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(apiClient, profile.avatar_path)) }
-          catch { setProfileAvatarUrl('') }
+          catch { setProfileAvatarUrl(profile.avatar_url ?? '') }
+        } else {
+          setProfileAvatarPath('')
+          setProfileAvatarUrl(profile.avatar_url ?? '')
         }
       }
       if (followsError) notify('Following list could not be loaded: ' + followsError.message)
@@ -2887,34 +3020,64 @@ function App() {
 
   async function saveProfileEdits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (supabase && session) {
-      let avatarPath = profileAvatarPath || null
+    const avatarChanged = Boolean(selectedProfilePhotoName && selectedProfilePhotoUrl)
+    let nextAvatarPath = profileAvatarPath || null
+    let nextAvatarUrl: string | null = null
+
+    if (avatarChanged && selectedProfilePhotoName === 'ENIGMA.png') {
+      nextAvatarPath = null
+      nextAvatarUrl = enigmaAvatarReference
+    } else if (avatarChanged && supabase && session) {
       try {
-        if (selectedProfilePhotoUrl && selectedProfilePhotoName) {
-          avatarPath = await uploadTikoraDataUrl(supabase, session.user.id, 'profiles', selectedProfilePhotoUrl)
-        }
-        const { error } = await supabase.from('profiles')
-          .update({
-            display_name: profileDisplayName.trim(),
-            username: profileUsername.trim(),
-            bio: profileBio.trim(),
-            avatar_path: avatarPath,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', session.user.id)
-        if (error) throw error
-        if (avatarPath) {
-          const signedUrl = await getTikoraSignedMediaUrl(supabase, avatarPath)
-          setProfileAvatarPath(avatarPath)
-          setProfileAvatarUrl(signedUrl)
-        }
-        setSelectedProfilePhotoName('')
-        setSelectedProfilePhotoUrl('')
+        nextAvatarPath = await uploadTikoraDataUrl(supabase, session.user.id, 'profiles', selectedProfilePhotoUrl)
       } catch (error) {
-        notify(error instanceof Error ? error.message : 'Profile could not be saved')
+        notify(error instanceof Error ? error.message : 'Profile photo could not be uploaded')
         return
       }
+    } else if (avatarChanged) {
+      nextAvatarPath = null
+      nextAvatarUrl = selectedProfilePhotoUrl
     }
+
+    if (supabase && session) {
+      const profileUpdate: {
+        display_name: string
+        username: string
+        bio: string
+        updated_at: string
+        avatar_path?: string | null
+        avatar_url?: string | null
+      } = {
+        display_name: profileDisplayName.trim(),
+        username: profileUsername.trim(),
+        bio: profileBio.trim(),
+        updated_at: new Date().toISOString(),
+      }
+      if (avatarChanged) {
+        profileUpdate.avatar_path = nextAvatarPath
+        profileUpdate.avatar_url = nextAvatarUrl
+      }
+      const { error } = await supabase.from('profiles').update(profileUpdate).eq('id', session.user.id)
+      if (error) {
+        notify('Profile could not be saved: ' + error.message)
+        return
+      }
+      if (avatarChanged) {
+        setProfileAvatarPath(nextAvatarPath ?? '')
+        if (nextAvatarPath) {
+          try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(supabase, nextAvatarPath)) }
+          catch { setProfileAvatarUrl('') }
+        } else {
+          setProfileAvatarUrl(nextAvatarUrl ?? '')
+        }
+      }
+    } else if (avatarChanged) {
+      setProfileAvatarPath(nextAvatarPath ?? '')
+      setProfileAvatarUrl(nextAvatarUrl ?? '')
+    }
+
+    setSelectedProfilePhotoName('')
+    setSelectedProfilePhotoUrl('')
     setProfileEditOpen(false)
     notify('Profile saved')
   }
@@ -2997,6 +3160,66 @@ function App() {
       return
     }
     setFanClubJoined(join)
+  }
+
+  function openViewerRankings(tab: LiveRankingTab = 'Top viewers') {
+    setViewerRankingTab(tab)
+    setViewerRankingsOpen(true)
+  }
+
+  async function likeCurrentLive() {
+    if (!supabase || !session || !activeRoom?.id) {
+      notify('Sign in to add points to a connected LIVE viewer ranking.')
+      return
+    }
+    const { data, error } = await supabase.rpc('record_tikora_live_viewer_like', { p_room_id: activeRoom.id })
+    if (error) {
+      notify('LIVE like could not be recorded: ' + error.message)
+      return
+    }
+    notify(Number(data) >= 3 ? 'Maximum of 3 like points reached for this 10-minute window.' : 'LIVE like recorded · ' + Number(data) + '/3 points this 10-minute window')
+  }
+
+  function sendGuardianPledge() {
+    if (!activeRoom || activeRoom.isMine) {
+      notify('Open a creator LIVE as a viewer to join the Guardian race.')
+      return
+    }
+    const host = participants.find((participant) => participant.role === 'Host')
+    if (!host) {
+      notify('The LIVE host is not available as a gift recipient yet.')
+      return
+    }
+    const guardianGift = giftCatalog.find((gift) => gift.id === 'ref-guardian-s-pledge-4999' || gift.name.toLowerCase() === "guardian's pledge")
+    if (!guardianGift) {
+      notify("Guardian's Pledge is not in the active gift catalogue. Apply migration 012 and sync the gift catalogue.")
+      return
+    }
+    setGiftRecipientId(host.id)
+    setGiftTab('All gifts')
+    setGiftCategory('All categories')
+    setGiftSearch(guardianGift.name)
+    setGiftQuantity(1)
+    setGiftOpen(true)
+    setViewerRankingsOpen(false)
+  }
+
+  async function saveLiveRankingVisibility(nextVisible: boolean) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    const { error } = await supabase.from('live_ranking_preferences').upsert({
+      user_id: session.user.id,
+      show_in_rankings: nextVisible,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' })
+    if (error) {
+      notify('Ranking privacy setting could not be saved: ' + error.message)
+      return
+    }
+    setShowInLiveRankings(nextVisible)
+    notify(nextVisible ? 'You can appear in LIVE rankings.' : 'You will be hidden from LIVE rankings.')
   }
 
   async function sendLiveChatMessage(event: FormEvent<HTMLFormElement>) {
@@ -3473,6 +3696,11 @@ function App() {
             <img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Current profile avatar preview" />
             <label className="media-picker compact-media-picker"><strong>Change profile photo</strong><small>Select an image from your device</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; if (chosen.size > 2500000) { notify('Choose an image smaller than 2.5 MB'); return }; setSelectedProfilePhotoName(chosen.name); setSelectedProfilePhotoUrl(URL.createObjectURL(chosen)) }} /></label>
           </div>
+          <button type="button" className="enigma-avatar-preset" onClick={() => { setSelectedProfilePhotoName('ENIGMA.png'); setSelectedProfilePhotoUrl(enigmaAvatarReference) }}>
+            <img src={enigmaAvatarReference} alt="Enigma reference profile avatar" loading="lazy" />
+            <span><strong>Use Enigma avatar</strong><small>Original image from your Temporary-Reference collection</small></span>
+            <i>Use avatar →</i>
+          </button>
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
           <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
           <label className="field-label" htmlFor="profile-bio">Bio</label><textarea id="profile-bio" className="text-area" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={160} rows={3} />
@@ -3947,6 +4175,7 @@ function App() {
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
           <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span><button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
+          {liveTopViewers.slice(0, 2).length > 0 && <div className="live-top-viewer-strip"><span>TOP VIEWERS</span>{liveTopViewers.slice(0, 2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0, 2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="small" /><strong>{viewer.displayName}</strong><small>#{viewer.rankingPosition}</small></div>)}</div>}
           {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
           {battle && (
             <div className="battle-panel">
@@ -4025,6 +4254,8 @@ function App() {
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
                 <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
+                {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
+                <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
                 <button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
@@ -4033,7 +4264,10 @@ function App() {
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
               <div className="room-chat-messages">
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
-                  ? liveChatMessages.map((message) => <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}</strong><span>{message.text}</span></div>)
+                  ? liveChatMessages.map((message) => {
+                    const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
+                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}</strong><span>{message.text}</span></div>
+                  })
                   : <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
               </div>
@@ -4051,6 +4285,33 @@ function App() {
             <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
           </form></div>}
           {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>LIVE stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {viewerRankingsOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewerRankingsOpen(false) }}><section className="modal-card viewer-rankings-modal">
+            <div className="modal-heading"><div><div className="eyebrow">LIVE COMMUNITY RANKINGS</div><h2>Viewer rankings</h2><p>See who is supporting this creator during the LIVE and who is racing to become the next Guardian.</p></div><button className="modal-close" onClick={() => setViewerRankingsOpen(false)}>×</button></div>
+            <div className="viewer-ranking-tabs" role="tablist" aria-label="Viewer ranking type">
+              {(['Top viewers','Guardian'] as const).map((tab) => <button type="button" role="tab" aria-selected={viewerRankingTab === tab} className={viewerRankingTab === tab ? 'active' : ''} key={tab} onClick={() => setViewerRankingTab(tab)}>{tab}</button>)}
+            </div>
+            {viewerRankingTab === 'Guardian' ? <>
+              <div className="guardian-banner"><div className="guardian-emblem">✦</div><div><span>THE CREATOR'S ONE AND ONLY GUARDIAN</span><strong>Become {liveGuardianRankings[0]?.creatorDisplayName ?? activeRoom.name}'s Guardian</strong><small>Only Guardian's Pledge counts toward this weekly title.</small></div></div>
+              <div className="guardian-race-line"><strong>Race to be next Guardian</strong>{liveGuardianRankings[0]?.weekEnd ? <GuardianCountdown endsAt={liveGuardianRankings[0].weekEnd} /> : <span>Weekly standings</span>}</div>
+              {guardianRankingError && <p className="ranking-state-message error">{guardianRankingError}</p>}
+              {rankingBusy && <p className="ranking-state-message">Refreshing Guardian standings…</p>}
+              {liveGuardianRankings.length > 0 && liveGuardianRankings[0].gifterId ? <div className="guardian-ranking-list">
+                {liveGuardianRankings.filter((row) => row.gifterId).map((row) => <div className={row.rankingPosition === 1 ? 'guardian-ranking-row leader' : 'guardian-ranking-row'} key={row.gifterId}>
+                  <span className="guardian-rank-number">{row.rankingPosition}</span><div className="guardian-rank-avatar">{row.gifterDisplayName?.slice(0,2).toUpperCase()}</div><div className="guardian-rank-name"><strong>{row.gifterDisplayName}</strong><small>@{row.gifterUsername}</small></div><div className="guardian-pledge-count"><span>✦</span> × {row.pledgesSent.toLocaleString()}</div>
+                </div>)}
+                <p className="ranking-reference-note">The #1 viewer at the weekly reset becomes this creator's next Guardian. The ranking is creator-specific and counts only Guardian's Pledge gifts received by the host.</p>
+              </div> : <div className="guardian-empty-state"><strong>No Guardian's Pledge has been received this week.</strong><span>Be the first to claim a place in this creator's Guardian race.</span></div>}
+              <div className="guardian-bottom-action"><div><strong>Guardian's Pledge</strong><small>4,999 coins · the only gift counted in this race</small></div><button type="button" className="button button-primary" onClick={sendGuardianPledge} disabled={activeRoom.isMine || !participants.some((participant) => participant.role === 'Host')}>Claim next week's Guardian spot <span>→</span></button></div>
+            </> : <>
+              <div className="top-viewer-rules"><strong>How Top Viewer points work</strong><span>1 like = 1 point (maximum 3 every 10 minutes) · 1 comment = 1 point (maximum 3 every 10 minutes) · 1 gift coin = 1 point. Watch time breaks ties when viewers have no points.</span></div>
+              {topViewerRankingError && <p className="ranking-state-message warning">{topViewerRankingError}</p>}
+              {rankingBusy && <p className="ranking-state-message">Refreshing Top Viewer rankings…</p>}
+              {liveTopViewers.length > 0 && <div className="top-viewer-featured">{liveTopViewers.slice(0,2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0,2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="large" /><strong>{viewer.displayName}</strong><small>TOP {viewer.rankingPosition} · {viewer.totalPoints.toLocaleString()} points</small></div>)}</div>}
+              {liveTopViewers.length > 0 ? <div className="top-viewer-ranking-list">{liveTopViewers.map((viewer) => <div className="top-viewer-row" key={viewer.viewerId}><span className="top-viewer-position">{viewer.rankingPosition}</span><Avatar initials={viewer.displayName.slice(0,2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae')} /><div className="top-viewer-name"><strong>{viewer.displayName}{viewer.rankingPosition <= 3 && <small className="live-viewer-rank-badge">TOP {viewer.rankingPosition}</small>}</strong><span>@{viewer.username}</span></div><div className="top-viewer-score"><strong>{viewer.totalPoints.toLocaleString()}</strong><small>points</small></div></div>)}</div> : !rankingBusy && !topViewerRankingError ? <div className="guardian-empty-state"><strong>No viewer points yet.</strong><span>Likes, LIVE chat comments, gift coins and watch time build this ranking.</span></div> : null}
+              <div className="ranking-privacy-row"><span><strong>Show me in LIVE rankings</strong><small>Turn this off to hide your account from Top Viewer and Guardian standings.</small></span><button type="button" className={showInLiveRankings ? 'ranking-privacy-toggle active' : 'ranking-privacy-toggle'} aria-pressed={showInLiveRankings} onClick={() => void saveLiveRankingVisibility(!showInLiveRankings)}>{showInLiveRankings ? 'Visible' : 'Hidden'}</button></div>
+              <p className="ranking-reference-note">The supplied reference also restricts Top Viewer rankings for viewers who are underage in their region. Tikora keeps this tab locked until a trusted age-verification record is present; Guardians is a separate weekly ranking.</p>
+            </>}
+          </section></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
