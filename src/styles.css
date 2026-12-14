@@ -1119,3 +1119,6 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .multi-guest-settings { grid-template-columns:1fr; }
   .multi-guest-settings label { grid-column:auto; }
 }
+
+.gift-recipient-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0 12px; padding:9px 11px; border:1px solid rgba(190,203,255,.12); border-radius:10px; color:#aeb9d2; background:rgba(255,255,255,.035); font-size:9px; }
+.gift-recipient-row select { min-width:0; max-width:70%; padding:7px 9px; border:1px solid rgba(190,203,255,.14); border-radius:8px; color:#f2f4fc; background:#0d1223; font:inherit; }
