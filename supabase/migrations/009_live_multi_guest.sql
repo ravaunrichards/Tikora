@@ -270,6 +270,8 @@ set row_security = off
 as $$
 declare
   v_host_id uuid;
+  v_guest_removed boolean := false;
+  v_invite_cancelled boolean := false;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select host_id into v_host_id from public.live_rooms
@@ -279,10 +281,12 @@ begin
   end if;
   delete from public.live_guest_participants
   where room_id = p_room_id and user_id = p_guest_user;
+  get diagnostics v_guest_removed = row_count;
   update public.live_guest_invitations
   set status = 'cancelled', responded_at = now()
   where room_id = p_room_id and invited_user = p_guest_user and status = 'pending';
-  return found;
+  get diagnostics v_invite_cancelled = row_count;
+  return v_guest_removed or v_invite_cancelled;
 end;
 $$;
 
@@ -305,6 +309,11 @@ grant execute on function public.send_tikora_guest_invitation(uuid,uuid) to auth
 grant execute on function public.respond_to_tikora_guest_invitation(uuid,boolean) to authenticated;
 grant execute on function public.remove_tikora_live_guest(uuid,uuid) to authenticated;
 grant execute on function public.leave_tikora_multi_guest_room(uuid) to authenticated;
+
+revoke all on function public.send_tikora_guest_invitation(uuid,uuid) from public, anon;
+revoke all on function public.respond_to_tikora_guest_invitation(uuid,boolean) from public, anon;
+revoke all on function public.remove_tikora_live_guest(uuid,uuid) from public, anon;
+revoke all on function public.leave_tikora_multi_guest_room(uuid) from public, anon;
 
 do $$
 declare
