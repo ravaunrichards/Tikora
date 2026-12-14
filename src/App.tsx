@@ -1815,16 +1815,27 @@ function App() {
 
   async function endCurrentLive() {
     const roomRecordId = activeRoom?.id
-    await disconnectLiveMedia()
-    if (supabase && roomRecordId && session) {
+    let endWarning = ''
+    if (supabase && roomRecordId && session && activeRoom?.roomName) {
+      const { data, error } = await supabase.functions.invoke('livekit-token', {
+        body: { action: 'end-room', roomName: activeRoom.roomName },
+      })
+      if (error || data?.error) {
+        endWarning = data?.ended
+          ? 'LIVE ended, but LiveKit participant disconnection could not be verified: ' + (error?.message ?? data?.error)
+          : 'LIVE cleanup could not be confirmed: ' + (error?.message ?? data?.error ?? 'Unknown error')
+      }
+    } else if (supabase && roomRecordId && session) {
       const { error } = await supabase.from('live_rooms')
         .update({ status: 'ended', ended_at: new Date().toISOString() })
         .eq('id', roomRecordId)
         .eq('host_id', session.user.id)
-      if (error) notify('LIVE disconnected, but room status could not be updated: ' + error.message)
+      if (error) endWarning = 'LIVE disconnected, but room status could not be updated: ' + error.message
     }
+    await disconnectLiveMedia()
     setActiveRoom(null)
-    notify('LIVE ended')
+    setParticipants([])
+    notify(endWarning || 'LIVE ended. All connected participants have been disconnected.')
   }
 
   async function leaveCurrentLive() {
@@ -1923,7 +1934,8 @@ function App() {
           .eq('status', 'live')
           .single()
         if (roomError) {
-          notify('Invitation accepted, but the LIVE room could not be opened: ' + roomError.message)
+          await supabase.rpc('leave_tikora_cohost_room', { p_room_id: invite.roomId })
+          notify('Invitation accepted, but the LIVE room could not be opened. Your Co-host slot was released: ' + roomError.message)
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
@@ -1933,7 +1945,8 @@ function App() {
             setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host' })
             await refreshLiveParticipants(invite.roomId)
           } catch (error) {
-            notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
+            await supabase.rpc('leave_tikora_cohost_room', { p_room_id: invite.roomId })
+            notify((error instanceof Error ? error.message : 'Could not connect to the invited LIVE room') + ' Your Co-host slot was released.')
           }
         }
       }
