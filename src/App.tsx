@@ -596,6 +596,8 @@ function App() {
       setGiftCatalogError('')
       setCreatorGrossGiftCoins(0)
       setCreatorGiftCount(0)
+      setGifterProgramEnrolled(false)
+      setGifterThresholds([...defaultGifterLevelThresholds])
       return
     }
     const apiClient = client as NonNullable<typeof client>
@@ -605,7 +607,7 @@ function App() {
 
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
-      const [walletResult, profileResult, catalogueResult, earningsResult] = await Promise.all([
+      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifts')
@@ -613,6 +615,8 @@ function App() {
           .eq('active', true)
           .order('display_order', { ascending: true }),
         apiClient.rpc('get_tikora_creator_gift_summary'),
+        apiClient.from('gifter_level_catalog').select('level, xp_required').order('level', { ascending: true }),
+        apiClient.from('gifter_program_memberships').select('enrolled').eq('user_id', userId).maybeSingle(),
       ])
       if (cancelled) return
 
@@ -631,6 +635,22 @@ function App() {
         notify('Gifter progression could not be synchronized: ' + profileResult.error.message)
       } else if (profileResult.data) {
         setGifterXp(Number(profileResult.data.xp))
+      }
+
+      if (levelsResult.error) {
+        setGifterThresholds([...defaultGifterLevelThresholds])
+        notify('Gifter level thresholds could not be synchronized: ' + levelsResult.error.message)
+      } else if (levelsResult.data?.length === 50) {
+        setGifterThresholds(levelsResult.data.map((item: { level: number; xp_required: number }) => Number(item.xp_required)))
+      } else {
+        setGifterThresholds([...defaultGifterLevelThresholds])
+      }
+
+      if (programResult.error) {
+        setGifterProgramEnrolled(false)
+        notify('Gifter Level Up Program status could not be loaded: ' + programResult.error.message)
+      } else {
+        setGifterProgramEnrolled(Boolean(programResult.data?.enrolled))
       }
 
       if (catalogueResult.error) {
@@ -685,6 +705,15 @@ function App() {
       }, (payload) => {
         const nextXp = Number((payload.new as { xp?: number }).xp)
         if (Number.isFinite(nextXp)) setGifterXp(nextXp)
+      })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'gifter_program_memberships',
+        filter: 'user_id=eq.' + userId,
+      }, (payload) => {
+        const enrolled = (payload.new as { enrolled?: boolean }).enrolled
+        setGifterProgramEnrolled(Boolean(enrolled))
       })
       .on('postgres_changes', {
         event: 'INSERT',
@@ -2197,6 +2226,35 @@ function App() {
     }
     setGiftOpen(false)
     notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' preview coins')
+  }
+
+  async function setGifterProgramEnrollment(enrolled: boolean) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    if (gifterProgramBusy) return
+    setGifterProgramBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('set_tikora_gifter_program_enrollment', {
+        p_enrolled: enrolled,
+      })
+      if (error) {
+        notify('Gifter Level Up Program setting could not be changed: ' + error.message)
+        return
+      }
+      const result = data as { enrolled?: boolean } | null
+      if (typeof result?.enrolled !== 'boolean') {
+        notify('Tikora did not confirm the program setting.')
+        return
+      }
+      setGifterProgramEnrolled(result.enrolled)
+      notify(result.enrolled
+        ? 'You are enrolled in the Gifter Level Up Program.'
+        : 'You opted out. Your earned progress and badges are preserved; new gifts will not advance your level.')
+    } finally {
+      setGifterProgramBusy(false)
+    }
   }
 
   function toggleFavoriteGift(giftId: string) {
