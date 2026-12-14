@@ -81,11 +81,14 @@ Deno.serve(async (request: Request) => {
   const isHost = room.host_id === authData.user.id
   const isCohost = participant?.role === 'co_host'
   const isGuest = Boolean(guestParticipant)
-  if (!isHost && !isCohost && !isGuest) {
-    return jsonResponse({ error: 'You must accept a Co-host or Multi-Guest invitation before publishing' }, 403)
+  const publishAuthorized = isHost || isCohost || isGuest
+
+  // The room row is already subject to the user's RLS audience check:
+  // authenticated viewers may subscribe, but only accepted room members publish.
+  if (body.canPublish === true && !publishAuthorized) {
+    return jsonResponse({ error: 'Accept a Co-host or Multi-Guest invitation before publishing' }, 403)
   }
 
-  const canPublish = isHost || isCohost || isGuest
   const role = isHost ? 'host' : isCohost ? 'co_host' : isGuest ? 'guest' : 'viewer'
 
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
@@ -97,7 +100,7 @@ Deno.serve(async (request: Request) => {
   token.addGrant({
     roomJoin: true,
     room: roomName,
-    canPublish: canPublish && body.canPublish !== false,
+    canPublish: body.canPublish === true && publishAuthorized,
     canSubscribe: true,
   })
 
