@@ -19,12 +19,14 @@ The manifest stores each file's source repository, relative path, category, name
 | LIVE setup, practice mode, LIVE controls, goals, creator stats and settings | LIVE Studio modal and room controls |
 | Livo LIVE assistant and pin-card preference | Creator Studio → Livo assistant |
 | Co-host FAQs, friend suggestions, quick invites, suggested creators and region/type preferences | LIVE room → Co-host invitation flow and preference data foundation |
-| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Shared LIVE stage-layout picker (available to Co-host and Multi-Guest modes) |
-| Guests Layout collection (nine layouts) | LIVE stage layout picker plus the separate Multi-Guest guest roster and invitation workflow |
-| Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
+| Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | Co-host-only host composition selector |
+| Co-host and battle screenshots (11 captures) | Creator Studio → Reference Vault; host discovery, invitations, composition and battle workflow references |
+| Guest layouts (nine layouts, each supplied as PNG crop + JPG source) | Multi-Guest-only layout picker and independent guest stage |
+| Multi-Guest invitations, guest roster and capacity | LIVE room → separate Multi-Guest invitation and participant workflow |
+| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Multi-Guest stage layout selector |
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
-| Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries) |
+| Gift catalogue and coin values | LIVE room → Send a gift |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
 | Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
 | League A fragment rules and examples | League screen and rank-fragment explainer |
@@ -40,101 +42,23 @@ The manifest stores each file's source repository, relative path, category, name
 ## Product and implementation decisions
 
 - Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
-- Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity and participant records.
+- Co-host means multiple distinct on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode.
+- Multi-Guest has separate invitation records, capacity, participants, stage layout and roster. A guest cannot also occupy a Co-host role in the same room.
+- Guest layout state is stored in `live_rooms.layout`; host composition is stored independently in `live_rooms.cohost_format`.
 - The Reference Vault makes every source image discoverable by repository, collection and search.
 - Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
 - Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
 
-
-## Additional reference workflows now implemented in the UI
-
-- **Feed publishing:** text and photo/video attachment preview, topic, public/follower/private audience selection, and persistent local post entries.
-- **Post engagement:** like, comment, photo comment, emoji, creator mention, repost, bookmark, share sheet and hide/remove options.
-- **Inbox:** searchable conversations, per-thread message history and local send flow.
-- **Profile:** editable name, username and bio; Posts, Private, Reposts, Bookmarks and Liked tabs; gifter level badge gallery.
-- **LIVE setup:** audience selection, quality preference, comments, co-host invitation and replay preferences; gift goal setup and progress.
-- **LIVE host publishing:** when Supabase Auth and the LiveKit token Edge Function are configured, the host creates a `live_rooms` record, obtains a publish token, enables microphone/camera or screen share, and marks the room ended on exit.
-- **Account:** Supabase email/password sign-up, sign-in, session restore and sign-out.
-- **Creator assets:** real nine layout diagrams, four League A–D fragment references, eight daily ranking badges, fifty individual gifter badges, source gifter reward charts, audio-only reference and default avatar are wired into relevant screens.
-
-
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `011` in order. The migrations cover:
-- Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
-- LIVE room audience/participant permissions.
-- Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
-- Post reposts/bookmarks, direct messages and the private `tikora-media` Storage bucket.
-- Activity notification triggers and profile-avatar access.
-- LIVE battle scoreboards and gift-driven goal/battle score updates.
+Apply Supabase migrations `001` through `012` in order. Migrations 001–011 cover the core social and LIVE features, Co-host format, Multi-Guest tables and invitations, gifting, battles and creator services. Migration 012 adds explicit Co-host leave/removal RPCs.
+The updated `livekit-token` Edge Function must also be deployed to enforce role-specific host removal and LiveKit disconnection. Migration and function files are committed in Tikora but are not automatically applied or deployed to the connected Supabase project.
 
-The Stories workflow requires migration 008 to be applied, and the `cleanup-expired-stories` Edge Function must be deployed and scheduled with a server-only `STORIES_CLEANUP_SECRET` so expired media files are removed. The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
+- Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function.
+- Co-host self-leave and host-initiated removal require migration 012 and the updated `livekit-token` Edge Function.
+- LiveKit server credentials remain server-side.
+- Stories requires migration 008 plus the scheduled `cleanup-expired-stories` Edge Function and server-only cleanup secret.
+- Recording/replay/highlights require LiveKit Egress and private storage.
+- Payment onboarding, webhook verification, refund/chargeback handling, and legal/compliance work are still required for wallet top-ups and creator cash payouts.
 
-
-## Migration 008: ephemeral creator Stories
-
-- Adds authenticated creator story publishing with public/follower audience enforcement.
-- Stores story-view records and enforces a fixed 24-hour lifetime on the server.
-- Adds private story-media storage policies aligned with each story's audience.
-
-## Migration 007: live chat and co-host format enforcement
-
-- Adds the persisted `cohost_format` to each LIVE room: Duo, Trio, Squad or Team 2v2.
-- Adds a room-scoped `live_chat_messages` table with audience/member-aware RLS.
-- Replaces the co-host invitation RPC so the selected host composition is enforced server-side, including pending invitations when calculating remaining capacity.
-- The frontend persists the selected composition, listens for participant changes, refreshes the current roster, and loads/sends realtime LIVE chat when authenticated.
-
-## Remaining provider-dependent production work
-
-The visual workflows and source references are not a substitute for production media services. The following require deployment/configuration:
-- LiveKit Egress and private recording storage for replays, highlights and clips.
-- Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
-- An AI service and policy/safety design for Livo voice, speech and automatic content cards.
-- Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–012 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
-
-
-## Migration 009: separate LIVE Multi-Guest
-
-- Adds room-level Multi-Guest enablement and guest capacity independently of the Co-host format.
-- Adds separate invitation and participant tables, with expiring invitations and RLS-protected roster visibility.
-- Adds host-only invitation, guest acceptance/decline, guest removal and self-leave RPCs.
-- Extends private/follower LIVE membership checks to recognize accepted guests without inserting them into the Co-host participant table.
-- Extends the LiveKit token function to grant publishing only to the host, accepted Co-hosts or accepted Multi-Guest participants.
-- Extends the atomic gift ledger so an accepted guest can receive LIVE gifts.
-- Adds Realtime publication for guest invitations and guest roster changes.
-
-The migration and updated Edge Function are committed in Tikora; they still need to be applied/deployed to the target Supabase project.
-
-
-## Migration 010: LIVE gifting, combos and creator gross-gift records
-
-- Defines the starter gift catalogue metadata, order, animation keys and combo windows. Migration 012 expands the selectable catalogue to all 1,687 gifts in the linked gift-list reference.
-- Adds per-room sender/recipient/gift combo sessions and a combo count on each persisted gift event.
-- Keeps the atomic wallet debit, gift event, gifter XP and League score update in the `send_gift` RPC; the existing gift-event notification and goal/battle triggers continue to fire.
-- Adds a creator gross gift-coin ledger entry for each received gift, with an authenticated creator summary. This is gross gift-coin activity, not money or a withdrawable balance.
-- Adds the 50-level XP threshold catalogue and durable earned-level-badge records using the existing Tikora badge sprite sheet.
-- Adds an authenticated room-viewer top-gifter RPC, room gift-event RLS and Realtime publication for gifts, creator support rows and gifter badges.
-
-No creator revenue-share percentage or coin-to-cash conversion is assumed. Cash settlements, wallet top-ups, refunds and withdrawals remain unavailable until their business rules and a payment provider are implemented.
-
-
-## Migration 011: exact gifter thresholds and program enrollment
-
-- Replaces the placeholder level increments with the 50 cumulative gift-coin thresholds transcribed from the supplied gifter progression screenshots.
-- Adds one protected membership row per account, with an authenticated RPC for opting in and out.
-- Preserves existing XP and earned badges when a user opts out, but blocks future XP progression while opted out.
-- Reconciles existing badge rows after correcting the thresholds.
-
-The reference's four reward tokens do not specify unlock levels, claim criteria or redemption rules. Reward entitlement and fulfilment are intentionally not represented as active claims until those rules are defined.
-
-
-## Migration 012: expanded reference gift catalogue
-
-- Adds image and source-provenance fields to the existing gifts table.
-- Imports 1,687 unique names and coin prices from the gift-list site linked in `Reference/reference websites.txt`.
-- Stores each image URL, gift detail-page URL and snapshot date.
-- Deactivates old starter gifts rather than deleting them, preserving historical gift-event foreign keys.
-- Does not infer USD cash value, licensed sound/animation files, creator settlement rates or payout entitlements from the third-party source.
-
-The migration is committed in Tikora but must still be applied and validated in the intended Supabase project.
+See [LIVE participation reference map](LIVE_PARTICIPATION_REFERENCE_MAP.md) for the complete 18-layout and 11-Co-host screenshot inventory.
