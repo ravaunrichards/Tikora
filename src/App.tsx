@@ -657,27 +657,37 @@ function App() {
             <div>
               <strong>{creator.name} {creator.verified && <span className="verified">✓</span>}</strong>
               <span>{creator.handle} · {post.time}</span>
+              <small className="post-visibility-tag">{post.visibility === 'private' ? '🔒 Private' : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
             </div>
           </div>
-          <button className="icon-button ghost-button" aria-label="More post options" onClick={() => notify('More post options')}>•••</button>
+          <button className="icon-button ghost-button" aria-label="More post options" onClick={() => setPostMenuId((current) => current === post.id ? null : post.id)}>•••</button>
         </div>
-        <div className={'post-art ' + post.art}>
-          <div className="art-kicker">{post.topic}</div>
-          <div className="art-orb art-orb-one" />
-          <div className="art-orb art-orb-two" />
-          <div className="art-caption">{post.topic === 'Music' ? 'Find your rhythm.' : post.topic === 'Lifestyle' ? 'Make room for joy.' : 'Create your next chapter.'}</div>
-          <div className="art-footer"><span>tikora moments</span><span>✦</span></div>
-        </div>
-        <div className="post-copy">{post.caption}</div>
+        {postMenuId === post.id && <div className="post-more-menu">
+          <button onClick={() => { togglePostBookmark(post.id); setPostMenuId(null) }}>{bookmarkedPosts.includes(post.id) ? 'Remove bookmark' : 'Save to bookmarks'}</button>
+          <button onClick={() => { togglePostRepost(post.id); setPostMenuId(null) }}>{repostedPosts.includes(post.id) ? 'Remove repost' : 'Repost moment'}</button>
+          <button onClick={() => { setSharePostId(post.id); setPostMenuId(null) }}>Share moment</button>
+          <button onClick={() => { setPosts((current) => current.filter((item) => item.id !== post.id)); setPostMenuId(null); notify('Moment removed from this local preview') }}>Hide moment</button>
+        </div>}
+        {post.mediaUrl ? (
+          <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />}</div>
+        ) : (
+          <div className={'post-art ' + post.art}>
+            <div className="art-kicker">{post.topic}</div>
+            <div className="art-orb art-orb-one" />
+            <div className="art-orb art-orb-two" />
+            <div className="art-caption">{post.topic === 'Music' ? 'Find your rhythm.' : post.topic === 'Lifestyle' ? 'Make room for joy.' : 'Create your next chapter.'}</div>
+            <div className="art-footer"><span>tikora moments</span><span>✦</span></div>
+          </div>
+        )}
+        {post.caption && <div className="post-copy">{post.caption}</div>}
         <div className="post-actions">
           <button className={liked ? 'post-action active' : 'post-action'} onClick={() => toggleLike(post.id)}>
             <span>{liked ? '♥' : '♡'}</span> {(post.likes + (liked ? 1 : 0)).toLocaleString()}
           </button>
-          <button className="post-action" onClick={() => setCommentsOpen(true)}><span>▢</span> {post.comments}</button>
-          <button className="post-action" onClick={() => {
-            void navigator.clipboard?.writeText(window.location.origin + '/post/' + post.id)
-            notify('Post link copied when clipboard access is available')
-          }}><span>↗</span> Share</button>
+          <button className="post-action" onClick={() => { setActiveCommentPostId(post.id); setCommentsOpen(true) }}><span>▢</span> {post.comments}</button>
+          <button className={repostedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostRepost(post.id)}><span>⤴</span> {post.reposts ?? 0}</button>
+          <button className="post-action" onClick={() => setSharePostId(post.id)}><span>↗</span> {post.shares ? post.shares : 'Share'}</button>
+          <button className={bookmarkedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostBookmark(post.id)}><span>{bookmarkedPosts.includes(post.id) ? '★' : '☆'}</span></button>
           <span className="post-topic">#{post.topic.replace(/\s+/g, '')}</span>
         </div>
       </article>
@@ -1452,7 +1462,40 @@ function App() {
         </div>
       )}
 
-      {commentsOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card"><div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>Keep the conversation thoughtful.</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div><div className="comment-sample"><strong>@niaonair</strong><span>This is exactly the energy I needed today 💗</span></div><div className="comment-sample"><strong>@marcusmakes</strong><span>Keep going. We see you!</span></div><form className="message-compose" onSubmit={(event) => { event.preventDefault(); if (commentDraft.trim()) { notify('Comment added to the local preview'); setCommentDraft(''); setCommentsOpen(false) } }}><input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment..." /><button type="submit">➤</button></form></div></div>}
+      {commentsOpen && <div className="modal-backdrop comment-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card comment-sheet">
+        <div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>{activeCommentPostId ? (commentsByPost[activeCommentPostId] ?? []).length + ' comments' : 'Keep the conversation thoughtful.'}</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div>
+        <div className="comment-list-scroll">
+          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}<small>{comment.time}</small></div><button className="comment-like" onClick={() => notify('Comment liked')}>♡</button></div>)}
+          {!activeCommentPostId && <div className="studio-empty">Select a post to view its comments.</div>}
+          {activeCommentPostId && !(commentsByPost[activeCommentPostId] ?? []).length && <div className="studio-empty">No comments yet. Start the conversation.</div>}
+        </div>
+        {commentImageUrl && <div className="comment-attachment-preview"><img src={commentImageUrl} alt="Comment attachment preview" /><span>{commentImageName}</span><button onClick={() => { setCommentImageUrl(''); setCommentImageName('') }}>Remove</button></div>}
+        {commentEmojiOpen && <div className="comment-emoji-picker">{['❤️','😂','🔥','😍','👏','🎉','💗','✨','🙌','🌹','💯','🥰'].map((emoji) => <button key={emoji} onClick={() => setPostCommentDraft((current) => current + emoji)}>{emoji}</button>)}</div>}
+        {commentMentionOpen && <div className="comment-mention-picker">{creators.slice(0,5).map((creator) => <button key={creator.id} onClick={() => { setPostCommentDraft((current) => current + ' ' + creator.handle + ' '); setCommentMentionOpen(false) }}><Avatar initials={creator.initials} color={creator.color} size="small" />{creator.handle}</button>)}</div>}
+        <form className="comment-composer" onSubmit={addPostComment}>
+          <input value={postCommentDraft} onChange={(event) => setPostCommentDraft(event.target.value)} placeholder="Add comment…" />
+          <div className="comment-composer-tools">
+            <label className="comment-tool" title="Attach a photo">▧<input type="file" accept="image/*" onChange={(event) => { const selected = event.currentTarget.files?.[0]; if (!selected) return; const reader = new FileReader(); reader.onload = () => { setCommentImageUrl(String(reader.result ?? '')); setCommentImageName(selected.name) }; reader.readAsDataURL(selected) }} /></label>
+            <button type="button" className="comment-tool" title="Emoji and stickers" onClick={() => setCommentEmojiOpen((value) => !value)}>☻</button>
+            <button type="button" className="comment-tool" title="Mention a creator" onClick={() => setCommentMentionOpen((value) => !value)}>@</button>
+            <button type="button" className="comment-tool" title="Voice comment preview" onClick={() => notify('Voice comments require microphone permission and an audio upload service')}>🎙</button>
+            <button type="button" className="comment-tool" title="Gift the creator" onClick={() => { setCommentsOpen(false); if (activeRoom) setGiftOpen(true); else { setWalletOpen(true); notify('Open a LIVE room to send a gift') } }}>🎁</button>
+            <button type="submit" className="comment-submit" disabled={!postCommentDraft.trim() && !commentImageUrl}>➤</button>
+          </div>
+        </form>
+      </div></div>}
+      {sharePostId && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSharePostId(null) }}><div className="modal-card share-sheet">
+        <div className="modal-heading"><div><div className="eyebrow">SHARE A MOMENT</div><h2>Send to</h2><p>Share this Tikora post with your community.</p></div><button className="modal-close" onClick={() => setSharePostId(null)}>×</button></div>
+        <div className="share-destinations">
+          <button onClick={() => void sharePost(sharePostId,'whatsapp')}><span>🟢</span><strong>WhatsApp</strong></button>
+          <button onClick={() => void sharePost(sharePostId,'facebook')}><span>🔵</span><strong>Facebook</strong></button>
+          <button onClick={() => void sharePost(sharePostId,'sms')}><span>💬</span><strong>SMS</strong></button>
+          <button onClick={() => void sharePost(sharePostId,'email')}><span>✉️</span><strong>Email</strong></button>
+          <button onClick={() => void sharePost(sharePostId,'native')}><span>↗</span><strong>More</strong></button>
+          <button onClick={() => void sharePost(sharePostId,'copy')}><span>🔗</span><strong>Copy link</strong></button>
+        </div>
+      </div></div>}
+      
 
       {toast && <div className="toast-message"><span>✦</span>{toast}</div>}
       <div className="build-status" title={isSupabaseConfigured ? 'Supabase is configured' : 'Local demo mode'}><i className={isSupabaseConfigured ? 'connected' : ''} />{isSupabaseConfigured ? 'Backend configured' : 'Local preview'}</div>
