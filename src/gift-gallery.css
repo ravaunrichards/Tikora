@@ -78,3 +78,25 @@
   .gift-gallery-filters label { flex:1 1 130px; }
   .gift-gallery-filters p { width:100%; margin:3px 0 0; }
 }
+
+/* Featured Enigma and Guardian gifts from the supplied catalogue references */
+.gift-gallery-signature { display:grid; gap:12px; padding:16px; border:1px solid rgba(184,162,255,.20); border-radius:16px; background:linear-gradient(130deg,rgba(114,78,168,.10),rgba(255,255,255,.02)); }
+.gift-gallery-signature-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.gift-gallery-signature-heading h2 { margin:4px 0 3px; color:#f6f3ff; font-size:17px; letter-spacing:-.4px; }
+.gift-gallery-signature-heading p { margin:0; color:#9da9c4; font-size:9px; }
+.gift-gallery-signature-heading > span { flex:0 0 auto; padding:7px 10px; border:1px solid rgba(239,196,124,.22); border-radius:18px; color:#e9cc98; background:rgba(239,196,124,.07); font-size:9px; font-weight:800; }
+.gift-gallery-signature-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.gift-gallery-signature-card { display:flex; min-width:0; align-items:center; gap:12px; padding:11px; border:1px solid rgba(190,203,255,.12); border-radius:12px; color:#edf0ff; background:rgba(255,255,255,.035); text-align:left; cursor:pointer; }
+.gift-gallery-signature-card:hover { border-color:rgba(182,148,255,.38); background:rgba(160,123,255,.08); }
+.gift-gallery-signature-art { display:grid; width:58px; height:58px; flex:0 0 58px; place-items:center; overflow:hidden; border-radius:10px; background:rgba(255,255,255,.05); }
+.gift-gallery-signature-art img { width:100%; height:100%; object-fit:contain; }
+.gift-gallery-signature-art span { font-size:28px; }
+.gift-gallery-signature-card > span { display:grid; min-width:0; gap:5px; }
+.gift-gallery-signature-card strong { overflow:hidden; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.gift-gallery-signature-card small { color:#9ca9c7; font-size:8px; }
+.gift-gallery-signature-card > i { margin-left:auto; flex:0 0 auto; color:#cbbaff; font-size:8px; font-style:normal; font-weight:800; }
+@media(max-width:520px) {
+  .gift-gallery-signature { padding:12px; }
+  .gift-gallery-signature-grid { grid-template-columns:1fr; }
+  .gift-gallery-signature-heading h2 { font-size:15px; }
+}
