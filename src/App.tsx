@@ -1209,6 +1209,67 @@ function App() {
 
   useEffect(() => {
     const client = supabase
+    const activeSession = session
+    if (!client || !activeSession) {
+      setNetworkCreators([])
+      return
+    }
+    const apiClient = client as NonNullable<typeof client>
+    const account = activeSession as Session
+    let cancelled = false
+    async function loadNetworkCreators() {
+      setNetworkProfilesLoading(true)
+      try {
+        const { data, error } = await apiClient.from('profiles')
+          .select('id, username, display_name, avatar_url, avatar_path, bio')
+          .neq('id', account.user.id)
+          .order('created_at', { ascending: false })
+          .limit(80)
+        if (cancelled) return
+        if (error) {
+          setNetworkCreators([])
+          notify('Creator directory could not load: ' + error.message)
+          return
+        }
+        const colors = [
+          'linear-gradient(135deg,#f7a1c4,#7541a8)',
+          'linear-gradient(135deg,#2dd4bf,#2563eb)',
+          'linear-gradient(135deg,#fbbf24,#fb7185)',
+          'linear-gradient(135deg,#7dd3fc,#8b5cf6)',
+        ]
+        const mappedCreators = await Promise.all((data ?? []).map(async (profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null; avatar_path?: string | null }, index: number) => {
+          let avatarUrl = profile.avatar_url ?? null
+          if (profile.avatar_path) {
+            try { avatarUrl = await getTikoraSignedMediaUrl(apiClient, profile.avatar_path) }
+            catch { /* Use the default creator colour if an avatar cannot be loaded. */ }
+          }
+          return {
+            id: profile.id,
+            name: profile.display_name,
+            handle: '@' + profile.username,
+            initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            color: avatarUrl ? 'url(' + avatarUrl + ')' : colors[index % colors.length],
+            followers: 'Tikora creator',
+            category: 'Creator',
+            region: 'Caribbean',
+          }
+        }))
+        if (!cancelled) setNetworkCreators(mappedCreators)
+      } catch (error) {
+        if (!cancelled) {
+          setNetworkCreators([])
+          notify(error instanceof Error ? error.message : 'Creator directory could not load')
+        }
+      } finally {
+        if (!cancelled) setNetworkProfilesLoading(false)
+      }
+    }
+    void loadNetworkCreators()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    const client = supabase
     if (!client) {
       setBackendLiveRooms([])
       return
@@ -1281,82 +1342,6 @@ function App() {
       void apiClient.removeChannel(channel)
     }
   }, [])
-
-  useEffect(() => {
-    const client = supabase
-    const activeSession = session
-    if (!client || !activeSession) {
-      setBackendLiveRooms([])
-      return
-    }
-    const apiClient = client as NonNullable<typeof client>
-    let cancelled = false
-    async function loadBackendLiveRooms() {
-      try {
-        const { data: rooms, error } = await apiClient.from('live_rooms')
-          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
-          .eq('status', 'live')
-          .order('started_at', { ascending: false })
-          .limit(40)
-        if (cancelled) return
-        if (error) {
-          notify('Live rooms could not be loaded: ' + error.message)
-          return
-        }
-        if (!rooms?.length) {
-          setBackendLiveRooms([])
-          return
-        }
-        const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
-        const { data: profiles, error: profileError } = await apiClient.from('profiles')
-          .select('id, username, display_name, avatar_url')
-          .in('id', hostIds)
-        if (cancelled) return
-        if (profileError) throw profileError
-        const colors = [
-          'linear-gradient(135deg,#f7a1c4,#7541a8)',
-          'linear-gradient(135deg,#2dd4bf,#2563eb)',
-          'linear-gradient(135deg,#fbbf24,#fb7185)',
-        ]
-        const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
-          id: profile.id,
-          name: profile.display_name,
-          handle: '@' + profile.username,
-          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
-          followers: 'Tikora creator',
-          category: 'Creator',
-        }))
-        const liveRoomItems: BackendLiveRoom[] = []
-        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean }[]) {
-          const host = mappedHosts.find((creator) => creator.id === room.host_id)
-          if (host) {
-            liveRoomItems.push({
-              id: room.id,
-              roomName: room.room_name,
-              title: room.title,
-              mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
-              audience: room.audience,
-              host,
-              startedAt: room.started_at,
-              multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
-              cohostFormat: arrangementFromDatabase(room.cohost_format),
-              cohostEnabled: room.cohost_enabled,
-            })
-          }
-        }
-        setBackendLiveRooms(liveRoomItems)
-      } catch (error) {
-        if (!cancelled) notify(error instanceof Error ? error.message : 'Live rooms could not be loaded')
-      }
-    }
-    void loadBackendLiveRooms()
-    const refreshId = window.setInterval(() => { void loadBackendLiveRooms() }, 15000)
-    return () => {
-      cancelled = true
-      window.clearInterval(refreshId)
-    }
-  }, [session?.user.id])
 
   useEffect(() => {
     const client = supabase
