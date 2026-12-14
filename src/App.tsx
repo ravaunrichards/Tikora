@@ -968,16 +968,13 @@ function App() {
         )}
 
         {studioTab === 'Recordings' && (
-          <section className="panel-card">
-            <div className="section-heading-row compact"><div><div className="eyebrow">YOUR CONTENT ARCHIVE</div><h2>LIVE recordings</h2></div><span className="period-chip">Local preview</span></div>
-            <div className="recording-list">
-              {[
-                ['Late night conversation','Today · 30:12','A creator-room recording preview'],
-                ['Community check-in','Yesterday · 18:45','Highlights from a community LIVE'],
-                ['Creator co-host session','Nov 12 · 42:08','Multi-host discussion preview'],
-              ].map(([title,time,detail]) => <div className="recording-row" key={title}><span className="recording-art">▶</span><div><strong>{title}</strong><small>{time} · {detail}</small></div><button className="button button-outline" onClick={() => notify('Recording playback requires a configured media file')}>Open</button><button className="button button-soft" onClick={() => notify('Recording sharing will be connected to your account')}>Share</button></div>)}
-            </div>
-            <p className="studio-note">This list illustrates the recording-management workflow shown in the reference set. No real recording files are attached to these demo rows.</p>
+          <section className="panel-card recording-manager">
+            <div className="section-heading-row compact"><div><div className="eyebrow">YOUR CONTENT ARCHIVE</div><h2>LIVE recordings</h2></div><button className="button button-outline" onClick={() => notify('Recording preferences are saved with your account when backend services are connected')}>⚙ Settings</button></div>
+            <div className="recording-tabs">{(['Highlights','Replays','Clips'] as const).map((tab) => <button key={tab} className={recordingTab === tab ? 'active' : ''} onClick={() => setRecordingTab(tab)}>{tab}</button>)}</div>
+            {recordingTab === 'Highlights' && <div className="recording-empty"><span>▣</span><h3>No highlights yet</h3><p>Highlights are automatically generated from your LIVE streams when recording and highlight processing are enabled.</p><button className="button button-outline" onClick={() => notify('Automatic highlights require a configured recording pipeline')}>Review highlight settings</button></div>}
+            {recordingTab === 'Replays' && <div className="recording-empty"><span>▶</span><h3>No replays available</h3><p>Completed LIVE replays will appear here when your recording storage and retention settings are configured.</p><button className="button button-outline" onClick={() => notify('Replay retention settings require a connected recording service')}>Replay settings</button></div>}
+            {recordingTab === 'Clips' && <div className="recording-empty"><span>✂</span><h3>No clips created</h3><p>Make clips from saved LIVE recordings, trim them and share the best moments to your profile.</p><button className="button button-primary" onClick={() => setStudioTab('Camera & media')}>Create a clip <span>→</span></button></div>}
+            <div className="studio-note">The supplied reference shows separate Highlights, Replays and Clips sections. The real media pipeline, stream recording, highlight generation and playback still require LiveKit egress and storage configuration.</div>
           </section>
         )}
 
