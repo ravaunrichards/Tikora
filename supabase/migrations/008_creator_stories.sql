@@ -141,3 +141,18 @@ using (
 
 grant select, insert, delete on public.creator_stories to authenticated;
 grant select, insert on public.story_views to authenticated;
+
+
+-- Publish story events so authenticated clients can refresh their rail in real time.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'creator_stories'
+  ) then
+    alter publication supabase_realtime add table public.creator_stories;
+  end if;
+end;
+$$;
