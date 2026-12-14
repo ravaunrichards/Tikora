@@ -130,6 +130,42 @@ const faqItems: FaqItem[] = [
     question: 'Do preview coins or sample activity have real value?',
     answer: 'No. Offline preview coins, sample profiles, sample activity and preview interactions are demonstration data only. They are not real money, cannot be transferred and do not create a payout entitlement.',
   },
+  {
+    id: 'enigma-avatar',
+    category: 'Getting started',
+    question: 'What is the Enigma profile avatar?',
+    answer: 'Enigma is the masked, purple-hooded profile image supplied in your Temporary-Reference collection. Open Profile → Edit profile, choose Use Enigma avatar, then Save profile. Signed-in accounts save the reference image URL to their Tikora profile.',
+  },
+  {
+    id: 'enigmatic-creed',
+    category: 'Gifts & Gifter levels',
+    question: 'What is Enigmatic Creed?',
+    answer: 'Enigmatic Creed is a named gift in the reference gift catalogue. The 14 December 2026 catalogue snapshot lists it at 4,999 coins. Its gift detail and artwork come from the existing gift catalogue; it is not a separate level or account role.',
+  },
+  {
+    id: 'guardian',
+    category: 'LIVE',
+    question: 'What is a Guardian on Tikora?',
+    answer: 'A Guardian is the weekly, creator-specific viewer title shown in the LIVE Viewer Rankings → Guardian tab. Only Guardian’s Pledge gifts sent to that creator count. The leading eligible viewer at the weekly reset becomes the creator’s next Guardian. Ordinary gifts do not count toward this title.',
+  },
+  {
+    id: 'guardian-pledge',
+    category: 'LIVE',
+    question: 'Which gift counts toward the Guardian race?',
+    answer: 'Only Guardian’s Pledge counts. The supplied gift catalogue lists Guardian’s Pledge at 4,999 coins. Other gifts—including Enigmatic Creed, Guardian Wings and Guardian Rhino—do not add Guardian pledges.',
+  },
+  {
+    id: 'top-viewer',
+    category: 'LIVE',
+    question: 'How are LIVE Top Viewers ranked?',
+    answer: 'The supplied reference sets 1 point per like (maximum 3 every 10 minutes), 1 point per comment (maximum 3 every 10 minutes), and 1 point per gift coin. Watch time breaks ties when viewers have no points. Hosts and on-stage participants are not counted as viewers.',
+  },
+  {
+    id: 'ranking-privacy',
+    category: 'LIVE',
+    question: 'Can I hide myself from LIVE viewer rankings?',
+    answer: 'Yes. Open LIVE Viewer Rankings → Top viewers and switch off Show me in LIVE rankings. That preference hides your account from both Top Viewer and Guardian standings. The reference also restricts Top Viewer access for viewers under the age threshold in their region; Tikora keeps this ranking locked until trusted age eligibility is verified.',
+  },
 ]
 
 type HelpPanel = 'contact' | 'report' | 'account'
