@@ -381,8 +381,11 @@ begin
     where coalesce(pref.show_in_rankings, true) = true
   ),
   output_rows as (
-    select v_host_id, v_creator_name, r.user_id, r.display_name, r.username,
-      r.pledges_sent, v_week_start, v_week_end, r.position
+    select v_host_id as creator_id, v_creator_name as creator_display_name,
+      r.user_id as gifter_id, r.display_name as gifter_display_name,
+      r.username as gifter_username, r.pledges_sent,
+      v_week_start as week_start, v_week_end as week_end,
+      r.position as ranking_position
     from ranked r
     where r.position <= greatest(1, least(coalesce(p_limit, 10), 99))
     union all
