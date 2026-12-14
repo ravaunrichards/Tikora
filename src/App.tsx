@@ -7,9 +7,6 @@ import {
   creators,
   gifts,
   initialPosts,
-  leaderboard,
-  leagueFragments,
-  leagueTiers,
   giftCatalogueReference,
   gifterRewardsReference,
   gifterLevelThresholds as defaultGifterLevelThresholds,
@@ -712,7 +709,6 @@ function App() {
   const [referenceSource, setReferenceSource] = useState<'All' | 'Reference' | 'Temporary-Reference'>('All')
   const [referenceCategory, setReferenceCategory] = useState('All collections')
   const [referenceLimit, setReferenceLimit] = useState(36)
-  const [leagueTier, setLeagueTier] = useState<LeagueTierId>('A')
   const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
   const [cohostSearch, setCohostSearch] = useState('')
   const [cohostRegion, setCohostRegion] = useSavedState('tikora.cohost.region', 'All regions')
