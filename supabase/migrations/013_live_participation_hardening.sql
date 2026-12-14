@@ -2,7 +2,9 @@
 -- Co-Host composition applies only to the host/co-host roster; guests remain separate.
 
 alter table public.live_rooms
-  add column if not exists cohost_enabled boolean not null default true;
+  add column if not exists cohost_enabled boolean not null default true,
+  add column if not exists multi_guest_layout text not null default 'Fluid Grid'
+    check (multi_guest_layout in ('Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight'));
 
 create or replace function public.set_tikora_multi_guest_settings(
   p_room_id uuid,
