@@ -708,16 +708,17 @@ function App() {
       setLiveTopGifters([])
       return
     }
+    const apiClient = client as NonNullable<typeof client>
     let cancelled = false
 
     async function loadLiveGiftActivity() {
       const [eventsResult, leaderboardResult] = await Promise.all([
-        client.from('gift_events')
+        apiClient.from('gift_events')
           .select('id, sender_id, recipient_id, gift_id, quantity, coins_spent, combo_count, animation_key, created_at')
           .eq('room_id', roomId)
           .order('created_at', { ascending: false })
           .limit(8),
-        client.rpc('get_tikora_live_gift_leaderboard', { p_room_id: roomId, p_limit: 3 }),
+        apiClient.rpc('get_tikora_live_gift_leaderboard', { p_room_id: roomId, p_limit: 3 }),
       ])
       if (cancelled) return
       if (eventsResult.error) {
@@ -731,10 +732,10 @@ function App() {
         const giftIds = [...new Set(rows.map((row) => row.gift_id))]
         const [profilesResult, giftsResult] = await Promise.all([
           profileIds.length
-            ? client.from('profiles').select('id, display_name, username').in('id', profileIds)
+            ? apiClient.from('profiles').select('id, display_name, username').in('id', profileIds)
             : Promise.resolve({ data: [], error: null }),
           giftIds.length
-            ? client.from('gifts').select('id, name, emoji').in('id', giftIds)
+            ? apiClient.from('gifts').select('id, name, emoji').in('id', giftIds)
             : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
@@ -780,7 +781,7 @@ function App() {
     }
 
     void loadLiveGiftActivity()
-    const channel = client.channel('tikora-live-gifts-' + roomId)
+    const channel = apiClient.channel('tikora-live-gifts-' + roomId)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -791,7 +792,7 @@ function App() {
 
     return () => {
       cancelled = true
-      void client.removeChannel(channel)
+      void apiClient.removeChannel(channel)
     }
   }, [activeRoom?.id, session?.user.id])
 
