@@ -315,3 +315,120 @@ begin
   end loop;
 end;
 $$;
+
+
+-- Extend the existing atomic gift ledger so guests can receive gifts independently
+-- of the Co-host participant table.
+create or replace function public.send_gift(
+  p_room_id uuid,
+  p_recipient_id uuid,
+  p_gift_id text,
+  p_quantity integer default 1
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_sender_id uuid := auth.uid();
+  v_host_id uuid;
+  v_cost integer;
+  v_total bigint;
+  v_gift_name text;
+  v_event_id uuid;
+  v_remaining bigint;
+  v_xp bigint;
+begin
+  if v_sender_id is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_quantity < 1 or p_quantity > 100 then
+    raise exception 'Gift quantity must be between 1 and 100';
+  end if;
+  if p_recipient_id = v_sender_id then
+    raise exception 'You cannot send a gift to yourself';
+  end if;
+
+  select host_id into v_host_id
+  from public.live_rooms
+  where id = p_room_id and status = 'live';
+
+  if v_host_id is null then
+    raise exception 'Live room is not active';
+  end if;
+
+  if not (
+    exists (
+      select 1 from public.live_participants
+      where room_id = p_room_id and user_id = p_recipient_id
+    )
+    or exists (
+      select 1 from public.live_guest_participants
+      where room_id = p_room_id and user_id = p_recipient_id
+    )
+  ) then
+    raise exception 'Recipient is not a participant in this room';
+  end if;
+
+  select coin_cost, name into v_cost, v_gift_name
+  from public.gifts
+  where id = p_gift_id and active = true;
+
+  if v_cost is null then
+    raise exception 'Gift is unavailable';
+  end if;
+
+  v_total := v_cost::bigint * p_quantity::bigint;
+
+  update public.wallets
+  set coins = coins - v_total, updated_at = now()
+  where user_id = v_sender_id and coins >= v_total
+  returning coins into v_remaining;
+
+  if v_remaining is null then
+    raise exception 'Insufficient coin balance';
+  end if;
+
+  insert into public.gift_events (room_id, sender_id, recipient_id, gift_id, quantity, coins_spent)
+  values (p_room_id, v_sender_id, p_recipient_id, p_gift_id, p_quantity, v_total)
+  returning id into v_event_id;
+
+  insert into public.wallet_transactions (user_id, transaction_type, amount, reference_id, note)
+  values (v_sender_id, 'gift_spend', -v_total, v_event_id, 'Sent ' || p_quantity || ' x ' || v_gift_name);
+
+  update public.profiles
+  set gifter_xp = gifter_xp + v_total, updated_at = now()
+  where id = v_sender_id
+  returning gifter_xp into v_xp;
+
+  insert into public.league_scores (user_id, cycle_start, points)
+  values (p_recipient_id, date_trunc('week', now())::date, v_total)
+  on conflict (user_id, cycle_start)
+  do update set points = public.league_scores.points + excluded.points, updated_at = now();
+
+  return jsonb_build_object(
+    'event_id', v_event_id,
+    'gift_name', v_gift_name,
+    'coins_spent', v_total,
+    'coins_remaining', v_remaining,
+    'gifter_xp', v_xp
+  );
+end;
+$$;
+
+grant execute on function public.send_gift(uuid, uuid, text, integer) to authenticated;
+
+drop policy if exists "gift events are visible to room participants" on public.gift_events;
+create policy "gift events are visible to room participants and guests"
+on public.gift_events for select
+using (
+  exists (
+    select 1 from public.live_participants p
+    where p.room_id = room_id and p.user_id = auth.uid()
+  )
+  or exists (
+    select 1 from public.live_guest_participants g
+    where g.room_id = room_id and g.user_id = auth.uid()
+  )
+);
