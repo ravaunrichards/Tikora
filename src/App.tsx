@@ -3196,7 +3196,7 @@ function App() {
 
   async function toggleFanClubMembership() {
     if (!supabase || !session) {
-      setFanClubJoined((value) => !value)
+      openAuth('Sign in')
       return
     }
     let clubId = fanClubRecordId
