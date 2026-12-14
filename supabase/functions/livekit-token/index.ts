@@ -39,7 +39,7 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { action?: 'token' | 'remove-participant'; roomName?: string; canPublish?: boolean; participantIdentity?: string; participantRole?: 'co_host' | 'guest' }
+  let body: { action?: 'token' | 'remove-participant' | 'end-room'; roomName?: string; canPublish?: boolean; participantIdentity?: string; participantRole?: 'co_host' | 'guest' }
   try {
     body = await request.json()
   } catch {
@@ -59,6 +59,29 @@ Deno.serve(async (request: Request) => {
     .maybeSingle()
 
   if (roomError || !room) return jsonResponse({ error: 'Live room not found or no longer active' }, 404)
+
+  if (body.action === 'end-room') {
+    if (room.host_id !== authData.user.id) return jsonResponse({ error: 'Only the LIVE host can end this room' }, 403)
+    const { error: endError } = await supabase.from('live_rooms')
+      .update({ status: 'ended', ended_at: new Date().toISOString() })
+      .eq('id', room.id)
+      .eq('host_id', authData.user.id)
+    if (endError) return jsonResponse({ error: 'LIVE room status could not be ended: ' + endError.message }, 400)
+
+    try {
+      const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+      const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000))
+      const connectedParticipants = await roomService.listParticipants(roomName)
+      await Promise.allSettled(connectedParticipants.map((participant) =>
+        roomService.removeParticipant(roomName, participant.identity, { revokeTokenTs }),
+      ))
+      await roomService.deleteRoom(roomName)
+      return jsonResponse({ ended: true, disconnected: true, participantCount: connectedParticipants.length })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'LiveKit room cleanup failed'
+      return jsonResponse({ ended: true, disconnected: false, error: 'The Tikora room is ended, but LiveKit could not confirm all participants disconnected: ' + message }, 502)
+    }
+  }
 
   if (body.action === 'remove-participant') {
     if (room.host_id !== authData.user.id) return jsonResponse({ error: 'Only the LIVE host can remove a participant' }, 403)
