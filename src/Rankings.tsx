@@ -197,7 +197,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       historyResult.error?.message,
     ].filter((message): message is string => Boolean(message))
     if (errorMessages.length) {
-      setErrorMessage('Ranking data is not available yet. Apply migration 019 to the Tikora Supabase project. ' + errorMessages[0])
+      setErrorMessage('Ranking data is not available yet. Apply migration 020 to the Tikora Supabase project. ' + errorMessages[0])
     } else {
       setErrorMessage('')
     }
