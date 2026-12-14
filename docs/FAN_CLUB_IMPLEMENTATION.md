@@ -15,7 +15,7 @@ The permanent and temporary source repositories are used as read-only references
 1. A signed-in creator creates and enables one Fan Club.
 2. People discover enabled Fan Clubs and join or leave with their own account.
 3. Members unlock the club's exclusive text updates, member chat, roster and Heart Me contributions.
-4. The creator can update the club name and description, pause or reopen new memberships, manage the private community link, define perk milestones and remove members.
+4. The creator can update the club name and description, pause or reopen new memberships, manage the private community link, assign member levels, define perk milestones and remove members.
 5. The creator creates one shared Heart Me identity for the club. Each member can contribute one selected heart symbol and an optional short note; members can update their contribution later.
 
 ## Data and access
@@ -28,7 +28,7 @@ Migration 014_fan_club_community.sql adds:
 - fan_club_heart_me_votes for one contribution per member.
 - get_tikora_fan_club_directory() for public club discovery with aggregate member counts, without exposing the member roster.
 - is_tikora_fan_club_member() to keep membership-policy checks non-recursive.
-- RLS policies for membership, roster access, private content, chat, Heart Me and creator moderation.
+- RLS policies for membership, roster access, owner-only fan-level updates, private content, chat, Heart Me and creator moderation. Realtime publication enables current members to receive new chat messages while the chat screen is open.
 - Notifications when a member joins and when the creator publishes an exclusive update.
 
 Private member records, posts, chat and Heart Me contributions are not made public by the directory RPC. The private community invite link is only available to a club owner or member.
