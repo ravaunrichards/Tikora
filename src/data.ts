@@ -8,6 +8,7 @@ export type Creator = {
   category: string
   live?: boolean
   verified?: boolean
+  region?: string
 }
 
 export type FeedPost = {
@@ -30,12 +31,12 @@ export type Gift = {
 }
 
 export const creators: Creator[] = [
-  { id: 'nia', name: 'Nia James', handle: '@niaonair', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)', followers: '24.8K', category: 'Music', live: true, verified: true },
-  { id: 'marc', name: 'Marcus Reid', handle: '@marcusmakes', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)', followers: '18.2K', category: 'Creator', live: true },
-  { id: 'keisha', name: 'Keisha Bloom', handle: '@keishabloom', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)', followers: '12.6K', category: 'Lifestyle', verified: true },
-  { id: 'jay', name: 'Jay Rivers', handle: '@jayriverslive', initials: 'JR', color: 'linear-gradient(135deg,#818cf8,#22d3ee)', followers: '9.4K', category: 'Gaming', live: true },
-  { id: 'sol', name: 'Sol Bennett', handle: '@solsunday', initials: 'SB', color: 'linear-gradient(135deg,#fb923c,#e879f9)', followers: '7.1K', category: 'Talk', live: true },
-  { id: 'dev', name: 'Dev Carter', handle: '@devafterdark', initials: 'DC', color: 'linear-gradient(135deg,#a3e635,#14b8a6)', followers: '5.8K', category: 'Comedy' },
+  { id: 'nia', name: 'Nia James', handle: '@niaonair', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)', followers: '24.8K', category: 'Music', live: true, verified: true, region: 'Caribbean' },
+  { id: 'marc', name: 'Marcus Reid', handle: '@marcusmakes', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)', followers: '18.2K', category: 'Creator', live: true, region: 'North America' },
+  { id: 'keisha', name: 'Keisha Bloom', handle: '@keishabloom', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)', followers: '12.6K', category: 'Lifestyle', verified: true, region: 'Caribbean' },
+  { id: 'jay', name: 'Jay Rivers', handle: '@jayriverslive', initials: 'JR', color: 'linear-gradient(135deg,#818cf8,#22d3ee)', followers: '9.4K', category: 'Gaming', live: true, region: 'North America' },
+  { id: 'sol', name: 'Sol Bennett', handle: '@solsunday', initials: 'SB', color: 'linear-gradient(135deg,#fb923c,#e879f9)', followers: '7.1K', category: 'Talk', live: true, region: 'Europe' },
+  { id: 'dev', name: 'Dev Carter', handle: '@devafterdark', initials: 'DC', color: 'linear-gradient(135deg,#a3e635,#14b8a6)', followers: '5.8K', category: 'Comedy', region: 'Caribbean' },
 ]
 
 export const initialPosts: FeedPost[] = [
@@ -60,16 +61,71 @@ export const gifts: Gift[] = [
 ]
 
 export const coHostLayouts = [
-  { name: 'Side by Side', detail: 'Two equal host panels', slots: 2, icon: '▥' },
-  { name: 'Fixed Grid', detail: 'Stable 3 × 3 host grid', slots: 9, icon: '▦' },
-  { name: 'Fluid Grid', detail: 'Responsive host grid', slots: 9, icon: '▤' },
-  { name: 'Fixed Panel', detail: 'Main host with fixed panels', slots: 5, icon: '▣' },
-  { name: 'Fluid Panel', detail: 'Main host with flexible panels', slots: 5, icon: '▧' },
-  { name: 'Full Screen', detail: 'One host fills the stage', slots: 1, icon: '□' },
-  { name: 'Roundtable 1', detail: 'Balanced roundtable layout', slots: 4, icon: '◫' },
-  { name: 'Roundtable 2', detail: 'Wide roundtable layout', slots: 6, icon: '◩' },
-  { name: 'Spotlight', detail: 'Spotlight host plus supporting hosts', slots: 5, icon: '◪' },
+  { name: 'Side by Side', detail: 'Two equal host panels', slots: 2, icon: '▥', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Side%20by%20Side.png' },
+  { name: 'Fixed Grid', detail: 'Stable 3 × 3 host grid', slots: 9, icon: '▦', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fixed%20Grid.png' },
+  { name: 'Fluid Grid', detail: 'Responsive host grid', slots: 9, icon: '▤', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fluid%20Grid.png' },
+  { name: 'Fixed Panel', detail: 'Main host with fixed panels', slots: 5, icon: '▣', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fixed%20Panel.png' },
+  { name: 'Fluid Panel', detail: 'Main host with flexible panels', slots: 5, icon: '▧', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fluid%20Panel.png' },
+  { name: 'Full Screen', detail: 'One host fills the stage', slots: 1, icon: '□', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Full%20Screen.png' },
+  { name: 'Roundtable 1', detail: 'Balanced roundtable layout', slots: 4, icon: '◫', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Roundtable%201.png' },
+  { name: 'Roundtable 2', detail: 'Wide roundtable layout', slots: 6, icon: '◩', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Roundtable%202.png' },
+  { name: 'Spotlight', detail: 'Spotlight host plus supporting hosts', slots: 5, icon: '◪', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Spotlight.png' },
 ] as const
+
+export const leagueTiers = [
+  {
+    id: 'A',
+    name: 'League A',
+    fragments: [
+      { value: '-1', range: 'Bottom 99%' },
+      { value: '0', range: 'Top 60%' },
+      { value: '1', range: 'Top 20%' },
+      { value: '2', range: 'Top 10%' },
+      { value: '3', range: 'Top 1%' },
+    ],
+    reference: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/League/Screenshot_20261112_020335_TikTok%281%29.jpg',
+  },
+  {
+    id: 'B',
+    name: 'League B',
+    fragments: [
+      { value: '-1', range: 'Bottom 99%' },
+      { value: '0', range: 'Top 70%' },
+      { value: '1', range: 'Top 20%' },
+      { value: '2', range: 'Top 10%' },
+      { value: '3', range: 'Top 1%' },
+    ],
+    reference: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/League/Screenshot_20261112_020335_TikTok%282%29.jpg',
+  },
+  {
+    id: 'C',
+    name: 'League C',
+    fragments: [
+      { value: '-1', range: 'Bottom 99%' },
+      { value: '0', range: 'Top 80%' },
+      { value: '1', range: 'Top 20%' },
+      { value: '2', range: 'Top 10%' },
+    ],
+    reference: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/League/Screenshot_20261112_020335_TikTok%283%29.jpg',
+  },
+  {
+    id: 'D',
+    name: 'League D1',
+    fragments: [
+      { value: '-1', range: 'Bottom 99%' },
+      { value: '0', range: 'Top 80%' },
+      { value: '1', range: 'Top 20%' },
+      { value: '2', range: 'Top 10%' },
+    ],
+    reference: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/League/Screenshot_20261112_020335_TikTok%284%29.jpg',
+  },
+] as const
+
+export const giftCatalogueReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Video%20Gifts/Video%20Gifts.jpg'
+export const defaultAvatarReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/default%20profile%20avatar/default-profile-avatar-3d.svg'
+export const gifterRewardsReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Gifters%20Rewards.png'
+export const gifterProgressionReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Gifters%20Badge%20Progressions.png'
+export const audioOnlyReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/audio%20only%20live/audio-only%20mode.jpg'
 
 export const leagueFragments = [
   { fragments: '-1', range: 'Bottom 99%', label: 'Needs a boost' },
