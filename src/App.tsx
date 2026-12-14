@@ -355,10 +355,10 @@ function LiveKitRemoteParticipantPreview({ room, identity }: { room: Room; ident
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const attached = new Map<string, { track: Track; element: HTMLMediaElement }>()
+    const attached = new Map<Track, HTMLMediaElement>()
 
     const attachTrack = (track: Track, participantIdentity: string) => {
-      if (participantIdentity !== identity || !containerRef.current || attached.has(track.sid)) return
+      if (participantIdentity !== identity || !containerRef.current || attached.has(track)) return
       const element = track.attach()
       element.setAttribute('playsinline', 'true')
       if (track.kind === Track.Kind.Audio) {
@@ -371,16 +371,16 @@ function LiveKitRemoteParticipantPreview({ room, identity }: { room: Room; ident
         element.style.objectFit = 'cover'
       }
       containerRef.current.appendChild(element)
-      attached.set(track.sid, { track, element })
+      attached.set(track, element)
     }
 
     const detachTrack = (track: Track, participantIdentity: string) => {
       if (participantIdentity !== identity) return
-      const media = attached.get(track.sid)
-      if (!media) return
-      media.track.detach(media.element)
-      media.element.remove()
-      attached.delete(track.sid)
+      const element = attached.get(track)
+      if (!element) return
+      track.detach(element)
+      element.remove()
+      attached.delete(track)
     }
 
     const handleSubscribed = (track: Track, _publication: unknown, participant: { identity: string }) => {
@@ -400,7 +400,7 @@ function LiveKitRemoteParticipantPreview({ room, identity }: { room: Room; ident
     return () => {
       room.off(RoomEvent.TrackSubscribed, handleSubscribed)
       room.off(RoomEvent.TrackUnsubscribed, handleUnsubscribed)
-      attached.forEach(({ track, element }) => {
+      attached.forEach((element, track) => {
         track.detach(element)
         element.remove()
       })
@@ -409,6 +409,13 @@ function LiveKitRemoteParticipantPreview({ room, identity }: { room: Room; ident
   }, [room, identity])
 
   return <div className="livekit-remote-participant-preview" ref={containerRef} aria-label="Live participant media" />
+}
+
+function gifterBadgeSpritePosition(level: number) {
+  const index = Math.max(0, Math.min(49, level - 1))
+  const column = index % 5
+  const row = Math.floor(index / 5)
+  return `${(column / 4) * 100}% ${(row / 9) * 100}%`
 }
 
 function App() {
