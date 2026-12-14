@@ -220,7 +220,7 @@ function App() {
   const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
 
   useEffect(() => {
-    if (screen !== 'references' || referenceManifest || referenceLoading) return
+    if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
     fetch('/reference-manifest.json')
@@ -241,7 +241,7 @@ function App() {
         if (!cancelled) setReferenceLoading(false)
       })
     return () => { cancelled = true }
-  }, [screen, referenceManifest, referenceLoading])
+  }, [screen, referenceManifest])
 
   const filteredReferenceAssets = useMemo(() => {
     const assets = referenceManifest?.assets ?? []
