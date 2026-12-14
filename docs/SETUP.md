@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order, including `007_live_chat_and_cohost_formats.sql` for persisted LIVE chat and Co-host format limits.
+   This applies all committed migrations in order, including `007_live_chat_and_cohost_formats.sql and 008_creator_stories.sql` for persisted LIVE chat and Co-host format limits.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
