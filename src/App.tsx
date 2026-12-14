@@ -657,13 +657,18 @@ function App() {
     }
   }
 
-  async function endCurrentLive() {
-    const roomRecordId = activeRoom?.id
+  async function disconnectLiveMedia() {
     if (liveKitRoom) {
       await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
       await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
       await liveKitRoom.disconnect()
     }
+    setLiveKitRoom(null)
+  }
+
+  async function endCurrentLive() {
+    const roomRecordId = activeRoom?.id
+    await disconnectLiveMedia()
     if (supabase && roomRecordId && session) {
       const { error } = await supabase.from('live_rooms')
         .update({ status: 'ended', ended_at: new Date().toISOString() })
@@ -671,9 +676,15 @@ function App() {
         .eq('host_id', session.user.id)
       if (error) notify('LIVE disconnected, but room status could not be updated: ' + error.message)
     }
-    setLiveKitRoom(null)
     setActiveRoom(null)
     notify('LIVE ended')
+  }
+
+  async function leaveCurrentLive() {
+    await disconnectLiveMedia()
+    setActiveRoom(null)
+    setParticipants([])
+    notify('You left the LIVE room')
   }
 
   async function toggleLiveMicrophone() {
@@ -759,7 +770,10 @@ function App() {
             if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
             setLiveKitRoom(room)
             setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience })
-            setParticipants((current) => [...current.filter((participant) => participant.initials !== '+'), { id: session.user.id, name: profileDisplayName, initials: profileDisplayName.slice(0,2).toUpperCase(), color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Co-host', team: invite.team }])
+            setParticipants([
+              { id: invite.creator.id, name: invite.creator.name, initials: invite.creator.initials, color: invite.creator.color, role: 'Host', team: 'a' },
+              { id: session.user.id, name: profileDisplayName, initials: profileDisplayName.slice(0,2).toUpperCase(), color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Co-host', team: invite.team },
+            ])
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
           }
@@ -1779,7 +1793,7 @@ function App() {
                   )
                   const renderTile = (participant: Participant, index: number) => (
                     <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : participant.role === 'Host' && activeRoom.isMine && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
+                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
                       <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
                       <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
                     </div>
@@ -1814,7 +1828,7 @@ function App() {
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
                 <button className={battle ? 'room-control active' : 'room-control'} onClick={() => { setBattle((value) => !value); setBattleWinner(null) }}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
-                <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else setActiveRoom(null) }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
+                <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>
             <aside className="room-chat">
