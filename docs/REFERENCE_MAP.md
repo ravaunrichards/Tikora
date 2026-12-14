@@ -29,7 +29,9 @@ The manifest stores each file's source repository, relative path, category, name
 | Viewer rankings: Top viewers and Guardian | LIVE room → Viewer rankings modal; Top Viewer points use capped likes/comments, gift coins and watch-time tie-breaks; weekly Guardian standings count only Guardian's Pledge gifts sent to the creator |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
 | Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
-| League A, B, C, D1 and D2–D5 fragment rules | Rankings → League tab, weekly gift-coin leaderboard and complete fragment reference guide |\n| League promotion stages A3–A1, B5–B1, C5–C1 and D5–D1 | Rankings → League tab, division promotion path |\n| Daily ranking podium and rank cards | Rankings → Daily tab, live top-three creator podium, No. 1–3 placements and all eight supplied badge assets |
+| League A, B, C, D1 and D2–D5 fragment rules | Rankings → League tab, weekly gift-coin leaderboard and complete fragment reference guide |
+| League promotion stages A3–A1, B5–B1, C5–C1 and D5–D1 | Rankings → League tab, division promotion path |
+| Daily ranking podium and rank cards | Rankings → Daily tab, live top-three creator podium, No. 1–3 placements and all eight supplied badge assets |
 | Daily ranking, including ranking badges | Rankings → Daily tab, gift-coin standings for the current Jamaica calendar day and next-midnight countdown |
 | Public LIVE discovery and popularity | Rankings → Popular LIVE tab, ordered by recent server-recorded viewer heartbeats and LIVE gift activity |
 | Previous daily standings | Rankings → History tab, calculated from completed gift-event days in Jamaica time (up to 30 days) |
