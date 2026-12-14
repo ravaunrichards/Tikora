@@ -24,6 +24,22 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Validate unique sequential Supabase migrations
+        run: npm run check:migrations
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check PayPal Edge Functions
+        run: >-
+          deno check
+          supabase/functions/_shared/paypal.ts
+          supabase/functions/paypal-create-order/index.ts
+          supabase/functions/paypal-capture-order/index.ts
+          supabase/functions/paypal-webhook/index.ts
+
       - name: Type-check
         run: npm run typecheck
 
