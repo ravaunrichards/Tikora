@@ -32,7 +32,7 @@ The manifest stores each file's source repository, relative path, category, name
 | Most-watch-time, Fan Club summary, LIVE milestones and recordings | Creator Studio overview and Recordings |
 | Gallery, profile-picture and media-selection workflows | Creator Studio → Camera & media |
 | Comments, photo/mention/voice/gift composer patterns | Post comment sheet with image, emoji and mention controls, plus LIVE chat controls |
-| Activity notifications | Notifications screen and per-item read controls |
+| Activity notifications | Notifications screen and per-item read controls |\n| 24-hour Stories | Dedicated Stories rail, authenticated photo/video upload, public/follower audience rules, story viewer and view tracking |
 | Default profile avatar and supporting avatar references | Creator Studio media selector and Reference Vault |
 
 ## Product and implementation decisions
@@ -58,7 +58,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `006` in order. The migrations cover:
+Apply Supabase migrations `001` through `008` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -66,10 +66,10 @@ Apply Supabase migrations `001` through `006` in order. The migrations cover:
 - Activity notification triggers and profile-avatar access.
 - LIVE battle scoreboards and gift-driven goal/battle score updates.
 
-The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
+The Stories workflow also requires migration 008 to be applied. The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
 
 
-## Migration 007: live chat and co-host format enforcement
+## Migration 008: ephemeral creator Stories\n\n- Adds authenticated creator story publishing with public/follower audience enforcement.\n- Stores story-view records and enforces a fixed 24-hour lifetime on the server.\n- Adds private story-media storage policies aligned with each story's audience.\n\n## Migration 007: live chat and co-host format enforcement
 
 - Adds the persisted `cohost_format` to each LIVE room: Duo, Trio, Squad or Team 2v2.
 - Adds a room-scoped `live_chat_messages` table with audience/member-aware RLS.
