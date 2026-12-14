@@ -29,8 +29,8 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Livo | Assistant/pin-card preferences and creator shortcuts |
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, audience-authorized subscription-only viewer tokens, host/co-host/guest publishing authorization and remote audio/video track mounting |
-| Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |
-| Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 009) |
+| Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, separate invitation inbox and active roster, host-only controls, real 2/3/4 total-host capacity enforcement, team assignment, realtime participant refresh and removal/disconnect endpoint (migrations 007 and 013) |
+| Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, persisted host capacity/enable controls, safe capacity validation against joined guests and pending invitations, independent guest roster, guest LiveKit publish authorization, guest leave/removal/disconnect and gift receiving (migrations 009 and 013) |
 | LIVE chat | Room chat table, RLS, authenticated send, initial history load and realtime message subscription |
 | Gifts and wallet | 1,687-entry reference snapshot with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; authenticated wallet sync, atomic gift ledger, quantity/favourites, combo count, synthesized sound cues, full-stage gift celebrations and top-three LIVE gifter ranking (migrations 010 and 012 plus client audio) |
 | Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 010) |
@@ -41,7 +41,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 ## Browser preview versus live service
 
-Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 010; exact gifter thresholds and program enrollment require migration 011; the expanded 1,687-entry catalogue requires migration 012. These migrations are committed but not applied to the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
+Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migrations 009 and 013 plus the updated `livekit-token` and `manage-live-participant` Edge Functions to be deployed; Co-Host capacity, persisted enable/disable, removal and composition enforcement require migration 013 and `manage-live-participant`; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 010; exact gifter thresholds and program enrollment require migration 011; the expanded 1,687-entry catalogue requires migration 012. These migrations are committed but not applied to the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
 
 ## Database and deployment prerequisites
 
@@ -59,8 +59,9 @@ The following migrations are committed, but they have **not** been applied to th
 10. `010_live_gifting_ledger.sql`
 11. `011_gifter_level_program.sql`
 12. `012_live_gift_reference_catalogue.sql`
+13. `013_live_participation_hardening.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–012, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–013, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Co-Host/Multi-Guest participants can publish, deploy `manage-live-participant` after migration 013 with server-side LiveKit and Supabase service-role credentials to revoke membership and disconnect removed participants, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
 
 
 ## Current visual effects boundary
@@ -76,3 +77,10 @@ Migration 010 adds transaction-level gift-combo records and a creator gross gift
 ### Gifter reward boundary
 
 The source reward screenshot displays four reward tokens but does not define reward names, level eligibility, claim conditions, fulfilment or redemption. The repository displays the supplied reward artwork but does not claim that rewards are currently claimable. These rules need a source-backed specification before a reward wallet or redemption flow is added.
+
+
+## LIVE participation hardening added on the feature branch
+
+Migration 013 and the manage-live-participant Edge Function extend the earlier Co-Host and Multi-Guest foundations. Co-Host capacities are enforced against the database roster and pending invitations; accepted invitations are revalidated against the room's current arrangement. Multi-Guest capacity cannot be lowered below active guests plus unexpired pending invitations. Co-Host and Multi-Guest removal now has a server-side path to revoke publishing membership and disconnect an active LiveKit identity.
+
+This is repository implementation only. The migration still needs to be applied, the Edge Function deployed, and cross-account behaviour exercised in the configured Supabase and LiveKit projects before describing the end-to-end service as production-verified.
