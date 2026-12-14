@@ -1400,3 +1400,13 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .fanclub-member-row > div { flex-basis:calc(100% - 65px); }
   .fanclub-chat-compose { align-items:stretch; }
 }
+
+.fanclub-level-select { min-width:86px; padding:6px 7px; border:1px solid rgba(190,203,255,.14); border-radius:8px; color:#e8ecfb; background:#11172a; font:inherit; font-size:7px; }
+.fanclub-perk-state { flex:0 0 auto; padding:5px 7px; border:1px solid rgba(190,203,255,.12); border-radius:8px; color:#98a4bf; font-size:7px; font-weight:850; }
+.fanclub-perk-state.unlocked { border-color:rgba(100,220,175,.2); color:#9de5c7; background:rgba(100,220,175,.06); }
+.fanclub-top-rank { display:grid; flex:0 0 27px; width:27px; height:27px; place-items:center; border:1px solid rgba(246,200,106,.2); border-radius:50%; color:#f5d48c; background:rgba(246,200,106,.07); font-size:9px; font-weight:900; }
+.fanclub-top-supporters { grid-column:1 / -1; }
+@media(max-width:620px) {
+  .fanclub-level-select { min-width:78px; }
+  .fanclub-top-supporters { grid-column:auto; }
+}
