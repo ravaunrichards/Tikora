@@ -400,18 +400,19 @@ function App() {
   const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase
+    if (!client) {
       setAuthReady(true)
       return
     }
     let mounted = true
-    supabase.auth.getSession().then(({ data, error }) => {
+    void client.auth.getSession().then(({ data, error }) => {
       if (!mounted) return
       setSession(data.session)
       if (error) setAuthError(error.message)
       setAuthReady(true)
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, nextSession) => {
       if (mounted) setSession(nextSession)
     })
     return () => {
@@ -421,18 +422,20 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!supabase || !session) {
+    const client = supabase
+    if (!client || !session) {
       setNetworkCreators([])
       return
     }
     let cancelled = false
-    setNetworkProfilesLoading(true)
-    supabase.from('profiles')
-      .select('id, username, display_name, avatar_url, bio')
-      .neq('id', session.user.id)
-      .order('created_at', { ascending: false })
-      .limit(80)
-      .then(({ data, error }) => {
+    async function loadNetworkCreators() {
+      setNetworkProfilesLoading(true)
+      try {
+        const { data, error } = await client.from('profiles')
+          .select('id, username, display_name, avatar_url, bio')
+          .neq('id', session.user.id)
+          .order('created_at', { ascending: false })
+          .limit(80)
         if (cancelled) return
         if (error) {
           setNetworkCreators([])
@@ -455,94 +458,141 @@ function App() {
           category: 'Creator',
           region: 'Caribbean',
         })))
-      })
-      .finally(() => { if (!cancelled) setNetworkProfilesLoading(false) })
+      } catch (error) {
+        if (!cancelled) {
+          setNetworkCreators([])
+          notify(error instanceof Error ? error.message : 'Creator directory could not load')
+        }
+      } finally {
+        if (!cancelled) setNetworkProfilesLoading(false)
+      }
+    }
+    void loadNetworkCreators()
     return () => { cancelled = true }
   }, [session?.user.id])
 
   useEffect(() => {
-    if (!supabase || !session) {
+    const client = supabase
+    if (!client || !session) {
       setBackendLiveRooms([])
       return
     }
     let cancelled = false
     async function loadBackendLiveRooms() {
-      const { data: rooms, error } = await supabase
-        .from('live_rooms')
-        .select('id, room_name, title, mode, audience, host_id, started_at')
-        .eq('status', 'live')
-        .order('started_at', { ascending: false })
-        .limit(40)
-      if (cancelled || error || !rooms?.length) {
-        if (!cancelled && !error) setBackendLiveRooms([])
-        return
+      try {
+        const { data: rooms, error } = await client.from('live_rooms')
+          .select('id, room_name, title, mode, audience, host_id, started_at')
+          .eq('status', 'live')
+          .order('started_at', { ascending: false })
+          .limit(40)
+        if (cancelled) return
+        if (error) {
+          notify('Live rooms could not be loaded: ' + error.message)
+          return
+        }
+        if (!rooms?.length) {
+          setBackendLiveRooms([])
+          return
+        }
+        const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
+        const { data: profiles, error: profileError } = await client.from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .in('id', hostIds)
+        if (cancelled) return
+        if (profileError) throw profileError
+        const colors = [
+          'linear-gradient(135deg,#f7a1c4,#7541a8)',
+          'linear-gradient(135deg,#2dd4bf,#2563eb)',
+          'linear-gradient(135deg,#fbbf24,#fb7185)',
+        ]
+        const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
+          id: profile.id,
+          name: profile.display_name,
+          handle: '@' + profile.username,
+          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
+          followers: 'Tikora creator',
+          category: 'Creator',
+        }))
+        const liveRoomItems: BackendLiveRoom[] = []
+        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string }[]) {
+          const host = mappedHosts.find((creator) => creator.id === room.host_id)
+          if (host) {
+            liveRoomItems.push({
+              id: room.id,
+              roomName: room.room_name,
+              title: room.title,
+              mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+              audience: room.audience,
+              host,
+              startedAt: room.started_at,
+            })
+          }
+        }
+        setBackendLiveRooms(liveRoomItems)
+      } catch (error) {
+        if (!cancelled) notify(error instanceof Error ? error.message : 'Live rooms could not be loaded')
       }
-      const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
-      const { data: profiles } = await supabase.from('profiles')
-        .select('id, username, display_name, avatar_url')
-        .in('id', hostIds)
-      if (cancelled) return
-      const colors = [
-        'linear-gradient(135deg,#f7a1c4,#7541a8)',
-        'linear-gradient(135deg,#2dd4bf,#2563eb)',
-        'linear-gradient(135deg,#fbbf24,#fb7185)',
-      ]
-      const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
-        id: profile.id,
-        name: profile.display_name,
-        handle: '@' + profile.username,
-        initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-        color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
-        followers: 'Tikora creator',
-        category: 'Creator',
-      }))
-      setBackendLiveRooms(rooms.flatMap((room: { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string }) => {
-        const host = mappedHosts.find((creator) => creator.id === room.host_id)
-        return host ? [{
-          id: room.id,
-          roomName: room.room_name,
-          title: room.title,
-          mode: room.mode === 'audio_only' ? 'Audio only' as const : room.mode === 'mobile_gaming' ? 'Mobile gaming' as const : 'Camera' as const,
-          audience: room.audience,
-          host,
-          startedAt: room.started_at,
-        }] : []
-      }))
     }
     void loadBackendLiveRooms()
-    return () => { cancelled = true }
+    const refreshId = window.setInterval(() => { void loadBackendLiveRooms() }, 15000)
+    return () => {
+      cancelled = true
+      window.clearInterval(refreshId)
+    }
   }, [session?.user.id])
 
   useEffect(() => {
-    if (!supabase || !session) return
+    const client = supabase
+    if (!client || !session) return
     let cancelled = false
     async function loadInvitations() {
-      const { data, error } = await supabase
-        .from('live_invitations')
-        .select('id, room_id, invited_by, team, status')
-        .eq('invited_user', session!.user.id)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false })
-      if (cancelled || error || !data?.length) return
-      const inviterIds = [...new Set(data.map((item: { invited_by: string }) => item.invited_by))]
-      const { data: profiles } = await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', inviterIds)
-      if (cancelled) return
-      const inviteCreators = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }) => ({
-        id: profile.id,
-        name: profile.display_name,
-        handle: '@' + profile.username,
-        initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'CR',
-        color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
-        followers: 'Tikora creator',
-        category: 'Creator',
-      }))
-      setCohostInvites((current) => [
-        ...current.filter((item) => item.direction !== 'incoming'),
-        ...data.map((invite: { id: string; room_id: string; invited_by: string; team: Team; status: 'pending' }) => {
-          const creator = inviteCreators.find((item) => item.id === invite.invited_by) ?? inviteCreators[0]
-          return creator ? { creator, team: invite.team, status: 'pending' as const, invitationId: invite.id, direction: 'incoming' as const, roomId: invite.room_id } : null
-        }).filter((item): item is CoHostInvite => Boolean(item)),
-      ])
+      try {
+        const { data, error } = await client.from('live_invitations')
+          .select('id, room_id, invited_by, team, status')
+          .eq('invited_user', session.user.id)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false })
+        if (cancelled) return
+        if (error) throw error
+        if (!data?.length) {
+          setCohostInvites((current) => current.filter((item) => item.direction !== 'incoming'))
+          return
+        }
+        const inviterIds = [...new Set(data.map((item: { invited_by: string }) => item.invited_by))]
+        const { data: profiles, error: profileError } = await client.from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .in('id', inviterIds)
+        if (cancelled) return
+        if (profileError) throw profileError
+        const inviteCreators: Creator[] = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }) => ({
+          id: profile.id,
+          name: profile.display_name,
+          handle: '@' + profile.username,
+          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
+          followers: 'Tikora creator',
+          category: 'Creator',
+        }))
+        const mappedInvites: CoHostInvite[] = []
+        for (const invite of data as { id: string; room_id: string; invited_by: string; team: Team }[]) {
+          const creator = inviteCreators.find((item) => item.id === invite.invited_by)
+          if (creator) mappedInvites.push({
+            creator,
+            team: invite.team,
+            status: 'pending',
+            invitationId: invite.id,
+            direction: 'incoming',
+            roomId: invite.room_id,
+          })
+        }
+        setCohostInvites((current) => [
+          ...current.filter((item) => item.direction !== 'incoming'),
+          ...mappedInvites,
+        ])
+      } catch (error) {
+        if (!cancelled) notify(error instanceof Error ? error.message : 'Co-host invitations could not be loaded')
+      }
     }
     void loadInvitations()
     return () => { cancelled = true }
