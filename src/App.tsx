@@ -31,6 +31,7 @@ type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Clu
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
 type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; assets: ReferenceAsset[] }
+type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string }
 type Participant = {
   id: string
   name: string
@@ -214,8 +215,23 @@ function App() {
   const [battleTeam, setBattleTeam] = useState<Team>('a')
   const [battleWinner, setBattleWinner] = useState<string | null>(null)
   const [postCaption, setPostCaption] = useState('')
+  const [postTopic, setPostTopic] = useState('Community')
+  const [postVisibility, setPostVisibility] = useState<'public' | 'followers' | 'private'>('public')
+  const [postMediaUrl, setPostMediaUrl] = useState('')
+  const [postMediaName, setPostMediaName] = useState('')
+  const [postMediaType, setPostMediaType] = useState<'image' | 'video' | ''>('')
   const [commentDraft, setCommentDraft] = useState('')
-  const [sentComments, setSentComments] = useState<string[]>([])
+  const [postCommentDraft, setPostCommentDraft] = useState('')
+  const [commentsByPost, setCommentsByPost] = useSavedState<Record<string, PostComment[]>>('tikora.postComments', {})
+  const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null)
+  const [commentImageUrl, setCommentImageUrl] = useState('')
+  const [commentImageName, setCommentImageName] = useState('')
+  const [commentEmojiOpen, setCommentEmojiOpen] = useState(false)
+  const [commentMentionOpen, setCommentMentionOpen] = useState(false)
+  const [bookmarkedPosts, setBookmarkedPosts] = useSavedState<string[]>('tikora.bookmarks', [])
+  const [repostedPosts, setRepostedPosts] = useSavedState<string[]>('tikora.reposts', [])
+  const [sharePostId, setSharePostId] = useState<string | null>(null)
+  const [postMenuId, setPostMenuId] = useState<string | null>(null)
   const [activeChat, setActiveChat] = useState('c1')
   const [chatDraft, setChatDraft] = useState('')
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
@@ -357,6 +373,17 @@ function App() {
   }
 
   function getCreator(id: string): Creator {
+    if (id === 'you') {
+      return {
+        id: 'you',
+        name: profileDisplayName,
+        handle: '@' + profileUsername,
+        initials: profileDisplayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
+        color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
+        followers: '1.2K',
+        category: 'Creator',
+      }
+    }
     return creators.find((creator) => creator.id === id) ?? creators[0]
   }
 
@@ -511,22 +538,93 @@ function App() {
 
   function createPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!postCaption.trim()) return
+    if (!postCaption.trim() && !postMediaUrl) return
     const newPost: FeedPost = {
       id: 'post-' + Date.now(),
-      creatorId: 'nia',
+      creatorId: 'you',
       caption: postCaption.trim(),
-      topic: 'Your post',
+      topic: postTopic,
       art: 'art-orbit',
       likes: 0,
       comments: 0,
       time: 'just now',
+      visibility: postVisibility,
+      ...(postMediaUrl ? { mediaUrl: postMediaUrl, mediaType: postMediaType || 'image' } : {}),
+      reposts: 0,
+      shares: 0,
     }
     setPosts((current) => [newPost, ...current])
     setPostCaption('')
+    setPostTopic('Community')
+    setPostVisibility('public')
+    setPostMediaUrl('')
+    setPostMediaName('')
+    setPostMediaType('')
     setCreateOpen(false)
     setScreen('home')
-    notify('Your post was added to this demo feed')
+    notify('Your moment was published to your local Tikora feed preview')
+  }
+
+  function addPostComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!activeCommentPostId || (!postCommentDraft.trim() && !commentImageUrl)) return
+    const comment: PostComment = {
+      id: 'comment-' + Date.now(),
+      author: '@' + profileUsername,
+      text: postCommentDraft.trim(),
+      time: 'Just now',
+      ...(commentImageUrl ? { imageUrl: commentImageUrl, imageName: commentImageName } : {}),
+    }
+    setCommentsByPost((current) => ({ ...current, [activeCommentPostId]: [...(current[activeCommentPostId] ?? []), comment] }))
+    setPosts((current) => current.map((post) => post.id === activeCommentPostId ? { ...post, comments: post.comments + 1 } : post))
+    setPostCommentDraft('')
+    setCommentImageUrl('')
+    setCommentImageName('')
+    setCommentEmojiOpen(false)
+    setCommentMentionOpen(false)
+  }
+
+  function togglePostBookmark(postId: string) {
+    setBookmarkedPosts((current) => current.includes(postId) ? current.filter((id) => id !== postId) : [...current, postId])
+    notify(bookmarkedPosts.includes(postId) ? 'Moment removed from bookmarks' : 'Moment saved to bookmarks')
+  }
+
+  function togglePostRepost(postId: string) {
+    const isReposted = repostedPosts.includes(postId)
+    setRepostedPosts((current) => isReposted ? current.filter((id) => id !== postId) : [...current, postId])
+    setPosts((current) => current.map((post) => post.id === postId ? { ...post, reposts: Math.max(0, (post.reposts ?? 0) + (isReposted ? -1 : 1)) } : post))
+    notify(isReposted ? 'Repost removed' : 'Moment reposted to your profile preview')
+  }
+
+  async function sharePost(postId: string, destination: 'copy' | 'native' | 'whatsapp' | 'facebook' | 'sms' | 'email') {
+    const shareUrl = window.location.origin + '/post/' + postId
+    const post = posts.find((item) => item.id === postId)
+    const shareText = post?.caption || 'Check out this moment on Tikora'
+    if (destination === 'copy') {
+      try {
+        await navigator.clipboard.writeText(shareUrl)
+        notify('Post link copied')
+      } catch {
+        notify('Clipboard access is not available in this browser')
+      }
+    } else if (destination === 'native') {
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Tikora moment', text: shareText, url: shareUrl }) }
+        catch { /* The user may close the share sheet. */ }
+      } else {
+        notify('Use Copy link to share this moment')
+      }
+    } else {
+      const destinations: Record<Exclude<typeof destination, 'copy' | 'native'>, string> = {
+        whatsapp: 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + shareUrl),
+        facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl),
+        sms: 'sms:?body=' + encodeURIComponent(shareText + ' ' + shareUrl),
+        email: 'mailto:?subject=' + encodeURIComponent('A Tikora moment') + '&body=' + encodeURIComponent(shareText + ' ' + shareUrl),
+      }
+      window.open(destinations[destination], '_blank', 'noopener,noreferrer')
+    }
+    setPosts((current) => current.map((item) => item.id === postId ? { ...item, shares: (item.shares ?? 0) + 1 } : item))
+    setSharePostId(null)
   }
 
   function sendComment(event: FormEvent<HTMLFormElement>) {
