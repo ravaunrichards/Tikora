@@ -44,6 +44,8 @@ alter table public.wallet_topup_orders enable row level security;
 
 revoke all on public.wallet_topup_packages from anon, authenticated;
 revoke all on public.wallet_topup_orders from anon, authenticated;
+grant all on public.wallet_topup_packages to service_role;
+grant all on public.wallet_topup_orders to service_role;
 grant select on public.wallet_topup_packages to authenticated;
 grant select on public.wallet_topup_orders to authenticated;
 
