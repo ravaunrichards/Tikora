@@ -1,0 +1,87 @@
+.ranking-center { gap: 18px; }
+.ranking-page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
+.ranking-page-heading h1 { margin:7px 0; color:#f4f6ff; font-size:clamp(27px,4vw,38px); letter-spacing:-1.5px; }
+.ranking-page-heading p { margin:0; color:#96a1bd; font-size:12px; line-height:1.6; }
+.ranking-heading-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.ranking-next-update { display:flex; align-items:center; justify-content:space-between; gap:20px; border-color:rgba(245,204,119,.22); background:radial-gradient(circle at 88% 50%,rgba(239,187,86,.15),transparent 28%),linear-gradient(115deg,rgba(47,38,61,.98),rgba(19,29,47,.97)); }
+.ranking-update-copy h2 { margin:6px 0; color:#f7e1b4; font-size:21px; }
+.ranking-update-copy p { margin:0 0 7px; color:#b6bfd3; font-size:11px; line-height:1.5; }
+.ranking-update-copy small { color:#8e9ab8; font-size:9px; }
+.ranking-update-clock { min-width:180px; padding:12px 16px; border:1px solid rgba(245,204,119,.22); border-radius:13px; background:rgba(0,0,0,.16); text-align:center; }
+.ranking-update-clock strong,.ranking-update-clock span { display:block; }
+.ranking-update-clock strong { color:#ffe5ae; font-size:22px; letter-spacing:.5px; font-variant-numeric:tabular-nums; }
+.ranking-update-clock span { margin-top:5px; color:#aab2c8; font-size:8px; letter-spacing:1.3px; }
+.ranking-tabs { display:flex; flex-wrap:wrap; gap:7px; padding-bottom:8px; border-bottom:1px solid rgba(190,203,255,.1); }
+.ranking-tabs button,.ranking-tier-tabs button { padding:9px 13px; border:1px solid rgba(190,203,255,.12); border-radius:9px; color:#a5afca; background:rgba(255,255,255,.035); font-size:10px; font-weight:750; }
+.ranking-tabs button.active,.ranking-tier-tabs button.active { border-color:rgba(244,203,127,.5); color:#ffe2a7; background:rgba(244,203,127,.12); }
+.ranking-service-error,.ranking-loading { margin:0; color:#f2c985; font-size:10px; line-height:1.5; }
+.ranking-service-error { padding:10px 13px; border:1px solid rgba(242,201,133,.18); border-radius:10px; background:rgba(242,201,133,.055); }
+.ranking-loading { color:#9ca8c4; }
+.ranking-panel { min-width:0; }
+.ranking-section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.ranking-section-heading h2 { margin:5px 0; color:#f3f5ff; font-size:19px; letter-spacing:-.45px; }
+.ranking-section-heading p { margin:0; color:#929db8; font-size:10px; line-height:1.55; }
+.ranking-date-field { display:grid; gap:5px; color:#aab4cd; font-size:9px; white-space:nowrap; }
+.ranking-date-field input { min-width:145px; padding:8px 9px; border:1px solid rgba(190,203,255,.16); border-radius:8px; color:#eef1ff; color-scheme:dark; background:rgba(255,255,255,.05); font:inherit; }
+.ranking-table { display:grid; }
+.ranking-row { display:flex; align-items:center; gap:11px; min-height:62px; padding:8px 2px; border-top:1px solid rgba(190,203,255,.075); }
+.ranking-row.podium-row { background:linear-gradient(90deg,rgba(245,205,128,.045),transparent 85%); }
+.ranking-position { display:grid; place-items:center; flex:0 0 40px; width:40px; height:42px; color:#bcc6df; font-size:12px; font-weight:850; }
+.ranking-position img { display:block; width:42px; height:42px; object-fit:contain; }
+.ranking-position strong { padding:7px 8px; border-radius:8px; background:rgba(255,255,255,.055); }
+.ranking-avatar { display:grid; place-items:center; flex:0 0 39px; width:39px; height:39px; border-radius:50%; object-fit:cover; background:#303750; }
+.ranking-avatar-fallback { color:#f4e0b4; background:linear-gradient(135deg,#6c639c,#2e7584); font-size:11px; font-weight:850; }
+.ranking-creator-copy { display:grid; min-width:0; flex:1; gap:4px; }
+.ranking-creator-copy strong { overflow:hidden; color:#f1f3ff; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.ranking-creator-copy small { color:#8a96b4; font-size:9px; }
+.ranking-score { display:grid; gap:3px; text-align:right; }
+.ranking-score strong { color:#f0d39a; font-size:12px; font-variant-numeric:tabular-nums; }
+.ranking-score small { color:#8994b1; font-size:8px; }
+.ranking-empty { padding:34px 18px; border:1px dashed rgba(190,203,255,.14); border-radius:12px; color:#8d99b5; font-size:11px; line-height:1.6; text-align:center; }
+.ranking-panel-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding-top:11px; border-top:1px solid rgba(190,203,255,.075); color:#8994b0; font-size:9px; }
+.ranking-panel-footer .text-button,.ranking-history-day>.text-button { border:0; color:#e9cd91; background:transparent; font-size:9px; font-weight:750; }
+.ranking-league-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr); gap:14px; }
+.league-tier-emblem { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; font-size:20px; font-weight:950; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
+.league-tier-emblem.tier-A { color:#805214; background:linear-gradient(145deg,#fff0af,#d69c35); }
+.league-tier-emblem.tier-B { color:#30466d; background:linear-gradient(145deg,#ecf1ff,#9eb7d9); }
+.league-tier-emblem.tier-C { color:#794429; background:linear-gradient(145deg,#ffe1c9,#c77c4e); }
+.league-tier-emblem.tier-D { color:#5b444b; background:linear-gradient(145deg,#f2d7df,#b68a98); }
+.ranking-tier-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.ranking-fragment-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:7px; margin-bottom:12px; }
+.ranking-fragment-card { display:grid; gap:8px; padding:10px; border:1px solid rgba(244,203,127,.14); border-radius:9px; background:rgba(244,203,127,.045); }
+.ranking-fragment-card span { color:#f4d79c; font-size:11px; font-weight:800; }
+.ranking-fragment-card strong { color:#b8c2d8; font-size:9px; font-weight:650; }
+.ranking-reference-image { display:block; width:100%; max-height:180px; object-fit:contain; border-radius:9px; background:#fff; }
+.ranking-tier-progression { margin-top:16px; }
+.ranking-tier-progression h3 { margin:0 0 9px; color:#edf0fb; font-size:12px; }
+.ranking-tier-progression-list { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-bottom:10px; }
+.ranking-tier-progression-list span { display:inline-flex; align-items:center; gap:7px; padding:7px 9px; border-radius:7px; color:#6b4d1b; background:#f5d99a; font-size:10px; font-weight:900; }
+.ranking-tier-progression-list span.first { box-shadow:0 0 0 2px rgba(245,216,154,.2); }
+.ranking-tier-progression-list i { color:#a88e5e; font-style:normal; font-size:15px; }
+.progression-image { max-height:220px; }
+.ranking-lower-league-note { display:grid; gap:7px; margin-top:12px; }
+.ranking-lower-league-note strong { color:#bdc6dc; font-size:10px; }
+.ranking-history-grid { display:grid; gap:12px; }
+.ranking-history-day { padding:13px; border:1px solid rgba(190,203,255,.09); border-radius:12px; background:rgba(255,255,255,.02); }
+.ranking-history-day h3 { margin:0 0 7px; color:#f0d5a2; font-size:11px; }
+.ranking-history-day .ranking-row { min-height:53px; }
+.ranking-badge-reference { display:grid; gap:12px; }
+.ranking-badge-reference h2 { margin:5px 0; color:#f1f3ff; font-size:15px; }
+.ranking-badge-reference p { margin:0; color:#929db8; font-size:9px; }
+.ranking-badge-strip { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:7px; }
+.ranking-badge-strip img { display:block; width:100%; height:68px; padding:5px; border:1px solid rgba(190,203,255,.08); border-radius:8px; object-fit:contain; background:rgba(255,255,255,.03); }
+.ranking-league-badge-reference { display:block; width:100%; max-height:170px; object-fit:contain; border-radius:8px; background:#fff; }
+@media (max-width:850px) {
+  .ranking-league-layout { grid-template-columns:1fr; }
+  .ranking-page-heading { align-items:flex-start; flex-direction:column; }
+}
+@media (max-width:580px) {
+  .ranking-next-update { align-items:stretch; flex-direction:column; }
+  .ranking-update-clock { min-width:0; }
+  .ranking-section-heading { flex-direction:column; }
+  .ranking-badge-strip { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .ranking-panel-footer { align-items:flex-start; flex-direction:column; }
+  .ranking-row { gap:7px; }
+  .ranking-position { flex-basis:32px; width:32px; }
+  .ranking-position img { width:35px; height:36px; }
+}
