@@ -23,13 +23,13 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Creator directory | Supabase creator profile lookup, local fallback for preview |
 | Inbox | Search, conversation list, persisted direct messages, message read-state updates |
 | Notifications | Read/unread view, Supabase notification records and database triggers |
-| Creator Studio | Effects catalogue, sticker/GIF catalogue, text overlay editor, camera/media selection, local video trim/soundtrack/cover selectors |
+| Creator Studio | Effects catalogue applied as live camera preview filters, sticker/text overlays on the local LIVE camera preview, Fan Club preferences/membership path, Livo preferences, camera/media selection and local video trim/soundtrack/cover selectors |
 | Fan Club | Enable/disable, join preview and membership/perk schema |
 | Livo | Assistant/pin-card preferences and creator shortcuts |
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, viewer token path and remote audio/video track mounting |
-| Co-host | Duo/Trio/Squad/Team 2v2 arrangements, discovery tabs/filters, invitation send/accept/decline RPCs, participant refresh and composition-limit enforcement |
-| LIVE chat | Room chat table, RLS and realtime message UI |
+| Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |
+| LIVE chat | Room chat table, RLS, authenticated send, initial history load and realtime message subscription |
 | Gifts and wallet | Gift catalogue, quantity/favourite controls, wallet/gifter progression, secure send-gift RPC path |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
 | League | League A/B/C/D1 fragment references, daily ranking badges and leaderboard preview |
@@ -51,4 +51,9 @@ The following migrations are committed, but they have **not** been applied to th
 6. `006_live_battles_and_goals.sql`
 7. `007_live_chat_and_cohost_formats.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations, deploy `livekit-token` with server-side LiveKit secrets, configure LiveKit Egress for recording, connect a video-processing/effects service, configure AI services for Livo, and onboard a payment provider for wallet top-ups.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations, enable Realtime publication (migration 007 does this for chat/participants/battles), deploy `livekit-token` with server-side LiveKit secrets, configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups.
+
+
+## Current visual effects boundary
+
+Selected effects, stickers and text overlays are now applied to the local LiveKit camera preview using browser CSS and overlay layers. These are live preview effects only: they are not a frame-by-frame render/export pipeline and may differ from the full third-party reference filter rendering.
