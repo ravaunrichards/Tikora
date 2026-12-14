@@ -60,7 +60,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `009` in order. The migrations cover:
+Apply Supabase migrations `001` through `010` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -105,3 +105,15 @@ The visual workflows and source references are not a substitute for production m
 - Adds Realtime publication for guest invitations and guest roster changes.
 
 The migration and updated Edge Function are committed in Tikora; they still need to be applied/deployed to the target Supabase project.
+
+
+## Migration 010: LIVE gifting, combos and creator gross-gift records
+
+- Extends the source 12-gift catalogue with categories, sort order, animation keys and combo windows. Gift prices and names remain sourced from the supplied Video Gifts reference catalogue.
+- Adds per-room sender/recipient/gift combo sessions and a combo count on each persisted gift event.
+- Keeps the atomic wallet debit, gift event, gifter XP and League score update in the `send_gift` RPC; the existing gift-event notification and goal/battle triggers continue to fire.
+- Adds a creator gross gift-coin ledger entry for each received gift, with an authenticated creator summary. This is gross gift-coin activity, not money or a withdrawable balance.
+- Adds the 50-level XP threshold catalogue and durable earned-level-badge records using the existing Tikora badge sprite sheet.
+- Adds an authenticated room-viewer top-gifter RPC, room gift-event RLS and Realtime publication for gifts, creator support rows and gifter badges.
+
+No creator revenue-share percentage or coin-to-cash conversion is assumed. Cash settlements, wallet top-ups, refunds and withdrawals remain unavailable until their business rules and a payment provider are implemented.
