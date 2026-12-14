@@ -7,6 +7,12 @@ import {
   initialPosts,
   leaderboard,
   leagueFragments,
+  leagueTiers,
+  giftCatalogueReference,
+  gifterRewardsReference,
+  gifterProgressionReference,
+  defaultAvatarReference,
+  audioOnlyReference,
   type Creator,
   type FeedPost,
   type Gift,
@@ -19,6 +25,8 @@ type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
+type LeagueTierId = 'A' | 'B' | 'C' | 'D'
+type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' }
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
@@ -215,6 +223,36 @@ function App() {
   const [referenceSource, setReferenceSource] = useState<'All' | 'Reference' | 'Temporary-Reference'>('All')
   const [referenceCategory, setReferenceCategory] = useState('All collections')
   const [referenceLimit, setReferenceLimit] = useState(36)
+  const [leagueTier, setLeagueTier] = useState<LeagueTierId>('A')
+  const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
+  const [cohostSearch, setCohostSearch] = useState('')
+  const [cohostRegion, setCohostRegion] = useSavedState('tikora.cohost.region', 'All regions')
+  const [cohostCreatorType, setCohostCreatorType] = useSavedState('tikora.cohost.type', 'Any creator')
+  const [currentLeagueTier] = useState<LeagueTierId>('A')
+  const [currentCreatorRegion] = useState('Caribbean')
+  const [cohostInvites, setCohostInvites] = useState<CoHostInvite[]>([])
+  const [giftGoalOpen, setGiftGoalOpen] = useState(false)
+  const [giftGoalTitle, setGiftGoalTitle] = useSavedState('tikora.live.giftGoalTitle', 'Reach our community goal')
+  const [giftGoalTarget, setGiftGoalTarget] = useSavedState<number>('tikora.live.giftGoalTarget', 0)
+  const [giftGoalProgress, setGiftGoalProgress] = useSavedState<number>('tikora.live.giftGoalProgress', 0)
+  const [giftGoalDraft, setGiftGoalDraft] = useState('1000')
+  const [giftGoalTab, setGiftGoalTab] = useState<'Gift' | 'Viewer' | 'Like'>('Gift')
+  const [giftTab, setGiftTab] = useState<'All gifts' | 'Favorites' | 'Special'>('All gifts')
+  const [giftQuantity, setGiftQuantity] = useState(1)
+  const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
+  const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
+  const [profileTab, setProfileTab] = useState<'Posts' | 'Private' | 'Reposts' | 'Bookmarks' | 'Liked'>('Posts')
+  const [profileEditOpen, setProfileEditOpen] = useState(false)
+  const [profileDisplayName, setProfileDisplayName] = useSavedState('tikora.profile.displayName', 'Ravaun Richards')
+  const [profileUsername, setProfileUsername] = useSavedState('tikora.profile.username', 'ravaun')
+  const [profileBio, setProfileBio] = useSavedState('tikora.profile.bio', 'Building ideas, communities and things worth sharing. ✨')
+  const [overlayText, setOverlayText] = useSavedState('tikora.editor.overlayText', '')
+  const [overlayColor, setOverlayColor] = useSavedState('tikora.editor.overlayColor', '#ffffff')
+  const [overlayStyle, setOverlayStyle] = useSavedState<'Bold' | 'Outline' | 'Italic'>('tikora.editor.overlayStyle', 'Bold')
+  const [clipStart, setClipStart] = useState(0)
+  const [clipEnd, setClipEnd] = useState(100)
+  const [selectedSoundtrack, setSelectedSoundtrack] = useState('No soundtrack')
+  const [selectedCoverFrame, setSelectedCoverFrame] = useState('Auto')
 
   const gifterLevel = Math.min(50, 1 + Math.floor(gifterXp / 500))
   const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
@@ -257,6 +295,26 @@ function App() {
   const referenceCategories = useMemo(() => {
     return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
   }, [referenceManifest])
+
+  const filteredCohostCreators = useMemo(() => {
+    const term = cohostSearch.trim().toLowerCase()
+    return creators.filter((creator) => {
+      const alreadyOnStage = participants.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)
+      const alreadyInvited = cohostInvites.some((invite) => invite.creator.id === creator.id && invite.status === 'pending')
+      const tabMatch =
+        cohostTab === 'Friends' ? followedCreators.includes(creator.id) :
+        cohostTab === 'Quick invites' ? Boolean(creator.live) :
+        cohostTab === 'People you may know' ? !followedCreators.includes(creator.id) :
+        true
+      const regionMatch = cohostRegion === 'All regions' || creator.region === cohostRegion
+      const leagueRegionAllowed = currentLeagueTier === 'A' || cohostRegion === 'All regions' || cohostRegion === currentCreatorRegion
+      const typeMatch = cohostCreatorType === 'Any creator' || creator.category.toLowerCase() === cohostCreatorType.toLowerCase()
+      const searchMatch = !term || [creator.name, creator.handle, creator.category, creator.region ?? ''].some((value) => value.toLowerCase().includes(term))
+      return !alreadyOnStage && !alreadyInvited && tabMatch && regionMatch && leagueRegionAllowed && typeMatch && searchMatch
+    })
+  }, [cohostSearch, cohostTab, cohostRegion, cohostCreatorType, participants, cohostInvites, followedCreators, currentLeagueTier, currentCreatorRegion])
+
+  const pendingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending')
 
   const matchingCreators = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -335,24 +393,40 @@ function App() {
   function inviteCreator(creator: Creator) {
     const currentHosts = participants.filter((participant) => participant.initials !== '+')
     if (currentHosts.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
-      notify('That creator is already a host in this room')
+      notify('That creator is already on this LIVE stage')
       return
     }
-    if (arrangement === 'Team 2v2' && currentHosts.length >= 4) {
+    if (cohostInvites.some((invite) => invite.creator.id === creator.id && invite.status === 'pending')) {
+      notify('An invitation is already waiting for this creator')
+      return
+    }
+    if (arrangement === 'Team 2v2' && currentHosts.length + pendingCohostInvites.length >= 4) {
       notify('A 2 vs 2 arrangement supports four live hosts')
       return
     }
-    if (currentHosts.filter((participant) => participant.role === 'Co-host').length >= 7) {
+    if (currentHosts.filter((participant) => participant.role === 'Co-host').length + pendingCohostInvites.length >= 7) {
       notify('This room has reached its co-host limit')
       return
     }
     const nextTeam: Team = currentHosts.length % 2 === 0 ? 'a' : 'b'
-    setParticipants((current) => [
-      ...current.filter((participant) => participant.initials !== '+'),
-      { id: creator.id, name: creator.name, initials: creator.initials, color: creator.color, role: 'Co-host', team: nextTeam },
-    ])
-    setCoHostOpen(false)
-    notify(creator.name + ' was added as a co-host')
+    setCohostInvites((current) => [{ creator, team: nextTeam, status: 'pending' }, ...current])
+    notify('Co-host invitation sent to ' + creator.name)
+  }
+
+  function respondToCohostInvite(creatorId: string, accept: boolean) {
+    const invite = cohostInvites.find((item) => item.creator.id === creatorId && item.status === 'pending')
+    if (!invite) return
+    if (accept) {
+      setParticipants((current) => [
+        ...current.filter((participant) => participant.initials !== '+'),
+        { id: invite.creator.id, name: invite.creator.name, initials: invite.creator.initials, color: invite.creator.color, role: 'Co-host', team: invite.team },
+      ])
+      setCohostInvites((current) => current.map((item) => item.creator.id === creatorId ? { ...item, status: 'accepted' } : item))
+      notify(invite.creator.name + ' accepted and joined the LIVE stage (preview)')
+    } else {
+      setCohostInvites((current) => current.map((item) => item.creator.id === creatorId ? { ...item, status: 'declined' } : item))
+      notify(invite.creator.name + ' declined the co-host invitation')
+    }
   }
 
   function chooseArrangement(nextArrangement: CoHostArrangement) {
@@ -374,23 +448,43 @@ function App() {
     }
   }
 
-  function sendGift(gift: Gift) {
+  function sendGift(gift: Gift, quantity = giftQuantity) {
     if (!activeRoom) return
-    if (coinBalance < gift.coins) {
+    const totalCost = gift.coins * quantity
+    if (coinBalance < totalCost) {
       setGiftOpen(false)
       setWalletOpen(true)
       notify('Not enough coins. Add demo coins to continue.')
       return
     }
-    setCoinBalance((current) => current - gift.coins)
-    setGifterXp((current) => current + gift.coins)
+    setCoinBalance((current) => current - totalCost)
+    setGifterXp((current) => current + totalCost)
+    setGiftGoalProgress((current) => current + totalCost)
     if (battle) {
-      const next = battleScore[battleTeam] + gift.coins
-      setBattleScore((current) => ({ ...current, [battleTeam]: current[battleTeam] + gift.coins }))
+      const next = battleScore[battleTeam] + totalCost
+      setBattleScore((current) => ({ ...current, [battleTeam]: current[battleTeam] + totalCost }))
       if (next >= 1000) setBattleWinner(battleTeam === 'a' ? 'Team A' : 'Team B')
     }
     setGiftOpen(false)
-    notify(gift.emoji + ' ' + gift.name + ' sent · ' + gift.coins.toLocaleString() + ' coins (demo)')
+    notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' demo coins')
+  }
+
+  function toggleFavoriteGift(giftId: string) {
+    setFavoriteGifts((current) => current.includes(giftId) ? current.filter((id) => id !== giftId) : [...current, giftId])
+  }
+
+  function saveGiftGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const target = Number(giftGoalDraft)
+    if (!Number.isFinite(target) || target <= 0) {
+      notify('Enter a positive gift goal target')
+      return
+    }
+    setGiftGoalTarget(target)
+    setGiftGoalProgress(0)
+    setGiftGoalTitle(giftGoalTab === 'Gift' ? 'Gift goal' : giftGoalTab === 'Viewer' ? 'Viewer goal' : 'Like goal')
+    setGiftGoalOpen(false)
+    notify('Your LIVE goal is set')
   }
 
   function createPost(event: FormEvent<HTMLFormElement>) {
@@ -641,40 +735,40 @@ function App() {
   }
 
   function renderLeague() {
+    const currentTier = leagueTiers.find((tier) => tier.id === leagueTier) ?? leagueTiers[0]
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="COMMUNITY COMPETITION" title="Tikora League" subtitle="Celebrate consistent creators and the communities that show up for them." />
+        <PageHeading eyebrow="CREATOR RANKING SYSTEM" title="Tikora League" subtitle="League divisions, fragment bands and creator rankings based on the supplied A–D reference rules." />
         <div className="league-hero">
-          <div><div className="eyebrow">CURRENT LEAGUE CYCLE</div><h2>Climb together.</h2><p>Earn points through meaningful LIVE moments, gifts and community participation.</p><div className="league-season"><span className="season-dot" /> Season 01 · Community rising</div></div>
+          <div><div className="eyebrow">CURRENT LEAGUE CYCLE</div><h2>Climb together.</h2><p>Follow your division, review rank fragments and track the creators leading the cycle.</p><div className="league-season"><span className="season-dot" /> Season 01 · Community rising</div></div>
           <div className="league-trophy">🏆<span>TOP 1%</span></div>
         </div>
+        <section className="panel-card league-rule-panel">
+          <div className="section-heading-row compact"><div><div className="eyebrow">DIVISION RULES</div><h2>Fragment progression</h2></div><span className="period-chip">{currentTier.name}</span></div>
+          <div className="league-tier-tabs">{leagueTiers.map((tier) => <button key={tier.id} className={leagueTier === tier.id ? 'league-tier-tab active' : 'league-tier-tab'} onClick={() => setLeagueTier(tier.id)}>League {tier.id}</button>)}</div>
+          <div className="league-fragment-grid">{currentTier.fragments.map((fragment) => <div className="league-fragment-card" key={fragment.value}><span>◇ {fragment.value}</span><strong>{fragment.range}</strong></div>)}</div>
+          <div className="league-reference-image"><img src={currentTier.reference} alt={currentTier.name + ' fragment rules from the supplied reference'} loading="lazy" /><span>Original {currentTier.name} rule reference</span></div>
+          <p className="studio-note">The displayed fragment bands are transcribed from the supplied League A, B, C and D1 screenshots. Rankings remain preview data until scoring is connected to the backend.</p>
+        </section>
         <div className="league-content-grid">
           <section className="panel-card">
             <div className="section-heading-row compact"><div><div className="eyebrow">LEADERBOARD</div><h2>Top creators</h2></div><span className="period-chip">This week</span></div>
-            <div className="leaderboard-list">
-              {leaderboard.map((person, index) => (
-                <div className="leaderboard-row" key={person.handle}>
-                  <span className={'rank-number rank-' + index}>{index + 1}</span>
-                  <Avatar initials={person.initials} color={person.color} />
-                  <div className="leader-profile"><strong>{person.name}</strong><span>{person.handle}</span></div>
-                  <div className="leader-points"><strong>{person.points}</strong><span>points</span></div>
-                </div>
-              ))}
-            </div>
+            <div className="leaderboard-list">{leaderboard.map((person, index) => (
+              <div className="leaderboard-row" key={person.handle}>
+                <span className={'rank-number rank-' + index}>{index + 1}</span>
+                <Avatar initials={person.initials} color={person.color} />
+                <div className="leader-profile"><strong>{person.name}</strong><span>{person.handle}</span></div>
+                <div className="leader-points"><strong>{person.points}</strong><span>points</span></div>
+              </div>
+            ))}</div>
           </section>
-          <section className="panel-card fragment-panel">
-            <div className="eyebrow">LEAGUE A</div><h2>Fragment rules</h2><p>Reference scoring bands used to explain rank movement.</p>
-            <div className="fragment-list">
-              {leagueFragments.map((item) => (
-                <div className="fragment-row" key={item.fragments}>
-                  <span className="fragment-value">◇ {item.fragments}</span>
-                  <div><strong>{item.range}</strong><span>{item.label}</span></div>
-                </div>
-              ))}
+          <section className="panel-card">
+            <div className="eyebrow">DAILY RANKING</div><h2>Daily ranking badges</h2><p className="studio-muted">Ranking badges indicate a creator's position in the daily LIVE cycle.</p>
+            <div className="daily-ranking-badges">
+              {['Screenshot_20261112_021224_TikTok(1).png','Screenshot_20261112_021224_TikTok(2).png','Screenshot_20261112_021309_TikTok(1).png','Screenshot_20261112_021309_TikTok(2).png','Screenshot_20261112_021333_TikTok(1).png','Screenshot_20261112_021343_TikTok(1).png','Screenshot_20261112_021355_TikTok(1).png','Screenshot_20261112_021407_TikTok(1).png'].map((name) => <img key={name} src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Daily%20Ranking%20Badge/png/' + encodeURIComponent(name)} alt="Daily ranking badge reference" loading="lazy" />)}
             </div>
           </section>
         </div>
-        <div className="league-note"><span>✦</span><p>League points and rank fragments are demo values in this build. Final scoring rules should be confirmed before production launch.</p></div>
       </div>
     )
   }
@@ -728,7 +822,7 @@ function App() {
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
             <div className="eyebrow">SUPPORTER PROGRESSION</div>
-            <div className="level-emblem"><span className="level-emblem-art" style={{ backgroundPosition: (((gifterLevel - 1) % 5) * 25) + '% ' + (Math.floor((gifterLevel - 1) / 5) * (100 / 9)) + '%' }} aria-hidden="true" /><span>LV {gifterLevel}</span></div>
+            <div className="level-emblem"><img className="level-emblem-source" src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Level_Badges_01-50_Individual/level_' + String(gifterLevel).padStart(2, '0') + '.png'} alt={'Gifter level ' + gifterLevel + ' badge'} /><span>LV {gifterLevel}</span></div>
             <h2>Gifter level {gifterLevel}</h2><p>Your support helps creators feel the love.</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta"><span>{gifterXp.toLocaleString()} XP earned</span><span>{nextLevelProgress}%</span></div>
@@ -738,12 +832,13 @@ function App() {
             <div className="badge-grid">
               {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => (
                 <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}>
-                  <span className="level-badge-art" style={{ backgroundPosition: (((level - 1) % 5) * 25) + '% ' + (Math.floor((level - 1) / 5) * (100 / 9)) + '%' }} aria-hidden="true" />
+                  <img className="level-badge-source" src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Level_Badges_01-50_Individual/level_' + String(level).padStart(2, '0') + '.png'} alt={'Gifter level ' + level + ' badge'} loading="lazy" />
                   <small>LV {level}</small>
                 </div>
               ))}
             </div>
-            <p className="badge-footnote">All 50 badge levels use the supplied reference artwork. Locked levels remain muted until your progress reaches them.</p>
+            <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Gifter level progression</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Gifter reward badges</figcaption></figure></div>
+            <p className="badge-footnote">All 50 individual source badges are mapped level by level. Locked badges remain muted until your progress reaches them.</p>
           </section>
         </div>
         <div className="profile-posts"><div className="section-heading-row"><div><div className="eyebrow">YOUR MOMENTS</div><h2>Recent posts</h2></div></div>{posts.slice(0, 2).map(renderPost)}</div>
@@ -1161,7 +1256,7 @@ function App() {
               <div className="room-chat-bottom"><button onClick={() => setGiftOpen(true)}>🎁 Send a gift</button><span>Be kind. Keep it safe.</span></div>
             </aside>
           </div>
-          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Co-host layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><span>{option.icon}</span><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Co-host layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray"><div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div><div className="gift-tabs"><span className="active">All gifts</span><span>Favorites</span><span>Special</span><button onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div><div className="gift-grid">{gifts.map((gift) => <button key={gift.id} className="gift-card" onClick={() => sendGift(gift)}><span className="gift-emoji">{gift.emoji}</span><strong>{gift.name}</strong><small>◈ {gift.coins.toLocaleString()}</small></button>)}</div><p className="demo-caption">Demo gifts update local coins and gifter XP only. No real transfer occurs.</p></div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal"><div className="modal-heading"><div><div className="eyebrow">BUILD THE ROOM</div><h2>Invite a co-host.</h2><p>Add another creator to share the same LIVE stage.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div><div className="cohost-creator-list">{creators.filter((creator) => !participants.some((participant) => participant.id === creator.id)).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} /><div><strong>{creator.name}</strong><span>{creator.handle}</span></div><button className="button button-follow" onClick={() => inviteCreator(creator)}>＋ Invite</button></div>)}</div><p className="demo-caption">Co-host invitations are simulated in this local preview. Realtime acceptance requires accounts and LiveKit.</p></div></div>}
         </div>
