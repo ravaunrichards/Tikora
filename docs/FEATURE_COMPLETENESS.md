@@ -32,7 +32,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |
 | Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 009) |
 | LIVE chat | Room chat table, RLS, authenticated send, initial history load and realtime message subscription |
-| Gifts and wallet | Database-backed 12-item reference catalogue with categories and animation metadata, authenticated wallet sync, atomic send-gift ledger, quantity/favourites, combo count, room Realtime gift feed and actual top-three LIVE gifter ranking (migration 010) |
+| Gifts and wallet | Database-backed 12-item reference catalogue with categories and animation metadata, authenticated wallet sync, atomic send-gift ledger, quantity/favourites, combo count, original browser-synthesized light/premium/combo sound cues with mute control, room Realtime gift feed and actual top-three LIVE gifter ranking (migration 010 plus client audio) |
 | Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 010) |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
 | League | League A/B/C/D1 fragment references, daily ranking badges and leaderboard preview |
