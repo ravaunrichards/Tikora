@@ -3,7 +3,7 @@ import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
 import {
   chats,
-  coHostLayouts,
+  multiGuestLayouts,
   creators,
   gifts,
   initialPosts,
@@ -31,7 +31,7 @@ import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
-type RoomLayout = (typeof coHostLayouts)[number]['name']
+type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
@@ -102,7 +102,7 @@ type Participant = {
   role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
-type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string }
+type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean }
 type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
@@ -134,6 +134,19 @@ const coHostArrangements: { id: CoHostArrangement; label: string; description: s
   { id: 'Squad', label: '4 hosts', description: 'Host A, B, C and D' },
   { id: 'Team 2v2', label: '2 vs 2', description: 'Hosts A & B vs C & D' },
 ]
+
+function maxHostsForArrangement(value: CoHostArrangement): number {
+  return value === 'Duo' ? 2 : value === 'Trio' ? 3 : 4
+}
+
+function arrangementFromDatabase(value: string | null | undefined): CoHostArrangement {
+  return value === 'Trio' || value === 'Squad' || value === 'Team 2v2' ? value : 'Duo'
+}
+
+function layoutFromDatabase(value: string | null | undefined): RoomLayout {
+  const normalized = (value ?? 'Fluid Grid').replace(/_/g, ' ').toLowerCase()
+  return multiGuestLayouts.find((option) => option.name.toLowerCase() === normalized)?.name ?? 'Fluid Grid'
+}
 
 const creatorEffects = [
   { name: 'Cute Hearts', category: 'Trending', icon: '💗', detail: 'Soft heart overlays' },
@@ -374,27 +387,77 @@ function LiveKitLocalPreview({
   </div>
 }
 
+function findRemoteVideoTrack(room: Room, identity: string): Track | null {
+  const participant = room.remoteParticipants.get(identity)
+  if (!participant) return null
+  for (const publication of participant.trackPublications.values()) {
+    if (publication.track?.kind === Track.Kind.Video) return publication.track
+  }
+  return null
+}
+
+function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: string }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [track, setTrack] = useState<Track | null>(null)
+
+  useEffect(() => {
+    const syncTrack = () => setTrack(findRemoteVideoTrack(room, identity))
+    const onSubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
+      if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) setTrack(nextTrack)
+    }
+    const onUnsubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
+      if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) syncTrack()
+    }
+    const onDisconnected = (participant: { identity: string }) => {
+      if (participant.identity === identity) setTrack(null)
+    }
+
+    room.on(RoomEvent.TrackSubscribed, onSubscribed)
+    room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+    room.on(RoomEvent.ParticipantDisconnected, onDisconnected)
+    syncTrack()
+    return () => {
+      room.off(RoomEvent.TrackSubscribed, onSubscribed)
+      room.off(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+      room.off(RoomEvent.ParticipantDisconnected, onDisconnected)
+    }
+  }, [room, identity])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!track || !container) return
+    const element = track.attach()
+    element.setAttribute('playsinline', 'true')
+    element.classList.add('livekit-stage-video')
+    if (element instanceof HTMLVideoElement) element.muted = true
+    container.replaceChildren(element)
+    return () => {
+      track.detach(element)
+      element.remove()
+    }
+  }, [track])
+
+  if (!track) return null
+  return <div className="livekit-participant-video" ref={containerRef} aria-label={identity + ' live video'} />
+}
+
 function LiveKitRemoteStage({ room }: { room: Room }) {
-  const [remoteVideos, setRemoteVideos] = useState<RemoteVideoTrack[]>([])
   const [remoteAudio, setRemoteAudio] = useState<RemoteVideoTrack[]>([])
   useEffect(() => {
     const addTrack = (track: Track, _publication: unknown, participant: { identity: string }) => {
-      const item = { identity: participant.identity, track }
-      if (track.kind === Track.Kind.Video) {
-        setRemoteVideos((current) => current.some((entry) => entry.track.sid === track.sid) ? current : [...current, item])
-      } else if (track.kind === Track.Kind.Audio) {
-        setRemoteAudio((current) => current.some((entry) => entry.track.sid === track.sid) ? current : [...current, item])
-      }
+      if (track.kind !== Track.Kind.Audio) return
+      setRemoteAudio((current) => current.some((entry) => entry.track.sid === track.sid)
+        ? current
+        : [...current, { identity: participant.identity, track }])
     }
-    const removeTrack = (track: Track, _publication: unknown, _participant: { identity: string }) => {
-      setRemoteVideos((current) => current.filter((item) => item.track.sid !== track.sid))
-      setRemoteAudio((current) => current.filter((item) => item.track.sid !== track.sid))
+    const removeTrack = (track: Track) => {
+      if (track.kind === Track.Kind.Audio) setRemoteAudio((current) => current.filter((item) => item.track.sid !== track.sid))
     }
     room.on(RoomEvent.TrackSubscribed, addTrack)
     room.on(RoomEvent.TrackUnsubscribed, removeTrack)
     room.remoteParticipants.forEach((participant) => {
       participant.trackPublications.forEach((publication) => {
-        if (publication.track) addTrack(publication.track, publication, participant)
+        if (publication.track?.kind === Track.Kind.Audio) addTrack(publication.track, publication, participant)
       })
     })
     return () => {
@@ -403,29 +466,9 @@ function LiveKitRemoteStage({ room }: { room: Room }) {
     }
   }, [room])
 
-  return <div className="livekit-remote-media-stage">
-    <div className="livekit-remote-video-grid">
-      {remoteVideos.map((item) => <LiveKitRemoteVideo key={item.track.sid} identity={item.identity} track={item.track} />)}
-    </div>
-    <div className="livekit-remote-audio">
-      {remoteAudio.map((item) => <LiveKitRemoteAudio key={item.track.sid} track={item.track} />)}
-    </div>
+  return <div className="livekit-remote-audio">
+    {remoteAudio.map((item) => <LiveKitRemoteAudio key={item.track.sid} track={item.track} />)}
   </div>
-}
-
-function LiveKitRemoteVideo({ identity, track }: RemoteVideoTrack) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!containerRef.current) return
-    const element = track.attach()
-    element.setAttribute('playsinline', 'true')
-    containerRef.current.appendChild(element)
-    return () => {
-      track.detach(element)
-      element.remove()
-    }
-  }, [track])
-  return <div className="livekit-remote-video-tile"><div className="livekit-remote-video-media" ref={containerRef} /><span>{identity}</span></div>
 }
 
 function LiveKitRemoteAudio({ track }: { track: Track }) {
@@ -593,7 +636,7 @@ function App() {
   const [liveCommentsEnabled, setLiveCommentsEnabled] = useSavedState<boolean>('tikora.live.commentsEnabled', true)
   const [liveCoHostsEnabled, setLiveCoHostsEnabled] = useSavedState<boolean>('tikora.live.cohostsEnabled', true)
   const [liveReplayEnabled, setLiveReplayEnabled] = useSavedState<boolean>('tikora.live.replayEnabled', true)
-  const [layout, setLayout] = useState<RoomLayout>('Side by Side')
+  const [layout, setLayout] = useState<RoomLayout>('Fluid Grid')
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
@@ -1233,7 +1276,7 @@ function App() {
     async function loadBackendLiveRooms() {
       try {
         const { data: rooms, error } = await apiClient.from('live_rooms')
-          .select('id, room_name, title, mode, audience, host_id, started_at')
+          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
           .eq('status', 'live')
           .order('started_at', { ascending: false })
           .limit(40)
@@ -1267,7 +1310,7 @@ function App() {
           category: 'Creator',
         }))
         const liveRoomItems: BackendLiveRoom[] = []
-        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string }[]) {
+        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean }[]) {
           const host = mappedHosts.find((creator) => creator.id === room.host_id)
           if (host) {
             liveRoomItems.push({
@@ -1278,6 +1321,9 @@ function App() {
               audience: room.audience,
               host,
               startedAt: room.started_at,
+              multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
+              cohostFormat: arrangementFromDatabase(room.cohost_format),
+              cohostEnabled: room.cohost_enabled,
             })
           }
         }
@@ -1667,13 +1713,16 @@ function App() {
           .eq('room_id', liveRoom.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit').eq('id', liveRoom.id).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout').eq('id', liveRoom.id).maybeSingle(),
       ])
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
       else if (roomConfig) {
         setMultiGuestEnabled(roomConfig.multi_guest_enabled)
         setMultiGuestLimit(roomConfig.multi_guest_limit)
+        setLiveCoHostsEnabled(roomConfig.cohost_enabled)
+        setArrangement(arrangementFromDatabase(roomConfig.cohost_format))
+        setLayout(layoutFromDatabase(roomConfig.multi_guest_layout))
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -2014,7 +2063,7 @@ function App() {
       { id: 'host-' + creator.id, name: creator.name, initials: creator.initials, color: creator.color, role: 'Host', team: 'a' },
       { id: 'slot-2', name: 'Open co-host spot', initials: '+', color: 'linear-gradient(135deg,#262d49,#414b70)', role: 'Co-host', team: 'b' },
     ])
-    setLayout('Side by Side')
+    setLayout('Fluid Grid')
     setArrangement('Duo')
     setMuted(false)
     setCameraOff(false)
@@ -2066,9 +2115,10 @@ function App() {
           room_name: roomName,
           title: liveTitle.trim() || 'Live on Tikora',
           mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
-          layout: layout.toLowerCase().replace(/\s+/g, '_'),
+          multi_guest_layout: layout,
           audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
           cohost_format: arrangement,
+          cohost_enabled: liveCoHostsEnabled,
           status: 'live',
           started_at: new Date().toISOString(),
         })
@@ -2124,24 +2174,39 @@ function App() {
   }
 
   async function endCurrentLive() {
-    const roomRecordId = activeRoom?.id
-    await disconnectLiveMedia()
-    if (supabase && roomRecordId && session) {
-      const { error } = await supabase.from('live_rooms')
-        .update({ status: 'ended', ended_at: new Date().toISOString() })
-        .eq('id', roomRecordId)
-        .eq('host_id', session.user.id)
-      if (error) notify('LIVE disconnected, but room status could not be updated: ' + error.message)
+    const currentRoom = activeRoom
+    if (!currentRoom?.id) return
+    if (supabase && session && currentRoom.isMine && currentRoom.roomName) {
+      const { data, error } = await supabase.functions.invoke('manage-live-participant', { body: { action: 'end-room', roomName: currentRoom.roomName } })
+      if (error || data?.ended !== true) {
+        notify('LIVE could not be fully ended: ' + (error?.message ?? data?.error ?? 'The server did not confirm room closure'))
+        return
+      }
+      if (data?.disconnected === false) notify('LIVE ended, but LiveKit could not confirm that every participant disconnected.')
+    } else if (supabase && session && currentRoom.isMine) {
+      const { error } = await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', currentRoom.id).eq('host_id', session.user.id)
+      if (error) { notify('LIVE disconnected, but room status could not be updated: ' + error.message); return }
     }
+    await disconnectLiveMedia()
     setActiveRoom(null)
+    setParticipants([])
     notify('LIVE ended')
   }
 
   async function leaveCurrentLive() {
     const roomId = activeRoom?.id
-    if (roomId && activeRoom?.participationRole === 'guest' && supabase) {
-      const { error } = await supabase.rpc('leave_tikora_multi_guest_room', { p_room_id: roomId })
-      if (error) notify('You left the stream, but your guest seat could not be cleared: ' + error.message)
+    const participantRole = activeRoom?.participationRole
+    if (roomId && activeRoom?.roomName && supabase && session && (participantRole === 'guest' || participantRole === 'co_host')) {
+      const { error } = await supabase.functions.invoke('manage-live-participant', {
+        body: { roomName: activeRoom.roomName, participantIdentity: session.user.id },
+      })
+      if (error) {
+        const fallback = participantRole === 'guest'
+          ? await supabase.rpc('leave_tikora_multi_guest_room', { p_room_id: roomId })
+          : await supabase.from('live_participants').delete().eq('room_id', roomId).eq('user_id', session.user.id).eq('role', 'co_host')
+        if (fallback.error) notify('You left the stream, but your participant record could not be cleared: ' + fallback.error.message)
+        else notify('Your local connection will close. Deploy manage-live-participant to also revoke any other active device session.')
+      }
     }
     await disconnectLiveMedia()
     setActiveRoom(null)
@@ -2168,8 +2233,16 @@ function App() {
   }
 
   async function inviteCreator(creator: Creator) {
+    if (!activeRoom?.isMine) {
+      notify('Only the LIVE host can send Co-Host invitations.')
+      return
+    }
+    if (!liveCoHostsEnabled) {
+      notify('Co-Host invitations are disabled for this LIVE.')
+      return
+    }
     const currentHosts = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
-    if (currentHosts.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
+    if (participants.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
       notify('That creator is already on this LIVE stage')
       return
     }
@@ -2177,15 +2250,15 @@ function App() {
       notify('An invitation is already waiting for this creator')
       return
     }
-    if (arrangement === 'Team 2v2' && currentHosts.length + pendingCohostInvites.length >= 4) {
-      notify('A 2 vs 2 arrangement supports four live hosts')
+    const pendingForRoom = pendingCohostInvites.filter((invite) => !invite.roomId || invite.roomId === activeRoom.id)
+    const maxHosts = maxHostsForArrangement(arrangement)
+    if (currentHosts.length + pendingForRoom.length >= maxHosts) {
+      notify(arrangement + ' supports a maximum of ' + maxHosts + ' live hosts, including you.')
       return
     }
-    if (currentHosts.filter((participant) => participant.role === 'Co-host').length + pendingCohostInvites.length >= 7) {
-      notify('This room has reached its co-host limit')
-      return
-    }
-    const nextTeam: Team = currentHosts.length % 2 === 0 ? 'a' : 'b'
+    const teamACount = currentHosts.filter((participant) => participant.team === 'a').length
+    const teamBCount = currentHosts.filter((participant) => participant.team === 'b').length
+    const nextTeam: Team = teamACount <= teamBCount ? 'a' : 'b'
     if (supabase && session && activeRoom?.id && creator.id.includes('-')) {
       const { data, error } = await supabase.rpc('send_tikora_cohost_invitation', {
         p_room_id: activeRoom.id,
@@ -2204,8 +2277,8 @@ function App() {
     notify('Co-host invitation saved in local preview')
   }
 
-  async function respondToCohostInvite(creatorId: string, accept: boolean) {
-    const invite = cohostInvites.find((item) => item.creator.id === creatorId && item.status === 'pending')
+  async function respondToCohostInvite(creatorId: string, accept: boolean, invitationId?: string) {
+    const invite = cohostInvites.find((item) => (invitationId ? item.invitationId === invitationId : item.creator.id === creatorId) && item.status === 'pending')
     if (!invite) return
     if (invite.invitationId && supabase && session) {
       const { data: response, error } = await supabase.rpc('respond_to_tikora_cohost_invitation', {
@@ -2225,7 +2298,7 @@ function App() {
       if (accept && invite.roomId) {
         const { data: roomRecord, error: roomError } = await supabase
           .from('live_rooms')
-          .select('id, room_name, title, mode, audience')
+          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout')
           .eq('id', invite.roomId)
           .eq('status', 'live')
           .single()
@@ -2236,6 +2309,9 @@ function App() {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
             await room.localParticipant.setMicrophoneEnabled(true)
             if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
+            setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
+            setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
+            setLiveCoHostsEnabled(roomRecord.cohost_enabled)
             setLiveKitRoom(room)
             setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host' })
             await refreshLiveParticipants(invite.roomId)
@@ -2393,7 +2469,7 @@ function App() {
 
     try {
       const { data: roomRecord, error: roomError } = await supabase.from('live_rooms')
-        .select('id, room_name, title, mode, audience, host_id')
+        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout')
         .eq('id', String(roomId))
         .eq('status', 'live')
         .single()
@@ -2405,6 +2481,9 @@ function App() {
       } else if (roomRecord.mode === 'mobile_gaming') {
         await room.localParticipant.setScreenShareEnabled(true)
       }
+      setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
+      setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
+      setLiveCoHostsEnabled(roomRecord.cohost_enabled)
       setLiveKitRoom(room)
       setMuted(false)
       setCameraOff(roomRecord.mode !== 'camera')
@@ -2434,13 +2513,24 @@ function App() {
 
   async function removeMultiGuest(guestId: string) {
     if (!supabase || !activeRoom?.id || !activeRoom.isMine) return
-    const { error } = await supabase.rpc('remove_tikora_live_guest', {
-      p_room_id: activeRoom.id,
-      p_guest_user: guestId,
-    })
-    if (error) {
-      notify('Guest could not be removed: ' + error.message)
-      return
+    const activeGuest = participants.some((participant) => participant.id === guestId && participant.role === 'Guest')
+    if (activeGuest && activeRoom.roomName) {
+      const { error } = await supabase.functions.invoke('manage-live-participant', {
+        body: { roomName: activeRoom.roomName, participantIdentity: guestId },
+      })
+      if (error) {
+        notify('Guest removal failed: ' + error.message + '. Deploy the participant-management Edge Function.')
+        return
+      }
+    } else {
+      const { error } = await supabase.rpc('remove_tikora_live_guest', {
+        p_room_id: activeRoom.id,
+        p_guest_user: guestId,
+      })
+      if (error) {
+        notify('Guest invitation could not be cancelled: ' + error.message)
+        return
+      }
     }
     setGuestInvites((current) => current.map((item) =>
       item.direction === 'outgoing' && item.creator.id === guestId && item.roomId === activeRoom.id
@@ -2451,12 +2541,36 @@ function App() {
     notify('Multi-Guest participant removed.')
   }
 
+  async function removeCoHost(cohostId: string) {
+    if (!supabase || !activeRoom?.isMine || !activeRoom.roomName) return
+    const { error } = await supabase.functions.invoke('manage-live-participant', {
+      body: { roomName: activeRoom.roomName, participantIdentity: cohostId },
+    })
+    if (error) {
+      notify('Co-Host could not be removed: ' + error.message + '. Deploy the participant-management Edge Function.')
+      return
+    }
+    await refreshLiveParticipants(activeRoom.id!)
+    notify('Co-Host removed from this LIVE.')
+  }
+
+  async function saveCohostEnabled(enabled: boolean) {
+    if (!activeRoom?.isMine) { setLiveCoHostsEnabled(enabled); return }
+    if (supabase && session && activeRoom.id) {
+      const { error } = await supabase.from('live_rooms').update({ cohost_enabled: enabled }).eq('id',activeRoom.id).eq('host_id',session.user.id)
+      if (error) { notify('Co-host availability could not be saved: '+error.message); return }
+    }
+    setLiveCoHostsEnabled(enabled)
+    notify(enabled ? 'Co-host invitations are enabled.' : 'Co-host invitations are paused.')
+  }
+
   async function saveMultiGuestSettings(enabled: boolean, limit = multiGuestLimit) {
     if (!supabase || !session || !activeRoom?.id || !activeRoom.isMine) return
-    const { error } = await supabase.from('live_rooms')
-      .update({ multi_guest_enabled: enabled, multi_guest_limit: limit })
-      .eq('id', activeRoom.id)
-      .eq('host_id', session.user.id)
+    const { error } = await supabase.rpc('set_tikora_multi_guest_settings', {
+      p_room_id: activeRoom.id,
+      p_enabled: enabled,
+      p_limit: limit,
+    })
     if (error) {
       notify('Multi-Guest settings could not be saved: ' + error.message)
       return
@@ -2466,18 +2580,42 @@ function App() {
     notify(enabled ? 'Multi-Guest is enabled for this LIVE.' : 'Multi-Guest is disabled for this LIVE.')
   }
 
+  async function chooseMultiGuestLayout(nextLayout: RoomLayout) {
+    if (!activeRoom?.isMine) {
+      notify('Only the LIVE host can change the Multi-Guest stage layout.')
+      return
+    }
+    if (supabase && session && activeRoom.id) {
+      const { error } = await supabase.from('live_rooms')
+        .update({ multi_guest_layout: nextLayout })
+        .eq('id', activeRoom.id)
+        .eq('host_id', session.user.id)
+      if (error) {
+        notify('Multi-Guest layout could not be saved: ' + error.message)
+        return
+      }
+    }
+    setLayout(nextLayout)
+    setLayoutOpen(false)
+  }
+
   async function chooseArrangement(nextArrangement: CoHostArrangement) {
+    if (!activeRoom?.isMine) {
+      notify('Only the LIVE host can change the Co-Host composition.')
+      return
+    }
     const currentHostCount = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length
-    const maximumHosts = nextArrangement === 'Duo' ? 2 : nextArrangement === 'Trio' ? 3 : 4
-    if (currentHostCount > maximumHosts) {
-      notify('Remove extra live hosts before switching to this smaller arrangement')
+    const pendingForRoom = pendingCohostInvites.filter((invite) => !invite.roomId || invite.roomId === activeRoom.id)
+    const maximumHosts = maxHostsForArrangement(nextArrangement)
+    if (currentHostCount + pendingForRoom.length > maximumHosts) {
+      notify('Resolve pending invitations or remove extra co-hosts before selecting this composition.')
       return
     }
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
-      const { error } = await supabase.from('live_rooms')
-        .update({ cohost_format: nextArrangement, layout: layout.toLowerCase().replace(/\s+/g, '_') })
-        .eq('id', activeRoom.id)
-        .eq('host_id', session.user.id)
+      const { error } = await supabase.rpc('set_tikora_cohost_format', {
+        p_room_id: activeRoom.id,
+        p_cohost_format: nextArrangement,
+      })
       if (error) {
         notify('Co-host arrangement could not be saved: ' + error.message)
         return
@@ -2485,11 +2623,17 @@ function App() {
     }
     setArrangement(nextArrangement)
     if (nextArrangement === 'Team 2v2') {
-      setParticipants((current) =>
-        current
+      setParticipants((current) => {
+        let hostIndex = 0
+        return current
           .filter((participant) => participant.initials !== '+')
-          .map((participant, index) => participant.role === 'Guest' ? participant : ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
-      )
+          .map((participant) => {
+            if (participant.role === 'Guest') return participant
+            const team: Team = hostIndex % 2 === 0 ? 'a' : 'b'
+            hostIndex += 1
+            return { ...participant, team }
+          })
+      })
     }
   }
 
@@ -2709,10 +2853,10 @@ function App() {
 
   async function selectBattleTeam(team: Team) {
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
-      const { error } = await supabase.from('live_participants')
-        .update({ team })
-        .eq('room_id', activeRoom.id)
-        .eq('user_id', session.user.id)
+      const { error } = await supabase.rpc('set_tikora_live_participant_team', {
+        p_room_id: activeRoom.id,
+        p_team: team,
+      })
       if (error) {
         notify('Team could not be updated: ' + error.message)
         return
@@ -3613,6 +3757,9 @@ function App() {
     }
     try {
       const room = await connectToTikoraRoom({ roomName: item.roomName, canPublish: false })
+      setArrangement(item.cohostFormat)
+      setLayout(item.multiGuestLayout)
+      setLiveCoHostsEnabled(item.cohostEnabled)
       setLiveKitRoom(room)
       setMuted(true)
       setCameraOff(true)
@@ -4036,9 +4183,20 @@ function App() {
   function renderNotifications() {
     const unread = notifications.filter((item) => !item.read).length
     const incomingGuestInvites = guestInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
+    const incomingCohostNotifications = cohostInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
     return (
       <div className="page-stack">
         <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, Multi-Guest invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
+        {incomingCohostNotifications.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
+          <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Co-Host invitations</h2></div><span className="period-chip">{incomingCohostNotifications.length} pending</span></div>
+          {incomingCohostNotifications.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}>
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <div><strong>{invite.creator.name} invited you as a Co-Host</strong><span>Host composition · Team {invite.team.toUpperCase()}</span></div>
+            <button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button>
+            <button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button>
+          </div>)}
+          <p className="demo-caption">Accepting makes you a separate Co-Host in the selected host composition. It does not make you a Multi-Guest participant.</p>
+        </section>}
         {incomingGuestInvites.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Multi-Guest invitations</h2></div><span className="period-chip">{incomingGuestInvites.length} pending</span></div>
           {incomingGuestInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId}>
@@ -4220,7 +4378,7 @@ function App() {
               <label className="field-label" htmlFor="live-quality">Video quality</label>
               <select id="live-quality" className="text-field" value={liveQuality} onChange={(event) => setLiveQuality(event.target.value as 'Auto' | 'Standard' | 'High')}><option>Auto</option><option>Standard</option><option>High</option></select>
               <div className="fan-club-toggle-row"><div><strong>Allow comments</strong><span>Let viewers participate in LIVE chat.</span></div><button type="button" className={liveCommentsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE comments" aria-pressed={liveCommentsEnabled} onClick={() => setLiveCommentsEnabled((value) => !value)}><i /></button></div>
-              <div className="fan-club-toggle-row"><div><strong>Allow co-host invitations</strong><span>Let the room host invite other creators.</span></div><button type="button" className={liveCoHostsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle co-host invitations" aria-pressed={liveCoHostsEnabled} onClick={() => setLiveCoHostsEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Allow co-host invitations</strong><span>Let the room host invite other creators.</span></div><button type="button" className={liveCoHostsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle co-host invitations" aria-pressed={liveCoHostsEnabled} onClick={() => void saveCohostEnabled(!liveCoHostsEnabled)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Save replay after LIVE</strong><span>Keep a recording when replay storage is enabled.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row fanclub-live-entry"><div><strong>Fan Club</strong><span>Open your community, members and shared Heart Me.</span></div><button type="button" className="button button-outline" onClick={() => { setStudioOpen(false); setScreen('fan-club') }}>Open Fan Club</button></div>
             </div>
@@ -4304,55 +4462,65 @@ function App() {
                 <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Co-host roles stay separate from Multi-Guest participants.</span></div>
                 <div className="cohost-arrangement-options">
                   {coHostArrangements.map((option) => (
-                    <button key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} onClick={() => chooseArrangement(option.id)}>
+                    <button key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} disabled={!activeRoom.isMine} onClick={() => chooseArrangement(option.id)}>
                       <strong>{option.label}</strong><small>{option.description}</small>
                     </button>
                   ))}
                 </div>
               </div>
-              <div className={'room-stage stage-' + (layout === 'Side by Side' ? 'side' : layout === 'Spotlight' ? 'spotlight' : layout === 'Full Screen' ? 'full' : layout === 'Roundtable 1' || layout === 'Roundtable 2' ? 'roundtable' : layout === 'Fixed Panel' || layout === 'Fluid Panel' ? 'panel' : 'grid') + ' ' + (arrangement === 'Team 2v2' ? 'stage-format-teams' : 'stage-format-' + arrangement.toLowerCase())}>
+              <div className={'room-stage stage-hosts ' + (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams')}>
                 {(() => {
-                  const activeParticipants = participants.filter((participant) => participant.initials !== '+')
-                  const arrangementSlots = arrangement === 'Duo' ? 2 : arrangement === 'Trio' ? 3 : 4
-                  const layoutSlots = layout === 'Fixed Grid' || layout === 'Fluid Grid' ? 9 : layout === 'Roundtable 2' ? 6 : layout === 'Fixed Panel' || layout === 'Fluid Panel' || layout === 'Spotlight' ? 5 : arrangementSlots
-                  const requestedSlots = arrangement === 'Team 2v2' ? 4 : layoutSlots
-                  const visibleSlots = Math.max(activeParticipants.length, requestedSlots)
-
-                  const renderPlaceholder = (key: string) => (
-                    <button className="cohost-placeholder" key={key} onClick={() => setCoHostOpen(true)}>
+                  const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
+                  const renderHostPlaceholder = (key: string) => (
+                    <button className="cohost-placeholder" key={key} disabled={!activeRoom.isMine || !liveCoHostsEnabled} onClick={() => setCoHostOpen(true)}>
                       <span>＋</span><small>Invite co-host</small>
                     </button>
                   )
-                  const renderTile = (participant: Participant, index: number) => (
+                  const renderHostTile = (participant: Participant, index: number) => (
                     <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
-                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.role === 'Guest' ? 'GUEST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
+                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
+                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
                       <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
                     </div>
                   )
 
-                  if (arrangement === 'Team 2v2' && !activeParticipants.some((participant) => participant.role === 'Guest')) {
+                  if (arrangement === 'Team 2v2') {
                     return (['a', 'b'] as Team[]).map((team) => {
-                      const teamParticipants = activeParticipants.filter((participant) => participant.team === team).slice(0, 2)
+                      const teamParticipants = hostParticipants.filter((participant) => participant.team === team).slice(0, 2)
                       return (
                         <section className={'team-stage-column team-stage-' + team} key={team}>
                           <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamParticipants.length}/2 hosts</span></div>
                           <div className="team-stage-hosts">
-                            {teamParticipants.map((participant, index) => renderTile(participant, index))}
-                            {Array.from({ length: Math.max(0, 2 - teamParticipants.length) }, (_, index) => renderPlaceholder('team-' + team + '-' + index))}
+                            {teamParticipants.map((participant, index) => renderHostTile(participant, index))}
+                            {Array.from({ length: Math.max(0, 2 - teamParticipants.length) }, (_, index) => renderHostPlaceholder('team-' + team + '-' + index))}
                           </div>
                         </section>
                       )
                     })
                   }
 
-                  return Array.from({ length: visibleSlots }, (_, index) => {
-                    const participant = activeParticipants[index]
-                    return participant ? renderTile(participant, index) : renderPlaceholder('empty-' + index)
+                  const hostSlots = maxHostsForArrangement(arrangement)
+                  return Array.from({ length: hostSlots }, (_, index) => {
+                    const participant = hostParticipants[index]
+                    return participant ? renderHostTile(participant, index) : renderHostPlaceholder('host-' + index)
                   })
                 })()}
               </div>
-              <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+').length} live participants on screen <span>·</span> {layout}</div>
+              {participants.some((participant) => participant.role === 'Guest') && (
+                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-')}>
+                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{participants.filter((participant) => participant.role === 'Guest').length} guests · {layout}</span></div>
+                  <div className="multi-guest-stage-grid">
+                    {participants.filter((participant) => participant.role === 'Guest').map((participant, index) => (
+                      <div className="stage-tile" key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
+                        {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : participant.id === session?.user.id && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
+                        <div className="tile-name"><span>MULTI-GUEST</span><strong>{participant.name}</strong></div>
+                        <span className="tile-mic">♫</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+              <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
@@ -4390,7 +4558,7 @@ function App() {
             {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
             <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
           </form></div>}
-          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>LIVE stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{multiGuestLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => void chooseMultiGuestLayout(option.name)}><img src={option.image} alt={option.name + ' guest layout reference'} loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {viewerRankingsOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewerRankingsOpen(false) }}><section className="modal-card viewer-rankings-modal">
             <div className="modal-heading"><div><div className="eyebrow">LIVE COMMUNITY RANKINGS</div><h2>Viewer rankings</h2><p>See who is supporting this creator during the LIVE and who is racing to become the next Guardian.</p></div><button className="modal-close" onClick={() => setViewerRankingsOpen(false)}>×</button></div>
             <div className="viewer-ranking-tabs" role="tablist" aria-label="Viewer ranking type">
@@ -4468,13 +4636,17 @@ function App() {
               <label><span>Preferred region</span><select value={currentLeagueTier === 'A' ? cohostRegion : currentCreatorRegion} disabled={currentLeagueTier !== 'A'} onChange={(event) => void saveCohostPreference(event.target.value, cohostCreatorType)}><option>All regions</option><option>Caribbean</option><option>North America</option><option>Europe</option></select></label>
             </div>
             <p className="cohost-region-note">{currentLeagueTier === 'A' ? 'League A creators can search their own and other regions.' : 'League ' + currentLeagueTier + ' creators can invite from their own region only: ' + currentCreatorRegion + '.'}</p>
-            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false)}>Decline</button></div>)}</div>}
+            <div className="pending-invites-panel"><div className="eyebrow">CURRENT CO-HOSTS</div>
+              {participants.filter((participant) => participant.role === 'Co-host').map((participant) => <div className="pending-cohost-row" key={participant.id}><Avatar initials={participant.initials} color={participant.color} size="small" /><div><strong>{participant.name}</strong><span>Active Co-Host · Team {participant.team.toUpperCase()}</span></div>{activeRoom.isMine && <button className="pending-decline" onClick={() => void removeCoHost(participant.id)}>Remove</button>}</div>)}
+              {!participants.some((participant) => participant.role === 'Co-host') && <div className="studio-empty">No co-hosts have joined this LIVE yet.</div>}
+            </div>
+            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
             {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
             <div className="cohost-creator-list">
-              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
+              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
               {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
             </div>
-            <p className="demo-caption">Invitations remain pending until accepted. Accept preview demonstrates the host workflow; real cross-account invitations require the authenticated invitation service and LiveKit.</p>
+            <p className="demo-caption">Co-Hosts are additional hosts in the selected Duo, Trio, Squad or Team 2v2 composition. Multi-Guest participants use a separate invitation, roster, capacity and publishing role.</p>
           </div></div>}
         </div>
       )}
