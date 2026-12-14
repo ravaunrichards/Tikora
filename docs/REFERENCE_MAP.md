@@ -19,7 +19,8 @@ The manifest stores each file's source repository, relative path, category, name
 | LIVE setup, practice mode, LIVE controls, goals, creator stats and settings | LIVE Studio modal and room controls |
 | Livo LIVE assistant and pin-card preference | Creator Studio → Livo assistant |
 | Co-host FAQs, friend suggestions, quick invites, suggested creators and region/type preferences | LIVE room → Co-host invitation flow and preference data foundation |
-| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | LIVE room → Layout picker |
+| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Shared LIVE stage-layout picker (available to Co-host and Multi-Guest modes) |
+| Guests Layout collection (nine layouts) | LIVE stage layout picker plus the separate Multi-Guest guest roster and invitation workflow |
 | Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
@@ -39,7 +40,7 @@ The manifest stores each file's source repository, relative path, category, name
 ## Product and implementation decisions
 
 - Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
-- Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or multi-guest mode.
+- Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity and participant records.
 - The Reference Vault makes every source image discoverable by repository, collection and search.
 - Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
 - Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
@@ -59,7 +60,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `008` in order. The migrations cover:
+Apply Supabase migrations `001` through `009` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -90,4 +91,17 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–007 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–009 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+
+
+## Migration 009: separate LIVE Multi-Guest
+
+- Adds room-level Multi-Guest enablement and guest capacity independently of the Co-host format.
+- Adds separate invitation and participant tables, with expiring invitations and RLS-protected roster visibility.
+- Adds host-only invitation, guest acceptance/decline, guest removal and self-leave RPCs.
+- Extends private/follower LIVE membership checks to recognize accepted guests without inserting them into the Co-host participant table.
+- Extends the LiveKit token function to grant publishing only to the host, accepted Co-hosts or accepted Multi-Guest participants.
+- Extends the atomic gift ledger so an accepted guest can receive LIVE gifts.
+- Adds Realtime publication for guest invitations and guest roster changes.
+
+The migration and updated Edge Function are committed in Tikora; they still need to be applied/deployed to the target Supabase project.
