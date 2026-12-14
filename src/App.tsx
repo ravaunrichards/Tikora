@@ -519,6 +519,7 @@ function App() {
   const [giftGoalDraft, setGiftGoalDraft] = useState('1000')
   const [giftTab, setGiftTab] = useState<'All gifts' | 'Favorites' | 'Special'>('All gifts')
   const [giftQuantity, setGiftQuantity] = useState(1)
+  const [giftRecipientId, setGiftRecipientId] = useState('')
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [profileTab, setProfileTab] = useState<'Posts' | 'Private' | 'Reposts' | 'Bookmarks' | 'Liked'>('Posts')
@@ -534,6 +535,10 @@ function App() {
   const [selectedSoundtrack, setSelectedSoundtrack] = useState('No soundtrack')
   const [selectedCoverFrame, setSelectedCoverFrame] = useState('Auto')
 
+  const giftRecipientOptions = participants.filter((participant) => participant.id !== session?.user.id && participant.initials !== '+')
+  const selectedGiftRecipientId = giftRecipientOptions.some((participant) => participant.id === giftRecipientId)
+    ? giftRecipientId
+    : giftRecipientOptions[0]?.id ?? ''
   const gifterLevel = Math.min(50, 1 + Math.floor(gifterXp / 500))
   const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
 
@@ -1869,7 +1874,7 @@ function App() {
     if (!activeRoom) return
     const totalCost = gift.coins * quantity
     if (supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
-      const recipient = participants.find((item) => item.id !== session.user.id && item.initials !== '+')
+      const recipient = giftRecipientOptions.find((item) => item.id === selectedGiftRecipientId)
       if (!recipient) {
         notify('No other live participant is available to receive a gift')
         return
@@ -3435,6 +3440,7 @@ function App() {
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => setGiftTab(tab)}>{tab}</button>)}<button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
+            {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
             <div className="gift-quantity-row"><span>Quantity</span>{[1,5,10,20,99].map((quantity) => <button key={quantity} className={giftQuantity === quantity ? 'selected' : ''} onClick={() => setGiftQuantity(quantity)}>×{quantity}</button>)}</div>
             <div className="gift-grid">{gifts.filter((gift) => giftTab === 'All gifts' || (giftTab === 'Favorites' ? favoriteGifts.includes(gift.id) : gift.tier === 'Elite')).map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" onClick={() => sendGift(gift)}><span className="gift-emoji">{gift.emoji}</span><strong>{gift.name}</strong><small>◈ {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">SOURCE GIFT CATALOGUE</div><img src={giftCatalogueReference} alt="Original 12-gift catalogue and coin prices" loading="lazy" /></div>}
