@@ -40,7 +40,7 @@ npm run dev
 
 ## Backend setup
 
-Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `019` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 009. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
+Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `021` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 010. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
 
 ## Payments
 
@@ -48,7 +48,7 @@ Secure wallet top-ups use a PayPal-hosted checkout, verified server-side capture
 
 ## Production boundary
 
-Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Server-backed account registration, feed posts, likes, comments, follows, bookmarks, reposts, direct messages, notifications, media storage, wallet/gifting, co-host invitations, separate Multi-Guest guest sessions, LIVE rooms, gifts, creator gross-gift activity, goals and battle scores require the committed Supabase migrations numbered 001–019 and the Supabase/LiveKit configuration. Migration 010 adds live gift combos and creator gross gift-coin records; migration 011 corrects all 50 gifter thresholds and adds secure program enrollment/opt-out; these coins are not withdrawable cash. Browser-only preview behaviour is used where credentials or a migrated backend are absent. Actual camera filters/rendered video effects, LiveKit recording/egress, highlight generation, voice AI and payment top-ups, creator cash conversion and payouts still need an explicit platform revenue policy, provider integration, verified webhooks and reconciliation. Gross gift-coin activity is not withdrawable cash. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
+Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Server-backed account registration, feed posts, likes, comments, follows, bookmarks, reposts, direct messages, notifications, media storage, wallet/gifting, co-host invitations, separate Multi-Guest guest sessions, LIVE rooms, gifts, creator gross-gift activity, goals and battle scores require the committed Supabase migrations numbered 001–021 and the Supabase/LiveKit configuration. Migration 011 adds live gift combos and creator gross gift-coin records; migration 012 corrects all 50 gifter thresholds and adds secure program enrollment/opt-out; these coins are not withdrawable cash. Browser-only preview behaviour is used where credentials or a migrated backend are absent. Actual camera filters/rendered video effects, LiveKit recording/egress, highlight generation, voice AI and payment top-ups, creator cash conversion and payouts still need an explicit platform revenue policy, provider integration, verified webhooks and reconciliation. Gross gift-coin activity is not withdrawable cash. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
 
 
 Gifter level thresholds follow the cumulative gift-coin values in the reference screenshots (Level 1: 1 coin; Level 50: 97,500,000 coins). The reward reference supplies artwork but no claim or redemption rules, so rewards are not presented as claimable.
@@ -56,7 +56,7 @@ Gifter level thresholds follow the cumulative gift-coin values in the reference 
 
 ## Help Centre
 
-The Help Centre includes searchable FAQs, Contact Support, Report a Problem and Account Assistance. Support requests require a signed-in account and migration `014_help_centre_support_requests.sql`; each user can view only their own submitted request records. Supabase Auth handles password-reset email delivery and the app provides the password-update step after recovery. Support-agent triage, response notifications and in-app replies still require a separately deployed privileged support workflow.
+The Help Centre includes searchable FAQs, Contact Support, Report a Problem and Account Assistance. Support requests require a signed-in account and migration `015_help_centre_support_requests.sql`; each user can view only their own submitted request records. Supabase Auth handles password-reset email delivery and the app provides the password-update step after recovery. Support-agent triage, response notifications and in-app replies still require a separately deployed privileged support workflow.
 
 
 ## Enigma and LIVE Guardian rankings
@@ -64,4 +64,4 @@ The Help Centre includes searchable FAQs, Contact Support, Report a Problem and 
 - The supplied `ENIGMA.png` avatar is available in Profile → Edit profile → Use Enigma avatar. Signed-in accounts save this as their profile avatar URL.
 - Gift Gallery highlights the exact catalogue entries Enigmatic Creed and Guardian's Pledge (both listed at 4,999 coins in the dated catalogue snapshot).
 - LIVE Viewer Rankings has separate Top viewers and Guardian tabs. Top Viewers use the supplied like/comment/gift-coin scoring formula with watch time as a tie-break. Weekly Guardian standings count only Guardian's Pledge gifts received by the LIVE creator.
-- Migration 015 uses a fail-closed age verification gate for Top Viewer access. A trusted age-verification service must populate the server-only eligibility table before users can access that tab. Guardian standings are separate.
+- Migration 016 uses a fail-closed age verification gate for Top Viewer access. A trusted age-verification service must populate the server-only eligibility table before users can access that tab. Guardian standings are separate.
