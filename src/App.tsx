@@ -260,30 +260,40 @@ function LiveKitLocalPreview({ room }: { room: Room }) {
 
 function LiveKitRemoteStage({ room }: { room: Room }) {
   const [remoteVideos, setRemoteVideos] = useState<RemoteVideoTrack[]>([])
+  const [remoteAudio, setRemoteAudio] = useState<RemoteVideoTrack[]>([])
   useEffect(() => {
-    const addVideo = (track: Track, _publication: unknown, participant: { identity: string }) => {
-      if (track.kind !== Track.Kind.Video) return
-      setRemoteVideos((current) => current.some((item) => item.identity === participant.identity) ? current : [...current, { identity: participant.identity, track }])
+    const addTrack = (track: Track, _publication: unknown, participant: { identity: string }) => {
+      const item = { identity: participant.identity, track }
+      if (track.kind === Track.Kind.Video) {
+        setRemoteVideos((current) => current.some((entry) => entry.track.sid === track.sid) ? current : [...current, item])
+      } else if (track.kind === Track.Kind.Audio) {
+        setRemoteAudio((current) => current.some((entry) => entry.track.sid === track.sid) ? current : [...current, item])
+      }
     }
-    const removeVideo = (track: Track, _publication: unknown, participant: { identity: string }) => {
-      if (track.kind !== Track.Kind.Video) return
-      setRemoteVideos((current) => current.filter((item) => item.identity !== participant.identity))
+    const removeTrack = (track: Track, _publication: unknown, _participant: { identity: string }) => {
+      setRemoteVideos((current) => current.filter((item) => item.track.sid !== track.sid))
+      setRemoteAudio((current) => current.filter((item) => item.track.sid !== track.sid))
     }
-    room.on(RoomEvent.TrackSubscribed, addVideo)
-    room.on(RoomEvent.TrackUnsubscribed, removeVideo)
+    room.on(RoomEvent.TrackSubscribed, addTrack)
+    room.on(RoomEvent.TrackUnsubscribed, removeTrack)
     room.remoteParticipants.forEach((participant) => {
-      participant.videoTrackPublications.forEach((publication) => {
-        if (publication.track) addVideo(publication.track, publication, participant)
+      participant.trackPublications.forEach((publication) => {
+        if (publication.track) addTrack(publication.track, publication, participant)
       })
     })
     return () => {
-      room.off(RoomEvent.TrackSubscribed, addVideo)
-      room.off(RoomEvent.TrackUnsubscribed, removeVideo)
+      room.off(RoomEvent.TrackSubscribed, addTrack)
+      room.off(RoomEvent.TrackUnsubscribed, removeTrack)
     }
   }, [room])
 
-  return <div className="livekit-remote-video-grid">
-    {remoteVideos.map((item) => <LiveKitRemoteVideo key={item.identity} identity={item.identity} track={item.track} />)}
+  return <div className="livekit-remote-media-stage">
+    <div className="livekit-remote-video-grid">
+      {remoteVideos.map((item) => <LiveKitRemoteVideo key={item.track.sid} identity={item.identity} track={item.track} />)}
+    </div>
+    <div className="livekit-remote-audio">
+      {remoteAudio.map((item) => <LiveKitRemoteAudio key={item.track.sid} track={item.track} />)}
+    </div>
   </div>
 }
 
@@ -300,6 +310,24 @@ function LiveKitRemoteVideo({ identity, track }: RemoteVideoTrack) {
     }
   }, [track])
   return <div className="livekit-remote-video-tile"><div className="livekit-remote-video-media" ref={containerRef} /><span>{identity}</span></div>
+}
+
+function LiveKitRemoteAudio({ track }: { track: Track }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!containerRef.current) return
+    const element = track.attach()
+    if (element instanceof HTMLAudioElement) {
+      element.autoplay = true
+      element.controls = false
+    }
+    containerRef.current.appendChild(element)
+    return () => {
+      track.detach(element)
+      element.remove()
+    }
+  }, [track])
+  return <div ref={containerRef} className="livekit-remote-audio-track" />
 }
 
 function App() {
@@ -904,6 +932,12 @@ function App() {
   }, [session?.user.id, activeRoom?.id])
 
   useEffect(() => {
+    if (activeRoom?.id && session && !activeRoom.isMine && liveKitRoom) {
+      void refreshLiveParticipants(activeRoom.id)
+    }
+  }, [activeRoom?.id, session?.user.id, liveKitRoom])
+
+  useEffect(() => {
     const client = supabase
     if (!client || !backendBattleId) return
     const channel = client.channel('tikora-live-battle-' + backendBattleId)
@@ -1263,10 +1297,7 @@ function App() {
             if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
             setLiveKitRoom(room)
             setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true })
-            setParticipants([
-              { id: invite.creator.id, name: invite.creator.name, initials: invite.creator.initials, color: invite.creator.color, role: 'Host', team: 'a' },
-              { id: session.user.id, name: profileDisplayName, initials: profileDisplayName.slice(0,2).toUpperCase(), color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Co-host', team: invite.team },
-            ])
+            await refreshLiveParticipants(invite.roomId)
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
           }
@@ -1997,6 +2028,49 @@ function App() {
     )
   }
 
+  async function refreshLiveParticipants(roomId: string) {
+    if (!supabase || !session) return
+    const client = supabase as NonNullable<typeof supabase>
+    const { data: roomParticipants, error } = await client.from('live_participants')
+      .select('user_id, role, team')
+      .eq('room_id', roomId)
+      .order('joined_at', { ascending: true })
+    if (error) {
+      notify('LIVE participants could not be loaded: ' + error.message)
+      return
+    }
+    const ids = (roomParticipants ?? []).map((item: { user_id: string }) => item.user_id)
+    if (!ids.length) return
+    const { data: profiles, error: profileError } = await client.from('profiles')
+      .select('id, display_name, username, avatar_url, avatar_path')
+      .in('id', ids)
+    if (profileError) {
+      notify('LIVE profiles could not be loaded: ' + profileError.message)
+      return
+    }
+    const mapped: Participant[] = []
+    for (const participant of roomParticipants ?? []) {
+      const profile = profiles?.find((item: { id: string }) => item.id === participant.user_id)
+      if (!profile) continue
+      let color = 'linear-gradient(135deg,#f7a1c4,#7541a8)'
+      if (profile.avatar_path) {
+        try { color = 'url(' + await getTikoraSignedMediaUrl(client, profile.avatar_path) + ')' }
+        catch { /* Use the default avatar gradient if media is unavailable. */ }
+      } else if (profile.avatar_url) {
+        color = 'url(' + profile.avatar_url + ')'
+      }
+      mapped.push({
+        id: participant.user_id,
+        name: profile.display_name,
+        initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+        color,
+        role: participant.role === 'host' ? 'Host' : 'Co-host',
+        team: participant.team,
+      })
+    }
+    setParticipants(mapped)
+  }
+
   async function joinBackendLiveRoom(item: BackendLiveRoom) {
     if (!supabase || !session) {
       openAuth('Sign in')
@@ -2019,7 +2093,7 @@ function App() {
         audience: item.audience,
         canPublish: false,
       })
-      setParticipants([{ id: item.host.id, name: item.host.name, initials: item.host.initials, color: item.host.color, role: 'Host', team: 'a' }])
+      await refreshLiveParticipants(item.id)
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Could not join this LIVE room')
     }
