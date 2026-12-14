@@ -41,6 +41,7 @@ create table if not exists public.live_ranking_age_verification (
 
 alter table public.live_ranking_age_verification enable row level security;
 revoke all on public.live_ranking_age_verification from public, anon, authenticated;
+grant all on public.live_ranking_age_verification to service_role;
 
 create table if not exists public.live_room_viewer_activity (
   room_id uuid not null references public.live_rooms(id) on delete cascade,
@@ -294,6 +295,14 @@ begin
     left join public.live_ranking_preferences pref on pref.user_id = v.user_id
     where coalesce(pref.show_in_rankings, true) = true
       and v.user_id <> v_host_id
+      and not exists (
+        select 1 from public.live_participants participants
+        where participants.room_id = p_room_id and participants.user_id = v.user_id
+      )
+      and not exists (
+        select 1 from public.live_guest_participants guests
+        where guests.room_id = p_room_id and guests.user_id = v.user_id
+      )
   ),
   ranked as (
     select s.*,
@@ -367,6 +376,17 @@ begin
     join public.live_rooms source_room on source_room.id = e.room_id
     where source_room.host_id = v_host_id
       and e.recipient_id = v_host_id
+      and e.sender_id <> v_host_id
+      and not exists (
+        select 1 from public.live_participants participants
+        where participants.room_id = e.room_id
+          and participants.user_id = e.sender_id
+      )
+      and not exists (
+        select 1 from public.live_guest_participants guests
+        where guests.room_id = e.room_id
+          and guests.user_id = e.sender_id
+      )
       and e.gift_id = 'ref-guardian-s-pledge-4999'
       and e.created_at >= v_week_start
       and e.created_at < v_week_end
