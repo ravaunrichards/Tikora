@@ -791,6 +791,41 @@ function App() {
   }, [session?.user.id, activeChat])
 
   useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    let cancelled = false
+    async function loadPersistentNotifications() {
+      const { data, error } = await client.from('user_notifications')
+        .select('id, notification_type, title, body, read_at, created_at')
+        .eq('user_id', account.user.id)
+        .order('created_at', { ascending: false })
+        .limit(80)
+      if (cancelled) return
+      if (error) {
+        notify('Notifications could not be loaded: ' + error.message)
+        return
+      }
+      if (!data?.length) {
+        setNotifications([])
+        return
+      }
+      setNotifications(data.map((row) => ({
+        id: row.id,
+        title: row.title,
+        detail: row.body,
+        time: new Date(row.created_at).toLocaleString(),
+        kind: row.notification_type.includes('gift') || row.notification_type.includes('fan') ? 'reward' as const :
+          row.notification_type.includes('live') || row.notification_type.includes('cohost') ? 'live' as const :
+          row.notification_type.includes('follow') ? 'social' as const : 'system' as const,
+        read: Boolean(row.read_at),
+      })))
+    }
+    void loadPersistentNotifications()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
@@ -1515,6 +1550,56 @@ function App() {
     setAuthOpen(true)
   }
 
+  async function markNotificationRead(notificationId: string) {
+    const notification = notifications.find((item) => item.id === notificationId)
+    if (!notification || notification.read) return
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(notificationId)) {
+      const { error } = await supabase.from('user_notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('id', notificationId)
+        .eq('user_id', session.user.id)
+      if (error) {
+        notify('Notification state could not be updated: ' + error.message)
+        return
+      }
+    }
+    setNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, read: true } : item))
+  }
+
+  async function markAllNotificationsRead() {
+    if (supabase && session) {
+      const { error } = await supabase.from('user_notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('user_id', session.user.id)
+        .is('read_at', null)
+      if (error) {
+        notify('Notifications could not be marked as read: ' + error.message)
+        return
+      }
+    }
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })))
+  }
+
+  async function saveProfileEdits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (supabase && session) {
+      const { error } = await supabase.from('profiles')
+        .update({
+          display_name: profileDisplayName.trim(),
+          username: profileUsername.trim(),
+          bio: profileBio.trim(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', session.user.id)
+      if (error) {
+        notify('Profile could not be saved: ' + error.message)
+        return
+      }
+    }
+    setProfileEditOpen(false)
+    notify('Profile saved')
+  }
+
   function renderPost(post: FeedPost) {
     const creator = getCreator(post.creatorId)
     const liked = likedPosts.includes(post.id)
@@ -1871,7 +1956,7 @@ function App() {
     return (
       <div className="page-stack">
         <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions">{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
-        {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={(event) => { event.preventDefault(); setProfileEditOpen(false); notify('Profile details saved in this browser preview') }}>
+        {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={saveProfileEdits}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
           <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
@@ -2099,13 +2184,13 @@ function App() {
     const unread = notifications.filter((item) => !item.read).length
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => setNotifications((current) => current.map((item) => ({ ...item, read: true })))}>Mark all as read</button>} />
+        <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
         <section className="panel-card notification-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACTIVITY CENTRE</div><h2>New and earlier</h2></div><span className="period-chip">{unread} unread</span></div>
           {notifications.length ? notifications.map((item) => <div className={item.read ? 'notification-row read' : 'notification-row unread'} key={item.id}>
             <span className={'notification-kind kind-' + item.kind}>{item.kind === 'live' ? '◉' : item.kind === 'reward' ? '♛' : item.kind === 'social' ? '♡' : '✦'}</span>
             <div className="notification-copy"><strong>{item.title}</strong><span>{item.detail}</span><small>{item.time}</small></div>
-            <button className="notification-action" onClick={() => setNotifications((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry))}>{item.read ? 'Seen' : 'Mark read'}</button>
+            <button className="notification-action" onClick={() => void markNotificationRead(item.id)}>{item.read ? 'Seen' : 'Mark read'}</button>
           </div>) : <div className="studio-empty">You are all caught up.</div>}
         </section>
       </div>
