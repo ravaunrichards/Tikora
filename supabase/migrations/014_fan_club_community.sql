@@ -115,6 +115,10 @@ with check (
   )
 );
 
+-- Limit authenticated users to changing the fan_level column only.
+revoke update on public.fan_club_memberships from authenticated;
+grant update (fan_level) on public.fan_club_memberships to authenticated;
+
 drop policy if exists "users may leave their own fan club membership" on public.fan_club_memberships;
 create policy "members may leave and club owners may moderate memberships"
 on public.fan_club_memberships for delete
