@@ -379,6 +379,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
       return
     }
     setClubSettings({ ...values })
+    if (option === 'highlight_top_supporters') await refreshClubDetails(selectedClub)
   }
 
   async function toggleClubAvailability() {
