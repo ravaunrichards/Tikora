@@ -430,7 +430,7 @@ begin
   end if;
 
   if auth.uid() <> v_creator_id
-     and not public.is_tikora_fan_club_member(p_fan_club_id, auth.uid()) then
+     and not public.is_tikora_fan_club_member(p_fan_club_id) then
     raise exception 'Join this Fan Club to view its supporters';
   end if;
 
