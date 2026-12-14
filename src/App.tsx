@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   chats,
   coHostLayouts,
@@ -14,11 +14,15 @@ import {
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured } from './lib/supabase'
 
-type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile'
+type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
+type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
+type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
+type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
+type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; assets: ReferenceAsset[] }
 type Participant = {
   id: string
   name: string
@@ -50,6 +54,59 @@ const coHostArrangements: { id: CoHostArrangement; label: string; description: s
   { id: 'Trio', label: '3 hosts', description: 'Host A, B and C' },
   { id: 'Squad', label: '4 hosts', description: 'Host A, B, C and D' },
   { id: 'Team 2v2', label: '2 vs 2', description: 'Hosts A & B vs C & D' },
+]
+
+const creatorEffects = [
+  { name: 'Cute Hearts', category: 'Trending', icon: '💗', detail: 'Soft heart overlays' },
+  { name: 'Pink Hearts', category: 'Trending', icon: '💞', detail: 'Floating pink hearts' },
+  { name: 'Star Rain', category: 'Trending', icon: '🌟', detail: 'Sparkling star shower' },
+  { name: 'Snowburst', category: 'Trending', icon: '❄️', detail: 'Soft falling snow' },
+  { name: 'Club Lights', category: 'Dynamic', icon: '🪩', detail: 'Moving club lights' },
+  { name: 'Club Mood', category: 'Dynamic', icon: '🌌', detail: 'Colour-shifting atmosphere' },
+  { name: 'Throb', category: 'Dynamic', icon: '💫', detail: 'Pulsing light treatment' },
+  { name: 'Trembling', category: 'Dynamic', icon: '✨', detail: 'Subtle motion effect' },
+  { name: 'Iridescent', category: 'Vibe', icon: '🌙', detail: 'Iridescent glow' },
+  { name: 'Blue Mosaic', category: 'Vibe', icon: '🧿', detail: 'Cool-toned mosaic' },
+  { name: 'Heart Rays', category: 'Vibe', icon: '💘', detail: 'Heart-shaped light rays' },
+  { name: 'Chroma Zoom', category: 'Vibe', icon: '🎨', detail: 'Colour zoom treatment' },
+  { name: 'Black Flash', category: 'Light', icon: '⚡', detail: 'High-contrast flash' },
+  { name: 'Flicker', category: 'Light', icon: '💡', detail: 'Gentle light flicker' },
+  { name: 'Unreal II', category: 'Light', icon: '🌠', detail: 'Dreamlike light bloom' },
+  { name: 'White Flash', category: 'Light', icon: '✴️', detail: 'Bright flash transition' },
+  { name: 'Clean Portrait', category: 'Basic', icon: '◉', detail: 'Natural portrait finish' },
+  { name: 'Warm Studio', category: 'Basic', icon: '☀️', detail: 'Warm balanced lighting' },
+  { name: 'Soft Focus', category: 'Basic', icon: '🔆', detail: 'Soft focus treatment' },
+  { name: 'Opening Spark', category: 'Intro & Outro', icon: '✨', detail: 'Opening title flourish' },
+  { name: 'Closing Glow', category: 'Intro & Outro', icon: '🌅', detail: 'Closing transition' },
+  { name: 'Golden Hour', category: 'Fancy', icon: '🌇', detail: 'Golden light styling' },
+]
+const stickerCategories = ['Recommended', 'Text', 'Emoji', 'GIFs', 'Mood']
+const creatorStickers = [
+  { name: 'REC', category: 'Text', icon: '🔴' },
+  { name: 'ON AIR', category: 'Text', icon: '📡' },
+  { name: 'OFF', category: 'Text', icon: '⏻' },
+  { name: 'LIVE NOW', category: 'Text', icon: '🎙️' },
+  { name: 'Microphone', category: 'GIFs', icon: '🎤' },
+  { name: 'Cassette', category: 'GIFs', icon: '📼' },
+  { name: 'Battery', category: 'GIFs', icon: '🔋' },
+  { name: 'Reset', category: 'GIFs', icon: '🔄' },
+  { name: 'Heart', category: 'Emoji', icon: '💗' },
+  { name: 'Fire', category: 'Emoji', icon: '🔥' },
+  { name: 'Rose', category: 'Emoji', icon: '🌹' },
+  { name: 'Party', category: 'Emoji', icon: '🎉' },
+  { name: 'Island Mood', category: 'Mood', icon: '🌴' },
+  { name: 'Good Vibes', category: 'Mood', icon: '✨' },
+  { name: 'Love Notes', category: 'Mood', icon: '💌' },
+  { name: 'Big Energy', category: 'Mood', icon: '⚡' },
+  { name: 'Featured', category: 'Recommended', icon: '🌟' },
+  { name: 'Creator Love', category: 'Recommended', icon: '💜' },
+]
+const studioNotificationSeed: NotificationItem[] = [
+  { id: 'n1', title: 'New co-host invitation', detail: 'Nia James invited you to join a LIVE room.', time: '2 min ago', kind: 'live', read: false },
+  { id: 'n2', title: 'Fan Club milestone', detail: 'Your community is close to its next supporter milestone.', time: '26 min ago', kind: 'reward', read: false },
+  { id: 'n3', title: 'New follower', detail: 'Marcus Reid started following your creator page.', time: '1 hr ago', kind: 'social', read: false },
+  { id: 'n4', title: 'LIVE recording ready', detail: 'Your latest preview recording is ready in Creator Studio.', time: 'Yesterday', kind: 'live', read: true },
+  { id: 'n5', title: 'Tikora creator update', detail: 'Review your LIVE settings and community guidelines.', time: 'Yesterday', kind: 'system', read: true },
 ]
 
 const liveComments = [
@@ -137,9 +194,69 @@ function App() {
   const [sentComments, setSentComments] = useState<string[]>([])
   const [activeChat, setActiveChat] = useState('c1')
   const [chatDraft, setChatDraft] = useState('')
+  const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
+  const [effectCategory, setEffectCategory] = useState('Trending')
+  const [effectSearch, setEffectSearch] = useState('')
+  const [selectedEffects, setSelectedEffects] = useSavedState<string[]>('tikora.creator.effects', [])
+  const [stickerCategory, setStickerCategory] = useState('Recommended')
+  const [stickerSearch, setStickerSearch] = useState('')
+  const [selectedStickers, setSelectedStickers] = useSavedState<string[]>('tikora.creator.stickers', [])
+  const [liveAssistantEnabled, setLiveAssistantEnabled] = useSavedState<boolean>('tikora.livo.enabled', false)
+  const [pinCardsOnMention, setPinCardsOnMention] = useSavedState<boolean>('tikora.livo.pinCards', false)
+  const [fanClubEnabled, setFanClubEnabled] = useSavedState<boolean>('tikora.fanClub.enabled', true)
+  const [liveMilestones, setLiveMilestones] = useSavedState<string[]>('tikora.creator.milestones', ['duration'])
+  const [selectedMediaName, setSelectedMediaName] = useState('')
+  const [selectedProfilePhotoName, setSelectedProfilePhotoName] = useState('')
+  const [notifications, setNotifications] = useSavedState<NotificationItem[]>('tikora.notifications', studioNotificationSeed)
+  const [referenceManifest, setReferenceManifest] = useState<ReferenceManifest | null>(null)
+  const [referenceLoading, setReferenceLoading] = useState(false)
+  const [referenceError, setReferenceError] = useState('')
+  const [referenceQuery, setReferenceQuery] = useState('')
+  const [referenceSource, setReferenceSource] = useState<'All' | 'Reference' | 'Temporary-Reference'>('All')
+  const [referenceCategory, setReferenceCategory] = useState('All collections')
+  const [referenceLimit, setReferenceLimit] = useState(36)
 
   const gifterLevel = Math.min(50, 1 + Math.floor(gifterXp / 500))
   const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
+
+  useEffect(() => {
+    if (screen !== 'references' || referenceManifest || referenceLoading) return
+    let cancelled = false
+    setReferenceLoading(true)
+    fetch('/reference-manifest.json')
+      .then((response) => {
+        if (!response.ok) throw new Error('Reference catalogue could not be loaded.')
+        return response.json() as Promise<ReferenceManifest>
+      })
+      .then((manifest) => {
+        if (!cancelled) {
+          setReferenceManifest(manifest)
+          setReferenceError('')
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Reference catalogue could not be loaded.')
+      })
+      .finally(() => {
+        if (!cancelled) setReferenceLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [screen, referenceManifest, referenceLoading])
+
+  const filteredReferenceAssets = useMemo(() => {
+    const assets = referenceManifest?.assets ?? []
+    const term = referenceQuery.trim().toLowerCase()
+    return assets.filter((asset) => {
+      const sourceMatch = referenceSource === 'All' || asset.source === referenceSource
+      const categoryMatch = referenceCategory === 'All collections' || asset.category === referenceCategory
+      const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source].some((value) => value.toLowerCase().includes(term))
+      return sourceMatch && categoryMatch && searchMatch
+    })
+  }, [referenceManifest, referenceQuery, referenceSource, referenceCategory])
+
+  const referenceCategories = useMemo(() => {
+    return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
+  }, [referenceManifest])
 
   const matchingCreators = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -634,6 +751,216 @@ function App() {
     )
   }
 
+  function renderStudio() {
+    const visibleEffects = creatorEffects.filter((effect) => {
+      const categoryMatch = effectCategory === 'All' || effect.category === effectCategory
+      const searchMatch = !effectSearch.trim() || effect.name.toLowerCase().includes(effectSearch.trim().toLowerCase())
+      return categoryMatch && searchMatch
+    })
+    const visibleStickers = creatorStickers.filter((sticker) => {
+      const categoryMatch = stickerCategory === 'All' || sticker.category === stickerCategory
+      const searchMatch = !stickerSearch.trim() || sticker.name.toLowerCase().includes(stickerSearch.trim().toLowerCase())
+      return categoryMatch && searchMatch
+    })
+    const tabItems: StudioTab[] = ['Overview', 'Effects & filters', 'Stickers & GIFs', 'Fan Club', 'Livo assistant', 'Recordings', 'Camera & media']
+
+    return (
+      <div className="page-stack">
+        <PageHeading
+          eyebrow="CREATOR CONTROL ROOM"
+          title="Creator Studio"
+          subtitle="Manage the tools, community features and creative workflows around your Tikora channel."
+          action={<button className="button button-outline" onClick={() => { setScreen('references'); setReferenceLimit(36) }}>Open Reference Vault <span>↗</span></button>}
+        />
+        <div className="studio-tab-bar">
+          {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => setStudioTab(tab)}>{tab}</button>)}
+        </div>
+
+        {studioTab === 'Overview' && (
+          <>
+            <section className="studio-welcome panel-card">
+              <div><div className="eyebrow">YOUR CREATOR WORKSPACE</div><h2>Build your next moment.</h2><p>Prepare a LIVE, shape your content and take care of your community from one place.</p></div>
+              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}>◉ Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Camera & media')}>＋ Create content</button></div>
+            </section>
+            <div className="studio-stat-grid">
+              <div className="studio-stat-card"><span>◉</span><strong>30 min</strong><small>LIVE time goal</small></div>
+              <div className="studio-stat-card"><span>♡</span><strong>1.2K</strong><small>Community followers</small></div>
+              <div className="studio-stat-card"><span>♛</span><strong>Level {gifterLevel}</strong><small>Gifter progression</small></div>
+              <div className="studio-stat-card"><span>✦</span><strong>Top 10%</strong><small>Demo league standing</small></div>
+            </div>
+            <div className="studio-overview-grid">
+              <section className="panel-card">
+                <div className="section-heading-row compact"><div><div className="eyebrow">CREATOR PROGRESS</div><h2>Unlock more LIVE tools</h2></div><span className="period-chip">Preview checklist</span></div>
+                <p className="studio-muted">The supplied references show LIVE activity milestones before unlocking additional creator rewards.</p>
+                <div className="milestone-row"><div><strong>Go LIVE for 30 minutes</strong><span>Complete a 30-minute session</span></div><button className={liveMilestones.includes('duration') ? 'milestone-check done' : 'milestone-check'} onClick={() => setLiveMilestones((current) => current.includes('duration') ? current.filter((item) => item !== 'duration') : [...current, 'duration'])}>{liveMilestones.includes('duration') ? '✓ Complete' : 'Mark done'}</button></div>
+                <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('duration') ? '100%' : '0%' }} /></div>
+                <div className="milestone-row"><div><strong>Go LIVE on 3 separate days</strong><span>{liveMilestones.includes('days') ? '3 of 3 days recorded' : '2 of 3 days recorded'}</span></div><button className={liveMilestones.includes('days') ? 'milestone-check done' : 'milestone-check'} onClick={() => setLiveMilestones((current) => current.includes('days') ? current.filter((item) => item !== 'days') : [...current, 'days'])}>{liveMilestones.includes('days') ? '✓ Complete' : 'Mark done'}</button></div>
+                <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('days') ? '100%' : '67%' }} /></div>
+                <div className="studio-note">Milestones are preview data. Production unlocks must be calculated from verified server-side LIVE activity.</div>
+              </section>
+              <section className="panel-card">
+                <div className="section-heading-row compact"><div><div className="eyebrow">FAN CLUB</div><h2>Your supporter community</h2></div><span className={fanClubEnabled ? 'status-pill active' : 'status-pill'}>{fanClubEnabled ? 'Enabled' : 'Paused'}</span></div>
+                <p className="studio-muted">Give dedicated supporters recognition, badges and extra ways to connect with your channel.</p>
+                <div className="fan-club-levels">{['LV 1 · Entry badge','LV 5 · Supporter reward','LV 10 · Fan badge','LV 20 · Special perks','LV 30 · Recognition','LV 40 · Premium perks','LV 50 · Elite supporter'].map((item) => <span key={item}>{item}</span>)}</div>
+                <button className="button button-outline full-button" onClick={() => setStudioTab('Fan Club')}>Manage Fan Club <span>→</span></button>
+              </section>
+            </div>
+            <div className="studio-module-grid">
+              <button className="studio-module-card" onClick={() => setStudioTab('Effects & filters')}><span>✨</span><strong>Effects and filters</strong><small>Browse looks, transitions and lighting effects.</small></button>
+              <button className="studio-module-card" onClick={() => setStudioTab('Stickers & GIFs')}><span>🎭</span><strong>Stickers and GIFs</strong><small>Find text, emoji, animated and mood stickers.</small></button>
+              <button className="studio-module-card" onClick={() => setStudioTab('Livo assistant')}><span>✦</span><strong>Livo LIVE assistant</strong><small>Control creator-assistant and pin-card preferences.</small></button>
+              <button className="studio-module-card" onClick={() => setStudioTab('Recordings')}><span>▶</span><strong>LIVE recordings</strong><small>Review demo recording entries and sharing workflow.</small></button>
+            </div>
+          </>
+        )}
+
+        {studioTab === 'Effects & filters' && (
+          <section className="panel-card studio-library-panel">
+            <div className="section-heading-row compact"><div><div className="eyebrow">CAMERA AND VIDEO EFFECTS</div><h2>Effects library</h2></div><span className="period-chip">{selectedEffects.length} selected</span></div>
+            <div className="search-box"><span>⌕</span><input value={effectSearch} onChange={(event) => setEffectSearch(event.target.value)} placeholder="Search effects" /></div>
+            <div className="studio-filter-row">{['Trending','Intro & Outro','Basic','Vibe','Dynamic','Light','Fancy','All'].map((category) => <button key={category} className={effectCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setEffectCategory(category)}>{category}</button>)}</div>
+            <div className="effect-grid">
+              {visibleEffects.map((effect) => <button key={effect.name} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{selectedEffects.includes(effect.name) ? '✓ Selected' : '＋ Add effect'}</i></button>)}
+            </div>
+            {!visibleEffects.length && <div className="studio-empty">No effects match that search. Try another name or category.</div>}
+            <div className="studio-note">The source screenshots document the Effects picker and categories. This first pass builds the catalogue and selection workflow; real camera filters and video rendering require a media-processing pipeline.</div>
+          </section>
+        )}
+
+        {studioTab === 'Stickers & GIFs' && (
+          <section className="panel-card studio-library-panel">
+            <div className="section-heading-row compact"><div><div className="eyebrow">CREATOR OVERLAYS</div><h2>Stickers and GIFs</h2></div><span className="period-chip">{selectedStickers.length} saved</span></div>
+            <div className="search-box"><span>⌕</span><input value={stickerSearch} onChange={(event) => setStickerSearch(event.target.value)} placeholder="Search stickers, GIFs and emoji" /></div>
+            <div className="studio-filter-row">{stickerCategories.map((category) => <button key={category} className={stickerCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setStickerCategory(category)}>{category}</button>)}</div>
+            <div className="sticker-grid">
+              {visibleStickers.map((sticker) => <button key={sticker.name} className={selectedStickers.includes(sticker.name) ? 'sticker-card selected' : 'sticker-card'} onClick={() => { setSelectedStickers((current) => current.includes(sticker.name) ? current.filter((name) => name !== sticker.name) : [...current, sticker.name]); notify(sticker.name + ' added to your sticker tray') }}><span>{sticker.icon}</span><strong>{sticker.name}</strong><small>{sticker.category}</small></button>)}
+            </div>
+            <div className="studio-note">Sticker and GIF selections are saved in this browser preview. A production editor will connect the picker to an approved media catalogue and overlay renderer.</div>
+          </section>
+        )}
+
+        {studioTab === 'Fan Club' && (
+          <div className="studio-overview-grid">
+            <section className="panel-card fan-club-feature">
+              <div className="eyebrow">CREATOR COMMUNITY</div><h2>Fan Club settings</h2><p className="studio-muted">Give fans a place to grow with your channel through levels, badges and community rewards.</p>
+              <div className="fan-club-toggle-row"><div><strong>Enable Fan Club</strong><span>Allow people to join your supporter community.</span></div><button className={fanClubEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle Fan Club" aria-pressed={fanClubEnabled} onClick={() => setFanClubEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><span className="status-pill active">On in preview</span></div>
+              <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><span className="status-pill active">On in preview</span></div>
+              <p className="studio-note">Joining a real Fan Club, applying perks and sending rewards need authenticated account and server-side membership rules.</p>
+            </section>
+            <section className="panel-card">
+              <div className="eyebrow">SUPPORTER LEVELS</div><h2>Level milestones</h2>
+              <div className="fan-perk-list">
+                {[['LV 1','Welcome badge','A first supporter identity.'],['LV 5','Early reward','An additional supporter milestone.'],['LV 10','Fan badge','A visible Fan Club level badge.'],['LV 20','Community perks','More ways to be recognised.'],['LV 30','Creator recognition','A higher supporter tier.'],['LV 40','Premium supporter','An advanced milestone.'],['LV 50','Elite supporter','Top-level Fan Club recognition.']].map(([level,name,detail]) => <div className="fan-perk-row" key={level}><span>{level}</span><div><strong>{name}</strong><small>{detail}</small></div></div>)}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {studioTab === 'Livo assistant' && (
+          <div className="studio-overview-grid">
+            <section className="panel-card">
+              <div className="eyebrow">LIVE AI ASSISTANT</div><h2>Meet Livo.</h2><p className="studio-muted">An assistant surface for creator LIVE workflows. Enable only the tools you want to use.</p>
+              <div className="fan-club-toggle-row"><div><strong>LIVE AI assistant</strong><span>Show the assistant in your creator LIVE controls.</span></div><button className={liveAssistantEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE AI assistant" aria-pressed={liveAssistantEnabled} onClick={() => setLiveAssistantEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Pin cards you mention</strong><span>Prepare related information cards when you mention a topic.</span></div><button className={pinCardsOnMention ? 'switch-control on' : 'switch-control'} aria-label="Toggle pin cards on mention" aria-pressed={pinCardsOnMention} onClick={() => setPinCardsOnMention((value) => !value)}><i /></button></div>
+              <div className="studio-assistant-status"><span>✦</span><div><strong>{liveAssistantEnabled ? 'Livo is enabled in preview' : 'Livo is switched off'}</strong><small>{pinCardsOnMention ? 'Mention-card preference enabled.' : 'Mention-card preference disabled.'}</small></div></div>
+            </section>
+            <section className="panel-card">
+              <div className="eyebrow">ASSISTANT TOOLKIT</div><h2>Creator shortcuts</h2>
+              <div className="assistant-shortcuts">{['Room title and LIVE checklist','Creator profile quick cards','Fan Club progress summary','LIVE goal reminder','Recording and replay checklist'].map((item) => <button key={item} onClick={() => notify(item + ' opened in preview')}>✦ <span>{item}</span><b>→</b></button>)}</div>
+              <p className="studio-note">The references show Livo's assistant panel and pin-card preference. Automated voice, content recognition and tool execution are not connected in this build.</p>
+            </section>
+          </div>
+        )}
+
+        {studioTab === 'Recordings' && (
+          <section className="panel-card">
+            <div className="section-heading-row compact"><div><div className="eyebrow">YOUR CONTENT ARCHIVE</div><h2>LIVE recordings</h2></div><span className="period-chip">Local preview</span></div>
+            <div className="recording-list">
+              {[
+                ['Late night conversation','Today · 30:12','A creator-room recording preview'],
+                ['Community check-in','Yesterday · 18:45','Highlights from a community LIVE'],
+                ['Creator co-host session','Nov 12 · 42:08','Multi-host discussion preview'],
+              ].map(([title,time,detail]) => <div className="recording-row" key={title}><span className="recording-art">▶</span><div><strong>{title}</strong><small>{time} · {detail}</small></div><button className="button button-outline" onClick={() => notify('Recording playback requires a configured media file')}>Open</button><button className="button button-soft" onClick={() => notify('Recording sharing will be connected to your account')}>Share</button></div>)}
+            </div>
+            <p className="studio-note">This list illustrates the recording-management workflow shown in the reference set. No real recording files are attached to these demo rows.</p>
+          </section>
+        )}
+
+        {studioTab === 'Camera & media' && (
+          <div className="studio-overview-grid">
+            <section className="panel-card">
+              <div className="eyebrow">MEDIA GALLERY</div><h2>Choose media</h2><p className="studio-muted">Select a photo or video from your device to prepare a creator post or profile update.</p>
+              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device</small><input type="file" accept="image/*,video/*" onChange={(event) => setSelectedMediaName(event.currentTarget.files?.[0]?.name ?? '')} /></label>
+              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>Selected on this device; not uploaded yet.</small></div><button onClick={() => setSelectedMediaName('')}>Remove</button></div>}
+              <div className="studio-note">The gallery and upload controls are ready for connection to Tikora's private media storage. Selected files remain on this device until an upload flow is configured.</div>
+            </section>
+            <section className="panel-card">
+              <div className="eyebrow">PROFILE PHOTO</div><h2>Update your avatar</h2><p className="studio-muted">Choose a profile photo to prepare your creator identity.</p>
+              <label className="media-picker compact-media-picker"><span>◎</span><strong>Choose profile picture</strong><small>PNG, JPG or WebP</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setSelectedProfilePhotoName(event.currentTarget.files?.[0]?.name ?? '')} /></label>
+              {selectedProfilePhotoName && <div className="selected-media"><span>◎</span><div><strong>{selectedProfilePhotoName}</strong><small>Selected; not published yet.</small></div><button onClick={() => setSelectedProfilePhotoName('')}>Remove</button></div>}
+              <div className="editor-tool-list">{['Trim clip','Add text overlay','Apply an effect','Add stickers or GIFs','Select soundtrack','Choose cover frame'].map((tool) => <button key={tool} onClick={() => notify(tool + ' selected in editor preview')}>{tool}<span>→</span></button>)}</div>
+            </section>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  function renderNotifications() {
+    const unread = notifications.filter((item) => !item.read).length
+    return (
+      <div className="page-stack">
+        <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => setNotifications((current) => current.map((item) => ({ ...item, read: true })))}>Mark all as read</button>} />
+        <section className="panel-card notification-panel">
+          <div className="section-heading-row compact"><div><div className="eyebrow">ACTIVITY CENTRE</div><h2>New and earlier</h2></div><span className="period-chip">{unread} unread</span></div>
+          {notifications.length ? notifications.map((item) => <div className={item.read ? 'notification-row read' : 'notification-row unread'} key={item.id}>
+            <span className={'notification-kind kind-' + item.kind}>{item.kind === 'live' ? '◉' : item.kind === 'reward' ? '♛' : item.kind === 'social' ? '♡' : '✦'}</span>
+            <div className="notification-copy"><strong>{item.title}</strong><span>{item.detail}</span><small>{item.time}</small></div>
+            <button className="notification-action" onClick={() => setNotifications((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry))}>{item.read ? 'Seen' : 'Mark read'}</button>
+          </div>) : <div className="studio-empty">You are all caught up.</div>}
+        </section>
+      </div>
+    )
+  }
+
+  function renderReferenceVault() {
+    const visibleAssets = filteredReferenceAssets.slice(0, referenceLimit)
+    return (
+      <div className="page-stack">
+        <PageHeading eyebrow="PROJECT REFERENCE CATALOGUE" title="Reference Vault" subtitle="Browse every source image from the permanent and temporary reference repositories. The originals remain in their own GitHub repositories." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
+        {referenceManifest && <div className="reference-stats">
+          <div><strong>{referenceManifest.totals.permanent.toLocaleString()}</strong><span>Permanent references</span></div>
+          <div><strong>{referenceManifest.totals.temporary.toLocaleString()}</strong><span>Temporary references</span></div>
+          <div><strong>{referenceManifest.totals.total.toLocaleString()}</strong><span>Total indexed assets</span></div>
+          <div><strong>{(referenceManifest.totals.bytes / 1000000).toFixed(1)} MB</strong><span>Original source size</span></div>
+        </div>}
+        <div className="reference-filter-panel panel-card">
+          <div className="search-box"><span>⌕</span><input value={referenceQuery} onChange={(event) => { setReferenceQuery(event.target.value); setReferenceLimit(36) }} placeholder="Search filenames, features or collections" /></div>
+          <div className="reference-filter-row">
+            <div className="studio-filter-row">{(['All','Reference','Temporary-Reference'] as const).map((source) => <button key={source} className={referenceSource === source ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceSource(source); setReferenceLimit(36) }}>{source === 'All' ? 'Both repositories' : source}</button>)}</div>
+            <select value={referenceCategory} onChange={(event) => { setReferenceCategory(event.target.value); setReferenceLimit(36) }}>
+              <option>All collections</option>
+              {referenceCategories.map((category) => <option key={category}>{category}</option>)}
+            </select>
+          </div>
+          {referenceManifest && <div className="reference-results-count">Showing {visibleAssets.length.toLocaleString()} of {filteredReferenceAssets.length.toLocaleString()} matching assets.</div>}
+        </div>
+        {referenceLoading && <div className="studio-empty">Loading reference inventory…</div>}
+        {referenceError && <div className="studio-empty">{referenceError} Refresh the page and try again.</div>}
+        {referenceManifest && visibleAssets.length > 0 && <div className="reference-grid">
+          {visibleAssets.map((asset) => <article className="reference-asset-card" key={asset.source + ':' + asset.path}>
+            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open original asset in GitHub"><img src={asset.rawUrl} loading="lazy" alt={asset.name} /></a>
+            <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT' : 'TEMPORARY'}</span><strong>{asset.name}</strong><small>{asset.category}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
+          </article>)}
+        </div>}
+        {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">No source assets match your filters.</div>}
+        {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
+        <div className="studio-note">The vault indexes all files by linking to their original GitHub locations. It does not duplicate the roughly 520 MB source library in Tikora's Git history, and it does not modify either reference repository.</div>
+      </div>
+    )
+  }
+
   return (
     <div className="app-frame">
       <aside className="sidebar">
@@ -652,6 +979,7 @@ function App() {
           <div className="sidebar-live-orb">◉</div>
           <strong>Your moment starts here.</strong>
           <span>Bring your community together.</span>
+          <button className="button button-outline full-button" onClick={() => setScreen('studio')}>Creator Studio <span>→</span></button>
           <button className="button button-primary full-button" onClick={openStudio}>Go LIVE <span>→</span></button>
         </div>
         <div className="sidebar-account">
@@ -666,7 +994,8 @@ function App() {
           <div className="mobile-brand"><Brand /></div>
           <div className="topbar-search" onClick={() => setScreen('discover')}><span>⌕</span><span>Search Tikora</span><kbd>⌘ K</kbd></div>
           <div className="topbar-actions">
-            <button className="icon-button topbar-icon" onClick={() => setScreen('inbox')} aria-label="Open inbox">▤<i /></button>
+            <button className="icon-button topbar-icon" onClick={() => setScreen('notifications')} aria-label="Open notifications">♧<i /></button>
+            <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio">▣</button>
             <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span>◈</span>{coinBalance.toLocaleString()}<small>coins</small></button>
             <button className="button button-primary topbar-live" onClick={openStudio}>◉ Go LIVE</button>
           </div>
@@ -678,6 +1007,9 @@ function App() {
           {screen === 'league' && renderLeague()}
           {screen === 'inbox' && renderInbox()}
           {screen === 'profile' && renderProfile()}
+          {screen === 'studio' && renderStudio()}
+          {screen === 'notifications' && renderNotifications()}
+          {screen === 'references' && renderReferenceVault()}
         </main>
       </div>
 
