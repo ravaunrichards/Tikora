@@ -37,8 +37,12 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 010) |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
 | League | League A/B/C/D1 fragment references, daily ranking badges and leaderboard preview |
-| Gifter progression | Exact 50 cumulative gift-coin thresholds from the reference (1 to 97,500,000), local sprite-sheet badges, protected XP and earned-badge records, profile progress and secure opt-in/out controls (migrations 010–011) |
+| Gifter progression | Exact 50 cumulative gift-coin thresholds (1 to 97,500,000), all numbered badges, six reference divisions I–VI, per-level threshold labels, division progress/status, protected XP and earned-badge records, profile progress and secure opt-in/out controls (migrations 010–011) |
 | Gifter rewards | Four reference reward tokens are visible as artwork only; claim eligibility, reward definitions, fulfilment and redemption are not specified by the reference and remain unimplemented |
+
+## Gifter Badge progression
+
+The Profile → Gifter Progression area presents the full 50-level badge collection, all six reference divisions (I: 1–9, II: 10–19, III: 20–29, IV: 30–39, V: 40–49 and VI: 50+), each division's locked/current/complete state and the exact cumulative gift-coin threshold for every individual badge. See [GIFTER_BADGE_PROGRESSION.md](GIFTER_BADGE_PROGRESSION.md) for the complete level table and program rules.
 
 ## Fan Club delivery boundary
 
