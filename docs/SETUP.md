@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger and migration 011 applies the exact 50-level gifter thresholds and program enrollment controls.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger, migration 011 applies the exact 50-level gifter thresholds and program enrollment controls, and migration 012 imports the expanded gift catalogue.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -64,7 +64,7 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–011 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–012 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
 The included \`send_gift\` SQL function is the server-side atomic ledger foundation; production wallet top-ups still require a payment provider, verified webhooks, idempotency controls and reconciliation before money can be accepted.
 
@@ -96,7 +96,7 @@ The repository changes do not apply the migration or deploy the Edge Function to
 
 ## 8. LIVE gifting and creator support ledger
 
-Migration 010 extends the supplied 12-gift catalogue with categories, display ordering, combo windows and animation keys. It records combo counts within a configured short window, publishes room gift events to Realtime, and calculates each room's top gifters from its actual gift ledger.
+Migration 010 defines the initial gift catalogue and adds combo windows, order, animation metadata and the atomic gift ledger. Migration 012 expands the selectable catalogue to the 1,687-entry reference snapshot. It records combo counts within a configured short window, publishes room gift events to Realtime, and calculates each room's top gifters from its actual gift ledger.
 
 A successful `send_gift` call atomically debits the authenticated sender's coin wallet, records the gift, awards gifter XP, advances level-badge records, and creates a **gross gift-coin** entry for the recipient. Gross gift coins are not cash and are not withdrawable. Creator revenue share, coin-to-cash conversion, tax/compliance rules and payout settlement must be defined and configured before any cash value can be shown or paid.
 
@@ -115,3 +115,12 @@ Apply migration 011 with `supabase db push` before this control is available. Th
 ### Original LIVE gift sound cues
 
 The gift tray uses locally synthesized Web Audio cues for light gifts, premium gifts and combo bursts, with a saved sound on/off preference. These cues are generated in the browser and do not depend on third-party audio files or paid credits. Playback requires a browser that supports the Web Audio API and a user-initiated gift action.
+
+
+## 10. Expanded LIVE gift reference catalogue
+
+Migration 012 imports 1,687 unique gift names and coin prices, grouped into the six source price bands, with image and detail-page URLs. The LIVE gift tray supports name/price search, price-band filters, favourites, quantity selection and incremental rendering.
+
+Authenticated accounts load the database catalogue in 500-row pages. The UI initially renders 72 results and reveals more on request. Offline preview uses the same checked-in snapshot.
+
+This is a dated third-party snapshot, not a live TikTok API. Artwork remains hosted by the source CDN; verify usage rights before commercial redistribution. Coin values are Tikora coin prices only, not USD values or creator payout entitlements.

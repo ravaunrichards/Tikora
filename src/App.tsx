@@ -40,6 +40,37 @@ type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Clu
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
 type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; assets: ReferenceAsset[] }
+type GiftCatalogueRow = {
+  id: string
+  name: string
+  emoji: string
+  coin_cost: number
+  tier: Gift['tier']
+  category: string | null
+  animation_key: string
+  sound_key: string | null
+  combo_window_seconds: number
+  image_url: string | null
+  source_url: string | null
+}
+
+async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
+  const pageSize = 500
+  const rows: GiftCatalogueRow[] = []
+  for (let from = 0; from < 10000; from += pageSize) {
+    const page = await client.from('gifts')
+      .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds, image_url, source_url')
+      .eq('active', true)
+      .order('display_order', { ascending: true })
+      .range(from, from + pageSize - 1)
+    if (page.error) return { data: null, error: page.error }
+    const pageRows = (page.data ?? []) as GiftCatalogueRow[]
+    rows.push(...pageRows)
+    if (pageRows.length < pageSize) return { data: rows, error: null }
+  }
+  return { data: rows, error: new Error('Gift catalogue exceeded the configured paging safety limit.') }
+}
+
 type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
 type Participant = {
@@ -425,6 +456,8 @@ function App() {
   const [giftCatalog, setGiftCatalog] = useState<Gift[]>(gifts)
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
   const [giftCatalogError, setGiftCatalogError] = useState('')
+  const [giftSearch, setGiftSearch] = useState('')
+  const [giftVisibleLimit, setGiftVisibleLimit] = useState(72)
   const [giftSending, setGiftSending] = useState(false)
   const [giftSoundEnabled, setGiftSoundEnabled] = useSavedState<boolean>('tikora.giftSoundsEnabled', true)
   const [creatorGrossGiftCoins, setCreatorGrossGiftCoins] = useState(0)
@@ -562,6 +595,13 @@ function App() {
   const [selectedCoverFrame, setSelectedCoverFrame] = useState('Auto')
 
   const giftRecipientOptions = participants.filter((participant) => participant.id !== session?.user.id && participant.initials !== '+')
+  const giftSearchValue = giftSearch.trim().toLowerCase()
+  const filteredGiftCatalog = giftCatalog.filter((gift) =>
+    (giftTab === 'All gifts' || (giftTab === 'Favorites' ? favoriteGifts.includes(gift.id) : gift.tier === 'Elite')) &&
+    (giftCategory === 'All categories' || gift.category === giftCategory) &&
+    (!giftSearchValue || `${gift.name} ${gift.coins} ${gift.category ?? ''}`.toLowerCase().includes(giftSearchValue)),
+  )
+  const visibleGiftCatalog = filteredGiftCatalog.slice(0, giftVisibleLimit)
   const selectedGiftRecipientId = giftRecipientOptions.some((participant) => participant.id === giftRecipientId)
     ? giftRecipientId
     : giftRecipientOptions[0]?.id ?? ''
@@ -621,10 +661,7 @@ function App() {
       const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
-        apiClient.from('gifts')
-          .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
-          .eq('active', true)
-          .order('display_order', { ascending: true }),
+        fetchActiveGiftCatalogue(apiClient),
         apiClient.rpc('get_tikora_creator_gift_summary'),
         apiClient.from('gifter_level_catalog').select('level, xp_required').order('level', { ascending: true }),
         apiClient.from('gifter_program_memberships').select('enrolled').eq('user_id', userId).maybeSingle(),
@@ -668,21 +705,20 @@ function App() {
 
       if (catalogueResult.error) {
         setGiftCatalog([])
-        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 010 before sending real gifts.')
+        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 012 before sending real gifts.')
       } else {
-        const mapped: Gift[] = (catalogueResult.data ?? []).map((item: {
-          id: string; name: string; emoji: string; coin_cost: number; tier: Gift['tier'];
-          category: string; animation_key: string; sound_key: string | null; combo_window_seconds: number
-        }) => ({
+        const mapped: Gift[] = (catalogueResult.data ?? []).map((item) => ({
           id: item.id,
           name: item.name,
           emoji: item.emoji,
           coins: Number(item.coin_cost),
           tier: item.tier,
-          category: item.category,
+          category: item.category ?? undefined,
           animationKey: item.animation_key,
           soundKey: item.sound_key,
           comboWindowSeconds: item.combo_window_seconds,
+          imageUrl: item.image_url ?? undefined,
+          sourceUrl: item.source_url ?? undefined,
         }))
         setGiftCatalog(mapped)
         setGiftCatalogError(mapped.length ? '' : 'No active LIVE gifts are configured in the catalogue.')
@@ -3821,18 +3857,19 @@ function App() {
           {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>LIVE stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
-            <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => setGiftTab(tab)}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
+            <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
+            <label className="gift-search-row"><span>Search all gifts</span><input type="search" value={giftSearch} onChange={(event) => { setGiftSearch(event.target.value); setGiftVisibleLimit(72) }} placeholder="Find by gift name, coin price or price band" aria-label="Search all LIVE gifts" /></label>
             {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
-            <div className="gift-category-tabs">{['All categories', ...Array.from(new Set(giftCatalog.map((gift) => gift.category).filter((category): category is string => Boolean(category))))].map((category) => <button key={category} className={giftCategory === category ? 'active' : ''} onClick={() => setGiftCategory(category)}>{category}</button>)}</div>
+            <div className="gift-category-tabs">{['All categories', ...Array.from(new Set(giftCatalog.map((gift) => gift.category).filter((category): category is string => Boolean(category))))].map((category) => <button key={category} className={giftCategory === category ? 'active' : ''} onClick={() => { setGiftCategory(category); setGiftVisibleLimit(72) }}>{category}</button>)}</div>
             <div className="gift-quantity-row"><span>Quantity</span>{[1,5,10,20,99].map((quantity) => <button key={quantity} className={giftQuantity === quantity ? 'selected' : ''} onClick={() => setGiftQuantity(quantity)}>×{quantity}</button>)}</div>
             {giftCatalogLoading && <p className="gift-catalog-status">Loading live gift catalogue…</p>}
             {giftCatalogError && <p className="gift-catalog-error">{giftCatalogError}</p>}
-            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{giftCatalog.filter((gift) =>
-              (giftTab === 'All gifts' || (giftTab === 'Favorites' ? favoriteGifts.includes(gift.id) : gift.tier === 'Elite')) &&
-              (giftCategory === 'All categories' || gift.category === giftCategory),
-            ).map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.emoji}</span><strong>{gift.name}</strong><small>◈ {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
+            {!giftCatalogLoading && !giftCatalogError && <p className="gift-catalog-count">Showing {visibleGiftCatalog.length.toLocaleString()} of {filteredGiftCatalog.length.toLocaleString()} matching gifts ({giftCatalog.length.toLocaleString()} loaded).</p>}
+            {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length === 0 && <p className="gift-catalog-empty">No gifts match that search. Try another name, coin price or price band.</p>}
+            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.imageUrl ? <img className="gift-image" src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : gift.emoji}</span><strong>{gift.name}</strong><small>◈ {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
+            {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
-            {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">SOURCE GIFT CATALOGUE</div><img src={giftCatalogueReference} alt="Original 12-gift catalogue and coin prices" loading="lazy" /></div>}
+            {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
             <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span><strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Offline preview only: preview coins and gifter progression have no cash value and are not transferred to another account.'}</p>
           </div></div>}
