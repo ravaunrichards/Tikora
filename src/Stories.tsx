@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './stories.css'
 
@@ -114,6 +114,17 @@ export function Stories({ client, userId, onNotice }: Props) {
     void loadStories()
   }, [loadStories])
 
+  useEffect(() => {
+    if (!client || !userId) return
+    const channel = client
+      .channel('tikora-stories-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'creator_stories' }, () => {
+        void loadStories()
+      })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [client, userId, loadStories])
+
   const groups = useMemo<StoryGroup[]>(() => {
     const grouped = new Map<string, StoryGroup>()
     for (const story of stories) {
@@ -184,7 +195,7 @@ export function Stories({ client, userId, onNotice }: Props) {
     setSelectedFile(file)
   }
 
-  async function publishStory(event: React.FormEvent<HTMLFormElement>) {
+  async function publishStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!client || !userId) {
       onNotice('Sign in with a connected Tikora account to publish a story.')
