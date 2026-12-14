@@ -1,0 +1,156 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { getPayPalAccessToken, getPayPalConfig } from '../_shared/paypal.ts';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+
+  const authorization = request.headers.get('Authorization');
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const appUrl = (Deno.env.get('TIKORA_APP_URL') ?? '').replace(/\/$/, '');
+  if (!authorization || !supabaseUrl || !anonKey || !serviceRoleKey || !appUrl) {
+    return jsonResponse({ error: 'Secure checkout is not configured' }, 503);
+  }
+  try {
+    const parsedAppUrl = new URL(appUrl);
+    if (parsedAppUrl.protocol !== 'https:' && parsedAppUrl.hostname !== 'localhost') {
+      return jsonResponse({ error: 'The checkout return URL must use HTTPS' }, 503);
+    }
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) return jsonResponse({ error: 'Sign in to buy Tikora coins' }, 401);
+
+    let body: { packageId?: string; requestId?: string };
+    try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.packageId ?? '') ||
+        !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '')) {
+      return jsonResponse({ error: 'Select a valid coin package and retry checkout' }, 400);
+    }
+
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: selectedPackage, error: packageError } = await admin
+      .from('wallet_topup_packages')
+      .select('id, label, coins, amount, currency_code, active')
+      .eq('id', body.packageId)
+      .eq('active', true)
+      .maybeSingle();
+    if (packageError) return jsonResponse({ error: 'Coin package could not be verified' }, 500);
+    if (!selectedPackage) return jsonResponse({ error: 'This coin package is no longer available' }, 404);
+
+    let order: Record<string, unknown> | null = null;
+    const { data: existing, error: existingError } = await admin
+      .from('wallet_topup_orders')
+      .select('*')
+      .eq('user_id', authData.user.id)
+      .eq('idempotency_key', body.requestId)
+      .maybeSingle();
+    if (existingError) return jsonResponse({ error: 'Checkout order could not be read' }, 500);
+    if (existing) {
+      if (existing.provider_order_id && existing.approval_url && existing.status === 'created') {
+        return jsonResponse({
+          providerOrderId: existing.provider_order_id,
+          approvalUrl: existing.approval_url,
+        });
+      }
+      if (existing.status !== 'created') return jsonResponse({ error: 'This checkout request has already been used' }, 409);
+      order = existing;
+    } else {
+      const { data: inserted, error: insertError } = await admin
+        .from('wallet_topup_orders')
+        .insert({
+          user_id: authData.user.id,
+          package_id: selectedPackage.id,
+          idempotency_key: body.requestId,
+          coins: selectedPackage.coins,
+          amount: selectedPackage.amount,
+          currency_code: selectedPackage.currency_code,
+          status: 'created',
+        })
+        .select('*')
+        .single();
+      if (insertError || !inserted) return jsonResponse({ error: 'Checkout order could not be created' }, 409);
+      order = inserted;
+    }
+
+    const config = getPayPalConfig();
+    const accessToken = await getPayPalAccessToken(config);
+    const amount = Number(order.amount).toFixed(2);
+    const providerResponse = await fetch(config.apiBase + '/v2/checkout/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + accessToken,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': String(order.id),
+      },
+      body: JSON.stringify({
+        intent: 'CAPTURE',
+        purchase_units: [{
+          reference_id: String(order.id),
+          custom_id: String(order.id),
+          description: String(selectedPackage.label).slice(0, 127),
+          amount: {
+            currency_code: String(order.currency_code),
+            value: amount,
+          },
+        }],
+        application_context: {
+          brand_name: 'Tikora',
+          user_action: 'PAY_NOW',
+          shipping_preference: 'NO_SHIPPING',
+          return_url: appUrl + '/?paypal=success',
+          cancel_url: appUrl + '/?paypal=cancel',
+        },
+      }),
+    });
+    const providerOrder = await providerResponse.json().catch(() => ({}));
+    if (!providerResponse.ok || typeof providerOrder.id !== 'string') {
+      await admin.from('wallet_topup_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
+      return jsonResponse({ error: 'PayPal could not start the secure checkout. Please retry.' }, 502);
+    }
+
+    const approval = Array.isArray(providerOrder.links)
+      ? providerOrder.links.find((link: { rel?: string }) => link.rel === 'payer-action' || link.rel === 'approve')
+      : null;
+    if (!approval?.href || typeof approval.href !== 'string' || !approval.href.startsWith('https://')) {
+      await admin.from('wallet_topup_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
+      return jsonResponse({ error: 'PayPal did not return a secure approval link' }, 502);
+    }
+
+    const { error: updateError } = await admin
+      .from('wallet_topup_orders')
+      .update({
+        provider_order_id: providerOrder.id,
+        approval_url: approval.href,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', order.id);
+    if (updateError) return jsonResponse({ error: 'Checkout could not be finalized. Contact support before retrying.' }, 500);
+
+    return jsonResponse({ providerOrderId: providerOrder.id, approvalUrl: approval.href });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Checkout setup failed';
+    const status = message.includes('not fully configured') ? 503 : 500;
+    return jsonResponse({ error: status === 503 ? 'PayPal checkout is not configured' : 'Secure checkout could not be started' }, status);
+  }
+});
