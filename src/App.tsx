@@ -1757,7 +1757,11 @@ function App() {
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       await room.localParticipant.setMicrophoneEnabled(true)
-      if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
+      if (roomRecord.mode === 'camera') {
+        await room.localParticipant.setCameraEnabled(true)
+      } else if (roomRecord.mode === 'mobile_gaming') {
+        await room.localParticipant.setScreenShareEnabled(true)
+      }
       setLiveKitRoom(room)
       setMuted(false)
       setCameraOff(roomRecord.mode !== 'camera')
