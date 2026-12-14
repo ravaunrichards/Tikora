@@ -7,9 +7,6 @@ import {
   creators,
   gifts,
   initialPosts,
-  leaderboard,
-  leagueFragments,
-  leagueTiers,
   giftCatalogueReference,
   gifterRewardsReference,
   gifterLevelThresholds as defaultGifterLevelThresholds,
@@ -25,6 +22,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
+import Rankings from './Rankings'
 import Faq from './Faq'
 import { FanClub } from './FanClub'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
@@ -711,7 +709,6 @@ function App() {
   const [referenceSource, setReferenceSource] = useState<'All' | 'Reference' | 'Temporary-Reference'>('All')
   const [referenceCategory, setReferenceCategory] = useState('All collections')
   const [referenceLimit, setReferenceLimit] = useState(36)
-  const [leagueTier, setLeagueTier] = useState<LeagueTierId>('A')
   const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
   const [cohostSearch, setCohostSearch] = useState('')
   const [cohostRegion, setCohostRegion] = useSavedState('tikora.cohost.region', 'All regions')
@@ -3826,41 +3823,11 @@ function App() {
   }
 
   function renderLeague() {
-    const currentTier = leagueTiers.find((tier) => tier.id === leagueTier) ?? leagueTiers[0]
     return (
-      <div className="page-stack">
-        <PageHeading eyebrow="CREATOR RANKING SYSTEM" title="Tikora League" subtitle="League divisions, fragment bands and creator rankings based on the supplied A–D reference rules." />
-        <div className="league-hero">
-          <div><div className="eyebrow">CURRENT LEAGUE CYCLE</div><h2>Climb together.</h2><p>Follow your division, review rank fragments and track the creators leading the cycle.</p><div className="league-season"><span className="season-dot" /> Season 01 · Community rising</div></div>
-          <div className="league-trophy">🏆<span>TOP 1%</span></div>
-        </div>
-        <section className="panel-card league-rule-panel">
-          <div className="section-heading-row compact"><div><div className="eyebrow">DIVISION RULES</div><h2>Fragment progression</h2></div><span className="period-chip">{currentTier.name}</span></div>
-          <div className="league-tier-tabs">{leagueTiers.map((tier) => <button key={tier.id} className={leagueTier === tier.id ? 'league-tier-tab active' : 'league-tier-tab'} onClick={() => setLeagueTier(tier.id)}>League {tier.id}</button>)}</div>
-          <div className="league-fragment-grid">{currentTier.fragments.map((fragment) => <div className="league-fragment-card" key={fragment.value}><span>◇ {fragment.value}</span><strong>{fragment.range}</strong></div>)}</div>
-          <div className="league-reference-image"><img src={currentTier.reference} alt={currentTier.name + ' fragment rules from the supplied reference'} loading="lazy" /><span>Original {currentTier.name} rule reference</span></div>
-          <p className="studio-note">The displayed fragment bands are transcribed from the supplied League A, B, C and D1 screenshots. Rankings remain preview data until scoring is connected to the backend.</p>
-        </section>
-        <div className="league-content-grid">
-          <section className="panel-card">
-            <div className="section-heading-row compact"><div><div className="eyebrow">LEADERBOARD</div><h2>Top creators</h2></div><span className="period-chip">This week</span></div>
-            <div className="leaderboard-list">{leaderboard.map((person, index) => (
-              <div className="leaderboard-row" key={person.handle}>
-                <span className={'rank-number rank-' + index}>{index + 1}</span>
-                <Avatar initials={person.initials} color={person.color} />
-                <div className="leader-profile"><strong>{person.name}</strong><span>{person.handle}</span></div>
-                <div className="leader-points"><strong>{person.points}</strong><span>points</span></div>
-              </div>
-            ))}</div>
-          </section>
-          <section className="panel-card">
-            <div className="eyebrow">DAILY RANKING</div><h2>Daily ranking badges</h2><p className="studio-muted">Ranking badges indicate a creator's position in the daily LIVE cycle.</p>
-            <div className="daily-ranking-badges">
-              {['Screenshot_20261112_021224_TikTok(1).png','Screenshot_20261112_021224_TikTok(2).png','Screenshot_20261112_021309_TikTok(1).png','Screenshot_20261112_021309_TikTok(2).png','Screenshot_20261112_021333_TikTok(1).png','Screenshot_20261112_021343_TikTok(1).png','Screenshot_20261112_021355_TikTok(1).png','Screenshot_20261112_021407_TikTok(1).png'].map((name) => <img key={name} src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Daily%20Ranking%20Badge/png/' + encodeURIComponent(name)} alt="Daily ranking badge reference" loading="lazy" />)}
-            </div>
-          </section>
-        </div>
-      </div>
+      <Rankings
+        onOpenLiveDirectory={() => setScreen('live')}
+        onOpenGiftGallery={() => setScreen('gifts')}
+      />
     )
   }
 
