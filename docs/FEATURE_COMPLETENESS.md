@@ -32,7 +32,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Co-host | Duo/Trio/Squad/Team 2v2 arrangements persisted per room, discovery tabs/filters, invitation send/accept/decline RPCs, realtime participant refresh and server-side composition-limit enforcement |
 | Multi-Guest | Separate guest invitation and participant tables, 10-minute invitations, accept/decline, host capacity/enable controls, independent guest roster, guest LiveKit publish authorization, guest leave/removal and gift receiving (migration 009) |
 | LIVE chat | Room chat table, RLS, authenticated send, initial history load and realtime message subscription |
-| Gifts and wallet | 1,687-entry reference snapshot with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; authenticated wallet sync, atomic gift ledger, quantity/favourites, combo count, synthesized sound cues, full-stage gift celebrations and top-three LIVE gifter ranking (migrations 010 and 012 plus client audio) |
+| Gifts and wallet | 1,687-entry reference snapshot with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; authenticated wallet sync, atomic gift ledger, quantity/favourites, combo count, synthesized sound cues, full-stage gift celebrations, top-three LIVE gifter ranking, and PayPal-hosted top-ups with signed webhook verification and atomic/idempotent wallet credit (migrations 010, 012 and 020) |
 | Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 010) |
 | Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
 | Rankings and League | Daily creator leaderboard ranked by gift-coin value received in Jamaica time; weekly League leaderboard using the existing `league_scores` / `send_gift` scoring; A/B/C/D1 and D2–D5 fragment rules plus A3→A1, B5→B1, C5→C1 and D5→D1 promotion paths; Popular LIVE public-room discovery ranked by recent viewer heartbeats; daily ranking history for completed days; and a Jamaica-midnight reset countdown (migration 019) |
@@ -68,7 +68,7 @@ The following migrations are committed, but they have **not** been applied to th
 19. `018_live_participation_hardening.sql`
 20. `019_daily_creator_rankings_popular_live.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–019, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–020, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure PayPal merchant secrets and webhook, define and activate approved wallet top-up packages, configure LiveKit Egress for recording, connect a production video-processing/effects export service, and configure AI services for Livo. Creator revenue-share policy, cash conversion and payouts still need separate business, legal and reconciliation work.
 
 
 ## Current visual effects boundary
@@ -78,7 +78,7 @@ Selected effects, stickers and text overlays are now applied to the local LiveKi
 
 ### Gifting payment boundary
 
-Migration 010 adds transaction-level gift-combo records and a creator gross gift-coin ledger. It does **not** set a creator revenue-share rate or coin-to-cash conversion, and gross gift coins are not withdrawable. Wallet top-ups, refunds, payouts and cash settlement remain blocked until a real payment provider and the platform's economics/compliance policy are integrated.
+Migration 010 adds transaction-level gift-combo records and a creator gross gift-coin ledger. Migration 020 adds PayPal-hosted wallet top-ups, server-side order/capture verification, signed webhook validation and an idempotent wallet-credit transaction. Packages remain inactive until Tikora defines coin quantities, fiat prices and a currency, and configures its PayPal merchant account. Tikora never receives raw card data. Saved-card vaulting is not implemented. Migration 020 does not define creator revenue share or coin-to-cash conversion; gross gift coins are not withdrawable. Refunds, payouts and cash settlement remain separate work.
 
 
 ### Gifter reward boundary
@@ -90,3 +90,8 @@ The source reward screenshot displays four reward tokens but does not define rew
 
 The Home screen includes three separate countdown cards for Noticeboard, Guest Showdown and LIVE Show. Each card reads its own shared Supabase schedule row, updates every second, changes to LIVE NOW when its start time is reached, and changes to ENDED when its end time is reached. The cards show NOT SCHEDULED until a start timestamp is configured. Migration 013 supplies the shared read-only schedule table and Realtime publication. Official event dates must be entered by a trusted platform administrator; the UI does not invent dates or allow public clients to modify them.
 | Fan Club and Heart Me | Authenticated Fan Club discovery, join/leave, member-only updates and chat, member roster and creator moderation, manual fan levels and perks, private community link, shared Heart Me identity and member contributions, supporter recognition and notifications (migration 017) |
+
+
+### Wallet top-up activation
+
+The checkout UI and PayPal Edge Functions are committed with migration 020. This is not an active merchant configuration: no coin package prices are seeded, and checkout cannot start until the platform sets approved package values, configures PayPal credentials and registers the webhook. PayPal hosts payment approval; Tikora does not collect card numbers, expiry dates or CVV. Saved-card storage and creator cash payouts are not implemented. See [PAYMENTS.md](PAYMENTS.md).
