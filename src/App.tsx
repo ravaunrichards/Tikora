@@ -22,6 +22,7 @@ import {
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom } from './lib/livekit'
+import { Stories } from './Stories'
 
 type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -2226,6 +2227,8 @@ function App() {
               ))}
             </div>
           </section>
+
+          <Stories client={supabase} userId={session?.user.id ?? null} onNotice={notify} />
 
           <section className="feed-section">
             <div className="section-heading-row feed-heading">
