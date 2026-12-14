@@ -41,6 +41,7 @@ export async function verifyPayPalWebhook(
   accessToken: string,
   request: Request,
   event: Record<string, unknown>,
+  rawEventBody: string,
 ): Promise<boolean> {
   const header = (name: string) => request.headers.get(name) ?? '';
   const transmissionId = header('paypal-transmission-id');
@@ -58,15 +59,9 @@ export async function verifyPayPalWebhook(
       Authorization: 'Bearer ' + accessToken,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      auth_algo: authAlgo,
-      cert_url: certUrl,
-      transmission_id: transmissionId,
-      transmission_sig: transmissionSignature,
-      transmission_time: transmissionTime,
-      webhook_id: config.webhookId,
-      webhook_event: event,
-    }),
+    // Keep the original webhook JSON bytes nested in the verification payload.
+    // PayPal warns that parsing and re-serializing the event can invalidate verification.
+    body: `{"auth_algo":${JSON.stringify(authAlgo)},"cert_url":${JSON.stringify(certUrl)},"transmission_id":${JSON.stringify(transmissionId)},"transmission_sig":${JSON.stringify(transmissionSignature)},"transmission_time":${JSON.stringify(transmissionTime)},"webhook_id":${JSON.stringify(config.webhookId)},"webhook_event":${rawEventBody}}`,
   });
   const result = await response.json().catch(() => ({}));
   return response.ok && result.verification_status === 'SUCCESS';
