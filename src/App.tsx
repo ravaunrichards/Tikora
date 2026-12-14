@@ -232,8 +232,57 @@ async function getTikoraSignedMediaUrl(
   return data.signedUrl
 }
 
-function LiveKitLocalPreview({ room }: { room: Room }) {
+function resolveTikoraEffectFilter(effectName: string): string {
+  const filters: Record<string, string> = {
+    'Cute Hearts': 'saturate(1.12) brightness(1.04)',
+    'Pink Hearts': 'saturate(1.25) hue-rotate(-8deg)',
+    'Star Rain': 'contrast(1.06) brightness(1.12)',
+    'Snowburst': 'saturate(.72) brightness(1.16)',
+    'Club Lights': 'saturate(1.45) contrast(1.08)',
+    'Club Mood': 'hue-rotate(28deg) saturate(1.35)',
+    'Throb': 'contrast(1.18) saturate(1.2)',
+    'Trembling': 'contrast(1.08) saturate(1.08)',
+    'Iridescent': 'saturate(1.42) hue-rotate(12deg)',
+    'Blue Mosaic': 'hue-rotate(165deg) saturate(1.18)',
+    'Heart Rays': 'saturate(1.26) brightness(1.08)',
+    'Chroma Zoom': 'saturate(1.5) contrast(1.12)',
+    'Black Flash': 'brightness(.78) contrast(1.28)',
+    'Flicker': 'contrast(1.15) brightness(1.06)',
+    'Unreal II': 'saturate(1.6) contrast(1.08)',
+    'White Flash': 'brightness(1.22) contrast(.9)',
+    'Clean Portrait': 'contrast(1.04) saturate(1.03)',
+    'Warm Studio': 'sepia(.12) saturate(1.12)',
+    'Soft Focus': 'brightness(1.05) contrast(.9)',
+    'Golden Hour': 'sepia(.2) saturate(1.22) brightness(1.08)',
+    'Negative Split': 'invert(.7) contrast(1.15)',
+    'Negative Wave': 'invert(.45) hue-rotate(160deg)',
+    'Color Negative': 'invert(1) hue-rotate(180deg)',
+    'VHS Glitch': 'contrast(1.18) saturate(1.35) hue-rotate(-10deg)',
+    'Light Leaks': 'brightness(1.16) saturate(1.22)',
+    'Surveillance': 'grayscale(1) contrast(1.2)',
+    'Comic Book': 'contrast(1.55) saturate(1.5)',
+    'Quick Speed': 'contrast(1.12) saturate(1.14)',
+  }
+  return filters[effectName] ?? 'none'
+}
+
+function LiveKitLocalPreview({
+  room,
+  effectName,
+  overlayText,
+  overlayColor,
+  overlayStyle,
+  stickers,
+}: {
+  room: Room
+  effectName: string
+  overlayText: string
+  overlayColor: string
+  overlayStyle: 'Bold' | 'Outline' | 'Italic'
+  stickers: string[]
+}) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const stickerIcons = stickers.map((name) => creatorStickers.find((item) => item.name === name)?.icon ?? '').filter(Boolean)
 
   useEffect(() => {
     const videoPublications = Array.from(room.localParticipant.videoTrackPublications.values())
@@ -244,6 +293,7 @@ function LiveKitLocalPreview({ room }: { room: Room }) {
       const element = track.attach()
       element.setAttribute('playsinline', 'true')
       if (element instanceof HTMLVideoElement) element.muted = true
+      element.style.filter = resolveTikoraEffectFilter(effectName)
       containerRef.current.appendChild(element)
       attached.push(element)
     }
@@ -253,9 +303,15 @@ function LiveKitLocalPreview({ room }: { room: Room }) {
       }
       attached.forEach((element) => element.remove())
     }
-  }, [room])
+  }, [room, effectName])
 
-  return <div className="livekit-local-preview" ref={containerRef} aria-label="Your live camera preview" />
+  return <div className="livekit-local-preview" aria-label="Your live camera preview">
+    <div className="livekit-local-video-media" ref={containerRef} />
+    {(overlayText.trim() || stickerIcons.length > 0) && <div className="livekit-creator-overlays">
+      {stickerIcons.map((icon, index) => <span className="livekit-creator-sticker" key={index}>{icon}</span>)}
+      {overlayText.trim() && <span className={'livekit-creator-text overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText}</span>}
+    </div>}
+  </div>
 }
 
 function LiveKitRemoteStage({ room }: { room: Room }) {
@@ -2942,7 +2998,7 @@ function App() {
                   )
                   const renderTile = (participant: Participant, index: number) => (
                     <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
+                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
                       <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
                       <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
                     </div>
