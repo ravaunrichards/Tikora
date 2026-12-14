@@ -29,7 +29,7 @@ Migration 014_fan_club_community.sql adds:
 - get_tikora_fan_club_directory() for public club discovery with aggregate member counts, without exposing the member roster.
 - is_tikora_fan_club_member() to keep membership-policy checks non-recursive.
 - RLS policies for membership, roster access, owner-only fan-level updates, private content, chat, Heart Me and creator moderation. Realtime publication enables current members to receive new chat messages while the chat screen is open.
-- Notifications when a member joins and when the creator publishes an exclusive update.
+- Notifications when a member joins, when the creator publishes an exclusive update, and when the shared Heart Me is created; new members are invited to contribute if the Heart Me already exists.
 
 Private member records, posts, chat and Heart Me contributions are not made public by the directory RPC. The private community invite link is only available to a club owner or member.
 
