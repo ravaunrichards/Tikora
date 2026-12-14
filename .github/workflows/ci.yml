@@ -27,6 +27,9 @@ jobs:
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
 
+      - name: Validate reference manifest integrity
+        run: npm run check:references
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
