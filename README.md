@@ -9,7 +9,7 @@ A mobile-first social video and live-streaming platform foundation inspired by t
 - Live studio with title, audience, camera/audio mode controls and optional audio-only mode
 - Co-host room layouts: fixed grid, fluid grid, side-by-side, spotlight, roundtable, panels and full-screen
 - Live battles with team score, gift-based points and victory-lap state
-- Virtual gifts with coin prices, wallet balance and gifter progression
+- Virtual gifts with coin prices, wallet balance and gifter progression, including the supplied 1–50 badge artwork
 - League rankings, rank fragments and creator profiles
 - Local-first interactions that remain usable before backend credentials are configured
 

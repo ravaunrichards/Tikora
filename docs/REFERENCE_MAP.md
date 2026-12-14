@@ -35,4 +35,4 @@ The references remain in their own repositories. Tikora uses them as product and
 - Co-hosts are separate on-screen hosts in one room. The layout controls are labelled and modelled as co-host functionality.
 - Battle scores and gift coins in the browser preview are simulated. Production wallet deductions are performed by the send_gift database function.
 - Rank fragments are documented from the supplied League A reference image; the app labels them as demo scoring bands pending confirmation of final product rules.
-- Badge artwork placeholders are used initially. The source collection contains individual level images that can be mapped to production badge assets in a later pass.
+- The 50-level badge sprite sheet from Temporary-Reference/Badges_Level_01-50/ is copied into Tikora's public asset library and mapped into the gifter progression gallery.

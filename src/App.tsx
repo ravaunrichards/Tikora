@@ -18,6 +18,7 @@ type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
+type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type Participant = {
   id: string
   name: string
@@ -42,6 +43,13 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'league', icon: '✧', label: 'League' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
+]
+
+const coHostArrangements: { id: CoHostArrangement; label: string; description: string }[] = [
+  { id: 'Duo', label: '2 hosts', description: 'Host A vs Host B' },
+  { id: 'Trio', label: '3 hosts', description: 'Host A, B and C' },
+  { id: 'Squad', label: '4 hosts', description: 'Host A, B, C and D' },
+  { id: 'Team 2v2', label: '2 vs 2', description: 'Hosts A & B vs C & D' },
 ]
 
 const liveComments = [
@@ -117,6 +125,7 @@ function App() {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [participants, setParticipants] = useState<Participant[]>([])
+  const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
   const [battle, setBattle] = useState(false)
@@ -174,6 +183,7 @@ function App() {
       { id: 'slot-2', name: 'Open co-host spot', initials: '+', color: 'linear-gradient(135deg,#262d49,#414b70)', role: 'Co-host', team: 'b' },
     ])
     setLayout('Side by Side')
+    setArrangement('Duo')
     setMuted(false)
     setCameraOff(false)
     setBattle(false)
@@ -206,21 +216,38 @@ function App() {
   }
 
   function inviteCreator(creator: Creator) {
-    if (participants.some((participant) => participant.id === creator.id)) {
-      notify('That creator is already in this room')
+    const currentHosts = participants.filter((participant) => participant.initials !== '+')
+    if (currentHosts.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
+      notify('That creator is already a host in this room')
       return
     }
-    if (participants.filter((participant) => participant.role === 'Co-host' && participant.initials !== '+').length >= 7) {
+    if (arrangement === 'Team 2v2' && currentHosts.length >= 4) {
+      notify('A 2 vs 2 arrangement supports four live hosts')
+      return
+    }
+    if (currentHosts.filter((participant) => participant.role === 'Co-host').length >= 7) {
       notify('This room has reached its co-host limit')
       return
     }
-    const nextTeam: Team = participants.length % 2 === 0 ? 'a' : 'b'
+    const nextTeam: Team = currentHosts.length % 2 === 0 ? 'a' : 'b'
     setParticipants((current) => [
       ...current.filter((participant) => participant.initials !== '+'),
       { id: creator.id, name: creator.name, initials: creator.initials, color: creator.color, role: 'Co-host', team: nextTeam },
     ])
     setCoHostOpen(false)
     notify(creator.name + ' was added as a co-host')
+  }
+
+  function chooseArrangement(nextArrangement: CoHostArrangement) {
+    setArrangement(nextArrangement)
+    if (nextArrangement === 'Team 2v2') {
+      setParticipants((current) =>
+        current
+          .filter((participant) => participant.initials !== '+')
+          .slice(0, 4)
+          .map((participant, index) => ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
+      )
+    }
   }
 
   function sendGift(gift: Gift) {
@@ -577,7 +604,7 @@ function App() {
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
             <div className="eyebrow">SUPPORTER PROGRESSION</div>
-            <div className="level-emblem">♛<span>LV {gifterLevel}</span></div>
+            <div className="level-emblem"><span className="level-emblem-art" style={{ backgroundPosition: (((gifterLevel - 1) % 5) * 25) + '% ' + (Math.floor((gifterLevel - 1) / 5) * (100 / 9)) + '%' }} aria-hidden="true" /><span>LV {gifterLevel}</span></div>
             <h2>Gifter level {gifterLevel}</h2><p>Your support helps creators feel the love.</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta"><span>{gifterXp.toLocaleString()} XP earned</span><span>{nextLevelProgress}%</span></div>
@@ -585,11 +612,14 @@ function App() {
           <section className="panel-card badge-panel">
             <div className="section-heading-row compact"><div><div className="eyebrow">BADGE COLLECTION</div><h2>Level badges</h2></div><span className="period-chip">1–50</span></div>
             <div className="badge-grid">
-              {Array.from({ length: 12 }, (_, index) => index + 1).map((level) => (
-                <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}><span>{level <= gifterLevel ? '✦' : '◇'}</span><small>LV {level}</small></div>
+              {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => (
+                <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}>
+                  <span className="level-badge-art" style={{ backgroundPosition: (((level - 1) % 5) * 25) + '% ' + (Math.floor((level - 1) / 5) * (100 / 9)) + '%' }} aria-hidden="true" />
+                  <small>LV {level}</small>
+                </div>
               ))}
             </div>
-            <p className="badge-footnote">The reference collection contains individual level badge artwork for levels 1–50. The first interface pass uses generated badge placeholders.</p>
+            <p className="badge-footnote">All 50 badge levels use the supplied reference artwork. Locked levels remain muted until your progress reaches them.</p>
           </section>
         </div>
         <div className="profile-posts"><div className="section-heading-row"><div><div className="eyebrow">YOUR MOMENTS</div><h2>Recent posts</h2></div></div>{posts.slice(0, 2).map(renderPost)}</div>
@@ -718,25 +748,55 @@ function App() {
           )}
           <div className="room-workspace">
             <div className="room-stage-area">
-              <div className={'room-stage stage-' + (layout === 'Side by Side' ? 'side' : layout === 'Spotlight' ? 'spotlight' : layout === 'Full Screen' ? 'full' : layout === 'Roundtable 1' || layout === 'Roundtable 2' ? 'roundtable' : layout === 'Fixed Panel' || layout === 'Fluid Panel' ? 'panel' : 'grid')}>
+              <div className="cohost-arrangement-bar">
+                <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Every tile is a separate live host.</span></div>
+                <div className="cohost-arrangement-options">
+                  {coHostArrangements.map((option) => (
+                    <button key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} onClick={() => chooseArrangement(option.id)}>
+                      <strong>{option.label}</strong><small>{option.description}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={'room-stage stage-' + (layout === 'Side by Side' ? 'side' : layout === 'Spotlight' ? 'spotlight' : layout === 'Full Screen' ? 'full' : layout === 'Roundtable 1' || layout === 'Roundtable 2' ? 'roundtable' : layout === 'Fixed Panel' || layout === 'Fluid Panel' ? 'panel' : 'grid') + ' ' + (arrangement === 'Team 2v2' ? 'stage-format-teams' : 'stage-format-' + arrangement.toLowerCase())}>
                 {(() => {
-                  const requestedSlots = layout === 'Fixed Grid' || layout === 'Fluid Grid' ? 9 : layout === 'Roundtable 2' ? 6 : layout === 'Fixed Panel' || layout === 'Fluid Panel' || layout === 'Spotlight' ? 5 : layout === 'Side by Side' ? 2 : 1
-                  const visibleSlots = Math.max(participants.length, requestedSlots)
+                  const activeParticipants = participants.filter((participant) => participant.initials !== '+')
+                  const arrangementSlots = arrangement === 'Duo' ? 2 : arrangement === 'Trio' ? 3 : 4
+                  const layoutSlots = layout === 'Fixed Grid' || layout === 'Fluid Grid' ? 9 : layout === 'Roundtable 2' ? 6 : layout === 'Fixed Panel' || layout === 'Fluid Panel' || layout === 'Spotlight' ? 5 : arrangementSlots
+                  const requestedSlots = arrangement === 'Team 2v2' ? 4 : layoutSlots
+                  const visibleSlots = Math.max(activeParticipants.length, requestedSlots)
+
+                  const renderPlaceholder = (key: string) => (
+                    <button className="cohost-placeholder" key={key} onClick={() => setCoHostOpen(true)}>
+                      <span>＋</span><small>Invite co-host</small>
+                    </button>
+                  )
+                  const renderTile = (participant: Participant, index: number) => (
+                    <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
+                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
+                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
+                      <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
+                    </div>
+                  )
+
+                  if (arrangement === 'Team 2v2') {
+                    return (['a', 'b'] as Team[]).map((team) => {
+                      const teamParticipants = activeParticipants.filter((participant) => participant.team === team).slice(0, 2)
+                      return (
+                        <section className={'team-stage-column team-stage-' + team} key={team}>
+                          <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamParticipants.length}/2 hosts</span></div>
+                          <div className="team-stage-hosts">
+                            {teamParticipants.map((participant, index) => renderTile(participant, index))}
+                            {Array.from({ length: Math.max(0, 2 - teamParticipants.length) }, (_, index) => renderPlaceholder('team-' + team + '-' + index))}
+                          </div>
+                        </section>
+                      )
+                    })
+                  }
+
                   return Array.from({ length: visibleSlots }, (_, index) => {
-                    const participant = participants[index]
-                    if (!participant) {
-                      return <button className="cohost-placeholder" key={'empty-' + index} onClick={() => setCoHostOpen(true)}><span>＋</span><small>Invite co-host</small></button>
-                    }
-                    if (participant.initials === '+') {
-                      return <button className="cohost-placeholder" key={participant.id} onClick={() => setCoHostOpen(true)}><span>＋</span><small>Invite co-host</small></button>
-                    }
-                    return (
-                      <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                        {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
-                        <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
-                        <span className="tile-mic">{muted && index === 0 ? '◌' : '♫'}</span>
-                      </div>
-                    )
+                    const participant = activeParticipants[index]
+                    return participant ? renderTile(participant, index) : renderPlaceholder('empty-' + index)
                   })
                 })()}
               </div>
