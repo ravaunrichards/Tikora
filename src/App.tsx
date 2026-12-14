@@ -1777,7 +1777,7 @@ function App() {
     let cancelled = false
     async function loadFanClub() {
       const { data: club, error } = await apiClient.from('fan_clubs')
-        .select('id, name, description, enabled, show_badges, highlight_top_supporters, community_link')
+        .select('id, name, description, enabled')
         .eq('creator_id', userSession.user.id)
         .maybeSingle()
       if (cancelled) return
@@ -1792,20 +1792,22 @@ function App() {
       }
       setFanClubRecordId(club.id)
       setFanClubEnabled(club.enabled)
-      setFanBadgesVisible(club.show_badges ?? true)
-      setHighlightTopSupporters(club.highlight_top_supporters ?? true)
-      setFanClubCommunityLink(club.community_link ?? '')
-      const [{ data: perks }, { count: memberCount, error: memberError }] = await Promise.all([
+      const [{ data: perks }, { count: memberCount, error: memberError }, { data: settings, error: settingsError }] = await Promise.all([
         apiClient.from('fan_club_perks')
           .select('id, min_level, name, description')
           .eq('fan_club_id', club.id)
           .eq('enabled', true)
           .order('min_level', { ascending: true }),
         apiClient.from('fan_club_memberships').select('*', { count: 'exact', head: true }).eq('fan_club_id', club.id),
+        apiClient.from('fan_club_private_settings').select('show_badges, highlight_top_supporters, community_link').eq('fan_club_id', club.id).maybeSingle(),
       ])
       if (cancelled) return
       if (memberError) notify('Fan Club membership count could not be loaded: ' + memberError.message)
+      if (settingsError) notify('Fan Club preferences could not be loaded: ' + settingsError.message)
       setFanClubMemberCount(memberCount ?? 0)
+      setFanBadgesVisible(settings?.show_badges ?? true)
+      setHighlightTopSupporters(settings?.highlight_top_supporters ?? true)
+      setFanClubCommunityLink(settings?.community_link ?? '')
       setFanClubPerkRows(perks ?? [])
     }
     void loadFanClub()
@@ -3131,14 +3133,23 @@ function App() {
       name: profileDisplayName + ' Fan Club',
       description: 'Support and connect with ' + profileDisplayName + ' on Tikora.',
       enabled: nextEnabled,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'creator_id' }).select('id').single()
+    if (error) {
+      setFanClubSaving(false)
+      notify('Fan Club settings could not be saved: ' + error.message)
+      return
+    }
+    const { error: preferencesError } = await supabase.from('fan_club_private_settings').upsert({
+      fan_club_id: data.id,
       show_badges: fanBadgesVisible,
       highlight_top_supporters: highlightTopSupporters,
       community_link: fanClubCommunityLink.trim() || null,
       updated_at: new Date().toISOString(),
-    }, { onConflict: 'creator_id' }).select('id').single()
+    }, { onConflict: 'fan_club_id' })
     setFanClubSaving(false)
-    if (error) {
-      notify('Fan Club settings could not be saved: ' + error.message)
+    if (preferencesError) {
+      notify('Fan Club was saved, but private preferences could not be saved: ' + preferencesError.message)
       return
     }
     setFanClubRecordId(data.id)
@@ -3152,22 +3163,31 @@ function App() {
       return
     }
     setFanClubSaving(true)
-    const { data, error } = await supabase.from('fan_clubs').upsert({
+    const { data: club, error: clubError } = await supabase.from('fan_clubs').upsert({
       creator_id: session.user.id,
       name: profileDisplayName + ' Fan Club',
       description: 'Support and connect with ' + profileDisplayName + ' on Tikora.',
       enabled: fanClubEnabled,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'creator_id' }).select('id').single()
+    if (clubError) {
+      setFanClubSaving(false)
+      notify('Fan Club preferences could not be saved: ' + clubError.message)
+      return
+    }
+    const { error } = await supabase.from('fan_club_private_settings').upsert({
+      fan_club_id: club.id,
       show_badges: patch.show_badges ?? fanBadgesVisible,
       highlight_top_supporters: patch.highlight_top_supporters ?? highlightTopSupporters,
       community_link: patch.community_link ?? (fanClubCommunityLink.trim() || null),
       updated_at: new Date().toISOString(),
-    }, { onConflict: 'creator_id' }).select('id').single()
+    }, { onConflict: 'fan_club_id' })
     setFanClubSaving(false)
     if (error) {
       notify('Fan Club preferences could not be saved: ' + error.message)
       return
     }
-    setFanClubRecordId(data.id)
+    setFanClubRecordId(club.id)
     if (patch.show_badges !== undefined) setFanBadgesVisible(patch.show_badges)
     if (patch.highlight_top_supporters !== undefined) setHighlightTopSupporters(patch.highlight_top_supporters)
     if (patch.community_link !== undefined) setFanClubCommunityLink(patch.community_link)
