@@ -1755,6 +1755,10 @@ function App() {
       openAuth('Sign in')
       return
     }
+    if (accept && activeRoom) {
+      notify('Leave your current LIVE before accepting another Multi-Guest invitation.')
+      return
+    }
     const { data: roomId, error } = await supabase.rpc('respond_to_tikora_guest_invitation', {
       p_invitation_id: invite.invitationId,
       p_accept: accept,
