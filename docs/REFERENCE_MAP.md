@@ -91,7 +91,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–007 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–009 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 
 
 ## Migration 009: separate LIVE Multi-Guest
