@@ -110,3 +110,8 @@ Migration 011 updates the 50 cumulative gift-coin thresholds from the supplied g
 New accounts are enrolled by the database profile trigger. An account can opt out or opt back in from Profile → Gifter Level Up Program. Opting out preserves existing progress and badges while preventing future gifts from increasing the program's XP. The setting and progression are stored server-side; clients do not have direct write access to either table.
 
 Apply migration 011 with `supabase db push` before this control is available. The four reward artwork tokens in the reference do not specify claim thresholds or redemption rules; the UI does not invent claimable benefits from that artwork.
+
+
+### Original LIVE gift sound cues
+
+The gift tray uses locally synthesized Web Audio cues for light gifts, premium gifts and combo bursts, with a saved sound on/off preference. These cues are generated in the browser and do not depend on third-party audio files or paid credits. Playback requires a browser that supports the Web Audio API and a user-initiated gift action.
