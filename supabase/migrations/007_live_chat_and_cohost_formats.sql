@@ -88,3 +88,23 @@ end;
 $$;
 
 grant execute on function public.send_tikora_cohost_invitation(uuid,uuid,text) to authenticated;
+
+
+-- Enable Supabase Realtime events for live chat, roster changes and battle scores.
+do $$
+declare
+  v_table text;
+begin
+  foreach v_table in array array['live_chat_messages','live_participants','live_battles'] loop
+    if not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = v_table
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', v_table);
+    end if;
+  end loop;
+end;
+$$;
