@@ -20,6 +20,11 @@ export type FeedPost = {
   likes: number
   comments: number
   time: string
+  visibility?: 'public' | 'followers' | 'private'
+  mediaUrl?: string
+  mediaType?: 'image' | 'video'
+  reposts?: number
+  shares?: number
 }
 
 export type Gift = {
