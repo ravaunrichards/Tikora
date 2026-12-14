@@ -87,6 +87,14 @@ const creatorEffects = [
   { name: 'Opening Spark', category: 'Intro & Outro', icon: '✨', detail: 'Opening title flourish' },
   { name: 'Closing Glow', category: 'Intro & Outro', icon: '🌅', detail: 'Closing transition' },
   { name: 'Golden Hour', category: 'Fancy', icon: '🌇', detail: 'Golden light styling' },
+  { name: 'Negative Split', category: 'Glitch', icon: '🌓', detail: 'Split negative image treatment' },
+  { name: 'Negative Wave', category: 'Glitch', icon: '〰️', detail: 'Warped negative wave' },
+  { name: 'Color Negative', category: 'Glitch', icon: '🎨', detail: 'Inverted colour palette' },
+  { name: 'VHS Glitch', category: 'Glitch', icon: '📺', detail: 'Retro scan-line distortion' },
+  { name: 'Light Leaks', category: 'Distortion', icon: '🌈', detail: 'Soft light leak overlays' },
+  { name: 'Surveillance', category: 'Distortion', icon: '📼', detail: 'Monochrome camera effect' },
+  { name: 'Comic Book', category: 'Distortion', icon: '💥', detail: 'Graphic comic-book finish' },
+  { name: 'Quick Speed', category: 'Distortion', icon: '⚡', detail: 'Fast-motion effect preview' },
 ]
 const stickerCategories = ['Recommended', 'Text', 'Emoji', 'GIFs', 'Mood']
 const creatorStickers = [
@@ -108,6 +116,14 @@ const creatorStickers = [
   { name: 'Big Energy', category: 'Mood', icon: '⚡' },
   { name: 'Featured', category: 'Recommended', icon: '🌟' },
   { name: 'Creator Love', category: 'Recommended', icon: '💜' },
+  { name: 'Happy', category: 'Text', icon: '🔠' },
+  { name: 'Ooh', category: 'Text', icon: '💬' },
+  { name: 'Boom', category: 'Text', icon: '💥' },
+  { name: 'Boombox', category: 'GIFs', icon: '📻' },
+  { name: 'Coffee', category: 'GIFs', icon: '☕' },
+  { name: 'Speech Bubble', category: 'GIFs', icon: '🗯️' },
+  { name: 'Heart Hands', category: 'Emoji', icon: '🫶' },
+  { name: 'Party Balloons', category: 'Mood', icon: '🎈' },
 ]
 const studioNotificationSeed: NotificationItem[] = [
   { id: 'n1', title: 'New co-host invitation', detail: 'Nia James invited you to join a LIVE room.', time: '2 min ago', kind: 'live', read: false },
@@ -212,9 +228,16 @@ function App() {
   const [liveAssistantEnabled, setLiveAssistantEnabled] = useSavedState<boolean>('tikora.livo.enabled', false)
   const [pinCardsOnMention, setPinCardsOnMention] = useSavedState<boolean>('tikora.livo.pinCards', false)
   const [fanClubEnabled, setFanClubEnabled] = useSavedState<boolean>('tikora.fanClub.enabled', true)
+  const [fanClubJoined, setFanClubJoined] = useSavedState<boolean>('tikora.fanClub.joined', false)
+  const [fanBadgesVisible, setFanBadgesVisible] = useSavedState<boolean>('tikora.fanClub.badgesVisible', true)
+  const [highlightTopSupporters, setHighlightTopSupporters] = useSavedState<boolean>('tikora.fanClub.topSupporters', true)
+  const [fanClubCommunityLink, setFanClubCommunityLink] = useSavedState('tikora.fanClub.communityLink', '')
   const [liveMilestones, setLiveMilestones] = useSavedState<string[]>('tikora.creator.milestones', ['duration'])
   const [selectedMediaName, setSelectedMediaName] = useState('')
+  const [selectedMediaUrl, setSelectedMediaUrl] = useState('')
+  const [selectedMediaKind, setSelectedMediaKind] = useState<'image' | 'video' | ''>('')
   const [selectedProfilePhotoName, setSelectedProfilePhotoName] = useState('')
+  const [selectedProfilePhotoUrl, setSelectedProfilePhotoUrl] = useState('')
   const [notifications, setNotifications] = useSavedState<NotificationItem[]>('tikora.notifications', studioNotificationSeed)
   const [referenceManifest, setReferenceManifest] = useState<ReferenceManifest | null>(null)
   const [referenceLoading, setReferenceLoading] = useState(false)
@@ -928,7 +951,7 @@ function App() {
           <section className="panel-card studio-library-panel">
             <div className="section-heading-row compact"><div><div className="eyebrow">CAMERA AND VIDEO EFFECTS</div><h2>Effects library</h2></div><span className="period-chip">{selectedEffects.length} selected</span></div>
             <div className="search-box"><span>⌕</span><input value={effectSearch} onChange={(event) => setEffectSearch(event.target.value)} placeholder="Search effects" /></div>
-            <div className="studio-filter-row">{['Trending','Intro & Outro','Basic','Vibe','Dynamic','Light','Fancy','All'].map((category) => <button key={category} className={effectCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setEffectCategory(category)}>{category}</button>)}</div>
+            <div className="studio-filter-row">{['Trending','Intro & Outro','Basic','Vibe','Dynamic','Light','Fancy','Glitch','Distortion','All'].map((category) => <button key={category} className={effectCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setEffectCategory(category)}>{category}</button>)}</div>
             <div className="effect-grid">
               {visibleEffects.map((effect) => <button key={effect.name} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{selectedEffects.includes(effect.name) ? '✓ Selected' : '＋ Add effect'}</i></button>)}
             </div>
