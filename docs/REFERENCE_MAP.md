@@ -31,8 +31,8 @@ The manifest stores each file's source repository, relative path, category, name
 | Sticker/GIF tray, emoji, text and mood overlays | Creator Studio → Stickers & GIFs |
 | Most-watch-time, Fan Club summary, LIVE milestones and recordings | Creator Studio overview and Recordings |
 | Gallery, profile-picture and media-selection workflows | Creator Studio → Camera & media |
-| Comments, photo/mention/voice/gift composer patterns | Post comments and LIVE chat controls |
-| Activity notifications | Notifications screen |
+| Comments, photo/mention/voice/gift composer patterns | Post comment sheet with image, emoji and mention controls, plus LIVE chat controls |
+| Activity notifications | Notifications screen and per-item read controls |
 | Default profile avatar and supporting avatar references | Creator Studio media selector and Reference Vault |
 
 ## Product and implementation decisions
@@ -42,3 +42,15 @@ The manifest stores each file's source repository, relative path, category, name
 - The Reference Vault makes every source image discoverable by repository, collection and search.
 - Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
 - Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
+
+
+## Additional reference workflows now implemented in the UI
+
+- **Feed publishing:** text and photo/video attachment preview, topic, public/follower/private audience selection, and persistent local post entries.
+- **Post engagement:** like, comment, photo comment, emoji, creator mention, repost, bookmark, share sheet and hide/remove options.
+- **Inbox:** searchable conversations, per-thread message history and local send flow.
+- **Profile:** editable name, username and bio; Posts, Private, Reposts, Bookmarks and Liked tabs; gifter level badge gallery.
+- **LIVE setup:** audience selection, quality preference, comments, co-host invitation and replay preferences; gift goal setup and progress.
+- **LIVE host publishing:** when Supabase Auth and the LiveKit token Edge Function are configured, the host creates a `live_rooms` record, obtains a publish token, enables microphone/camera or screen share, and marks the room ended on exit.
+- **Account:** Supabase email/password sign-up, sign-in, session restore and sign-out.
+- **Creator assets:** real nine layout diagrams, four League A–D fragment references, eight daily ranking badges, fifty individual gifter badges, source gifter reward charts, audio-only reference and default avatar are wired into relevant screens.
