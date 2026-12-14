@@ -195,6 +195,43 @@ function PageHeading({ eyebrow, title, subtitle, action }: {
   )
 }
 
+async function uploadTikoraDataUrl(
+  client: NonNullable<typeof supabase>,
+  userId: string,
+  folder: 'posts' | 'comments',
+  dataUrl: string,
+): Promise<string> {
+  const response = await fetch(dataUrl)
+  if (!response.ok) throw new Error('Could not read the selected media file')
+  const blob = await response.blob()
+  const extensionByType: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'video/mp4': 'mp4',
+    'video/webm': 'webm',
+  }
+  const extension = extensionByType[blob.type]
+  if (!extension) throw new Error('This media format is not supported by Tikora storage')
+  const path = folder + '/' + userId + '/' + crypto.randomUUID() + '.' + extension
+  const { error } = await client.storage.from('tikora-media').upload(path, blob, {
+    contentType: blob.type,
+    upsert: false,
+  })
+  if (error) throw error
+  return path
+}
+
+async function getTikoraSignedMediaUrl(
+  client: NonNullable<typeof supabase>,
+  path: string,
+): Promise<string> {
+  const { data, error } = await client.storage.from('tikora-media').createSignedUrl(path, 3600)
+  if (error) throw error
+  return data.signedUrl
+}
+
 function LiveKitLocalPreview({ room }: { room: Room }) {
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -607,6 +644,99 @@ function App() {
   }, [session?.user.id])
 
   useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    let cancelled = false
+    async function loadPersistentFeed() {
+      try {
+        const { data: rows, error } = await client.from('posts')
+          .select('id, author_id, body, media_path, topic, visibility, created_at')
+          .order('created_at', { ascending: false })
+          .limit(60)
+        if (error) throw error
+        if (cancelled || !rows) return
+        const postIds = rows.map((row: { id: string }) => row.id)
+        const authorIds = [...new Set(rows.map((row: { author_id: string }) => row.author_id))]
+        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }] = await Promise.all([
+          client.from('profiles').select('id, username, display_name, avatar_url').in('id', authorIds),
+          client.from('post_likes').select('post_id, user_id').in('post_id', postIds),
+          client.from('comments').select('id, post_id, author_id, body, media_path, created_at').in('post_id', postIds).order('created_at', { ascending: true }),
+          client.from('post_reposts').select('post_id, user_id').eq('user_id', account.user.id),
+          client.from('post_bookmarks').select('post_id, user_id').eq('user_id', account.user.id),
+        ])
+        if (cancelled) return
+        if (profileError) throw profileError
+        if (likesError) throw likesError
+        if (commentsError) throw commentsError
+        if (repostsError) throw repostsError
+        if (bookmarksError) throw bookmarksError
+
+        const authorProfiles = profiles ?? []
+        const authorNames = new Map(authorProfiles.map((profile: { id: string; username: string; display_name: string }) => [profile.id, profile]))
+        const likeRows = likes ?? []
+        const commentRows = comments ?? []
+        const repostRows = reposts ?? []
+        const bookmarkRows = bookmarks ?? []
+
+        const mediaPathList: string[] = []
+        for (const row of rows as { media_path?: string | null }[]) {
+          if (row.media_path) mediaPathList.push(row.media_path)
+        }
+        for (const row of commentRows as { media_path?: string | null }[]) {
+          if (row.media_path) mediaPathList.push(row.media_path)
+        }
+        const signedUrls = new Map<string, string>()
+        await Promise.all(mediaPathList.map(async (path) => {
+          try { signedUrls.set(path, await getTikoraSignedMediaUrl(client, path)) }
+          catch { /* An unavailable attachment should not hide its post or comment. */ }
+        }))
+
+        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
+          const profile = authorNames.get(row.author_id)
+          return {
+            id: row.id,
+            creatorId: row.author_id === account.user.id ? 'you' : row.author_id,
+            caption: row.body,
+            topic: row.topic,
+            art: 'art-orbit',
+            likes: likeRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
+            comments: commentRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
+            time: new Date(row.created_at).toLocaleString(),
+            visibility: row.visibility,
+            ...(row.media_path && signedUrls.has(row.media_path) ? { mediaUrl: signedUrls.get(row.media_path), mediaType: row.media_path.endsWith('.mp4') || row.media_path.endsWith('.webm') ? 'video' as const : 'image' as const } : {}),
+            reposts: repostRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
+            shares: 0,
+          }
+        })
+
+        const groupedComments: Record<string, PostComment[]> = {}
+        for (const row of commentRows as { id: string; post_id: string; author_id: string; body: string; media_path?: string | null; created_at: string }[]) {
+          const profile = authorNames.get(row.author_id)
+          const comment: PostComment = {
+            id: row.id,
+            author: '@' + (profile?.username ?? 'creator'),
+            text: row.body,
+            time: new Date(row.created_at).toLocaleString(),
+            ...(row.media_path && signedUrls.has(row.media_path) ? { imageUrl: signedUrls.get(row.media_path) } : {}),
+          }
+          groupedComments[row.post_id] = [...(groupedComments[row.post_id] ?? []), comment]
+        }
+
+        setPosts(mappedPosts)
+        setLikedPosts(likeRows.filter((item: { user_id: string }) => item.user_id === account.user.id).map((item: { post_id: string }) => item.post_id))
+        setRepostedPosts(repostRows.map((item: { post_id: string }) => item.post_id))
+        setBookmarkedPosts(bookmarkRows.map((item: { post_id: string }) => item.post_id))
+        setCommentsByPost(groupedComments)
+      } catch (error) {
+        if (!cancelled) notify(error instanceof Error ? error.message : 'Tikora feed could not be loaded')
+      }
+    }
+    void loadPersistentFeed()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
@@ -700,17 +830,32 @@ function App() {
     return creators.find((creator) => creator.id === id) ?? creators[0]
   }
 
-  function toggleLike(postId: string) {
-    setLikedPosts((current) =>
-      current.includes(postId) ? current.filter((id) => id !== postId) : [...current, postId],
-    )
+  async function toggleLike(postId: string) {
+    const alreadyLiked = likedPosts.includes(postId)
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId)) {
+      const result = alreadyLiked
+        ? await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', session.user.id)
+        : await supabase.from('post_likes').insert({ post_id: postId, user_id: session.user.id })
+      if (result.error) {
+        notify('Your like could not be saved: ' + result.error.message)
+        return
+      }
+    }
+    setLikedPosts((current) => alreadyLiked ? current.filter((id) => id !== postId) : [...current, postId])
   }
 
-  function toggleFollow(creatorId: string) {
+  async function toggleFollow(creatorId: string) {
     const following = followedCreators.includes(creatorId)
-    setFollowedCreators((current) =>
-      following ? current.filter((id) => id !== creatorId) : [...current, creatorId],
-    )
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
+      const result = following
+        ? await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
+        : await supabase.from('follows').insert({ follower_id: session.user.id, followed_id: creatorId })
+      if (result.error) {
+        notify('Follow update failed: ' + result.error.message)
+        return
+      }
+    }
+    setFollowedCreators((current) => following ? current.filter((id) => id !== creatorId) : [...current, creatorId])
     notify(following ? 'Creator removed from Following' : 'You are now following this creator')
   }
 
@@ -1014,24 +1159,66 @@ function App() {
     notify('Your LIVE goal is set')
   }
 
-  function createPost(event: FormEvent<HTMLFormElement>) {
+  async function createPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!postCaption.trim() && !postMediaUrl) return
-    const newPost: FeedPost = {
-      id: 'post-' + Date.now(),
-      creatorId: 'you',
-      caption: postCaption.trim(),
-      topic: postTopic,
-      art: 'art-orbit',
-      likes: 0,
-      comments: 0,
-      time: 'just now',
-      visibility: postVisibility,
-      ...(postMediaUrl ? { mediaUrl: postMediaUrl, mediaType: postMediaType || 'image' } : {}),
-      reposts: 0,
-      shares: 0,
+    const caption = postCaption.trim() || (postMediaType === 'video' ? 'Shared a video' : 'Shared a photo')
+    let postId = 'post-' + Date.now()
+    let mediaPath: string | undefined
+
+    if (supabase && session) {
+      try {
+        if (postMediaUrl) mediaPath = await uploadTikoraDataUrl(supabase, session.user.id, 'posts', postMediaUrl)
+        const { data, error } = await supabase.from('posts').insert({
+          author_id: session.user.id,
+          body: caption,
+          media_path: mediaPath ?? null,
+          topic: postTopic,
+          visibility: postVisibility,
+          media_type: postMediaType || null,
+        }).select('id, created_at').single()
+        if (error) throw error
+        postId = data.id
+        const signedUrl = mediaPath ? await getTikoraSignedMediaUrl(supabase, mediaPath) : undefined
+        const newPost: FeedPost = {
+          id: postId,
+          creatorId: 'you',
+          caption,
+          topic: postTopic,
+          art: 'art-orbit',
+          likes: 0,
+          comments: 0,
+          time: 'just now',
+          visibility: postVisibility,
+          ...(signedUrl ? { mediaUrl: signedUrl, mediaType: postMediaType || 'image' } : {}),
+          reposts: 0,
+          shares: 0,
+        }
+        setPosts((current) => [newPost, ...current])
+        notify('Your moment was published to Tikora')
+      } catch (error) {
+        if (mediaPath) await supabase.storage.from('tikora-media').remove([mediaPath]).catch(() => undefined)
+        notify(error instanceof Error ? error.message : 'Your moment could not be published')
+        return
+      }
+    } else {
+      const newPost: FeedPost = {
+        id: postId,
+        creatorId: 'you',
+        caption,
+        topic: postTopic,
+        art: 'art-orbit',
+        likes: 0,
+        comments: 0,
+        time: 'just now',
+        visibility: postVisibility,
+        ...(postMediaUrl ? { mediaUrl: postMediaUrl, mediaType: postMediaType || 'image' } : {}),
+        reposts: 0,
+        shares: 0,
+      }
+      setPosts((current) => [newPost, ...current])
+      notify('Your moment was added to the local Tikora preview')
     }
-    setPosts((current) => [newPost, ...current])
     setPostCaption('')
     setPostTopic('Community')
     setPostVisibility('public')
@@ -1040,18 +1227,39 @@ function App() {
     setPostMediaType('')
     setCreateOpen(false)
     setScreen('home')
-    notify('Your moment was published to your local Tikora feed preview')
   }
 
-  function addPostComment(event: FormEvent<HTMLFormElement>) {
+  async function addPostComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!activeCommentPostId || (!postCommentDraft.trim() && !commentImageUrl)) return
+    const commentText = postCommentDraft.trim() || 'Shared an image'
+    let commentId = 'comment-' + Date.now()
+    let mediaPath: string | undefined
+    let signedImageUrl = commentImageUrl
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeCommentPostId)) {
+      try {
+        if (commentImageUrl) mediaPath = await uploadTikoraDataUrl(supabase, session.user.id, 'comments', commentImageUrl)
+        const { data, error } = await supabase.from('comments').insert({
+          post_id: activeCommentPostId,
+          author_id: session.user.id,
+          body: commentText,
+          media_path: mediaPath ?? null,
+        }).select('id, created_at').single()
+        if (error) throw error
+        commentId = data.id
+        if (mediaPath) signedImageUrl = await getTikoraSignedMediaUrl(supabase, mediaPath)
+      } catch (error) {
+        if (mediaPath) await supabase.storage.from('tikora-media').remove([mediaPath]).catch(() => undefined)
+        notify(error instanceof Error ? error.message : 'Comment could not be added')
+        return
+      }
+    }
     const comment: PostComment = {
-      id: 'comment-' + Date.now(),
+      id: commentId,
       author: '@' + profileUsername,
-      text: postCommentDraft.trim(),
+      text: commentText,
       time: 'Just now',
-      ...(commentImageUrl ? { imageUrl: commentImageUrl, imageName: commentImageName } : {}),
+      ...(signedImageUrl ? { imageUrl: signedImageUrl, imageName: commentImageName } : {}),
     }
     setCommentsByPost((current) => ({ ...current, [activeCommentPostId]: [...(current[activeCommentPostId] ?? []), comment] }))
     setPosts((current) => current.map((post) => post.id === activeCommentPostId ? { ...post, comments: post.comments + 1 } : post))
@@ -1062,16 +1270,35 @@ function App() {
     setCommentMentionOpen(false)
   }
 
-  function togglePostBookmark(postId: string) {
-    setBookmarkedPosts((current) => current.includes(postId) ? current.filter((id) => id !== postId) : [...current, postId])
-    notify(bookmarkedPosts.includes(postId) ? 'Moment removed from bookmarks' : 'Moment saved to bookmarks')
+  async function togglePostBookmark(postId: string) {
+    const saved = bookmarkedPosts.includes(postId)
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId)) {
+      const result = saved
+        ? await supabase.from('post_bookmarks').delete().eq('post_id', postId).eq('user_id', session.user.id)
+        : await supabase.from('post_bookmarks').insert({ post_id: postId, user_id: session.user.id })
+      if (result.error) {
+        notify('Bookmark could not be saved: ' + result.error.message)
+        return
+      }
+    }
+    setBookmarkedPosts((current) => saved ? current.filter((id) => id !== postId) : [...current, postId])
+    notify(saved ? 'Moment removed from bookmarks' : 'Moment saved to bookmarks')
   }
 
-  function togglePostRepost(postId: string) {
+  async function togglePostRepost(postId: string) {
     const isReposted = repostedPosts.includes(postId)
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId)) {
+      const result = isReposted
+        ? await supabase.from('post_reposts').delete().eq('post_id', postId).eq('user_id', session.user.id)
+        : await supabase.from('post_reposts').insert({ post_id: postId, user_id: session.user.id })
+      if (result.error) {
+        notify('Repost could not be saved: ' + result.error.message)
+        return
+      }
+    }
     setRepostedPosts((current) => isReposted ? current.filter((id) => id !== postId) : [...current, postId])
     setPosts((current) => current.map((post) => post.id === postId ? { ...post, reposts: Math.max(0, (post.reposts ?? 0) + (isReposted ? -1 : 1)) } : post))
-    notify(isReposted ? 'Repost removed' : 'Moment reposted to your profile preview')
+    notify(isReposted ? 'Repost removed' : 'Moment reposted to your profile')
   }
 
   async function sharePost(postId: string, destination: 'copy' | 'native' | 'whatsapp' | 'facebook' | 'sms' | 'email') {
