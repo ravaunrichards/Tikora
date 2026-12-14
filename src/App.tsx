@@ -670,10 +670,11 @@ function App() {
   const [featureCountdowns, setFeatureCountdowns] = useState<FeatureCountdownSchedule[]>(defaultFeatureCountdowns)
 
   useEffect(() => {
-    if (!supabase) return
+    const client = supabase
+    if (!client) return
     let cancelled = false
     const loadFeatureCountdowns = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('tikora_feature_countdowns')
         .select('feature_key, title, description, starts_at, ends_at')
         .eq('is_visible', true)
@@ -689,7 +690,7 @@ function App() {
       }))
     }
     void loadFeatureCountdowns()
-    const channel = supabase
+    const channel = client
       .channel('tikora-feature-countdowns')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_feature_countdowns' }, () => {
         void loadFeatureCountdowns()
@@ -697,7 +698,7 @@ function App() {
       .subscribe()
     return () => {
       cancelled = true
-      void supabase.removeChannel(channel)
+      void client.removeChannel(channel)
     }
   }, [])
 
