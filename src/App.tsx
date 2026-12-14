@@ -306,11 +306,10 @@ function App() {
         cohostTab === 'Quick invites' ? Boolean(creator.live) :
         cohostTab === 'People you may know' ? !followedCreators.includes(creator.id) :
         true
-      const regionMatch = cohostRegion === 'All regions' || creator.region === cohostRegion
-      const leagueRegionAllowed = currentLeagueTier === 'A' || cohostRegion === 'All regions' || cohostRegion === currentCreatorRegion
+      const regionMatch = currentLeagueTier === 'A' ? (cohostRegion === 'All regions' || creator.region === cohostRegion) : creator.region === currentCreatorRegion
       const typeMatch = cohostCreatorType === 'Any creator' || creator.category.toLowerCase() === cohostCreatorType.toLowerCase()
       const searchMatch = !term || [creator.name, creator.handle, creator.category, creator.region ?? ''].some((value) => value.toLowerCase().includes(term))
-      return !alreadyOnStage && !alreadyInvited && tabMatch && regionMatch && leagueRegionAllowed && typeMatch && searchMatch
+      return !alreadyOnStage && !alreadyInvited && tabMatch && regionMatch && typeMatch && searchMatch
     })
   }, [cohostSearch, cohostTab, cohostRegion, cohostCreatorType, participants, cohostInvites, followedCreators, currentLeagueTier, currentCreatorRegion])
 
@@ -1258,7 +1257,22 @@ function App() {
           </div>
           {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Co-host layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray"><div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div><div className="gift-tabs"><span className="active">All gifts</span><span>Favorites</span><span>Special</span><button onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div><div className="gift-grid">{gifts.map((gift) => <button key={gift.id} className="gift-card" onClick={() => sendGift(gift)}><span className="gift-emoji">{gift.emoji}</span><strong>{gift.name}</strong><small>◈ {gift.coins.toLocaleString()}</small></button>)}</div><p className="demo-caption">Demo gifts update local coins and gifter XP only. No real transfer occurs.</p></div></div>}
-          {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal"><div className="modal-heading"><div><div className="eyebrow">BUILD THE ROOM</div><h2>Invite a co-host.</h2><p>Add another creator to share the same LIVE stage.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div><div className="cohost-creator-list">{creators.filter((creator) => !participants.some((participant) => participant.id === creator.id)).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} /><div><strong>{creator.name}</strong><span>{creator.handle}</span></div><button className="button button-follow" onClick={() => inviteCreator(creator)}>＋ Invite</button></div>)}</div><p className="demo-caption">Co-host invitations are simulated in this local preview. Realtime acceptance requires accounts and LiveKit.</p></div></div>}
+          {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
+            <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
+            <div className="cohost-filter-tabs">{(['Friends','Quick invites','People you may know','Suggested'] as const).map((tab) => <button key={tab} className={cohostTab === tab ? 'cohost-filter-tab active' : 'cohost-filter-tab'} onClick={() => setCohostTab(tab)}>{tab}</button>)}</div>
+            <div className="search-box cohost-search"><span>⌕</span><input value={cohostSearch} onChange={(event) => setCohostSearch(event.target.value)} placeholder="Search creators by name or username" /></div>
+            <div className="cohost-preference-row">
+              <label><span>Creator type</span><select value={cohostCreatorType} onChange={(event) => setCohostCreatorType(event.target.value)}><option>Any creator</option><option>Music</option><option>Gaming</option><option>Lifestyle</option><option>Talk</option><option>Creator</option><option>Comedy</option></select></label>
+              <label><span>Preferred region</span><select value={currentLeagueTier === 'A' ? cohostRegion : currentCreatorRegion} disabled={currentLeagueTier !== 'A'} onChange={(event) => setCohostRegion(event.target.value)}><option>All regions</option><option>Caribbean</option><option>North America</option><option>Europe</option></select></label>
+            </div>
+            <p className="cohost-region-note">{currentLeagueTier === 'A' ? 'League A creators can search their own and other regions.' : 'League ' + currentLeagueTier + ' creators can invite from their own region only: ' + currentCreatorRegion + '.'}</p>
+            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INVITATIONS WAITING</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><button className="button button-follow" onClick={() => respondToCohostInvite(invite.creator.id, true)}>Accept preview</button><button className="pending-decline" onClick={() => respondToCohostInvite(invite.creator.id, false)}>Decline</button></div>)}</div>}
+            <div className="cohost-creator-list">
+              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region}</span></div><button className="button button-follow" onClick={() => inviteCreator(creator)}>＋ Invite</button></div>)}
+              {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
+            </div>
+            <p className="demo-caption">Invitations remain pending until accepted. Accept preview demonstrates the host workflow; real cross-account invitations require the authenticated invitation service and LiveKit.</p>
+          </div></div>}
         </div>
       )}
 
