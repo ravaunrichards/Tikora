@@ -1169,3 +1169,15 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .live-gift-feed { left:9px; bottom:10px; width:min(310px,calc(100% - 18px)); }
   .live-gift-toast { padding:6px 9px; font-size:8px; }
 }
+
+.gifter-program-setting { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:16px 0 4px; padding:12px; border:1px solid rgba(190,203,255,.12); border-radius:12px; background:rgba(255,255,255,.035); text-align:left; }
+.gifter-program-setting > div { min-width:0; display:grid; gap:5px; }
+.gifter-program-setting strong { color:#f2f4fc; font-size:9px; }
+.gifter-program-setting span { color:#929db8; font-size:8px; line-height:1.5; }
+.gifter-program-setting .button { flex:0 0 auto; padding:8px 12px; font-size:8px; }
+.level-emblem-placeholder { display:grid; place-items:center; width:70px; height:38px; color:#b9a7db; font-size:27px; transform:rotate(7deg); }
+.level-emblem-art { background-image:url('/assets/gifter-levels/level-badges-01-50.png'); background-repeat:no-repeat; background-size:500% 1000%; }
+.level-badge-art { background-image:url('/assets/gifter-levels/level-badges-01-50.png'); background-repeat:no-repeat; background-size:500% 1000%; }
+@media(max-width:600px) {
+  .gifter-program-setting { align-items:flex-start; flex-direction:column; }
+}
