@@ -31,12 +31,12 @@ Migration 014_fan_club_community.sql adds:
 - RLS policies for membership, roster access, owner-only fan-level updates, private content, chat, Heart Me and creator moderation. Realtime publication enables current members to receive new chat messages while the chat screen is open.
 - Notifications when a member joins, when the creator publishes an exclusive update, and when the shared Heart Me is created; new members are invited to contribute if the Heart Me already exists.
 
-Private member records, posts, chat and Heart Me contributions are not made public by the directory RPC. The private community invite link is only available to a club owner or member.
+Private member records, posts, chat and Heart Me contributions are not made public by the directory RPC. The private community invite link is only available to a club owner or member. The optional Top Supporters list ranks current members using their all-time LIVE gift coins and gift quantities sent to that club creator; creators can turn it off.
 
 ## Deliberate limits
 
 - Fan Club membership is free in this version.
-- Existing fan_level values are retained. Gifter XP, gift coins and the Gifter Level Up Program are not converted into Fan Club levels.
+- Fan Club levels use the existing fan_level field and are manually assigned by the creator. They remain separate from the Gifter Level Up Program; Gifter XP and gift coin spend never convert into Fan Club levels.
 - Perk level thresholds are creator-configurable; the code does not claim that a specific gifter badge unlocks a particular Fan Club perk.
 - Paid subscriptions, renewals, refunds, coin spending, creator revenue share and payouts are not enabled. Those require a payment provider, verified webhooks and approved platform economics.
 - The migration is committed to the feature branch but must be reviewed and applied through the project's normal Supabase migration process before the backend workspace is active.
