@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger, migration 011 applies the exact 50-level gifter thresholds and program enrollment controls, and migration 012 imports the expanded gift catalogue.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger, migration 011 applies the exact 50-level gifter thresholds and program enrollment controls, and migration 012 imports the expanded gift catalogue. Migration 013 hardens the separate Co-Host and Multi-Guest roles, capacities and acceptance flows.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -91,7 +91,7 @@ After `supabase db push`, deploy the updated token function:
 supabase functions deploy livekit-token
 ```
 
-The repository changes do not apply the migration or deploy the Edge Function to your Supabase project. Keep the LiveKit API key and secret server-side.
+The repository changes do not apply the migrations or deploy Edge Functions to your Supabase project. Keep the LiveKit API key and secret server-side.
 
 
 ## 8. LIVE gifting and creator support ledger
@@ -124,3 +124,19 @@ Migration 012 imports 1,687 unique gift names and coin prices, grouped into the 
 Authenticated accounts load the database catalogue in 500-row pages. The UI initially renders 72 results and reveals more on request. Offline preview uses the same checked-in snapshot.
 
 This is a dated third-party snapshot, not a live TikTok API. Artwork remains hosted by the source CDN; verify usage rights before commercial redistribution. Coin values are Tikora coin prices only, not USD values or creator payout entitlements.
+
+
+## 11. Separate Co-Host and Multi-Guest participation
+
+Co-Host and Multi-Guest are independent participation types. Co-Host is the additional-host system and enforces the selected composition: Duo (2 total hosts), Trio (3), Squad (4), or Team 2v2 (4 split into two teams). Multi-Guest has its own invitation inbox, roster, enable/disable setting and capacity of 1–8. Guests do not use Co-Host slots or change Co-Host team assignments.
+
+Migration 013 adds a persisted per-room Co-Host invitation toggle, database capacity guards for both sending and accepting Co-Host invitations, protection against shrinking a composition below the current host count, and a host-only Multi-Guest settings RPC that prevents capacity from being lowered below joined guests plus live pending invitations.
+
+Deploy both LiveKit Edge Functions after applying their corresponding migrations:
+
+```bash
+supabase functions deploy livekit-token
+supabase functions deploy manage-live-participant
+```
+
+The participant-management function needs the server-side LiveKit credentials and SUPABASE_SERVICE_ROLE_KEY. Removing a participant revokes their database publishing membership and asks LiveKit to disconnect an active participant identity. If LiveKit disconnection fails, the function reports that database access was revoked but the media disconnect needs operator attention.
