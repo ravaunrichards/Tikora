@@ -55,6 +55,9 @@ create table if not exists public.gift_combo_sessions (
 create index if not exists gift_combo_sessions_last_sent_idx
   on public.gift_combo_sessions(room_id, last_sent_at desc);
 
+alter table public.gift_combo_sessions enable row level security;
+revoke all on public.gift_combo_sessions from anon, authenticated;
+
 create table if not exists public.creator_gift_earnings (
   id uuid primary key default gen_random_uuid(),
   gift_event_id uuid not null unique references public.gift_events(id) on delete cascade,
@@ -190,7 +193,7 @@ $$;
 
 drop trigger if exists tikora_sync_gifter_level_badges on public.profiles;
 create trigger tikora_sync_gifter_level_badges
-after insert or update of gifter_xp on public.profiles
+after insert or update on public.profiles
 for each row execute function public.sync_tikora_gifter_level_badges();
 
 revoke all on function public.sync_tikora_gifter_level_badges() from public, anon, authenticated;
