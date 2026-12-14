@@ -3616,9 +3616,20 @@ function App() {
   function renderNotifications() {
     const unread = notifications.filter((item) => !item.read).length
     const incomingGuestInvites = guestInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
+    const incomingCohostNotifications = cohostInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
     return (
       <div className="page-stack">
         <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, Multi-Guest invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
+        {incomingCohostNotifications.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
+          <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Co-Host invitations</h2></div><span className="period-chip">{incomingCohostNotifications.length} pending</span></div>
+          {incomingCohostNotifications.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}>
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <div><strong>{invite.creator.name} invited you as a Co-Host</strong><span>Host composition · Team {invite.team.toUpperCase()}</span></div>
+            <button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true)}>Accept</button>
+            <button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false)}>Decline</button>
+          </div>)}
+          <p className="demo-caption">Accepting makes you a separate Co-Host in the selected host composition. It does not make you a Multi-Guest participant.</p>
+        </section>}
         {incomingGuestInvites.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Multi-Guest invitations</h2></div><span className="period-chip">{incomingGuestInvites.length} pending</span></div>
           {incomingGuestInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId}>
