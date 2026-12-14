@@ -14,6 +14,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Creator Studio: effects and filters, sticker/GIF tray, text overlays, Fan Club controls and join preview, Livo assistant preferences, LIVE Highlights/Replays/Clips, media gallery, video trim and profile-photo selectors.
 - LIVE Studio with public/followers/invite-only audience, auto/standard/high quality preference, camera/audio-only/gaming formats, comments/co-host/replay controls and gift goals.
 - Co-host rooms with side-by-side, grid, panel, spotlight and roundtable layouts.
+- Ranking Center with Daily Ranking, A–D League fragments and progression, seven-day Ranking History, a midnight-UTC Next Update countdown and Popular LIVE discovery ordered by recent viewer activity.
 - Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls and guest publishing permissions.
 - Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
 - Team battles, gift scoring, top-gifter recognition and victory-lap preview.
@@ -39,7 +40,7 @@ npm run dev
 
 ## Backend setup
 
-Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `015` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 009. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
+Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `019` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 009. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
 
 ## Production boundary
 
@@ -60,3 +61,8 @@ The Help Centre includes searchable FAQs, Contact Support, Report a Problem and 
 - Gift Gallery highlights the exact catalogue entries Enigmatic Creed and Guardian's Pledge (both listed at 4,999 coins in the dated catalogue snapshot).
 - LIVE Viewer Rankings has separate Top viewers and Guardian tabs. Top Viewers use the supplied like/comment/gift-coin scoring formula with watch time as a tie-break. Weekly Guardian standings count only Guardian's Pledge gifts received by the LIVE creator.
 - Migration 015 uses a fail-closed age verification gate for Top Viewer access. A trusted age-verification service must populate the server-only eligibility table before users can access that tab. Guardian standings are separate.
+
+
+## Ranking Center and Popular LIVE
+
+The Ranking Center uses the reference League A–D fragment rules, division progressions, daily ranking badge artwork, server-calculated daily standings, a seven-day daily ranking history and a UTC-midnight Next Update countdown. Popular LIVE returns public active rooms ordered by recent viewer heartbeats. Apply migration `019_daily_rankings_popular_live_history.sql` after `001`–`018`; rankings remain empty until real gift events are recorded. Send gifts continues to use the existing Gift Gallery and atomic ledger.
