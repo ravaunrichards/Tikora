@@ -1185,3 +1185,192 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .gift-tabs .gift-sound-trigger { margin-left:0; color:#a7e7e8; border-color:rgba(74,213,223,.2); background:rgba(74,213,223,.06); white-space:nowrap; }
 .gift-tabs .gift-sound-trigger[aria-pressed="false"] { color:#9aa6c1; border-color:rgba(190,203,255,.12); background:rgba(255,255,255,.025); }
 .gift-tabs .gift-sound-trigger:focus-visible { outline:2px solid rgba(74,213,223,.8); outline-offset:2px; }
+
+
+/* Full-stage LIVE gift celebrations, keyed to each catalogue animation. */
+.gift-celebration {
+  --gift-glow: rgba(115, 225, 235, .3);
+  position: absolute;
+  z-index: 16;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  isolation: isolate;
+}
+.gift-celebration::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: radial-gradient(ellipse at center, var(--gift-glow), transparent 63%);
+  opacity: 0;
+  animation: tikoraGiftStageGlow 4.6s ease both;
+}
+.gift-celebration-halo {
+  position: absolute;
+  width: min(58vw, 360px);
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--gift-glow) 85%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 32px var(--gift-glow), inset 0 0 28px var(--gift-glow);
+  opacity: 0;
+  animation: tikoraGiftHalo 3.8s ease-out both;
+}
+.gift-celebration-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(360px, 78%);
+  padding: 21px 24px 19px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 23px;
+  color: #fff;
+  background: linear-gradient(145deg,rgba(14,17,34,.94),rgba(32,23,48,.87));
+  box-shadow: 0 18px 65px rgba(0,0,0,.42), 0 0 38px var(--gift-glow);
+  text-align: center;
+  backdrop-filter: blur(16px);
+  animation: tikoraGiftCardShow 4.6s cubic-bezier(.2,.7,.2,1) both;
+}
+.gift-celebration-overline {
+  color: #f8dfa4;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: 2px;
+}
+.gift-celebration-emoji {
+  display: block;
+  margin: 1px 0;
+  font-size: clamp(66px, 12vw, 106px);
+  line-height: 1.04;
+  filter: drop-shadow(0 10px 18px var(--gift-glow));
+  animation: tikoraGiftHeroBounce 1.15s cubic-bezier(.35,.1,.2,1) infinite alternate;
+}
+.gift-celebration-card > strong {
+  color: #fff;
+  font-size: clamp(15px,2vw,20px);
+  font-weight: 950;
+  text-shadow: 0 2px 15px var(--gift-glow);
+}
+.gift-celebration-card > span:not(.gift-celebration-overline) {
+  color: #d8deef;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.gift-celebration-card > small {
+  margin-top: 2px;
+  color: #f6d28b;
+  font-size: 9px;
+  font-weight: 850;
+}
+.gift-celebration-particle {
+  position: absolute;
+  color: #fff0c6;
+  font-size: clamp(18px,4vw,32px);
+  filter: drop-shadow(0 0 10px var(--gift-glow));
+  opacity: 0;
+  animation: tikoraGiftParticle 2.4s ease-out both;
+}
+.gift-particle-one { top: 18%; left: 21%; animation-delay: .1s; }
+.gift-particle-two { right: 19%; top: 29%; animation-delay: .32s; font-size: 25px; }
+.gift-particle-three { left: 28%; bottom: 19%; animation-delay: .5s; font-size: 24px; }
+.gift-celebration-thumbs-up { --gift-glow: rgba(98,221,236,.4); }
+.gift-celebration-fire { --gift-glow: rgba(255,113,57,.43); }
+.gift-celebration-rose-bloom { --gift-glow: rgba(255,101,162,.42); }
+.gift-celebration-heart-burst { --gift-glow: rgba(255,84,144,.46); }
+.gift-celebration-rainbow { --gift-glow: rgba(160,119,255,.42); }
+.gift-celebration-pearl-shimmer { --gift-glow: rgba(175,214,255,.42); }
+.gift-celebration-medal-spin { --gift-glow: rgba(255,205,86,.42); }
+.gift-celebration-race-trail { --gift-glow: rgba(255,154,79,.42); }
+.gift-celebration-gold-spark { --gift-glow: rgba(255,209,87,.47); }
+.gift-celebration-jet-streak { --gift-glow: rgba(122,206,255,.45); }
+.gift-celebration-diamond-shimmer { --gift-glow: rgba(138,226,255,.48); }
+.gift-celebration-royal-crown { --gift-glow: rgba(255,202,96,.52); }
+.gift-celebration-thumbs-up .gift-celebration-emoji { animation-name: tikoraGiftThumb; }
+.gift-celebration-fire .gift-celebration-emoji { animation-name: tikoraGiftFlame; }
+.gift-celebration-rose-bloom .gift-celebration-emoji { animation-name: tikoraGiftBloom; }
+.gift-celebration-heart-burst .gift-celebration-emoji { animation-name: tikoraGiftHeart; }
+.gift-celebration-rainbow .gift-celebration-emoji { animation-name: tikoraGiftRainbow; }
+.gift-celebration-pearl-shimmer .gift-celebration-emoji,
+.gift-celebration-diamond-shimmer .gift-celebration-emoji { animation-name: tikoraGiftShimmer; }
+.gift-celebration-medal-spin .gift-celebration-emoji { animation-name: tikoraGiftSpin; }
+.gift-celebration-race-trail .gift-celebration-emoji,
+.gift-celebration-jet-streak .gift-celebration-emoji { animation-name: tikoraGiftSpeed; }
+.gift-celebration-gold-spark .gift-celebration-emoji,
+.gift-celebration-royal-crown .gift-celebration-emoji { animation-name: tikoraGiftRoyal; }
+@keyframes tikoraGiftStageGlow {
+  0%,100% { opacity: 0; }
+  12%,65% { opacity: .72; }
+}
+@keyframes tikoraGiftHalo {
+  0% { opacity: 0; transform: scale(.25) rotate(-25deg); }
+  20% { opacity: .8; }
+  82% { opacity: .25; transform: scale(1.2) rotate(35deg); }
+  100% { opacity: 0; transform: scale(1.5) rotate(55deg); }
+}
+@keyframes tikoraGiftCardShow {
+  0% { opacity: 0; transform: translateY(30px) scale(.76); }
+  13% { opacity: 1; transform: translateY(0) scale(1.04); }
+  22%,70% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-18px) scale(.94); }
+}
+@keyframes tikoraGiftHeroBounce {
+  from { transform: translateY(3px) scale(.96); }
+  to { transform: translateY(-7px) scale(1.06); }
+}
+@keyframes tikoraGiftParticle {
+  0% { opacity: 0; transform: translateY(24px) scale(.2) rotate(-30deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-74px) scale(1.5) rotate(50deg); }
+}
+@keyframes tikoraGiftThumb {
+  from { transform: rotate(-18deg) scale(.92); }
+  to { transform: rotate(18deg) scale(1.1); }
+}
+@keyframes tikoraGiftFlame {
+  from { transform: translateY(6px) scale(.9) rotate(-5deg); filter: brightness(.92); }
+  to { transform: translateY(-8px) scale(1.1) rotate(5deg); filter: brightness(1.35); }
+}
+@keyframes tikoraGiftBloom {
+  0% { transform: scale(.72) rotate(-22deg); }
+  65% { transform: scale(1.18) rotate(12deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes tikoraGiftHeart {
+  0%,100% { transform: scale(.88); }
+  50% { transform: scale(1.2); }
+}
+@keyframes tikoraGiftRainbow {
+  from { transform: rotate(-9deg) scale(.96); filter: hue-rotate(0); }
+  to { transform: rotate(9deg) scale(1.09); filter: hue-rotate(90deg); }
+}
+@keyframes tikoraGiftShimmer {
+  from { transform: scale(.94); filter: brightness(.85) drop-shadow(0 0 3px #fff); }
+  to { transform: scale(1.1); filter: brightness(1.45) drop-shadow(0 0 22px #fff); }
+}
+@keyframes tikoraGiftSpin {
+  from { transform: rotateY(0) scale(.95); }
+  to { transform: rotateY(180deg) scale(1.12); }
+}
+@keyframes tikoraGiftSpeed {
+  from { transform: translateX(-12px) rotate(-6deg); }
+  to { transform: translateX(12px) rotate(6deg); }
+}
+@keyframes tikoraGiftRoyal {
+  from { transform: translateY(4px) scale(.9); filter: drop-shadow(0 0 4px #e7b955); }
+  to { transform: translateY(-7px) scale(1.12); filter: drop-shadow(0 0 24px #ffda79); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-celebration *,
+  .gift-celebration::before {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+@media (max-width: 600px) {
+  .gift-celebration-card { width: min(310px,84%); padding:17px 16px; }
+  .gift-celebration-particle.gift-particle-one { left:10%; }
+  .gift-celebration-particle.gift-particle-two { right:9%; }
+}
