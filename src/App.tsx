@@ -423,17 +423,20 @@ function App() {
 
   useEffect(() => {
     const client = supabase
-    if (!client || !session) {
+    const activeSession = session
+    if (!client || !activeSession) {
       setNetworkCreators([])
       return
     }
+    const apiClient = client as NonNullable<typeof client>
+    const account = activeSession as Session
     let cancelled = false
     async function loadNetworkCreators() {
       setNetworkProfilesLoading(true)
       try {
-        const { data, error } = await client.from('profiles')
+        const { data, error } = await apiClient.from('profiles')
           .select('id, username, display_name, avatar_url, bio')
-          .neq('id', session.user.id)
+          .neq('id', account.user.id)
           .order('created_at', { ascending: false })
           .limit(80)
         if (cancelled) return
@@ -473,14 +476,16 @@ function App() {
 
   useEffect(() => {
     const client = supabase
-    if (!client || !session) {
+    const activeSession = session
+    if (!client || !activeSession) {
       setBackendLiveRooms([])
       return
     }
+    const apiClient = client as NonNullable<typeof client>
     let cancelled = false
     async function loadBackendLiveRooms() {
       try {
-        const { data: rooms, error } = await client.from('live_rooms')
+        const { data: rooms, error } = await apiClient.from('live_rooms')
           .select('id, room_name, title, mode, audience, host_id, started_at')
           .eq('status', 'live')
           .order('started_at', { ascending: false })
@@ -495,7 +500,7 @@ function App() {
           return
         }
         const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
-        const { data: profiles, error: profileError } = await client.from('profiles')
+        const { data: profiles, error: profileError } = await apiClient.from('profiles')
           .select('id, username, display_name, avatar_url')
           .in('id', hostIds)
         if (cancelled) return
@@ -544,13 +549,16 @@ function App() {
 
   useEffect(() => {
     const client = supabase
-    if (!client || !session) return
+    const activeSession = session
+    if (!client || !activeSession) return
+    const apiClient = client as NonNullable<typeof client>
+    const account = activeSession as Session
     let cancelled = false
     async function loadInvitations() {
       try {
-        const { data, error } = await client.from('live_invitations')
+        const { data, error } = await apiClient.from('live_invitations')
           .select('id, room_id, invited_by, team, status')
-          .eq('invited_user', session.user.id)
+          .eq('invited_user', account.user.id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
         if (cancelled) return
