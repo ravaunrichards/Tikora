@@ -372,7 +372,7 @@ do $
 declare
   v_table text;
 begin
-  foreach v_table in array array['creator_gift_earnings','user_gifter_level_badges'] loop
+  foreach v_table in array array['creator_gift_earnings','user_gifter_level_badges','wallets','profiles'] loop
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime'
