@@ -1,0 +1,94 @@
+export type Creator = {
+  id: string
+  name: string
+  handle: string
+  initials: string
+  color: string
+  followers: string
+  category: string
+  live?: boolean
+  verified?: boolean
+}
+
+export type FeedPost = {
+  id: string
+  creatorId: string
+  caption: string
+  topic: string
+  art: string
+  likes: number
+  comments: number
+  time: string
+}
+
+export type Gift = {
+  id: string
+  name: string
+  emoji: string
+  coins: number
+  tier: 'Starter' | 'Classic' | 'Premium' | 'Elite'
+}
+
+export const creators: Creator[] = [
+  { id: 'nia', name: 'Nia James', handle: '@niaonair', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)', followers: '24.8K', category: 'Music', live: true, verified: true },
+  { id: 'marc', name: 'Marcus Reid', handle: '@marcusmakes', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)', followers: '18.2K', category: 'Creator', live: true },
+  { id: 'keisha', name: 'Keisha Bloom', handle: '@keishabloom', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)', followers: '12.6K', category: 'Lifestyle', verified: true },
+  { id: 'jay', name: 'Jay Rivers', handle: '@jayriverslive', initials: 'JR', color: 'linear-gradient(135deg,#818cf8,#22d3ee)', followers: '9.4K', category: 'Gaming', live: true },
+  { id: 'sol', name: 'Sol Bennett', handle: '@solsunday', initials: 'SB', color: 'linear-gradient(135deg,#fb923c,#e879f9)', followers: '7.1K', category: 'Talk', live: true },
+  { id: 'dev', name: 'Dev Carter', handle: '@devafterdark', initials: 'DC', color: 'linear-gradient(135deg,#a3e635,#14b8a6)', followers: '5.8K', category: 'Comedy' },
+]
+
+export const initialPosts: FeedPost[] = [
+  { id: 'post-1', creatorId: 'nia', caption: 'A little rehearsal before the lights come on ✨ What song should be next?', topic: 'Music', art: 'art-sunset', likes: 1284, comments: 86, time: '12 min ago' },
+  { id: 'post-2', creatorId: 'marc', caption: 'Building something new, one frame at a time. The process is the fun part.', topic: 'Creator life', art: 'art-neon', likes: 842, comments: 42, time: '31 min ago' },
+  { id: 'post-3', creatorId: 'keisha', caption: 'Sunday reset 🌿 Take the time to pour a little back into yourself.', topic: 'Lifestyle', art: 'art-garden', likes: 2160, comments: 119, time: '1 hr ago' },
+]
+
+export const gifts: Gift[] = [
+  { id: 'thumbs-up', name: 'Thumbs Up', emoji: '👍', coins: 5, tier: 'Starter' },
+  { id: 'fire', name: 'This is Fire', emoji: '🔥', coins: 10, tier: 'Starter' },
+  { id: 'rose', name: 'Rose', emoji: '🌹', coins: 15, tier: 'Starter' },
+  { id: 'love', name: 'Love', emoji: '💗', coins: 25, tier: 'Starter' },
+  { id: 'happy-day', name: 'Happy Day', emoji: '🌈', coins: 50, tier: 'Classic' },
+  { id: 'fancy-pearl', name: 'Fancy Pearl', emoji: '🦪', coins: 100, tier: 'Classic' },
+  { id: 'first-place', name: '1st Place', emoji: '🏅', coins: 250, tier: 'Classic' },
+  { id: 'lets-ride', name: "Let's Ride", emoji: '🏎️', coins: 500, tier: 'Premium' },
+  { id: 'gold-gummy', name: 'Gold Gummy', emoji: '🧸', coins: 1000, tier: 'Premium' },
+  { id: 'elite-status', name: 'Elite Status', emoji: '✈️', coins: 1500, tier: 'Elite' },
+  { id: 'ice-diamond', name: 'Ice Diamond', emoji: '💎', coins: 2000, tier: 'Elite' },
+  { id: 'pure-royalty', name: 'Pure Royalty', emoji: '👑', coins: 3000, tier: 'Elite' },
+]
+
+export const coHostLayouts = [
+  { name: 'Side by Side', detail: 'Two equal host panels', slots: 2, icon: '▥' },
+  { name: 'Fixed Grid', detail: 'Stable 3 × 3 host grid', slots: 9, icon: '▦' },
+  { name: 'Fluid Grid', detail: 'Responsive host grid', slots: 9, icon: '▤' },
+  { name: 'Fixed Panel', detail: 'Main host with fixed panels', slots: 5, icon: '▣' },
+  { name: 'Fluid Panel', detail: 'Main host with flexible panels', slots: 5, icon: '▧' },
+  { name: 'Full Screen', detail: 'One host fills the stage', slots: 1, icon: '□' },
+  { name: 'Roundtable 1', detail: 'Balanced roundtable layout', slots: 4, icon: '◫' },
+  { name: 'Roundtable 2', detail: 'Wide roundtable layout', slots: 6, icon: '◩' },
+  { name: 'Spotlight', detail: 'Spotlight host plus supporting hosts', slots: 5, icon: '◪' },
+] as const
+
+export const leagueFragments = [
+  { fragments: '-1', range: 'Bottom 99%', label: 'Needs a boost' },
+  { fragments: '0', range: 'Top 60%', label: 'Rising' },
+  { fragments: '1', range: 'Top 20%', label: 'Contender' },
+  { fragments: '2', range: 'Top 10%', label: 'Elite' },
+  { fragments: '3', range: 'Top 1%', label: 'Champion' },
+]
+
+export const leaderboard = [
+  { name: 'Nia James', handle: '@niaonair', points: '18,420', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)' },
+  { name: 'Marcus Reid', handle: '@marcusmakes', points: '16,870', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)' },
+  { name: 'Keisha Bloom', handle: '@keishabloom', points: '14,205', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)' },
+  { name: 'Jay Rivers', handle: '@jayriverslive', points: '11,940', initials: 'JR', color: 'linear-gradient(135deg,#818cf8,#22d3ee)' },
+  { name: 'Sol Bennett', handle: '@solsunday', points: '9,610', initials: 'SB', color: 'linear-gradient(135deg,#fb923c,#e879f9)' },
+]
+
+export const chats = [
+  { id: 'c1', name: 'Nia James', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)', message: 'That live was so much fun!', time: '2m', unread: 2 },
+  { id: 'c2', name: 'Marcus Reid', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)', message: 'Sent you the room layout.', time: '1h', unread: 0 },
+  { id: 'c3', name: 'Keisha Bloom', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)', message: 'Are we still on for tonight?', time: '3h', unread: 1 },
+]

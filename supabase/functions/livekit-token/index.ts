@@ -1,0 +1,91 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { AccessToken } from 'npm:livekit-server-sdk@2.20.2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
+
+  const authorization = request.headers.get('Authorization')
+  if (!authorization) return jsonResponse({ error: 'Authorization required' }, 401)
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const livekitUrl = Deno.env.get('LIVEKIT_URL')
+  const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
+  const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
+
+  if (!supabaseUrl || !supabaseAnonKey || !livekitUrl || !livekitApiKey || !livekitApiSecret) {
+    return jsonResponse({ error: 'LiveKit token service is not configured' }, 503)
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+
+  const { data: authData, error: authError } = await supabase.auth.getUser()
+  if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
+
+  let body: { roomName?: string; canPublish?: boolean }
+  try {
+    body = await request.json()
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON body' }, 400)
+  }
+
+  const roomName = body.roomName?.trim() ?? ''
+  if (!/^[a-zA-Z0-9_-]{3,90}$/.test(roomName)) {
+    return jsonResponse({ error: 'Invalid room name' }, 400)
+  }
+
+  const { data: room, error: roomError } = await supabase
+    .from('live_rooms')
+    .select('id, host_id, status')
+    .eq('room_name', roomName)
+    .eq('status', 'live')
+    .maybeSingle()
+
+  if (roomError || !room) return jsonResponse({ error: 'Live room not found or no longer active' }, 404)
+
+  const { data: participant, error: participantError } = await supabase
+    .from('live_participants')
+    .select('role')
+    .eq('room_id', room.id)
+    .eq('user_id', authData.user.id)
+    .maybeSingle()
+
+  if (participantError) return jsonResponse({ error: 'Unable to verify room membership' }, 500)
+  if (!participant && room.host_id !== authData.user.id) {
+    return jsonResponse({ error: 'You must be invited as a co-host before publishing' }, 403)
+  }
+
+  const isHost = room.host_id === authData.user.id
+  const canPublish = isHost || participant?.role === 'co_host'
+  const token = new AccessToken(livekitApiKey, livekitApiSecret, {
+    identity: authData.user.id,
+    ttl: '45m',
+    metadata: JSON.stringify({ role: isHost ? 'host' : participant?.role ?? 'viewer' }),
+  })
+
+  token.addGrant({
+    roomJoin: true,
+    room: roomName,
+    canPublish: canPublish && body.canPublish !== false,
+    canSubscribe: true,
+  })
+
+  return jsonResponse({ url: livekitUrl, token: await token.toJwt() })
+})
