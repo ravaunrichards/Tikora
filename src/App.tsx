@@ -476,7 +476,7 @@ function EventCountdownCard({ feature, schedule }: { feature: FeatureCountdownDe
     <article className={'feature-countdown-card countdown-' + feature.accent}>
       <div className="feature-countdown-topline">
         <span className="feature-countdown-kicker">TIKORA EVENT</span>
-        <span className={'feature-countdown-status status-' + status.toLowerCase().replace(/\\s+/g, '-')}>{status}</span>
+        <span className={'feature-countdown-status status-' + status.toLowerCase().replace(/\s+/g, '-')}>{status}</span>
       </div>
       <div className="feature-countdown-heading">
         <h3>{schedule.title || feature.title}</h3>
@@ -679,7 +679,7 @@ function App() {
         .eq('is_visible', true)
       if (cancelled || error) return
       const rows = (data ?? []) as FeatureCountdownSchedule[]
-      const schedulesByKey = new Map(rows.map((row) => [row.feature_key, row]))
+      const schedulesByKey = new Map(rows.map((row) => [row.feature_key, row] as const))
       setFeatureCountdowns(countdownFeatures.map((feature) => schedulesByKey.get(feature.key) ?? {
         feature_key: feature.key,
         title: feature.title,
