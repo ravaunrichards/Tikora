@@ -1,3 +1,5 @@
+import { referenceGiftCatalogue } from './gift-catalog'
+
 export type Creator = {
   id: string
   name: string
@@ -37,6 +39,8 @@ export type Gift = {
   animationKey?: string
   soundKey?: string | null
   comboWindowSeconds?: number
+  imageUrl?: string
+  sourceUrl?: string
 }
 
 export const creators: Creator[] = [
@@ -54,20 +58,7 @@ export const initialPosts: FeedPost[] = [
   { id: 'post-3', creatorId: 'keisha', caption: 'Sunday reset 🌿 Take the time to pour a little back into yourself.', topic: 'Lifestyle', art: 'art-garden', likes: 2160, comments: 119, time: '1 hr ago' },
 ]
 
-export const gifts: Gift[] = [
-  { id: 'thumbs-up', name: 'Thumbs Up', emoji: '👍', coins: 5, tier: 'Starter', category: 'Reactions', animationKey: 'thumbs-up' },
-  { id: 'fire', name: 'This is Fire', emoji: '🔥', coins: 10, tier: 'Starter', category: 'Reactions', animationKey: 'flame' },
-  { id: 'rose', name: 'Rose', emoji: '🌹', coins: 15, tier: 'Starter', category: 'Flowers', animationKey: 'rose-bloom' },
-  { id: 'love', name: 'Love', emoji: '💗', coins: 25, tier: 'Starter', category: 'Hearts', animationKey: 'heart-burst' },
-  { id: 'happy-day', name: 'Happy Day', emoji: '🌈', coins: 50, tier: 'Classic', category: 'Celebrations', animationKey: 'rainbow' },
-  { id: 'fancy-pearl', name: 'Fancy Pearl', emoji: '🦪', coins: 100, tier: 'Classic', category: 'Celebrations', animationKey: 'pearl-shimmer' },
-  { id: 'first-place', name: '1st Place', emoji: '🏅', coins: 250, tier: 'Classic', category: 'Awards', animationKey: 'medal-spin' },
-  { id: 'lets-ride', name: "Let's Ride", emoji: '🏎️', coins: 500, tier: 'Premium', category: 'Vehicles', animationKey: 'race-trail' },
-  { id: 'gold-gummy', name: 'Gold Gummy', emoji: '🧸', coins: 1000, tier: 'Premium', category: 'Premium', animationKey: 'gold-spark' },
-  { id: 'elite-status', name: 'Elite Status', emoji: '✈️', coins: 1500, tier: 'Elite', category: 'Luxury', animationKey: 'jet-streak' },
-  { id: 'ice-diamond', name: 'Ice Diamond', emoji: '💎', coins: 2000, tier: 'Elite', category: 'Luxury', animationKey: 'diamond-shimmer' },
-  { id: 'pure-royalty', name: 'Pure Royalty', emoji: '👑', coins: 3000, tier: 'Elite', category: 'Luxury', animationKey: 'royal-crown' },
-]
+export const gifts: Gift[] = referenceGiftCatalogue
 
 export const coHostLayouts = [
   { name: 'Side by Side', detail: 'Two equal host panels', slots: 2, icon: '▥', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Side%20by%20Side.png' },

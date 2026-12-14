@@ -24,7 +24,7 @@ The manifest stores each file's source repository, relative path, category, name
 | Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
-| Gift catalogue and coin values | LIVE room → Send a gift |
+| Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries) |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
 | Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
 | League A fragment rules and examples | League screen and rank-fragment explainer |
@@ -109,7 +109,7 @@ The migration and updated Edge Function are committed in Tikora; they still need
 
 ## Migration 010: LIVE gifting, combos and creator gross-gift records
 
-- Extends the source 12-gift catalogue with categories, sort order, animation keys and combo windows. Gift prices and names remain sourced from the supplied Video Gifts reference catalogue.
+- Defines the starter gift catalogue metadata, order, animation keys and combo windows. Migration 012 expands the selectable catalogue to all 1,687 gifts in the linked gift-list reference.
 - Adds per-room sender/recipient/gift combo sessions and a combo count on each persisted gift event.
 - Keeps the atomic wallet debit, gift event, gifter XP and League score update in the `send_gift` RPC; the existing gift-event notification and goal/battle triggers continue to fire.
 - Adds a creator gross gift-coin ledger entry for each received gift, with an authenticated creator summary. This is gross gift-coin activity, not money or a withdrawable balance.
@@ -127,3 +127,14 @@ No creator revenue-share percentage or coin-to-cash conversion is assumed. Cash 
 - Reconciles existing badge rows after correcting the thresholds.
 
 The reference's four reward tokens do not specify unlock levels, claim criteria or redemption rules. Reward entitlement and fulfilment are intentionally not represented as active claims until those rules are defined.
+
+
+## Migration 012: expanded reference gift catalogue
+
+- Adds image and source-provenance fields to the existing gifts table.
+- Imports 1,687 unique names and coin prices from the gift-list site linked in `Reference/reference websites.txt`.
+- Stores each image URL, gift detail-page URL and snapshot date.
+- Deactivates old starter gifts rather than deleting them, preserving historical gift-event foreign keys.
+- Does not infer USD cash value, licensed sound/animation files, creator settlement rates or payout entitlements from the third-party source.
+
+The migration is committed in Tikora but must still be applied and validated in the intended Supabase project.

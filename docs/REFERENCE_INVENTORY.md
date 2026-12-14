@@ -30,3 +30,9 @@ The two source repositories remain separate and unchanged. Their binaries are no
 
 - https://github.com/ravaunrichards/Reference
 - https://github.com/ravaunrichards/Temporary-Reference
+
+## Gift-list catalogue snapshot
+
+The Reference repository's `reference websites.txt` links to [Livecade's gift-list page](https://livecade.io/tiktok-gift-list/). Tikora includes a dated **1,687-entry gift catalogue snapshot** in `src/gift-catalog.ts` and `supabase/migrations/012_live_gift_reference_catalogue.sql`. This is separate from the 1,669 visual assets counted above.
+
+Each record stores the source name, coin price, image URL and gift detail-page URL. Artwork loads on demand from the source CDN rather than being bulk-downloaded into Tikora. See [GIFT_CATALOGUE.md](GIFT_CATALOGUE.md).
