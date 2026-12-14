@@ -31,6 +31,7 @@ type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
+type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
@@ -42,7 +43,7 @@ type Participant = {
   name: string
   initials: string
   color: string
-  role: 'Host' | 'Co-host'
+  role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
 type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string }
@@ -58,6 +59,7 @@ type LiveRoom = {
   roomName?: string
   audience?: 'public' | 'followers' | 'private'
   canPublish?: boolean
+  participationRole?: 'host' | 'co_host' | 'guest' | 'viewer'
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
@@ -409,6 +411,11 @@ function App() {
   const [walletOpen, setWalletOpen] = useState(false)
   const [giftOpen, setGiftOpen] = useState(false)
   const [coHostOpen, setCoHostOpen] = useState(false)
+  const [multiGuestOpen, setMultiGuestOpen] = useState(false)
+  const [guestSearch, setGuestSearch] = useState('')
+  const [guestInvites, setGuestInvites] = useState<GuestInvite[]>([])
+  const [multiGuestEnabled, setMultiGuestEnabled] = useState(true)
+  const [multiGuestLimit, setMultiGuestLimit] = useState(8)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
@@ -747,6 +754,96 @@ function App() {
 
   useEffect(() => {
     const client = supabase
+    const activeSession = session
+    if (!client || !activeSession) {
+      setGuestInvites((current) => current.filter((item) => item.direction !== 'incoming'))
+      return
+    }
+    const apiClient = client as NonNullable<typeof client>
+    const account = activeSession as Session
+    let cancelled = false
+
+    async function loadGuestInvitations() {
+      const { data, error } = await apiClient.from('live_guest_invitations')
+        .select('id, room_id, invited_by, room_name, room_title, room_mode, room_audience, expires_at')
+        .eq('invited_user', account.user.id)
+        .eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false })
+      if (cancelled) return
+      if (error) {
+        notify('Multi-Guest invitations could not be loaded: ' + error.message)
+        return
+      }
+      if (!data?.length) {
+        setGuestInvites((current) => current.filter((item) => item.direction !== 'incoming'))
+        return
+      }
+
+      const inviterIds = [...new Set(data.map((item: { invited_by: string }) => item.invited_by))]
+      const { data: profiles, error: profileError } = await apiClient.from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .in('id', inviterIds)
+      if (cancelled) return
+      if (profileError) {
+        notify('Guest inviter profiles could not be loaded: ' + profileError.message)
+        return
+      }
+
+      const mappedCreators: Creator[] = (profiles ?? []).map((profile: { id: string; username: string | null; display_name: string | null; avatar_url?: string | null }) => {
+        const name = profile.display_name || profile.username || 'Tikora creator'
+        return {
+          id: profile.id,
+          name,
+          handle: '@' + (profile.username || 'creator'),
+          initials: name.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
+          followers: 'Tikora creator',
+          category: 'Creator',
+        }
+      })
+
+      const mapped: GuestInvite[] = []
+      for (const invite of data as { id: string; room_id: string; invited_by: string; room_name: string; room_title: string; room_mode: string; room_audience: 'public' | 'followers' | 'private'; expires_at: string }[]) {
+        const creator = mappedCreators.find((item) => item.id === invite.invited_by)
+        if (!creator) continue
+        mapped.push({
+          creator,
+          invitationId: invite.id,
+          roomId: invite.room_id,
+          roomName: invite.room_name,
+          roomTitle: invite.room_title,
+          mode: invite.room_mode === 'audio_only' ? 'Audio only' : invite.room_mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+          audience: invite.room_audience,
+          status: 'pending',
+          direction: 'incoming',
+          expiresAt: invite.expires_at,
+        })
+      }
+      setGuestInvites((current) => [
+        ...current.filter((item) => item.direction !== 'incoming'),
+        ...mapped,
+      ])
+    }
+
+    void loadGuestInvitations()
+    const channel = apiClient.channel('tikora-guest-inbox-' + account.user.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_guest_invitations',
+        filter: 'invited_user=eq.' + account.user.id,
+      }, () => { void loadGuestInvitations() })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(channel)
+    }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    const client = supabase
     const account = session
     if (!client || !account) return
     const apiClient = client as NonNullable<typeof client>
@@ -959,13 +1056,19 @@ function App() {
     const liveRoom = room as LiveRoom
     let cancelled = false
     async function loadLiveRoomState() {
-      const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }] = await Promise.all([
+      const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }, { data: roomConfig, error: roomConfigError }] = await Promise.all([
         apiClient.from('live_goals').select('id, title, goal_type, target_value, current_value')
           .eq('room_id', liveRoom.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit').eq('id', liveRoom.id).maybeSingle(),
       ])
       if (cancelled) return
+      if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
+      else if (roomConfig) {
+        setMultiGuestEnabled(roomConfig.multi_guest_enabled)
+        setMultiGuestLimit(roomConfig.multi_guest_limit)
+      }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
         setGiftGoalId(goal.id)
@@ -998,6 +1101,20 @@ function App() {
       void refreshLiveParticipants(activeRoom.id)
     }
   }, [activeRoom?.id, session?.user.id, liveKitRoom])
+
+  useEffect(() => {
+    if (!supabase || !activeRoom?.id || !session) return
+    const client = supabase as NonNullable<typeof supabase>
+    const channel = client.channel('tikora-live-guest-roster-' + activeRoom.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_guest_participants',
+        filter: 'room_id=eq.' + activeRoom.id,
+      }, () => { void refreshLiveParticipants(activeRoom.id!) })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [activeRoom?.id, session?.user.id])
 
   useEffect(() => {
     const client = supabase
@@ -1350,6 +1467,7 @@ function App() {
         viewers: 0,
         audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
         canPublish: true,
+        participationRole: 'host',
       })
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
@@ -1387,6 +1505,11 @@ function App() {
   }
 
   async function leaveCurrentLive() {
+    const roomId = activeRoom?.id
+    if (roomId && activeRoom?.participationRole === 'guest' && supabase) {
+      const { error } = await supabase.rpc('leave_tikora_multi_guest_room', { p_room_id: roomId })
+      if (error) notify('You left the stream, but your guest seat could not be cleared: ' + error.message)
+    }
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
@@ -1475,7 +1598,7 @@ function App() {
             await room.localParticipant.setMicrophoneEnabled(true)
             if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
             setLiveKitRoom(room)
-            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true })
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host' })
             await refreshLiveParticipants(invite.roomId)
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
@@ -1497,6 +1620,202 @@ function App() {
       setCohostInvites((current) => current.map((item) => item.creator.id === creatorId ? { ...item, status: 'declined' } : item))
       notify(invite.creator.name + ' declined the co-host invitation')
     }
+  }
+
+  async function openMultiGuestPanel() {
+    if (!activeRoom?.isMine || !activeRoom.id || !supabase || !session) {
+      notify('Only the authenticated LIVE host can manage Multi-Guest invitations.')
+      return
+    }
+    setMultiGuestOpen(true)
+    const { data, error } = await supabase.from('live_guest_invitations')
+      .select('id, room_id, invited_user, room_name, room_title, room_mode, room_audience, expires_at')
+      .eq('room_id', activeRoom.id)
+      .eq('invited_by', session.user.id)
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+    if (error) {
+      notify('Outgoing guest invitations could not be loaded: ' + error.message)
+      return
+    }
+    const invitedIds = [...new Set((data ?? []).map((item: { invited_user: string }) => item.invited_user))]
+    if (!invitedIds.length) {
+      setGuestInvites((current) => current.filter((item) => item.direction !== 'outgoing' || item.roomId !== activeRoom.id))
+      return
+    }
+    const { data: profiles, error: profileError } = await supabase.from('profiles')
+      .select('id, username, display_name, avatar_url')
+      .in('id', invitedIds)
+    if (profileError) {
+      notify('Guest profiles could not be loaded: ' + profileError.message)
+      return
+    }
+    const outgoing: GuestInvite[] = []
+    for (const invite of data as { id: string; room_id: string; invited_user: string; room_name: string; room_title: string; room_mode: string; room_audience: 'public' | 'followers' | 'private'; expires_at: string }[]) {
+      const profile = profiles?.find((item: { id: string }) => item.id === invite.invited_user)
+      if (!profile) continue
+      const name = profile.display_name || profile.username || 'Tikora creator'
+      outgoing.push({
+        creator: {
+          id: profile.id,
+          name,
+          handle: '@' + (profile.username || 'creator'),
+          initials: name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
+          followers: 'Tikora creator',
+          category: 'Creator',
+        },
+        invitationId: invite.id,
+        roomId: invite.room_id,
+        roomName: invite.room_name,
+        roomTitle: invite.room_title,
+        mode: invite.room_mode === 'audio_only' ? 'Audio only' : invite.room_mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+        audience: invite.room_audience,
+        status: 'pending',
+        direction: 'outgoing',
+        expiresAt: invite.expires_at,
+      })
+    }
+    setGuestInvites((current) => [
+      ...current.filter((item) => item.direction !== 'outgoing' || item.roomId !== activeRoom.id),
+      ...outgoing,
+    ])
+  }
+
+  async function inviteMultiGuest(creator: Creator) {
+    if (!supabase || !session || !activeRoom?.id || !activeRoom.isMine) {
+      notify('Only the LIVE host can invite a Multi-Guest participant.')
+      return
+    }
+    if (!multiGuestEnabled) {
+      notify('Enable Multi-Guest before sending invitations.')
+      return
+    }
+    if (creator.id === session.user.id) {
+      notify('You are already hosting this LIVE.')
+      return
+    }
+    if (participants.some((participant) => participant.id === creator.id)) {
+      notify('This creator is already participating in the LIVE.')
+      return
+    }
+    const { data, error } = await supabase.rpc('send_tikora_guest_invitation', {
+      p_room_id: activeRoom.id,
+      p_invited_user: creator.id,
+    })
+    if (error) {
+      notify('Multi-Guest invitation could not be sent: ' + error.message)
+      return
+    }
+    const invite: GuestInvite = {
+      creator,
+      invitationId: String(data),
+      roomId: activeRoom.id,
+      roomName: activeRoom.roomName ?? '',
+      roomTitle: activeRoom.title,
+      mode: activeRoom.mode,
+      audience: activeRoom.audience ?? 'public',
+      status: 'pending',
+      direction: 'outgoing',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    }
+    setGuestInvites((current) => [invite, ...current.filter((item) => item.invitationId !== invite.invitationId)])
+    notify('Multi-Guest invitation sent to ' + creator.name)
+  }
+
+  async function respondToGuestInvitation(invite: GuestInvite, accept: boolean) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    const { data: roomId, error } = await supabase.rpc('respond_to_tikora_guest_invitation', {
+      p_invitation_id: invite.invitationId,
+      p_accept: accept,
+    })
+    if (error) {
+      notify('Guest invitation response failed: ' + error.message)
+      return
+    }
+    if (!accept) {
+      setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'declined' } : item))
+      notify('You declined the Multi-Guest invitation.')
+      return
+    }
+    if (!roomId) {
+      setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'expired' } : item))
+      notify('This Multi-Guest invitation has expired.')
+      return
+    }
+
+    try {
+      const { data: roomRecord, error: roomError } = await supabase.from('live_rooms')
+        .select('id, room_name, title, mode, audience, host_id')
+        .eq('id', String(roomId))
+        .eq('status', 'live')
+        .single()
+      if (roomError) throw roomError
+      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
+      await room.localParticipant.setMicrophoneEnabled(true)
+      if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
+      setLiveKitRoom(room)
+      setMuted(false)
+      setCameraOff(roomRecord.mode !== 'camera')
+      setActiveRoom({
+        id: roomRecord.id,
+        roomName: roomRecord.room_name,
+        name: invite.creator.name,
+        handle: invite.creator.handle,
+        title: roomRecord.title,
+        mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+        isMine: false,
+        viewers: 0,
+        audience: roomRecord.audience,
+        canPublish: true,
+        participationRole: 'guest',
+      })
+      await refreshLiveParticipants(roomRecord.id)
+      setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'accepted' } : item))
+      setScreen('live')
+      notify('You joined the LIVE as a Multi-Guest participant.')
+    } catch (connectionError) {
+      await supabase.rpc('leave_tikora_multi_guest_room', { p_room_id: String(roomId) })
+      notify(connectionError instanceof Error ? connectionError.message : 'Could not connect to the Multi-Guest room.')
+    }
+  }
+
+  async function removeMultiGuest(guestId: string) {
+    if (!supabase || !activeRoom?.id || !activeRoom.isMine) return
+    const { error } = await supabase.rpc('remove_tikora_live_guest', {
+      p_room_id: activeRoom.id,
+      p_guest_user: guestId,
+    })
+    if (error) {
+      notify('Guest could not be removed: ' + error.message)
+      return
+    }
+    setGuestInvites((current) => current.map((item) =>
+      item.direction === 'outgoing' && item.creator.id === guestId && item.roomId === activeRoom.id
+        ? { ...item, status: 'cancelled' }
+        : item,
+    ))
+    await refreshLiveParticipants(activeRoom.id)
+    notify('Multi-Guest participant removed.')
+  }
+
+  async function saveMultiGuestSettings(enabled: boolean, limit = multiGuestLimit) {
+    if (!supabase || !session || !activeRoom?.id || !activeRoom.isMine) return
+    const { error } = await supabase.from('live_rooms')
+      .update({ multi_guest_enabled: enabled, multi_guest_limit: limit })
+      .eq('id', activeRoom.id)
+      .eq('host_id', session.user.id)
+    if (error) {
+      notify('Multi-Guest settings could not be saved: ' + error.message)
+      return
+    }
+    setMultiGuestEnabled(enabled)
+    setMultiGuestLimit(limit)
+    notify(enabled ? 'Multi-Guest is enabled for this LIVE.' : 'Multi-Guest is disabled for this LIVE.')
   }
 
   async function chooseArrangement(nextArrangement: CoHostArrangement) {
@@ -2324,16 +2643,33 @@ function App() {
   async function refreshLiveParticipants(roomId: string) {
     if (!supabase || !session) return
     const client = supabase as NonNullable<typeof supabase>
-    const { data: roomParticipants, error } = await client.from('live_participants')
-      .select('user_id, role, team')
-      .eq('room_id', roomId)
-      .order('joined_at', { ascending: true })
-    if (error) {
-      notify('LIVE participants could not be loaded: ' + error.message)
+    const [{ data: roomParticipants, error: roomError }, { data: guestParticipants, error: guestError }] = await Promise.all([
+      client.from('live_participants')
+        .select('user_id, role, team, joined_at')
+        .eq('room_id', roomId)
+        .order('joined_at', { ascending: true }),
+      client.from('live_guest_participants')
+        .select('user_id, joined_at')
+        .eq('room_id', roomId)
+        .order('joined_at', { ascending: true }),
+    ])
+    if (roomError || guestError) {
+      notify('LIVE participant roster could not be loaded: ' + (roomError?.message ?? guestError?.message ?? 'Unknown error'))
       return
     }
-    const ids = (roomParticipants ?? []).map((item: { user_id: string }) => item.user_id)
-    if (!ids.length) return
+    const roster = [
+      ...(roomParticipants ?? []).map((item: { user_id: string; role: string; team: Team; joined_at: string }) => ({
+        user_id: item.user_id, role: item.role, team: item.team, joined_at: item.joined_at,
+      })),
+      ...(guestParticipants ?? []).map((item: { user_id: string; joined_at: string }) => ({
+        user_id: item.user_id, role: 'guest', team: 'a' as Team, joined_at: item.joined_at,
+      })),
+    ].sort((left, right) => new Date(left.joined_at).getTime() - new Date(right.joined_at).getTime())
+    const ids = [...new Set(roster.map((item) => item.user_id))]
+    if (!ids.length) {
+      setParticipants([])
+      return
+    }
     const { data: profiles, error: profileError } = await client.from('profiles')
       .select('id, display_name, username, avatar_url, avatar_path')
       .in('id', ids)
@@ -2342,7 +2678,7 @@ function App() {
       return
     }
     const mapped: Participant[] = []
-    for (const participant of roomParticipants ?? []) {
+    for (const participant of roster) {
       const profile = profiles?.find((item: { id: string }) => item.id === participant.user_id)
       if (!profile) continue
       let color = 'linear-gradient(135deg,#f7a1c4,#7541a8)'
@@ -2357,7 +2693,7 @@ function App() {
         name: profile.display_name,
         initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
         color,
-        role: participant.role === 'host' ? 'Host' : 'Co-host',
+        role: participant.role === 'host' ? 'Host' : participant.role === 'guest' ? 'Guest' : 'Co-host',
         team: participant.team,
       })
     }
@@ -2385,6 +2721,7 @@ function App() {
         viewers: 0,
         audience: item.audience,
         canPublish: false,
+        participationRole: 'viewer',
       })
       await refreshLiveParticipants(item.id)
     } catch (error) {
@@ -2766,9 +3103,20 @@ function App() {
 
   function renderNotifications() {
     const unread = notifications.filter((item) => !item.read).length
+    const incomingGuestInvites = guestInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
+        <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, Multi-Guest invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
+        {incomingGuestInvites.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
+          <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Multi-Guest invitations</h2></div><span className="period-chip">{incomingGuestInvites.length} pending</span></div>
+          {incomingGuestInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId}>
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <div><strong>{invite.creator.name} invited you to join as a guest</strong><span>{invite.roomTitle} · Expires {new Date(invite.expiresAt).toLocaleTimeString()}</span></div>
+            <button className="button button-follow" onClick={() => void respondToGuestInvitation(invite, true)}>Accept</button>
+            <button className="pending-decline" onClick={() => void respondToGuestInvitation(invite, false)}>Decline</button>
+          </div>)}
+          <p className="demo-caption">Multi-Guest participants join as invited guests. They do not become co-hosts and do not occupy co-host arrangement slots.</p>
+        </section>}
         <section className="panel-card notification-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACTIVITY CENTRE</div><h2>New and earlier</h2></div><span className="period-chip">{unread} unread</span></div>
           {notifications.length ? notifications.map((item) => <div className={item.read ? 'notification-row read' : 'notification-row unread'} key={item.id}>
@@ -3004,7 +3352,7 @@ function App() {
                   const renderTile = (participant: Participant, index: number) => (
                     <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
                       {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
-                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
+                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.role === 'Guest' ? 'GUEST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
                       <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
                     </div>
                   )
@@ -3030,12 +3378,13 @@ function App() {
                   })
                 })()}
               </div>
-              <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+').length} hosts on screen <span>·</span> {layout}</div>
+              <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+').length} live participants on screen <span>·</span> {layout}</div>
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
                 <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
+                <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
                 <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
                 <button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
@@ -3071,6 +3420,29 @@ function App() {
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">SOURCE GIFT CATALOGUE</div><img src={giftCatalogueReference} alt="Original 12-gift catalogue and coin prices" loading="lazy" /></div>}
             <div className="top-gifters-panel"><div className="eyebrow">TOP 3 GIFTERS</div><div className="top-gifters-row"><div><span>🥇</span><strong>Top Gifter</strong><small>Most support this LIVE</small></div><div><span>🥈</span><strong>2nd Gifter</strong><small>Community supporter</small></div><div><span>🥉</span><strong>3rd Gifter</strong><small>Community supporter</small></div></div></div>
             <p className="demo-caption">The reference gift set and prices are shown here. This browser preview changes demo coins and gifter XP only; no real payment or transfer occurs.</p>
+          </div></div>}
+          {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
+            <div className="modal-heading"><div><div className="eyebrow">SEPARATE GUEST PARTICIPATION</div><h2>Multi-Guest LIVE.</h2><p>Invite viewers onto the guest stage. Co-hosts remain a separate host system and retain their own host composition.</p></div><button className="modal-close" onClick={() => setMultiGuestOpen(false)}>×</button></div>
+            <div className="multi-guest-settings">
+              <div><strong>Multi-Guest access</strong><span>{multiGuestEnabled ? 'Invitations are enabled for this LIVE.' : 'New guest invitations are paused.'}</span></div>
+              <button className={multiGuestEnabled ? 'button button-follow' : 'button button-outline'} onClick={() => void saveMultiGuestSettings(!multiGuestEnabled)}>{multiGuestEnabled ? 'Enabled · Turn off' : 'Disabled · Turn on'}</button>
+              <label><span>Guest capacity</span><select value={multiGuestLimit} onChange={(event) => void saveMultiGuestSettings(multiGuestEnabled, Number(event.target.value))}><option value={2}>2 guests</option><option value={4}>4 guests</option><option value={6}>6 guests</option><option value={8}>8 guests</option></select></label>
+            </div>
+            <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.role === 'Guest').length} / {multiGuestLimit} guests joined</span></div>
+            <div className="multi-guest-roster">
+              {participants.filter((item) => item.role === 'Guest').map((guest) => <div className="cohost-creator" key={guest.id}><Avatar initials={guest.initials} color={guest.color} /><div><strong>{guest.name}</strong><span>Multi-Guest participant · Joined LIVE</span></div><button className="pending-decline" onClick={() => void removeMultiGuest(guest.id)}>Remove</button></div>)}
+              {!participants.some((item) => item.role === 'Guest') && <div className="studio-empty">No guests have joined this LIVE yet.</div>}
+            </div>
+            {guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending') && <div className="pending-invites-panel"><div className="eyebrow">WAITING FOR A RESPONSE</div>
+              {guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').map((invite) => <div className="pending-cohost-row" key={invite.invitationId}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Multi-Guest invitation pending</span></div><span className="status-pill">Pending</span><button className="pending-decline" onClick={() => void removeMultiGuest(invite.creator.id)}>Cancel</button></div>)}
+            </div>}
+            <div className="search-box cohost-search"><span>⌕</span><input value={guestSearch} onChange={(event) => setGuestSearch(event.target.value)} placeholder="Find a creator to invite as a guest" /></div>
+            <div className="cohost-creator-list">
+              {networkCreators.filter((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())).slice(0, 40).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></div><button className="button button-follow" disabled={!multiGuestEnabled || participants.some((item) => item.id === creator.id) || guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.creator.id === creator.id && item.status === 'pending')} onClick={() => void inviteMultiGuest(creator)}>＋ Invite guest</button></div>)}
+              {!networkCreators.length && <div className="studio-empty">{networkProfilesLoading ? 'Loading creator directory…' : 'No creator accounts are available to invite.'}</div>}
+              {networkCreators.length > 0 && !networkCreators.some((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())) && <div className="studio-empty">No creators match this search.</div>}
+            </div>
+            <p className="demo-caption">Guest invitations expire after 10 minutes. Guests receive a separate role and LIVE publishing permission only after acceptance. The host can remove a guest at any time.</p>
           </div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
