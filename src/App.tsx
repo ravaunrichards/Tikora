@@ -239,12 +239,19 @@ function App() {
   }
 
   function chooseArrangement(nextArrangement: CoHostArrangement) {
+    if (nextArrangement === 'Team 2v2') {
+      const currentHostCount = participants.filter((participant) => participant.initials !== '+').length
+      if (currentHostCount > 4) {
+        notify('A 2 vs 2 arrangement needs four or fewer hosts. Remove extra co-hosts first.')
+        return
+      }
+    }
+
     setArrangement(nextArrangement)
     if (nextArrangement === 'Team 2v2') {
       setParticipants((current) =>
         current
           .filter((participant) => participant.initials !== '+')
-          .slice(0, 4)
           .map((participant, index) => ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
       )
     }
