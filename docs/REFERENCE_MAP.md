@@ -24,7 +24,9 @@ The manifest stores each file's source repository, relative path, category, name
 | Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
-| Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries) |
+| Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries), including Enigmatic Creed and Guardian's Pledge |
+| ENIGMA.png masked purple-hooded avatar | Profile editor → Enigma avatar preset, saved to the profile avatar URL |
+| Viewer rankings: Top viewers and Guardian | LIVE room → Viewer rankings modal; Top Viewer points use capped likes/comments, gift coins and watch-time tie-breaks; weekly Guardian standings count only Guardian's Pledge gifts sent to the creator |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
 | Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
 | League A fragment rules and examples | League screen and rank-fragment explainer |
@@ -60,13 +62,14 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `014` in order. The migrations cover:
+Apply Supabase migrations `001` through `015` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
 - Post reposts/bookmarks, direct messages and the private `tikora-media` Storage bucket.
 - Activity notification triggers and profile-avatar access.
 - LIVE battle scoreboards and gift-driven goal/battle score updates.
+- LIVE viewer-ranking heartbeats and capped engagement windows, age-verified Top Viewer rankings, user-controlled ranking visibility, and weekly creator-specific Guardian standings.
 - Private Help Centre support requests with account-owner-only access and immutable client-submitted status.
 
 The Stories workflow requires migration 008 to be applied, and the `cleanup-expired-stories` Edge Function must be deployed and scheduled with a server-only `STORIES_CLEANUP_SECRET` so expired media files are removed. The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
@@ -92,7 +95,8 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–014 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–015 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
 
@@ -155,3 +159,18 @@ Noticeboard, Guest Showdown and LIVE Show each have a separate event countdown c
 - Account Assistance uses Supabase Auth password-reset email and an in-app password update step after the recovery link is opened.
 
 Apply migration 014 to the target Supabase project before enabling request submission. Support-agent triage, email delivery and in-app replies are not implemented by this migration and require a separate privileged support workflow.
+
+
+## Migration 015: LIVE Top Viewer and Guardian rankings
+
+- Adds viewer ranking visibility preferences with row-level security so each account can change only its own setting.
+- Adds a server-managed age-eligibility table. Top Viewer ranking RPC calls fail closed until a trusted verification workflow marks the viewer eligible for their region, matching the supplied age restriction reference.
+- Adds capped server-side watch-time heartbeats and per-viewer 10-minute like/comment point windows.
+- Scores Top Viewers using the reference formula: 1 point per like (maximum 3 per 10 minutes), 1 point per comment (maximum 3 per 10 minutes), and 1 point per gift coin; watch time breaks ties.
+- Adds a weekly creator-specific Guardian leaderboard. It counts only the exact `ref-guardian-s-pledge-4999` gift sent to that creator; ordinary gifts, Enigmatic Creed and the other Guardian-named catalogue gifts do not count. Guardian standings use a Monday 00:00 UTC week boundary.
+- Does not grant cash value or invent other Guardian benefits. The Top Viewer age verification process and its trusted service-side integration must be configured before that ranking can be opened by a user.
+
+## Enigma and Guardian reference integration
+
+- The Enigma profile avatar is the original `Temporary-Reference/Crop References/Profile Picture/ENIGMA.png` asset, offered as a preset in Profile → Edit profile.
+- Enigmatic Creed and Guardian's Pledge are selected from the existing 1,687-item gift catalogue snapshot (4,999 coins each); the Guardian leaderboard is driven by Guardian's Pledge gift ledger events, not a parallel points system.
