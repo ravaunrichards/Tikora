@@ -28,6 +28,7 @@ import GiftGallery from './GiftGallery'
 import Faq from './Faq'
 import { FanClub } from './FanClub'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
+import RankingCenter from './RankingCenter'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -102,7 +103,7 @@ type Participant = {
   role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
-type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean }
+type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; viewerCount: number }
 type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
@@ -121,6 +122,9 @@ type LiveRoom = {
 const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: '⌂', label: 'Home' },
   { id: 'discover', icon: '♧', label: 'Friends' },
+  { id: 'live', icon: '◉', label: 'Popular LIVE' },
+  { id: 'league', icon: '🏆', label: 'Rankings' },
+  { id: 'gifts', icon: '🎁', label: 'Send gifts' },
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
@@ -1205,64 +1209,78 @@ function App() {
 
   useEffect(() => {
     const client = supabase
-    const activeSession = session
-    if (!client || !activeSession) {
-      setNetworkCreators([])
+    if (!client) {
+      setBackendLiveRooms([])
       return
     }
-    const apiClient = client as NonNullable<typeof client>
-    const account = activeSession as Session
     let cancelled = false
-    async function loadNetworkCreators() {
-      setNetworkProfilesLoading(true)
-      try {
-        const { data, error } = await apiClient.from('profiles')
-          .select('id, username, display_name, avatar_url, avatar_path, bio')
-          .neq('id', account.user.id)
-          .order('created_at', { ascending: false })
-          .limit(80)
-        if (cancelled) return
-        if (error) {
-          setNetworkCreators([])
-          notify('Creator directory could not load: ' + error.message)
-          return
-        }
-        const colors = [
-          'linear-gradient(135deg,#f7a1c4,#7541a8)',
-          'linear-gradient(135deg,#2dd4bf,#2563eb)',
-          'linear-gradient(135deg,#fbbf24,#fb7185)',
-          'linear-gradient(135deg,#7dd3fc,#8b5cf6)',
-        ]
-        const mappedCreators = await Promise.all((data ?? []).map(async (profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null; avatar_path?: string | null }, index: number) => {
-          let avatarUrl = profile.avatar_url ?? null
-          if (profile.avatar_path) {
-            try { avatarUrl = await getTikoraSignedMediaUrl(apiClient, profile.avatar_path) }
-            catch { /* Use the default creator colour if an avatar cannot be loaded. */ }
-          }
-          return {
-            id: profile.id,
-            name: profile.display_name,
-            handle: '@' + profile.username,
-            initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-            color: avatarUrl ? 'url(' + avatarUrl + ')' : colors[index % colors.length],
-            followers: 'Tikora creator',
-            category: 'Creator',
-            region: 'Caribbean',
-          }
-        }))
-        if (!cancelled) setNetworkCreators(mappedCreators)
-      } catch (error) {
-        if (!cancelled) {
-          setNetworkCreators([])
-          notify(error instanceof Error ? error.message : 'Creator directory could not load')
-        }
-      } finally {
-        if (!cancelled) setNetworkProfilesLoading(false)
+    const apiClient = client as NonNullable<typeof client>
+
+    async function loadBackendLiveRooms() {
+      const { data, error } = await apiClient.rpc('get_tikora_popular_live_rooms', { p_limit: 40 })
+      if (cancelled) return
+      if (error) {
+        setBackendLiveRooms([])
+        return
       }
+      const colors = [
+        'linear-gradient(135deg,#f7a1c4,#7541a8)',
+        'linear-gradient(135deg,#2dd4bf,#2563eb)',
+        'linear-gradient(135deg,#fbbf24,#fb7185)',
+        'linear-gradient(135deg,#818cf8,#22d3ee)',
+      ]
+      const rooms = (data ?? []) as {
+        id: string
+        room_name: string
+        title: string
+        mode: string
+        audience: 'public' | 'followers' | 'private'
+        host_id: string
+        started_at: string
+        multi_guest_layout: string | null
+        cohost_format: string | null
+        cohost_enabled: boolean
+        viewer_count: number
+        host_username: string
+        host_display_name: string
+        host_avatar_url?: string | null
+      }[]
+      const mappedRooms: BackendLiveRoom[] = rooms.map((room, index) => ({
+        id: room.id,
+        roomName: room.room_name,
+        title: room.title,
+        mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
+        audience: room.audience,
+        host: {
+          id: room.host_id,
+          name: room.host_display_name,
+          handle: '@' + room.host_username,
+          initials: room.host_display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          color: room.host_avatar_url ? 'url(' + room.host_avatar_url + ')' : colors[index % colors.length],
+          followers: 'Tikora creator',
+          category: 'Creator',
+        },
+        startedAt: room.started_at,
+        multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
+        cohostFormat: arrangementFromDatabase(room.cohost_format),
+        cohostEnabled: Boolean(room.cohost_enabled),
+        viewerCount: Number(room.viewer_count ?? 0),
+      }))
+      setBackendLiveRooms(mappedRooms)
     }
-    void loadNetworkCreators()
-    return () => { cancelled = true }
-  }, [session?.user.id])
+
+    void loadBackendLiveRooms()
+    const refreshId = window.setInterval(() => { void loadBackendLiveRooms() }, 15_000)
+    const channel = apiClient.channel('tikora-popular-live-directory')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rooms' }, () => { void loadBackendLiveRooms() })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      window.clearInterval(refreshId)
+      void apiClient.removeChannel(channel)
+    }
+  }, [])
 
   useEffect(() => {
     const client = supabase
@@ -3548,7 +3566,7 @@ function App() {
               <div className="hero-ring ring-two" />
               <div className="hero-core">t<span>.</span></div>
               <div className="floating-chip chip-top">✦  LIVE NOW</div>
-              <div className="floating-chip chip-bottom"><span className="pulse-dot" /> 2.4K creators online</div>
+              <div className="floating-chip chip-bottom"><span className="pulse-dot" /> {backendLiveRooms.length.toLocaleString()} public LIVE rooms</div>
             </div>
           </section>
 
@@ -3569,23 +3587,29 @@ function App() {
             <p className="feature-countdown-board-note">Noticeboard, Guest Showdown and LIVE Show each use their own start and end time. A countdown appears as soon as that event is officially scheduled.</p>
           </section>
 
+          <section className="ranking-home-promo panel-card">
+            <div><div className="eyebrow">DAILY CREATOR RANKINGS</div><h2>Daily Ranking · League · History</h2><p>Follow your position, League progression, the next daily update and past results.</p></div>
+            <button className="button button-outline" onClick={() => setScreen('league')}>View rankings <span>→</span></button>
+          </section>
+
           <section className="live-rail-section">
             <div className="section-heading-row">
-              <div><div className="eyebrow">HAPPENING NOW</div><h2>Live rooms</h2></div>
+              <div><div className="eyebrow">HAPPENING NOW</div><h2>Popular LIVE</h2></div>
               <button className="text-button" onClick={() => setScreen('live')}>See all <span>→</span></button>
             </div>
             <div className="live-rail">
-              {creators.filter((creator) => creator.live).slice(0, 4).map((creator, index) => (
-                <button className="live-mini-card" key={creator.id} onClick={() => openRoom(creator)}>
+              {backendLiveRooms.slice(0, 4).map((item, index) => (
+                <button className="live-mini-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
                   <div className={'live-mini-art live-mini-' + index}>
-                    <Avatar initials={creator.initials} color={creator.color} size="large" live />
+                    <Avatar initials={item.host.initials} color={item.host.color} size="large" live />
                     <span className="live-tag"><i /> LIVE</span>
-                    <span className="viewer-count">◉ {['1.2K', '264', '89', '502'][index]}</span>
+                    <span className="viewer-count">◉ {item.viewerCount.toLocaleString()}</span>
                   </div>
-                  <strong>{creator.name}</strong>
-                  <span>{creator.category} · {creator.handle}</span>
+                  <strong>{item.host.name}</strong>
+                  <span>{item.title} · {item.host.handle}</span>
                 </button>
               ))}
+              {!backendLiveRooms.length && <div className="studio-empty">No public LIVE rooms are active right now.</div>}
             </div>
           </section>
 
@@ -3613,6 +3637,13 @@ function App() {
             <p>Use coins to celebrate creators while they are live.</p>
             <button className="button button-outline full-button" onClick={() => setWalletOpen(true)}>View wallet <span>→</span></button>
             <button className="button button-soft full-button" onClick={() => setScreen('gifts')}>Open Gift Gallery <span>→</span></button>
+          </div>
+
+          <div className="side-card ranking-shortcut-card">
+            <div className="eyebrow">CREATOR RANKINGS</div>
+            <h3>Daily ranking &amp; League</h3>
+            <p>Check today’s standings, League progression and previous ranking results.</p>
+            <button className="button button-outline full-button" onClick={() => setScreen('league')}>Open rankings <span>→</span></button>
           </div>
 
           <div className="side-card creator-card">
@@ -3771,7 +3802,7 @@ function App() {
         title: item.title,
         mode: item.mode,
         isMine: false,
-        viewers: 0,
+        viewers: item.viewerCount,
         audience: item.audience,
         canPublish: false,
         participationRole: 'viewer',
@@ -3785,42 +3816,39 @@ function App() {
   function renderLiveDirectory() {
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="LIVE ON TIKORA" title="Live rooms" subtitle="Drop into a conversation, meet new people, or start your own room." action={<button className="button button-primary" onClick={openStudio}>◉ Go LIVE</button>} />
-        {backendLiveRooms.length > 0 && <section className="backend-live-section">
-          <div className="section-heading-row"><div><div className="eyebrow">LIVE NOW · CONNECTED ROOMS</div><h2>On Tikora right now</h2></div><span className="period-chip">{backendLiveRooms.length} active</span></div>
-          <div className="live-grid">
-            {backendLiveRooms.map((item) => <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
-              <div className="live-directory-art"><Avatar initials={item.host.initials} color={item.host.color} size="xl" live /><span className="live-tag"><i /> LIVE</span><span className="live-art-title">{item.title}</span></div>
-              <div className="live-directory-copy"><strong>{item.host.name}</strong><span>{item.mode} · {item.host.handle}</span></div>
-            </button>)}
+        <PageHeading
+          eyebrow="POPULAR LIVE ON TIKORA"
+          title="Popular LIVE"
+          subtitle="Discover public LIVE rooms ranked by active viewer activity. Join a creator and take part in the conversation."
+          action={<button className="button button-primary" onClick={openStudio}>◉ Go LIVE</button>}
+        />
+        <section className="backend-live-section">
+          <div className="section-heading-row">
+            <div><div className="eyebrow">LIVE NOW · MOST VIEWED FIRST</div><h2>Trending rooms</h2></div>
+            <span className="period-chip">{backendLiveRooms.length} public rooms</span>
           </div>
-        </section>}
-        <div className="live-feature-card">
-          <div className="live-feature-visual">
-            <div className="feature-glow" />
-            <div className="feature-avatars">
-              <Avatar initials="NJ" color={creators[0].color} size="xl" live />
-              <Avatar initials="MR" color={creators[1].color} size="xl" live />
+          {backendLiveRooms.length ? (
+            <div className="live-grid">
+              {backendLiveRooms.map((item, index) => (
+                <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
+                  <div className={'live-directory-art live-art-' + (index % 4)}>
+                    <Avatar initials={item.host.initials} color={item.host.color} size="xl" live />
+                    <span className="live-tag"><i /> LIVE</span>
+                    <span className="viewer-count">◉ {item.viewerCount.toLocaleString()} watching</span>
+                    <span className="live-art-title">{item.title}</span>
+                  </div>
+                  <div className="live-directory-copy"><strong>{item.host.name}</strong><span>{item.mode} · {item.host.handle}</span></div>
+                </button>
+              ))}
             </div>
-            <div className="live-battle-ribbon"><span>TEAM A</span><strong>VS</strong><span>TEAM B</span></div>
-            <div className="battle-score-preview"><strong>5,294</strong><span>LIVE BATTLE</span><strong>4,816</strong></div>
-          </div>
-          <div className="live-feature-copy"><div className="eyebrow">FEATURED LIVE BATTLE</div><h2>Bring the energy.</h2><p>Two teams. One room. Your community decides the moment.</p><button className="button button-primary" onClick={() => openRoom(creators[0])}>Enter featured room <span>→</span></button></div>
-        </div>
-        <div className="section-heading-row"><div><div className="eyebrow">RIGHT NOW</div><h2>Explore live creators</h2></div><span className="live-total"><i /> 2,400+ online</span></div>
-        <div className="live-grid">
-          {creators.filter((creator) => creator.live).map((creator, index) => (
-            <button className="live-directory-card" key={creator.id} onClick={() => openRoom(creator)}>
-              <div className={'live-directory-art live-art-' + index}>
-                <Avatar initials={creator.initials} color={creator.color} size="xl" live />
-                <span className="live-tag"><i /> LIVE</span>
-                <span className="viewer-count">◉ {['1.2K', '264', '89', '502'][index]}</span>
-                <span className="live-art-title">{['Late night melodies', 'Let’s talk ideas', 'Come hang out', 'Game night'][index]}</span>
-              </div>
-              <div className="live-directory-copy"><strong>{creator.name}</strong><span>{creator.category} · {creator.handle}</span></div>
-            </button>
-          ))}
-        </div>
+          ) : (
+            <div className="empty-state">
+              <span>◉</span><h3>No public LIVE rooms right now</h3>
+              <p>When creators go LIVE publicly, they will appear here in popularity order.</p>
+              <button className="button button-primary" onClick={openStudio}>Start a LIVE</button>
+            </div>
+          )}
+        </section>
       </div>
     )
   }
@@ -4301,7 +4329,7 @@ function App() {
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}
           {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
-          {screen === 'league' && renderLeague()}
+          {screen === 'league' && <RankingCenter onOpenGifts={() => setScreen('gifts')} onOpenLive={() => setScreen('live')} />}
           {screen === 'inbox' && renderInbox()}
           {screen === 'profile' && renderProfile()}
           {screen === 'fan-club' && <FanClub session={session} creatorDisplayName={profileDisplayName} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
