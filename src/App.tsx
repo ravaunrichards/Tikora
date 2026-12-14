@@ -472,6 +472,7 @@ function App() {
   const [highlightTopSupporters, setHighlightTopSupporters] = useSavedState<boolean>('tikora.fanClub.topSupporters', true)
   const [fanClubCommunityLink, setFanClubCommunityLink] = useSavedState('tikora.fanClub.communityLink', '')
   const [fanClubRecordId, setFanClubRecordId] = useState<string | null>(null)
+  const [fanClubPerkRows, setFanClubPerkRows] = useState<{ id: string; min_level: number; name: string; description: string }[]>([])
   const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string }[]>([])
   const [liveChatDraft, setLiveChatDraft] = useState('')
   const [liveChatBusy, setLiveChatBusy] = useState(false)
@@ -2113,10 +2114,11 @@ function App() {
     event.preventDefault()
     if (!liveChatDraft.trim() || !activeRoom) return
     const text = liveChatDraft.trim()
-    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
+    const roomId = activeRoom.id
+    if (supabase && session && roomId && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
       setLiveChatBusy(true)
       const { data, error } = await supabase.from('live_chat_messages').insert({
-        room_id: activeRoom.id,
+        room_id: roomId,
         user_id: session.user.id,
         body: text,
       }).select('id, created_at').single()
@@ -2697,7 +2699,7 @@ function App() {
             <section className="panel-card">
               <div className="eyebrow">SUPPORTER LEVELS</div><h2>Level milestones</h2>
               <div className="fan-perk-list">
-                {[['LV 1','Welcome fan badge','A first supporter identity.'],['LV 5','Exclusive gift','First special reward milestone.'],['LV 10','Fan badge upgrade','A visible supporter level badge.'],['LV 20','Community perks','Additional fan identity and perks.'],['LV 30','Creator recognition','A higher supporter tier.'],['LV 40','Premium supporter','Advanced badge and reward tier.'],['LV 50','Elite supporter','Top-level Fan Club recognition.']].map(([level,name,detail]) => <div className="fan-perk-row" key={level}><span>{level}</span><div><strong>{name}</strong><small>{detail}</small></div></div>)}
+                {fanClubPerkRows.length ? fanClubPerkRows.map((perk) => <div className="fan-perk-row" key={perk.id}><span>{'LV ' + perk.min_level}</span><div><strong>{perk.name}</strong><small>{perk.description}</small></div></div>) : [['LV 1','Welcome fan badge','A first supporter identity.'],['LV 5','Exclusive gift','First special reward milestone.'],['LV 10','Fan badge upgrade','A visible supporter level badge.'],['LV 20','Community perks','Additional fan identity and perks.'],['LV 30','Creator recognition','A higher supporter tier.'],['LV 40','Premium supporter','Advanced badge and reward tier.'],['LV 50','Elite supporter','Top-level Fan Club recognition.']].map(([level,name,detail]) => <div className="fan-perk-row" key={level}><span>{level}</span><div><strong>{name}</strong><small>{detail}</small></div></div>)}
               </div>
               <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Fan and gifter badge progression reference" loading="lazy" /><figcaption>Badge progression reference</figcaption></figure><figure><img src={gifterRewardsReference} alt="Supporter rewards reference" loading="lazy" /><figcaption>Supporter rewards reference</figcaption></figure></div>
             </section>
