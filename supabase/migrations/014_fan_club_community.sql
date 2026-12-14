@@ -87,6 +87,29 @@ $fc_member$;
 revoke all on function public.is_tikora_fan_club_member(uuid) from public, anon;
 grant execute on function public.is_tikora_fan_club_member(uuid) to authenticated;
 
+-- A paused club remains visible to current members and its owner. Pausing only
+-- blocks new joins; it does not revoke existing access to the community.
+drop policy if exists "fan clubs visible when enabled or to their creator" on public.fan_clubs;
+create policy "fan clubs visible when enabled, owned or joined"
+on public.fan_clubs for select
+using (
+  enabled = true
+  or creator_id = auth.uid()
+  or public.is_tikora_fan_club_member(id)
+);
+
+drop policy if exists "enabled fan club perks are public" on public.fan_club_perks;
+create policy "fan club perks visible to public, members and owners"
+on public.fan_club_perks for select
+using (
+  enabled = true
+  or public.is_tikora_fan_club_member(fan_club_id)
+  or exists (
+    select 1 from public.fan_clubs c
+    where c.id = fan_club_id and c.creator_id = auth.uid()
+  )
+);
+
 drop policy if exists "fan memberships visible to member or club creator" on public.fan_club_memberships;
 drop policy if exists "fan memberships visible to all club members and owner" on public.fan_club_memberships;
 create policy "fan memberships visible to all club members and owner"
