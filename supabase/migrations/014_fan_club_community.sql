@@ -68,6 +68,35 @@ alter table public.fan_club_messages enable row level security;
 alter table public.fan_club_heart_me enable row level security;
 alter table public.fan_club_heart_me_votes enable row level security;
 
+-- A security-definer predicate prevents recursive membership RLS checks
+-- while allowing a member to see the roster of the club they have joined.
+create or replace function public.is_tikora_fan_club_member(p_fan_club_id uuid, p_user_id uuid default auth.uid())
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+set row_security = off
+as $
+  select exists (
+    select 1 from public.fan_club_memberships m
+    where m.fan_club_id = p_fan_club_id and m.user_id = p_user_id
+  );
+$;
+
+drop policy if exists "fan memberships visible to member or club creator" on public.fan_club_memberships;
+drop policy if exists "fan memberships visible to all club members and owner" on public.fan_club_memberships;
+create policy "fan memberships visible to all club members and owner"
+on public.fan_club_memberships for select
+using (
+  user_id = auth.uid()
+  or public.is_tikora_fan_club_member(fan_club_id, auth.uid())
+  or exists (
+    select 1 from public.fan_clubs c
+    where c.id = fan_club_id and c.creator_id = auth.uid()
+  )
+);
+
 -- Replace the original self-only delete rule with a rule that also lets
 -- a club owner moderate their own member list.
 drop policy if exists "users may leave their own fan club membership" on public.fan_club_memberships;
@@ -258,20 +287,26 @@ using (
   )
 );
 drop policy if exists "members contribute their own Heart Me" on public.fan_club_heart_me_votes;
-create policy "members contribute their own Heart Me"
+create policy "members and creator contribute their own Heart Me"
 on public.fan_club_heart_me_votes for all
 using (
   user_id = auth.uid()
-  and exists (
-    select 1 from public.fan_club_memberships m
-    where m.fan_club_id = fan_club_id and m.user_id = auth.uid()
+  and (
+    public.is_tikora_fan_club_member(fan_club_id, auth.uid())
+    or exists (
+      select 1 from public.fan_clubs c
+      where c.id = fan_club_id and c.creator_id = auth.uid()
+    )
   )
 )
 with check (
   user_id = auth.uid()
-  and exists (
-    select 1 from public.fan_club_memberships m
-    where m.fan_club_id = fan_club_id and m.user_id = auth.uid()
+  and (
+    public.is_tikora_fan_club_member(fan_club_id, auth.uid())
+    or exists (
+      select 1 from public.fan_clubs c
+      where c.id = fan_club_id and c.creator_id = auth.uid()
+    )
   )
 );
 
