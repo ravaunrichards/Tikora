@@ -1410,3 +1410,37 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .fanclub-level-select { min-width:78px; }
   .fanclub-top-supporters { grid-column:auto; }
 }
+
+/* Gifter badge progression: six reference divisions and all 50 cumulative thresholds. */
+.gifter-band-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:13px; }
+.gifter-band-card { display:grid; min-width:0; gap:9px; padding:11px; border:1px solid rgba(190,203,255,.1); border-radius:12px; background:rgba(255,255,255,.025); }
+.gifter-band-card.complete { border-color:rgba(246,200,106,.22); background:linear-gradient(145deg,rgba(246,200,106,.075),rgba(255,255,255,.02)); }
+.gifter-band-card.current { border-color:rgba(74,213,223,.25); background:linear-gradient(145deg,rgba(74,213,223,.07),rgba(255,255,255,.02)); }
+.gifter-band-card-top { display:flex; min-width:0; align-items:center; gap:8px; }
+.gifter-band-emblem { display:block; flex:0 0 48px; width:48px; height:29px; background-image:url('/assets/gifter-levels/level-badges-01-50.png'); background-repeat:no-repeat; background-size:500% 1000%; }
+.gifter-band-heading { display:grid; min-width:0; flex:1; gap:3px; }
+.gifter-band-heading small { color:#8793b0; font-size:6px; font-weight:900; letter-spacing:1px; }
+.gifter-band-heading strong { color:#eff2ff; font-size:9px; line-height:1.25; }
+.gifter-band-status { flex:0 0 auto; padding:5px 6px; border:1px solid rgba(190,203,255,.12); border-radius:20px; color:#9ba7c2; background:rgba(255,255,255,.035); font-size:6px; font-weight:900; letter-spacing:.4px; text-transform:uppercase; }
+.gifter-band-card.complete .gifter-band-status { border-color:rgba(246,200,106,.2); color:#f4d58f; background:rgba(246,200,106,.07); }
+.gifter-band-card.current .gifter-band-status { border-color:rgba(74,213,223,.23); color:#a8edf0; background:rgba(74,213,223,.07); }
+.gifter-band-track { height:5px; overflow:hidden; border-radius:20px; background:rgba(190,203,255,.12); }
+.gifter-band-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8f73ed,#56d5dd); transition:width .25s ease; }
+.gifter-band-card.complete .gifter-band-track span { background:linear-gradient(90deg,#c59a4d,#f4d88f); }
+.gifter-band-meta { display:flex; align-items:center; justify-content:space-between; gap:5px; color:#8d99b5; font-size:6.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.gifter-band-meta span:last-child { text-align:right; }
+.gifter-badge-grid-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:17px; color:#aeb9d2; font-size:8px; font-weight:850; }
+.gifter-badge-grid-heading span:last-child { color:#7f8ba7; font-size:7px; font-weight:650; }
+.badge-grid .level-badge { min-height:77px; gap:4px; }
+.level-badge-threshold { color:#8995b1; font-size:6.5px !important; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.25; text-align:center; }
+.level-badge-status { color:#77839f; font-size:6px !important; font-weight:900; letter-spacing:.55px; text-transform:uppercase; }
+.level-badge.unlocked .level-badge-threshold { color:#c8b98d; }
+.level-badge.unlocked .level-badge-status { color:#f4d58f; }
+@media(max-width:680px) {
+  .gifter-band-grid { grid-template-columns:1fr; }
+  .gifter-band-card { padding:10px; }
+}
+@media(max-width:420px) {
+  .gifter-badge-grid-heading { align-items:flex-start; flex-direction:column; }
+  .badge-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
