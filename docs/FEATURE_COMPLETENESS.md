@@ -54,18 +54,19 @@ The following migrations are committed, but they have **not** been applied to th
 5. `005_activity_notifications_and_profile_media.sql`
 6. `006_live_battles_and_goals.sql`
 7. `007_live_chat_and_cohost_formats.sql`
-8. `008_creator_stories.sql`
-9. `009_live_multi_guest.sql`
-10. `010_live_gifting_ledger.sql`
-11. `011_gifter_level_program.sql`
-12. `012_live_gift_reference_catalogue.sql`
-13. `013_tikora_feature_countdowns.sql`
-14. `014_help_centre_support_requests.sql`
-15. `015_live_guardians_and_viewer_rankings.sql`
-16. `016_fan_club_persistent_preferences.sql`
-17. `017_fan_club_community.sql`
-18. `018_live_participation_hardening.sql`
-19. `019_daily_creator_rankings_popular_live.sql`
+8. `008_atomic_cohost_capacity.sql`
+9. `008_creator_stories.sql`
+10. `009_live_multi_guest.sql`
+11. `010_live_gifting_ledger.sql`
+12. `011_gifter_level_program.sql`
+13. `012_live_gift_reference_catalogue.sql`
+14. `013_tikora_feature_countdowns.sql`
+15. `014_help_centre_support_requests.sql`
+16. `015_live_guardians_and_viewer_rankings.sql`
+17. `016_fan_club_persistent_preferences.sql`
+18. `017_fan_club_community.sql`
+19. `018_live_participation_hardening.sql`
+20. `019_daily_creator_rankings_popular_live.sql`
 
 Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–019, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
 
