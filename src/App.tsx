@@ -415,6 +415,10 @@ function App() {
   const [fanBadgesVisible, setFanBadgesVisible] = useSavedState<boolean>('tikora.fanClub.badgesVisible', true)
   const [highlightTopSupporters, setHighlightTopSupporters] = useSavedState<boolean>('tikora.fanClub.topSupporters', true)
   const [fanClubCommunityLink, setFanClubCommunityLink] = useSavedState('tikora.fanClub.communityLink', '')
+  const [fanClubRecordId, setFanClubRecordId] = useState<string | null>(null)
+  const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string }[]>([])
+  const [liveChatDraft, setLiveChatDraft] = useState('')
+  const [liveChatBusy, setLiveChatBusy] = useState(false)
   const [liveMilestones, setLiveMilestones] = useSavedState<string[]>('tikora.creator.milestones', ['duration'])
   const [selectedMediaName, setSelectedMediaName] = useState('')
   const [selectedMediaUrl, setSelectedMediaUrl] = useState('')
@@ -957,6 +961,122 @@ function App() {
       .subscribe()
     return () => { void client.removeChannel(channel) }
   }, [backendBattleId])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
+    let cancelled = false
+    async function loadCreatorPreferences() {
+      const [{ data: assistant }, { data: cohost }] = await Promise.all([
+        apiClient.from('live_assistant_preferences')
+          .select('assistant_enabled, pin_cards_on_mention')
+          .eq('user_id', userSession.user.id)
+          .maybeSingle(),
+        apiClient.from('cohost_preferences')
+          .select('preferred_region, creator_type')
+          .eq('user_id', userSession.user.id)
+          .maybeSingle(),
+      ])
+      if (cancelled) return
+      if (assistant) {
+        setLiveAssistantEnabled(assistant.assistant_enabled)
+        setPinCardsOnMention(assistant.pin_cards_on_mention)
+      }
+      if (cohost) {
+        if (cohost.preferred_region) setCohostRegion(cohost.preferred_region)
+        if (cohost.creator_type) setCohostCreatorType(cohost.creator_type === 'any' ? 'Any creator' : cohost.creator_type.charAt(0).toUpperCase() + cohost.creator_type.slice(1))
+      }
+    }
+    void loadCreatorPreferences().catch((error) => {
+      if (!cancelled) notify(error instanceof Error ? error.message : 'Creator preferences could not be loaded')
+    })
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
+    let cancelled = false
+    async function loadFanClub() {
+      const { data: club, error } = await apiClient.from('fan_clubs')
+        .select('id, name, description, enabled')
+        .eq('creator_id', userSession.user.id)
+        .maybeSingle()
+      if (cancelled) return
+      if (error) {
+        notify('Fan Club settings could not be loaded: ' + error.message)
+        return
+      }
+      if (!club) {
+        setFanClubRecordId(null)
+        return
+      }
+      setFanClubRecordId(club.id)
+      setFanClubEnabled(club.enabled)
+      const { data: perks } = await apiClient.from('fan_club_perks')
+        .select('id, min_level, name, description')
+        .eq('fan_club_id', club.id)
+        .eq('enabled', true)
+        .order('min_level', { ascending: true })
+      if (!cancelled) setFanClubPerkRows(perks ?? [])
+    }
+    void loadFanClub()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    const client = supabase
+    const roomId = activeRoom?.id
+    if (!client || !session || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) return
+    const apiClient = client as NonNullable<typeof client>
+    const refresh = () => { void refreshLiveParticipants(roomId) }
+    const channel = apiClient.channel('tikora-live-participants-' + roomId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_participants', filter: 'room_id=eq.' + roomId }, refresh)
+      .subscribe()
+    return () => { void apiClient.removeChannel(channel) }
+  }, [session?.user.id, activeRoom?.id])
+
+  useEffect(() => {
+    const client = supabase
+    const roomId = activeRoom?.id
+    if (!client || !session || !liveCommentsEnabled || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
+      setLiveChatMessages([])
+      return
+    }
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = session as Session
+    let cancelled = false
+    async function loadRoomChat() {
+      const { data, error } = await apiClient.from('live_chat_messages')
+        .select('id, user_id, body, created_at')
+        .eq('room_id', roomId)
+        .order('created_at', { ascending: true })
+        .limit(100)
+      if (cancelled) return
+      if (error) {
+        notify('LIVE chat could not be loaded: ' + error.message)
+        return
+      }
+      setLiveChatMessages((data ?? []).map((item: { id: string; user_id: string; body: string; created_at: string }) => ({
+        id: item.id, user_id: item.user_id, text: item.body, created_at: item.created_at,
+      })))
+    }
+    void loadRoomChat()
+    const channel = apiClient.channel('tikora-live-chat-' + roomId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_chat_messages', filter: 'room_id=eq.' + roomId }, (payload) => {
+        const item = payload.new as { id: string; user_id: string; body: string; created_at: string }
+        if (item.user_id === userSession.user.id) return
+        setLiveChatMessages((current) => current.some((row) => row.id === item.id) ? current : [...current, { id: item.id, user_id: item.user_id, text: item.body, created_at: item.created_at }])
+      })
+      .subscribe()
+    return () => { cancelled = true; void apiClient.removeChannel(channel) }
+  }, [session?.user.id, activeRoom?.id, liveCommentsEnabled])
 
   useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
@@ -1844,6 +1964,109 @@ function App() {
     notify('Profile saved')
   }
 
+  async function saveAssistantPreference(nextAssistant = liveAssistantEnabled, nextPinCards = pinCardsOnMention) {
+    setLiveAssistantEnabled(nextAssistant)
+    setPinCardsOnMention(nextPinCards)
+    if (!supabase || !session) return
+    const { error } = await supabase.from('live_assistant_preferences').upsert({
+      user_id: session.user.id,
+      assistant_enabled: nextAssistant,
+      pin_cards_on_mention: nextPinCards,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' })
+    if (error) notify('Assistant preferences could not be saved: ' + error.message)
+  }
+
+  async function saveCohostPreference(region = cohostRegion, creatorType = cohostCreatorType) {
+    setCohostRegion(region)
+    setCohostCreatorType(creatorType)
+    if (!supabase || !session) return
+    const { error } = await supabase.from('cohost_preferences').upsert({
+      user_id: session.user.id,
+      preferred_region: region,
+      creator_type: creatorType.toLowerCase() === 'any creator' ? 'any' : creatorType.toLowerCase(),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' })
+    if (error) notify('Co-host preferences could not be saved: ' + error.message)
+  }
+
+  async function saveFanClubSettings() {
+    if (!supabase || !session) {
+      setFanClubEnabled((value) => !value)
+      return
+    }
+    const nextEnabled = !fanClubEnabled
+    const { data, error } = await supabase.from('fan_clubs').upsert({
+      creator_id: session.user.id,
+      name: profileDisplayName + ' Fan Club',
+      description: 'Support and connect with ' + profileDisplayName + ' on Tikora.',
+      enabled: nextEnabled,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'creator_id' }).select('id').single()
+    if (error) {
+      notify('Fan Club settings could not be saved: ' + error.message)
+      return
+    }
+    setFanClubRecordId(data.id)
+    setFanClubEnabled(nextEnabled)
+  }
+
+  async function toggleFanClubMembership() {
+    if (!supabase || !session) {
+      setFanClubJoined((value) => !value)
+      return
+    }
+    let clubId = fanClubRecordId
+    if (!clubId) {
+      const { data, error } = await supabase.from('fan_clubs')
+        .upsert({
+          creator_id: session.user.id,
+          name: profileDisplayName + ' Fan Club',
+          description: 'Support and connect with ' + profileDisplayName + ' on Tikora.',
+          enabled: fanClubEnabled,
+        }, { onConflict: 'creator_id' })
+        .select('id').single()
+      if (error) {
+        notify('Fan Club could not be created: ' + error.message)
+        return
+      }
+      clubId = data.id
+      setFanClubRecordId(clubId)
+    }
+    const join = !fanClubJoined
+    const result = join
+      ? await supabase.from('fan_club_memberships').upsert({ fan_club_id: clubId, user_id: session.user.id }, { onConflict: 'fan_club_id,user_id' })
+      : await supabase.from('fan_club_memberships').delete().eq('fan_club_id', clubId).eq('user_id', session.user.id)
+    if (result.error) {
+      notify('Fan Club membership could not be updated: ' + result.error.message)
+      return
+    }
+    setFanClubJoined(join)
+  }
+
+  async function sendLiveChatMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!liveChatDraft.trim() || !activeRoom) return
+    const text = liveChatDraft.trim()
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
+      setLiveChatBusy(true)
+      const { data, error } = await supabase.from('live_chat_messages').insert({
+        room_id: activeRoom.id,
+        user_id: session.user.id,
+        body: text,
+      }).select('id, created_at').single()
+      setLiveChatBusy(false)
+      if (error) {
+        notify('LIVE message could not be sent: ' + error.message)
+        return
+      }
+      setLiveChatMessages((current) => [...current, { id: data.id, user_id: session.user.id, text, created_at: data.created_at }])
+    } else {
+      setSentComments((current) => [...current, text])
+    }
+    setLiveChatDraft('')
+  }
+
   function renderPost(post: FeedPost) {
     const creator = getCreator(post.creatorId)
     const liked = likedPosts.includes(post.id)
@@ -2396,12 +2619,12 @@ function App() {
           <div className="studio-overview-grid">
             <section className="panel-card fan-club-feature">
               <div className="eyebrow">CREATOR COMMUNITY</div><h2>Fan Club settings</h2><p className="studio-muted">Supporters can earn fan badges, access exclusive gifts, receive level-up notices and join your private community.</p>
-              <div className="fan-club-toggle-row"><div><strong>Enable Fan Club</strong><span>Allow people to join your supporter community.</span></div><button className={fanClubEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle Fan Club" aria-pressed={fanClubEnabled} onClick={() => setFanClubEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Enable Fan Club</strong><span>Allow people to join your supporter community.</span></div><button className={fanClubEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle Fan Club" aria-pressed={fanClubEnabled} onClick={() => void saveFanClubSettings()}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><button className={fanBadgesVisible ? 'switch-control on' : 'switch-control'} aria-label="Toggle supporter badges" aria-pressed={fanBadgesVisible} onClick={() => setFanBadgesVisible((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><button className={highlightTopSupporters ? 'switch-control on' : 'switch-control'} aria-label="Toggle top supporter highlights" aria-pressed={highlightTopSupporters} onClick={() => setHighlightTopSupporters((value) => !value)}><i /></button></div>
               <div className="fan-club-member-preview">
                 <div className="eyebrow">MEMBERSHIP PREVIEW</div><strong>{fanClubJoined ? 'You are in this Fan Club' : 'Join your own Fan Club preview'}</strong><span>{fanClubJoined ? 'Your member badge and exclusive rewards are enabled in this preview.' : 'Experience supporter levels, gifts and membership milestones.'}</span>
-                <button className="button button-primary" disabled={!fanClubEnabled} onClick={() => { setFanClubJoined((value) => !value); notify(fanClubJoined ? 'Fan Club membership preview left' : 'Fan Club membership preview joined') }}>{fanClubJoined ? 'Leave Fan Club' : 'Join Fan Club'}</button>
+                <button className="button button-primary" disabled={!fanClubEnabled} onClick={() => void toggleFanClubMembership()}>{fanClubJoined ? 'Leave Fan Club' : 'Join Fan Club'}</button>
               </div>
               <label className="field-label" htmlFor="fan-community-link">Private fan community link</label><input id="fan-community-link" className="text-field" value={fanClubCommunityLink} onChange={(event) => setFanClubCommunityLink(event.target.value)} placeholder="Add a private community invite URL" />
               <p className="studio-note">This saves the community link preference locally. A production Fan Club needs authenticated membership, eligibility checks, exclusive gifts and reward delivery.</p>
@@ -2420,8 +2643,8 @@ function App() {
           <div className="studio-overview-grid">
             <section className="panel-card">
               <div className="eyebrow">LIVE AI ASSISTANT</div><h2>Meet Livo.</h2><p className="studio-muted">An assistant surface for creator LIVE workflows. Enable only the tools you want to use.</p>
-              <div className="fan-club-toggle-row"><div><strong>LIVE AI assistant</strong><span>Show the assistant in your creator LIVE controls.</span></div><button className={liveAssistantEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE AI assistant" aria-pressed={liveAssistantEnabled} onClick={() => setLiveAssistantEnabled((value) => !value)}><i /></button></div>
-              <div className="fan-club-toggle-row"><div><strong>Pin cards you mention</strong><span>Prepare related information cards when you mention a topic.</span></div><button className={pinCardsOnMention ? 'switch-control on' : 'switch-control'} aria-label="Toggle pin cards on mention" aria-pressed={pinCardsOnMention} onClick={() => setPinCardsOnMention((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>LIVE AI assistant</strong><span>Show the assistant in your creator LIVE controls.</span></div><button className={liveAssistantEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE AI assistant" aria-pressed={liveAssistantEnabled} onClick={() => void saveAssistantPreference(!liveAssistantEnabled, pinCardsOnMention)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Pin cards you mention</strong><span>Prepare related information cards when you mention a topic.</span></div><button className={pinCardsOnMention ? 'switch-control on' : 'switch-control'} aria-label="Toggle pin cards on mention" aria-pressed={pinCardsOnMention} onClick={() => void saveAssistantPreference(liveAssistantEnabled, !pinCardsOnMention)}><i /></button></div>
               <div className="studio-assistant-status"><span>✦</span><div><strong>{liveAssistantEnabled ? 'Livo is enabled in preview' : 'Livo is switched off'}</strong><small>{pinCardsOnMention ? 'Mention-card preference enabled.' : 'Mention-card preference disabled.'}</small></div></div>
             </section>
             <section className="panel-card">
@@ -2751,11 +2974,12 @@ function App() {
             <aside className="room-chat">
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
               <div className="room-chat-messages">
-                {liveComments.map((comment, index) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}
-                {sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}
+                {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
+                  ? liveChatMessages.map((message) => <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}</strong><span>{message.text}</span></div>)
+                  : <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
               </div>
-              <form className="room-chat-compose" onSubmit={sendComment}><input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit">➤</button></form>
+              <form className="room-chat-compose" onSubmit={sendLiveChatMessage}><input value={liveChatDraft} onChange={(event) => setLiveChatDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit" disabled={liveChatBusy || !liveChatDraft.trim()}>➤</button></form>
               <div className="room-chat-bottom"><button onClick={() => setGiftOpen(true)}>🎁 Send a gift</button><span>Be kind. Keep it safe.</span></div>
             </aside>
           </div>
@@ -2783,8 +3007,8 @@ function App() {
             <div className="cohost-filter-tabs">{(['Friends','Quick invites','People you may know','Suggested'] as const).map((tab) => <button key={tab} className={cohostTab === tab ? 'cohost-filter-tab active' : 'cohost-filter-tab'} onClick={() => setCohostTab(tab)}>{tab}</button>)}</div>
             <div className="search-box cohost-search"><span>⌕</span><input value={cohostSearch} onChange={(event) => setCohostSearch(event.target.value)} placeholder="Search creators by name or username" /></div>
             <div className="cohost-preference-row">
-              <label><span>Creator type</span><select value={cohostCreatorType} onChange={(event) => setCohostCreatorType(event.target.value)}><option>Any creator</option><option>Music</option><option>Gaming</option><option>Lifestyle</option><option>Talk</option><option>Creator</option><option>Comedy</option></select></label>
-              <label><span>Preferred region</span><select value={currentLeagueTier === 'A' ? cohostRegion : currentCreatorRegion} disabled={currentLeagueTier !== 'A'} onChange={(event) => setCohostRegion(event.target.value)}><option>All regions</option><option>Caribbean</option><option>North America</option><option>Europe</option></select></label>
+              <label><span>Creator type</span><select value={cohostCreatorType} onChange={(event) => void saveCohostPreference(cohostRegion, event.target.value)}><option>Any creator</option><option>Music</option><option>Gaming</option><option>Lifestyle</option><option>Talk</option><option>Creator</option><option>Comedy</option></select></label>
+              <label><span>Preferred region</span><select value={currentLeagueTier === 'A' ? cohostRegion : currentCreatorRegion} disabled={currentLeagueTier !== 'A'} onChange={(event) => void saveCohostPreference(event.target.value, cohostCreatorType)}><option>All regions</option><option>Caribbean</option><option>North America</option><option>Europe</option></select></label>
             </div>
             <p className="cohost-region-note">{currentLeagueTier === 'A' ? 'League A creators can search their own and other regions.' : 'League ' + currentLeagueTier + ' creators can invite from their own region only: ' + currentCreatorRegion + '.'}</p>
             {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false)}>Decline</button></div>)}</div>}
