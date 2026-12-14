@@ -26,9 +26,10 @@ import { connectToTikoraRoom } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Faq from './Faq'
+import { FanClub } from './FanClub'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
-type Screen = 'home' | 'discover' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -120,6 +121,7 @@ type LiveRoom = {
 const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: '⌂', label: 'Home' },
   { id: 'discover', icon: '♧', label: 'Friends' },
+  { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
 ]
@@ -3958,8 +3960,8 @@ function App() {
               <div className="fan-club-toggle-row"><div><strong>Show supporter badges</strong><span>Display earned levels beside a member's name.</span></div><button className={fanBadgesVisible ? 'switch-control on' : 'switch-control'} aria-label="Toggle supporter badges" aria-pressed={fanBadgesVisible} disabled={fanClubSaving} onClick={() => void saveFanClubPreferences({ show_badges: !fanBadgesVisible })}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Highlight top supporters</strong><span>Recognize the community's leading gifters.</span></div><button className={highlightTopSupporters ? 'switch-control on' : 'switch-control'} aria-label="Toggle top supporter highlights" aria-pressed={highlightTopSupporters} disabled={fanClubSaving} onClick={() => void saveFanClubPreferences({ highlight_top_supporters: !highlightTopSupporters })}><i /></button></div>
               <div className="fan-club-member-preview">
-                <div className="eyebrow">MEMBERSHIP PREVIEW</div><strong>{fanClubJoined ? 'You are in this Fan Club' : 'Join your own Fan Club preview'}</strong><span>{fanClubJoined ? 'Your member badge and exclusive rewards are enabled in this preview.' : 'Experience supporter levels, gifts and membership milestones.'}</span>
-                <button className="button button-primary" disabled={!fanClubEnabled} onClick={() => void toggleFanClubMembership()}>{fanClubJoined ? 'Leave Fan Club' : 'Join Fan Club'}</button>
+                <div className="eyebrow">FAN CLUB WORKSPACE</div><strong>Manage your real members and shared Heart Me</strong><span>Open your community directory, member posts, chat, perks and Heart Me contributions.</span>
+                <button className="button button-primary" onClick={() => setScreen('fan-club')}>Open Fan Club workspace <span>→</span></button>
               </div>
               <div className="fan-club-toggle-row"><div><strong>Community members</strong><span>People currently enrolled in your Fan Club.</span></div><strong>{fanClubMemberCount.toLocaleString()}</strong></div>
               <label className="field-label" htmlFor="fan-community-link">Private fan community link</label><input id="fan-community-link" className="text-field" value={fanClubCommunityLink} onChange={(event) => setFanClubCommunityLink(event.target.value)} placeholder="Add a private community invite URL" />
@@ -4144,6 +4146,7 @@ function App() {
           {screen === 'league' && renderLeague()}
           {screen === 'inbox' && renderInbox()}
           {screen === 'profile' && renderProfile()}
+          {screen === 'fan-club' && <FanClub session={session} creatorDisplayName={profileDisplayName} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
           {screen === 'studio' && renderStudio()}
           {screen === 'notifications' && renderNotifications()}
           {screen === 'references' && renderReferenceVault()}
@@ -4219,6 +4222,7 @@ function App() {
               <div className="fan-club-toggle-row"><div><strong>Allow comments</strong><span>Let viewers participate in LIVE chat.</span></div><button type="button" className={liveCommentsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE comments" aria-pressed={liveCommentsEnabled} onClick={() => setLiveCommentsEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Allow co-host invitations</strong><span>Let the room host invite other creators.</span></div><button type="button" className={liveCoHostsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle co-host invitations" aria-pressed={liveCoHostsEnabled} onClick={() => setLiveCoHostsEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Save replay after LIVE</strong><span>Keep a recording when replay storage is enabled.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row fanclub-live-entry"><div><strong>Fan Club</strong><span>Open your community, members and shared Heart Me.</span></div><button type="button" className="button button-outline" onClick={() => { setStudioOpen(false); setScreen('fan-club') }}>Open Fan Club</button></div>
             </div>
             <div className="studio-info"><span>♧</span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
             <button className="button button-primary full-button studio-submit" type="submit" disabled={liveConnectBusy}>{liveConnectBusy ? 'Connecting…' : 'Start LIVE'} <span>→</span></button>
