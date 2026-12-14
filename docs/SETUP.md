@@ -64,9 +64,9 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–019 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–020 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
-The included \`send_gift\` SQL function is the server-side atomic ledger foundation; production wallet top-ups still require a payment provider, verified webhooks, idempotency controls and reconciliation before money can be accepted.
+The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 020 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
 
 
 ## 6. Expired Stories cleanup
@@ -100,7 +100,7 @@ Migration 010 defines the initial gift catalogue and adds combo windows, order, 
 
 A successful `send_gift` call atomically debits the authenticated sender's coin wallet, records the gift, awards gifter XP, advances level-badge records, and creates a **gross gift-coin** entry for the recipient. Gross gift coins are not cash and are not withdrawable. Creator revenue share, coin-to-cash conversion, tax/compliance rules and payout settlement must be defined and configured before any cash value can be shown or paid.
 
-The wallet is readable from the authenticated Supabase account. Coin top-ups remain disabled until a payment provider, signed checkout flow, verified webhooks, idempotency, refund/chargeback handling and reconciliation are implemented. Do not add demo coins to signed-in accounts.
+The wallet is readable from the authenticated Supabase account. Coin top-ups remain disabled until PayPal server secrets, the verified webhook and approved active coin packages are configured. No packages are seeded because Tikora's coin-to-currency price policy has not been supplied. Do not add demo coins to signed-in accounts. Refund/chargeback handling, creator revenue share, cash conversion and payout settlement remain separate work.
 
 
 ## 9. Gifter Level Up Program
@@ -150,3 +150,12 @@ The repository commit does not apply the migration to Supabase. Apply it to the 
 
 
 The Rankings → League guide includes the supplied League D2–D5 fragment thresholds and division promotion paths A3→A1, B5→B1, C5→C1 and D5→D1. These are display references only; no account is assigned to a division until a server-backed placement policy and stored tier field are defined. The Daily tab highlights the live top three and retains the supplied ranking badge artwork for positions 1–3, 4–10 and 11–20.
+
+
+## 13. Secure wallet top-ups
+
+Migration 020 adds admin-configured wallet packages and a server-side PayPal checkout flow. Deploy and configure it only after reviewing [PAYMENTS.md](PAYMENTS.md). Packages are inactive by default; set approved coin quantities and prices before activating them. The app never stores card numbers, expiration dates or security codes, and does not provide saved-card vaulting.
+
+The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
+
+Run `supabase db push`, configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and `TIKORA_APP_URL` as Supabase Edge Function secrets, then deploy `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
