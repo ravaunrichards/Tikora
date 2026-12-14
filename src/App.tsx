@@ -748,9 +748,10 @@ function App() {
     const userSession = account as Session
     let cancelled = false
     async function loadWalletAndProgress() {
-      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }] = await Promise.all([
+      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: followRows, error: followsError }] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userSession.user.id).maybeSingle(),
-        apiClient.from('profiles').select('gifter_xp').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('profiles').select('gifter_xp, username, display_name, bio, avatar_path').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('follows').select('followed_id').eq('follower_id', userSession.user.id),
       ])
       if (cancelled) return
       if (walletError) notify('Wallet could not be loaded: ' + walletError.message)
@@ -763,10 +764,12 @@ function App() {
         if (profile.bio !== null && profile.bio !== undefined) setProfileBio(profile.bio)
         if (profile.avatar_path) {
           setProfileAvatarPath(profile.avatar_path)
-          try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(client, profile.avatar_path)) }
+          try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(apiClient, profile.avatar_path)) }
           catch { setProfileAvatarUrl('') }
         }
       }
+      if (followsError) notify('Following list could not be loaded: ' + followsError.message)
+      else setFollowedCreators((followRows ?? []).map((row: { followed_id: string }) => row.followed_id))
     }
     void loadWalletAndProgress()
     return () => { cancelled = true }
