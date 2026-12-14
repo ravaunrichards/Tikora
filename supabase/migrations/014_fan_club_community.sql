@@ -99,6 +99,22 @@ using (
 
 -- Replace the original self-only delete rule with a rule that also lets
 -- a club owner moderate their own member list.
+drop policy if exists "club owners assign fan levels" on public.fan_club_memberships;
+create policy "club owners assign fan levels"
+on public.fan_club_memberships for update
+using (
+  exists (
+    select 1 from public.fan_clubs c
+    where c.id = fan_club_id and c.creator_id = auth.uid()
+  )
+)
+with check (
+  exists (
+    select 1 from public.fan_clubs c
+    where c.id = fan_club_id and c.creator_id = auth.uid()
+  )
+);
+
 drop policy if exists "users may leave their own fan club membership" on public.fan_club_memberships;
 create policy "members may leave and club owners may moderate memberships"
 on public.fan_club_memberships for delete
