@@ -42,6 +42,10 @@ npm run dev
 
 Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `019` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 009. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
 
+## Payments
+
+Secure wallet top-ups use a PayPal-hosted checkout, verified server-side capture and signed webhooks. Coin packages are inactive until the platform configures pricing and merchant credentials. Tikora never collects raw card details. See [docs/PAYMENTS.md](docs/PAYMENTS.md).
+
 ## Production boundary
 
 Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Server-backed account registration, feed posts, likes, comments, follows, bookmarks, reposts, direct messages, notifications, media storage, wallet/gifting, co-host invitations, separate Multi-Guest guest sessions, LIVE rooms, gifts, creator gross-gift activity, goals and battle scores require the committed Supabase migrations numbered 001–019 and the Supabase/LiveKit configuration. Migration 010 adds live gift combos and creator gross gift-coin records; migration 011 corrects all 50 gifter thresholds and adds secure program enrollment/opt-out; these coins are not withdrawable cash. Browser-only preview behaviour is used where credentials or a migrated backend are absent. Actual camera filters/rendered video effects, LiveKit recording/egress, highlight generation, voice AI and payment top-ups, creator cash conversion and payouts still need an explicit platform revenue policy, provider integration, verified webhooks and reconciliation. Gross gift-coin activity is not withdrawable cash. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
