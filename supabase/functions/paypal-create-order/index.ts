@@ -114,12 +114,17 @@ Deno.serve(async (request: Request) => {
             value: amount,
           },
         }],
-        application_context: {
-          brand_name: 'Tikora',
-          user_action: 'PAY_NOW',
-          shipping_preference: 'NO_SHIPPING',
-          return_url: appUrl + '/?paypal=success',
-          cancel_url: appUrl + '/?paypal=cancel',
+        payment_source: {
+          paypal: {
+            experience_context: {
+              brand_name: 'Tikora',
+              landing_page: 'BILLING',
+              user_action: 'PAY_NOW',
+              shipping_preference: 'NO_SHIPPING',
+              return_url: appUrl + '/?paypal=success',
+              cancel_url: appUrl + '/?paypal=cancel',
+            },
+          },
         },
       }),
     });
