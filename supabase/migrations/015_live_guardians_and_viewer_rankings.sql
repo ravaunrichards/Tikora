@@ -184,8 +184,10 @@ begin
     return new;
   end if;
 
-  v_window_start := date_trunc('hour', new.created_at)
-    + floor(extract(minute from new.created_at) / 10)::integer * interval '10 minutes';
+  -- Use server time rather than a client-supplied created_at value so viewers
+  -- cannot manufacture additional scoring windows through direct inserts.
+  v_window_start := date_trunc('hour', now())
+    + floor(extract(minute from now()) / 10)::integer * interval '10 minutes';
 
   insert into public.live_room_viewer_engagement_windows(
     room_id, user_id, window_start, comments_awarded
@@ -365,7 +367,8 @@ begin
     raise exception 'You are not allowed to view this LIVE';
   end if;
 
-  v_week_start := date_trunc('week', timezone('UTC', now())) at time zone 'UTC';
+  -- The supplied LIVE ranking reference uses UTC-5 timing; Jamaica is UTC-5 year-round.
+  v_week_start := date_trunc('week', timezone('America/Jamaica', now())) at time zone 'America/Jamaica';
   v_week_end := v_week_start + interval '7 days';
 
   return query
@@ -424,4 +427,4 @@ grant execute on function public.get_tikora_live_guardian_leaderboard(uuid,integ
 comment on table public.live_ranking_age_verification is
   'Trusted server-side age eligibility for LIVE Top Viewer rankings. Missing records are not eligible; clients cannot read or modify this table.';
 comment on function public.get_tikora_live_guardian_leaderboard(uuid,integer) is
-  'Weekly creator-specific Guardian ranking. Only gift_events for recipient=LIVE host and gift_id=ref-guardian-s-pledge-4999 count. The UTC week starts Monday.';
+  'Weekly creator-specific Guardian ranking. Only gift_events for recipient=LIVE host and gift_id=ref-guardian-s-pledge-4999 count. The week starts Monday at 00:00 Jamaica time (UTC-5).';
