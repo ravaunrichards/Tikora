@@ -60,17 +60,21 @@ export const initialPosts: FeedPost[] = [
 
 export const gifts: Gift[] = referenceGiftCatalogue
 
-export const coHostLayouts = [
-  { name: 'Side by Side', detail: 'Two equal host panels', slots: 2, icon: '▥', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Side%20by%20Side.png' },
-  { name: 'Fixed Grid', detail: 'Stable 3 × 3 host grid', slots: 9, icon: '▦', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fixed%20Grid.png' },
-  { name: 'Fluid Grid', detail: 'Responsive host grid', slots: 9, icon: '▤', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fluid%20Grid.png' },
-  { name: 'Fixed Panel', detail: 'Main host with fixed panels', slots: 5, icon: '▣', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fixed%20Panel.png' },
-  { name: 'Fluid Panel', detail: 'Main host with flexible panels', slots: 5, icon: '▧', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fluid%20Panel.png' },
-  { name: 'Full Screen', detail: 'One host fills the stage', slots: 1, icon: '□', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Full%20Screen.png' },
-  { name: 'Roundtable 1', detail: 'Balanced roundtable layout', slots: 4, icon: '◫', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Roundtable%201.png' },
-  { name: 'Roundtable 2', detail: 'Wide roundtable layout', slots: 6, icon: '◩', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Roundtable%202.png' },
-  { name: 'Spotlight', detail: 'Spotlight host plus supporting hosts', slots: 5, icon: '◪', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Spotlight.png' },
+export const guestLayouts = [
+  { name: 'Side by Side', detail: 'Two equal participant panels', slots: 2, icon: '▥', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Side%20by%20Side.png' },
+  { name: 'Fixed Grid', detail: 'Stable 3 × 3 participant grid', slots: 9, icon: '▦', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fixed%20Grid.png' },
+  { name: 'Fluid Grid', detail: 'Responsive participant grid', slots: 9, icon: '▤', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fluid%20Grid.png' },
+  { name: 'Fixed Panel', detail: 'Featured participant with fixed panels', slots: 5, icon: '▣', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fixed%20Panel.png' },
+  { name: 'Fluid Panel', detail: 'Featured participant with flexible panels', slots: 5, icon: '▧', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Fluid%20Panel.png' },
+  { name: 'Full Screen', detail: 'One participant fills the stage', slots: 1, icon: '□', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Full%20Screen.png' },
+  { name: 'Roundtable 1', detail: 'Four-participant roundtable', slots: 4, icon: '◫', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Roundtable%201.png' },
+  { name: 'Roundtable 2', detail: 'Six-participant roundtable', slots: 6, icon: '◩', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Roundtable%202.png' },
+  { name: 'Spotlight', detail: 'Featured participant with a supporting rail', slots: 5, icon: '◪', image: 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Guests%20Layout/png/Spotlight.png' },
 ] as const
+
+// The stage arrangements are shared presentation choices; Co-host and Multi-Guest
+// participant records, invitations and permissions remain separate.
+export const coHostLayouts = guestLayouts
 
 export const leagueTiers = [
   {
