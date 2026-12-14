@@ -41,7 +41,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 ## Browser preview versus live service
 
-Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and database-backed catalogue require migration 010; the code is present in the repository but not activated on the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
+Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and database-backed catalogue require migration 010; exact reference-based gifter thresholds and opt-in/out require migration 011. These migrations are committed but not applied to the connected Supabase project. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
 
 ## Database and deployment prerequisites
 
@@ -56,9 +56,10 @@ The following migrations are committed, but they have **not** been applied to th
 7. `007_live_chat_and_cohost_formats.sql`
 8. `008_creator_stories.sql`
 9. `009_live_multi_guest.sql`
-10. `010_live_gifting_ledger.sql`\n11. `011_gifter_level_program.sql`
+10. `010_live_gifting_ledger.sql`
+11. `011_gifter_level_program.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–011, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009 and 010 add chat/participant/guest/gift/earning Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–011, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 009 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 009, 010 and 011 add chat/participant/guest/gift/earning/enrollment Realtime tables), configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups, creator revenue-share policy and cash payouts.
 
 
 ## Current visual effects boundary
