@@ -29,7 +29,9 @@ The manifest stores each file's source repository, relative path, category, name
 | Viewer rankings: Top viewers and Guardian | LIVE room → Viewer rankings modal; Top Viewer points use capped likes/comments, gift coins and watch-time tie-breaks; weekly Guardian standings count only Guardian's Pledge gifts sent to the creator |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
 | Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
-| League A fragment rules and examples | League screen and rank-fragment explainer |
+| League A–D fragment rules, sub-tier progressions and daily rank badges | Ranking Center → League, Daily Ranking and Ranking History tabs, using reference screenshots and numbered daily rank badges |
+| Popular LIVE room discovery and viewer ranking | Popular LIVE directory and Home live rail, ordered from recent viewer heartbeats |
+| Daily ranking reset and historical positions | Ranking Center → Next Update countdown and seven-day daily Ranking History; server-backed daily scores (migration 019) |
 | Effect picker categories: Trending, Intro & Outro, Basic, Vibe, Dynamic, Light and Fancy | Creator Studio → Effects & filters |
 | Sticker/GIF tray, emoji, text and mood overlays | Creator Studio → Stickers & GIFs |
 | Most-watch-time, Fan Club summary, LIVE milestones and recordings | Creator Studio overview and Recordings |
@@ -62,7 +64,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `015` in order. The migrations cover:
+Apply Supabase migrations `001` through `019` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -174,3 +176,11 @@ Apply migration 014 to the target Supabase project before enabling request submi
 
 - The Enigma profile avatar is the original `Temporary-Reference/Crop References/Profile Picture/ENIGMA.png` asset, offered as a preset in Profile → Edit profile.
 - Enigmatic Creed and Guardian's Pledge are selected from the existing 1,687-item gift catalogue snapshot (4,999 coins each); the Guardian leaderboard is driven by Guardian's Pledge gift ledger events, not a parallel points system.
+
+
+## Migration 019: daily rankings, ranking history and Popular LIVE
+
+- Adds daily per-creator score aggregates, increased atomically by gift events.
+- Adds ranked daily and weekly League result RPCs, retained seven-day top-three history and the next UTC reset timestamp.
+- Adds public Popular LIVE discovery that orders public active rooms by recent viewer heartbeats; private and follower-only rooms are not discoverable through this RPC.
+- Ranking Center links to the existing Send Gifts gallery. It does not create a second gift catalogue or bypass the existing atomic gift-spending ledger.
