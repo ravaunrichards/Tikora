@@ -93,6 +93,8 @@ Deno.serve(async (request: Request) => {
       order = inserted;
     }
 
+    if (!order) return jsonResponse({ error: 'Checkout order could not be prepared' }, 500);
+
     const config = getPayPalConfig();
     const accessToken = await getPayPalAccessToken(config);
     const amount = Number(order.amount).toFixed(2);
