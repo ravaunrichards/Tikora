@@ -5,7 +5,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 ## Card-data boundary
 
 - Tikora does not render card-number, expiry-date or security-code inputs.
-- Card entry and payment authorization happen on PayPal's hosted approval page, not in Tikora's React application.
+- Card entry and payment authorization happen on PayPal's hosted approval page, not in Tikora's React application. The Orders API is configured to request the billing/card landing page; PayPal can still vary the available funding option according to merchant and buyer eligibility.
 - Tikora stores only the package/order snapshot, PayPal order/capture identifiers, status and wallet ledger reference. It does not store the card PAN, CVV or expiration date.
 - Saved-card storage is not implemented. The disabled save-card line in the wallet is informational, not a vaulting promise.
 - Whether PayPal offers a debit/credit card funding path depends on merchant-country, buyer-country and PayPal account eligibility. A Jamaican PayPal merchant can use standard Business Checkout; PayPal's country eligibility matrix does not list Jamaica for Expanded Checkout, and its saved-card/vault feature requires the expanded card-fields capability. Confirm the exact checkout options in the merchant account before activating live packages.
@@ -44,7 +44,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
    https://<your-supabase-project-ref>.supabase.co/functions/v1/paypal-webhook
    ```
 
-   Subscribe to `PAYMENT.CAPTURE.COMPLETED` and save the webhook ID as `PAYPAL_WEBHOOK_ID`. The endpoint has JWT verification disabled only because PayPal calls it directly; it verifies every event using PayPal's signature-verification API before processing it.
+   Subscribe to `PAYMENT.CAPTURE.COMPLETED` and save the webhook ID as `PAYPAL_WEBHOOK_ID`. The handler verifies the original event body with PayPal before it processes any capture. The endpoint has JWT verification disabled only because PayPal calls it directly; it verifies every event using PayPal's signature-verification API before processing it.
 
 5. Test the complete return, capture and webhook path with a sandbox buyer and merchant. Confirm the wallet increases once when both the browser capture and webhook arrive. Only then configure the live PayPal app.
 
