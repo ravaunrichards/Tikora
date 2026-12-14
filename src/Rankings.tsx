@@ -138,9 +138,10 @@ function RankingRow({
   scoreLabel: string
   extra?: string
 }) {
+  const positionStyle = position <= 3 ? 'ranking-position-' + position : 'ranking-position-other'
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
-      <span className={'ranking-position ranking-position-' + Math.min(position, 3)}>{position <= 3 ? 'No. ' + position : position}</span>
+      <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
       <CreatorAvatar name={name} url={avatarUrl} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
