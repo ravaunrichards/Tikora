@@ -25,9 +25,10 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
+import Faq from './Faq'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
-type Screen = 'home' | 'discover' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
+type Screen = 'home' | 'discover' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -3423,7 +3424,7 @@ function App() {
       []
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions">{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
+        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions"><button className="button button-soft" onClick={() => setScreen('faq')}>Help & FAQs</button>{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
         {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={saveProfileEdits}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
           <div className="profile-edit-avatar-row">
@@ -3769,6 +3770,7 @@ function App() {
           <div className="mobile-brand"><Brand /></div>
           <div className="topbar-search" onClick={() => setScreen('discover')}><span>⌕</span><span>Search Tikora</span><kbd>⌘ K</kbd></div>
           <div className="topbar-actions">
+            <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs">?</button>
             <button className="icon-button topbar-icon" onClick={() => setScreen('notifications')} aria-label="Open notifications">♧<i /></button>
             <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio">▣</button>
             <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span>◈</span>{coinBalance.toLocaleString()}<small>coins</small></button>
@@ -3786,6 +3788,7 @@ function App() {
           {screen === 'studio' && renderStudio()}
           {screen === 'notifications' && renderNotifications()}
           {screen === 'references' && renderReferenceVault()}
+          {screen === 'faq' && <Faq onOpenGiftGallery={() => setScreen('gifts')} />}
         </main>
       </div>
 
