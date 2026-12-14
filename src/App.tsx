@@ -917,7 +917,7 @@ function App() {
 
   function renderInbox() {
     const selected = chats.find((chat) => chat.id === activeChat) ?? chats[0]
-    const visibleChats = chats.filter((chat) => [chat.name, chat.handle ?? '', chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+    const visibleChats = chats.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
