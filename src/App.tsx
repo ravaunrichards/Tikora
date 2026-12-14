@@ -115,11 +115,7 @@ type LiveRoom = {
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: '⌂', label: 'Home' },
-  { id: 'discover', icon: '⌕', label: 'Discover' },
-  { id: 'live', icon: '◉', label: 'LIVE' },
-  { id: 'gifts', icon: '🎁', label: 'Gift Gallery' },
-  { id: 'league', icon: '✧', label: 'League' },
-
+  { id: 'discover', icon: '♧', label: 'Friends' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
 ]
@@ -555,6 +551,7 @@ function App() {
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
   const [feedTab, setFeedTab] = useState<'For you' | 'Following'>('For you')
+  const [friendsTab, setFriendsTab] = useState<'Following' | 'Discover people'>('Following')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
   const [liveAudience, setLiveAudience] = useSavedState<'Public' | 'Followers' | 'Invite only'>('tikora.live.audience', 'Public')
@@ -3116,6 +3113,7 @@ function App() {
             <div className="wallet-amount">{coinBalance.toLocaleString()} <span>coins</span></div>
             <p>Use coins to celebrate creators while they are live.</p>
             <button className="button button-outline full-button" onClick={() => setWalletOpen(true)}>View wallet <span>→</span></button>
+            <button className="button button-soft full-button" onClick={() => setScreen('gifts')}>Open Gift Gallery <span>→</span></button>
           </div>
 
           <div className="side-card creator-card">
@@ -3147,18 +3145,25 @@ function App() {
   }
 
   function renderDiscover() {
+    const friendsCreators = matchingCreators.filter((creator) =>
+      friendsTab === 'Following' ? followedCreators.includes(creator.id) : true,
+    )
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="FIND YOUR CROWD" title="Discover" subtitle="Find creators, conversations and live rooms worth staying for." />
-        <div className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search creators or categories" /><kbd>⌘ K</kbd></div>
-        <div className="category-pills">
+        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="Keep up with people you follow and find new creators to connect with." />
+        <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
+          <button type="button" role="tab" aria-selected={friendsTab === 'Following'} className={friendsTab === 'Following' ? 'active' : ''} onClick={() => setFriendsTab('Following')}>Following</button>
+          <button type="button" role="tab" aria-selected={friendsTab === 'Discover people'} className={friendsTab === 'Discover people' ? 'active' : ''} onClick={() => setFriendsTab('Discover people')}>Discover people</button>
+        </div>
+        <div className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search friends or creators" /><kbd>⌘ K</kbd></div>
+        {friendsTab === 'Discover people' && <div className="category-pills">
           {['For you', 'Music', 'Gaming', 'Lifestyle', 'Comedy', 'Talk', 'Creator'].map((category) => (
             <button key={category} className={search.toLowerCase() === category.toLowerCase() ? 'category-pill active' : 'category-pill'} onClick={() => setSearch(category === 'For you' ? '' : category)}>{category}</button>
           ))}
-        </div>
-        <div className="section-heading-row"><div><div className="eyebrow">CREATORS TO EXPLORE</div><h2>Meet your next favourite</h2></div><span className="muted-count">{matchingCreators.length} creators</span></div>
-        <div className="creator-grid">
-          {matchingCreators.map((creator, index) => (
+        </div>}
+        <div className="section-heading-row"><div><div className="eyebrow">{friendsTab === 'Following' ? 'YOUR FRIENDS' : 'PEOPLE TO CONNECT WITH'}</div><h2>{friendsTab === 'Following' ? 'People you follow' : 'Meet your next favourite'}</h2></div><span className="muted-count">{friendsCreators.length} people</span></div>
+        {friendsCreators.length > 0 ? <div className="creator-grid">
+          {friendsCreators.map((creator, index) => (
             <article className="creator-discovery-card" key={creator.id}>
               <div className={'creator-cover cover-' + index}>
                 <span className="cover-spark">✦</span>
@@ -3177,11 +3182,11 @@ function App() {
               </div>
             </article>
           ))}
-        </div>
-        <div className="discover-banner">
+        </div> : <div className="empty-state"><span>♧</span><h3>{friendsTab === 'Following' ? 'Your friends list is quiet' : 'No people found'}</h3><p>{friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.' : 'Try another search or category.'}</p><button className="button button-primary" onClick={() => setFriendsTab('Discover people')}>Find people</button></div>}
+        {friendsTab === 'Discover people' && <div className="discover-banner">
           <div><div className="eyebrow">MAKE IT A MOMENT</div><h2>Your camera. Your story.</h2><p>Start a room and invite your people on screen with you.</p></div>
           <button className="button button-primary" onClick={openStudio}>Start a LIVE <span>→</span></button>
-        </div>
+        </div>}
       </div>
     )
   }
@@ -3784,13 +3789,22 @@ function App() {
         </main>
       </div>
 
-      <nav className="mobile-nav">
-        {navigation.map((item) => (
-          <button key={item.id} className={screen === item.id ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen(item.id)}>
-            <span>{item.icon}</span><small>{item.label}</small>
-          </button>
-        ))}
-        <button className="mobile-nav-item mobile-create" onClick={() => setCreateOpen(true)}><span>＋</span><small>Create</small></button>
+      <nav className="mobile-nav" aria-label="Primary navigation">
+        <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
+          <span>⌂</span><small>Home</small>
+        </button>
+        <button className={screen === 'discover' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => { setFriendsTab('Following'); setScreen('discover') }} aria-current={screen === 'discover' ? 'page' : undefined}>
+          <span>♧</span><small>Friends</small>
+        </button>
+        <button className="mobile-nav-item mobile-create" onClick={() => setCreateOpen(true)} aria-label="Create a moment">
+          <span>＋</span>
+        </button>
+        <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
+          <span>▤</span><small>Inbox</small>
+        </button>
+        <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('profile')} aria-current={screen === 'profile' ? 'page' : undefined}>
+          <span>◎</span><small>Profile</small>
+        </button>
       </nav>
 
       {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false) }}><form className="modal-card auth-modal" onSubmit={submitAuth}>
