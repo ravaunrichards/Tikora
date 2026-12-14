@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger, migration 011 applies the exact 50-level gifter thresholds and program enrollment controls, and migration 012 imports the expanded gift catalogue; migration 013 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 019 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -35,7 +35,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
    Supabase provides \`SUPABASE_URL\` and the project keys to deployed Edge Functions.
 
-5. Deploy or redeploy the token function after applying migration 009. It checks the accepted Multi-Guest roster separately from the Co-host roster:
+5. Deploy or redeploy the token function after applying migration 010. It checks the accepted Multi-Guest roster separately from the Co-host roster:
 
    \`\`\`bash
    supabase functions deploy livekit-token
@@ -64,14 +64,14 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–020 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–021 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
-The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 020 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
+The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 021 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
 
 
 ## 6. Expired Stories cleanup
 
-Deploy the scheduled cleanup function after applying migration 008:
+Deploy the scheduled cleanup function after applying migration 009:
 
 ```bash
 supabase functions deploy cleanup-expired-stories
@@ -83,7 +83,7 @@ Configure a trusted scheduler to send an HTTP POST to the deployed function URL 
 
 ## 7. Multi-Guest LIVE
 
-Migration 009 creates separate `live_guest_invitations` and `live_guest_participants` tables. Guests do not occupy Co-host seats or change the Duo/Trio/Squad/Team 2v2 host composition. The authenticated LIVE host manages the guest invitation toggle and capacity; invitees accept or decline from Notifications. Accepted guests receive their own LiveKit publishing authorization, can receive LIVE gifts, and can leave or be removed.
+Migration 010 creates separate `live_guest_invitations` and `live_guest_participants` tables. Guests do not occupy Co-host seats or change the Duo/Trio/Squad/Team 2v2 host composition. The authenticated LIVE host manages the guest invitation toggle and capacity; invitees accept or decline from Notifications. Accepted guests receive their own LiveKit publishing authorization, can receive LIVE gifts, and can leave or be removed.
 
 After `supabase db push`, deploy the updated token function:
 
@@ -96,7 +96,7 @@ The repository changes do not apply the migration or deploy the Edge Function to
 
 ## 8. LIVE gifting and creator support ledger
 
-Migration 010 defines the initial gift catalogue and adds combo windows, order, animation metadata and the atomic gift ledger. Migration 012 expands the selectable catalogue to the 1,687-entry reference snapshot. It records combo counts within a configured short window, publishes room gift events to Realtime, and calculates each room's top gifters from its actual gift ledger.
+Migration 011 defines the initial gift catalogue and adds combo windows, order, animation metadata and the atomic gift ledger. Migration 013 expands the selectable catalogue to the 1,687-entry reference snapshot. It records combo counts within a configured short window, publishes room gift events to Realtime, and calculates each room's top gifters from its actual gift ledger.
 
 A successful `send_gift` call atomically debits the authenticated sender's coin wallet, records the gift, awards gifter XP, advances level-badge records, and creates a **gross gift-coin** entry for the recipient. Gross gift coins are not cash and are not withdrawable. Creator revenue share, coin-to-cash conversion, tax/compliance rules and payout settlement must be defined and configured before any cash value can be shown or paid.
 
@@ -105,11 +105,11 @@ The wallet is readable from the authenticated Supabase account. Coin top-ups rem
 
 ## 9. Gifter Level Up Program
 
-Migration 011 updates the 50 cumulative gift-coin thresholds from the supplied gifter progression reference and adds a protected enrollment record. The profile shows the current level, the amount spent, the remaining amount to the next level, and badges from Tikora's local 5 × 10 sprite sheet.
+Migration 012 updates the 50 cumulative gift-coin thresholds from the supplied gifter progression reference and adds a protected enrollment record. The profile shows the current level, the amount spent, the remaining amount to the next level, and badges from Tikora's local 5 × 10 sprite sheet.
 
 New accounts are enrolled by the database profile trigger. An account can opt out or opt back in from Profile → Gifter Level Up Program. Opting out preserves existing progress and badges while preventing future gifts from increasing the program's XP. The setting and progression are stored server-side; clients do not have direct write access to either table.
 
-Apply migration 011 with `supabase db push` before this control is available. The four reward artwork tokens in the reference do not specify claim thresholds or redemption rules; the UI does not invent claimable benefits from that artwork.
+Apply migration 012 with `supabase db push` before this control is available. The four reward artwork tokens in the reference do not specify claim thresholds or redemption rules; the UI does not invent claimable benefits from that artwork.
 
 
 ### Original LIVE gift sound cues
@@ -124,7 +124,7 @@ The LIVE stage listens to the room's Realtime gift-event stream. A newly receive
 
 ## 10. Expanded LIVE gift reference catalogue
 
-Migration 012 imports 1,687 unique gift names and coin prices, grouped into the six source price bands, with image and detail-page URLs. The LIVE gift tray supports name/price search, price-band filters, favourites, quantity selection and incremental rendering.
+Migration 013 imports 1,687 unique gift names and coin prices, grouped into the six source price bands, with image and detail-page URLs. The LIVE gift tray supports name/price search, price-band filters, favourites, quantity selection and incremental rendering.
 
 Authenticated accounts load the database catalogue in 500-row pages. The UI initially renders 72 results and reveals more on request. Offline preview uses the same checked-in snapshot.
 
@@ -133,7 +133,7 @@ This is a dated third-party snapshot, not a live TikTok API. Artwork remains hos
 
 ## 11. Noticeboard, Guest Showdown and LIVE Show countdowns
 
-Migration 013 creates three independent schedule records in `public.tikora_feature_countdowns`. Each record has its own `starts_at` and optional `ends_at` timestamps. The client reads the records and refreshes them through Supabase Realtime; countdowns tick locally once per second and render in each viewer's local timezone.
+Migration 014 creates three independent schedule records in `public.tikora_feature_countdowns`. Each record has its own `starts_at` and optional `ends_at` timestamps. The client reads the records and refreshes them through Supabase Realtime; countdowns tick locally once per second and render in each viewer's local timezone.
 
 The migration deliberately leaves all start times empty. Set the approved event dates in the Supabase Dashboard (Table Editor → `tikora_feature_countdowns`) or through a trusted server-side admin workflow. Public/anonymous app clients have read-only access and cannot change platform event times. Leave `ends_at` empty while the event is still live; set it to mark the event as ended. To cancel a date, clear `starts_at` and `ends_at`.
 
@@ -142,7 +142,7 @@ Apply all migrations with `supabase db push`. No event date or duration is assum
 
 ## 12. Daily rankings, League and Popular LIVE
 
-Apply migration `019_daily_creator_rankings_popular_live.sql` after migrations 001–018 with `supabase db push`. It adds read-only RPCs for daily creator gift-coin standings, completed-day history (1–30 days), the current weekly League list and public Popular LIVE discovery. Daily ranking days and reset time use `America/Jamaica`; the countdown changes to the next local midnight.
+Apply migration `020_daily_creator_rankings_popular_live.sql` after migrations 001–019 with `supabase db push`. It adds read-only RPCs for daily creator gift-coin standings, completed-day history (1–30 days), the current weekly League list and public Popular LIVE discovery. Daily ranking days and reset time use `America/Jamaica`; the countdown changes to the next local midnight.
 
 Daily standings and League points use gift-coin value received by creators. This migration deliberately does not replace or bypass the existing atomic `send_gift` wallet transaction. Ranking history is recalculated from persisted gift events rather than relying on a client clock or synthetic sample data. Popular LIVE lists only public rooms and uses recent server-side viewer heartbeats.
 
@@ -154,7 +154,7 @@ The Rankings → League guide includes the supplied League D2–D5 fragment thre
 
 ## 13. Secure wallet top-ups
 
-Migration 020 adds admin-configured wallet packages and a server-side PayPal checkout flow. Deploy and configure it only after reviewing [PAYMENTS.md](PAYMENTS.md). Packages are inactive by default; set approved coin quantities and prices before activating them. The app never stores card numbers, expiration dates or security codes, and does not provide saved-card vaulting.
+Migration 021 adds admin-configured wallet packages and a server-side PayPal checkout flow. Deploy and configure it only after reviewing [PAYMENTS.md](PAYMENTS.md). Packages are inactive by default; set approved coin quantities and prices before activating them. The app never stores card numbers, expiration dates or security codes, and does not provide saved-card vaulting.
 
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
