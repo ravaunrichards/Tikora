@@ -17,6 +17,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Product area | What exists |
 | --- | --- |
 | Reference Vault | Search, source/category filters, lazy thumbnails and original-file links for all 1,669 assets |
+| Stories | Authenticated photo/video story publishing, public/follower audience rules, story viewer, view records and server-enforced 24-hour expiry (migration 008) |
 | Creator feed | Feed, text/image/video post preview, audience options, like/comment/repost/bookmark/share actions |
 | Comments | Persisted post comments, attachment images, emoji and creator-mention picker |
 | Creator identity | Supabase Auth flow, profile editing, private avatar upload and signed avatar URL |
@@ -37,7 +38,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 ## Browser preview versus live service
 
-Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
+Stories are server-backed and require migration 008 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
 
 ## Database and deployment prerequisites
 
@@ -50,8 +51,9 @@ The following migrations are committed, but they have **not** been applied to th
 5. `005_activity_notifications_and_profile_media.sql`
 6. `006_live_battles_and_goals.sql`
 7. `007_live_chat_and_cohost_formats.sql`
+8. `008_creator_stories.sql`
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations, enable Realtime publication (migration 007 does this for chat/participants/battles), deploy `livekit-token` with server-side LiveKit secrets, configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups.
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–008, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, enable Realtime publication (migration 007 does this for chat/participants/battles), deploy `livekit-token` with server-side LiveKit secrets, configure LiveKit Egress for recording, connect a production video-processing/effects export service, configure AI services for Livo, and onboard a payment provider for wallet top-ups.
 
 
 ## Current visual effects boundary
