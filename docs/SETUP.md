@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger, migration 011 applies the exact 50-level gifter thresholds and program enrollment controls, and migration 012 imports the expanded gift catalogue.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds Stories tables, view tracking, audience checks and Storage policies; migration 009 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 010 adds the LIVE gift ledger, migration 011 applies the exact 50-level gifter thresholds and program enrollment controls, and migration 012 imports the expanded gift catalogue, and migration 013 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -124,3 +124,12 @@ Migration 012 imports 1,687 unique gift names and coin prices, grouped into the 
 Authenticated accounts load the database catalogue in 500-row pages. The UI initially renders 72 results and reveals more on request. Offline preview uses the same checked-in snapshot.
 
 This is a dated third-party snapshot, not a live TikTok API. Artwork remains hosted by the source CDN; verify usage rights before commercial redistribution. Coin values are Tikora coin prices only, not USD values or creator payout entitlements.
+
+
+## 11. Noticeboard, Guest Showdown and LIVE Show countdowns
+
+Migration 013 creates three independent schedule records in `public.tikora_feature_countdowns`. Each record has its own `starts_at` and optional `ends_at` timestamps. The client reads the records and refreshes them through Supabase Realtime; countdowns tick locally once per second and render in each viewer's local timezone.
+
+The migration deliberately leaves all start times empty. Set the approved event dates in the Supabase Dashboard (Table Editor → `tikora_feature_countdowns`) or through a trusted server-side admin workflow. Public/anonymous app clients have read-only access and cannot change platform event times. Leave `ends_at` empty while the event is still live; set it to mark the event as ended. To cancel a date, clear `starts_at` and `ends_at`.
+
+Apply all migrations with `supabase db push`. No event date or duration is assumed by the frontend.
