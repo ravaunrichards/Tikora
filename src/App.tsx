@@ -2083,6 +2083,7 @@ function App() {
   }
 
   async function respondToCohostInvite(creatorId: string, accept: boolean) {
+    if (accept) setLayoutMode('cohost')
     const invite = cohostInvites.find((item) => item.creator.id === creatorId && item.status === 'pending')
     if (!invite) return
     if (invite.invitationId && supabase && session) {
