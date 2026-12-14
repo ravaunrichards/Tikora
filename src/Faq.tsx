@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './faq.css'
 
 type FaqItem = {
@@ -130,10 +132,182 @@ const faqItems: FaqItem[] = [
   },
 ]
 
-export default function Faq({ onOpenGiftGallery }: { onOpenGiftGallery: () => void }) {
+type HelpPanel = 'contact' | 'report' | 'account'
+type SupportRequest = {
+  id: string
+  request_type: string
+  category: string
+  subject: string
+  status: string
+  created_at: string
+}
+
+const supportCategories = ['Account & sign-in', 'Profile & posts', 'Friends & inbox', 'LIVE & Co-host', 'Gifts & wallet', 'Safety & community', 'Other']
+const reportAreas = ['Home feed', 'Friends', 'Create post', 'Inbox', 'Profile', 'LIVE', 'Gift Gallery', 'Wallet', 'Other']
+
+export default function Faq({
+  onOpenGiftGallery,
+  onOpenProfile,
+  onOpenSignIn,
+  session,
+}: {
+  onOpenGiftGallery: () => void
+  onOpenProfile: () => void
+  onOpenSignIn: () => void
+  session: Session | null
+}) {
   const [category, setCategory] = useState('All questions')
   const [search, setSearch] = useState('')
   const [openId, setOpenId] = useState<string | null>('account')
+  const [activeHelp, setActiveHelp] = useState<HelpPanel | null>(null)
+  const [supportCategory, setSupportCategory] = useState('Account & sign-in')
+  const [supportSubject, setSupportSubject] = useState('')
+  const [supportMessage, setSupportMessage] = useState('')
+  const [supportEmail, setSupportEmail] = useState(session?.user.email ?? '')
+  const [reportArea, setReportArea] = useState('Home feed')
+  const [reportSteps, setReportSteps] = useState('')
+  const [reportSeverity, setReportSeverity] = useState('normal')
+  const [supportBusy, setSupportBusy] = useState(false)
+  const [supportError, setSupportError] = useState('')
+  const [submittedRequest, setSubmittedRequest] = useState<SupportRequest | null>(null)
+  const [recentRequests, setRecentRequests] = useState<SupportRequest[]>([])
+  const [requestsLoadError, setRequestsLoadError] = useState('')
+  const [resetEmail, setResetEmail] = useState(session?.user.email ?? '')
+  const [resetBusy, setResetBusy] = useState(false)
+  const [resetError, setResetError] = useState('')
+  const [resetSuccess, setResetSuccess] = useState('')
+
+  useEffect(() => {
+    setSupportEmail(session?.user.email ?? '')
+    setResetEmail(session?.user.email ?? '')
+  }, [session?.user.email])
+
+  useEffect(() => {
+    let active = true
+    const client = supabase
+    const userId = session?.user.id
+    if (!client || !userId) {
+      setRecentRequests([])
+      setRequestsLoadError('')
+      return () => { active = false }
+    }
+    void client.from('support_requests')
+      .select('id, request_type, category, subject, status, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(5)
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          setRequestsLoadError('Your request history is not available yet. Apply migration 014_help_centre_support_requests.sql to the connected Supabase project.')
+          return
+        }
+        setRecentRequests((data ?? []) as SupportRequest[])
+        setRequestsLoadError('')
+      })
+    return () => { active = false }
+  }, [session?.user.id])
+
+  function openHelp(panel: HelpPanel) {
+    setActiveHelp(panel)
+    setSupportError('')
+    setSubmittedRequest(null)
+    setResetError('')
+    setResetSuccess('')
+    if (panel === 'report') {
+      setSupportCategory('Other')
+      setSupportSubject('')
+      setSupportMessage('')
+      setReportArea('Home feed')
+      setReportSteps('')
+      setReportSeverity('normal')
+    } else if (panel === 'contact') {
+      setSupportCategory('Account & sign-in')
+      setSupportSubject('')
+      setSupportMessage('')
+      setReportSteps('')
+    }
+  }
+
+  async function submitSupportRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSupportError('')
+    setSubmittedRequest(null)
+    if (!isSupabaseConfigured || !supabase) {
+      setSupportError('Support submission is not connected in this deployment yet. Configure Supabase to send a private support request.')
+      return
+    }
+    if (!session) {
+      setSupportError('Sign in to attach this request securely to your Tikora account.')
+      return
+    }
+    if (supportSubject.trim().length < 4 || supportMessage.trim().length < 20) {
+      setSupportError('Add a subject and at least 20 characters describing how we can help.')
+      return
+    }
+    setSupportBusy(true)
+    try {
+      const requestType = activeHelp === 'report' ? 'problem_report' : 'contact_support'
+      const { data, error } = await supabase.from('support_requests').insert({
+        user_id: session.user.id,
+        request_type: requestType,
+        category: supportCategory,
+        subject: supportSubject.trim(),
+        message: supportMessage.trim(),
+        page_or_feature: activeHelp === 'report' ? reportArea : null,
+        steps_to_reproduce: activeHelp === 'report' ? reportSteps.trim() || null : null,
+        severity: activeHelp === 'report' ? reportSeverity : 'normal',
+        contact_email: supportEmail.trim(),
+        status: 'new',
+      }).select('id, request_type, category, subject, status, created_at').single()
+      if (error) {
+        const migrationMissing = error.code === '42P01' || error.code === 'PGRST205'
+        setSupportError(migrationMissing
+          ? 'The support request database is not installed yet. Apply supabase/migrations/014_help_centre_support_requests.sql, then try again.'
+          : 'Tikora could not save your request. Please try again later.')
+        return
+      }
+      const saved = data as SupportRequest
+      setSubmittedRequest(saved)
+      setRecentRequests((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 5))
+      setSupportSubject('')
+      setSupportMessage('')
+      setReportSteps('')
+    } catch {
+      setSupportError('A connection issue stopped Tikora from saving your request. Check your connection and try again.')
+    } finally {
+      setSupportBusy(false)
+    }
+  }
+
+  async function sendPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setResetError('')
+    setResetSuccess('')
+    if (!supabase || !isSupabaseConfigured) {
+      setResetError('Password assistance requires Supabase Auth to be configured for this deployment.')
+      return
+    }
+    if (!resetEmail.trim()) {
+      setResetError('Enter the email address connected to your Tikora account.')
+      return
+    }
+    setResetBusy(true)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
+        redirectTo: window.location.origin,
+      })
+      if (error) {
+        setResetError('Tikora could not send the reset email. Check the address and Auth email settings, then try again.')
+        return
+      }
+      setResetSuccess('If an account exists for that email, a password-reset link has been sent. Open it on this device to choose a new password.')
+    } catch {
+      setResetError('A connection issue stopped the reset request. Check your connection and try again.')
+    } finally {
+      setResetBusy(false)
+    }
+  }
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -157,6 +331,66 @@ export default function Faq({ onOpenGiftGallery }: { onOpenGiftGallery: () => vo
         </label>
         <span className="faq-count">{filtered.length} {filtered.length === 1 ? 'answer' : 'answers'}</span>
       </div>
+
+      <section className="faq-help-options" aria-label="Help and support options">
+        <button type="button" className={activeHelp === 'contact' ? 'faq-help-card selected' : 'faq-help-card'} onClick={() => openHelp('contact')}>
+          <span className="faq-help-icon">✉</span><span><strong>Contact Support</strong><small>Ask a question or get help with Tikora.</small></span><i>→</i>
+        </button>
+        <button type="button" className={activeHelp === 'report' ? 'faq-help-card selected' : 'faq-help-card'} onClick={() => openHelp('report')}>
+          <span className="faq-help-icon">⚑</span><span><strong>Report a Problem</strong><small>Tell us what is broken or not working properly.</small></span><i>→</i>
+        </button>
+        <button type="button" className={activeHelp === 'account' ? 'faq-help-card selected' : 'faq-help-card'} onClick={() => openHelp('account')}>
+          <span className="faq-help-icon">◎</span><span><strong>Account Assistance</strong><small>Sign-in, password and profile help.</small></span><i>→</i>
+        </button>
+      </section>
+
+      {activeHelp && <section className="faq-help-panel">
+        <div className="faq-help-panel-heading">
+          <div><span className="faq-eyebrow">TIKORA SUPPORT</span><h2>{activeHelp === 'contact' ? 'Contact Support' : activeHelp === 'report' ? 'Report a Problem' : 'Account Assistance'}</h2><p>{activeHelp === 'contact' ? 'Send a private request about your Tikora account or a feature.' : activeHelp === 'report' ? 'Describe what happened so the team can investigate the issue.' : 'Get back into your account or manage your profile details.'}</p></div>
+          <button type="button" className="faq-help-close" onClick={() => setActiveHelp(null)}>Close</button>
+        </div>
+
+        {(activeHelp === 'contact' || activeHelp === 'report') && <>
+          {submittedRequest ? <div className="faq-submit-success">
+            <strong>Your request has been recorded.</strong>
+            <span>Reference: {submittedRequest.id}</span>
+            <p>The request is stored privately against your Tikora account. In-app replies and support email notifications are not connected yet, so keep this reference for follow-up.</p>
+            <button type="button" onClick={() => setSubmittedRequest(null)}>Send another request</button>
+          </div> : <form className="faq-support-form" onSubmit={submitSupportRequest}>
+            {!isSupabaseConfigured && <p className="faq-support-note">Support sending is not connected in this deployment. Your form will not be sent until Supabase is configured.</p>}
+            {!session && <p className="faq-support-note">You can browse help without signing in. Sign in is required to send a private request.</p>}
+            <div className="faq-form-grid">
+              <label><span>Topic</span><select value={supportCategory} onChange={(event) => setSupportCategory(event.target.value)}>{supportCategories.map((item) => <option key={item}>{item}</option>)}</select></label>
+              <label><span>Contact email</span><input type="email" value={supportEmail} onChange={(event) => setSupportEmail(event.target.value)} required maxLength={254} placeholder="you@example.com" /></label>
+            </div>
+            {activeHelp === 'report' && <div className="faq-form-grid">
+              <label><span>Where did it happen?</span><select value={reportArea} onChange={(event) => setReportArea(event.target.value)}>{reportAreas.map((item) => <option key={item}>{item}</option>)}</select></label>
+              <label><span>Impact</span><select value={reportSeverity} onChange={(event) => setReportSeverity(event.target.value)}><option value="low">Low — minor inconvenience</option><option value="normal">Normal — feature affected</option><option value="high">High — cannot complete a task</option><option value="urgent">Urgent — safety or account access concern</option></select></label>
+            </div>}
+            <label><span>Subject</span><input value={supportSubject} onChange={(event) => setSupportSubject(event.target.value)} required minLength={4} maxLength={120} placeholder={activeHelp === 'report' ? 'Briefly describe the problem' : 'What do you need help with?'} /></label>
+            <label><span>{activeHelp === 'report' ? 'What happened?' : 'How can we help?'}</span><textarea value={supportMessage} onChange={(event) => setSupportMessage(event.target.value)} required minLength={20} maxLength={5000} rows={5} placeholder={activeHelp === 'report' ? 'Describe what you saw, what you expected and any error message.' : 'Please include the details that will help us understand your question.'} /></label>
+            {activeHelp === 'report' && <label><span>Steps to reproduce (optional)</span><textarea value={reportSteps} onChange={(event) => setReportSteps(event.target.value)} maxLength={3000} rows={3} placeholder={'1. Open the page…\n2. Select the control…\n3. Describe what happens…'} /></label>}
+            <p className="faq-privacy-note">Do not include your password, verification codes, payment-card details or other sensitive information. Requests are private to your account. Attachments are not supported in this form yet.</p>
+            {supportError && <p className="faq-form-error" role="alert">{supportError}</p>}
+            <div className="faq-form-actions"><button className="faq-submit-button" type="submit" disabled={supportBusy || !isSupabaseConfigured || !session}>{supportBusy ? 'Submitting…' : activeHelp === 'report' ? 'Submit problem report' : 'Send support request'}</button>{!session && <button type="button" className="faq-secondary-button" onClick={onOpenSignIn}>Sign in to continue</button>}</div>
+          </form>}
+          {session && recentRequests.length > 0 && <div className="faq-request-history"><strong>Your recent requests</strong>{recentRequests.map((item) => <div key={item.id}><span><b>{item.subject}</b><small>{item.request_type === 'problem_report' ? 'Problem report' : 'Support request'} · {new Date(item.created_at).toLocaleDateString()}</small></span><em>{item.status.replaceAll('_', ' ')}</em></div>)}</div>}
+          {requestsLoadError && <p className="faq-privacy-note">{requestsLoadError}</p>}
+        </>}
+
+        {activeHelp === 'account' && <div className="faq-account-tools">
+          <div className="faq-account-status"><span>Signed-in account</span><strong>{session?.user.email ?? 'Not signed in'}</strong><small>{session ? 'Your Tikora session is active.' : 'Sign in to access account-specific settings.'}</small></div>
+          <form className="faq-reset-form" onSubmit={sendPasswordReset}>
+            <h3>Reset your password</h3><p>We will ask Supabase Auth to email a secure reset link. Tikora does not see or store your password.</p>
+            <label><span>Account email</span><input type="email" value={resetEmail} onChange={(event) => setResetEmail(event.target.value)} required maxLength={254} placeholder="you@example.com" /></label>
+            {resetError && <p className="faq-form-error" role="alert">{resetError}</p>}
+            {resetSuccess && <p className="faq-form-success" role="status">{resetSuccess}</p>}
+            <button className="faq-submit-button" type="submit" disabled={resetBusy || !isSupabaseConfigured}>{resetBusy ? 'Sending…' : 'Email me a password reset link'}</button>
+          </form>
+          <div className="faq-account-actions"><div><strong>Update your profile</strong><p>Change your display name, username, bio and profile photo from your profile editor.</p></div><button type="button" onClick={onOpenProfile}>Open Profile</button></div>
+          <div className="faq-account-actions"><div><strong>Need account access or privacy help?</strong><p>Contact Support and choose Account & sign-in. Never share a password or one-time verification code.</p></div><button type="button" onClick={() => openHelp('contact')}>Contact Support</button></div>
+        </div>}
+      </section>}
 
       <div className="faq-categories" aria-label="FAQ categories">
         {categories.map((item) => (
