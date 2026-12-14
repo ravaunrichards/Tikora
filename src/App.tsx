@@ -12,6 +12,7 @@ import {
   leagueTiers,
   giftCatalogueReference,
   gifterRewardsReference,
+  gifterLevelThresholds as defaultGifterLevelThresholds,
   gifterProgressionReference,
   defaultAvatarReference,
   audioOnlyReference,
@@ -391,6 +392,13 @@ function LiveKitRemoteAudio({ track }: { track: Track }) {
   return <div ref={containerRef} className="livekit-remote-audio-track" />
 }
 
+function gifterBadgeSpritePosition(level: number) {
+  const index = Math.max(0, Math.min(49, level - 1))
+  const column = index % 5
+  const row = Math.floor(index / 5)
+  return `${(column / 4) * 100}% ${(row / 9) * 100}%`
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [session, setSession] = useState<Session | null>(null)
@@ -407,7 +415,11 @@ function App() {
   const [likedPosts, setLikedPosts] = useSavedState<string[]>('tikora.likes', [])
   const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
   const [coinBalance, setCoinBalance] = useSavedState<number>('tikora.coins', 1250)
-  const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 740)
+  const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 0)
+  const [gifterThresholds, setGifterThresholds] = useState<number[]>([...defaultGifterLevelThresholds])
+  const [gifterProgramEnrolled, setGifterProgramEnrolled] = useState(false)
+  const [gifterProgramReady, setGifterProgramReady] = useState(false)
+  const [gifterProgramBusy, setGifterProgramBusy] = useState(false)
   const [walletSynced, setWalletSynced] = useState(false)
   const [giftCatalog, setGiftCatalog] = useState<Gift[]>(gifts)
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
@@ -551,8 +563,13 @@ function App() {
   const selectedGiftRecipientId = giftRecipientOptions.some((participant) => participant.id === giftRecipientId)
     ? giftRecipientId
     : giftRecipientOptions[0]?.id ?? ''
-  const gifterLevel = Math.min(50, 1 + Math.floor(gifterXp / 500))
-  const nextLevelProgress = Math.round(((gifterXp % 500) / 500) * 100)
+  const gifterLevel = gifterThresholds.reduce((level, threshold, index) => gifterXp >= threshold ? index + 1 : level, 0)
+  const nextLevelThreshold = gifterLevel < 50 ? gifterThresholds[gifterLevel] ?? 97500000 : null
+  const previousLevelThreshold = gifterLevel > 0 ? gifterThresholds[gifterLevel - 1] ?? 0 : 0
+  const nextLevelProgress = nextLevelThreshold === null
+    ? 100
+    : Math.min(100, Math.round(((gifterXp - previousLevelThreshold) / Math.max(1, nextLevelThreshold - previousLevelThreshold)) * 100))
+  const nextLevelRemaining = nextLevelThreshold === null ? 0 : Math.max(0, nextLevelThreshold - gifterXp)
 
   useEffect(() => {
     const client = supabase
@@ -587,6 +604,9 @@ function App() {
       setGiftCatalogError('')
       setCreatorGrossGiftCoins(0)
       setCreatorGiftCount(0)
+      setGifterProgramEnrolled(false)
+      setGifterProgramReady(false)
+      setGifterThresholds([...defaultGifterLevelThresholds])
       return
     }
     const apiClient = client as NonNullable<typeof client>
@@ -596,7 +616,7 @@ function App() {
 
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
-      const [walletResult, profileResult, catalogueResult, earningsResult] = await Promise.all([
+      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifts')
@@ -604,6 +624,8 @@ function App() {
           .eq('active', true)
           .order('display_order', { ascending: true }),
         apiClient.rpc('get_tikora_creator_gift_summary'),
+        apiClient.from('gifter_level_catalog').select('level, xp_required').order('level', { ascending: true }),
+        apiClient.from('gifter_program_memberships').select('enrolled').eq('user_id', userId).maybeSingle(),
       ])
       if (cancelled) return
 
@@ -622,6 +644,24 @@ function App() {
         notify('Gifter progression could not be synchronized: ' + profileResult.error.message)
       } else if (profileResult.data) {
         setGifterXp(Number(profileResult.data.xp))
+      }
+
+      if (levelsResult.error) {
+        setGifterThresholds([...defaultGifterLevelThresholds])
+        notify('Gifter level thresholds could not be synchronized: ' + levelsResult.error.message)
+      } else if (levelsResult.data?.length === 50) {
+        setGifterThresholds(levelsResult.data.map((item: { level: number; xp_required: number }) => Number(item.xp_required)))
+      } else {
+        setGifterThresholds([...defaultGifterLevelThresholds])
+      }
+
+      if (programResult.error) {
+        setGifterProgramEnrolled(false)
+        setGifterProgramReady(false)
+        notify('Gifter Level Up Program status could not be loaded: ' + programResult.error.message)
+      } else {
+        setGifterProgramEnrolled(Boolean(programResult.data?.enrolled))
+        setGifterProgramReady(Boolean(programResult.data))
       }
 
       if (catalogueResult.error) {
@@ -676,6 +716,15 @@ function App() {
       }, (payload) => {
         const nextXp = Number((payload.new as { xp?: number }).xp)
         if (Number.isFinite(nextXp)) setGifterXp(nextXp)
+      })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'gifter_program_memberships',
+        filter: 'user_id=eq.' + userId,
+      }, (payload) => {
+        const enrolled = (payload.new as { enrolled?: boolean }).enrolled
+        setGifterProgramEnrolled(Boolean(enrolled))
       })
       .on('postgres_changes', {
         event: 'INSERT',
@@ -2190,6 +2239,35 @@ function App() {
     notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' preview coins')
   }
 
+  async function setGifterProgramEnrollment(enrolled: boolean) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    if (gifterProgramBusy) return
+    setGifterProgramBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('set_tikora_gifter_program_enrollment', {
+        p_enrolled: enrolled,
+      })
+      if (error) {
+        notify('Gifter Level Up Program setting could not be changed: ' + error.message)
+        return
+      }
+      const result = data as { enrolled?: boolean } | null
+      if (typeof result?.enrolled !== 'boolean') {
+        notify('Tikora did not confirm the program setting.')
+        return
+      }
+      setGifterProgramEnrolled(result.enrolled)
+      notify(result.enrolled
+        ? 'You are enrolled in the Gifter Level Up Program.'
+        : 'You opted out. Your earned progress and badges are preserved; new gifts will not advance your level.')
+    } finally {
+      setGifterProgramBusy(false)
+    }
+  }
+
   function toggleFavoriteGift(giftId: string) {
     setFavoriteGifts((current) => current.includes(giftId) ? current.filter((id) => id !== giftId) : [...current, giftId])
   }
@@ -3191,10 +3269,23 @@ function App() {
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
             <div className="eyebrow">GIFTER PROGRESSION</div>
-            <div className="level-emblem"><img className="level-emblem-source" src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Level_Badges_01-50_Individual/level_' + String(gifterLevel).padStart(2, '0') + '.png'} alt={'Gifter level ' + gifterLevel + ' badge'} /><span>LV {gifterLevel}</span></div>
-            <h2>Gifter level {gifterLevel}</h2><p>Your support helps creators feel the love.</p>
+            <div className="level-emblem">
+              {gifterLevel > 0
+                ? <span className="level-emblem-art" style={{ backgroundPosition: gifterBadgeSpritePosition(gifterLevel) }} aria-label={'Gifter level ' + gifterLevel + ' badge'} />
+                : <span className="level-emblem-placeholder">✧</span>}
+              <span>LV {gifterLevel}</span>
+            </div>
+            <h2>{gifterLevel > 0 ? 'Gifter level ' + gifterLevel : 'Earn your first gifter badge'}</h2>
+            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Apply migration 011 to load program status.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
-            <div className="progress-meta"><span>{gifterXp.toLocaleString()} XP earned</span><span>{nextLevelProgress}%</span></div>
+            <div className="progress-meta">
+              <span>{gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
+              <span>{nextLevelProgress}%</span>
+            </div>
+            <div className="gifter-program-setting">
+              <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until migration 011 is applied.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
+              <button className={gifterProgramEnrolled ? 'button button-outline' : 'button button-follow'} disabled={!session || !gifterProgramReady || gifterProgramBusy} onClick={() => void setGifterProgramEnrollment(!gifterProgramEnrolled)}>{gifterProgramBusy ? 'Updating…' : gifterProgramEnrolled ? 'Opt out' : 'Opt in'}</button>
+            </div>
             <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Progression map</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Reward badges</figcaption></figure></div>
           </section>
           <section className="panel-card badge-panel">
@@ -3202,12 +3293,12 @@ function App() {
             <div className="badge-grid">
               {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => (
                 <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}>
-                  <img className="level-badge-source" src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Level_Badges_01-50_Individual/level_' + String(level).padStart(2, '0') + '.png'} alt={'Gifter level ' + level + ' badge'} loading="lazy" />
+                  <span className="level-badge-art" style={{ backgroundPosition: gifterBadgeSpritePosition(level) }} role="img" aria-label={'Gifter level ' + level + ' badge'} />
                   <small>LV {level}</small>
                 </div>
               ))}
             </div>
-            <p className="badge-footnote">Every individual source badge is displayed by level. Locked badges remain muted until your progress reaches them.</p>
+            <p className="badge-footnote">Unlocked badges follow the exact cumulative gift-coin thresholds in the level progression reference. Locked badges remain muted until earned.</p>
           </section>
         </div>
         <section className="panel-card creator-gift-earnings-card">
