@@ -155,6 +155,12 @@ const faqItems: FaqItem[] = [
     answer: 'Only Guardian’s Pledge counts. The supplied gift catalogue lists Guardian’s Pledge at 4,999 coins. Other gifts—including Enigmatic Creed, Guardian Wings and Guardian Rhino—do not add Guardian pledges.',
   },
   {
+    id: 'guardian-reset',
+    category: 'LIVE',
+    question: 'When does the Guardian race reset?',
+    answer: 'The Guardian race runs weekly and resets Monday at 00:00 Jamaica time (UTC-5). The top eligible viewer for that creator at the end of the week becomes the next Guardian. The standings are creator-specific.',
+  },
+  {
     id: 'top-viewer',
     category: 'LIVE',
     question: 'How are LIVE Top Viewers ranked?',
