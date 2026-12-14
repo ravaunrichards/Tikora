@@ -1243,7 +1243,7 @@ function App() {
             id: profile.id,
             name: profile.display_name,
             handle: '@' + profile.username,
-            initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
             color: avatarUrl ? 'url(' + avatarUrl + ')' : colors[index % colors.length],
             followers: 'Tikora creator',
             category: 'Creator',
