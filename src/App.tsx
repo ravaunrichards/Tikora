@@ -3,7 +3,7 @@ import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
 import {
   chats,
-  coHostLayouts,
+  multiGuestLayouts,
   creators,
   gifts,
   initialPosts,
@@ -28,7 +28,7 @@ import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
 type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
-type RoomLayout = (typeof coHostLayouts)[number]['name']
+type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
@@ -123,7 +123,7 @@ function arrangementFromDatabase(value: string | null | undefined): CoHostArrang
 
 function layoutFromDatabase(value: string | null | undefined): RoomLayout {
   const normalized = (value ?? 'Fluid Grid').replace(/_/g, ' ').toLowerCase()
-  return coHostLayouts.find((option) => option.name.toLowerCase() === normalized)?.name ?? 'Side by Side'
+  return multiGuestLayouts.find((option) => option.name.toLowerCase() === normalized)?.name ?? 'Fluid Grid'
 }
 
 const creatorEffects = [
@@ -3976,7 +3976,7 @@ function App() {
             {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
             <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
           </form></div>}
-          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => void chooseMultiGuestLayout(option.name)}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{multiGuestLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => void chooseMultiGuestLayout(option.name)}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
