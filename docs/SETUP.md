@@ -92,3 +92,12 @@ supabase functions deploy livekit-token
 ```
 
 The repository changes do not apply the migration or deploy the Edge Function to your Supabase project. Keep the LiveKit API key and secret server-side.
+
+
+## 8. LIVE gifting and creator support ledger
+
+Migration 010 extends the supplied 12-gift catalogue with categories, display ordering, combo windows and animation keys. It records combo counts within a configured short window, publishes room gift events to Realtime, and calculates each room's top gifters from its actual gift ledger.
+
+A successful `send_gift` call atomically debits the authenticated sender's coin wallet, records the gift, awards gifter XP, advances level-badge records, and creates a **gross gift-coin** entry for the recipient. Gross gift coins are not cash and are not withdrawable. Creator revenue share, coin-to-cash conversion, tax/compliance rules and payout settlement must be defined and configured before any cash value can be shown or paid.
+
+The wallet is readable from the authenticated Supabase account. Coin top-ups remain disabled until a payment provider, signed checkout flow, verified webhooks, idempotency, refund/chargeback handling and reconciliation are implemented. Do not add demo coins to signed-in accounts.
