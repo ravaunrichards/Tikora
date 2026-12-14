@@ -164,6 +164,13 @@ begin
     raise exception 'The Multi-Guest room has reached its guest limit';
   end if;
 
+  select id into v_invite_id
+  from public.live_guest_invitations
+  where room_id = p_room_id and invited_user = p_invited_user
+    and status = 'pending' and expires_at > now()
+  limit 1;
+  if v_invite_id is not null then return v_invite_id; end if;
+
   update public.live_guest_invitations
   set status = 'expired', responded_at = now()
   where room_id = p_room_id and invited_user = p_invited_user
@@ -425,10 +432,10 @@ on public.gift_events for select
 using (
   exists (
     select 1 from public.live_participants p
-    where p.room_id = room_id and p.user_id = auth.uid()
+    where p.room_id = public.gift_events.room_id and p.user_id = auth.uid()
   )
   or exists (
     select 1 from public.live_guest_participants g
-    where g.room_id = room_id and g.user_id = auth.uid()
+    where g.room_id = public.gift_events.room_id and g.user_id = auth.uid()
   )
 );
