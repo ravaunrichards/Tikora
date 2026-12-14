@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import type { Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
 import {
   chats,
@@ -20,6 +21,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { connectToTikoraRoom } from './lib/livekit'
 
 type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -49,6 +51,9 @@ type LiveRoom = {
   mode: LiveMode
   isMine: boolean
   viewers: number
+  id?: string
+  roomName?: string
+  audience?: 'public' | 'followers' | 'private'
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
@@ -187,6 +192,32 @@ function PageHeading({ eyebrow, title, subtitle, action }: {
   )
 }
 
+function LiveKitLocalPreview({ room }: { room: Room }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const videoPublications = Array.from(room.localParticipant.videoTrackPublications.values())
+    const attached: HTMLMediaElement[] = []
+    for (const publication of videoPublications) {
+      const track = publication.track
+      if (!track || !containerRef.current) continue
+      const element = track.attach()
+      element.setAttribute('playsinline', 'true')
+      if (element instanceof HTMLVideoElement) element.muted = true
+      containerRef.current.appendChild(element)
+      attached.push(element)
+    }
+    return () => {
+      for (const publication of videoPublications) {
+        publication.track?.detach().forEach((element) => element.remove())
+      }
+      attached.forEach((element) => element.remove())
+    }
+  }, [room])
+
+  return <div className="livekit-local-preview" ref={containerRef} aria-label="Your live camera preview" />
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [session, setSession] = useState<Session | null>(null)
@@ -223,6 +254,8 @@ function App() {
   const [layout, setLayout] = useState<RoomLayout>('Side by Side')
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
+  const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
+  const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
   const [muted, setMuted] = useState(false)
@@ -464,20 +497,121 @@ function App() {
     })
   }
 
-  function startLive(event: FormEvent<HTMLFormElement>) {
+  async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const me: Creator = {
-      id: 'you',
-      name: 'Your channel',
-      handle: '@you',
-      initials: 'YO',
+      id: session?.user.id ?? 'you',
+      name: session?.user.user_metadata?.display_name ?? profileDisplayName,
+      handle: '@' + (session?.user.user_metadata?.username ?? profileUsername),
+      initials: (session?.user.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
       color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
       followers: '1.2K',
       category: 'Creator',
     }
-    openRoom(me, true)
-    setStudioOpen(false)
-    notify(liveMode === 'Audio only' ? 'Your audio-only LIVE is ready' : 'Your LIVE room is ready')
+
+    if (!supabase) {
+      openRoom(me, true)
+      setStudioOpen(false)
+      notify('LIVE opened in local preview. Connect Supabase and LiveKit for real broadcasting.')
+      return
+    }
+    if (!session) {
+      setStudioOpen(false)
+      openAuth('Sign in')
+      return
+    }
+
+    setLiveConnectBusy(true)
+    let createdRoomId: string | null = null
+    try {
+      const roomName = 'tikora-' + session.user.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
+      const { data: roomRecord, error: insertError } = await supabase
+        .from('live_rooms')
+        .insert({
+          host_id: session.user.id,
+          room_name: roomName,
+          title: liveTitle.trim() || 'Live on Tikora',
+          mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
+          layout: layout.toLowerCase().replace(/\s+/g, '_'),
+          audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+          status: 'live',
+          started_at: new Date().toISOString(),
+        })
+        .select('id, room_name')
+        .single()
+
+      if (insertError) throw insertError
+      createdRoomId = roomRecord.id
+
+      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
+      await room.localParticipant.setMicrophoneEnabled(true)
+      if (liveMode === 'Camera') {
+        await room.localParticipant.setCameraEnabled(true)
+      } else if (liveMode === 'Mobile gaming') {
+        await room.localParticipant.setScreenShareEnabled(true)
+      }
+      setLiveKitRoom(room)
+      setParticipants([
+        { id: session.user.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
+      ])
+      setActiveRoom({
+        id: roomRecord.id,
+        roomName: roomRecord.room_name,
+        name: me.name,
+        handle: me.handle,
+        title: liveTitle,
+        mode: liveMode,
+        isMine: true,
+        viewers: 0,
+        audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+      })
+      setStudioOpen(false)
+      notify('You are live. Your room is connected to LiveKit.')
+    } catch (error) {
+      if (createdRoomId) {
+        await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', createdRoomId)
+      }
+      notify(error instanceof Error ? error.message : 'Unable to start your LIVE. Check your Supabase and LiveKit setup.')
+    } finally {
+      setLiveConnectBusy(false)
+    }
+  }
+
+  async function endCurrentLive() {
+    const roomRecordId = activeRoom?.id
+    if (liveKitRoom) {
+      await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
+      await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
+      await liveKitRoom.disconnect()
+    }
+    if (supabase && roomRecordId && session) {
+      const { error } = await supabase.from('live_rooms')
+        .update({ status: 'ended', ended_at: new Date().toISOString() })
+        .eq('id', roomRecordId)
+        .eq('host_id', session.user.id)
+      if (error) notify('LIVE disconnected, but room status could not be updated: ' + error.message)
+    }
+    setLiveKitRoom(null)
+    setActiveRoom(null)
+    notify('LIVE ended')
+  }
+
+  async function toggleLiveMicrophone() {
+    const nextMuted = !muted
+    setMuted(nextMuted)
+    if (liveKitRoom) {
+      try { await liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted) }
+      catch (error) { notify(error instanceof Error ? error.message : 'Could not change microphone state') }
+    }
+  }
+
+  async function toggleLiveCamera() {
+    const nextCameraOff = !cameraOff
+    setCameraOff(nextCameraOff)
+    if (liveKitRoom && activeRoom?.mode === 'Camera') {
+      try { await liveKitRoom.localParticipant.setCameraEnabled(!nextCameraOff) }
+      catch (error) { notify(error instanceof Error ? error.message : 'Could not change camera state') }
+    }
   }
 
   function inviteCreator(creator: Creator) {
@@ -1437,8 +1571,8 @@ function App() {
               <div className="fan-club-toggle-row"><div><strong>Save replay after LIVE</strong><span>Keep a recording when replay storage is enabled.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
             </div>
             <div className="studio-info"><span>♧</span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
-            <button className="button button-primary full-button studio-submit" type="submit">Start LIVE <span>→</span></button>
-            <p className="demo-caption">Preview mode · Camera and realtime publishing require a connected LiveKit service.</p>
+            <button className="button button-primary full-button studio-submit" type="submit" disabled={liveConnectBusy}>{liveConnectBusy ? 'Connecting…' : 'Start LIVE'} <span>→</span></button>
+            <p className="demo-caption">{isSupabaseConfigured ? 'Authenticated accounts create a real room and connect to LiveKit. Sign in before starting.' : 'Local preview mode. Add Supabase and LiveKit configuration to enable authenticated broadcasting.'}</p>
           </form>
         </div>
       )}
@@ -1516,7 +1650,7 @@ function App() {
                   )
                   const renderTile = (participant: Participant, index: number) => (
                     <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
+                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : participant.role === 'Host' && activeRoom.isMine && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} /> : <div className="tile-orbit"><span>{participant.initials}</span></div>}
                       <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
                       <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
                     </div>
@@ -1545,13 +1679,13 @@ function App() {
               </div>
               <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+').length} hosts on screen <span>·</span> {layout}</div>
               <div className="room-control-bar">
-                <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => setMuted((value) => !value)}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
-                <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => setCameraOff((value) => !value)}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
+                <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
+                <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
                 <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
                 <button className={battle ? 'room-control active' : 'room-control'} onClick={() => { setBattle((value) => !value); setBattleWinner(null) }}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
-                <button className="room-control room-control-end" onClick={() => { setActiveRoom(null); if (activeRoom.isMine) notify('LIVE ended · demo session closed') }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
+                <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else setActiveRoom(null) }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>
             <aside className="room-chat">
