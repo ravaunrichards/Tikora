@@ -2266,11 +2266,17 @@ function App() {
     }
     setArrangement(nextArrangement)
     if (nextArrangement === 'Team 2v2') {
-      setParticipants((current) =>
-        current
+      setParticipants((current) => {
+        let hostIndex = 0
+        return current
           .filter((participant) => participant.initials !== '+')
-          .map((participant, index) => participant.role === 'Guest' ? participant : ({ ...participant, team: index % 2 === 0 ? 'a' : 'b' })),
-      )
+          .map((participant) => {
+            if (participant.role === 'Guest') return participant
+            const team: Team = hostIndex % 2 === 0 ? 'a' : 'b'
+            hostIndex += 1
+            return { ...participant, team }
+          })
+      })
     }
   }
 
