@@ -29,4 +29,4 @@ Multi-Guest has its own invitation, roster, capacity, layout setting and publish
 - Multi-Guest capacity and invitation status are checked server-side.
 - Remote participant video is mounted in its own tile; remote audio is mounted separately.
 - `manage-live-participant` authenticates the caller and uses a server-only service-role client. Hosts can remove participants, a participant can leave their own seat, and only the room owner can end the room.
-- Apply migration `018_live_participation_hardening.sql` after migrations 001–017, then deploy `manage-live-participant` with service-role and LiveKit credentials.
+- Apply migration `019_live_participation_hardening.sql` after migrations 001–018, then deploy `manage-live-participant` with service-role and LiveKit credentials.
