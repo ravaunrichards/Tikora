@@ -2019,7 +2019,7 @@ function App() {
         id: 'you',
         name: profileDisplayName,
         handle: '@' + profileUsername,
-        initials: profileDisplayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
+        initials: profileDisplayName.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
         followers: '1.2K',
         category: 'Creator',
