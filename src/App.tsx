@@ -24,6 +24,7 @@ import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom } from './lib/livekit'
 import { Stories } from './Stories'
+import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
 type Screen = 'home' | 'discover' | 'live' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -425,6 +426,7 @@ function App() {
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
   const [giftCatalogError, setGiftCatalogError] = useState('')
   const [giftSending, setGiftSending] = useState(false)
+  const [giftSoundEnabled, setGiftSoundEnabled] = useSavedState<boolean>('tikora.giftSoundsEnabled', true)
   const [creatorGrossGiftCoins, setCreatorGrossGiftCoins] = useState(0)
   const [creatorGiftCount, setCreatorGiftCount] = useState(0)
   const [liveGiftEvents, setLiveGiftEvents] = useState<LiveGiftEvent[]>([])
@@ -2182,6 +2184,7 @@ function App() {
         return
       }
 
+      if (giftSoundEnabled) prepareGiftAudio()
       setGiftSending(true)
       try {
         const { data, error } = await supabase.rpc('send_gift', {
@@ -2208,6 +2211,7 @@ function App() {
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
         setGiftGoalProgress((current) => current + totalCost)
+        if (giftSoundEnabled) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1))
         setGiftOpen(false)
         notify(
           gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent' +
@@ -2226,6 +2230,10 @@ function App() {
       setWalletOpen(true)
       notify('Not enough preview coins. Add preview coins to continue.')
       return
+    }
+    if (giftSoundEnabled) {
+      prepareGiftAudio()
+      playTikoraGiftSound(totalCost, 1)
     }
     setCoinBalance((current) => current - totalCost)
     setGifterXp((current) => current + totalCost)
@@ -3813,7 +3821,7 @@ function App() {
           {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>LIVE stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{coHostLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => { setLayout(option.name); setLayoutOpen(false) }}><img src={option.image} alt="" loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
-            <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => setGiftTab(tab)}>{tab}</button>)}<button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
+            <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => setGiftTab(tab)}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
             {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
             <div className="gift-category-tabs">{['All categories', ...Array.from(new Set(giftCatalog.map((gift) => gift.category).filter((category): category is string => Boolean(category))))].map((category) => <button key={category} className={giftCategory === category ? 'active' : ''} onClick={() => setGiftCategory(category)}>{category}</button>)}</div>
             <div className="gift-quantity-row"><span>Quantity</span>{[1,5,10,20,99].map((quantity) => <button key={quantity} className={giftQuantity === quantity ? 'selected' : ''} onClick={() => setGiftQuantity(quantity)}>×{quantity}</button>)}</div>
@@ -3826,7 +3834,7 @@ function App() {
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">SOURCE GIFT CATALOGUE</div><img src={giftCatalogueReference} alt="Original 12-gift catalogue and coin prices" loading="lazy" /></div>}
             <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span><strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
-            <p className="demo-caption">The reference gift set and prices are shown here. This browser preview changes demo coins and gifter XP only; no real payment or transfer occurs.</p>
+            <p className="demo-caption">{session ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Offline preview only: preview coins and gifter progression have no cash value and are not transferred to another account.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
             <div className="modal-heading"><div><div className="eyebrow">SEPARATE GUEST PARTICIPATION</div><h2>Multi-Guest LIVE.</h2><p>Invite viewers onto the guest stage. Co-hosts remain a separate host system and retain their own host composition.</p></div><button className="modal-close" onClick={() => setMultiGuestOpen(false)}>×</button></div>
