@@ -31,3 +31,68 @@
   .faq-question { padding:13px; }
   .faq-answer { padding:0 13px 13px; }
 }
+
+/* Help Centre support tools */
+.faq-help-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.faq-help-card { display:flex; min-width:0; align-items:center; gap:11px; padding:14px; border:1px solid rgba(190,203,255,.11); border-radius:14px; color:#edf0ff; background:rgba(255,255,255,.035); text-align:left; cursor:pointer; transition:border-color .18s ease,background .18s ease,transform .18s ease; }
+.faq-help-card:hover,.faq-help-card.selected { border-color:rgba(165,130,255,.36); background:rgba(145,111,255,.09); transform:translateY(-1px); }
+.faq-help-icon { display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center; border:1px solid rgba(188,168,255,.2); border-radius:10px; color:#dbcaff; background:rgba(151,112,255,.12); font-size:16px; }
+.faq-help-card > span:nth-child(2) { display:grid; min-width:0; gap:4px; }
+.faq-help-card strong { font-size:10px; font-weight:850; }
+.faq-help-card small { color:#99a5c1; font-size:8px; line-height:1.55; }
+.faq-help-card > i { margin-left:auto; color:#a99be0; font-size:15px; font-style:normal; }
+.faq-help-panel { display:grid; gap:16px; padding:20px; border:1px solid rgba(160,132,255,.22); border-radius:16px; background:linear-gradient(145deg,rgba(31,33,62,.92),rgba(16,23,42,.94)); }
+.faq-help-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
+.faq-help-panel-heading > div { display:grid; gap:6px; }
+.faq-help-panel-heading h2 { margin:0; color:#fff; font-size:19px; letter-spacing:-.45px; }
+.faq-help-panel-heading p { margin:0; color:#a8b3ce; font-size:10px; line-height:1.6; }
+.faq-help-close,.faq-secondary-button { padding:8px 11px; border:1px solid rgba(190,203,255,.15); border-radius:9px; color:#c0c9df; background:rgba(255,255,255,.035); font-size:9px; font-weight:800; cursor:pointer; }
+.faq-support-form,.faq-reset-form { display:grid; gap:11px; }
+.faq-support-form label,.faq-reset-form label,.faq-form-grid label { display:grid; min-width:0; gap:6px; }
+.faq-support-form label > span,.faq-reset-form label > span,.faq-form-grid label > span { color:#aeb8d1; font-size:9px; font-weight:800; }
+.faq-support-form input,.faq-support-form textarea,.faq-support-form select,.faq-reset-form input,.faq-form-grid input,.faq-form-grid select { width:100%; min-width:0; padding:11px 12px; border:1px solid rgba(190,203,255,.14); border-radius:9px; outline:0; color:#edf1ff; background:#10172a; font:inherit; font-size:10px; }
+.faq-support-form textarea { min-height:88px; resize:vertical; line-height:1.6; }
+.faq-support-form input:focus,.faq-support-form textarea:focus,.faq-support-form select:focus,.faq-reset-form input:focus,.faq-form-grid input:focus,.faq-form-grid select:focus { border-color:rgba(166,137,255,.65); box-shadow:0 0 0 3px rgba(146,112,255,.10); }
+.faq-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.faq-support-note { margin:0; padding:10px 12px; border:1px solid rgba(255,184,106,.2); border-radius:9px; color:#eac99f; background:rgba(255,184,106,.06); font-size:9px; line-height:1.6; }
+.faq-privacy-note { margin:0; color:#8794b1; font-size:8px; line-height:1.65; }
+.faq-form-error { margin:0; color:#ff9eae; font-size:9px; line-height:1.5; }
+.faq-form-success { margin:0; padding:9px 11px; border:1px solid rgba(90,218,172,.2); border-radius:9px; color:#9ce6c8; background:rgba(62,194,143,.07); font-size:9px; line-height:1.5; }
+.faq-form-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.faq-submit-button { justify-self:start; padding:10px 14px; border:1px solid rgba(255,99,145,.34); border-radius:9px; color:#fff; background:linear-gradient(110deg,#ef4c85,#985ce8); font-size:9px; font-weight:850; cursor:pointer; }
+.faq-submit-button:disabled { opacity:.45; cursor:not-allowed; }
+.faq-submit-success { display:grid; gap:7px; padding:15px; border:1px solid rgba(89,219,171,.22); border-radius:12px; background:rgba(72,194,145,.07); }
+.faq-submit-success strong { color:#c1f4df; font-size:12px; }
+.faq-submit-success span { color:#abf0d2; font-size:9px; overflow-wrap:anywhere; }
+.faq-submit-success p { margin:0; color:#aebad0; font-size:9px; line-height:1.65; }
+.faq-submit-success button { justify-self:start; padding:7px 10px; border:1px solid rgba(190,203,255,.15); border-radius:8px; color:#dce2f5; background:rgba(255,255,255,.04); font-size:9px; font-weight:800; cursor:pointer; }
+.faq-request-history { display:grid; gap:8px; padding-top:13px; border-top:1px solid rgba(190,203,255,.10); }
+.faq-request-history > strong { color:#e1e7f8; font-size:10px; }
+.faq-request-history > div { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 10px; border:1px solid rgba(190,203,255,.08); border-radius:9px; background:rgba(255,255,255,.02); }
+.faq-request-history > div > span { display:grid; min-width:0; gap:4px; }
+.faq-request-history b { overflow:hidden; color:#dfe5f5; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.faq-request-history small { color:#8492ae; font-size:8px; }
+.faq-request-history em { flex:0 0 auto; color:#c6b8ff; font-size:8px; font-style:normal; text-transform:capitalize; }
+.faq-account-tools { display:grid; gap:12px; }
+.faq-account-status,.faq-reset-form,.faq-account-actions { padding:13px; border:1px solid rgba(190,203,255,.10); border-radius:11px; background:rgba(255,255,255,.025); }
+.faq-account-status { display:grid; gap:5px; }
+.faq-account-status span { color:#9da9c4; font-size:8px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; }
+.faq-account-status strong { color:#f1f3ff; font-size:12px; overflow-wrap:anywhere; }
+.faq-account-status small { color:#8996b2; font-size:8px; }
+.faq-reset-form h3 { margin:0; color:#f1f3ff; font-size:12px; }
+.faq-reset-form > p { margin:-4px 0 2px; color:#9eabc6; font-size:9px; line-height:1.6; }
+.faq-account-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.faq-account-actions > div { min-width:0; }
+.faq-account-actions strong { color:#e8ecfa; font-size:10px; }
+.faq-account-actions p { margin:5px 0 0; color:#95a2be; font-size:9px; line-height:1.55; }
+.faq-account-actions button { flex:0 0 auto; padding:8px 10px; border:1px solid rgba(190,203,255,.15); border-radius:8px; color:#ded8ff; background:rgba(151,112,255,.08); font-size:8px; font-weight:850; cursor:pointer; }
+@media(max-width:860px) {
+  .faq-help-options { grid-template-columns:1fr; }
+  .faq-help-card { padding:12px 14px; }
+}
+@media(max-width:520px) {
+  .faq-help-panel { padding:14px; }
+  .faq-form-grid { grid-template-columns:1fr; }
+  .faq-help-panel-heading { gap:10px; }
+  .faq-account-actions { align-items:flex-start; flex-direction:column; }
+}
