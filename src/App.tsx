@@ -430,6 +430,7 @@ function App() {
   const [creatorGrossGiftCoins, setCreatorGrossGiftCoins] = useState(0)
   const [creatorGiftCount, setCreatorGiftCount] = useState(0)
   const [liveGiftEvents, setLiveGiftEvents] = useState<LiveGiftEvent[]>([])
+  const [activeGiftCelebration, setActiveGiftCelebration] = useState<LiveGiftEvent | null>(null)
   const [liveTopGifters, setLiveTopGifters] = useState<LiveTopGifter[]>([])
   const [studioOpen, setStudioOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
@@ -749,6 +750,19 @@ function App() {
     }
   }, [session?.user.id])
 
+  useEffect(() => {
+    setActiveGiftCelebration(null)
+  }, [activeRoom?.id])
+
+  useEffect(() => {
+    const gift = activeGiftCelebration
+    if (!gift) return
+    const timeoutId = window.setTimeout(() => {
+      setActiveGiftCelebration((current) => current?.id === gift.id ? null : current)
+    }, 4600)
+    return () => window.clearTimeout(timeoutId)
+  }, [activeGiftCelebration?.id])
+
   // Live gift feed and top-gifter rankings are room-scoped and Realtime-backed.
   useEffect(() => {
     const client = supabase
@@ -762,7 +776,7 @@ function App() {
     const apiClient = client as NonNullable<typeof client>
     let cancelled = false
 
-    async function loadLiveGiftActivity() {
+    async function loadLiveGiftActivity(animateNewest = false) {
       const [eventsResult, leaderboardResult] = await Promise.all([
         apiClient.from('gift_events')
           .select('id, sender_id, recipient_id, gift_id, quantity, coins_spent, combo_count, animation_key, created_at')
@@ -796,7 +810,7 @@ function App() {
         const giftMap = new Map((giftsResult.data ?? []).map((gift: { id: string; name: string; emoji: string }) => [
           gift.id, gift,
         ]))
-        setLiveGiftEvents(rows.map((row) => {
+        const hydratedEvents = rows.map((row) => {
           const gift = giftMap.get(row.gift_id)
           return {
             id: row.id,
@@ -813,7 +827,9 @@ function App() {
             animationKey: row.animation_key || 'gift-pop',
             createdAt: row.created_at,
           }
-        }))
+        })
+        setLiveGiftEvents(hydratedEvents)
+        if (animateNewest && hydratedEvents[0]) setActiveGiftCelebration(hydratedEvents[0])
       }
 
       if (leaderboardResult.error) {
@@ -838,7 +854,7 @@ function App() {
         schema: 'public',
         table: 'gift_events',
         filter: 'room_id=eq.' + roomId,
-      }, () => { void loadLiveGiftActivity() })
+      }, () => { void loadLiveGiftActivity(true) })
       .subscribe()
 
     return () => {
@@ -3727,6 +3743,19 @@ function App() {
           <div className="room-workspace">
             <div className="room-stage-area">
               {liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
+              {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
+                <div className="gift-celebration-halo" />
+                <div className="gift-celebration-card">
+                  <span className="gift-celebration-overline">{activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× GIFT COMBO' : 'LIVE GIFT'}</span>
+                  <span className="gift-celebration-emoji">{activeGiftCelebration.emoji}</span>
+                  <strong>{activeGiftCelebration.giftName}{activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : ''}</strong>
+                  <span>{activeGiftCelebration.senderName} sent this to {activeGiftCelebration.recipientName}</span>
+                  <small>◈ {activeGiftCelebration.coinsSpent.toLocaleString()} coins</small>
+                </div>
+                <span className="gift-celebration-particle gift-particle-one">✦</span>
+                <span className="gift-celebration-particle gift-particle-two">✧</span>
+                <span className="gift-celebration-particle gift-particle-three">✦</span>
+              </div>}
               <div className="live-gift-feed" aria-live="polite" aria-label="Recent LIVE gifts">
                 {liveGiftEvents.slice(0, 4).map((event) => <div className="live-gift-toast" key={event.id}>
                   <span className={'live-gift-toast-emoji gift-animation-' + event.animationKey}>{event.emoji}</span>
