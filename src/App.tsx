@@ -40,6 +40,21 @@ type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Clu
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
 type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; assets: ReferenceAsset[] }
+type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
+type FeatureCountdownDefinition = { key: CountdownFeatureKey; title: string; description: string; accent: string }
+type FeatureCountdownSchedule = { feature_key: CountdownFeatureKey; title: string; description: string; starts_at: string | null; ends_at: string | null }
+const countdownFeatures: FeatureCountdownDefinition[] = [
+  { key: 'noticeboard', title: 'Noticeboard', description: 'Community announcements and scheduled updates.', accent: 'noticeboard' },
+  { key: 'guest_showdown', title: 'Guest Showdown', description: 'A featured creator showdown with its own event schedule.', accent: 'showdown' },
+  { key: 'live_show', title: 'LIVE Show', description: 'The next featured Tikora LIVE programme.', accent: 'live-show' },
+]
+const defaultFeatureCountdowns: FeatureCountdownSchedule[] = countdownFeatures.map((feature) => ({
+  feature_key: feature.key,
+  title: feature.title,
+  description: feature.description,
+  starts_at: null,
+  ends_at: null,
+}))
 type GiftCatalogueRow = {
   id: string
   name: string
@@ -431,6 +446,65 @@ function gifterBadgeSpritePosition(level: number) {
   return `${(column / 4) * 100}% ${(row / 9) * 100}%`
 }
 
+function EventCountdownCard({ feature, schedule }: { feature: FeatureCountdownDefinition; schedule: FeatureCountdownSchedule }) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const startsAt = schedule.starts_at ? Date.parse(schedule.starts_at) : Number.NaN
+  const endsAt = schedule.ends_at ? Date.parse(schedule.ends_at) : Number.NaN
+  const hasStart = Number.isFinite(startsAt)
+  const hasEnd = Number.isFinite(endsAt)
+  const ended = hasStart && hasEnd && now >= endsAt
+  const started = hasStart && now >= startsAt && !ended
+  const remaining = hasStart ? Math.max(0, startsAt - now) : 0
+  const parts = [
+    { label: 'DAYS', value: Math.floor(remaining / 86_400_000) },
+    { label: 'HRS', value: Math.floor((remaining % 86_400_000) / 3_600_000) },
+    { label: 'MIN', value: Math.floor((remaining % 3_600_000) / 60_000) },
+    { label: 'SEC', value: Math.floor((remaining % 60_000) / 1_000) },
+  ]
+  const status = !hasStart ? 'NOT SCHEDULED' : ended ? 'ENDED' : started ? 'LIVE NOW' : 'COUNTDOWN'
+  const startLabel = hasStart
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(startsAt)
+    : 'Official date and time to be announced'
+
+  return (
+    <article className={'feature-countdown-card countdown-' + feature.accent}>
+      <div className="feature-countdown-topline">
+        <span className="feature-countdown-kicker">TIKORA EVENT</span>
+        <span className={'feature-countdown-status status-' + status.toLowerCase().replace(/\\s+/g, '-')}>{status}</span>
+      </div>
+      <div className="feature-countdown-heading">
+        <h3>{schedule.title || feature.title}</h3>
+        <p>{schedule.description || feature.description}</p>
+      </div>
+      {hasStart && !started && !ended ? (
+        <div className="feature-countdown-clock" role="timer" aria-label={'Time remaining until ' + feature.title}>
+          {parts.map((part) => (
+            <div className="feature-countdown-unit" key={part.label}>
+              <strong>{String(part.value).padStart(2, '0')}</strong>
+              <span>{part.label}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="feature-countdown-message">
+          {!hasStart ? 'Awaiting official schedule' : ended ? 'This event has ended' : 'The event is live now'}
+        </div>
+      )}
+      <div className="feature-countdown-date">
+        <span>{hasStart ? 'STARTS' : 'SCHEDULE'}</span>
+        <strong>{startLabel}</strong>
+      </div>
+      <div className="feature-countdown-footnote">Times are displayed in your local timezone.</div>
+    </article>
+  )
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [session, setSession] = useState<Session | null>(null)
@@ -593,6 +667,39 @@ function App() {
   const [clipEnd, setClipEnd] = useState(100)
   const [selectedSoundtrack, setSelectedSoundtrack] = useState('No soundtrack')
   const [selectedCoverFrame, setSelectedCoverFrame] = useState('Auto')
+  const [featureCountdowns, setFeatureCountdowns] = useState<FeatureCountdownSchedule[]>(defaultFeatureCountdowns)
+
+  useEffect(() => {
+    if (!supabase) return
+    let cancelled = false
+    const loadFeatureCountdowns = async () => {
+      const { data, error } = await supabase
+        .from('tikora_feature_countdowns')
+        .select('feature_key, title, description, starts_at, ends_at')
+        .eq('is_visible', true)
+      if (cancelled || error) return
+      const rows = (data ?? []) as FeatureCountdownSchedule[]
+      const schedulesByKey = new Map(rows.map((row) => [row.feature_key, row]))
+      setFeatureCountdowns(countdownFeatures.map((feature) => schedulesByKey.get(feature.key) ?? {
+        feature_key: feature.key,
+        title: feature.title,
+        description: feature.description,
+        starts_at: null,
+        ends_at: null,
+      }))
+    }
+    void loadFeatureCountdowns()
+    const channel = supabase
+      .channel('tikora-feature-countdowns')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_feature_countdowns' }, () => {
+        void loadFeatureCountdowns()
+      })
+      .subscribe()
+    return () => {
+      cancelled = true
+      void supabase.removeChannel(channel)
+    }
+  }, [])
 
   const giftRecipientOptions = participants.filter((participant) => participant.id !== session?.user.id && participant.initials !== '+')
   const giftSearchValue = giftSearch.trim().toLowerCase()
@@ -2943,6 +3050,23 @@ function App() {
               <div className="floating-chip chip-top">✦  LIVE NOW</div>
               <div className="floating-chip chip-bottom"><span className="pulse-dot" /> 2.4K creators online</div>
             </div>
+          </section>
+
+          <section className="noticeboard-countdown-section">
+            <div className="section-heading-row">
+              <div>
+                <div className="eyebrow">UPCOMING ON TIKORA</div>
+                <h2>Noticeboard &amp; event countdowns</h2>
+              </div>
+              <span className="period-chip">3 separate schedules</span>
+            </div>
+            <div className="feature-countdown-grid">
+              {countdownFeatures.map((feature) => {
+                const schedule = featureCountdowns.find((item) => item.feature_key === feature.key) ?? defaultFeatureCountdowns.find((item) => item.feature_key === feature.key)!
+                return <EventCountdownCard key={feature.key} feature={feature} schedule={schedule} />
+              })}
+            </div>
+            <p className="feature-countdown-board-note">Noticeboard, Guest Showdown and LIVE Show each use their own start and end time. A countdown appears as soon as that event is officially scheduled.</p>
           </section>
 
           <section className="live-rail-section">
