@@ -33,6 +33,10 @@ export type Gift = {
   emoji: string
   coins: number
   tier: 'Starter' | 'Classic' | 'Premium' | 'Elite'
+  category?: string
+  animationKey?: string
+  soundKey?: string | null
+  comboWindowSeconds?: number
 }
 
 export const creators: Creator[] = [
@@ -51,18 +55,18 @@ export const initialPosts: FeedPost[] = [
 ]
 
 export const gifts: Gift[] = [
-  { id: 'thumbs-up', name: 'Thumbs Up', emoji: '👍', coins: 5, tier: 'Starter' },
-  { id: 'fire', name: 'This is Fire', emoji: '🔥', coins: 10, tier: 'Starter' },
-  { id: 'rose', name: 'Rose', emoji: '🌹', coins: 15, tier: 'Starter' },
-  { id: 'love', name: 'Love', emoji: '💗', coins: 25, tier: 'Starter' },
-  { id: 'happy-day', name: 'Happy Day', emoji: '🌈', coins: 50, tier: 'Classic' },
-  { id: 'fancy-pearl', name: 'Fancy Pearl', emoji: '🦪', coins: 100, tier: 'Classic' },
-  { id: 'first-place', name: '1st Place', emoji: '🏅', coins: 250, tier: 'Classic' },
-  { id: 'lets-ride', name: "Let's Ride", emoji: '🏎️', coins: 500, tier: 'Premium' },
-  { id: 'gold-gummy', name: 'Gold Gummy', emoji: '🧸', coins: 1000, tier: 'Premium' },
-  { id: 'elite-status', name: 'Elite Status', emoji: '✈️', coins: 1500, tier: 'Elite' },
-  { id: 'ice-diamond', name: 'Ice Diamond', emoji: '💎', coins: 2000, tier: 'Elite' },
-  { id: 'pure-royalty', name: 'Pure Royalty', emoji: '👑', coins: 3000, tier: 'Elite' },
+  { id: 'thumbs-up', name: 'Thumbs Up', emoji: '👍', coins: 5, tier: 'Starter', category: 'Reactions', animationKey: 'thumbs-up' },
+  { id: 'fire', name: 'This is Fire', emoji: '🔥', coins: 10, tier: 'Starter', category: 'Reactions', animationKey: 'flame' },
+  { id: 'rose', name: 'Rose', emoji: '🌹', coins: 15, tier: 'Starter', category: 'Flowers', animationKey: 'rose-bloom' },
+  { id: 'love', name: 'Love', emoji: '💗', coins: 25, tier: 'Starter', category: 'Hearts', animationKey: 'heart-burst' },
+  { id: 'happy-day', name: 'Happy Day', emoji: '🌈', coins: 50, tier: 'Classic', category: 'Celebrations', animationKey: 'rainbow' },
+  { id: 'fancy-pearl', name: 'Fancy Pearl', emoji: '🦪', coins: 100, tier: 'Classic', category: 'Celebrations', animationKey: 'pearl-shimmer' },
+  { id: 'first-place', name: '1st Place', emoji: '🏅', coins: 250, tier: 'Classic', category: 'Awards', animationKey: 'medal-spin' },
+  { id: 'lets-ride', name: "Let's Ride", emoji: '🏎️', coins: 500, tier: 'Premium', category: 'Vehicles', animationKey: 'race-trail' },
+  { id: 'gold-gummy', name: 'Gold Gummy', emoji: '🧸', coins: 1000, tier: 'Premium', category: 'Premium', animationKey: 'gold-spark' },
+  { id: 'elite-status', name: 'Elite Status', emoji: '✈️', coins: 1500, tier: 'Elite', category: 'Luxury', animationKey: 'jet-streak' },
+  { id: 'ice-diamond', name: 'Ice Diamond', emoji: '💎', coins: 2000, tier: 'Elite', category: 'Luxury', animationKey: 'diamond-shimmer' },
+  { id: 'pure-royalty', name: 'Pure Royalty', emoji: '👑', coins: 3000, tier: 'Elite', category: 'Luxury', animationKey: 'royal-crown' },
 ]
 
 export const coHostLayouts = [

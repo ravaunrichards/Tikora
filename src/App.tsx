@@ -32,6 +32,8 @@ type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
+type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string }
+type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number }
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
@@ -406,6 +408,15 @@ function App() {
   const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
   const [coinBalance, setCoinBalance] = useSavedState<number>('tikora.coins', 1250)
   const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 740)
+  const [walletSynced, setWalletSynced] = useState(false)
+  const [giftCatalog, setGiftCatalog] = useState<Gift[]>(gifts)
+  const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
+  const [giftCatalogError, setGiftCatalogError] = useState('')
+  const [giftSending, setGiftSending] = useState(false)
+  const [creatorGrossGiftCoins, setCreatorGrossGiftCoins] = useState(0)
+  const [creatorGiftCount, setCreatorGiftCount] = useState(0)
+  const [liveGiftEvents, setLiveGiftEvents] = useState<LiveGiftEvent[]>([])
+  const [liveTopGifters, setLiveTopGifters] = useState<LiveTopGifter[]>([])
   const [studioOpen, setStudioOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
@@ -518,6 +529,7 @@ function App() {
   const [giftGoalTab, setGiftGoalTab] = useState<'Gift' | 'Viewer' | 'Like'>('Gift')
   const [giftGoalDraft, setGiftGoalDraft] = useState('1000')
   const [giftTab, setGiftTab] = useState<'All gifts' | 'Favorites' | 'Special'>('All gifts')
+  const [giftCategory, setGiftCategory] = useState('All categories')
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [giftRecipientId, setGiftRecipientId] = useState('')
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
@@ -563,6 +575,226 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+  
+  // Authenticated wallets and gift catalogues are sourced from Supabase, never local demo state.
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) {
+      setWalletSynced(false)
+      setGiftCatalogLoading(false)
+      setGiftCatalog(gifts)
+      setGiftCatalogError('')
+      setCreatorGrossGiftCoins(0)
+      setCreatorGiftCount(0)
+      return
+    }
+    const apiClient = client as NonNullable<typeof client>
+    const userId = account.user.id
+    let cancelled = false
+    setWalletSynced(false)
+
+    async function loadAccountGiftData() {
+      setGiftCatalogLoading(true)
+      const [walletResult, profileResult, catalogueResult, earningsResult] = await Promise.all([
+        apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
+        apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
+        apiClient.from('gifts')
+          .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
+          .eq('active', true)
+          .order('display_order', { ascending: true }),
+        apiClient.rpc('get_tikora_creator_gift_summary'),
+      ])
+      if (cancelled) return
+
+      if (walletResult.error) {
+        setWalletSynced(false)
+        notify('Wallet balance could not be synchronized: ' + walletResult.error.message)
+      } else if (walletResult.data) {
+        setCoinBalance(Number(walletResult.data.coins))
+        setWalletSynced(true)
+      } else {
+        setWalletSynced(false)
+        notify('Your Tikora wallet has not been initialized for this account.')
+      }
+
+      if (profileResult.error) {
+        notify('Gifter progression could not be synchronized: ' + profileResult.error.message)
+      } else if (profileResult.data) {
+        setGifterXp(Number(profileResult.data.xp))
+      }
+
+      if (catalogueResult.error) {
+        setGiftCatalog([])
+        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 010 before sending real gifts.')
+      } else {
+        const mapped: Gift[] = (catalogueResult.data ?? []).map((item: {
+          id: string; name: string; emoji: string; coin_cost: number; tier: Gift['tier'];
+          category: string; animation_key: string; sound_key: string | null; combo_window_seconds: number
+        }) => ({
+          id: item.id,
+          name: item.name,
+          emoji: item.emoji,
+          coins: Number(item.coin_cost),
+          tier: item.tier,
+          category: item.category,
+          animationKey: item.animation_key,
+          soundKey: item.sound_key,
+          comboWindowSeconds: item.combo_window_seconds,
+        }))
+        setGiftCatalog(mapped)
+        setGiftCatalogError(mapped.length ? '' : 'No active LIVE gifts are configured in the catalogue.')
+      }
+
+      if (earningsResult.error) {
+        setCreatorGrossGiftCoins(0)
+        setCreatorGiftCount(0)
+      } else {
+        const summary = Array.isArray(earningsResult.data) ? earningsResult.data[0] : earningsResult.data
+        setCreatorGrossGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+        setCreatorGiftCount(Number(summary?.gift_count ?? 0))
+      }
+      setGiftCatalogLoading(false)
+    }
+
+    void loadAccountGiftData()
+    const channel = apiClient.channel('tikora-wallet-' + userId)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'wallets',
+        filter: 'user_id=eq.' + userId,
+      }, (payload) => {
+        const nextCoins = Number((payload.new as { coins?: number }).coins)
+        if (Number.isFinite(nextCoins)) setCoinBalance(nextCoins)
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'gifter_progress',
+        filter: 'user_id=eq.' + userId,
+      }, (payload) => {
+        const nextXp = Number((payload.new as { xp?: number }).xp)
+        if (Number.isFinite(nextXp)) setGifterXp(nextXp)
+      })
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'creator_gift_earnings',
+        filter: 'creator_id=eq.' + userId,
+      }, async () => {
+        const { data, error } = await apiClient.rpc('get_tikora_creator_gift_summary')
+        if (!error) {
+          const summary = Array.isArray(data) ? data[0] : data
+          setCreatorGrossGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+          setCreatorGiftCount(Number(summary?.gift_count ?? 0))
+        }
+      })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(channel)
+    }
+  }, [session?.user.id])
+
+  // Live gift feed and top-gifter rankings are room-scoped and Realtime-backed.
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    const roomId = activeRoom?.id
+    if (!client || !account || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
+      setLiveGiftEvents([])
+      setLiveTopGifters([])
+      return
+    }
+    const apiClient = client as NonNullable<typeof client>
+    let cancelled = false
+
+    async function loadLiveGiftActivity() {
+      const [eventsResult, leaderboardResult] = await Promise.all([
+        apiClient.from('gift_events')
+          .select('id, sender_id, recipient_id, gift_id, quantity, coins_spent, combo_count, animation_key, created_at')
+          .eq('room_id', roomId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        apiClient.rpc('get_tikora_live_gift_leaderboard', { p_room_id: roomId, p_limit: 3 }),
+      ])
+      if (cancelled) return
+      if (eventsResult.error) {
+        setLiveGiftEvents([])
+      } else {
+        const rows = (eventsResult.data ?? []) as {
+          id: string; sender_id: string; recipient_id: string; gift_id: string; quantity: number;
+          coins_spent: number; combo_count: number; animation_key: string; created_at: string
+        }[]
+        const profileIds = [...new Set(rows.flatMap((row) => [row.sender_id, row.recipient_id]))]
+        const giftIds = [...new Set(rows.map((row) => row.gift_id))]
+        const [profilesResult, giftsResult] = await Promise.all([
+          profileIds.length
+            ? apiClient.from('profiles').select('id, display_name, username').in('id', profileIds)
+            : Promise.resolve({ data: [], error: null }),
+          giftIds.length
+            ? apiClient.from('gifts').select('id, name, emoji').in('id', giftIds)
+            : Promise.resolve({ data: [], error: null }),
+        ])
+        if (cancelled) return
+        const profileMap = new Map((profilesResult.data ?? []).map((profile: { id: string; display_name: string | null; username: string | null }) => [
+          profile.id, profile.display_name || profile.username || 'Tikora creator',
+        ]))
+        const giftMap = new Map((giftsResult.data ?? []).map((gift: { id: string; name: string; emoji: string }) => [
+          gift.id, gift,
+        ]))
+        setLiveGiftEvents(rows.map((row) => {
+          const gift = giftMap.get(row.gift_id)
+          return {
+            id: row.id,
+            senderId: row.sender_id,
+            senderName: profileMap.get(row.sender_id) ?? 'A viewer',
+            recipientId: row.recipient_id,
+            recipientName: profileMap.get(row.recipient_id) ?? 'A creator',
+            giftId: row.gift_id,
+            giftName: gift?.name ?? row.gift_id,
+            emoji: gift?.emoji ?? '🎁',
+            quantity: Number(row.quantity),
+            coinsSpent: Number(row.coins_spent),
+            comboCount: Number(row.combo_count ?? 1),
+            animationKey: row.animation_key || 'gift-pop',
+            createdAt: row.created_at,
+          }
+        }))
+      }
+
+      if (leaderboardResult.error) {
+        setLiveTopGifters([])
+      } else {
+        setLiveTopGifters((leaderboardResult.data ?? []).map((item: {
+          gifter_id: string; display_name: string; username: string; total_coins: number; total_gifts: number
+        }) => ({
+          gifterId: item.gifter_id,
+          displayName: item.display_name,
+          username: item.username,
+          totalCoins: Number(item.total_coins),
+          totalGifts: Number(item.total_gifts),
+        })))
+      }
+    }
+
+    void loadLiveGiftActivity()
+    const channel = apiClient.channel('tikora-live-gifts-' + roomId)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'gift_events',
+        filter: 'room_id=eq.' + roomId,
+      }, () => { void loadLiveGiftActivity() })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(channel)
+    }
+  }, [activeRoom?.id, session?.user.id])
 
   useEffect(() => {
     const client = supabase
@@ -950,17 +1182,19 @@ function App() {
     const userSession = account as Session
     let cancelled = false
     async function loadWalletAndProgress() {
-      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: followRows, error: followsError }] = await Promise.all([
+      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: progress, error: progressError }, { data: followRows, error: followsError }] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userSession.user.id).maybeSingle(),
-        apiClient.from('profiles').select('gifter_xp, username, display_name, bio, avatar_path').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('profiles').select('username, display_name, bio, avatar_path').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('gifter_progress').select('xp').eq('user_id', userSession.user.id).maybeSingle(),
         apiClient.from('follows').select('followed_id').eq('follower_id', userSession.user.id),
       ])
       if (cancelled) return
       if (walletError) notify('Wallet could not be loaded: ' + walletError.message)
       else if (wallet) setCoinBalance(wallet.coins)
-      if (profileError) notify('Gifter progression could not be loaded: ' + profileError.message)
+      if (profileError) notify('Profile could not be loaded: ' + profileError.message)
       else if (profile) {
-        setGifterXp(profile.gifter_xp)
+        if (progressError) notify('Gifter progression could not be loaded: ' + progressError.message)
+        else if (progress) setGifterXp(Number(progress.xp))
         if (profile.display_name) setProfileDisplayName(profile.display_name)
         if (profile.username) setProfileUsername(profile.username)
         if (profile.bio !== null && profile.bio !== undefined) setProfileBio(profile.bio)
@@ -1881,40 +2115,67 @@ function App() {
   }
 
   async function sendGift(gift: Gift, quantity = giftQuantity) {
-    if (!activeRoom) return
+    if (!activeRoom || giftSending) return
     const totalCost = gift.coins * quantity
-    if (supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
+
+    if (supabase && session) {
+      if (!activeRoom.id || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
+        notify('Open a connected LIVE room before sending a real gift.')
+        return
+      }
+      if (!walletSynced) {
+        notify('Your wallet balance is still syncing. The gift was not sent.')
+        return
+      }
       const recipient = giftRecipientOptions.find((item) => item.id === selectedGiftRecipientId)
       if (!recipient) {
         notify('No other live participant is available to receive a gift')
         return
       }
-      const { data, error } = await supabase.rpc('send_gift', {
-        p_room_id: activeRoom.id,
-        p_recipient_id: recipient.id,
-        p_gift_id: gift.id,
-        p_quantity: quantity,
-      })
-      if (error) {
-        if (error.message.toLowerCase().includes('insufficient')) {
-          setGiftOpen(false)
-          setWalletOpen(true)
+
+      setGiftSending(true)
+      try {
+        const { data, error } = await supabase.rpc('send_gift', {
+          p_room_id: activeRoom.id,
+          p_recipient_id: recipient.id,
+          p_gift_id: gift.id,
+          p_quantity: quantity,
+        })
+        if (error) {
+          if (error.message.toLowerCase().includes('insufficient')) {
+            setGiftOpen(false)
+            setWalletOpen(true)
+          }
+          notify('Gift could not be sent: ' + error.message)
+          return
         }
-        notify('Gift could not be sent: ' + error.message)
-        return
+        const result = data as {
+          coins_remaining: number
+          gifter_xp: number
+          coins_spent: number
+          combo_count?: number
+          gift_name?: string
+        }
+        setCoinBalance(Number(result.coins_remaining))
+        setGifterXp(Number(result.gifter_xp))
+        setGiftGoalProgress((current) => current + totalCost)
+        setGiftOpen(false)
+        notify(
+          gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent' +
+          (Number(result.combo_count ?? 1) > 1 ? ' · ' + result.combo_count + '× combo' : ''),
+        )
+      } finally {
+        setGiftSending(false)
       }
-      const result = data as { coins_remaining: number; gifter_xp: number; coins_spent: number }
-      setCoinBalance(result.coins_remaining)
-      setGifterXp(result.gifter_xp)
-      setGiftGoalProgress((current) => current + totalCost)
-      setGiftOpen(false)
-      notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent')
       return
     }
+
+    // Offline-only preview. These balances have no monetary value and are not
+    // used when an authenticated Supabase account is present.
     if (coinBalance < totalCost) {
       setGiftOpen(false)
       setWalletOpen(true)
-      notify('Not enough coins. Add demo coins to continue.')
+      notify('Not enough preview coins. Add preview coins to continue.')
       return
     }
     setCoinBalance((current) => current - totalCost)
@@ -1926,7 +2187,7 @@ function App() {
       if (next >= 1000) setBattleWinner(battleTeam === 'a' ? 'Team A' : 'Team B')
     }
     setGiftOpen(false)
-    notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' demo coins')
+    notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' preview coins')
   }
 
   function toggleFavoriteGift(giftId: string) {
@@ -2949,6 +3210,12 @@ function App() {
             <p className="badge-footnote">Every individual source badge is displayed by level. Locked badges remain muted until your progress reaches them.</p>
           </section>
         </div>
+        <section className="panel-card creator-gift-earnings-card">
+          <div className="eyebrow">CREATOR SUPPORT LEDGER</div>
+          <h2>LIVE gifts received</h2>
+          <div className="creator-gift-earnings-stats"><div><strong>{creatorGrossGiftCoins.toLocaleString()}</strong><span>Gross gift coins</span></div><div><strong>{creatorGiftCount.toLocaleString()}</strong><span>Gift transactions</span></div></div>
+          <p>Gross gift-coin activity recorded from LIVE gifts. This is not a cash balance or withdrawable amount; creator revenue share, conversion and payouts require the platform’s payment policy and provider settlement to be configured.</p>
+        </section>
         <section className="profile-posts">
           <div className="profile-content-tabs">{(['Posts','Private','Reposts','Bookmarks','Liked'] as const).map((tab) => <button key={tab} className={profileTab === tab ? 'active' : ''} onClick={() => setProfileTab(tab)}>{tab}</button>)}</div>
           {profileTab === 'Posts' && <div className="section-heading-row"><div><div className="eyebrow">YOUR MOMENTS</div><h2>Recent posts</h2></div></div>}
@@ -3334,9 +3601,9 @@ function App() {
           <div className="modal-card wallet-modal">
             <div className="modal-heading"><div><div className="eyebrow">TIKORA WALLET</div><h2>Your coins.</h2><p>Celebrate the creators who make your day.</p></div><button className="modal-close" onClick={() => setWalletOpen(false)}>×</button></div>
             <div className="wallet-balance-panel"><span>◈</span><div><small>AVAILABLE BALANCE</small><strong>{coinBalance.toLocaleString()} <em>coins</em></strong></div></div>
-            <div className="wallet-demo-note">Top-ups are disabled in this preview. Add demo coins to test gifts and the gifter progression.</div>
-            <button className="button button-primary full-button" onClick={addDemoCoins}>＋ Add 1,000 demo coins</button>
-            <p className="demo-caption">No real payment is taken and demo coins have no cash value.</p>
+            {session
+              ? <div className="wallet-demo-note">Coin purchases are not enabled yet. Your displayed balance is read from the secure Tikora wallet; checkout and withdrawals require a configured payment provider.</div>
+              : <><div className="wallet-demo-note">Offline preview wallet. Preview coins have no cash value and cannot be transferred or withdrawn.</div><button className="button button-primary full-button" onClick={addDemoCoins}>＋ Add 1,000 preview coins</button><p className="demo-caption">No real payment is taken.</p></>}
           </div>
         </div>
       )}
@@ -3361,6 +3628,12 @@ function App() {
           <div className="room-workspace">
             <div className="room-stage-area">
               {liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
+              <div className="live-gift-feed" aria-live="polite" aria-label="Recent LIVE gifts">
+                {liveGiftEvents.slice(0, 4).map((event) => <div className="live-gift-toast" key={event.id}>
+                  <span className={'live-gift-toast-emoji gift-animation-' + event.animationKey}>{event.emoji}</span>
+                  <span><strong>{event.senderName}</strong> sent {event.quantity > 1 ? event.quantity + ' × ' : ''}{event.giftName} to {event.recipientName}{event.comboCount > 1 ? <b> · {event.comboCount}× combo</b> : null}</span>
+                </div>)}
+              </div>
               <div className="cohost-arrangement-bar">
                 <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Co-host roles stay separate from Multi-Guest participants.</span></div>
                 <div className="cohost-arrangement-options">
@@ -3451,10 +3724,17 @@ function App() {
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => setGiftTab(tab)}>{tab}</button>)}<button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
             {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
+            <div className="gift-category-tabs">{['All categories', ...Array.from(new Set(giftCatalog.map((gift) => gift.category).filter((category): category is string => Boolean(category))))].map((category) => <button key={category} className={giftCategory === category ? 'active' : ''} onClick={() => setGiftCategory(category)}>{category}</button>)}</div>
             <div className="gift-quantity-row"><span>Quantity</span>{[1,5,10,20,99].map((quantity) => <button key={quantity} className={giftQuantity === quantity ? 'selected' : ''} onClick={() => setGiftQuantity(quantity)}>×{quantity}</button>)}</div>
-            <div className="gift-grid">{gifts.filter((gift) => giftTab === 'All gifts' || (giftTab === 'Favorites' ? favoriteGifts.includes(gift.id) : gift.tier === 'Elite')).map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" onClick={() => sendGift(gift)}><span className="gift-emoji">{gift.emoji}</span><strong>{gift.name}</strong><small>◈ {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>
+            {giftCatalogLoading && <p className="gift-catalog-status">Loading live gift catalogue…</p>}
+            {giftCatalogError && <p className="gift-catalog-error">{giftCatalogError}</p>}
+            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{giftCatalog.filter((gift) =>
+              (giftTab === 'All gifts' || (giftTab === 'Favorites' ? favoriteGifts.includes(gift.id) : gift.tier === 'Elite')) &&
+              (giftCategory === 'All categories' || gift.category === giftCategory),
+            ).map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.emoji}</span><strong>{gift.name}</strong><small>◈ {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
+            {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">SOURCE GIFT CATALOGUE</div><img src={giftCatalogueReference} alt="Original 12-gift catalogue and coin prices" loading="lazy" /></div>}
-            <div className="top-gifters-panel"><div className="eyebrow">TOP 3 GIFTERS</div><div className="top-gifters-row"><div><span>🥇</span><strong>Top Gifter</strong><small>Most support this LIVE</small></div><div><span>🥈</span><strong>2nd Gifter</strong><small>Community supporter</small></div><div><span>🥉</span><strong>3rd Gifter</strong><small>Community supporter</small></div></div></div>
+            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span><strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">The reference gift set and prices are shown here. This browser preview changes demo coins and gifter XP only; no real payment or transfer occurs.</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
