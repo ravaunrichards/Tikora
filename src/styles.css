@@ -1576,7 +1576,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 @media (max-width:900px) {
   .mobile-nav {
     display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-columns:repeat(6,minmax(0,1fr));
     align-items:center;
     justify-items:center;
     gap:0;
