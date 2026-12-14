@@ -3205,7 +3205,7 @@ function App() {
       mapped.push({
         id: roomRecord.host_id,
         name: hostProfile.display_name,
-        initials: hostProfile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+        initials: hostProfile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
         color: hostColor,
         role: 'Host',
         team: 'a',
