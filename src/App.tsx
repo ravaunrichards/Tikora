@@ -1863,9 +1863,9 @@ function App() {
       const { data, error } = await supabase.functions.invoke('livekit-token', {
         body: { action: 'end-room', roomName: activeRoom.roomName },
       })
-      if (error || data?.error) {
+      if (error || data?.error || data?.disconnected === false) {
         endWarning = data?.ended
-          ? 'LIVE ended, but LiveKit participant disconnection could not be verified: ' + (error?.message ?? data?.error)
+          ? 'LIVE ended, but LiveKit participant disconnection could not be verified: ' + (error?.message ?? data?.error ?? 'Unknown LiveKit error')
           : 'LIVE cleanup could not be confirmed: ' + (error?.message ?? data?.error ?? 'Unknown error')
       }
     } else if (supabase && roomRecordId && session) {
