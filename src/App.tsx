@@ -27,7 +27,7 @@ import Faq from './Faq'
 import { FanClub } from './FanClub'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -125,6 +125,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
+  { id: 'more', icon: '•••', label: 'More' },
 ]
 
 const enigmaAvatarReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Profile%20Picture/ENIGMA.png'
@@ -3882,6 +3883,32 @@ function App() {
     )
   }
 
+  function renderMore() {
+    return (
+      <div className="page-stack">
+        <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Open your account settings, preferences and additional Tikora features." />
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">YOUR ACCOUNT</div><h2>Settings</h2></div><span className="period-chip">Preferences</span></div>
+          <p className="studio-muted">Manage your Tikora experience and account preferences.</p>
+          <button type="button" className="button button-outline full-button" onClick={() => setScreen('settings')}>⚙ Open Settings <span>→</span></button>
+        </section>
+      </div>
+    )
+  }
+
+  function renderSettings() {
+    return (
+      <div className="page-stack">
+        <PageHeading eyebrow="MORE · SETTINGS" title="Settings" subtitle="Manage your Tikora preferences and account options." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">COMMUNITY & DISCOVERY</div><h2>Rankings</h2></div><span className="period-chip">Daily · League · LIVE · History</span></div>
+          <p className="studio-muted">View daily creator standings, weekly League progress, Popular LIVE rooms and previous ranking results.</p>
+          <button type="button" className="button button-primary full-button" onClick={() => setScreen('league')}>Open Rankings <span>→</span></button>
+        </section>
+      </div>
+    )
+  }
+
   function renderLeague() {
     return (
       <Rankings
@@ -4291,7 +4318,7 @@ function App() {
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
           {navigation.map((item) => (
-            <button key={item.id} className={screen === item.id ? 'nav-item active' : 'nav-item'} onClick={() => setScreen(item.id)}>
+            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more')) ? 'nav-item active' : 'nav-item'} onClick={() => setScreen(item.id)}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
@@ -4337,6 +4364,8 @@ function App() {
           {screen === 'notifications' && renderNotifications()}
           {screen === 'references' && renderReferenceVault()}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={() => setScreen('profile')} onOpenSignIn={() => { setScreen('profile'); openAuth('Sign in') }} />}
+          {screen === 'more' && renderMore()}
+          {screen === 'settings' && renderSettings()}
         </main>
       </div>
 
@@ -4355,6 +4384,9 @@ function App() {
         </button>
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('profile')} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span>◎</span><small>Profile</small>
+        </button>
+        <button className={screen === 'more' || screen === 'settings' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' ? 'page' : undefined}>
+          <span>•••</span><small>More</small>
         </button>
       </nav>
 
