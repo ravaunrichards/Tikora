@@ -20,8 +20,12 @@ Deno.serve(async (request: Request) => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!supabaseUrl || !serviceRoleKey) return jsonResponse({ error: 'Webhook service is not configured' }, 503);
 
+  let rawEventBody = '';
   let event: Record<string, unknown>;
-  try { event = await request.json(); } catch { return jsonResponse({ error: 'Invalid webhook payload' }, 400); }
+  try {
+    rawEventBody = await request.text();
+    event = JSON.parse(rawEventBody);
+  } catch { return jsonResponse({ error: 'Invalid webhook payload' }, 400); }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -30,7 +34,7 @@ Deno.serve(async (request: Request) => {
   try {
     const config = getPayPalConfig(true);
     const accessToken = await getPayPalAccessToken(config);
-    const verified = await verifyPayPalWebhook(config, accessToken, request, event);
+    const verified = await verifyPayPalWebhook(config, accessToken, request, event, rawEventBody);
     if (!verified) return jsonResponse({ error: 'Webhook signature verification failed' }, 401);
 
     if (event.event_type !== 'PAYMENT.CAPTURE.COMPLETED') {
