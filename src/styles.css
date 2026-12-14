@@ -1557,3 +1557,148 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .viewer-rankings-modal { padding:16px; }
   .top-viewer-featured > div { min-width:0; }
 }
+
+/* Fan Club discovery, private membership spaces and shared Heart Me. */
+.fanclub-page { gap:16px; }
+.fanclub-page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
+.fanclub-page-heading h1 { margin:5px 0 5px; color:#f5f6ff; font-size:clamp(25px,3vw,34px); letter-spacing:-1.1px; }
+.fanclub-page-heading p { margin:0; color:#929db8; font-size:10px; line-height:1.6; }
+.fanclub-spotlight { display:flex; align-items:center; gap:16px; padding:19px; border:1px solid rgba(255,95,145,.2); border-radius:17px; background:linear-gradient(115deg,rgba(255,77,134,.14),rgba(156,117,255,.09) 55%,rgba(74,213,223,.06)); }
+.fanclub-spotlight-mark { display:grid; flex:0 0 58px; width:58px; height:58px; place-items:center; border:1px solid rgba(255,128,172,.28); border-radius:19px; color:#ff9abd; background:rgba(255,77,134,.12); font-size:30px; }
+.fanclub-spotlight span { color:#ff9abd; font-size:8px; font-weight:850; letter-spacing:1.2px; }
+.fanclub-spotlight h2 { margin:5px 0; color:#f7f5ff; font-size:17px; letter-spacing:-.45px; }
+.fanclub-spotlight p { margin:0; color:#9da8c2; font-size:9px; line-height:1.5; }
+.fanclub-workspace { display:grid; grid-template-columns:minmax(245px,.8fr) minmax(0,1.7fr); gap:14px; align-items:start; }
+.fanclub-directory { position:sticky; top:82px; display:grid; gap:12px; min-width:0; padding:15px; }
+.fanclub-search { display:flex; align-items:center; gap:8px; padding:10px 11px; border:1px solid rgba(190,203,255,.12); border-radius:10px; color:#8f9bb8; background:rgba(255,255,255,.03); }
+.fanclub-search span { font-size:16px; }
+.fanclub-search input { width:100%; min-width:0; border:0; outline:0; color:#f4f6ff; background:transparent; font:inherit; font-size:9px; }
+.fanclub-directory-list { display:grid; gap:7px; max-height:720px; overflow:auto; }
+.fanclub-directory-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; padding:8px; border:1px solid transparent; border-radius:11px; background:rgba(255,255,255,.025); }
+.fanclub-directory-item.active { border-color:rgba(74,213,223,.25); background:rgba(74,213,223,.06); }
+.fanclub-directory-select { display:flex; min-width:0; align-items:center; gap:9px; border:0; color:inherit; background:transparent; text-align:left; cursor:pointer; }
+.fanclub-avatar { display:grid; flex:0 0 36px; width:36px; height:36px; place-items:center; border:1px solid rgba(190,203,255,.14); border-radius:50%; color:#fff; background:linear-gradient(135deg,#875fe9,#ec6e9a); font-size:13px; font-weight:850; }
+.fanclub-avatar-large { flex-basis:54px; width:54px; height:54px; font-size:18px; }
+.fanclub-directory-copy { display:grid; min-width:0; gap:4px; }
+.fanclub-directory-copy strong { overflow:hidden; color:#f3f5ff; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.fanclub-directory-copy small { overflow:hidden; color:#8d99b5; font-size:7px; text-overflow:ellipsis; white-space:nowrap; }
+.fanclub-owner-chip,.fanclub-member-chip,.fanclub-join-small { padding:6px 8px; border:1px solid rgba(190,203,255,.13); border-radius:16px; color:#9eabc5; background:rgba(255,255,255,.035); font-size:7px; font-weight:850; white-space:nowrap; }
+.fanclub-owner-chip { color:#c9b5ff; border-color:rgba(156,117,255,.2); }
+.fanclub-member-chip { color:#a9e9d5; border-color:rgba(100,220,175,.22); cursor:pointer; }
+.fanclub-join-small { color:#ffb3cd; border-color:rgba(255,77,134,.22); background:rgba(255,77,134,.08); cursor:pointer; }
+.fanclub-join-small:disabled { opacity:.4; cursor:not-allowed; }
+.fanclub-detail { display:grid; min-width:0; gap:12px; }
+.fanclub-detail-hero { display:grid; gap:12px; padding:19px; }
+.fanclub-detail-topline { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.fanclub-detail-title { display:flex; align-items:center; gap:12px; }
+.fanclub-detail-title h2 { margin:0 0 4px; color:#f6f7ff; font-size:21px; letter-spacing:-.65px; }
+.fanclub-detail-title p { margin:0; color:#929db8; font-size:9px; }
+.fanclub-description { margin:0; color:#a4aec7; font-size:10px; line-height:1.6; }
+.fanclub-stat-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.fanclub-stat-row > div { display:grid; gap:4px; padding:10px; border:1px solid rgba(190,203,255,.1); border-radius:11px; background:rgba(255,255,255,.025); }
+.fanclub-stat-row strong { color:#f6f7ff; font-size:17px; font-variant-numeric:tabular-nums; }
+.fanclub-stat-row span { color:#8e9ab5; font-size:7px; }
+.fanclub-primary-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.fanclub-locked-note,.fanclub-member-status,.fanclub-notice { padding:10px 12px; border-radius:10px; color:#b3bfd9; background:rgba(255,255,255,.045); font-size:8px; line-height:1.55; }
+.fanclub-member-status { color:#a6e8d0; border:1px solid rgba(100,220,175,.16); background:rgba(100,220,175,.055); }
+.fanclub-notice { border:1px solid rgba(255,190,110,.2); color:#f2d3a5; background:rgba(255,190,110,.06); }
+.fanclub-tabs { display:flex; gap:5px; overflow-x:auto; padding:4px; border:1px solid rgba(190,203,255,.1); border-radius:12px; background:rgba(255,255,255,.025); }
+.fanclub-tabs button { flex:0 0 auto; padding:9px 12px; border:1px solid transparent; border-radius:9px; color:#929db8; background:transparent; font:inherit; font-size:8px; font-weight:800; cursor:pointer; }
+.fanclub-tabs button.active { border-color:rgba(74,213,223,.22); color:#e6fbff; background:rgba(74,213,223,.1); }
+.fanclub-overview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+.fanclub-overview-grid > .panel-card { min-width:0; padding:15px; }
+.fanclub-overview-grid h2,.fanclub-content-panel h2 { margin:5px 0 8px; color:#f3f5ff; font-size:16px; letter-spacing:-.35px; }
+.fanclub-perk-list { display:grid; gap:7px; margin-top:12px; }
+.fanclub-perk-row { display:flex; align-items:center; gap:9px; padding:9px; border:1px solid rgba(190,203,255,.1); border-radius:10px; background:rgba(255,255,255,.025); }
+.fanclub-perk-row > span { flex:0 0 auto; padding:6px 7px; border:1px solid rgba(255,128,172,.18); border-radius:7px; color:#ffb0c8; background:rgba(255,77,134,.07); font-size:7px; font-weight:850; }
+.fanclub-perk-row > div { display:grid; min-width:0; flex:1; gap:3px; }
+.fanclub-perk-row strong { color:#edf0fc; font-size:8px; }
+.fanclub-perk-row small { color:#8996b1; font-size:7px; line-height:1.4; }
+.fanclub-perk-row button { border:0; color:#a5b0c9; background:transparent; font-size:17px; cursor:pointer; }
+.fanclub-perk-form,.fanclub-owner-settings form,.fanclub-heart-settings,.fanclub-heart-contribute { display:grid; gap:9px; margin-top:14px; padding-top:13px; border-top:1px solid rgba(190,203,255,.09); }
+.fanclub-owner-settings form { border-top:0; padding-top:0; }
+.fanclub-owner-settings .field-label,.fanclub-perk-form .field-label,.fanclub-heart-settings .field-label { display:grid; gap:6px; }
+.fanclub-owner-settings .text-field,.fanclub-perk-form .text-field,.fanclub-heart-settings .text-field,.fanclub-heart-settings .text-area,.fanclub-perk-form .text-area { width:100%; min-width:0; }
+.fanclub-heart-preview { display:grid; min-height:120px; place-items:center; gap:5px; margin:14px 0; border:1px dashed rgba(255,128,172,.25); border-radius:13px; color:#ff9fc0; background:radial-gradient(circle,rgba(255,77,134,.12),rgba(255,255,255,.015)); font-size:37px; }
+.fanclub-heart-preview span { color:#9ca8c2; font-size:8px; }
+.fanclub-owner-settings .fanclub-setting-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(190,203,255,.08); }
+.fanclub-setting-row > div { display:grid; gap:4px; }
+.fanclub-setting-row strong { color:#eff2ff; font-size:8px; }
+.fanclub-setting-row small { color:#8995b1; font-size:7px; }
+.fanclub-content-panel { display:grid; gap:13px; padding:16px; }
+.fanclub-compose { display:grid; gap:8px; padding:12px; border:1px solid rgba(190,203,255,.1); border-radius:12px; background:rgba(255,255,255,.025); }
+.fanclub-compose > div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.fanclub-compose small { color:#8190ad; font-size:7px; }
+.fanclub-post-list { display:grid; gap:9px; }
+.fanclub-post { padding:13px; border:1px solid rgba(190,203,255,.1); border-radius:11px; background:rgba(255,255,255,.025); }
+.fanclub-post .eyebrow { color:#8b97b4; font-size:7px; }
+.fanclub-post p { margin:8px 0 0; color:#e3e8f8; font-size:10px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+.fanclub-chat-list { display:grid; gap:12px; max-height:460px; overflow:auto; padding:3px 0; }
+.fanclub-chat-message { display:flex; align-items:flex-start; gap:9px; }
+.fanclub-chat-avatar { display:grid; flex:0 0 30px; width:30px; height:30px; place-items:center; border-radius:50%; color:#f7f6ff; background:linear-gradient(135deg,#7456c9,#d4669f); font-size:11px; font-weight:850; }
+.fanclub-chat-message > div { display:grid; min-width:0; gap:3px; }
+.fanclub-chat-message strong { color:#e9edfc; font-size:8px; }
+.fanclub-chat-message small { color:#8390ad; font-size:7px; }
+.fanclub-chat-message p { margin:2px 0 0; color:#c6cee2; font-size:9px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.fanclub-chat-compose { display:flex; gap:8px; padding-top:10px; border-top:1px solid rgba(190,203,255,.1); }
+.fanclub-chat-compose input { flex:1; min-width:0; padding:10px 12px; border:1px solid rgba(190,203,255,.13); border-radius:10px; outline:0; color:#f4f6ff; background:#0d1223; font:inherit; font-size:9px; }
+.fanclub-member-list { display:grid; gap:7px; }
+.fanclub-member-row { display:flex; align-items:center; gap:10px; padding:9px; border:1px solid rgba(190,203,255,.09); border-radius:10px; background:rgba(255,255,255,.025); }
+.fanclub-member-row > div { display:grid; min-width:0; flex:1; gap:4px; }
+.fanclub-member-row strong { color:#f0f2fc; font-size:9px; }
+.fanclub-member-row small { color:#8c98b4; font-size:7px; }
+.fanclub-level { flex:0 0 auto; padding:6px 7px; border:1px solid rgba(246,200,106,.2); border-radius:8px; color:#f6d98e; background:rgba(246,200,106,.06); font-size:7px; font-weight:850; }
+.fanclub-remove-member { flex:0 0 auto; padding:6px 8px; border:1px solid rgba(255,100,130,.17); border-radius:8px; color:#ff9eb7; background:rgba(255,77,134,.06); font-size:7px; cursor:pointer; }
+.fanclub-heartme-panel { gap:14px; }
+.fanclub-heartme-panel > h2 { font-size:21px; }
+.fanclub-heart-choice-row { display:flex; flex-wrap:wrap; gap:6px; }
+.fanclub-heart-choice-row button { display:grid; width:38px; height:38px; place-items:center; border:1px solid rgba(190,203,255,.13); border-radius:10px; background:rgba(255,255,255,.035); font-size:19px; cursor:pointer; }
+.fanclub-heart-choice-row button.selected { border-color:rgba(255,128,172,.55); background:rgba(255,77,134,.15); box-shadow:0 0 0 2px rgba(255,77,134,.08); }
+.fanclub-heart-totals { display:flex; flex-wrap:wrap; gap:7px; }
+.fanclub-heart-totals > span { display:flex; align-items:center; gap:6px; padding:7px 9px; border:1px solid rgba(190,203,255,.12); border-radius:20px; color:#e8ebf8; background:rgba(255,255,255,.03); font-size:13px; }
+.fanclub-heart-totals strong { color:#9ba8c3; font-size:8px; }
+.fanclub-heart-wall { display:grid; gap:7px; }
+.fanclub-heart-wall article { display:flex; align-items:center; gap:10px; padding:9px; border:1px solid rgba(255,128,172,.12); border-radius:10px; background:rgba(255,77,134,.035); }
+.fanclub-heart-wall article > span { font-size:22px; }
+.fanclub-heart-wall article > div { display:grid; gap:3px; }
+.fanclub-heart-wall strong { color:#eceffd; font-size:8px; }
+.fanclub-heart-wall small { color:#909bb5; font-size:7px; }
+.fanclub-empty-state { display:grid; justify-items:center; gap:9px; min-height:290px; align-content:center; padding:25px; text-align:center; }
+.fanclub-empty-state > span { color:#ff9ec0; font-size:40px; }
+.fanclub-empty-state h2 { margin:0; color:#f5f6ff; font-size:21px; }
+.fanclub-empty-state p { max-width:450px; margin:0 0 7px; color:#9aa6c1; font-size:9px; line-height:1.6; }
+.fanclub-footer-note { margin:0; color:#7986a2; font-size:7px; line-height:1.6; }
+.fanclub-legacy-bridge { display:grid; gap:8px; margin-top:14px; padding:13px; border:1px solid rgba(74,213,223,.13); border-radius:11px; background:rgba(74,213,223,.04); }
+.fanclub-legacy-bridge strong { color:#edf2ff; font-size:9px; }
+.fanclub-legacy-bridge p { margin:0; }
+.fanclub-live-entry { align-items:center; }
+.fanclub-live-entry .button { flex:0 0 auto; white-space:nowrap; }
+@media(max-width:900px) {
+  .fanclub-workspace { grid-template-columns:1fr; }
+  .fanclub-directory { position:static; }
+  .fanclub-directory-list { max-height:260px; }
+}
+@media(max-width:620px) {
+  .fanclub-page-heading { align-items:flex-start; flex-direction:column; }
+  .fanclub-page-heading > .button { width:100%; }
+  .fanclub-overview-grid { grid-template-columns:1fr; }
+  .fanclub-spotlight { align-items:flex-start; padding:14px; }
+  .fanclub-spotlight-mark { flex-basis:45px; width:45px; height:45px; font-size:24px; }
+  .fanclub-detail-hero { padding:14px; }
+  .fanclub-detail-title h2 { font-size:18px; }
+  .fanclub-stat-row > div { padding:8px; }
+  .fanclub-stat-row strong { font-size:14px; }
+  .fanclub-member-row { flex-wrap:wrap; }
+  .fanclub-member-row > div { flex-basis:calc(100% - 65px); }
+  .fanclub-chat-compose { align-items:stretch; }
+}
+
+.fanclub-level-select { min-width:86px; padding:6px 7px; border:1px solid rgba(190,203,255,.14); border-radius:8px; color:#e8ecfb; background:#11172a; font:inherit; font-size:7px; }
+.fanclub-perk-state { flex:0 0 auto; padding:5px 7px; border:1px solid rgba(190,203,255,.12); border-radius:8px; color:#98a4bf; font-size:7px; font-weight:850; }
+.fanclub-perk-state.unlocked { border-color:rgba(100,220,175,.2); color:#9de5c7; background:rgba(100,220,175,.06); }
+.fanclub-top-rank { display:grid; flex:0 0 27px; width:27px; height:27px; place-items:center; border:1px solid rgba(246,200,106,.2); border-radius:50%; color:#f5d48c; background:rgba(246,200,106,.07); font-size:9px; font-weight:900; }
+.fanclub-top-supporters { grid-column:1 / -1; }
+@media(max-width:620px) {
+  .fanclub-level-select { min-width:78px; }
+  .fanclub-top-supporters { grid-column:auto; }
+}
