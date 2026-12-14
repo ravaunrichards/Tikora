@@ -474,7 +474,7 @@ function App() {
       setNetworkProfilesLoading(true)
       try {
         const { data, error } = await apiClient.from('profiles')
-          .select('id, username, display_name, avatar_url, bio')
+          .select('id, username, display_name, avatar_url, avatar_path, bio')
           .neq('id', account.user.id)
           .order('created_at', { ascending: false })
           .limit(80)
@@ -490,16 +490,24 @@ function App() {
           'linear-gradient(135deg,#fbbf24,#fb7185)',
           'linear-gradient(135deg,#7dd3fc,#8b5cf6)',
         ]
-        setNetworkCreators((data ?? []).map((profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null }, index: number) => ({
-          id: profile.id,
-          name: profile.display_name,
-          handle: '@' + profile.username,
-          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
-          followers: 'Tikora creator',
-          category: 'Creator',
-          region: 'Caribbean',
-        })))
+        const mappedCreators = await Promise.all((data ?? []).map(async (profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null; avatar_path?: string | null }, index: number) => {
+          let avatarUrl = profile.avatar_url ?? null
+          if (profile.avatar_path) {
+            try { avatarUrl = await getTikoraSignedMediaUrl(apiClient, profile.avatar_path) }
+            catch { /* Use the default creator colour if an avatar cannot be loaded. */ }
+          }
+          return {
+            id: profile.id,
+            name: profile.display_name,
+            handle: '@' + profile.username,
+            initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            color: avatarUrl ? 'url(' + avatarUrl + ')' : colors[index % colors.length],
+            followers: 'Tikora creator',
+            category: 'Creator',
+            region: 'Caribbean',
+          }
+        }))
+        if (!cancelled) setNetworkCreators(mappedCreators)
       } catch (error) {
         if (!cancelled) {
           setNetworkCreators([])
