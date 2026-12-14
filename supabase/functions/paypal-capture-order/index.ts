@@ -64,7 +64,7 @@ Deno.serve(async (request: Request) => {
       headers: {
         Authorization: 'Bearer ' + accessToken,
         'Content-Type': 'application/json',
-        'PayPal-Request-Id': String(order.id) + '-capture',
+        'PayPal-Request-Id': String(order.id).slice(0, 36) + 'C',
       },
       body: '{}',
     });
