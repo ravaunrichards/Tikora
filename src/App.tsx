@@ -901,7 +901,7 @@ function App() {
 
       if (catalogueResult.error) {
         setGiftCatalog([])
-        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 012 before sending real gifts.')
+        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 013 before sending real gifts.')
       } else {
         const mapped: Gift[] = (catalogueResult.data ?? []).map((item) => ({
           id: item.id,
@@ -1148,7 +1148,7 @@ function App() {
         setLiveTopViewers([])
         setTopViewerRankingError(topResult.error.message.toLowerCase().includes('age eligibility')
           ? 'Top Viewer rankings are locked until Tikora has verified your age eligibility for your region.'
-          : 'Top Viewer rankings could not be loaded. Apply migration 015 and confirm your LIVE access.')
+          : 'Top Viewer rankings could not be loaded. Apply migration 016 and confirm your LIVE access.')
       } else {
         const rows = (topResult.data ?? []).map((item: {
           viewer_id: string; display_name: string; username: string; avatar_url: string | null; avatar_path: string | null;
@@ -1170,7 +1170,7 @@ function App() {
       }
       if (guardianResult.error) {
         setLiveGuardianRankings([])
-        setGuardianRankingError('Guardian standings could not be loaded. Apply migration 015 and ensure migration 012 gift data is available.')
+        setGuardianRankingError('Guardian standings could not be loaded. Apply migration 016 and ensure migration 013 gift data is available.')
       } else {
         const rows = (guardianResult.data ?? []).map((item: {
           creator_id: string; creator_display_name: string; gifter_id: string | null;
@@ -3426,7 +3426,7 @@ function App() {
     }
     const guardianGift = giftCatalog.find((gift) => gift.id === 'ref-guardian-s-pledge-4999' || gift.name.toLowerCase() === "guardian's pledge")
     if (!guardianGift) {
-      notify("Guardian's Pledge is not in the active gift catalogue. Apply migration 012 and sync the gift catalogue.")
+      notify("Guardian's Pledge is not in the active gift catalogue. Apply migration 013 and sync the gift catalogue.")
       return
     }
     setGiftRecipientId(host.id)
@@ -4016,14 +4016,14 @@ function App() {
               <span>LV {gifterLevel}</span>
             </div>
             <h2>{gifterLevel > 0 ? 'Gifter level ' + gifterLevel : 'Earn your first gifter badge'}</h2>
-            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Apply migration 011 to load program status.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
+            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Apply migration 012 to load program status.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta">
               <span>{gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
               <span>{nextLevelProgress}%</span>
             </div>
             <div className="gifter-program-setting">
-              <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until migration 011 is applied.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
+              <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until migration 012 is applied.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
               <button className={gifterProgramEnrolled ? 'button button-outline' : 'button button-follow'} disabled={!session || !gifterProgramReady || gifterProgramBusy} onClick={() => void setGifterProgramEnrollment(!gifterProgramEnrolled)}>{gifterProgramBusy ? 'Updating…' : gifterProgramEnrolled ? 'Opt out' : 'Opt in'}</button>
             </div>
             <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Progression map</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Reward badges</figcaption></figure></div>
