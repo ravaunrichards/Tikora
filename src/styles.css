@@ -1197,3 +1197,35 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .gift-image { display:block; width:100%; height:100%; object-fit:contain; }
 .gift-load-more { display:block; margin:12px auto; padding:9px 14px; border:1px solid rgba(74,213,223,.3); border-radius:18px; color:#dffaff; background:rgba(74,213,223,.08); font-size:9px; font-weight:800; cursor:pointer; }
 .gift-load-more:hover { background:rgba(74,213,223,.15); }
+
+
+/* Independent LIVE participation stages: Co-host composition never includes Multi-Guest participants. */
+.host-stage { min-height: 220px; }
+.multi-guest-stage-panel { display:grid; gap:8px; margin-top:12px; padding:11px; border:1px solid rgba(74,213,223,.2); border-radius:14px; background:rgba(74,213,223,.035); }
+.multi-guest-stage-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.multi-guest-stage-heading > div { display:grid; gap:3px; }
+.multi-guest-stage-heading strong { color:#e8f8fa; font-size:10px; }
+.multi-guest-stage-heading span { color:#8da6b7; font-size:8px; }
+.multi-guest-stage-heading > span { white-space:nowrap; }
+.multi-guest-stage { flex:none; min-height:150px; max-height:260px; overflow:auto; }
+.multi-guest-stage .stage-tile { min-height:105px; }
+.guest-stage-placeholder { border-color:rgba(74,213,223,.26); color:#91c5ce; }
+.livekit-remote-participant-preview { position:absolute; inset:0; z-index:1; overflow:hidden; border-radius:inherit; background:#070914; }
+.livekit-remote-participant-preview video { display:block; width:100%; height:100%; object-fit:cover; }
+.livekit-remote-participant-preview audio { display:none; }
+.layout-option-wrap { display:grid; gap:5px; min-width:0; }
+.layout-option-wrap > a { color:#8c9dbb; font-size:7px; text-align:center; text-decoration:underline; }
+.cohost-current-roster { display:grid; gap:7px; margin:8px 0 12px; padding:10px; border:1px solid rgba(255,77,134,.19); border-radius:11px; background:rgba(255,77,134,.035); }
+.cohost-current-row { display:flex; align-items:center; gap:8px; padding-top:7px; border-top:1px solid rgba(190,203,255,.08); }
+.cohost-current-row > div { display:grid; gap:3px; min-width:0; flex:1; }
+.cohost-current-row strong { color:#eef0fa; font-size:9px; }
+.cohost-current-row span { color:#8995b2; font-size:7px; }
+.cohost-current-row .pending-decline { flex:0 0 auto; }
+.room-control:disabled,.arrangement-option:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:680px) {
+  .multi-guest-stage-panel { margin-top:9px; padding:8px; }
+  .multi-guest-stage { min-height:125px; max-height:210px; }
+  .multi-guest-stage .stage-tile { min-height:90px; }
+  .multi-guest-stage-heading { align-items:flex-start; }
+  .layout-option-wrap > a { font-size:6px; }
+}
