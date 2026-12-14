@@ -30,7 +30,7 @@ type RoomLayout = (typeof coHostLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
-type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
+type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
@@ -1595,12 +1595,18 @@ function App() {
     const invite = cohostInvites.find((item) => item.creator.id === creatorId && item.status === 'pending')
     if (!invite) return
     if (invite.invitationId && supabase && session) {
-      const { error } = await supabase.rpc('respond_to_tikora_cohost_invitation', {
+      const { data: response, error } = await supabase.rpc('respond_to_tikora_cohost_invitation', {
         p_invitation_id: invite.invitationId,
         p_accept: accept,
       })
       if (error) {
         notify('Invitation response failed: ' + error.message)
+        return
+      }
+      const responseStatus = (response as { status?: string } | null)?.status
+      if (responseStatus === 'expired') {
+        setCohostInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'expired' } : item))
+        notify('This Co-host invitation has expired.')
         return
       }
       if (accept && invite.roomId) {
