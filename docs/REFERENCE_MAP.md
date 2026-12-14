@@ -26,7 +26,7 @@ The manifest stores each file's source repository, relative path, category, name
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
 | Gift catalogue and coin values | LIVE room → Send a gift |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
-| Gifter progression 1–50, badge sheets and reward groups | Profile → badge gallery and Creator Studio progression |
+| Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
 | League A fragment rules and examples | League screen and rank-fragment explainer |
 | Effect picker categories: Trending, Intro & Outro, Basic, Vibe, Dynamic, Light and Fancy | Creator Studio → Effects & filters |
 | Sticker/GIF tray, emoji, text and mood overlays | Creator Studio → Stickers & GIFs |
@@ -60,7 +60,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `010` in order. The migrations cover:
+Apply Supabase migrations `001` through `011` in order. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -91,7 +91,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–010 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–011 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 
 
 ## Migration 009: separate LIVE Multi-Guest
@@ -117,3 +117,13 @@ The migration and updated Edge Function are committed in Tikora; they still need
 - Adds an authenticated room-viewer top-gifter RPC, room gift-event RLS and Realtime publication for gifts, creator support rows and gifter badges.
 
 No creator revenue-share percentage or coin-to-cash conversion is assumed. Cash settlements, wallet top-ups, refunds and withdrawals remain unavailable until their business rules and a payment provider are implemented.
+
+
+## Migration 011: exact gifter thresholds and program enrollment
+
+- Replaces the placeholder level increments with the 50 cumulative gift-coin thresholds transcribed from the supplied gifter progression screenshots.
+- Adds one protected membership row per account, with an authenticated RPC for opting in and out.
+- Preserves existing XP and earned badges when a user opts out, but blocks future XP progression while opted out.
+- Reconciles existing badge rows after correcting the thresholds.
+
+The reference's four reward tokens do not specify unlock levels, claim criteria or redemption rules. Reward entitlement and fulfilment are intentionally not represented as active claims until those rules are defined.
