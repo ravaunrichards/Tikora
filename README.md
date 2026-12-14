@@ -17,7 +17,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls and guest publishing permissions.
 - Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
 - Team battles, gift scoring, top-gifter recognition and victory-lap preview.
-- Database-backed 12-gift catalogue, server-side coin spending, LIVE gift combos, original in-app light/premium/combo sound effects with mute preference, full-stage gift-specific realtime celebration animations and top-gifter feed, creator gross gift-coin ledger, exact 1–50 gifter progression thresholds and opt-in/out program, League A fragment bands and leaderboard.
+- Database-backed 1,687-gift reference catalogue with six price bands, name/price search, source artwork links, favourites and incremental rendering; server-side coin spending, LIVE gift combos, original in-app sound cues, full-stage gift celebrations, realtime top-gifter feed and creator gross gift-coin ledger.
 - Searchable Reference Vault covering every original image in both reference repositories.
 
 ## Stack
