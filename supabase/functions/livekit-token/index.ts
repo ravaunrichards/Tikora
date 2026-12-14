@@ -67,17 +67,31 @@ Deno.serve(async (request: Request) => {
     .eq('user_id', authData.user.id)
     .maybeSingle()
 
-  if (participantError) return jsonResponse({ error: 'Unable to verify room membership' }, 500)
-  if (!participant && room.host_id !== authData.user.id) {
-    return jsonResponse({ error: 'You must be invited as a co-host before publishing' }, 403)
-  }
+  if (participantError) return jsonResponse({ error: 'Unable to verify host or co-host membership' }, 500)
+
+  const { data: guestParticipant, error: guestError } = await supabase
+    .from('live_guest_participants')
+    .select('user_id')
+    .eq('room_id', room.id)
+    .eq('user_id', authData.user.id)
+    .maybeSingle()
+
+  if (guestError) return jsonResponse({ error: 'Unable to verify Multi-Guest membership' }, 500)
 
   const isHost = room.host_id === authData.user.id
-  const canPublish = isHost || participant?.role === 'co_host'
+  const isCohost = participant?.role === 'co_host'
+  const isGuest = Boolean(guestParticipant)
+  if (!isHost && !isCohost && !isGuest) {
+    return jsonResponse({ error: 'You must accept a Co-host or Multi-Guest invitation before publishing' }, 403)
+  }
+
+  const canPublish = isHost || isCohost || isGuest
+  const role = isHost ? 'host' : isCohost ? 'co_host' : isGuest ? 'guest' : 'viewer'
+
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
     identity: authData.user.id,
     ttl: '45m',
-    metadata: JSON.stringify({ role: isHost ? 'host' : participant?.role ?? 'viewer' }),
+    metadata: JSON.stringify({ role }),
   })
 
   token.addGrant({
