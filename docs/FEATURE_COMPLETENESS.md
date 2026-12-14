@@ -1,0 +1,54 @@
+# Tikora reference implementation status
+
+This report records what is present in the repository and what still requires real services. It intentionally does not equate a screenshot or local preview with production functionality.
+
+## Source coverage
+
+| Source | Indexed files | Original size | Location |
+| --- | ---: | ---: | --- |
+| Reference | 519 | 127.1 MB | [Source repository](https://github.com/ravaunrichards/Reference) |
+| Temporary-Reference | 1,150 | 393.6 MB | [Source repository](https://github.com/ravaunrichards/Temporary-Reference) |
+| **Total** | **1,669** | **520.7 MB** | `public/reference-manifest.json` |
+
+All source files are indexed with their original paths, categories and GitHub/raw URLs. The original repositories remain unmodified and separate. The full 520.7 MB image library is not duplicated into Tikora's Git history; selected badge artwork already integrated in earlier builds is retained, and the complete library is available in the Reference Vault.
+
+## Implemented in the Tikora repository
+
+| Product area | What exists |
+| --- | --- |
+| Reference Vault | Search, source/category filters, lazy thumbnails and original-file links for all 1,669 assets |
+| Creator feed | Feed, text/image/video post preview, audience options, like/comment/repost/bookmark/share actions |
+| Comments | Persisted post comments, attachment images, emoji and creator-mention picker |
+| Creator identity | Supabase Auth flow, profile editing, private avatar upload and signed avatar URL |
+| Creator directory | Supabase creator profile lookup, local fallback for preview |
+| Inbox | Search, conversation list, persisted direct messages, message read-state updates |
+| Notifications | Read/unread view, Supabase notification records and database triggers |
+| Creator Studio | Effects catalogue, sticker/GIF catalogue, text overlay editor, camera/media selection, local video trim/soundtrack/cover selectors |
+| Fan Club | Enable/disable, join preview and membership/perk schema |
+| Livo | Assistant/pin-card preferences and creator shortcuts |
+| LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
+| LIVE viewer | Authenticated LIVE directory, viewer token path and remote audio/video track mounting |
+| Co-host | Duo/Trio/Squad/Team 2v2 arrangements, discovery tabs/filters, invitation send/accept/decline RPCs, participant refresh and composition-limit enforcement |
+| LIVE chat | Room chat table, RLS and realtime message UI |
+| Gifts and wallet | Gift catalogue, quantity/favourite controls, wallet/gifter progression, secure send-gift RPC path |
+| Goals and battles | Persistent goals, battle start/end RPCs, gift-driven goal/battle score triggers and realtime scoreboard |
+| League | League A/B/C/D1 fragment references, daily ranking badges and leaderboard preview |
+| Gifter progression | 50 individual badge image links, progression and reward reference artwork |
+
+## Browser preview versus live service
+
+Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. Effects are currently a catalogue/selection experience, not rendered camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage.
+
+## Database and deployment prerequisites
+
+The following migrations are committed, but they have **not** been applied to the user's Supabase project by this repository operation:
+
+1. `001_tikora_core.sql`
+2. `002_live_room_access_hardening.sql`
+3. `003_creator_studio_and_community.sql`
+4. `004_social_interactions_and_media.sql`
+5. `005_activity_notifications_and_profile_media.sql`
+6. `006_live_battles_and_goals.sql`
+7. `007_live_chat_and_cohost_formats.sql`
+
+Also required: configure Supabase URL/anon key, apply and validate RLS migrations, deploy `livekit-token` with server-side LiveKit secrets, configure LiveKit Egress for recording, connect a video-processing/effects service, configure AI services for Livo, and onboard a payment provider for wallet top-ups.

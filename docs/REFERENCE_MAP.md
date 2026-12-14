@@ -67,3 +67,20 @@ Apply Supabase migrations `001` through `006` in order. The migrations cover:
 - LIVE battle scoreboards and gift-driven goal/battle score updates.
 
 The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
+
+
+## Migration 007: live chat and co-host format enforcement
+
+- Adds the persisted `cohost_format` to each LIVE room: Duo, Trio, Squad or Team 2v2.
+- Adds a room-scoped `live_chat_messages` table with audience/member-aware RLS.
+- Replaces the co-host invitation RPC so the selected host composition is enforced server-side, including pending invitations when calculating remaining capacity.
+- The frontend persists the selected composition, listens for participant changes, refreshes the current roster, and loads/sends realtime LIVE chat when authenticated.
+
+## Remaining provider-dependent production work
+
+The visual workflows and source references are not a substitute for production media services. The following require deployment/configuration:
+- LiveKit Egress and private recording storage for replays, highlights and clips.
+- Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
+- An AI service and policy/safety design for Livo voice, speech and automatic content cards.
+- Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
+- Supabase migrations 001–007 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
