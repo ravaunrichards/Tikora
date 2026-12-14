@@ -19,7 +19,8 @@ The manifest stores each file's source repository, relative path, category, name
 | LIVE setup, practice mode, LIVE controls, goals, creator stats and settings | LIVE Studio modal and room controls |
 | Livo LIVE assistant and pin-card preference | Creator Studio → Livo assistant |
 | Co-host FAQs, friend suggestions, quick invites, suggested creators and region/type preferences | LIVE room → Co-host invitation flow and preference data foundation |
-| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Shared LIVE stage-layout picker (available to Co-host and Multi-Guest modes) |\n| Guests Layout collection (nine layouts) | LIVE stage layout picker plus the separate Multi-Guest guest roster and invitation workflow |
+| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Shared LIVE stage-layout picker (available to Co-host and Multi-Guest modes) |
+| Guests Layout collection (nine layouts) | LIVE stage layout picker plus the separate Multi-Guest guest roster and invitation workflow |
 | Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
