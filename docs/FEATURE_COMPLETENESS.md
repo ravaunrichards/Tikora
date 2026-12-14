@@ -25,7 +25,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Inbox | Search, conversation list, persisted direct messages, message read-state updates |
 | Notifications | Read/unread view, Supabase notification records and database triggers |
 | Creator Studio | Effects catalogue applied as live camera preview filters, sticker/text overlays on the local LIVE camera preview, Fan Club management entry, Livo preferences, camera/media selection and local video trim/soundtrack/cover selectors |
-| Fan Club | Authenticated directory, creator-owned club creation/settings, join/leave, member-only text updates and chat, member roster and moderation, creator-managed perks, protected private community link, shared Heart Me identity and member contributions; database-enforced access controls and join/post notifications (migration 014) |
+| Fan Club | Authenticated directory, creator-owned club creation/settings, join/leave, member-only text updates and realtime chat, member roster and moderation, creator-assigned Fan Club levels, creator-managed perks with level eligibility, protected private community link, shared Heart Me identity/member contributions, optional LIVE-gift top-supporter ranking and database-enforced notifications/access controls (migration 014) |
 | Livo | Assistant/pin-card preferences and creator shortcuts |
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, audience-authorized subscription-only viewer tokens, host/co-host/guest publishing authorization and remote audio/video track mounting |
@@ -42,7 +42,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 ## Fan Club delivery boundary
 
-Migration 014 adds the secure Fan Club community tables, directory RPC, member/owner RLS policies, and notifications for joins and creator updates. The UI supports discover/join/leave, members-only text updates and chat, member roster moderation, creator settings, private community links, custom perk milestones and a shared Heart Me with one contribution per member. Member chat updates use Supabase Realtime when the migration is applied. Creators may assign a member's Fan Club level; the level is not calculated from gifter activity.
+Migration 014 adds the secure Fan Club community tables, directory and top-supporter RPCs, member/owner RLS policies, notifications for joins, creator updates and Heart Me invitations, and a Realtime publication for chat. The UI supports discover/join/leave, members-only text updates and chat, member roster moderation, creator settings, private community links, creator-assigned levels, custom perk milestones and a shared Heart Me with one contribution per member. Top Supporters ranks current members by LIVE gifts sent to the creator. Fan Club levels are not calculated from gifter activity.
 
 Fan Club levels use the existing fan_level field and are manually assigned by the club creator; they remain separate from the Gifter Level Up Program. LIVE gifts sent by a current member to the creator are aggregated for optional Top Supporters recognition, but gift coins and gifter XP do not change Fan Club levels. Membership is free in this version; paid memberships, recurring billing, coin deductions, creator revenue share and cash payouts remain disabled pending provider integration and approved business rules. Migration 014 is committed but has not been applied to the connected Supabase project.
 
