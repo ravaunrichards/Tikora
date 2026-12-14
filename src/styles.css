@@ -393,6 +393,40 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .wallet-balance-panel strong { margin-top: 4px; color: #f5dfa8; font-size: 22px; }
 .wallet-balance-panel em { color: #a99a7d; font-size: 10px; font-style: normal; }
 .wallet-demo-note { margin: 15px 0; padding: 12px; border: 1px solid rgba(74,213,223,.13); border-radius: 10px; color: #9eabc5; background: rgba(74,213,223,.035); font-size: 9px; line-height: 1.55; }
+
+.wallet-checkout { display: grid; gap: 12px; margin-top: 16px; }
+.wallet-secure-heading { display: flex; align-items: center; gap: 11px; padding: 12px; border: 1px solid rgba(74,213,223,.17); border-radius: 12px; background: rgba(74,213,223,.045); }
+.wallet-secure-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--cyan); background: rgba(74,213,223,.12); font-size: 20px; }
+.wallet-secure-heading strong, .wallet-secure-heading small { display: block; }
+.wallet-secure-heading strong { color: #f1f3ff; font-size: 11px; }
+.wallet-secure-heading small { margin-top: 4px; color: #8d9ab8; font-size: 9px; }
+.wallet-package-list { display: grid; gap: 8px; max-height: 220px; overflow: auto; }
+.wallet-package { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid rgba(190,203,255,.13); border-radius: 11px; background: rgba(255,255,255,.025); cursor: pointer; }
+.wallet-package.selected { border-color: rgba(255,77,134,.48); background: rgba(255,77,134,.075); }
+.wallet-package input { accent-color: var(--pink); flex: 0 0 auto; }
+.wallet-package > span { flex: 1; min-width: 0; }
+.wallet-package strong, .wallet-package small { display: block; }
+.wallet-package strong { color: #f1f3ff; font-size: 11px; }
+.wallet-package small { margin-top: 3px; color: #8994b1; font-size: 9px; }
+.wallet-package > b { color: #f5d995; font-size: 11px; white-space: nowrap; }
+.wallet-payment-method { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid rgba(190,203,255,.12); border-radius: 11px; }
+.wallet-card-symbol { color: #f4d58a; font-size: 22px; }
+.wallet-payment-method > div { flex: 1; }
+.wallet-payment-method strong, .wallet-payment-method small { display: block; }
+.wallet-payment-method strong { color: #e9edff; font-size: 10px; }
+.wallet-payment-method small { margin-top: 4px; color: #8e9ab8; font-size: 8px; line-height: 1.5; }
+.wallet-redirect-mark { color: var(--cyan); font-size: 15px; }
+.wallet-save-card { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; color: #9da8c2; font-size: 9px; }
+.wallet-save-card input { accent-color: var(--pink); }
+.wallet-save-card small { grid-column: 2; color: #747f9c; font-size: 8px; }
+.wallet-total { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px 2px; border-top: 1px solid rgba(190,203,255,.11); color: #aeb8d0; font-size: 11px; }
+.wallet-total strong { color: #f6dda8; font-size: 20px; }
+.wallet-pay-button { min-height: 46px !important; }
+.wallet-card-safety { margin: 0; color: #77839f; font-size: 8px; line-height: 1.55; }
+.wallet-payment-status, .wallet-payment-error { margin: 0; padding: 10px 12px; border-radius: 9px; font-size: 9px; line-height: 1.5; }
+.wallet-payment-status { color: #b7c6dd; background: rgba(74,213,223,.06); }
+.wallet-payment-error { color: #ffc0ce; background: rgba(255,77,134,.08); }
+
 .wallet-modal .button { min-height: 43px; }
 
 .live-room-overlay { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #080a15; }
