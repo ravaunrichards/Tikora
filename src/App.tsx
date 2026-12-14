@@ -737,6 +737,26 @@ function App() {
   }, [session?.user.id])
 
   useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    let cancelled = false
+    async function loadWalletAndProgress() {
+      const [{ data: wallet, error: walletError }, { data: profile, error: profileError }] = await Promise.all([
+        client.from('wallets').select('coins').eq('user_id', account.user.id).maybeSingle(),
+        client.from('profiles').select('gifter_xp').eq('id', account.user.id).maybeSingle(),
+      ])
+      if (cancelled) return
+      if (walletError) notify('Wallet could not be loaded: ' + walletError.message)
+      else if (wallet) setCoinBalance(wallet.coins)
+      if (profileError) notify('Gifter progression could not be loaded: ' + profileError.message)
+      else if (profile) setGifterXp(profile.gifter_xp)
+    }
+    void loadWalletAndProgress()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
@@ -1120,9 +1140,37 @@ function App() {
     }
   }
 
-  function sendGift(gift: Gift, quantity = giftQuantity) {
+  async function sendGift(gift: Gift, quantity = giftQuantity) {
     if (!activeRoom) return
     const totalCost = gift.coins * quantity
+    if (supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
+      const recipient = participants.find((item) => item.id !== session.user.id && item.initials !== '+')
+      if (!recipient) {
+        notify('No other live participant is available to receive a gift')
+        return
+      }
+      const { data, error } = await supabase.rpc('send_gift', {
+        p_room_id: activeRoom.id,
+        p_recipient_id: recipient.id,
+        p_gift_id: gift.id,
+        p_quantity: quantity,
+      })
+      if (error) {
+        if (error.message.toLowerCase().includes('insufficient')) {
+          setGiftOpen(false)
+          setWalletOpen(true)
+        }
+        notify('Gift could not be sent: ' + error.message)
+        return
+      }
+      const result = data as { coins_remaining: number; gifter_xp: number; coins_spent: number }
+      setCoinBalance(result.coins_remaining)
+      setGifterXp(result.gifter_xp)
+      setGiftGoalProgress((current) => current + totalCost)
+      setGiftOpen(false)
+      notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent')
+      return
+    }
     if (coinBalance < totalCost) {
       setGiftOpen(false)
       setWalletOpen(true)
