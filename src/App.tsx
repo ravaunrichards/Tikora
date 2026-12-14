@@ -597,7 +597,7 @@ function App() {
       setGiftCatalogLoading(true)
       const [walletResult, profileResult, catalogueResult, earningsResult] = await Promise.all([
         client.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
-        client.from('profiles').select('gifter_xp').eq('id', userId).maybeSingle(),
+        client.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
         client.from('gifts')
           .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
           .eq('active', true)
@@ -620,7 +620,7 @@ function App() {
       if (profileResult.error) {
         notify('Gifter progression could not be synchronized: ' + profileResult.error.message)
       } else if (profileResult.data) {
-        setGifterXp(Number(profileResult.data.gifter_xp))
+        setGifterXp(Number(profileResult.data.xp))
       }
 
       if (catalogueResult.error) {
@@ -670,10 +670,10 @@ function App() {
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
-        table: 'profiles',
-        filter: 'id=eq.' + userId,
+        table: 'gifter_progress',
+        filter: 'user_id=eq.' + userId,
       }, (payload) => {
-        const nextXp = Number((payload.new as { gifter_xp?: number }).gifter_xp)
+        const nextXp = Number((payload.new as { xp?: number }).xp)
         if (Number.isFinite(nextXp)) setGifterXp(nextXp)
       })
       .on('postgres_changes', {
