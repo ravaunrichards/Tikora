@@ -70,19 +70,22 @@ alter table public.fan_club_heart_me_votes enable row level security;
 
 -- A security-definer predicate prevents recursive membership RLS checks
 -- while allowing a member to see the roster of the club they have joined.
-create or replace function public.is_tikora_fan_club_member(p_fan_club_id uuid, p_user_id uuid default auth.uid())
+create or replace function public.is_tikora_fan_club_member(p_fan_club_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = public
 set row_security = off
-as $
-  select exists (
+as $fc_member$
+  select auth.uid() is not null and exists (
     select 1 from public.fan_club_memberships m
-    where m.fan_club_id = p_fan_club_id and m.user_id = p_user_id
+    where m.fan_club_id = p_fan_club_id and m.user_id = auth.uid()
   );
-$;
+$fc_member$;
+
+revoke all on function public.is_tikora_fan_club_member(uuid) from public, anon;
+grant execute on function public.is_tikora_fan_club_member(uuid) to authenticated;
 
 drop policy if exists "fan memberships visible to member or club creator" on public.fan_club_memberships;
 drop policy if exists "fan memberships visible to all club members and owner" on public.fan_club_memberships;
@@ -90,7 +93,7 @@ create policy "fan memberships visible to all club members and owner"
 on public.fan_club_memberships for select
 using (
   user_id = auth.uid()
-  or public.is_tikora_fan_club_member(fan_club_id, auth.uid())
+  or public.is_tikora_fan_club_member(fan_club_id)
   or exists (
     select 1 from public.fan_clubs c
     where c.id = fan_club_id and c.creator_id = auth.uid()
@@ -116,7 +119,7 @@ with check (
 );
 
 -- Limit authenticated users to changing the fan_level column only.
-revoke update on public.fan_club_memberships from authenticated;
+revoke update on public.fan_club_memberships from public, anon, authenticated;
 grant update (fan_level) on public.fan_club_memberships to authenticated;
 
 drop policy if exists "users may leave their own fan club membership" on public.fan_club_memberships;
@@ -312,7 +315,7 @@ on public.fan_club_heart_me_votes for all
 using (
   user_id = auth.uid()
   and (
-    public.is_tikora_fan_club_member(fan_club_id, auth.uid())
+    public.is_tikora_fan_club_member(fan_club_id)
     or exists (
       select 1 from public.fan_clubs c
       where c.id = fan_club_id and c.creator_id = auth.uid()
@@ -322,7 +325,7 @@ using (
 with check (
   user_id = auth.uid()
   and (
-    public.is_tikora_fan_club_member(fan_club_id, auth.uid())
+    public.is_tikora_fan_club_member(fan_club_id)
     or exists (
       select 1 from public.fan_clubs c
       where c.id = fan_club_id and c.creator_id = auth.uid()
@@ -369,7 +372,7 @@ as $$
   join public.profiles p on p.id = c.creator_id
   where c.enabled = true
      or c.creator_id = auth.uid()
-     or public.is_tikora_fan_club_member(c.id, auth.uid())
+     or public.is_tikora_fan_club_member(c.id)
   order by c.created_at desc;
 $$;
 
@@ -377,7 +380,7 @@ revoke all on function public.get_tikora_fan_club_directory() from public;
 grant execute on function public.get_tikora_fan_club_directory() to anon, authenticated;
 
 -- Keep Fan Club chat updates live for current members.
-do $
+do $fc_realtime$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -389,7 +392,7 @@ begin
     execute 'alter publication supabase_realtime add table public.fan_club_messages';
   end if;
 end;
-$;
+$fc_realtime$;
 
 -- Top supporters are calculated from gifts sent to the creator, but only for
 -- current Fan Club members and only when the creator has enabled the display.
@@ -409,7 +412,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $fc_support$
 declare
   v_creator_id uuid;
   v_highlight boolean;
@@ -455,7 +458,7 @@ begin
     order by sum(e.coins_spent) desc, sum(e.quantity) desc, min(e.created_at) asc
     limit greatest(1, least(coalesce(p_limit, 5), 10));
 end;
-$;
+$fc_support$;
 
 revoke all on function public.get_tikora_fan_club_top_supporters(uuid,integer) from public, anon;
 grant execute on function public.get_tikora_fan_club_top_supporters(uuid,integer) to authenticated;
