@@ -207,7 +207,7 @@ begin
   if v_invite.expires_at <= now() then
     update public.live_guest_invitations set status = 'expired', responded_at = now()
     where id = p_invitation_id;
-    return v_invite.room_id;
+    return null;
   end if;
 
   if not p_accept then
