@@ -260,7 +260,7 @@ export default function WalletTopUp({
             )}
 
             <p className="wallet-card-safety">
-              Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page.
+              Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page. Card checkout availability depends on PayPal eligibility for the merchant and buyer accounts.
             </p>
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
           </div>
