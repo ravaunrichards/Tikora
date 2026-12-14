@@ -515,6 +515,16 @@ begin
         new.fan_club_id
       );
     end if;
+    if exists (select 1 from public.fan_club_heart_me h where h.fan_club_id = new.fan_club_id) then
+      insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
+      values (
+        new.user_id,
+        'fan_club_heart_me',
+        'Create your community Heart Me',
+        'Your Fan Club has a shared Heart Me. Add your heart to help shape the community identity.',
+        new.fan_club_id
+      );
+    end if;
   elsif tg_table_name = 'fan_club_posts' then
     select c.creator_id, c.name into v_creator, v_club_name
     from public.fan_clubs c where c.id = new.fan_club_id;
@@ -532,10 +542,26 @@ begin
         new.id
       );
     end loop;
+  elsif tg_table_name = 'fan_club_heart_me' then
+    select c.name into v_club_name
+    from public.fan_clubs c where c.id = new.fan_club_id;
+    for v_member in
+      select m.user_id from public.fan_club_memberships m
+      where m.fan_club_id = new.fan_club_id
+    loop
+      insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
+      values (
+        v_member.user_id,
+        'fan_club_heart_me',
+        'Create your community Heart Me',
+        coalesce(new.name, 'Heart Me') || ' is ready. Add your heart to help shape ' || coalesce(v_club_name, 'your Fan Club') || '.',
+        new.fan_club_id
+      );
+    end loop;
   end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists tikora_notify_fan_club_join on public.fan_club_memberships;
 create trigger tikora_notify_fan_club_join
@@ -545,4 +571,9 @@ for each row execute function public.notify_tikora_fan_club_activity();
 drop trigger if exists tikora_notify_fan_club_post on public.fan_club_posts;
 create trigger tikora_notify_fan_club_post
 after insert on public.fan_club_posts
+for each row execute function public.notify_tikora_fan_club_activity();
+
+drop trigger if exists tikora_notify_fan_club_heart_me on public.fan_club_heart_me;
+create trigger tikora_notify_fan_club_heart_me
+after insert on public.fan_club_heart_me
 for each row execute function public.notify_tikora_fan_club_activity();
