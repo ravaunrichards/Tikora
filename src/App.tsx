@@ -204,6 +204,11 @@ function App() {
   const [feedTab, setFeedTab] = useState<'For you' | 'Following'>('For you')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
+  const [liveAudience, setLiveAudience] = useSavedState<'Public' | 'Followers' | 'Invite only'>('tikora.live.audience', 'Public')
+  const [liveQuality, setLiveQuality] = useSavedState<'Auto' | 'Standard' | 'High'>('tikora.live.quality', 'Auto')
+  const [liveCommentsEnabled, setLiveCommentsEnabled] = useSavedState<boolean>('tikora.live.commentsEnabled', true)
+  const [liveCoHostsEnabled, setLiveCoHostsEnabled] = useSavedState<boolean>('tikora.live.cohostsEnabled', true)
+  const [liveReplayEnabled, setLiveReplayEnabled] = useSavedState<boolean>('tikora.live.replayEnabled', true)
   const [layout, setLayout] = useState<RoomLayout>('Side by Side')
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
@@ -1322,7 +1327,18 @@ function App() {
                 </button>
               ))}
             </div>
-            <div className="studio-info"><span>♧</span><p>You can invite co-hosts, change room layouts, and start a LIVE battle after your room opens.</p></div>
+            {liveMode === 'Audio only' && <div className="audio-reference-preview"><img src={audioOnlyReference} alt="Audio-only LIVE reference" loading="lazy" /><span>Audio-only LIVE preview reference</span></div>}
+            <div className="live-studio-settings">
+              <div className="eyebrow">ROOM SETTINGS</div>
+              <label className="field-label" htmlFor="live-audience">Who can watch?</label>
+              <select id="live-audience" className="text-field" value={liveAudience} onChange={(event) => setLiveAudience(event.target.value as 'Public' | 'Followers' | 'Invite only')}><option>Public</option><option>Followers</option><option>Invite only</option></select>
+              <label className="field-label" htmlFor="live-quality">Video quality</label>
+              <select id="live-quality" className="text-field" value={liveQuality} onChange={(event) => setLiveQuality(event.target.value as 'Auto' | 'Standard' | 'High')}><option>Auto</option><option>Standard</option><option>High</option></select>
+              <div className="fan-club-toggle-row"><div><strong>Allow comments</strong><span>Let viewers participate in LIVE chat.</span></div><button type="button" className={liveCommentsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE comments" aria-pressed={liveCommentsEnabled} onClick={() => setLiveCommentsEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Allow co-host invitations</strong><span>Let the room host invite other creators.</span></div><button type="button" className={liveCoHostsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle co-host invitations" aria-pressed={liveCoHostsEnabled} onClick={() => setLiveCoHostsEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Save replay after LIVE</strong><span>Keep a recording when replay storage is enabled.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
+            </div>
+            <div className="studio-info"><span>♧</span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
             <button className="button button-primary full-button studio-submit" type="submit">Start LIVE <span>→</span></button>
             <p className="demo-caption">Preview mode · Camera and realtime publishing require a connected LiveKit service.</p>
           </form>
