@@ -911,7 +911,7 @@ function App() {
             id: profile.id,
             name: profile.display_name,
             handle: '@' + profile.username,
-            initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
             color: avatarUrl ? 'url(' + avatarUrl + ')' : colors[index % colors.length],
             followers: 'Tikora creator',
             category: 'Creator',
@@ -2269,8 +2269,8 @@ function App() {
     if (!activeRoom?.isMine) return
     const currentHostCount = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length
     const maximumHosts = nextArrangement === 'Duo' ? 2 : nextArrangement === 'Trio' ? 3 : 4
-    if (currentHostCount > maximumHosts) {
-      notify('Remove extra live hosts before switching to this smaller arrangement')
+    if (currentHostCount + pendingCohostInvites.length > maximumHosts) {
+      notify('Remove extra live hosts or cancel pending invitations before switching to this smaller arrangement')
       return
     }
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
@@ -3157,7 +3157,8 @@ function App() {
   async function refreshLiveParticipants(roomId: string) {
     if (!supabase || !session) return
     const client = supabase as NonNullable<typeof supabase>
-    const [{ data: roomParticipants, error: roomError }, { data: guestParticipants, error: guestError }] = await Promise.all([
+    const [{ data: roomRecord, error: liveRoomError }, { data: roomParticipants, error: roomError }, { data: guestParticipants, error: guestError }] = await Promise.all([
+      client.from('live_rooms').select('host_id').eq('id', roomId).maybeSingle(),
       client.from('live_participants')
         .select('user_id, role, team, joined_at')
         .eq('room_id', roomId)
@@ -3167,8 +3168,8 @@ function App() {
         .eq('room_id', roomId)
         .order('joined_at', { ascending: true }),
     ])
-    if (roomError || guestError) {
-      notify('LIVE participant roster could not be loaded: ' + (roomError?.message ?? guestError?.message ?? 'Unknown error'))
+    if (liveRoomError || !roomRecord || roomError || guestError) {
+      notify('LIVE participant roster could not be loaded: ' + (liveRoomError?.message ?? roomError?.message ?? guestError?.message ?? 'The room was not found'))
       return
     }
     const roster = [
@@ -3179,7 +3180,7 @@ function App() {
         user_id: item.user_id, role: 'guest', team: 'a' as Team, joined_at: item.joined_at,
       })),
     ].sort((left, right) => new Date(left.joined_at).getTime() - new Date(right.joined_at).getTime())
-    const ids = [...new Set(roster.map((item) => item.user_id))]
+    const ids = [...new Set([roomRecord.host_id, ...roster.map((item) => item.user_id)])]
     if (!ids.length) {
       setParticipants([])
       return
@@ -3192,7 +3193,26 @@ function App() {
       return
     }
     const mapped: Participant[] = []
+    const hostProfile = profiles?.find((item: { id: string }) => item.id === roomRecord.host_id)
+    if (hostProfile) {
+      let hostColor = 'linear-gradient(135deg,#f7a1c4,#7541a8)'
+      if (hostProfile.avatar_path) {
+        try { hostColor = 'url(' + await getTikoraSignedMediaUrl(client, hostProfile.avatar_path) + ')' }
+        catch { /* Use the default avatar gradient if media is unavailable. */ }
+      } else if (hostProfile.avatar_url) {
+        hostColor = 'url(' + hostProfile.avatar_url + ')'
+      }
+      mapped.push({
+        id: roomRecord.host_id,
+        name: hostProfile.display_name,
+        initials: hostProfile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+        color: hostColor,
+        role: 'Host',
+        team: 'a',
+      })
+    }
     for (const participant of roster) {
+      if (participant.user_id === roomRecord.host_id) continue
       const profile = profiles?.find((item: { id: string }) => item.id === participant.user_id)
       if (!profile) continue
       let color = 'linear-gradient(135deg,#f7a1c4,#7541a8)'
