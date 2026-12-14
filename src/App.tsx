@@ -582,6 +582,7 @@ function App() {
     const account = session
     if (!client || !account) {
       setWalletSynced(false)
+      setGiftCatalogLoading(false)
       setGiftCatalog(gifts)
       setGiftCatalogError('')
       setCreatorGrossGiftCoins(0)
@@ -590,6 +591,7 @@ function App() {
     }
     const userId = account.user.id
     let cancelled = false
+    setWalletSynced(false)
 
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
@@ -664,6 +666,28 @@ function App() {
       }, (payload) => {
         const nextCoins = Number((payload.new as { coins?: number }).coins)
         if (Number.isFinite(nextCoins)) setCoinBalance(nextCoins)
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'profiles',
+        filter: 'id=eq.' + userId,
+      }, (payload) => {
+        const nextXp = Number((payload.new as { gifter_xp?: number }).gifter_xp)
+        if (Number.isFinite(nextXp)) setGifterXp(nextXp)
+      })
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'creator_gift_earnings',
+        filter: 'creator_id=eq.' + userId,
+      }, async () => {
+        const { data, error } = await client.rpc('get_tikora_creator_gift_summary')
+        if (!error) {
+          const summary = Array.isArray(data) ? data[0] : data
+          setCreatorGrossGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+          setCreatorGiftCount(Number(summary?.gift_count ?? 0))
+        }
       })
       .subscribe()
 
