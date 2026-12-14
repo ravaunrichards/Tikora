@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import type { Room } from 'livekit-client'
+import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
 import {
   chats,
@@ -44,6 +44,8 @@ type Participant = {
   role: 'Host' | 'Co-host'
   team: Team
 }
+type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string }
+type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
   handle: string
@@ -54,6 +56,7 @@ type LiveRoom = {
   id?: string
   roomName?: string
   audience?: 'public' | 'followers' | 'private'
+  canPublish?: boolean
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
@@ -218,6 +221,50 @@ function LiveKitLocalPreview({ room }: { room: Room }) {
   return <div className="livekit-local-preview" ref={containerRef} aria-label="Your live camera preview" />
 }
 
+function LiveKitRemoteStage({ room }: { room: Room }) {
+  const [remoteVideos, setRemoteVideos] = useState<RemoteVideoTrack[]>([])
+  useEffect(() => {
+    const addVideo = (track: Track, _publication: unknown, participant: { identity: string }) => {
+      if (track.kind !== Track.Kind.Video) return
+      setRemoteVideos((current) => current.some((item) => item.identity === participant.identity) ? current : [...current, { identity: participant.identity, track }])
+    }
+    const removeVideo = (track: Track, _publication: unknown, participant: { identity: string }) => {
+      if (track.kind !== Track.Kind.Video) return
+      setRemoteVideos((current) => current.filter((item) => item.identity !== participant.identity))
+    }
+    room.on(RoomEvent.TrackSubscribed, addVideo)
+    room.on(RoomEvent.TrackUnsubscribed, removeVideo)
+    room.remoteParticipants.forEach((participant) => {
+      participant.videoTrackPublications.forEach((publication) => {
+        if (publication.track) addVideo(publication.track, publication, participant)
+      })
+    })
+    return () => {
+      room.off(RoomEvent.TrackSubscribed, addVideo)
+      room.off(RoomEvent.TrackUnsubscribed, removeVideo)
+    }
+  }, [room])
+
+  return <div className="livekit-remote-video-grid">
+    {remoteVideos.map((item) => <LiveKitRemoteVideo key={item.identity} identity={item.identity} track={item.track} />)}
+  </div>
+}
+
+function LiveKitRemoteVideo({ identity, track }: RemoteVideoTrack) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!containerRef.current) return
+    const element = track.attach()
+    element.setAttribute('playsinline', 'true')
+    containerRef.current.appendChild(element)
+    return () => {
+      track.detach(element)
+      element.remove()
+    }
+  }, [track])
+  return <div className="livekit-remote-video-tile"><div className="livekit-remote-video-media" ref={containerRef} /><span>{identity}</span></div>
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [session, setSession] = useState<Session | null>(null)
@@ -256,6 +303,7 @@ function App() {
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
+  const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
   const [muted, setMuted] = useState(false)
@@ -409,6 +457,59 @@ function App() {
         })))
       })
       .finally(() => { if (!cancelled) setNetworkProfilesLoading(false) })
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if (!supabase || !session) {
+      setBackendLiveRooms([])
+      return
+    }
+    let cancelled = false
+    async function loadBackendLiveRooms() {
+      const { data: rooms, error } = await supabase
+        .from('live_rooms')
+        .select('id, room_name, title, mode, audience, host_id, started_at')
+        .eq('status', 'live')
+        .order('started_at', { ascending: false })
+        .limit(40)
+      if (cancelled || error || !rooms?.length) {
+        if (!cancelled && !error) setBackendLiveRooms([])
+        return
+      }
+      const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
+      const { data: profiles } = await supabase.from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .in('id', hostIds)
+      if (cancelled) return
+      const colors = [
+        'linear-gradient(135deg,#f7a1c4,#7541a8)',
+        'linear-gradient(135deg,#2dd4bf,#2563eb)',
+        'linear-gradient(135deg,#fbbf24,#fb7185)',
+      ]
+      const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
+        id: profile.id,
+        name: profile.display_name,
+        handle: '@' + profile.username,
+        initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+        color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
+        followers: 'Tikora creator',
+        category: 'Creator',
+      }))
+      setBackendLiveRooms(rooms.flatMap((room: { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string }) => {
+        const host = mappedHosts.find((creator) => creator.id === room.host_id)
+        return host ? [{
+          id: room.id,
+          roomName: room.room_name,
+          title: room.title,
+          mode: room.mode === 'audio_only' ? 'Audio only' as const : room.mode === 'mobile_gaming' ? 'Mobile gaming' as const : 'Camera' as const,
+          audience: room.audience,
+          host,
+          startedAt: room.started_at,
+        }] : []
+      }))
+    }
+    void loadBackendLiveRooms()
     return () => { cancelled = true }
   }, [session?.user.id])
 
@@ -644,6 +745,7 @@ function App() {
         isMine: true,
         viewers: 0,
         audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+        canPublish: true,
       })
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
@@ -690,7 +792,7 @@ function App() {
   async function toggleLiveMicrophone() {
     const nextMuted = !muted
     setMuted(nextMuted)
-    if (liveKitRoom) {
+    if (liveKitRoom && activeRoom?.canPublish) {
       try { await liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted) }
       catch (error) { notify(error instanceof Error ? error.message : 'Could not change microphone state') }
     }
@@ -699,7 +801,7 @@ function App() {
   async function toggleLiveCamera() {
     const nextCameraOff = !cameraOff
     setCameraOff(nextCameraOff)
-    if (liveKitRoom && activeRoom?.mode === 'Camera') {
+    if (liveKitRoom && activeRoom?.canPublish && activeRoom.mode === 'Camera') {
       try { await liveKitRoom.localParticipant.setCameraEnabled(!nextCameraOff) }
       catch (error) { notify(error instanceof Error ? error.message : 'Could not change camera state') }
     }
@@ -769,7 +871,7 @@ function App() {
             await room.localParticipant.setMicrophoneEnabled(true)
             if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
             setLiveKitRoom(room)
-            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience })
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true })
             setParticipants([
               { id: invite.creator.id, name: invite.creator.name, initials: invite.creator.initials, color: invite.creator.color, role: 'Host', team: 'a' },
               { id: session.user.id, name: profileDisplayName, initials: profileDisplayName.slice(0,2).toUpperCase(), color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Co-host', team: invite.team },
@@ -1209,10 +1311,47 @@ function App() {
     )
   }
 
+  async function joinBackendLiveRoom(item: BackendLiveRoom) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    try {
+      const room = await connectToTikoraRoom({ roomName: item.roomName, canPublish: false })
+      setLiveKitRoom(room)
+      setMuted(true)
+      setCameraOff(true)
+      setActiveRoom({
+        id: item.id,
+        roomName: item.roomName,
+        name: item.host.name,
+        handle: item.host.handle,
+        title: item.title,
+        mode: item.mode,
+        isMine: false,
+        viewers: 0,
+        audience: item.audience,
+        canPublish: false,
+      })
+      setParticipants([{ id: item.host.id, name: item.host.name, initials: item.host.initials, color: item.host.color, role: 'Host', team: 'a' }])
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not join this LIVE room')
+    }
+  }
+
   function renderLiveDirectory() {
     return (
       <div className="page-stack">
         <PageHeading eyebrow="LIVE ON TIKORA" title="Live rooms" subtitle="Drop into a conversation, meet new people, or start your own room." action={<button className="button button-primary" onClick={openStudio}>◉ Go LIVE</button>} />
+        {backendLiveRooms.length > 0 && <section className="backend-live-section">
+          <div className="section-heading-row"><div><div className="eyebrow">LIVE NOW · CONNECTED ROOMS</div><h2>On Tikora right now</h2></div><span className="period-chip">{backendLiveRooms.length} active</span></div>
+          <div className="live-grid">
+            {backendLiveRooms.map((item) => <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
+              <div className="live-directory-art"><Avatar initials={item.host.initials} color={item.host.color} size="xl" live /><span className="live-tag"><i /> LIVE</span><span className="live-art-title">{item.title}</span></div>
+              <div className="live-directory-copy"><strong>{item.host.name}</strong><span>{item.mode} · {item.host.handle}</span></div>
+            </button>)}
+          </div>
+        </section>}
         <div className="live-feature-card">
           <div className="live-feature-visual">
             <div className="feature-glow" />
@@ -1768,6 +1907,7 @@ function App() {
           )}
           <div className="room-workspace">
             <div className="room-stage-area">
+              {liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
               <div className="cohost-arrangement-bar">
                 <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Every tile is a separate live host.</span></div>
                 <div className="cohost-arrangement-options">
