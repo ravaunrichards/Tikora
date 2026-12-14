@@ -25,6 +25,7 @@ import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
 import Faq from './Faq'
 import { FanClub } from './FanClub'
+import WalletTopUp from './WalletTopUp'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings'
@@ -4466,17 +4467,16 @@ function App() {
         </div>
       )}
 
-      {walletOpen && (
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setWalletOpen(false) }}>
-          <div className="modal-card wallet-modal">
-            <div className="modal-heading"><div><div className="eyebrow">TIKORA WALLET</div><h2>Your coins.</h2><p>Celebrate the creators who make your day.</p></div><button className="modal-close" onClick={() => setWalletOpen(false)}>×</button></div>
-            <div className="wallet-balance-panel"><span>◈</span><div><small>AVAILABLE BALANCE</small><strong>{coinBalance.toLocaleString()} <em>coins</em></strong></div></div>
-            {session
-              ? <div className="wallet-demo-note">Coin purchases are not enabled yet. Your displayed balance is read from the secure Tikora wallet; checkout and withdrawals require a configured payment provider.</div>
-              : <><div className="wallet-demo-note">Offline preview wallet. Preview coins have no cash value and cannot be transferred or withdrawn.</div><button className="button button-primary full-button" onClick={addDemoCoins}>＋ Add 1,000 preview coins</button><p className="demo-caption">No real payment is taken.</p></>}
-          </div>
-        </div>
-      )}
+      <WalletTopUp
+        open={walletOpen}
+        session={session}
+        coinBalance={coinBalance}
+        walletSynced={walletSynced}
+        onClose={() => setWalletOpen(false)}
+        onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
+        onPaymentReturn={() => setWalletOpen(true)}
+        onAddPreviewCoins={addDemoCoins}
+      />
 
       {activeRoom && (
         <div className="live-room-overlay">
