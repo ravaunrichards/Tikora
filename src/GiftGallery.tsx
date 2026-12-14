@@ -69,6 +69,9 @@ export default function GiftGallery({
   }, [gifts, favorites, activeTab, activeBand, activeTier, search, sortMode])
 
   const visibleGifts = filteredGifts.slice(0, visibleLimit)
+  const signatureGifts = useMemo(() => ["Enigmatic Creed", "Guardian's Pledge"]
+    .map((name) => gifts.find((gift) => gift.name.toLowerCase() === name.toLowerCase()))
+    .filter((gift): gift is Gift => Boolean(gift)), [gifts])
 
   function resetAndSet<T>(setter: (value: T) => void, value: T) {
     setter(value)
@@ -106,6 +109,20 @@ export default function GiftGallery({
         </div>
         <img className="gift-gallery-reference-art" src={giftsReferenceArtwork} alt="Tikora's supplied Video Gifts reference collection" loading="lazy" />
       </div>
+
+      {signatureGifts.length > 0 && <section className="gift-gallery-signature">
+        <div className="gift-gallery-signature-heading">
+          <div><span className="gift-gallery-eyebrow">FEATURED REFERENCE GIFTS</span><h2>Enigma & Guardian collection</h2><p>Two named gifts from your reference catalogue.</p></div>
+          <span>4,999 coins each</span>
+        </div>
+        <div className="gift-gallery-signature-grid">
+          {signatureGifts.map((gift) => <button type="button" className="gift-gallery-signature-card" key={gift.id} onClick={() => openGift(gift)}>
+            <div className="gift-gallery-signature-art">{gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" /> : <span>{gift.emoji}</span>}</div>
+            <span><strong>{gift.name}</strong><small>{formatCoins(gift.coins)} coins · {gift.tier}</small></span>
+            <i>View gift →</i>
+          </button>)}
+        </div>
+      </section>}
 
       <div className="gift-gallery-toolbar">
         <div className="gift-gallery-tabs" role="tablist" aria-label="Gift gallery collection">
