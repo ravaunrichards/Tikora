@@ -17,7 +17,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md) and [docs/REFEREN
 - Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls and guest publishing permissions.
 - Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
 - Team battles, gift scoring, top-gifter recognition and victory-lap preview.
-- Gift catalogue and wallet preview, 1–50 gifter progression badges, League A fragment bands and leaderboard.
+- Database-backed 12-gift catalogue, server-side coin spending, LIVE gift combos and realtime top-gifter feed, creator gross gift-coin ledger, 1–50 earned gifter progression badges, League A fragment bands and leaderboard.
 - Searchable Reference Vault covering every original image in both reference repositories.
 
 ## Stack
@@ -38,8 +38,8 @@ npm run dev
 
 ## Backend setup
 
-Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `009` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 009. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
+Copy `.env.example` to `.env.local` and add the public Supabase URL/key when backend services are ready. Apply migrations `001` through `010` in order and deploy or redeploy the updated `livekit-token` Edge Function after migration 009. Migration `004` creates the private `tikora-media` bucket and policies; migrations `005` and `006` add activity notifications, profile media access, live-battle scoring and gift-goal progress. LiveKit API secrets and Supabase service-role keys must remain server-side.
 
 ## Production boundary
 
-Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Server-backed account registration, feed posts, likes, comments, follows, bookmarks, reposts, direct messages, notifications, media storage, wallet/gifting, co-host invitations, separate Multi-Guest guest sessions, LIVE rooms, goals and battle scores require all nine migrations and the Supabase/LiveKit configuration. Browser-only preview behaviour is used where credentials or a migrated backend are absent. Actual camera filters/rendered video effects, LiveKit recording/egress, highlight generation, voice AI and payment top-ups still need their production provider credentials and services. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
+Effects and sticker selection, local preferences, activity previews and reference browsing are available in the browser. Server-backed account registration, feed posts, likes, comments, follows, bookmarks, reposts, direct messages, notifications, media storage, wallet/gifting, co-host invitations, separate Multi-Guest guest sessions, LIVE rooms, gifts, creator gross-gift activity, goals and battle scores require all ten migrations and the Supabase/LiveKit configuration. Browser-only preview behaviour is used where credentials or a migrated backend are absent. Actual camera filters/rendered video effects, LiveKit recording/egress, highlight generation, voice AI and payment top-ups, creator cash conversion and payouts still need an explicit platform revenue policy, provider integration, verified webhooks and reconciliation. Gross gift-coin activity is not withdrawable cash. Demo coins, statistics, messages, rankings and sample recordings are not live account data or real money.
