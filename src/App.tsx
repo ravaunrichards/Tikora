@@ -32,6 +32,7 @@ type NotificationItem = { id: string; title: string; detail: string; time: strin
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
 type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; assets: ReferenceAsset[] }
 type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string }
+type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
 type Participant = {
   id: string
   name: string
@@ -234,6 +235,8 @@ function App() {
   const [postMenuId, setPostMenuId] = useState<string | null>(null)
   const [activeChat, setActiveChat] = useState('c1')
   const [chatDraft, setChatDraft] = useState('')
+  const [chatSearch, setChatSearch] = useState('')
+  const [chatThreads, setChatThreads] = useSavedState<Record<string, ChatMessage[]>>('tikora.chatThreads', Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])))
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
   const [effectCategory, setEffectCategory] = useState('Trending')
   const [effectSearch, setEffectSearch] = useState('')
@@ -634,6 +637,15 @@ function App() {
     setCommentDraft('')
   }
 
+  function sendChatMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!chatDraft.trim()) return
+    const message: ChatMessage = { id: 'message-' + Date.now(), sender: 'you', text: chatDraft.trim(), time: 'Now' }
+    setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+    setChatDraft('')
+    notify('Message added to this conversation')
+  }
+
   function addDemoCoins() {
     setCoinBalance((current) => current + 1000)
     setWalletOpen(false)
@@ -905,31 +917,34 @@ function App() {
 
   function renderInbox() {
     const selected = chats.find((chat) => chat.id === activeChat) ?? chats[0]
+    const visibleChats = chats.filter((chat) => [chat.name, chat.handle ?? '', chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+    const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
         <PageHeading eyebrow="STAY CONNECTED" title="Inbox" subtitle="Your conversations, invitations and creator connections." />
         <div className="inbox-layout">
           <section className="panel-card chat-list">
-            <div className="chat-search"><span>⌕</span><input placeholder="Search messages" /></div>
-            {chats.map((chat) => (
-              <button className={activeChat === chat.id ? 'chat-preview active' : 'chat-preview'} key={chat.id} onClick={() => setActiveChat(chat.id)}>
+            <div className="chat-search"><span>⌕</span><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
+            <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread filter will use server read states when connected')}>Unread</button><button onClick={() => notify('Message requests will appear here when connected')}>Requests</button></div>
+            {visibleChats.map((chat) => {
+              const lastMessage = (chatThreads[chat.id] ?? [])[((chatThreads[chat.id] ?? []).length || 1) - 1]
+              return <button className={activeChat === chat.id ? 'chat-preview active' : 'chat-preview'} key={chat.id} onClick={() => setActiveChat(chat.id)}>
                 <Avatar initials={chat.initials} color={chat.color} size="large" />
-                <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{chat.message}</span></span>
-                <span className="chat-preview-time">{chat.time}{chat.unread > 0 && <i>{chat.unread}</i>}</span>
+                <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text ?? chat.message}</span></span>
+                <span className="chat-preview-time">{lastMessage?.time ?? chat.time}{chat.unread > 0 && <i>{chat.unread}</i>}</span>
               </button>
-            ))}
+            })}
+            {!visibleChats.length && <div className="studio-empty">No conversations match your search.</div>}
           </section>
           <section className="panel-card conversation-panel">
-            <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>Connected on Tikora</span></div><span className="online-indicator">● Online</span></div>
+            <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>Connected on Tikora</span></div><span className="online-indicator">● Preview</span></div>
             <div className="conversation-body">
-              <div className="conversation-date">TODAY</div>
-              <div className="message-bubble received">{selected.message}<span>{selected.time} ago</span></div>
-              <div className="message-bubble sent">Hey! Great to connect here. 💜<span>Just now</span></div>
-              {chatDraft.trim() && <div className="message-bubble sent">{chatDraft}<span>Draft</span></div>}
+              <div className="conversation-date">CONVERSATION</div>
+              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
             </div>
-            <form className="message-compose" onSubmit={(event) => { event.preventDefault(); if (chatDraft.trim()) { notify('Message sent in this local preview'); setChatDraft('') } }}>
+            <form className="message-compose" onSubmit={sendChatMessage}>
               <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} placeholder="Write a message..." />
-              <button type="submit" aria-label="Send message">➤</button>
+              <button type="submit" aria-label="Send message" disabled={!chatDraft.trim()}>➤</button>
             </form>
           </section>
         </div>
@@ -938,8 +953,12 @@ function App() {
   }
 
   function renderProfile() {
+    const myPosts = posts.filter((post) => post.creatorId === 'you')
     const visibleProfilePosts =
-      profileTab === 'Posts' ? posts :
+      profileTab === 'Posts' ? myPosts :
+      profileTab === 'Private' ? myPosts.filter((post) => post.visibility === 'private') :
+      profileTab === 'Reposts' ? posts.filter((post) => repostedPosts.includes(post.id)) :
+      profileTab === 'Bookmarks' ? posts.filter((post) => bookmarkedPosts.includes(post.id)) :
       profileTab === 'Liked' ? posts.filter((post) => likedPosts.includes(post.id)) :
       []
     return (
