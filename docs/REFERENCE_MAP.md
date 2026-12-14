@@ -51,11 +51,11 @@ The manifest stores each file's source repository, relative path, category, name
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `012` in order. Migrations 001–011 cover the core social and LIVE features, Co-host format, Multi-Guest tables and invitations, gifting, battles and creator services. Migration 012 adds explicit Co-host leave/removal RPCs.
+Apply Supabase migrations `001` through `012` in order. Migrations 001–011 cover the core social and LIVE features, Co-host format, Multi-Guest tables and invitations, gifting, battles and creator services. Migration 013 adds explicit Co-host leave/removal RPCs.
 The updated `livekit-token` Edge Function must also be deployed to enforce role-specific host removal and LiveKit disconnection. Migration and function files are committed in Tikora but are not automatically applied or deployed to the connected Supabase project.
 
 - Multi-Guest requires migration 009 and the updated `livekit-token` Edge Function.
-- Co-host self-leave and host-initiated removal require migration 012 and the updated `livekit-token` Edge Function.
+- Co-host self-leave and host-initiated removal require migration 013 and the updated `livekit-token` Edge Function.
 - LiveKit server credentials remain server-side.
 - Stories requires migration 008 plus the scheduled `cleanup-expired-stories` Edge Function and server-only cleanup secret.
 - Recording/replay/highlights require LiveKit Egress and private storage.
