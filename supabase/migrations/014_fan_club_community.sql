@@ -90,6 +90,7 @@ grant execute on function public.is_tikora_fan_club_member(uuid) to authenticate
 -- A paused club remains visible to current members and its owner. Pausing only
 -- blocks new joins; it does not revoke existing access to the community.
 drop policy if exists "fan clubs visible when enabled or to their creator" on public.fan_clubs;
+drop policy if exists "fan clubs visible when enabled, owned or joined" on public.fan_clubs;
 create policy "fan clubs visible when enabled, owned or joined"
 on public.fan_clubs for select
 using (
@@ -99,6 +100,7 @@ using (
 );
 
 drop policy if exists "enabled fan club perks are public" on public.fan_club_perks;
+drop policy if exists "fan club perks visible to public, members and owners" on public.fan_club_perks;
 create policy "fan club perks visible to public, members and owners"
 on public.fan_club_perks for select
 using (
@@ -333,6 +335,7 @@ using (
   )
 );
 drop policy if exists "members contribute their own Heart Me" on public.fan_club_heart_me_votes;
+drop policy if exists "members and creator contribute their own Heart Me" on public.fan_club_heart_me_votes;
 create policy "members and creator contribute their own Heart Me"
 on public.fan_club_heart_me_votes for all
 using (
