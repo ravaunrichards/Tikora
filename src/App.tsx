@@ -757,6 +757,40 @@ function App() {
   }, [session?.user.id])
 
   useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    let cancelled = false
+    async function loadDirectMessages() {
+      const [sent, received] = await Promise.all([
+        client.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+          .eq('sender_id', account.user.id).eq('recipient_id', activeChat).order('created_at', { ascending: true }).limit(200),
+        client.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+          .eq('sender_id', activeChat).eq('recipient_id', account.user.id).order('created_at', { ascending: true }).limit(200),
+      ])
+      if (cancelled) return
+      if (sent.error || received.error) {
+        notify('Conversation could not be loaded: ' + (sent.error?.message ?? received.error?.message))
+        return
+      }
+      const rows = [...(sent.data ?? []), ...(received.data ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
+      const mapped: ChatMessage[] = rows.map((row) => ({
+        id: row.id,
+        sender: row.sender_id === account.user.id ? 'you' : 'them',
+        text: row.body,
+        time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      }))
+      setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
+      const unreadIds = rows.filter((row) => row.recipient_id === account.user.id && !row.read_at).map((row) => row.id)
+      if (unreadIds.length) {
+        await client.from('dm_messages').update({ read_at: new Date().toISOString() }).in('id', unreadIds)
+      }
+    }
+    void loadDirectMessages()
+    return () => { cancelled = true }
+  }, [session?.user.id, activeChat])
+
+  useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
@@ -1387,13 +1421,34 @@ function App() {
     setCommentDraft('')
   }
 
-  function sendChatMessage(event: FormEvent<HTMLFormElement>) {
+  async function sendChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!chatDraft.trim()) return
-    const message: ChatMessage = { id: 'message-' + Date.now(), sender: 'you', text: chatDraft.trim(), time: 'Now' }
+    const body = chatDraft.trim()
+    if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
+      const { data, error } = await supabase.from('dm_messages').insert({
+        sender_id: session.user.id,
+        recipient_id: activeChat,
+        body,
+      }).select('id, created_at').single()
+      if (error) {
+        notify('Message could not be sent: ' + error.message)
+        return
+      }
+      const message: ChatMessage = {
+        id: data.id,
+        sender: 'you',
+        text: body,
+        time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      }
+      setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+      setChatDraft('')
+      return
+    }
+    const message: ChatMessage = { id: 'message-' + Date.now(), sender: 'you', text: body, time: 'Now' }
     setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
     setChatDraft('')
-    notify('Message added to this conversation')
+    notify('Message added to this local preview')
   }
 
   function addDemoCoins() {
@@ -1755,8 +1810,19 @@ function App() {
   }
 
   function renderInbox() {
-    const selected = chats.find((chat) => chat.id === activeChat) ?? chats[0]
-    const visibleChats = chats.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+    const contacts = session && networkCreators.length
+      ? networkCreators.map((creator) => ({
+          id: creator.id,
+          name: creator.name,
+          initials: creator.initials,
+          color: creator.color,
+          message: 'Start a conversation',
+          time: 'New',
+          unread: 0,
+        }))
+      : chats
+    const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
+    const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
@@ -1764,9 +1830,10 @@ function App() {
         <div className="inbox-layout">
           <section className="panel-card chat-list">
             <div className="chat-search"><span>⌕</span><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
-            <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread filter will use server read states when connected')}>Unread</button><button onClick={() => notify('Message requests will appear here when connected')}>Requests</button></div>
+            <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
             {visibleChats.map((chat) => {
-              const lastMessage = (chatThreads[chat.id] ?? [])[((chatThreads[chat.id] ?? []).length || 1) - 1]
+              const messages = chatThreads[chat.id] ?? []
+              const lastMessage = messages[messages.length - 1]
               return <button className={activeChat === chat.id ? 'chat-preview active' : 'chat-preview'} key={chat.id} onClick={() => setActiveChat(chat.id)}>
                 <Avatar initials={chat.initials} color={chat.color} size="large" />
                 <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text ?? chat.message}</span></span>
@@ -1775,17 +1842,18 @@ function App() {
             })}
             {!visibleChats.length && <div className="studio-empty">No conversations match your search.</div>}
           </section>
-          <section className="panel-card conversation-panel">
-            <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>Connected on Tikora</span></div><span className="online-indicator">● Preview</span></div>
+          {selected && <section className="panel-card conversation-panel">
+            <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div><span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span></div>
             <div className="conversation-body">
               <div className="conversation-date">CONVERSATION</div>
               {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
+              {!thread.length && <div className="studio-empty">Say hello and start a conversation.</div>}
             </div>
             <form className="message-compose" onSubmit={sendChatMessage}>
               <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} placeholder="Write a message..." />
               <button type="submit" aria-label="Send message" disabled={!chatDraft.trim()}>➤</button>
             </form>
-          </section>
+          </section>}
         </div>
       </div>
     )
