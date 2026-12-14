@@ -167,7 +167,7 @@ Apply migration 014 to the target Supabase project before enabling request submi
 - Adds a server-managed age-eligibility table. Top Viewer ranking RPC calls fail closed until a trusted verification workflow marks the viewer eligible for their region, matching the supplied age restriction reference.
 - Adds capped server-side watch-time heartbeats and per-viewer 10-minute like/comment point windows.
 - Scores Top Viewers using the reference formula: 1 point per like (maximum 3 per 10 minutes), 1 point per comment (maximum 3 per 10 minutes), and 1 point per gift coin; watch time breaks ties.
-- Adds a weekly creator-specific Guardian leaderboard. It counts only the exact `ref-guardian-s-pledge-4999` gift sent to that creator; ordinary gifts, Enigmatic Creed and the other Guardian-named catalogue gifts do not count. Guardian standings use a Monday 00:00 UTC week boundary.
+- Adds a weekly creator-specific Guardian leaderboard. It counts only the exact `ref-guardian-s-pledge-4999` gift sent to that creator; ordinary gifts, Enigmatic Creed and the other Guardian-named catalogue gifts do not count. Guardian standings reset Monday at 00:00 Jamaica time (UTC-5), matching the supplied LIVE ranking timing reference.
 - Does not grant cash value or invent other Guardian benefits. The Top Viewer age verification process and its trusted service-side integration must be configured before that ranking can be opened by a user.
 
 ## Enigma and Guardian reference integration
