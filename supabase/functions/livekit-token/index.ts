@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
-import { AccessToken } from 'npm:livekit-server-sdk@2.20.2'
+import { AccessToken, RoomServiceClient } from 'npm:livekit-server-sdk@2.20.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -39,7 +39,7 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { roomName?: string; canPublish?: boolean }
+  let body: { action?: 'token' | 'remove-participant'; roomName?: string; canPublish?: boolean; participantIdentity?: string; participantRole?: 'co_host' | 'guest' }
   try {
     body = await request.json()
   } catch {
@@ -59,6 +59,63 @@ Deno.serve(async (request: Request) => {
     .maybeSingle()
 
   if (roomError || !room) return jsonResponse({ error: 'Live room not found or no longer active' }, 404)
+
+  if (body.action === 'remove-participant') {
+    if (room.host_id !== authData.user.id) return jsonResponse({ error: 'Only the LIVE host can remove a participant' }, 403)
+    const participantIdentity = body.participantIdentity?.trim() ?? ''
+    const participantRole = body.participantRole
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(participantIdentity) || participantIdentity === room.host_id) {
+      return jsonResponse({ error: 'Invalid participant identity' }, 400)
+    }
+    if (participantRole === 'guest') {
+      const { data: membership, error: membershipError } = await supabase
+        .from('live_guest_participants')
+        .select('user_id')
+        .eq('room_id', room.id)
+        .eq('user_id', participantIdentity)
+        .maybeSingle()
+      if (membershipError) return jsonResponse({ error: 'Unable to verify Multi-Guest membership' }, 500)
+      if (!membership) return jsonResponse({ error: 'This user is not a Multi-Guest participant in this LIVE' }, 404)
+      const { error } = await supabase.rpc('remove_tikora_live_guest', {
+        p_room_id: room.id,
+        p_guest_user: participantIdentity,
+      })
+      if (error) return jsonResponse({ error: 'Multi-Guest access could not be removed: ' + error.message }, 400)
+    } else if (participantRole === 'co_host') {
+      const { data: membership, error: membershipError } = await supabase
+        .from('live_participants')
+        .select('user_id')
+        .eq('room_id', room.id)
+        .eq('user_id', participantIdentity)
+        .eq('role', 'co_host')
+        .maybeSingle()
+      if (membershipError) return jsonResponse({ error: 'Unable to verify Co-host membership' }, 500)
+      if (!membership) return jsonResponse({ error: 'This user is not a Co-host in this LIVE' }, 404)
+      const { error } = await supabase.rpc('remove_tikora_live_cohost', {
+        p_room_id: room.id,
+        p_cohost_user: participantIdentity,
+      })
+      if (error) return jsonResponse({ error: 'Co-host access could not be removed: ' + error.message }, 400)
+    } else {
+      return jsonResponse({ error: 'Choose either a Co-host or Multi-Guest role to remove' }, 400)
+    }
+
+    let disconnected = false
+    try {
+      const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+      await roomService.removeParticipant(roomName, participantIdentity, {
+        revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)),
+      })
+      disconnected = true
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'LiveKit participant removal failed'
+      if (!message.toLowerCase().includes('participant does not exist')) {
+        return jsonResponse({ error: 'Tikora access was removed, but LiveKit could not confirm disconnection: ' + message, roleRemoved: true }, 502)
+      }
+    }
+
+    return jsonResponse({ removed: true, disconnected, participantRole, tokenRevocationRequested: true })
+  }
 
   const { data: participant, error: participantError } = await supabase
     .from('live_participants')
@@ -93,7 +150,7 @@ Deno.serve(async (request: Request) => {
 
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
     identity: authData.user.id,
-    ttl: '45m',
+    ttl: '10m',
     metadata: JSON.stringify({ role }),
   })
 
