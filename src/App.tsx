@@ -1260,6 +1260,7 @@ function App() {
           mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
           layout: layout.toLowerCase().replace(/\s+/g, '_'),
           audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+          cohost_format: arrangement,
           status: 'live',
           started_at: new Date().toISOString(),
         })
@@ -1440,15 +1441,23 @@ function App() {
     }
   }
 
-  function chooseArrangement(nextArrangement: CoHostArrangement) {
-    if (nextArrangement === 'Team 2v2') {
-      const currentHostCount = participants.filter((participant) => participant.initials !== '+').length
-      if (currentHostCount > 4) {
-        notify('A 2 vs 2 arrangement needs four or fewer hosts. Remove extra co-hosts first.')
+  async function chooseArrangement(nextArrangement: CoHostArrangement) {
+    const currentHostCount = participants.filter((participant) => participant.initials !== '+').length
+    const maximumHosts = nextArrangement === 'Duo' ? 2 : nextArrangement === 'Trio' ? 3 : 4
+    if (currentHostCount > maximumHosts) {
+      notify('Remove extra live hosts before switching to this smaller arrangement')
+      return
+    }
+    if (supabase && session && activeRoom?.id && activeRoom.isMine) {
+      const { error } = await supabase.from('live_rooms')
+        .update({ cohost_format: nextArrangement, layout: layout.toLowerCase().replace(/\s+/g, '_') })
+        .eq('id', activeRoom.id)
+        .eq('host_id', session.user.id)
+      if (error) {
+        notify('Co-host arrangement could not be saved: ' + error.message)
         return
       }
     }
-
     setArrangement(nextArrangement)
     if (nextArrangement === 'Team 2v2') {
       setParticipants((current) =>
