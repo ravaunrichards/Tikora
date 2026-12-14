@@ -55,6 +55,7 @@ type RankingHistoryRow = {
 type RankingsProps = {
   onOpenLiveDirectory: () => void
   onOpenGiftGallery: () => void
+  onOpenLiveRoom: (roomId: string) => void
 }
 
 const DAILY_BADGES = [
@@ -148,7 +149,7 @@ function RankingRow({
   )
 }
 
-export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery }: RankingsProps) {
+export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpenLiveRoom }: RankingsProps) {
   const [tab, setTab] = useState<RankingTab>('Daily')
   const [leagueTier, setLeagueTier] = useState<LeagueTierId>('A')
   const [historyDays, setHistoryDays] = useState(7)
@@ -338,7 +339,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery }: Ran
                     <small>{room.room_mode.replaceAll('_', ' ')} · {number(room.gift_coins)} gift coins received</small>
                   </div>
                   <div className="ranking-live-viewers"><strong>{number(room.viewer_count)}</strong><small>viewers</small></div>
-                  <button className="button button-watch" type="button" onClick={onOpenLiveDirectory}>Open LIVE</button>
+                  <button className="button button-watch" type="button" onClick={() => onOpenLiveRoom(room.room_id)}>Open LIVE</button>
                 </div>
               ))}
             </div>
