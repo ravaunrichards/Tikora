@@ -1246,3 +1246,78 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   min-height: 0;
   border-radius: 7px;
 }
+
+
+/* Independent Co-Host and Multi-Guest stages.
+   The host grid uses only the selected Co-Host composition. The nine Guest
+   Layout references control only the separate Multi-Guest stage. */
+.room-stage.stage-hosts {
+  width: 100%;
+  min-height: 210px;
+  flex: 1 1 auto;
+}
+.room-stage.stage-hosts .team-stage-column {
+  min-height: 0;
+}
+.multi-guest-stage {
+  flex: 0 0 auto;
+  width: 100%;
+  max-height: 205px;
+  min-height: 115px;
+  overflow: hidden;
+}
+.multi-guest-stage-grid {
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-columns: unset;
+  grid-template-columns: repeat(auto-fit,minmax(112px,1fr));
+  grid-auto-rows: minmax(96px,1fr);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: 6px;
+  overflow: auto;
+}
+.multi-guest-stage-grid .stage-tile {
+  min-width: 0;
+  min-height: 96px;
+  border-radius: 7px;
+}
+.multi-guest-layout-side-by-side .multi-guest-stage-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.multi-guest-layout-fixed-grid .multi-guest-stage-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-auto-rows: minmax(72px,1fr);
+}
+.multi-guest-layout-fluid-grid .multi-guest-stage-grid {
+  grid-template-columns: repeat(auto-fit,minmax(112px,1fr));
+}
+.multi-guest-layout-fixed-panel .multi-guest-stage-grid {
+  grid-template-columns: 1.5fr 1fr 1fr;
+  grid-template-rows: repeat(2,minmax(80px,1fr));
+}
+.multi-guest-layout-fixed-panel .multi-guest-stage-grid .stage-tile:first-child {
+  grid-row: span 2;
+}
+.multi-guest-layout-fluid-panel .multi-guest-stage-grid {
+  grid-template-columns: minmax(130px,1.4fr) repeat(2,minmax(90px,1fr));
+}
+.multi-guest-layout-full-screen .multi-guest-stage-grid {
+  grid-template-columns: minmax(0,1fr);
+  grid-auto-rows: minmax(130px,1fr);
+}
+.multi-guest-layout-roundtable-1 .multi-guest-stage-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.multi-guest-layout-roundtable-2 .multi-guest-stage-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-auto-rows: minmax(75px,1fr);
+}
+.multi-guest-layout-spotlight .multi-guest-stage-grid {
+  grid-template-columns: minmax(130px,1.5fr) repeat(2,minmax(85px,1fr));
+  grid-template-rows: repeat(2,minmax(80px,1fr));
+}
+.multi-guest-layout-spotlight .multi-guest-stage-grid .stage-tile:first-child {
+  grid-row: span 2;
+}
