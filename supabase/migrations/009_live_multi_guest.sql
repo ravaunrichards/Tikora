@@ -270,8 +270,8 @@ set row_security = off
 as $$
 declare
   v_host_id uuid;
-  v_guest_removed boolean := false;
-  v_invite_cancelled boolean := false;
+  v_guest_removed integer := 0;
+  v_invite_cancelled integer := 0;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select host_id into v_host_id from public.live_rooms
@@ -286,7 +286,7 @@ begin
   set status = 'cancelled', responded_at = now()
   where room_id = p_room_id and invited_user = p_guest_user and status = 'pending';
   get diagnostics v_invite_cancelled = row_count;
-  return v_guest_removed or v_invite_cancelled;
+  return v_guest_removed > 0 or v_invite_cancelled > 0;
 end;
 $$;
 
