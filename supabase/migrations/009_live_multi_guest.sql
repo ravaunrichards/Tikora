@@ -450,7 +450,7 @@ grant execute on function public.send_gift(uuid, uuid, text, integer) to authent
 
 drop policy if exists "gift events are visible to room participants" on public.gift_events;
 create policy "gift events are visible to room participants and guests"
-on public.gift_events for select
+on public.gift_events for select to authenticated
 using (
   exists (
     select 1 from public.live_participants p
