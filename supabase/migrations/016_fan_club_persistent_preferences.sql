@@ -16,6 +16,7 @@ drop policy if exists "fan club owners manage private settings"
   on public.fan_club_private_settings;
 create policy "fan club owners manage private settings"
 on public.fan_club_private_settings for all
+to authenticated
 using (
   exists (
     select 1 from public.fan_clubs c
@@ -28,3 +29,5 @@ with check (
     where c.id = fan_club_id and c.creator_id = auth.uid()
   )
 );
+
+grant select, insert, update, delete on public.fan_club_private_settings to authenticated;
