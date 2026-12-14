@@ -26,7 +26,7 @@ The manifest stores each file's source repository, relative path, category, name
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
 | Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries) |
 | Fan Club discovery, join/leave, private member posts and chat, member roster, creator controls, perks and the shared Heart Me identity | Fan Club workspace and Creator Studio → Fan Club; LIVE gift supporters are ranked separately from manually assigned Fan Club levels |
-| Gifter progression 1–50, badge sheets and reward groups | Profile → exact threshold-based badge gallery and Gifter Level Up Program opt-in/out |
+| Gifter progression 1–50, badge sheets, six divisions I–VI and exact cumulative coin thresholds | Profile → six-division progression overview, 50 numbered threshold-labelled badges and Gifter Level Up Program opt-in/out |
 | League A fragment rules and examples | League screen and rank-fragment explainer |
 | Effect picker categories: Trending, Intro & Outro, Basic, Vibe, Dynamic, Light and Fancy | Creator Studio → Effects & filters |
 | Sticker/GIF tray, emoji, text and mood overlays | Creator Studio → Stickers & GIFs |
