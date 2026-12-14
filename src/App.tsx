@@ -1913,6 +1913,7 @@ function App() {
       notify('Co-Host invitations are disabled for this LIVE.')
       return
     }
+    const currentHosts = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
     if (participants.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
       notify('That creator is already on this LIVE stage')
       return
@@ -1948,8 +1949,8 @@ function App() {
     notify('Co-host invitation saved in local preview')
   }
 
-  async function respondToCohostInvite(creatorId: string, accept: boolean) {
-    const invite = cohostInvites.find((item) => item.creator.id === creatorId && item.status === 'pending')
+  async function respondToCohostInvite(creatorId: string, accept: boolean, invitationId?: string) {
+    const invite = cohostInvites.find((item) => (invitationId ? item.invitationId === invitationId : item.creator.id === creatorId) && item.status === 'pending')
     if (!invite) return
     if (invite.invitationId && supabase && session) {
       const { data: response, error } = await supabase.rpc('respond_to_tikora_cohost_invitation', {
@@ -3625,8 +3626,8 @@ function App() {
           {incomingCohostNotifications.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}>
             <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
             <div><strong>{invite.creator.name} invited you as a Co-Host</strong><span>Host composition · Team {invite.team.toUpperCase()}</span></div>
-            <button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true)}>Accept</button>
-            <button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false)}>Decline</button>
+            <button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button>
+            <button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button>
           </div>)}
           <p className="demo-caption">Accepting makes you a separate Co-Host in the selected host composition. It does not make you a Multi-Guest participant.</p>
         </section>}
@@ -4009,7 +4010,7 @@ function App() {
               {participants.filter((participant) => participant.role === 'Co-host').map((participant) => <div className="pending-cohost-row" key={participant.id}><Avatar initials={participant.initials} color={participant.color} size="small" /><div><strong>{participant.name}</strong><span>Active Co-Host · Team {participant.team.toUpperCase()}</span></div>{activeRoom.isMine && <button className="pending-decline" onClick={() => void removeCoHost(participant.id)}>Remove</button>}</div>)}
               {!participants.some((participant) => participant.role === 'Co-host') && <div className="studio-empty">No co-hosts have joined this LIVE yet.</div>}
             </div>
-            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false)}>Decline</button></div>)}</div>}
+            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
             {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
             <div className="cohost-creator-list">
               {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
