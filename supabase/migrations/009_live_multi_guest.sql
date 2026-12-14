@@ -156,6 +156,11 @@ begin
     raise exception 'The Multi-Guest room has reached its guest limit';
   end if;
 
+  update public.live_guest_invitations
+  set status = 'expired', responded_at = now()
+  where room_id = p_room_id and invited_user = p_invited_user
+    and status = 'pending' and expires_at <= now();
+
   insert into public.live_guest_invitations(room_id, invited_by, invited_user)
   values (p_room_id, auth.uid(), p_invited_user)
   returning id into v_invite_id;
@@ -194,7 +199,7 @@ begin
   if v_invite.expires_at <= now() then
     update public.live_guest_invitations set status = 'expired', responded_at = now()
     where id = p_invitation_id;
-    raise exception 'Guest invitation has expired';
+    return v_invite.room_id;
   end if;
 
   if not p_accept then
