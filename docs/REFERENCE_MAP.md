@@ -19,8 +19,8 @@ The manifest stores each file's source repository, relative path, category, name
 | LIVE setup, practice mode, LIVE controls, goals, creator stats and settings | LIVE Studio modal and room controls |
 | Livo LIVE assistant and pin-card preference | Creator Studio → Livo assistant |
 | Co-host FAQs, friend suggestions, quick invites, suggested creators and region/type preferences | LIVE room → Co-host invitation flow and preference data foundation |
-| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Shared LIVE stage-layout picker (available to Co-host and Multi-Guest modes) |
-| Guests Layout collection (nine layouts) | LIVE stage layout picker plus the separate Multi-Guest guest roster and invitation workflow |
+| Side-by-side, fixed/fluid grid, fixed/fluid panel, full-screen, roundtable and spotlight | Separate Multi-Guest guest-stage layout picker and saved room setting (nine layouts; does not control Co-Host composition) |
+| Guests Layout collection (nine layouts) | Multi-Guest guest-stage picker and guest-stage rendering only; separate from the Co-Host host stage |
 | Host A vs Host B; Host A/B/C; Host A/B/C/D; Hosts A & B vs C & D | LIVE room → Host composition selector |
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
@@ -40,7 +40,7 @@ The manifest stores each file's source repository, relative path, category, name
 ## Product and implementation decisions
 
 - Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
-- Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity and participant records.
+- Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity, participant records, stage rendering and a separate saved layout.
 - The Reference Vault makes every source image discoverable by repository, collection and search.
 - Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
 - Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
@@ -148,6 +148,7 @@ The migration is committed in Tikora but must still be applied and validated in 
 - Prevents a host from shrinking the selected composition below the current host roster.
 - Adds a host-only Multi-Guest settings RPC that validates the proposed capacity against joined guests and unexpired pending invitations.
 - Adds manage-live-participant, a server-side Edge Function that revokes a removed/left Co-Host or Multi-Guest membership and disconnects that identity from the active LiveKit room.
-- Keeps the Team 2v2 Co-Host columns intact when Multi-Guest participants are present; guests render in their own stage row and do not influence team assignment.
+- Adds a separate saved Multi-Guest stage layout from the nine Guest Layout references; the layout is not reused to arrange the Co-Host stage.
+- Keeps the Team 2v2 Co-Host columns intact when Multi-Guest participants are present; guests render in their own stage container and do not influence team assignment.
 
 The new migration and Edge Function are committed on the feature branch. They must be applied/deployed to the target Supabase project before the production flows use them.
