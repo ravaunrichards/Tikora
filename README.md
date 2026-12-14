@@ -13,9 +13,8 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Home feed, 24-hour creator Stories with public/follower audiences and view tracking, creator discovery, creator profiles, editable profiles, public/follower/private post audience, photo/video posting, likes, comments with photo/emoji/mentions, reposts, bookmarks, share destinations, inbox message threads and activity notifications.
 - Creator Studio: effects and filters, sticker/GIF tray, text overlays, Fan Club controls and join preview, Livo assistant preferences, LIVE Highlights/Replays/Clips, media gallery, video trim and profile-photo selectors.
 - LIVE Studio with public/followers/invite-only audience, auto/standard/high quality preference, camera/audio-only/gaming formats, comments/co-host/replay controls and gift goals.
-- Co-host rooms with side-by-side, grid, panel, spotlight and roundtable layouts.
-- Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls and guest publishing permissions.
-- Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
+- Co-Host with independent Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions, host-only invitations, and room-level composition limits.
+- Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls, guest publishing permissions, and its own stage using the nine Guest Layout references.
 - Team battles, gift scoring, top-gifter recognition and victory-lap preview.
 - Database-backed 1,687-gift reference catalogue with six price bands, name/price search, source artwork links, favourites and incremental rendering; server-side coin spending, LIVE gift combos, original in-app sound cues, full-stage gift celebrations, realtime top-gifter feed and creator gross gift-coin ledger.
 - Searchable Reference Vault covering every original image in both reference repositories.
