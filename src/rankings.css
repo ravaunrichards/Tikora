@@ -85,3 +85,11 @@
   .ranking-position { flex-basis:32px; width:32px; }
   .ranking-position img { width:35px; height:36px; }
 }
+
+.ranking-home-promo { display:flex; align-items:center; justify-content:space-between; gap:16px; border-color:rgba(244,203,127,.16); background:linear-gradient(110deg,rgba(31,34,59,.96),rgba(19,31,47,.95)); }
+.ranking-home-promo h2 { margin:5px 0; color:#f1dfb5; font-size:15px; }
+.ranking-home-promo p { margin:0; color:#96a2bd; font-size:10px; line-height:1.5; }
+.ranking-home-promo .button { flex:0 0 auto; }
+@media (max-width:580px) {
+  .ranking-home-promo { align-items:flex-start; flex-direction:column; }
+}
