@@ -16,7 +16,8 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Co-host rooms with side-by-side, grid, panel, spotlight and roundtable layouts.
 - Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls and guest publishing permissions.
 - Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
-- Team battles, gift scoring, top-gifter recognition and victory-lap preview.\n- Daily creator Rankings with a Jamaica-midnight reset, weekly League standings, Popular LIVE discovery, completed-day Ranking History and access to the existing Send Gifts flow.
+- Team battles, gift scoring, top-gifter recognition and victory-lap preview.
+- Daily creator Rankings with a Jamaica-midnight reset, weekly League standings, Popular LIVE discovery, completed-day Ranking History and access to the existing Send Gifts flow.
 - Three independent event countdowns for Noticeboard, Guest Showdown and LIVE Show, driven by shared Supabase schedules and Realtime updates.
 - Database-backed 1,687-gift reference catalogue with six price bands, name/price search, source artwork links, favourites and incremental rendering; server-side coin spending, LIVE gift combos, original in-app sound cues, full-stage gift celebrations, realtime top-gifter feed and creator gross gift-coin ledger.
 - Searchable Reference Vault covering every original image in both reference repositories.
