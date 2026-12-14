@@ -1311,10 +1311,17 @@ function App() {
 
       {createOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false) }}>
-          <form className="modal-card" onSubmit={createPost}>
-            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>Share something real.</h2><p>Post a thought for your community.</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
-            <textarea className="text-area" value={postCaption} onChange={(event) => setPostCaption(event.target.value)} placeholder="What's happening in your world?" rows={5} maxLength={280} />
-            <div className="compose-footer"><span>{postCaption.length}/280</span><button type="submit" className="button button-primary" disabled={!postCaption.trim()}>Publish moment <span>→</span></button></div>
+          <form className="modal-card create-moment-modal" onSubmit={createPost}>
+            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>Share something real.</h2><p>Post a thought, photo or video for your community.</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
+            <textarea className="text-area" value={postCaption} onChange={(event) => setPostCaption(event.target.value)} placeholder="What's happening in your world?" rows={4} maxLength={280} />
+            {postMediaUrl && <div className="create-media-preview">{postMediaType === 'video' ? <video src={postMediaUrl} controls playsInline /> : <img src={postMediaUrl} alt="Post media preview" />}<div><strong>{postMediaName}</strong><button type="button" onClick={() => { setPostMediaUrl(''); setPostMediaName(''); setPostMediaType('') }}>Remove media</button></div></div>}
+            <div className="create-post-tools">
+              <label className="create-post-upload">▧ Photo / Video<input type="file" accept="image/*,video/*" onChange={(event) => { const selected = event.currentTarget.files?.[0]; if (!selected) return; if (selected.size > 2_500_000) { notify('Choose a file smaller than 2.5 MB for this browser preview'); return } const reader = new FileReader(); reader.onload = () => { setPostMediaUrl(String(reader.result ?? '')); setPostMediaName(selected.name); setPostMediaType(selected.type.startsWith('video/') ? 'video' : 'image') }; reader.readAsDataURL(selected) }} /></label>
+              <label><span>Topic</span><select className="text-field" value={postTopic} onChange={(event) => setPostTopic(event.target.value)}><option>Community</option><option>Music</option><option>Lifestyle</option><option>Gaming</option><option>Comedy</option><option>Creator</option></select></label>
+              <label><span>Audience</span><select className="text-field" value={postVisibility} onChange={(event) => setPostVisibility(event.target.value as 'public' | 'followers' | 'private')}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select></label>
+            </div>
+            <div className="compose-footer"><span>{postCaption.length}/280 · {postVisibility}</span><button type="submit" className="button button-primary" disabled={!postCaption.trim() && !postMediaUrl}>Publish moment <span>→</span></button></div>
+            <p className="demo-caption">Media is embedded into local preview posts. Production uploads and audience enforcement require connected Supabase storage and account permissions.</p>
           </form>
         </div>
       )}
