@@ -181,10 +181,14 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery }: Ran
       client.rpc('get_tikora_daily_creator_ranking_history', { p_days: historyDays, p_limit: 10 }),
     ])
 
-    const errors = [dailyResult.error, leagueResult.error, liveResult.error, historyResult.error]
-      .filter((error): error is NonNullable<typeof error> => Boolean(error))
-    if (errors.length) {
-      setErrorMessage('Ranking data is not available yet. Apply migration 019 to the Tikora Supabase project. ' + errors[0].message)
+    const errorMessages = [
+      dailyResult.error?.message,
+      leagueResult.error?.message,
+      liveResult.error?.message,
+      historyResult.error?.message,
+    ].filter((message): message is string => Boolean(message))
+    if (errorMessages.length) {
+      setErrorMessage('Ranking data is not available yet. Apply migration 019 to the Tikora Supabase project. ' + errorMessages[0])
     } else {
       setErrorMessage('')
     }
