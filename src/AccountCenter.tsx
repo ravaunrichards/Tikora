@@ -290,13 +290,14 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
     setVideoGiftCount(0)
     if (!session || !supabase) return
     setLoading(true)
-    void supabase.from('video_gift_events').select('coins_spent,quantity').eq('recipient_id', session.user.id)
+    void supabase.rpc('get_tikora_video_gift_summary')
       .then(({ data, error: loadError }) => {
         if (cancelled) return
         if (loadError) setError('Video gift reporting is unavailable until migration 025 is applied.')
         else {
-          setVideoGiftCoins((data ?? []).reduce((sum, row) => sum + Number(row.coins_spent || 0), 0))
-          setVideoGiftCount((data ?? []).reduce((sum, row) => sum + Number(row.quantity || 0), 0))
+          const summary = (Array.isArray(data) ? data[0] : data) as { gross_gift_coins?: number; gift_count?: number } | null
+          setVideoGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+          setVideoGiftCount(Number(summary?.gift_count ?? 0))
           setError('')
         }
         setLoading(false)
