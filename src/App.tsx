@@ -1802,7 +1802,7 @@ function App() {
         setLiveCoHostsEnabled(roomConfig.cohost_enabled)
         setArrangement(arrangementFromDatabase(roomConfig.cohost_format))
         setLayout(layoutFromDatabase(roomConfig.multi_guest_layout))
-        setActiveRoom((current) => current?.id === liveRoom.id ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false } : current)
+        setActiveRoom((current) => current && current.id === liveRoom.id ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false } : current)
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -1836,7 +1836,7 @@ function App() {
         filter: 'id=eq.' + liveRoom.id,
       }, (payload) => {
         const roomUpdate = payload.new as { gifts_enabled?: boolean }
-        setActiveRoom((current) => current?.id === liveRoom.id
+        setActiveRoom((current) => current && current.id === liveRoom.id
           ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false }
           : current)
       })
@@ -2946,7 +2946,7 @@ function App() {
         return
       }
     }
-    setActiveRoom((current) => current?.id === room.id ? { ...current, giftsEnabled: enabled } : current)
+    setActiveRoom((current) => current && current.id === room.id ? { ...current, giftsEnabled: enabled } : current)
     notify(enabled ? 'Gifts are enabled in your LIVE.' : 'Gifts are paused in your LIVE.')
   }
 
