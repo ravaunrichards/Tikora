@@ -80,3 +80,12 @@ Tikora's Android app uses Capacitor 9 and shares the same frontend and backend a
 ## Screen Time and digital wellbeing
 
 Screen Time records active foreground usage of Tikora on the current device, splits sessions across local calendar days, and keeps a rolling 30-day history for the seven-day summary. Users can set a soft daily limit, break interval and sleep wind-down reminder. Preferences and history are stored locally and are not sent to Supabase. Reminders are in-app prompts while Tikora is open; they do not block access or run after the app is closed. This is not Android's device-wide Usage Access service and does not monitor other apps. See [docs/SCREEN_TIME.md](docs/SCREEN_TIME.md).
+
+
+## Video Gifts, Verification and Account Management
+
+Migration 025 (025_video_gifts_verification_account_lifecycle.sql) adds video-post gifting through the existing wallet and gift catalogue, manual creator-verification requests, private Account Legacy contact nominations, reversible account deactivation and database-level visibility controls. Permanent deletion is handled by the authenticated delete-tikora-account Edge Function; deploy it with the SUPABASE_SERVICE_ROLE_KEY secret. Apply migrations 001–025 to the Tikora Supabase project only. Do not apply Tikora migrations to the separate Minglora project available in this workspace.
+
+Fan Club already provides member access and creator-defined perks, but paid recurring subscriptions are not activated. Monetization reports gross gift coins and does not represent them as cash or withdrawable earnings. Creator revenue share, conversion, refunds and payouts need an approved platform policy and payment settlement integration before activation.
+
+Run npm run check:account-monetization to verify video gifting, verification, legacy contacts and lifecycle safeguards.
