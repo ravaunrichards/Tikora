@@ -26,7 +26,7 @@ export function BusinessAccount() {
     contactEmail: '',
     description: '',
   })
-  const update = <K extends keyof BusinessProfileData>(key: K, value: BusinessProfileData[K]) => setProfile((current) => ({ ...current, [key]: value }))
+  const update = <K extends keyof BusinessProfileData,>(key: K, value: BusinessProfileData[K]) => setProfile((current) => ({ ...current, [key]: value }))
   return (
     <div className="page-stack">
       <div className="page-heading"><div><div className="eyebrow">CREATION & BUSINESS TOOLS</div><h1>Business</h1><p>Set up the business identity connected to your Tikora presence.</p></div></div>
