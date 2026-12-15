@@ -33,6 +33,9 @@ jobs:
       - name: Validate LIVE goal lifecycle wiring
         run: npm run check:gift-goals
 
+      - name: Validate Screen Time tracking and wellbeing wiring
+        run: npm run check:screen-time
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
