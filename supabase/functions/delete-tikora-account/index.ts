@@ -13,26 +13,6 @@ function response(status: number, body: Record<string, unknown>) {
   })
 }
 
-async function removeUserMedia(admin: ReturnType<typeof createClient>, userId: string) {
-  const bucket = admin.storage.from("tikora-media")
-  for (const folder of ["posts", "comments", "profiles", "stories"]) {
-    const prefix = folder + "/" + userId
-    for (let page = 0; page < 10000; page += 1) {
-      // Always read from offset 0 because removing a page shifts the remaining list.
-      const { data, error } = await bucket.list(prefix, { limit: 1000, offset: 0 })
-      if (error) throw new Error("Could not clean account media: " + error.message)
-      const paths = (data ?? [])
-        .filter((entry) => Boolean(entry.id))
-        .map((entry) => prefix + "/" + entry.name)
-      if (paths.length) {
-        const { error: removeError } = await bucket.remove(paths)
-        if (removeError) throw new Error("Could not remove account media: " + removeError.message)
-      }
-      if (!data || data.length < 1000) break
-    }
-  }
-}
-
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders })
   if (request.method !== "POST") return response(405, { success: false, error: "Method not allowed" })
@@ -69,6 +49,26 @@ Deno.serve(async (request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   })
 
+  const removeUserMedia = async (userId: string) => {
+    const bucket = admin.storage.from("tikora-media")
+    for (const folder of ["posts", "comments", "profiles", "stories"]) {
+      const prefix = folder + "/" + userId
+      for (let page = 0; page < 10000; page += 1) {
+        // Always read from offset 0 because removing a page shifts the remaining list.
+        const { data, error } = await bucket.list(prefix, { limit: 1000, offset: 0 })
+        if (error) throw new Error("Could not clean account media: " + error.message)
+        const paths = (data ?? [])
+          .filter((entry) => Boolean(entry.id))
+          .map((entry) => prefix + "/" + entry.name)
+        if (paths.length) {
+          const { error: removeError } = await bucket.remove(paths)
+          if (removeError) throw new Error("Could not remove account media: " + removeError.message)
+        }
+        if (!data || data.length < 1000) break
+      }
+    }
+  }
+
   const [{ data: profile, error: profileError }, { data: lifecycle, error: lifecycleError }] = await Promise.all([
     admin.from("profiles").select("username").eq("id", user.id).maybeSingle(),
     admin.from("account_lifecycle").select("status").eq("user_id", user.id).maybeSingle(),
@@ -84,7 +84,7 @@ Deno.serve(async (request) => {
   }
 
   try {
-    await removeUserMedia(admin, user.id)
+    await removeUserMedia(user.id)
   } catch (error) {
     return response(500, { success: false, error: error instanceof Error ? error.message : "Account media cleanup failed. No account was deleted." })
   }
