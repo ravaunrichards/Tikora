@@ -47,8 +47,13 @@ for (const [index, gift] of gifts.entries()) {
 
   const image = new URL(gift.imageUrl);
   assert.equal(image.protocol, 'https:', label + ' artwork must use HTTPS');
-  assert.equal(image.hostname, 'cdn.livecade.io', label + ' artwork must remain on the recorded source CDN');
-  assert.ok(image.pathname.startsWith('/gifts/'), label + ' artwork URL must point to the gift collection');
+  const artworkPathByHost = new Map([
+    ['cdn.livecade.io', '/gifts/'],
+    ['p16-webcast.tiktokcdn.com', '/img/'],
+  ]);
+  const expectedArtworkPath = artworkPathByHost.get(image.hostname);
+  assert.ok(expectedArtworkPath, label + ' artwork must use a recorded source CDN');
+  assert.ok(image.pathname.startsWith(expectedArtworkPath), label + ' artwork URL must use its source gift-image path');
 
   const detail = new URL(gift.sourceUrl);
   assert.equal(detail.protocol, 'https:', label + ' detail URL must use HTTPS');
