@@ -15,7 +15,8 @@
     "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "check:gift-goals": "node scripts/check-gift-goal-lifecycle.mjs",
     "check:screen-time": "node scripts/check-screen-time.mjs",
-    "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs"
+    "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs",
+    "check:account-tools": "node scripts/check-account-tools.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
@@ -34,7 +35,8 @@
     "typescript": "5.9.3",
     "vite": "8.4.2",
     "@capacitor/android": "9.2.0",
-    "@capacitor/cli": "9.2.0"
+    "@capacitor/cli": "9.2.0",
+    "@types/qrcode": "1.5.5"
   },
   "engines": {
     "node": ">=24.0.0"
