@@ -42,6 +42,9 @@ jobs:
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
+      - name: Validate account and LIVE gifting controls
+        run: npm run check:gifting-controls
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
