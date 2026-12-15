@@ -29,9 +29,12 @@ import Faq from './Faq'
 import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
 import WalletTopUp from './WalletTopUp'
+import OfflineVideos from './OfflineVideos'
+import YourQrCode from './YourQrCode'
+import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -776,6 +779,25 @@ function App() {
   const [profileDisplayName, setProfileDisplayName] = useSavedState('tikora.profile.displayName', 'Ravaun Richards')
   const [profileUsername, setProfileUsername] = useSavedState('tikora.profile.username', 'ravaun')
   const [profileBio, setProfileBio] = useSavedState('tikora.profile.bio', 'Building ideas, communities and things worth sharing. ✨')
+  const [profilePrivate, setProfilePrivate] = useSavedState('tikora.privacy.profilePrivate', false)
+  const [activityStatusVisible, setActivityStatusVisible] = useSavedState('tikora.privacy.activityStatus', true)
+  const [personalizedContent, setPersonalizedContent] = useSavedState('tikora.privacy.personalizedContent', true)
+  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useSavedState('tikora.privacy.pushNotifications', true)
+  const [directMessagePolicy, setDirectMessagePolicy] = useSavedState<'Everyone' | 'Followers' | 'No one'>('tikora.privacy.directMessages', 'Followers')
+  const profileLinkHandled = useRef(false)
+
+  useEffect(() => {
+    if (profileLinkHandled.current) return
+    profileLinkHandled.current = true
+    const linkedUsername = new URLSearchParams(window.location.search).get('profile')?.trim()
+    if (!linkedUsername) return
+    if (linkedUsername.toLowerCase() === profileUsername.toLowerCase()) {
+      setScreen('profile')
+    } else {
+      setSearch(linkedUsername)
+      setScreen('discover')
+    }
+  }, [profileUsername])
   const [overlayText, setOverlayText] = useSavedState('tikora.editor.overlayText', '')
   const [overlayColor, setOverlayColor] = useSavedState('tikora.editor.overlayColor', '#ffffff')
   const [overlayStyle, setOverlayStyle] = useSavedState<'Bold' | 'Outline' | 'Italic'>('tikora.editor.overlayStyle', 'Bold')
@@ -3997,11 +4019,34 @@ function App() {
   function renderMore() {
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Open your account settings, preferences and additional Tikora features." />
+        <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Your balance, personal tools and creator business workspace." />
         <section className="panel-card">
-          <div className="section-heading-row compact"><div><div className="eyebrow">YOUR ACCOUNT</div><h2>Settings</h2></div><span className="period-chip">Preferences</span></div>
-          <p className="studio-muted">Manage your Tikora experience and account preferences.</p>
-          <button type="button" className="button button-outline full-button" onClick={() => setScreen('settings')}>⚙ Open Settings <span>→</span></button>
+          <div className="account-balance-entry">
+            <div><div className="eyebrow">BALANCE</div><strong>{coinBalance.toLocaleString()} coins</strong><small>{walletSynced ? 'Wallet synchronized with Tikora' : 'Wallet is not synchronized yet'}</small></div>
+            <button type="button" className="button button-primary" onClick={() => setWalletOpen(true)}>Open Balance <span>→</span></button>
+          </div>
+          <div className="account-tool-grid">
+            <section className="account-tool-group">
+              <div className="eyebrow">PERSONAL TOOLS</div>
+              <h2>Manage your activity and profile</h2>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('activity-center')}><span>♡</span><span><strong>Activity Center</strong><small>Notifications, invitations and account activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('offline-videos')}><span>▶</span><span><strong>Offline Videos</strong><small>Save videos to this device for offline playback.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('qr-code')}><span>▦</span><span><strong>Your QR Code</strong><small>Share a scannable link to your Tikora profile.</small></span><i>→</i></button>
+            </section>
+            <section className="account-tool-group">
+              <div className="eyebrow">CREATION & BUSINESS TOOLS</div>
+              <h2>Build and manage your presence</h2>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('business')}><span>▤</span><span><strong>Business</strong><small>Prepare your business or brand profile.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span>▥</span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span>▣</span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span>↗</span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
+            </section>
+          </div>
+        </section>
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT PREFERENCES</div><h2>Settings and Privacy</h2></div><span className="period-chip">Account controls</span></div>
+          <p className="studio-muted">Manage privacy, messages, notifications and wellbeing preferences.</p>
+          <button type="button" className="button button-outline full-button" onClick={() => setScreen('settings')}>Open Settings and Privacy <span>→</span></button>
         </section>
       </div>
     )
@@ -4010,7 +4055,26 @@ function App() {
   function renderSettings() {
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="MORE · SETTINGS" title="Settings" subtitle="Manage your Tikora preferences and account options." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
+        <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">PRIVACY & SAFETY</div><h2>Who can see your activity</h2></div><span className="period-chip">Preferences</span></div>
+          <div className="settings-toggle-list">
+            <div className="settings-toggle-row"><span><strong>Private profile</strong><small>{profilePrivate ? 'Your profile is marked private in this device preference.' : 'Your profile is marked public in this device preference.'}</small></span><button type="button" className="settings-toggle" aria-label="Toggle private profile" aria-pressed={profilePrivate} onClick={() => setProfilePrivate((value) => !value)} /></div>
+            <div className="settings-toggle-row"><span><strong>Show activity status</strong><small>Allow people to see when you are active on Tikora.</small></span><button type="button" className="settings-toggle" aria-label="Toggle activity status" aria-pressed={activityStatusVisible} onClick={() => setActivityStatusVisible((value) => !value)} /></div>
+            <div className="settings-toggle-row"><span><strong>Personalized content</strong><small>Use your in-app activity to personalize discovery previews.</small></span><button type="button" className="settings-toggle" aria-label="Toggle personalized content" aria-pressed={personalizedContent} onClick={() => setPersonalizedContent((value) => !value)} /></div>
+          </div>
+        </section>
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">MESSAGES & NOTIFICATIONS</div><h2>Communication preferences</h2></div></div>
+          <label className="field-label" htmlFor="tikora-message-policy">Who can message you</label>
+          <select id="tikora-message-policy" className="text-field" value={directMessagePolicy} onChange={(event) => setDirectMessagePolicy(event.target.value as typeof directMessagePolicy)}>
+            <option>Everyone</option><option>Followers</option><option>No one</option>
+          </select>
+          <div className="settings-toggle-list">
+            <div className="settings-toggle-row"><span><strong>Push notifications</strong><small>Keep Tikora notification reminders enabled on this device.</small></span><button type="button" className="settings-toggle" aria-label="Toggle notifications" aria-pressed={pushNotificationsEnabled} onClick={() => setPushNotificationsEnabled((value) => !value)} /></div>
+          </div>
+          <p className="studio-note">These account-preference controls currently save on this device. Server-enforced privacy, message permissions and push-delivery settings still require the corresponding authenticated backend services.</p>
+        </section>
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">COMMUNITY & DISCOVERY</div><h2>Rankings</h2></div><span className="period-chip">Daily · League · LIVE · History</span></div>
           <p className="studio-muted">View daily creator standings, weekly League progress, Popular LIVE rooms and previous ranking results.</p>
@@ -4023,6 +4087,45 @@ function App() {
         </section>
       </div>
     )
+  }
+
+  function renderOfflineVideos() {
+    const candidates = posts
+      .filter((post) => post.mediaType === 'video' && /^https?:\/\//i.test(post.mediaUrl ?? ''))
+      .map((post) => ({
+        id: post.id,
+        title: post.caption?.trim() || getCreator(post.creatorId).name + ' video',
+        url: post.mediaUrl as string,
+      }))
+    return <OfflineVideos candidates={candidates} onNotify={notify} />
+  }
+
+  function renderYourQrCode() {
+    const profileUrl = window.location.origin + '/?profile=' + encodeURIComponent(profileUsername)
+    return <YourQrCode profileName={profileDisplayName} username={profileUsername} profileUrl={profileUrl} onNotify={notify} />
+  }
+
+  function renderBusinessSuite() {
+    return (
+      <BusinessSuite
+        grossGiftCoins={creatorGrossGiftCoins}
+        giftTransactions={creatorGiftCount}
+        walletCoins={coinBalance}
+        walletSynced={walletSynced}
+        postCount={posts.length}
+        onOpenStudio={() => setScreen('studio')}
+        onOpenWallet={() => setWalletOpen(true)}
+        onOpenActivity={() => setScreen('activity-center')}
+      />
+    )
+  }
+
+  function renderPromote() {
+    const promotionPosts = posts.map((post) => ({
+      id: post.id,
+      title: (post.caption?.trim() || getCreator(post.creatorId).name + ' post').slice(0, 90),
+    }))
+    return <Promote posts={promotionPosts} />
   }
 
   function renderLeague() {
@@ -4351,13 +4454,13 @@ function App() {
     )
   }
 
-  function renderNotifications() {
+  function renderNotifications(title = 'Notifications') {
     const unread = notifications.filter((item) => !item.read).length
     const incomingGuestInvites = guestInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
     const incomingCohostNotifications = cohostInvites.filter((item) => item.direction === 'incoming' && item.status === 'pending')
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Co-host invitations, Multi-Guest invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
+        <PageHeading eyebrow={title === "Activity Center" ? "PERSONAL TOOLS" : "YOUR UPDATES"} title={title} subtitle="Co-host invitations, Multi-Guest invitations, community activity and creator rewards." action={<button className="button button-outline" onClick={() => void markAllNotificationsRead()}>Mark all as read</button>} />
         {incomingCohostNotifications.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Co-Host invitations</h2></div><span className="period-chip">{incomingCohostNotifications.length} pending</span></div>
           {incomingCohostNotifications.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}>
@@ -4379,7 +4482,7 @@ function App() {
           <p className="demo-caption">Multi-Guest participants join as invited guests. They do not become co-hosts and do not occupy co-host arrangement slots.</p>
         </section>}
         <section className="panel-card notification-panel">
-          <div className="section-heading-row compact"><div><div className="eyebrow">ACTIVITY CENTRE</div><h2>New and earlier</h2></div><span className="period-chip">{unread} unread</span></div>
+          <div className="section-heading-row compact"><div><div className="eyebrow">ACTIVITY CENTER</div><h2>New and earlier</h2></div><span className="period-chip">{unread} unread</span></div>
           {notifications.length ? notifications.map((item) => <div className={item.read ? 'notification-row read' : 'notification-row unread'} key={item.id}>
             <span className={'notification-kind kind-' + item.kind}>{item.kind === 'live' ? '◉' : item.kind === 'reward' ? '♛' : item.kind === 'social' ? '♡' : '✦'}</span>
             <div className="notification-copy"><strong>{item.title}</strong><span>{item.detail}</span><small>{item.time}</small></div>
@@ -4434,7 +4537,7 @@ function App() {
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
           {navigation.map((item) => (
-            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time')) ? 'nav-item active' : 'nav-item'} onClick={() => setScreen(item.id)}>
+            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => setScreen(item.id)}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
@@ -4478,6 +4581,12 @@ function App() {
           {screen === 'fan-club' && <FanClub session={session} creatorDisplayName={profileDisplayName} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
           {screen === 'studio' && renderStudio()}
           {screen === 'notifications' && renderNotifications()}
+          {screen === 'activity-center' && renderNotifications('Activity Center')}
+          {screen === 'offline-videos' && renderOfflineVideos()}
+          {screen === 'qr-code' && renderYourQrCode()}
+          {screen === 'business' && <BusinessAccount />}
+          {screen === 'business-suite' && renderBusinessSuite()}
+          {screen === 'promote' && renderPromote()}
           {screen === 'references' && renderReferenceVault()}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={() => setScreen('profile')} onOpenSignIn={() => { setScreen('profile'); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
@@ -4502,7 +4611,7 @@ function App() {
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('profile')} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span>◎</span><small>Profile</small>
         </button>
-        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' ? 'page' : undefined}>
+        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' ? 'page' : undefined}>
           <span>•••</span><small>More</small>
         </button>
       </nav>
