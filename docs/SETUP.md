@@ -26,7 +26,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
    supabase db push
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation; migration 022 adds host-checked atomic LIVE goal replacement, a single-active-goal-per-room constraint and Realtime goal progress/lifecycle updates; migration 023 connects Viewer goals to deduplicated active-viewer heartbeats and Like goals to authenticated Like actions.
+   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation; migration 022 adds host-checked atomic LIVE goal replacement, a single-active-goal-per-room constraint and Realtime goal progress/lifecycle updates; migration 023 connects Viewer goals to deduplicated active-viewer heartbeats and Like goals to authenticated Like actions; migration 024 adds account-level gift receipt preferences and host-only room pause/resume, enforced before any wallet debit.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -64,7 +64,7 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–023 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–024 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
 The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 021 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
 
@@ -166,3 +166,10 @@ Run `supabase db push`, configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `P
 Tikora's Android app wraps the existing React application with Capacitor 9; it does not fork or replace the web application. See [ANDROID_RELEASE.md](ANDROID_RELEASE.md) for Android Studio, permissions, APK build steps, workflow artifacts and release signing.
 
 For a first local Android build, generate the platform with `npx cap add android`, sync the web app with `npx cap sync android`, then run `node scripts/prepare-android.mjs` and `cd android && ./gradlew assembleDebug`. The automated Android workflow performs those steps on an Android-enabled runner.
+
+
+## 14. LIVE gifting controls
+
+Migration 024 adds account-level gift receipt settings and host-controlled gifting pause/resume without creating a second gift catalogue, wallet or transaction ledger. In Settings and Privacy, an account can disable LIVE gift receipt completely or choose to accept gifts from everyone or only accounts that follow it. Each LIVE host can pause or resume gifts for the current room from the room controls. Both checks are enforced by the existing atomic `send_gift` RPC before coins are deducted; the existing catalogue, gift events, wallet transactions, combos, gifter progression and creator gift records remain in use.
+
+New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Apply migration 024 after migrations 001–023 to the Tikora Supabase project using `supabase db push`. Do not apply Tikora migrations to the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration.

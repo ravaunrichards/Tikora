@@ -25,6 +25,7 @@ The manifest stores each file's source repository, relative path, category, name
 | Battle score strips, team assignment, victory lap, gifts and top-gifter recognition | LIVE room → Battle and gift tray |
 | Audio-only LIVE | LIVE Studio format selector and audio-only room stage |
 | Gift catalogue and coin values | LIVE room → searchable Send a gift catalogue (1,687 reference entries), including Enigmatic Creed and Guardian's Pledge |
+| LIVE gift acceptance and safety controls | Settings and Privacy → account-level gift receipt on/off and Everyone/Followers-only sender policy; LIVE host room controls → Pause gifts / Resume gifts (migration 024) |
 | ENIGMA.png masked purple-hooded avatar | Profile editor → Enigma avatar preset, saved to the profile avatar URL |
 | Viewer rankings: Top viewers and Guardian | LIVE room → Viewer rankings modal; Top Viewer points use capped likes/comments, gift coins and watch-time tie-breaks; weekly Guardian standings count only Guardian's Pledge gifts sent to the creator |
 | Fan Club, fan badges, level milestones and supporter perks | Creator Studio → Fan Club |
@@ -105,7 +106,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–023 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–024 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
@@ -219,6 +220,16 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Advances Like goals from the authenticated `record_tikora_live_viewer_like` RPC. The Top Viewer leaderboard still awards at most three ranking points per viewer per ten-minute window, while every valid Like action advances the goal.
 - Goal updates use the existing `live_goals` Realtime stream, so viewers share the current count and completion state.
 - Apply migration 023 after migrations 001–022 to the Tikora Supabase project. The viewer deduplication ledger is not readable or writable by client roles.
+
+
+## Migration 024: LIVE gifting controls
+
+- Adds a default-on `gifts_enabled` setting to each LIVE room so the host can pause or resume all gift sends for that room.
+- Adds per-account `allow_gifts` and `sender_policy` settings. The sender policy supports everyone or accounts that already follow the recipient.
+- Adds authenticated, owner/host-checked RPCs for changing those controls and owner-only reads for account preferences.
+- Extends the existing atomic `send_gift` transaction to check room state, recipient opt-out and follower eligibility before wallet debit. The catalogue, combo sessions, gift events, wallet transactions, creator ledger, gifter XP and ranking score remain the existing single path.
+- Existing accounts and rooms default to allowing gifts, preserving the previous behavior until a control is changed. No payout, cash conversion or new payment integration is added.
+- Apply migration 024 after migrations 001–023 to the Tikora Supabase project only; never apply Tikora migrations to the separate Minglora project.
 
 
 ## Screen Time and digital wellbeing

@@ -16,7 +16,8 @@
     "check:gift-goals": "node scripts/check-gift-goal-lifecycle.mjs",
     "check:screen-time": "node scripts/check-screen-time.mjs",
     "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs",
-    "check:account-tools": "node scripts/check-account-tools.mjs"
+    "check:account-tools": "node scripts/check-account-tools.mjs",
+    "check:gifting-controls": "node scripts/check-gifting-controls.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

@@ -107,7 +107,7 @@ type Participant = {
   role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
-type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean }
+type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; giftsEnabled: boolean }
 type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
@@ -121,6 +121,7 @@ type LiveRoom = {
   audience?: 'public' | 'followers' | 'private'
   canPublish?: boolean
   participationRole?: 'host' | 'co_host' | 'guest' | 'viewer'
+  giftsEnabled?: boolean
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
@@ -640,6 +641,10 @@ function App() {
   const [giftVisibleLimit, setGiftVisibleLimit] = useState(72)
   const [giftSending, setGiftSending] = useState(false)
   const [giftSoundEnabled, setGiftSoundEnabled] = useSavedState<boolean>('tikora.giftSoundsEnabled', true)
+  const [allowLiveGifts, setAllowLiveGifts] = useState(true)
+  const [giftSenderPolicy, setGiftSenderPolicy] = useState<'everyone' | 'followers'>('everyone')
+  const [giftingPreferencesReady, setGiftingPreferencesReady] = useState(false)
+  const [giftingPreferencesBusy, setGiftingPreferencesBusy] = useState(false)
   const [creatorGrossGiftCoins, setCreatorGrossGiftCoins] = useState(0)
   const [creatorGiftCount, setCreatorGiftCount] = useState(0)
   const [liveGiftEvents, setLiveGiftEvents] = useState<LiveGiftEvent[]>([])
@@ -898,6 +903,9 @@ function App() {
       setGiftCatalogLoading(false)
       setGiftCatalog(gifts)
       setGiftCatalogError('')
+      setAllowLiveGifts(true)
+      setGiftSenderPolicy('everyone')
+      setGiftingPreferencesReady(false)
       setCreatorGrossGiftCoins(0)
       setCreatorGiftCount(0)
       setGifterProgramEnrolled(false)
@@ -912,13 +920,14 @@ function App() {
 
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
-      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult] = await Promise.all([
+      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult, giftingPreferencesResult] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
         fetchActiveGiftCatalogue(apiClient),
         apiClient.rpc('get_tikora_creator_gift_summary'),
         apiClient.from('gifter_level_catalog').select('level, xp_required').order('level', { ascending: true }),
         apiClient.from('gifter_program_memberships').select('enrolled').eq('user_id', userId).maybeSingle(),
+        apiClient.from('tikora_gifting_preferences').select('allow_gifts, sender_policy').eq('user_id', userId).maybeSingle(),
       ])
       if (cancelled) return
 
@@ -955,6 +964,16 @@ function App() {
       } else {
         setGifterProgramEnrolled(Boolean(programResult.data?.enrolled))
         setGifterProgramReady(Boolean(programResult.data))
+      }
+
+      if (giftingPreferencesResult.error) {
+        setAllowLiveGifts(true)
+        setGiftSenderPolicy('everyone')
+        setGiftingPreferencesReady(false)
+      } else {
+        setAllowLiveGifts(giftingPreferencesResult.data?.allow_gifts ?? true)
+        setGiftSenderPolicy(giftingPreferencesResult.data?.sender_policy === 'followers' ? 'followers' : 'everyone')
+        setGiftingPreferencesReady(true)
       }
 
       if (catalogueResult.error) {
@@ -1335,7 +1354,7 @@ function App() {
     async function loadBackendLiveRooms() {
       try {
         const { data: rooms, error } = await apiClient.from('live_rooms')
-          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
+          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled')
           .eq('status', 'live')
           .eq('audience', 'public')
           .order('started_at', { ascending: false })
@@ -1366,7 +1385,7 @@ function App() {
           category: 'Creator',
         }))
         const liveRoomItems: BackendLiveRoom[] = []
-        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean }[]) {
+        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean; gifts_enabled: boolean }[]) {
           const host = mappedHosts.find((creator) => creator.id === room.host_id)
           if (host) {
             liveRoomItems.push({
@@ -1380,6 +1399,7 @@ function App() {
               multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
               cohostFormat: arrangementFromDatabase(room.cohost_format),
               cohostEnabled: room.cohost_enabled,
+              giftsEnabled: room.gifts_enabled !== false,
             })
           }
         }
@@ -1772,7 +1792,7 @@ function App() {
           .eq('room_id', liveRoom.id).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout').eq('id', liveRoom.id).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled').eq('id', liveRoom.id).maybeSingle(),
       ])
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
@@ -1782,6 +1802,7 @@ function App() {
         setLiveCoHostsEnabled(roomConfig.cohost_enabled)
         setArrangement(arrangementFromDatabase(roomConfig.cohost_format))
         setLayout(layoutFromDatabase(roomConfig.multi_guest_layout))
+        setActiveRoom((current) => current && current.id === liveRoom.id ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false } : current)
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -1807,6 +1828,20 @@ function App() {
       }
     }
     void loadLiveRoomState()
+    const giftingChannel = apiClient.channel('tikora-live-gifting-controls-' + liveRoom.id)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'live_rooms',
+        filter: 'id=eq.' + liveRoom.id,
+      }, (payload) => {
+        const roomUpdate = payload.new as { gifts_enabled?: boolean }
+        setActiveRoom((current) => current && current.id === liveRoom.id
+          ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false }
+          : current)
+      })
+      .subscribe()
+
     const goalChannel = apiClient.channel('tikora-live-goal-' + liveRoom.id)
       .on('postgres_changes', {
         event: '*',
@@ -1850,6 +1885,7 @@ function App() {
     return () => {
       cancelled = true
       void apiClient.removeChannel(goalChannel)
+      void apiClient.removeChannel(giftingChannel)
     }
   }, [session?.user.id, activeRoom?.id])
 
@@ -2173,6 +2209,7 @@ function App() {
     setBattleWinner(null)
     setBattleScore({ a: 529, b: 218 })
     setActiveRoom({
+      giftsEnabled: true,
       name: creator.name,
       handle: creator.handle,
       title: isMine ? liveTitle : creator.live ? 'Pull up and join the conversation 💬' : 'A little time to connect',
@@ -2254,6 +2291,7 @@ function App() {
         audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
         canPublish: true,
         participationRole: 'host',
+        giftsEnabled: true,
       })
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
@@ -2427,7 +2465,7 @@ function App() {
       if (accept && invite.roomId) {
         const { data: roomRecord, error: roomError } = await supabase
           .from('live_rooms')
-          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout')
+          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled')
           .eq('id', invite.roomId)
           .eq('status', 'live')
           .single()
@@ -2444,7 +2482,7 @@ function App() {
             setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
             setLiveCoHostsEnabled(roomRecord.cohost_enabled)
             setLiveKitRoom(room)
-            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host' })
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false })
             await refreshLiveParticipants(invite.roomId)
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
@@ -2600,7 +2638,7 @@ function App() {
 
     try {
       const { data: roomRecord, error: roomError } = await supabase.from('live_rooms')
-        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout')
+        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled')
         .eq('id', String(roomId))
         .eq('status', 'live')
         .single()
@@ -2626,6 +2664,7 @@ function App() {
         audience: roomRecord.audience,
         canPublish: true,
         participationRole: 'guest',
+        giftsEnabled: roomRecord.gifts_enabled !== false,
       })
       await refreshLiveParticipants(roomRecord.id)
       setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'accepted' } : item))
@@ -2766,6 +2805,10 @@ function App() {
 
   async function sendGift(gift: Gift, quantity = giftQuantity) {
     if (!activeRoom || giftSending) return
+    if (activeRoom.giftsEnabled === false) {
+      notify('The LIVE host has paused gifting in this room.')
+      return
+    }
     const totalCost = gift.coins * quantity
 
     if (supabase && session) {
@@ -2843,6 +2886,68 @@ function App() {
     }
     setGiftOpen(false)
     notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' preview coins')
+  }
+
+  async function updateGiftingPreferences(allowGifts: boolean, senderPolicy: 'everyone' | 'followers') {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    if (!giftingPreferencesReady) {
+      notify('Gifting controls are unavailable until migration 024 is applied to Tikora.')
+      return
+    }
+    if (giftingPreferencesBusy) return
+    setGiftingPreferencesBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('set_tikora_gifting_preferences', {
+        p_allow_gifts: allowGifts,
+        p_sender_policy: senderPolicy,
+      })
+      if (error) {
+        notify('Gifting preferences could not be saved: ' + error.message)
+        return
+      }
+      const result = data as { allow_gifts?: boolean; sender_policy?: string } | null
+      if (!result || typeof result.allow_gifts !== 'boolean' || result.allow_gifts !== allowGifts || result.sender_policy !== senderPolicy) {
+        notify('Tikora did not confirm the gifting preference update.')
+        return
+      }
+      setAllowLiveGifts(result.allow_gifts)
+      setGiftSenderPolicy(result.sender_policy === 'followers' ? 'followers' : 'everyone')
+      notify(allowGifts
+        ? senderPolicy === 'followers'
+          ? 'LIVE gifts are enabled for followers only.'
+          : 'LIVE gifts are enabled for everyone.'
+        : 'You are no longer accepting LIVE gifts.')
+    } finally {
+      setGiftingPreferencesBusy(false)
+    }
+  }
+
+  async function setLiveRoomGiftingEnabled(enabled: boolean) {
+    const room = activeRoom
+    if (!room?.isMine) return
+    if (supabase && session) {
+      if (!room.id) {
+        notify('Open a connected LIVE room before changing gifting controls.')
+        return
+      }
+      const { data, error } = await supabase.rpc('set_tikora_live_gifting_enabled', {
+        p_room_id: room.id,
+        p_enabled: enabled,
+      })
+      if (error) {
+        notify('LIVE gifting could not be changed: ' + error.message)
+        return
+      }
+      if (data !== enabled) {
+        notify('Tikora did not confirm the LIVE gifting change.')
+        return
+      }
+    }
+    setActiveRoom((current) => current && current.id === room.id ? { ...current, giftsEnabled: enabled } : current)
+    notify(enabled ? 'Gifts are enabled in your LIVE.' : 'Gifts are paused in your LIVE.')
   }
 
   async function setGifterProgramEnrollment(enrolled: boolean) {
@@ -3918,6 +4023,7 @@ function App() {
         audience: item.audience,
         canPublish: false,
         participationRole: 'viewer',
+        giftsEnabled: item.giftsEnabled,
       })
       await refreshLiveParticipants(item.id)
     } catch (error) {
@@ -3936,7 +4042,7 @@ function App() {
       return
     }
     const { data: room, error } = await supabase.from('live_rooms')
-      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled')
+      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled')
       .eq('id', roomId)
       .eq('status', 'live')
       .eq('audience', 'public')
@@ -3974,6 +4080,7 @@ function App() {
       multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
       cohostFormat: arrangementFromDatabase(room.cohost_format),
       cohostEnabled: Boolean(room.cohost_enabled),
+      giftsEnabled: room.gifts_enabled !== false,
     }
     await joinBackendLiveRoom(item)
   }
@@ -4075,7 +4182,23 @@ function App() {
           <div className="settings-toggle-list">
             <div className="settings-toggle-row"><span><strong>Push notifications</strong><small>Keep Tikora notification reminders enabled on this device.</small></span><button type="button" className="settings-toggle" aria-label="Toggle notifications" aria-pressed={pushNotificationsEnabled} onClick={() => setPushNotificationsEnabled((value) => !value)} /></div>
           </div>
-          <p className="studio-note">These account-preference controls currently save on this device. Server-enforced privacy, message permissions and push-delivery settings still require the corresponding authenticated backend services.</p>
+          <p className="studio-note">The profile, activity, messaging and notification controls above are device preferences. LIVE gifting controls below are saved to your account and enforced by the gift transaction service.</p>
+        </section>
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">GIFTING CONTROLS</div><h2>LIVE gift preferences</h2></div><span className="period-chip">Account-level</span></div>
+          <div className="settings-toggle-list">
+            <div className="settings-toggle-row"><span><strong>Allow LIVE gifts</strong><small>{allowLiveGifts ? 'Your account can receive gifts from eligible LIVE participants.' : 'Your account is not accepting LIVE gifts.'}</small></span><button type="button" className="settings-toggle" aria-label="Toggle LIVE gift receipt" aria-pressed={allowLiveGifts} disabled={!session || !giftingPreferencesReady || giftingPreferencesBusy} onClick={() => void updateGiftingPreferences(!allowLiveGifts, giftSenderPolicy)} /></div>
+          </div>
+          <label className="field-label" htmlFor="tikora-gift-sender-policy">Who can send you LIVE gifts</label>
+          <select id="tikora-gift-sender-policy" className="text-field" value={giftSenderPolicy} disabled={!session || !giftingPreferencesReady || giftingPreferencesBusy || !allowLiveGifts} onChange={(event) => void updateGiftingPreferences(allowLiveGifts, event.target.value as 'everyone' | 'followers')}>
+            <option value="everyone">Everyone</option><option value="followers">Followers who follow you</option>
+          </select>
+          {!session
+            ? <div className="settings-toggle-row"><span><strong>Sign in required</strong><small>Sign in to manage account-level gift receipt preferences.</small></span><button type="button" className="button button-outline" onClick={() => openAuth('Sign in')}>Sign in</button></div>
+            : !giftingPreferencesReady
+              ? <p className="studio-note">Apply Tikora migration 024 to enable secure account-level gifting preferences. Until then, gift receipt uses the existing default behaviour.</p>
+              : <p className="studio-note">These controls are saved to your account. Followers-only checks and gift-receipt blocks are enforced inside Tikora's atomic LIVE gift transaction, not just hidden in the interface.</p>}
+          {giftingPreferencesBusy && <p className="studio-note">Saving gifting preferences…</p>}
         </section>
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">COMMUNITY & DISCOVERY</div><h2>Rankings</h2></div><span className="period-chip">Daily · League · LIVE · History</span></div>
@@ -4818,7 +4941,8 @@ function App() {
                 <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
-                <button className="room-control" onClick={() => setGiftOpen(true)}><span>🎁</span><small>Gifts</small></button>
+                {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
+                <button className="room-control" disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Gifts'}</small></button>
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
                 <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
                 <button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button>
@@ -4837,7 +4961,7 @@ function App() {
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
               </div>
               <form className="room-chat-compose" onSubmit={sendLiveChatMessage}><input value={liveChatDraft} onChange={(event) => setLiveChatDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit" disabled={liveChatBusy || !liveChatDraft.trim()}>➤</button></form>
-              <div className="room-chat-bottom"><button onClick={() => setGiftOpen(true)}>🎁 Send a gift</button><span>Be kind. Keep it safe.</span></div>
+              <div className="room-chat-bottom"><button disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}>🎁 {activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Send a gift'}</button><span>Be kind. Keep it safe.</span></div>
             </aside>
           </div>
           {giftGoalOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftGoalOpen(false) }}><form className="modal-card gift-goal-modal" onSubmit={saveGiftGoal}>
