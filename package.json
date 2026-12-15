@@ -12,7 +12,8 @@
     "check:references": "node scripts/check-reference-manifest.mjs",
     "android:add": "cap add android",
     "android:sync": "npm run build && cap sync android",
-    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "check:gift-goals": "node scripts/check-gift-goal-lifecycle.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
