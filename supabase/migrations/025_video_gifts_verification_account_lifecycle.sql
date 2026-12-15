@@ -430,4 +430,141 @@ begin
 end;
 $video_gift_realtime$;
 
+
+-- Deactivation also blocks new core activity and edits, not only public reads.
+drop policy if exists "active accounts can update profiles" on public.profiles;
+create policy "active accounts can update profiles"
+  on public.profiles as restrictive for update to authenticated
+  using (public.is_tikora_account_active(id))
+  with check (public.is_tikora_account_active(id));
+
+drop policy if exists "active accounts can create posts" on public.posts;
+create policy "active accounts can create posts"
+  on public.posts as restrictive for insert to authenticated
+  with check (public.is_tikora_account_active((select auth.uid())));
+
+drop policy if exists "active accounts can update posts" on public.posts;
+create policy "active accounts can update posts"
+  on public.posts as restrictive for update to authenticated
+  using (public.is_tikora_account_active(author_id))
+  with check (public.is_tikora_account_active(author_id));
+
+drop policy if exists "active accounts can delete posts" on public.posts;
+create policy "active accounts can delete posts"
+  on public.posts as restrictive for delete to authenticated
+  using (public.is_tikora_account_active(author_id));
+
+drop policy if exists "active accounts can create comments" on public.comments;
+create policy "active accounts can create comments"
+  on public.comments as restrictive for insert to authenticated
+  with check (public.is_tikora_account_active((select auth.uid())));
+
+drop policy if exists "active accounts can delete comments" on public.comments;
+create policy "active accounts can delete comments"
+  on public.comments as restrictive for delete to authenticated
+  using (public.is_tikora_account_active(author_id));
+
+drop policy if exists "active accounts can create follows" on public.follows;
+create policy "active accounts can create follows"
+  on public.follows as restrictive for insert to authenticated
+  with check (
+    public.is_tikora_account_active(follower_id)
+    and public.is_tikora_account_active(followed_id)
+  );
+
+drop policy if exists "active accounts can remove follows" on public.follows;
+create policy "active accounts can remove follows"
+  on public.follows as restrictive for delete to authenticated
+  using (public.is_tikora_account_active(follower_id));
+
+drop policy if exists "active accounts can like posts" on public.post_likes;
+create policy "active accounts can like posts"
+  on public.post_likes as restrictive for insert to authenticated
+  with check (public.is_tikora_account_active(user_id));
+
+drop policy if exists "active accounts can remove likes" on public.post_likes;
+create policy "active accounts can remove likes"
+  on public.post_likes as restrictive for delete to authenticated
+  using (public.is_tikora_account_active(user_id));
+
+drop policy if exists "active accounts can create LIVE rooms" on public.live_rooms;
+create policy "active accounts can create LIVE rooms"
+  on public.live_rooms as restrictive for insert to authenticated
+  with check (public.is_tikora_account_active(host_id));
+
+drop policy if exists "active accounts can update LIVE rooms" on public.live_rooms;
+create policy "active accounts can update LIVE rooms"
+  on public.live_rooms as restrictive for update to authenticated
+  using (public.is_tikora_account_active(host_id))
+  with check (public.is_tikora_account_active(host_id));
+
+drop policy if exists "active accounts can delete LIVE rooms" on public.live_rooms;
+create policy "active accounts can delete LIVE rooms"
+  on public.live_rooms as restrictive for delete to authenticated
+  using (public.is_tikora_account_active(host_id));
+
+drop policy if exists "active users can change LIVE participation" on public.live_participants;
+create policy "active users can change LIVE participation"
+  on public.live_participants as restrictive for all to authenticated
+  using (
+    public.is_tikora_account_active(user_id)
+    and public.is_tikora_account_active((select auth.uid()))
+  )
+  with check (
+    public.is_tikora_account_active(user_id)
+    and public.is_tikora_account_active((select auth.uid()))
+  );
+
+-- Existing send_gift also writes gift_events. This trigger makes deactivation
+-- enforceable for LIVE gifts without duplicating or rewriting the send_gift RPC.
+create or replace function public.guard_tikora_active_gift_accounts()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $
+begin
+  if not public.is_tikora_account_active(new.sender_id) then
+    raise exception 'Reactivate your Tikora account before sending gifts';
+  end if;
+  if not public.is_tikora_account_active(new.recipient_id) then
+    raise exception 'This creator is not currently accepting gifts';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists tikora_guard_active_live_gift_accounts on public.gift_events;
+create trigger tikora_guard_active_live_gift_accounts
+  before insert on public.gift_events
+  for each row execute function public.guard_tikora_active_gift_accounts();
+
+drop trigger if exists tikora_guard_active_video_gift_accounts on public.video_gift_events;
+create trigger tikora_guard_active_video_gift_accounts
+  before insert on public.video_gift_events
+  for each row execute function public.guard_tikora_active_gift_accounts();
+
+revoke all on function public.guard_tikora_active_gift_accounts() from public, anon, authenticated;
+
+-- Aggregate the recipient's video support on the server so large creator
+-- accounts are not truncated by the default PostgREST row limit.
+create or replace function public.get_tikora_video_gift_summary()
+returns table(gross_gift_coins bigint, gift_count bigint)
+language sql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $
+  select
+    coalesce(sum(e.coins_spent), 0)::bigint,
+    coalesce(sum(e.quantity), 0)::bigint
+  from public.video_gift_events e
+  where e.recipient_id = (select auth.uid());
+$;
+
+revoke all on function public.get_tikora_video_gift_summary() from public, anon;
+grant execute on function public.get_tikora_video_gift_summary() to authenticated;
+
 commit;
