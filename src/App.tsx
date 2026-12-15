@@ -1828,6 +1828,20 @@ function App() {
       }
     }
     void loadLiveRoomState()
+    const giftingChannel = apiClient.channel('tikora-live-gifting-controls-' + liveRoom.id)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'live_rooms',
+        filter: 'id=eq.' + liveRoom.id,
+      }, (payload) => {
+        const roomUpdate = payload.new as { gifts_enabled?: boolean }
+        setActiveRoom((current) => current?.id === liveRoom.id
+          ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false }
+          : current)
+      })
+      .subscribe()
+
     const goalChannel = apiClient.channel('tikora-live-goal-' + liveRoom.id)
       .on('postgres_changes', {
         event: '*',
@@ -1871,6 +1885,7 @@ function App() {
     return () => {
       cancelled = true
       void apiClient.removeChannel(goalChannel)
+      void apiClient.removeChannel(giftingChannel)
     }
   }, [session?.user.id, activeRoom?.id])
 
