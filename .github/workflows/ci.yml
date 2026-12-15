@@ -30,6 +30,9 @@ jobs:
       - name: Validate reference manifest integrity
         run: npm run check:references
 
+      - name: Validate LIVE goal lifecycle wiring
+        run: npm run check:gift-goals
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
