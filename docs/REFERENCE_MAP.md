@@ -247,3 +247,11 @@ The two reference repositories remain separate and unchanged. Their indexed asse
 - **Personal Tools:** Activity Center reuses notifications and invitations; Offline Videos uses device-local IndexedDB; Your QR Code encodes the profile/discovery link.
 - **Creation & business tools:** Business stores a local business-profile draft; Business Suite aggregates existing wallet/gift-ledger figures; Tikora Studio links to the existing Creator Studio; Promote saves a plan only and does not create an advert.
 - **Settings and Privacy:** device-local preference controls are exposed, with backend enforcement explicitly left as an implementation prerequisite.
+
+## Migration 027: LIVE gifting access hardening
+
+- Replaces the existing `send_gift` transaction function rather than creating a second gifting ledger.
+- Rechecks that the sender and recipient accounts are active, the LIVE room is active and visible to the sender, the recipient is an active host/co-host/guest participant, and the recipient's account-level gift preferences allow the sender.
+- Uses a shared lock on the LIVE room so concurrent gift sends remain compatible while host pause/resume updates wait for in-flight sends to finish.
+- Keeps wallet debit, gift event, combo progression, gifter XP and League score updates in the existing atomic transaction.
+- Apply migration 027 after migrations 001–026 to the dedicated Tikora Supabase project. Do not apply Tikora migrations to the separate Minglora project.
