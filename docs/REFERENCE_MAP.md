@@ -106,7 +106,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–024 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–027 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
@@ -247,3 +247,11 @@ The two reference repositories remain separate and unchanged. Their indexed asse
 - **Personal Tools:** Activity Center reuses notifications and invitations; Offline Videos uses device-local IndexedDB; Your QR Code encodes the profile/discovery link.
 - **Creation & business tools:** Business stores a local business-profile draft; Business Suite aggregates existing wallet/gift-ledger figures; Tikora Studio links to the existing Creator Studio; Promote saves a plan only and does not create an advert.
 - **Settings and Privacy:** device-local preference controls are exposed, with backend enforcement explicitly left as an implementation prerequisite.
+
+## Migration 027: LIVE gifting access hardening
+
+- Replaces the existing `send_gift` transaction function rather than creating a second gifting ledger.
+- Rechecks that the sender and recipient accounts are active, the LIVE room is active and visible to the sender, the recipient is an active host/co-host/guest participant, and the recipient's account-level gift preferences allow the sender.
+- Uses a shared lock on the LIVE room so concurrent gift sends remain compatible while host pause/resume updates wait for in-flight sends to finish.
+- Keeps wallet debit, gift event, combo progression, gifter XP and League score updates in the existing atomic transaction.
+- Apply migration 027 after migrations 001–026 to the dedicated Tikora Supabase project. Do not apply Tikora migrations to the separate Minglora project.
