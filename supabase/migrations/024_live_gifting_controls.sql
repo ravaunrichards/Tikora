@@ -179,14 +179,17 @@ begin
     raise exception 'Recipient is not an active participant in this LIVE';
   end if;
 
-  select
-    coalesce(preference.allow_gifts, true),
-    coalesce(preference.sender_policy, 'everyone')
-  into v_recipient_allows_gifts, v_recipient_sender_policy
-  from public.profiles recipient
-  left join public.tikora_gifting_preferences preference on preference.user_id = recipient.id
-  where recipient.id = p_recipient_id;
-  if not found then raise exception 'Gift recipient account was not found'; end if;
+  select allow_gifts, sender_policy
+    into v_recipient_allows_gifts, v_recipient_sender_policy
+  from public.tikora_gifting_preferences
+  where user_id = p_recipient_id
+  for share;
+  if not found then
+    -- The migration seeds existing profiles and an insert trigger covers new ones.
+    -- Treat any exceptional missing preference row as the non-restrictive default.
+    v_recipient_allows_gifts := true;
+    v_recipient_sender_policy := 'everyone';
+  end if;
   if not v_recipient_allows_gifts then
     raise exception 'This creator is not accepting LIVE gifts';
   end if;
