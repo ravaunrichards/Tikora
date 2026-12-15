@@ -6,6 +6,10 @@ const migration = readFileSync(
   new URL('../supabase/migrations/022_live_goal_lifecycle_realtime.sql', import.meta.url),
   'utf8',
 );
+const activityMigration = readFileSync(
+  new URL('../supabase/migrations/023_live_viewer_like_goal_progress.sql', import.meta.url),
+  'utf8',
+);
 
 assert.match(app, /const title = giftGoalTitle\.trim\(\)/, 'the user-entered title must be saved');
 assert.match(app, /set_tikora_live_goal/, 'goal creation and editing must use the atomic server RPC');
@@ -24,4 +28,15 @@ assert.match(migration, /create or replace function public\.set_tikora_live_goal
 assert.match(migration, /alter publication supabase_realtime add table public\.live_goals/,
   'goal lifecycle changes must be published through Supabase Realtime');
 
-console.log('Verified Tikora LIVE goal title persistence, atomic single-active-goal saves, removal events and realtime progress wiring.');
+assert.match(activityMigration, /create table if not exists public\\.live_goal_viewer_progress/,
+  'Viewer goal counting must use a protected per-goal deduplication ledger');
+assert.match(activityMigration, /after insert or update of last_heartbeat_at on public\\.live_room_viewer_activity/,
+  'real server viewer heartbeats must advance Viewer goals');
+assert.match(activityMigration, /create trigger tikora_seed_live_goal_viewers[\\s\\S]*?after insert on public\\.live_goals/,
+  'active viewers must be included when a Viewer goal is created');
+assert.match(activityMigration, /perform public\\.advance_tikora_live_goal\\(p_room_id, 'like', 1\\)/,
+  'every authenticated Like action must advance Like goals independently of Top Viewer point caps');
+assert.match(activityMigration, /revoke all on public\\.live_goal_viewer_progress from public, anon, authenticated/,
+  'clients must not be able to manipulate the private Viewer goal deduplication ledger');
+
+console.log('Verified Tikora LIVE Gift, Viewer and Like goal progress, title persistence, atomic single-active-goal saves and Realtime lifecycle wiring.');
