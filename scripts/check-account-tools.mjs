@@ -11,12 +11,13 @@ const business = read('src/BusinessTools.tsx')
 const styles = read('src/account-tools.css')
 const main = read('src/main.tsx')
 
-for (const label of ['Balance', 'Activity Center', 'Offline Videos', 'Your QR Code', 'Business', 'Business Suite', 'Tikora Studio', 'Promote', 'Settings and Privacy']) {
+for (const label of ['Balance', 'Activity Center', 'Offline Videos', 'Your QR Code', 'Business Center', 'Business Suite', 'Tikora Studio', 'Promote', 'Settings and Privacy']) {
   assert.ok(more.includes(label), `More menu must expose ${label}`)
 }
 assert.match(app, /screen === 'activity-center' && renderNotifications\('Activity Center'\)/, 'Activity Center must reuse the existing notification center')
 assert.match(app, /screen === 'studio' && renderStudio\(\)/, 'Tikora Studio must reuse the existing creator studio')
 assert.match(app, /screen === 'business' && <BusinessAccount \/>/, 'Business route must use the business profile component')
+assert.match(business, /<h1>Business Center<\/h1>/, 'Business Center route must display the requested page title')
 assert.match(app, /screen === 'business-suite' && renderBusinessSuite\(\)/, 'Business Suite route must be wired')
 assert.match(app, /screen === 'promote' && renderPromote\(\)/, 'Promote route must be wired')
 assert.match(app, /tikora\.privacy\.profilePrivate/, 'Private profile preference must persist locally')
