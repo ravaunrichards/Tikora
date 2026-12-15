@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './account-center.css'
@@ -50,7 +50,7 @@ export function VerificationCenter({ session, onNotify }: BaseProps) {
     return () => { cancelled = true }
   }, [session?.user.id])
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!session || !supabase || saving || verified) return
     setSaving(true)
