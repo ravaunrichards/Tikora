@@ -13,7 +13,7 @@ const packageJson = JSON.parse(read('package.json'))
 
 assert.match(app, /VideoGiftTray/, 'Feed must render the dedicated video-gift control')
 assert.match(app, /post\.mediaType === 'video'/, 'Video gifts must only appear on video posts')
-assert.match(app, /send_video_gift/, 'Video gifting must use its server-side transaction')
+assert.match(app, /<VideoGiftTray/, 'Video posts must render the video-gift component')
 assert.match(videoGift, /supabase\.rpc\('send_video_gift'/, 'Video-gift UI must call the atomic RPC')
 assert.match(videoGift, /coins_remaining/, 'Video-gift UI must reconcile the returned wallet balance')
 assert.match(migration, /create table if not exists public\.video_gift_events/, 'Video gift events need a durable ledger')
