@@ -1,0 +1,87 @@
+# Tikora Android application and release builds
+
+Tikora uses Capacitor 9 to package the existing React application as an Android app. The Android app and website share the same Tikora frontend, Supabase integration, LiveKit client and payment code. This avoids maintaining a second implementation of social features.
+
+## Requirements
+
+- Node.js 24 or later
+- Java 21
+- Android SDK and Android Studio
+- Android API 26 or later
+
+## Generate and run the Android project
+
+From the repository root:
+
+```bash
+npm install
+npm run build
+npx cap add android
+npx cap sync android
+node scripts/prepare-android.mjs
+```
+
+Open the generated project in Android Studio:
+
+```bash
+npx cap open android
+```
+
+Build an installable debug APK:
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+The APK is written to:
+
+`android/app/build/outputs/apk/debug/app-debug.apk`
+
+After the first Android platform is generated, the convenience scripts are available:
+
+- `npm run android:sync` — rebuild the website and sync Capacitor.
+- `npm run android:debug` — sync and compile the debug APK.
+
+## Camera, microphone and media access
+
+The Android manifest declares Internet, camera, microphone, audio-settings and Android 13+ notification permissions. Camera and microphone hardware are optional at install time so devices without those features can still install Tikora. Media selection uses the Android/WebView system picker rather than requesting broad storage access.
+
+The existing LIVE camera/microphone publishing still requires a valid signed-in session, the Tikora Supabase migrations, configured LiveKit credentials and the deployed `livekit-token` function. Declaring Android permissions does not create or deploy those services.
+
+## Website build
+
+Vite produces both `dist/index.html` and `dist/Tikora.html`. Both entry points mount the same React application. The canonical requested entry is `Tikora.html`; it is not a duplicated app.
+
+```bash
+npm run build
+```
+
+## Automated APK and source delivery
+
+The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual workflow dispatch. It builds the website, generates the Capacitor Android project, compiles the debug and release variants, and uploads a 30-day GitHub Actions artifact containing:
+
+- `Tikora.apk` — debug-signed and installable on Android for testing.
+- `Tikora-release-unsigned.apk` — release variant when no signing keystore is configured.
+- `Tikora-release.apk` — signed release APK when release signing secrets are configured.
+- `Tikora-Android-Source.zip` — generated Android Studio project and Tikora source.
+- `dist/` — the built website, including `Tikora.html`.
+
+Open the latest successful **Tikora Android and website delivery** run in the repository Actions tab and download the `Tikora-Android-and-Website` artifact.
+
+## Production release signing
+
+Do not commit a keystore or its passwords to GitHub. To produce a signed release APK, create and back up a private Android release keystore, then add these repository Actions secrets:
+
+- `TIKORA_ANDROID_KEYSTORE_BASE64` — base64-encoded `.jks` keystore.
+- `TIKORA_ANDROID_KEYSTORE_PASSWORD` — keystore password.
+- `TIKORA_ANDROID_KEY_ALIAS` — signing key alias.
+- `TIKORA_ANDROID_KEY_PASSWORD` — signing key password.
+
+The Android workflow supplies these secrets to the release-signing configuration. Without them, it deliberately produces an unsigned release variant and a debug-signed installable APK. Keep the keystore and its recovery copy secure; losing the signing key can prevent updates to an already-published application.
+
+## Backend and payment boundary
+
+The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. A production Tikora Supabase project must have migrations 001–021 applied and the required Edge Functions and secrets deployed. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved package values, currency and merchant credentials are configured.
+
+This build pipeline does not claim that backend migrations, LiveKit, PayPal or push-notification providers have been deployed.

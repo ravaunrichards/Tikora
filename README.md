@@ -29,7 +29,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Supabase schema, migrations and Edge Function
 - LiveKit room connection adapter
 
-Use Node.js 22.12 or later.
+Use Node.js 24 or later.
 
 ## Run locally
 
@@ -65,3 +65,10 @@ The Help Centre includes searchable FAQs, Contact Support, Report a Problem and 
 - Gift Gallery highlights the exact catalogue entries Enigmatic Creed and Guardian's Pledge (both listed at 4,999 coins in the dated catalogue snapshot).
 - LIVE Viewer Rankings has separate Top viewers and Guardian tabs. Top Viewers use the supplied like/comment/gift-coin scoring formula with watch time as a tie-break. Weekly Guardian standings count only Guardian's Pledge gifts received by the LIVE creator.
 - Migration 016 uses a fail-closed age verification gate for Top Viewer access. A trusted age-verification service must populate the server-only eligibility table before users can access that tab. Guardian standings are separate.
+
+
+## Website and Android application
+
+The requested `Tikora.html` entry point and the existing `index.html` both mount the same responsive Tikora React application. Build the website with `npm run build`; Vite writes the production site to `dist/`.
+
+Tikora's Android app uses Capacitor 9 and shares the same frontend and backend adapters. Generate the Android Studio project with `npx cap add android`, sync it with `npx cap sync android`, and build a debug APK with `npm run android:debug` after the initial platform generation. The GitHub Actions workflow `.github/workflows/android.yml` builds the APK and uploads the Android source project and website as the `Tikora-Android-and-Website` artifact. See [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) for permissions, release signing and backend prerequisites.

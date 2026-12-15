@@ -1,0 +1,85 @@
+name: Tikora Android and website delivery
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Tikora Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out Tikora
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Build responsive Tikora website
+        run: npm run build
+
+      - name: Generate Capacitor Android project
+        run: npx cap add android
+
+      - name: Sync web app and native plugins
+        run: npx cap sync android
+
+      - name: Apply Tikora Android permissions and optional release signing
+        run: node scripts/prepare-android.mjs
+        env:
+          TIKORA_ANDROID_KEYSTORE_BASE64: ${{ secrets.TIKORA_ANDROID_KEYSTORE_BASE64 }}
+
+      - name: Build installable debug APK and release variant
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+        env:
+          TIKORA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TIKORA_ANDROID_KEYSTORE_PASSWORD }}
+          TIKORA_ANDROID_KEY_ALIAS: ${{ secrets.TIKORA_ANDROID_KEY_ALIAS }}
+          TIKORA_ANDROID_KEY_PASSWORD: ${{ secrets.TIKORA_ANDROID_KEY_PASSWORD }}
+
+      - name: Package APKs and Android source project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p delivery
+          cp android/app/build/outputs/apk/debug/app-debug.apk delivery/Tikora.apk
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk delivery/Tikora-release.apk
+          elif [ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk delivery/Tikora-release-unsigned.apk
+          fi
+          zip -qr delivery/Tikora-Android-Source.zip \
+            android capacitor.config.ts package.json package-lock.json \
+            index.html Tikora.html vite.config.ts tsconfig.json \
+            src public scripts docs/ANDROID_RELEASE.md \
+            -x 'android/.gradle/*' 'android/**/build/*' 'android/app/tikora-release.jks'
+          ls -lh delivery
+
+      - name: Upload Tikora website and Android deliverables
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tikora-Android-and-Website
+          path: |
+            delivery/*
+            dist/
+          if-no-files-found: error
+          retention-days: 30

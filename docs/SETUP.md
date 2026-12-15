@@ -3,7 +3,7 @@
 ## 1. Local front end
 
 Requirements:
-- Node.js 22.12 or later
+- Node.js 24 or later
 - npm
 - Git
 
@@ -159,3 +159,10 @@ Migration 021 adds admin-configured wallet packages and a server-side PayPal che
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
 Run `supabase db push`, configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and `TIKORA_APP_URL` as Supabase Edge Function secrets, then deploy `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
+
+
+## Android application
+
+Tikora's Android app wraps the existing React application with Capacitor 9; it does not fork or replace the web application. See [ANDROID_RELEASE.md](ANDROID_RELEASE.md) for Android Studio, permissions, APK build steps, workflow artifacts and release signing.
+
+For a first local Android build, generate the platform with `npx cap add android`, sync the web app with `npx cap sync android`, then run `node scripts/prepare-android.mjs` and `cd android && ./gradlew assembleDebug`. The automated Android workflow performs those steps on an Android-enabled runner.
