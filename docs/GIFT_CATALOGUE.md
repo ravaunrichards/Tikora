@@ -5,7 +5,7 @@
 - **Entries:** 1,687 unique gifts.
 - **Captured:** 2026-12-14.
 - **Primary catalogue source:** [Livecade TikTok gift list](https://livecade.io/tiktok-gift-list/), linked in [Reference/reference websites.txt](https://github.com/ravaunrichards/Reference/blob/main/reference%20websites.txt).
-- **Additional comparison source:** [StreamDPS gifts by country](https://streamdps.com/tiktok-widgets/gifts/).
+- **Additional comparison source:** [StreamDPS gifts by country](https://streamdps.com/tiktok-widgets/gifts/), with country-specific lists (Jamaica is not currently listed as a selectable country).
 - **Official product guidance:** [TikTok Gifts help](https://support.tiktok.com/en/live-gifts-wallet/gifts/gifts).
 - **Repository files:** `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`.
 
@@ -17,13 +17,13 @@ The 1,687 records have unique IDs and unique name/coin-price pairs in this snaps
 
 ## Source comparison and regional pricing
 
-StreamDPS provides a country-filtered gift listing, so its contents can differ by country and can include repeated names at different coin values. It is useful as a comparison source, not a universal or official API. TikTok's own help guidance says the coin amount required for a gift is displayed below that gift in TikTok; the current in-app LIVE tray is the final check for a viewer's region and account.
+StreamDPS provides an all-country listing and selectable country-specific lists, so its contents can differ by country and can include repeated names at different coin values. Its current country selector does not list Jamaica. It is useful as a comparison source, not a universal or official API. The StreamDPS page is paginated; do not treat a single page or the all-country view as a complete Jamaica catalogue. TikTok's own help guidance says the coin amount required for a gift is displayed below that gift in TikTok; the current in-app LIVE tray is the final check for a viewer's region and account.
 
 This catalogue remains a dated third-party snapshot. Do not silently overwrite it with prices from another region or merge different gifts solely because their display names match. A future refresh should retain region, capture date, original gift identity and source provenance for every entry.
 
 ## Artwork and usage limits
 
-Artwork is referenced through the source CDN and loaded on demand; the repository does not bulk-copy third-party gift artwork into Tikora's own asset store. StreamDPS image links are hosted on its CDN, and the reference page does not itself establish redistribution rights. TikTok gift artwork may also be protected intellectual property. Do not mirror, rehost, bundle or commercially redistribute those images unless Tikora has documented permission or a suitable licence. If permission is unavailable, keep source links for internal comparison and use original Tikora artwork for production.
+Artwork is referenced through the Livecade source CDN and loaded on demand; the repository does not bulk-copy third-party gift artwork into Tikora's own asset store. StreamDPS image links are hosted on its CDN, and the reference page does not itself establish redistribution rights. Do not download or rehost either provider's complete artwork set without an explicit licence or permission. TikTok gift artwork may also be protected intellectual property. Do not mirror, rehost, bundle or commercially redistribute those images unless Tikora has documented permission or a suitable licence. If permission is unavailable, keep source links for internal comparison and use original Tikora artwork for production.
 
 The source pages do not provide authorized animation or sound files for every gift. Tikora therefore keeps its existing synthesized sound cues and generic animation fallback.
 

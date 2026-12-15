@@ -11,7 +11,7 @@ assert.equal(gifts.length, 1687, 'the dated 2026-12-14 snapshot must retain all 
 
 const snapshotDate = source.match(/giftCatalogueSnapshotDate = '([^']+)'/)?.[1];
 assert.equal(snapshotDate, '2026-12-14', 'catalogue snapshot date must match the reviewed source snapshot');
-assert.ok(source.includes("giftCatalogueSourceUrl = 'https://livecade.io/tiktok-gift-list/''),
+assert.ok(source.includes("giftCatalogueSourceUrl = 'https://livecade.io/tiktok-gift-list/'"),
   'catalogue source provenance must remain explicit');
 
 const ids = new Set();
