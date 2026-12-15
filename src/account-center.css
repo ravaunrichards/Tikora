@@ -1,0 +1,30 @@
+.video-gift-trigger{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:7px 10px;border:1px solid rgba(245,190,111,.24);border-radius:9px;color:#f5d39a;background:rgba(245,190,111,.075);font-size:10px;font-weight:700;cursor:pointer}
+.video-gift-trigger:disabled{opacity:.45;cursor:not-allowed}
+.video-gift-backdrop{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:18px;background:rgba(3,6,17,.82);backdrop-filter:blur(10px)}
+.video-gift-panel{display:grid;gap:13px;width:min(620px,100%);max-height:min(86vh,820px);overflow:auto;padding:20px;border:1px solid rgba(190,203,255,.16);border-radius:19px;background:#111728;box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.video-gift-heading{display:flex;justify-content:space-between;gap:14px}.video-gift-heading h2{margin:5px 0;font-size:20px}.video-gift-heading p{margin:0;color:#9ca8c2;font-size:11px}
+.video-gift-search{display:grid;gap:6px;color:#aab5cc;font-size:10px}.video-gift-search input{width:100%;padding:11px 12px;border:1px solid rgba(190,203,255,.14);border-radius:9px;color:#f2f4ff;background:#090f1e}
+.video-gift-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-height:140px}
+.video-gift-card{display:grid;justify-items:center;gap:5px;min-width:0;padding:10px 5px;border:1px solid rgba(190,203,255,.1);border-radius:11px;color:#f2f4ff;background:rgba(255,255,255,.025);cursor:pointer}
+.video-gift-card.selected{border-color:#f1c978;background:rgba(241,201,120,.1)}
+.video-gift-art{display:grid;place-items:center;width:48px;height:48px;font-size:29px}.video-gift-art img{max-width:100%;max-height:100%;object-fit:contain}
+.video-gift-card strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}.video-gift-card small{color:#c9b17f;font-size:8px}
+.video-gift-footer{display:grid;gap:10px;padding-top:12px;border-top:1px solid rgba(190,203,255,.1)}
+.video-gift-quantity,.video-gift-total{display:flex;align-items:center;gap:8px;color:#aab5cc;font-size:10px}
+.video-gift-quantity button{padding:6px 10px;border:1px solid rgba(190,203,255,.14);border-radius:8px;color:#c9d2e8;background:transparent;font-size:10px}
+.video-gift-quantity button.selected{border-color:#e9c270;color:#f8d99c;background:rgba(233,194,112,.12)}
+.video-gift-total{justify-content:space-between}.video-gift-total strong{color:#f3d493;font-size:14px}
+.video-gift-footer>small{color:#7f8ba8;font-size:9px;line-height:1.5}
+.account-center-page{max-width:900px;margin:0 auto}.account-center-page h2{margin:5px 0 10px}
+.account-center-form{display:grid;gap:9px;margin-top:16px}.account-center-note,.account-center-error,.account-center-success{font-size:10px;line-height:1.65}
+.account-center-note{color:#9ca8c2}.account-center-error{color:#ff9aab}.account-center-success{color:#8fe1c1}
+.account-center-danger{border-color:rgba(255,100,121,.25)}
+.button-danger{padding:10px 14px;border:1px solid rgba(255,100,121,.38);border-radius:9px;color:#ffd2d9;background:rgba(255,83,110,.13);font-size:11px;font-weight:700;cursor:pointer}
+.button-danger:disabled{opacity:.45;cursor:not-allowed}
+.account-center-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 10px}
+.account-center-metrics>div{display:grid;gap:6px;padding:15px;border:1px solid rgba(190,203,255,.1);border-radius:11px;background:rgba(255,255,255,.025)}
+.account-center-metrics strong{color:#f4d79e;font-size:22px}.account-center-metrics small{color:#9aa6c0;font-size:9px}
+.account-center-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.account-center-status-grid>span{display:grid;gap:4px;padding:11px;border:1px solid rgba(190,203,255,.1);border-radius:9px}
+.account-center-status-grid strong{font-size:10px;color:#f2f4ff}.account-center-status-grid small{font-size:9px;color:#9aa6c0}
+@media(max-width:620px){.video-gift-panel{padding:14px}.video-gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.account-center-metrics,.account-center-status-grid{grid-template-columns:1fr}.video-gift-footer .button{width:100%}}
