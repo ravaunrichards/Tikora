@@ -121,7 +121,7 @@ export function Promote({ posts }: { posts: PromotionPost[] }) {
           <option>Video views</option><option>Profile visits</option><option>Website clicks</option>
         </select>
         <div className="promote-budget-grid">
-          <div><label className="field-label" htmlFor="promote-budget">Planning budget (USD/day)</label><input id="promote-budget" className="text-field" type="number" min={1} max={10000} step={1} value={draft.dailyBudget} onChange={(event) => { setDraft((current) => ({ ...current, dailyBudget: Math.max(1, Math.min(10000, Number(event.target.value) || 1)) })); setSavedMessage('') }} /></div>
+          <div><label className="field-label" htmlFor="promote-budget">Planning budget (units/day)</label><input id="promote-budget" className="text-field" type="number" min={1} max={10000} step={1} value={draft.dailyBudget} onChange={(event) => { setDraft((current) => ({ ...current, dailyBudget: Math.max(1, Math.min(10000, Number(event.target.value) || 1)) })); setSavedMessage('') }} /></div>
           <div><label className="field-label" htmlFor="promote-days">Duration (days)</label><input id="promote-days" className="text-field" type="number" min={1} max={30} value={draft.durationDays} onChange={(event) => { setDraft((current) => ({ ...current, durationDays: Math.max(1, Math.min(30, Number(event.target.value) || 1)) })); setSavedMessage('') }} /></div>
         </div>
         <button type="button" className="button button-primary full-button" disabled={!posts.length} onClick={saveDraft}>Save promotion draft</button>
