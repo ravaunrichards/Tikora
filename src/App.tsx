@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { App as NativeApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
 import {
@@ -572,6 +574,32 @@ function GuardianCountdown({ endsAt }: { endsAt: string }) {
 
 function App() {
   const [screen, setScreen] = useState<Screen>('home')
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+
+    let disposed = false
+    let removeBackButtonListener: (() => void) | undefined
+
+    void NativeApp.addListener('backButton', () => {
+      if (screen !== 'home') {
+        setScreen('home')
+        return
+      }
+      void NativeApp.exitApp()
+    }).then((listener) => {
+      if (disposed) {
+        void listener.remove()
+      } else {
+        removeBackButtonListener = () => { void listener.remove() }
+      }
+    }).catch(() => undefined)
+
+    return () => {
+      disposed = true
+      removeBackButtonListener?.()
+    }
+  }, [screen])
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [authOpen, setAuthOpen] = useState(false)

@@ -9,22 +9,30 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:migrations": "node scripts/check-migration-versions.mjs",
-    "check:references": "node scripts/check-reference-manifest.mjs"
+    "check:references": "node scripts/check-reference-manifest.mjs",
+    "android:add": "cap add android",
+    "android:sync": "npm run build && cap sync android",
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
     "livekit-client": "2.26.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/status-bar": "9.0.2"
   },
   "devDependencies": {
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "5.9.3",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.0.0"
   }
 }
