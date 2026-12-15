@@ -18,7 +18,8 @@
     "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs",
     "check:account-tools": "node scripts/check-account-tools.mjs",
     "check:gifting-controls": "node scripts/check-gifting-controls.mjs",
-    "check:wallet-topups": "node scripts/check-wallet-topups.mjs"
+    "check:wallet-topups": "node scripts/check-wallet-topups.mjs",
+    "check:account-monetization": "node scripts/check-account-monetization.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
