@@ -1,0 +1,25 @@
+# Tikora LIVE broadcast formats
+
+Tikora keeps one LIVE room and LiveKit publishing path, with three explicit creator formats:
+
+| Studio option | Published media | Notes |
+| --- | --- | --- |
+| Video + Audio | Camera video and microphone audio | Standard camera LIVE. Camera can be toggled while publishing. |
+| Audio only | Microphone audio | No camera or screen capture is started. The room stage uses the audio-first presentation. |
+| Game livestream | Microphone audio, plus a screen/game video track after the creator taps **Share gameplay** | Screen capture is a separate user gesture. Tikora requests system audio where the browser and selected screen source allow it. |
+
+## Gameplay sharing
+
+The screen-share permission flow is intentionally not started while a room is still being created or connected. Browsers require screen capture to be initiated from a fresh user action, so creators first enter the game LIVE and then tap **Share gameplay**. The same control is available to authorized hosts, co-hosts and Multi-Guest publishers. Viewers remain subscribe-only.
+
+Creators can stop screen sharing from the room controls. If the browser or embedded app does not expose the Screen Capture API, Tikora displays a supported-browser/HTTPS message instead of silently opening a non-working game stream. Browser and device support for shared system audio varies; the creator microphone remains a separate audio track.
+
+## Existing LIVE features retained
+
+Co-host compositions (Duo, Trio, Squad and Team 2v2), Multi-Guest participation, audience controls, LiveKit viewer subscriptions, live chat, gifts, goals and battles continue to use their existing room, policy and database structures. Co-host and Multi-Guest remain separate participation roles.
+
+## Production and deployment requirements
+
+The Tikora migrations 001–023 are committed in this repository, but must be applied to the dedicated Tikora Supabase project in order before production use. Do not apply them to an unrelated Supabase project. Configure the Supabase URL/anon key and server-side LiveKit URL/API key/API secret before deploying `livekit-token` and `manage-live-participant`.
+
+Screen sharing is capability-gated in the browser. End-to-end validation on Android devices requires testing the actual Capacitor/WebView version and its native screen-capture support; this code does not claim to add a native Android MediaProjection implementation. LiveKit recording/egress, replay storage, clipping and highlight generation still require separate provider and storage configuration.
