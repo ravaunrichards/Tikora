@@ -1385,7 +1385,7 @@ function App() {
           category: 'Creator',
         }))
         const liveRoomItems: BackendLiveRoom[] = []
-        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean }[]) {
+        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean; gifts_enabled: boolean }[]) {
           const host = mappedHosts.find((creator) => creator.id === room.host_id)
           if (host) {
             liveRoomItems.push({
@@ -2894,7 +2894,7 @@ function App() {
         return
       }
       const result = data as { allow_gifts?: boolean; sender_policy?: string } | null
-      if (result?.allow_gifts !== allowGifts || result.sender_policy !== senderPolicy) {
+      if (!result || typeof result.allow_gifts !== 'boolean' || result.allow_gifts !== allowGifts || result.sender_policy !== senderPolicy) {
         notify('Tikora did not confirm the gifting preference update.')
         return
       }
