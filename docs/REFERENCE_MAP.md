@@ -219,3 +219,15 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Advances Like goals from the authenticated `record_tikora_live_viewer_like` RPC. The Top Viewer leaderboard still awards at most three ranking points per viewer per ten-minute window, while every valid Like action advances the goal.
 - Goal updates use the existing `live_goals` Realtime stream, so viewers share the current count and completion state.
 - Apply migration 023 after migrations 001–022 to the Tikora Supabase project. The viewer deduplication ledger is not readable or writable by client roles.
+
+
+## Screen Time and digital wellbeing
+
+The two reference repositories remain separate and unchanged. Their indexed assets do not identify a distinct Screen Time collection, so Tikora extends its existing More → Settings flow instead of duplicating another preferences system.
+
+- Tracks active foreground use of Tikora while the web app or Android app is visible.
+- Splits usage at the user's local midnight and retains a rolling 30-day local history for the seven-day summary.
+- Offers an optional daily usage limit, recurring break reminders and a configurable sleep wind-down time.
+- Keeps history and preferences in device-local storage; no usage telemetry is sent to Supabase.
+- Reminders appear inside Tikora only, do not block access, and do not run when the app is closed.
+- Does not request Android Usage Access and does not inspect time spent in other apps.
