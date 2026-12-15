@@ -21,7 +21,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { connectToTikoraRoom } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -384,7 +384,7 @@ function LiveKitLocalPreview({
     }
   }, [room, effectName])
 
-  return <div className="livekit-local-preview" aria-label="Your live camera preview">
+  return <div className="livekit-local-preview" aria-label="Your live video preview">
     <div className="livekit-local-video-media" ref={containerRef} />
     {(overlayText.trim() || stickerIcons.length > 0) && <div className="livekit-creator-overlays">
       {stickerIcons.map((icon, index) => <span className="livekit-creator-sticker" key={index}>{icon}</span>)}
@@ -677,6 +677,8 @@ function App() {
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
+  const [screenShareActive, setScreenShareActive] = useState(false)
+  const [screenShareBusy, setScreenShareBusy] = useState(false)
   const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
@@ -2183,6 +2185,7 @@ function App() {
 
     setLiveConnectBusy(true)
     let createdRoomId: string | null = null
+    let connectedRoom: Room | null = null
     try {
       const roomName = 'tikora-' + session.user.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
       const { data: roomRecord, error: insertError } = await supabase
@@ -2206,12 +2209,12 @@ function App() {
       createdRoomId = roomRecord.id
 
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-      await room.localParticipant.setMicrophoneEnabled(true)
-      if (liveMode === 'Camera') {
-        await room.localParticipant.setCameraEnabled(true)
-      } else if (liveMode === 'Mobile gaming') {
-        await room.localParticipant.setScreenShareEnabled(true)
-      }
+      connectedRoom = room
+      const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
+      await enableTikoraPublisherMedia(room, broadcastMode)
+      setMuted(false)
+      setCameraOff(liveMode !== 'Camera')
+      setScreenShareActive(false)
       setLiveKitRoom(room)
       setParticipants([
         { id: session.user.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
@@ -2232,6 +2235,8 @@ function App() {
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
     } catch (error) {
+      if (connectedRoom) await connectedRoom.disconnect().catch(() => undefined)
+      setScreenShareActive(false)
       if (createdRoomId) {
         await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', createdRoomId)
       }
@@ -2243,10 +2248,13 @@ function App() {
 
   async function disconnectLiveMedia() {
     if (liveKitRoom) {
+      await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
       await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
       await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
       await liveKitRoom.disconnect()
     }
+    setScreenShareActive(false)
+    setScreenShareBusy(false)
     setLiveKitRoom(null)
   }
 
@@ -2306,6 +2314,27 @@ function App() {
     if (liveKitRoom && activeRoom?.canPublish && activeRoom.mode === 'Camera') {
       try { await liveKitRoom.localParticipant.setCameraEnabled(!nextCameraOff) }
       catch (error) { notify(error instanceof Error ? error.message : 'Could not change camera state') }
+    }
+  }
+
+  async function toggleLiveScreenShare() {
+    if (!liveKitRoom || !activeRoom?.canPublish || activeRoom.mode !== 'Mobile gaming' || screenShareBusy) return
+    setScreenShareBusy(true)
+    try {
+      if (screenShareActive) {
+        await stopTikoraScreenShare(liveKitRoom)
+        setScreenShareActive(false)
+        notify('Gameplay sharing stopped.')
+      } else {
+        await startTikoraScreenShare(liveKitRoom, () => setScreenShareActive(false))
+        setScreenShareActive(true)
+        notify('Gameplay is live. System audio is shared when your browser and selected screen source support it; your microphone remains on.')
+      }
+    } catch (error) {
+      setScreenShareActive(false)
+      notify(error instanceof Error ? error.message : 'Unable to change gameplay sharing.')
+    } finally {
+      setScreenShareBusy(false)
     }
   }
 
@@ -2384,8 +2413,10 @@ function App() {
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-            await room.localParticipant.setMicrophoneEnabled(true)
-            if (roomRecord.mode === 'camera') await room.localParticipant.setCameraEnabled(true)
+            await enableTikoraPublisherMedia(room, roomRecord.mode)
+            setMuted(false)
+            setCameraOff(roomRecord.mode !== 'camera')
+            setScreenShareActive(false)
             setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
             setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
             setLiveCoHostsEnabled(roomRecord.cohost_enabled)
@@ -2552,18 +2583,14 @@ function App() {
         .single()
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-      await room.localParticipant.setMicrophoneEnabled(true)
-      if (roomRecord.mode === 'camera') {
-        await room.localParticipant.setCameraEnabled(true)
-      } else if (roomRecord.mode === 'mobile_gaming') {
-        await room.localParticipant.setScreenShareEnabled(true)
-      }
+      await enableTikoraPublisherMedia(room, roomRecord.mode)
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
       setLiveKitRoom(room)
       setMuted(false)
       setCameraOff(roomRecord.mode !== 'camera')
+      setScreenShareActive(false)
       setActiveRoom({
         id: roomRecord.id,
         roomName: roomRecord.room_name,
@@ -3855,6 +3882,7 @@ function App() {
       setLiveKitRoom(room)
       setMuted(true)
       setCameraOff(true)
+      setScreenShareActive(false)
       setActiveRoom({
         id: item.id,
         roomName: item.roomName,
@@ -4510,12 +4538,12 @@ function App() {
             <div className="field-label">Choose your format</div>
             <div className="mode-options">
               {([
-                { name: 'Camera', icon: '◉', detail: 'Video and audio' },
-                { name: 'Audio only', icon: '♫', detail: 'Voice-first room' },
-                { name: 'Mobile gaming', icon: '▣', detail: 'Share your gameplay' },
+                { name: 'Camera', label: 'Video + Audio', icon: '◉', detail: 'Your camera and microphone' },
+                { name: 'Audio only', label: 'Audio only', icon: '♫', detail: 'Voice-first room with no camera' },
+                { name: 'Mobile gaming', label: 'Game livestream', icon: '▣', detail: 'Share gameplay and microphone; game audio where supported' },
               ] as const).map((mode) => (
                 <button type="button" key={mode.name} className={liveMode === mode.name ? 'mode-option selected' : 'mode-option'} onClick={() => setLiveMode(mode.name)}>
-                  <span className="mode-icon">{mode.icon}</span><strong>{mode.name}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
+                  <span className="mode-icon">{mode.icon}</span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
                 </button>
               ))}
             </div>
@@ -4671,7 +4699,11 @@ function App() {
               <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
-                <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
+                {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
+                  ? <button className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareBusy ? 'Starting…' : screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>
+                  : activeRoom.mode === 'Camera' && activeRoom.canPublish
+                    ? <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
+                    : null}
                 <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>

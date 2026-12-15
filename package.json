@@ -14,7 +14,8 @@
     "android:sync": "npm run build && cap sync android",
     "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "check:gift-goals": "node scripts/check-gift-goal-lifecycle.mjs",
-    "check:screen-time": "node scripts/check-screen-time.mjs"
+    "check:screen-time": "node scripts/check-screen-time.mjs",
+    "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
