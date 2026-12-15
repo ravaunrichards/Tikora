@@ -18,6 +18,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Explicit Host A vs Host B, Host A/B/C, Host A/B/C/D and Hosts A & B vs C & D compositions.
 - Team battles, gift scoring, top-gifter recognition and victory-lap preview.
 - Daily creator Rankings with a Jamaica-midnight reset, weekly League standings, Popular LIVE discovery, completed-day Ranking History and access to the existing Send Gifts flow.
+- Screen Time wellbeing: active Tikora foreground usage, seven-day history, configurable daily limits, break reminders and local-time sleep reminders, with private on-device storage.
 - Three independent event countdowns for Noticeboard, Guest Showdown and LIVE Show, driven by shared Supabase schedules and Realtime updates.
 - Database-backed 1,687-gift reference catalogue with six price bands, name/price search, source artwork links, favourites and incremental rendering; server-side coin spending, LIVE gift combos, original in-app sound cues, full-stage gift celebrations, realtime top-gifter feed and creator gross gift-coin ledger.
 - Searchable Reference Vault covering every original image in both reference repositories.
@@ -72,3 +73,8 @@ The Help Centre includes searchable FAQs, Contact Support, Report a Problem and 
 The requested `Tikora.html` entry point and the existing `index.html` both mount the same responsive Tikora React application. Build the website with `npm run build`; Vite writes the production site to `dist/`.
 
 Tikora's Android app uses Capacitor 9 and shares the same frontend and backend adapters. Generate the Android Studio project with `npx cap add android`, sync it with `npx cap sync android`, and build a debug APK with `npm run android:debug` after the initial platform generation. The GitHub Actions workflow `.github/workflows/android.yml` builds the APK and uploads the Android source project and website as the `Tikora-Android-and-Website` artifact. See [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) for permissions, release signing and backend prerequisites.
+
+
+## Screen Time and digital wellbeing
+
+Screen Time records active foreground usage of Tikora on the current device, splits sessions across local calendar days, and keeps a rolling 30-day history for the seven-day summary. Users can set a soft daily limit, break interval and sleep wind-down reminder. Preferences and history are stored locally and are not sent to Supabase. Reminders are in-app prompts while Tikora is open; they do not block access or run after the app is closed. This is not Android's device-wide Usage Access service and does not monitor other apps. See [docs/SCREEN_TIME.md](docs/SCREEN_TIME.md).
