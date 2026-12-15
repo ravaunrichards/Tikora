@@ -105,7 +105,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–021 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–022 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
@@ -200,3 +200,12 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Adds authenticated PayPal order creation and capture Edge Functions plus PayPal signature-verified webhook handling.
 - Credits verified payments through one idempotent database function that updates the wallet and immutable purchase transaction together.
 - Leaves package pricing unconfigured until Tikora defines an approved coin-to-currency price policy and connects the Tikora Supabase project and PayPal merchant account.
+
+
+## Migration 022: LIVE goal lifecycle and Realtime progress
+
+- Retires older duplicate active goals and enforces at most one active goal per LIVE room.
+- Adds the authenticated `set_tikora_live_goal` RPC, which verifies the active room host and atomically replaces the room's current goal.
+- Publishes `live_goals` through Supabase Realtime so connected viewers receive gift-goal progress, completion and cancellation changes.
+- Gift-goal progress is driven by persisted gift events. Viewer and Like goal types remain setup-only until their LIVE analytics sources are connected.
+- Apply migration 022 after migrations 001–021 to the Tikora Supabase project; do not apply Tikora migrations to the separate Minglora project.
