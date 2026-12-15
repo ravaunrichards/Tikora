@@ -26,11 +26,12 @@ import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
 import Faq from './Faq'
+import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
 import WalletTopUp from './WalletTopUp'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -582,6 +583,10 @@ function App() {
     let removeBackButtonListener: (() => void) | undefined
 
     void NativeApp.addListener('backButton', () => {
+      if (screen === 'screen-time') {
+        setScreen('settings')
+        return
+      }
       if (screen !== 'home') {
         setScreen('home')
         return
@@ -3983,6 +3988,11 @@ function App() {
           <p className="studio-muted">View daily creator standings, weekly League progress, Popular LIVE rooms and previous ranking results.</p>
           <button type="button" className="button button-primary full-button" onClick={() => setScreen('league')}>Open Rankings <span>→</span></button>
         </section>
+        <section className="panel-card screen-time-entry-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">YOUR WELLBEING</div><h2>Screen Time</h2></div><span className="period-chip">Daily · Weekly</span></div>
+          <p className="studio-muted">Understand how long you spend actively using Tikora. Set a daily limit, schedule breaks and choose a wind-down reminder.</p>
+          <button type="button" className="button button-primary full-button" onClick={() => setScreen('screen-time')}>Manage Screen Time <span>→</span></button>
+        </section>
       </div>
     )
   }
@@ -4396,7 +4406,7 @@ function App() {
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
           {navigation.map((item) => (
-            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more')) ? 'nav-item active' : 'nav-item'} onClick={() => setScreen(item.id)}>
+            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time')) ? 'nav-item active' : 'nav-item'} onClick={() => setScreen(item.id)}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
@@ -4444,6 +4454,7 @@ function App() {
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={() => setScreen('profile')} onOpenSignIn={() => { setScreen('profile'); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
+          <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
         </main>
       </div>
 
@@ -4463,7 +4474,7 @@ function App() {
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('profile')} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span>◎</span><small>Profile</small>
         </button>
-        <button className={screen === 'more' || screen === 'settings' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' ? 'page' : undefined}>
+        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' ? 'page' : undefined}>
           <span>•••</span><small>More</small>
         </button>
       </nav>
