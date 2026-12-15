@@ -105,7 +105,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–022 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–023 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
@@ -207,5 +207,15 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Retires older duplicate active goals and enforces at most one active goal per LIVE room.
 - Adds the authenticated `set_tikora_live_goal` RPC, which verifies the active room host and atomically replaces the room's current goal.
 - Publishes `live_goals` through Supabase Realtime so connected viewers receive gift-goal progress, completion and cancellation changes.
-- Gift-goal progress is driven by persisted gift events. Viewer and Like goal types remain setup-only until their LIVE analytics sources are connected.
+- Gift-goal progress is driven by persisted gift events. Viewer and Like progress is added by migration 023 using trusted server activity.
 - Apply migration 022 after migrations 001–021 to the Tikora Supabase project; do not apply Tikora migrations to the separate Minglora project.
+
+
+## Migration 023: Viewer and Like LIVE goal progress
+
+- Adds an internal, RLS-protected per-goal viewer ledger so each eligible viewer counts at most once toward a particular Viewer goal.
+- Seeds Viewer goals with currently active, recently heartbeating viewers when the goal starts; subsequent viewer heartbeats advance the goal without counting refreshes or repeated heartbeats again.
+- Excludes the LIVE host, accepted Co-hosts and accepted Multi-Guest participants from Viewer goal counts.
+- Advances Like goals from the authenticated `record_tikora_live_viewer_like` RPC. The Top Viewer leaderboard still awards at most three ranking points per viewer per ten-minute window, while every valid Like action advances the goal.
+- Goal updates use the existing `live_goals` Realtime stream, so viewers share the current count and completion state.
+- Apply migration 023 after migrations 001–022 to the Tikora Supabase project. The viewer deduplication ledger is not readable or writable by client roles.

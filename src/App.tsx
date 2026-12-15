@@ -1739,7 +1739,7 @@ function App() {
     async function loadLiveRoomState() {
       const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }, { data: roomConfig, error: roomConfigError }] = await Promise.all([
         apiClient.from('live_goals').select('id, title, goal_type, target_value, current_value')
-          .eq('room_id', liveRoom.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+          .eq('room_id', liveRoom.id).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
         apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout').eq('id', liveRoom.id).maybeSingle(),
@@ -1802,7 +1802,7 @@ function App() {
           current_value: number
           status: string
         }
-        if (updatedGoal.status !== 'active') {
+        if (updatedGoal.status !== 'active' && updatedGoal.status !== 'completed') {
           setGiftGoalId((current) => current === updatedGoal.id ? null : current)
           setGiftGoalTarget(0)
           setGiftGoalProgress(0)
