@@ -106,7 +106,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–024 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- Supabase migrations 001–027 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
