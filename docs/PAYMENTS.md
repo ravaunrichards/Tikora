@@ -56,6 +56,10 @@ A trusted administrator must define the package policy and add rows to `public.w
 
 The backend snapshots the selected package's coin quantity, amount and currency into the order. Client-submitted prices and coin quantities are ignored. The PayPal purchase-unit custom reference is matched to the internal order before crediting.
 
+## Recharge history
+
+The wallet displays the ten most recent top-up orders for the signed-in account, newest first. The query is scoped to the authenticated user and is also constrained by the `wallet_topup_orders` row-level security policy. It shows the package coin quantity, fiat amount, creation time and order state (pending, completed, failed or cancelled); it never displays or stores card details.
+
 ## Order and credit protections
 
 - Checkout requires an authenticated Supabase session.
