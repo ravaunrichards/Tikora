@@ -4038,7 +4038,7 @@ function App() {
             <section className="account-tool-group">
               <div className="eyebrow">CREATION & BUSINESS TOOLS</div>
               <h2>Build and manage your presence</h2>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('business')}><span>▤</span><span><strong>Business</strong><small>Prepare your business or brand profile.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('business')}><span>▤</span><span><strong>Business Center</strong><small>Prepare your business or brand profile.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span>▥</span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span>▣</span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span>↗</span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>

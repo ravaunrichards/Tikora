@@ -29,7 +29,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Activity Center | Named Personal Tools route reuses existing notifications, incoming Co-host and Multi-Guest invitations and read-state controls |
 | Offline Videos | Saves eligible HTTPS video posts into device-local IndexedDB with playback and removal; subject to origin download/CORS support and local storage retention |
 | Your QR Code | Generates a downloadable QR PNG for the Tikora profile/discovery link; other-account links open creator discovery with the username prefilled |
-| Business | Editable business identity draft saved locally; not published or server-searchable |
+| Business Center | Editable business identity draft saved locally; not published or server-searchable |
 | Business Suite | Reuses existing synchronized wallet and creator gift ledger metrics and links to the existing Studio / Activity Center; no duplicate accounting ledger |
 | Promote | Local promotion planner for an existing post; no ad account, audience delivery, billing or campaign launch is connected |
 | Settings and Privacy | Local device preferences for private-profile intent, activity status, content personalization, DM preference and notifications; server enforcement is not implemented |

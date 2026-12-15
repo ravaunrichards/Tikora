@@ -14,7 +14,7 @@ The More screen groups the requested account and creator tools while reusing exi
 
 ## Creation & business tools
 
-- **Business** stores a business identity draft (name, category, site, contact email and description) on the current device. It is not a published or server-searchable business profile.
+- **Business Center** stores a business identity draft (name, category, site, contact email and description) on the current device. It is not a published or server-searchable business profile.
 - **Business Suite** consolidates figures already available in Tikora: synchronized wallet coins, gross LIVE gift coins, gift transactions and post count. It reuses existing wallet and creator gift-ledger state; it does not create a second accounting ledger. It includes links to the existing Tikora Studio, Balance and Activity Center.
 - **Tikora Studio** opens the existing Creator Studio, preserving its current LIVE, media, Fan Club and creative workflows.
 - **Promote** saves a local promotion plan for an existing post with an objective, planning budget and duration. It does not create an advertising account, select an audience, charge a payment method, publish an advert or launch a campaign.

@@ -29,7 +29,7 @@ export function BusinessAccount() {
   const update = <K extends keyof BusinessProfileData,>(key: K, value: BusinessProfileData[K]) => setProfile((current) => ({ ...current, [key]: value }))
   return (
     <div className="page-stack">
-      <div className="page-heading"><div><div className="eyebrow">CREATION & BUSINESS TOOLS</div><h1>Business</h1><p>Set up the business identity connected to your Tikora presence.</p></div></div>
+      <div className="page-heading"><div><div className="eyebrow">CREATION & BUSINESS TOOLS</div><h1>Business Center</h1><p>Set up the business identity connected to your Tikora presence.</p></div></div>
       <section className="panel-card business-profile-panel">
         <div className="section-heading-row compact"><div><div className="eyebrow">BUSINESS PROFILE</div><h2>Business details</h2></div><span className="period-chip">Saved on this device</span></div>
         <label className="field-label" htmlFor="tikora-business-name">Business or brand name</label>
