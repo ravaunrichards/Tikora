@@ -1065,7 +1065,14 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .create-media-preview > div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .create-media-preview strong { overflow:hidden; color:#d8e0f1; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
 .create-media-preview button { border:0; color:#ff9cb8; background:transparent; font-size:8px; }
+.create-media-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .create-post-tools { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.create-media-actions .create-post-upload { min-height:44px; }
+.create-sound-preview,.post-soundtrack { display:grid; gap:8px; padding:10px; border:1px solid rgba(74,213,223,.16); border-radius:11px; background:rgba(74,213,223,.04); }
+.create-sound-preview > div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.create-sound-preview strong,.post-soundtrack > span { overflow-wrap:anywhere; color:#b9e9ec; font-size:8px; }
+.create-sound-preview button { border:0; color:#ff9cb8; background:transparent; font-size:8px; }
+.create-sound-preview audio,.post-soundtrack audio { display:block; width:100%; height:36px; }
 .create-post-tools label { display:grid; gap:5px; color:#9ba7c2; font-size:8px; font-weight:750; }
 .create-post-tools label .text-field { width:100%; }
 .create-post-upload { position:relative; display:flex !important; align-items:center; justify-content:center; min-height:41px; padding:10px; border:1px dashed rgba(74,213,223,.26); border-radius:9px; color:#b9e9ec !important; background:rgba(74,213,223,.05); cursor:pointer; }
@@ -1104,6 +1111,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .inbox-filter-chips button.active { color:#fff; border-color:rgba(255,77,134,.3); background:rgba(255,77,134,.12); }
 .message-bubble { white-space:pre-wrap; overflow-wrap:anywhere; }
 @media (max-width:680px) {
+  .create-media-actions { grid-template-columns:1fr 1fr; }
   .create-post-tools { grid-template-columns:1fr; }
   .share-destinations { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
   .comment-sheet { max-height:84vh; padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
