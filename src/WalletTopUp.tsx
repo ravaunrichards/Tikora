@@ -10,6 +10,18 @@ type WalletPackage = {
   currency_code: string;
 };
 
+type WalletTopUpStatus = 'created' | 'completed' | 'failed' | 'cancelled';
+
+type WalletTopUpOrder = {
+  id: string;
+  coins: number;
+  amount: number;
+  currency_code: string;
+  status: WalletTopUpStatus;
+  created_at: string;
+  credited_at: string | null;
+};
+
 type Props = {
   open: boolean;
   session: Session | null;
@@ -31,6 +43,21 @@ function formatMoney(amount: number, currency: string): string {
     }).format(amount);
   } catch {
     return currency + ' ' + amount.toFixed(2);
+  }
+}
+
+function formatHistoryDate(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'Date unavailable';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function topUpStatusLabel(status: WalletTopUpStatus): string {
+  switch (status) {
+    case 'completed': return 'Completed';
+    case 'failed': return 'Failed';
+    case 'cancelled': return 'Cancelled';
+    case 'created': return 'Pending';
   }
 }
 
@@ -59,6 +86,10 @@ export default function WalletTopUp({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [checkoutError, setCheckoutError] = useState(false);
+  const [topUpOrders, setTopUpOrders] = useState<WalletTopUpOrder[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   const selectedPackage = useMemo(
     () => packages.find((item) => item.id === selectedPackageId) ?? packages[0] ?? null,
@@ -99,6 +130,46 @@ export default function WalletTopUp({
     void loadPackages();
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
+
+  useEffect(() => {
+    if (!open || !session || !supabase) {
+      setTopUpOrders([]);
+      setHistoryLoading(false);
+      setHistoryError('');
+      return;
+    }
+    let cancelled = false;
+    setHistoryLoading(true);
+    setHistoryError('');
+
+    async function loadTopUpHistory() {
+      const { data, error } = await supabase!
+        .from('wallet_topup_orders')
+        .select('id, coins, amount, currency_code, status, created_at, credited_at')
+        .eq('user_id', session!.user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (cancelled) return;
+      if (error) {
+        setTopUpOrders([]);
+        setHistoryError('Recharge history could not be loaded. Please try again.');
+      } else {
+        setTopUpOrders((data ?? []).map((row) => ({
+          id: row.id,
+          coins: Number(row.coins),
+          amount: Number(row.amount),
+          currency_code: String(row.currency_code).toUpperCase(),
+          status: row.status as WalletTopUpStatus,
+          created_at: row.created_at,
+          credited_at: row.credited_at,
+        })));
+      }
+      setHistoryLoading(false);
+    }
+
+    void loadTopUpHistory();
+    return () => { cancelled = true; };
+  }, [open, session?.user.id, historyRefreshKey]);
 
   // PayPal redirects back to the app after approval. Capture it only after the
   // Supabase session is restored, then remove the query token to prevent replay.
@@ -141,6 +212,7 @@ export default function WalletTopUp({
         setCheckoutError(false);
       }
       setCheckoutBusy(false);
+      setHistoryRefreshKey((current) => current + 1);
     }
 
     void capturePayment();
@@ -185,8 +257,8 @@ export default function WalletTopUp({
         <div className="modal-heading">
           <div>
             <div className="eyebrow">TIKORA WALLET</div>
-            <h2>Your coins.</h2>
-            <p>Celebrate the creators who make your day.</p>
+            <h2>Recharge &amp; get coins.</h2>
+            <p>Choose a package to add coins to your Tikora wallet.</p>
           </div>
           <button className="modal-close" type="button" onClick={onClose} disabled={checkoutBusy}>×</button>
         </div>
@@ -200,7 +272,7 @@ export default function WalletTopUp({
           <div className="wallet-checkout">
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon">⌑</span>
-              <div><strong>Pay with credit or debit card</strong><small>Secure payment hosted by PayPal</small></div>
+              <div><strong>Get Tikora coins</strong><small>Secure payment hosted by PayPal</small></div>
             </div>
 
             {!walletSynced && <p className="wallet-demo-note" role="status">Your wallet is still synchronizing. Checkout will be available when your balance is verified.</p>}
@@ -254,7 +326,7 @@ export default function WalletTopUp({
                   onClick={() => void startCheckout()}
                   disabled={!selectedPackage || !walletSynced || checkoutBusy || !isSupabaseConfigured}
                 >
-                  {checkoutBusy ? 'Please wait…' : 'Secure payment →'}
+                  {checkoutBusy ? 'Please wait…' : 'Recharge securely →'}
                 </button>
               </>
             )}
@@ -263,6 +335,36 @@ export default function WalletTopUp({
               Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page. Card checkout availability depends on PayPal eligibility for the merchant and buyer accounts.
             </p>
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
+
+            <section className="wallet-history" aria-labelledby="wallet-history-title">
+              <div className="wallet-history-heading">
+                <strong id="wallet-history-title">Recent recharges</strong>
+                <span>Latest 10</span>
+              </div>
+              {historyLoading && <p className="wallet-payment-status" role="status">Loading recharge history…</p>}
+              {historyError && <p className="wallet-payment-error" role="alert">{historyError}</p>}
+              {!historyLoading && !historyError && topUpOrders.length === 0 && (
+                <p className="wallet-history-empty">No recharge activity yet.</p>
+              )}
+              {topUpOrders.length > 0 && (
+                <div className="wallet-history-list">
+                  {topUpOrders.map((order) => (
+                    <article className="wallet-history-row" key={order.id}>
+                      <div className="wallet-history-details">
+                        <strong>{order.coins.toLocaleString()} coins</strong>
+                        <small>{formatHistoryDate(order.created_at)}</small>
+                      </div>
+                      <div className="wallet-history-payment">
+                        <strong>{formatMoney(order.amount, order.currency_code)}</strong>
+                        <span className={'wallet-history-state wallet-history-state-' + order.status}>
+                          {topUpStatusLabel(order.status)}
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         ) : (
           <>
