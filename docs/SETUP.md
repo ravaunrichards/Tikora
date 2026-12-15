@@ -64,7 +64,7 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after migrations 001–024 are applied; the offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after their required migrations are applied; creator-owned audio attachments require migration 026. The offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
 The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 021 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
 
@@ -172,4 +172,8 @@ For a first local Android build, generate the platform with `npx cap add android
 
 Migration 024 adds account-level gift receipt settings and host-controlled gifting pause/resume without creating a second gift catalogue, wallet or transaction ledger. In Settings and Privacy, an account can disable LIVE gift receipt completely or choose to accept gifts from everyone or only accounts that follow it. Each LIVE host can pause or resume gifts for the current room from the room controls. Both checks are enforced by the existing atomic `send_gift` RPC before coins are deducted; the existing catalogue, gift events, wallet transactions, combos, gifter progression and creator gift records remain in use.
 
-New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Apply migration 024 after migrations 001–023 to the Tikora Supabase project using `supabase db push`. Do not apply Tikora migrations to the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration.
+New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Apply migration 024 after migrations 001–023 to the Tikora Supabase project using `supabase db push`. Do not apply Tikora migrations to the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration. Apply migration 026 to enable creator-owned post soundtracks.
+
+## 9. Creator camera capture and post sound
+
+The Create composer includes a device-camera capture hint, the existing photo/video picker and an audio attachment picker. Audio attachments support MP3, M4A, AAC, WAV, OGG and WebM up to 1.5 MB. Posts can carry text, image/video, audio, or both media types. Audio plays only when a viewer presses the player; it does not autoplay or alter the existing video-gift media type. Apply migration `026_post_audio_soundtracks.sql` before enabling this client on the Tikora Supabase project. See [CREATOR_MEDIA.md](CREATOR_MEDIA.md) for the audience RLS design and device/browser limitations.

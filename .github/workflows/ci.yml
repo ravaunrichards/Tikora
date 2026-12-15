@@ -42,6 +42,9 @@ jobs:
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
+      - name: Validate creator camera capture and post sound
+        run: npm run check:creator-media
+
       - name: Validate account and LIVE gifting controls
         run: npm run check:gifting-controls
 

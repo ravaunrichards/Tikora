@@ -296,6 +296,18 @@ async function uploadTikoraDataUrl(
     'image/gif': 'gif',
     'video/mp4': 'mp4',
     'video/webm': 'webm',
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/mp4': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'audio/m4a': 'm4a',
+    'audio/aac': 'aac',
+    'audio/x-aac': 'aac',
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/wave': 'wav',
+    'audio/ogg': 'ogg',
+    'audio/webm': 'webm',
   }
   const extension = extensionByType[blob.type]
   if (!extension) throw new Error('This media format is not supported by Tikora storage')
@@ -705,6 +717,8 @@ function App() {
   const [postMediaUrl, setPostMediaUrl] = useState('')
   const [postMediaName, setPostMediaName] = useState('')
   const [postMediaType, setPostMediaType] = useState<'image' | 'video' | ''>('')
+  const [postSoundtrackUrl, setPostSoundtrackUrl] = useState('')
+  const [postSoundtrackName, setPostSoundtrackName] = useState('')
   const [commentDraft, setCommentDraft] = useState('')
   const [sentComments, setSentComments] = useState<string[]>([])
   const [postCommentDraft, setPostCommentDraft] = useState('')
@@ -1580,7 +1594,7 @@ function App() {
     async function loadPersistentFeed() {
       try {
         const { data: rows, error } = await apiClient.from('posts')
-          .select('id, author_id, body, media_path, topic, visibility, created_at')
+          .select('id, author_id, body, media_path, soundtrack_path, topic, visibility, created_at')
           .order('created_at', { ascending: false })
           .limit(60)
         if (error) throw error
@@ -1609,8 +1623,9 @@ function App() {
         const bookmarkRows = bookmarks ?? []
 
         const mediaPathList: string[] = []
-        for (const row of rows as { media_path?: string | null }[]) {
+        for (const row of rows as { media_path?: string | null; soundtrack_path?: string | null }[]) {
           if (row.media_path) mediaPathList.push(row.media_path)
+          if (row.soundtrack_path) mediaPathList.push(row.soundtrack_path)
         }
         for (const row of commentRows as { media_path?: string | null }[]) {
           if (row.media_path) mediaPathList.push(row.media_path)
@@ -1621,7 +1636,7 @@ function App() {
           catch { /* An unavailable attachment should not hide its post or comment. */ }
         }))
 
-        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
+        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; soundtrack_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
           const profile = authorNames.get(row.author_id)
           return {
             id: row.id,
@@ -1634,6 +1649,7 @@ function App() {
             time: new Date(row.created_at).toLocaleString(),
             visibility: row.visibility,
             ...(row.media_path && signedUrls.has(row.media_path) ? { mediaUrl: signedUrls.get(row.media_path), mediaType: row.media_path.endsWith('.mp4') || row.media_path.endsWith('.webm') ? 'video' as const : 'image' as const } : {}),
+            ...(row.soundtrack_path && signedUrls.has(row.soundtrack_path) ? { soundtrackUrl: signedUrls.get(row.soundtrack_path) } : {}),
             reposts: repostRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
             shares: 0,
           }
@@ -3106,20 +3122,44 @@ function App() {
     setParticipants((current) => current.map((participant) => participant.id === session?.user.id ? { ...participant, team } : participant))
   }
 
+  function selectPostMedia(selected: File | undefined) {
+    if (!selected) return
+    if (!selected.type.startsWith('image/') && !selected.type.startsWith('video/')) { notify('Choose an image or video file'); return }
+    if (selected.size > 2_500_000) { notify('Choose a file smaller than 2.5 MB for this browser preview'); return }
+    const reader = new FileReader()
+    reader.onload = () => { setPostMediaUrl(String(reader.result ?? '')); setPostMediaName(selected.name); setPostMediaType(selected.type.startsWith('video/') ? 'video' : 'image') }
+    reader.onerror = () => notify('Tikora could not read the selected media file')
+    reader.readAsDataURL(selected)
+  }
+
+  function selectPostSoundtrack(selected: File | undefined) {
+    if (!selected) return
+    const supportedTypes = new Set(['audio/mpeg','audio/mp3','audio/mp4','audio/x-m4a','audio/m4a','audio/aac','audio/x-aac','audio/wav','audio/x-wav','audio/wave','audio/ogg','audio/webm'])
+    if (!supportedTypes.has(selected.type.toLowerCase())) { notify('Choose an MP3, M4A, AAC, WAV, OGG or WebM audio file'); return }
+    if (selected.size > 1_500_000) { notify('Choose an audio file smaller than 1.5 MB'); return }
+    const reader = new FileReader()
+    reader.onload = () => { setPostSoundtrackUrl(String(reader.result ?? '')); setPostSoundtrackName(selected.name) }
+    reader.onerror = () => notify('Tikora could not read the selected audio file')
+    reader.readAsDataURL(selected)
+  }
+
   async function createPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!postCaption.trim() && !postMediaUrl) return
-    const caption = postCaption.trim() || (postMediaType === 'video' ? 'Shared a video' : 'Shared a photo')
+    if (!postCaption.trim() && !postMediaUrl && !postSoundtrackUrl) return
+    const caption = postCaption.trim() || (postMediaType === 'video' ? 'Shared a video' : postMediaType === 'image' ? 'Shared a photo' : postSoundtrackUrl ? 'Shared a sound' : 'Shared a moment')
     let postId = 'post-' + Date.now()
     let mediaPath: string | undefined
+    let soundtrackPath: string | undefined
 
     if (supabase && session) {
       try {
         if (postMediaUrl) mediaPath = await uploadTikoraDataUrl(supabase, session.user.id, 'posts', postMediaUrl)
+        if (postSoundtrackUrl) soundtrackPath = await uploadTikoraDataUrl(supabase, session.user.id, 'posts', postSoundtrackUrl)
         const { data, error } = await supabase.from('posts').insert({
           author_id: session.user.id,
           body: caption,
           media_path: mediaPath ?? null,
+          soundtrack_path: soundtrackPath ?? null,
           topic: postTopic,
           visibility: postVisibility,
           media_type: postMediaType || null,
@@ -3127,6 +3167,7 @@ function App() {
         if (error) throw error
         postId = data.id
         const signedUrl = mediaPath ? await getTikoraSignedMediaUrl(supabase, mediaPath) : undefined
+        const signedSoundtrackUrl = soundtrackPath ? await getTikoraSignedMediaUrl(supabase, soundtrackPath) : undefined
         const newPost: FeedPost = {
           id: postId,
           creatorId: 'you',
@@ -3138,13 +3179,15 @@ function App() {
           time: 'just now',
           visibility: postVisibility,
           ...(signedUrl ? { mediaUrl: signedUrl, mediaType: postMediaType || 'image' } : {}),
+          ...(signedSoundtrackUrl ? { soundtrackUrl: signedSoundtrackUrl } : {}),
           reposts: 0,
           shares: 0,
         }
         setPosts((current) => [newPost, ...current])
         notify('Your moment was published to Tikora')
       } catch (error) {
-        if (mediaPath) await supabase.storage.from('tikora-media').remove([mediaPath]).catch(() => undefined)
+        const uploadedPaths = [mediaPath, soundtrackPath].filter((path): path is string => Boolean(path))
+        if (uploadedPaths.length) await supabase.storage.from('tikora-media').remove(uploadedPaths).catch(() => undefined)
         notify(error instanceof Error ? error.message : 'Your moment could not be published')
         return
       }
@@ -3160,6 +3203,7 @@ function App() {
         time: 'just now',
         visibility: postVisibility,
         ...(postMediaUrl ? { mediaUrl: postMediaUrl, mediaType: postMediaType || 'image' } : {}),
+        ...(postSoundtrackUrl ? { soundtrackUrl: postSoundtrackUrl } : {}),
         reposts: 0,
         shares: 0,
       }
@@ -3172,6 +3216,8 @@ function App() {
     setPostMediaUrl('')
     setPostMediaName('')
     setPostMediaType('')
+    setPostSoundtrackUrl('')
+    setPostSoundtrackName('')
     setCreateOpen(false)
     setScreen('home')
   }
@@ -3767,6 +3813,7 @@ function App() {
           </div>
         )}
         {post.caption && <div className="post-copy">{post.caption}</div>}
+        {post.soundtrackUrl && <div className="post-soundtrack"><span>♫ Original sound · {post.creatorId === 'you' ? 'Your post' : 'Creator audio'}</span><audio src={post.soundtrackUrl} controls preload="none" aria-label="Post soundtrack" /></div>}
         {post.mediaType === 'video' && <VideoGiftTray postId={post.id} gifts={giftCatalog} session={session} onBalanceUpdated={(balance) => setCoinBalance(balance)} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
         <div className="post-actions">
           <button className={liked ? 'post-action active' : 'post-action'} onClick={() => toggleLike(post.id)}>
@@ -4833,16 +4880,21 @@ function App() {
       {createOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false) }}>
           <form className="modal-card create-moment-modal" onSubmit={createPost}>
-            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>Share something real.</h2><p>Post a thought, photo or video for your community.</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
+            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>Share something real.</h2><p>Post a thought, capture a photo or video, or attach your own sound.</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
             <textarea className="text-area" value={postCaption} onChange={(event) => setPostCaption(event.target.value)} placeholder="What's happening in your world?" rows={4} maxLength={280} />
             {postMediaUrl && <div className="create-media-preview">{postMediaType === 'video' ? <video src={postMediaUrl} controls playsInline /> : <img src={postMediaUrl} alt="Post media preview" />}<div><strong>{postMediaName}</strong><button type="button" onClick={() => { setPostMediaUrl(''); setPostMediaName(''); setPostMediaType('') }}>Remove media</button></div></div>}
+            <div className="create-media-actions">
+              <label className="create-post-upload">◎ Camera<input type="file" accept="image/*,video/*" capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload">▧ Photo / Video<input type="file" accept="image/*,video/*" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload">♫ Add sound<input type="file" accept="audio/*" onChange={(event) => selectPostSoundtrack(event.currentTarget.files?.[0])} /></label>
+            </div>
+            {postSoundtrackUrl && <div className="create-sound-preview"><div><strong>♫ {postSoundtrackName}</strong><button type="button" onClick={() => { setPostSoundtrackUrl(''); setPostSoundtrackName('') }}>Remove sound</button></div><audio src={postSoundtrackUrl} controls preload="none" aria-label="Preview attached sound" /></div>}
             <div className="create-post-tools">
-              <label className="create-post-upload">▧ Photo / Video<input type="file" accept="image/*,video/*" onChange={(event) => { const selected = event.currentTarget.files?.[0]; if (!selected) return; if (selected.size > 2_500_000) { notify('Choose a file smaller than 2.5 MB for this browser preview'); return } const reader = new FileReader(); reader.onload = () => { setPostMediaUrl(String(reader.result ?? '')); setPostMediaName(selected.name); setPostMediaType(selected.type.startsWith('video/') ? 'video' : 'image') }; reader.readAsDataURL(selected) }} /></label>
               <label><span>Topic</span><select className="text-field" value={postTopic} onChange={(event) => setPostTopic(event.target.value)}><option>Community</option><option>Music</option><option>Lifestyle</option><option>Gaming</option><option>Comedy</option><option>Creator</option></select></label>
               <label><span>Audience</span><select className="text-field" value={postVisibility} onChange={(event) => setPostVisibility(event.target.value as 'public' | 'followers' | 'private')}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select></label>
             </div>
-            <div className="compose-footer"><span>{postCaption.length}/280 · {postVisibility}</span><button type="submit" className="button button-primary" disabled={!postCaption.trim() && !postMediaUrl}>Publish moment <span>→</span></button></div>
-            <p className="demo-caption">Media is embedded into local preview posts. Production uploads and audience enforcement require connected Supabase storage and account permissions.</p>
+            <div className="compose-footer"><span>{postCaption.length}/280 · {postVisibility}</span><button type="submit" className="button button-primary" disabled={!postCaption.trim() && !postMediaUrl && !postSoundtrackUrl}>Publish moment <span>→</span></button></div>
+            <p className="demo-caption">Camera capture depends on your device and browser. Attach only audio you own or are licensed to share; production media and audience controls use your Tikora Supabase project.</p>
           </form>
         </div>
       )}
