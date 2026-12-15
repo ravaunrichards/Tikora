@@ -16,6 +16,10 @@ assert.match(app, /set_tikora_live_goal/, 'goal creation and editing must use th
 assert.match(app, /table: 'live_goals'[\s\S]*?filter: 'room_id=eq\.'/,
   'LIVE clients must subscribe to room goal changes');
 assert.match(app, /update\(\{ status: 'cancelled' \}\)/, 'removing a goal must broadcast its lifecycle change');
+assert.match(app, /\.in\('status', \['active', 'completed'\]\)/,
+  'recently completed goals must remain visible after room state reload');
+assert.match(app, /updatedGoal\.status !== 'active' && updatedGoal\.status !== 'completed'/,
+  'Realtime updates must retain completed goals at their final progress value');
 
 const serverProgressIncrements = app.match(/setGiftGoalProgress\(\(current\) => current \+ totalCost\)/g) ?? [];
 assert.equal(serverProgressIncrements.length, 1,
