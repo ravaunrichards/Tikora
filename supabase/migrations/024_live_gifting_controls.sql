@@ -128,6 +128,20 @@ $$;
 revoke all on function public.set_tikora_live_gifting_enabled(uuid, boolean) from public, anon;
 grant execute on function public.set_tikora_live_gifting_enabled(uuid, boolean) to authenticated;
 
+-- Broadcast host pause/resume changes so everyone in the room sees the live state.
+do $
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'live_rooms'
+  ) then
+    alter publication supabase_realtime add table public.live_rooms;
+  end if;
+end;
+$;
+
 -- Extend the existing atomic gift transaction with recipient and room controls.
 -- Keep all wallet, gift-event, XP, League, combo and downstream trigger writes in one transaction.
 create or replace function public.send_gift(
