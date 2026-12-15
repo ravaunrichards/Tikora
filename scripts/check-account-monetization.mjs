@@ -21,7 +21,7 @@ assert.match(migration, /update public\.wallets[\s\S]*coins = coins - v_total/, 
 assert.match(migration, /insert into public\.wallet_transactions/, 'Video gifts must reuse the canonical wallet transaction ledger')
 assert.match(migration, /insert into public\.gifter_progress/, 'Video gifts must contribute to existing gifter progression')
 assert.match(migration, /visibility = 'followers'/, 'Follower-only videos must enforce follower access')
-assert.match(migration, /v_media_type <> 'video'/, 'The server must reject gifts to non-video posts')
+assert.match(migration, /v_media_type is distinct from 'video'/, 'The server must reject missing or non-video media types')
 assert.match(migration, /get_tikora_video_gift_summary/, 'Video-gift totals must be aggregated on the server')
 assert.match(accountCenter, /rpc\('get_tikora_video_gift_summary'/, 'The monetization UI must use the aggregate RPC')
 assert.match(accountStyles, /\.video-gift-grid/, 'Video gifting must have responsive presentation styles')
