@@ -17,8 +17,9 @@ async function removeUserMedia(admin: ReturnType<typeof createClient>, userId: s
   const bucket = admin.storage.from("tikora-media")
   for (const folder of ["posts", "comments", "profiles"]) {
     const prefix = folder + "/" + userId
-    for (let offset = 0; offset < 10000; offset += 1000) {
-      const { data, error } = await bucket.list(prefix, { limit: 1000, offset })
+    for (let page = 0; page < 10000; page += 1) {
+      // Always read from offset 0 because removing a page shifts the remaining list.
+      const { data, error } = await bucket.list(prefix, { limit: 1000, offset: 0 })
       if (error) throw new Error("Could not clean account media: " + error.message)
       const paths = (data ?? [])
         .filter((entry) => Boolean(entry.id))
