@@ -356,7 +356,7 @@ begin
   for update;
 
   if v_recipient_id is null then raise exception 'Video post was not found'; end if;
-  if v_media_type <> 'video' then raise exception 'Video gifts can only be sent to video posts'; end if;
+  if v_media_type is distinct from 'video' then raise exception 'Video gifts can only be sent to video posts'; end if;
   if v_recipient_id = v_sender_id then raise exception 'You cannot send a video gift to your own post'; end if;
   if not public.is_tikora_account_active(v_recipient_id) then
     raise exception 'This creator is not currently accepting video gifts';
