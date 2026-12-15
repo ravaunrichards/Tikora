@@ -36,7 +36,7 @@ export type TikoraLiveMode = 'camera' | 'audio_only' | 'mobile_gaming'
  * Screen capture is deliberately separate so getDisplayMedia() can be called
  * directly from the creator's explicit Share gameplay action.
  */
-export async function enableTikoraPublisherMedia(room: Room, mode: string): Promise<void> {
+export async function enableTikoraPublisherMedia(room: Room, mode: TikoraLiveMode): Promise<void> {
   await room.localParticipant.setMicrophoneEnabled(true)
   if (mode === 'camera') {
     await room.localParticipant.setCameraEnabled(true)
