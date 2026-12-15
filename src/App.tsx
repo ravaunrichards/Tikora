@@ -1777,7 +1777,50 @@ function App() {
       }
     }
     void loadLiveRoomState()
-    return () => { cancelled = true }
+    const goalChannel = apiClient.channel('tikora-live-goal-' + liveRoom.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_goals',
+        filter: 'room_id=eq.' + liveRoom.id,
+      }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const removedGoal = payload.old as { id?: string }
+          if (removedGoal.id) {
+            setGiftGoalId((current) => current === removedGoal.id ? null : current)
+            setGiftGoalTarget(0)
+            setGiftGoalProgress(0)
+          }
+          return
+        }
+
+        const updatedGoal = payload.new as {
+          id: string
+          title: string
+          goal_type: string
+          target_value: number
+          current_value: number
+          status: string
+        }
+        if (updatedGoal.status !== 'active') {
+          setGiftGoalId((current) => current === updatedGoal.id ? null : current)
+          setGiftGoalTarget(0)
+          setGiftGoalProgress(0)
+          return
+        }
+
+        setGiftGoalId(updatedGoal.id)
+        setGiftGoalTitle(updatedGoal.title)
+        setGiftGoalTarget(Number(updatedGoal.target_value))
+        setGiftGoalProgress(Number(updatedGoal.current_value))
+        setGiftGoalTab(updatedGoal.goal_type === 'viewer' ? 'Viewer' : updatedGoal.goal_type === 'like' ? 'Like' : 'Gift')
+      })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(goalChannel)
+    }
   }, [session?.user.id, activeRoom?.id])
 
   useEffect(() => {
@@ -2711,7 +2754,6 @@ function App() {
         }
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
-        setGiftGoalProgress((current) => current + totalCost)
         if (giftSoundEnabled) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1))
         setGiftOpen(false)
         notify(
@@ -2788,23 +2830,28 @@ function App() {
       notify('Enter a positive goal target')
       return
     }
-    const title = giftGoalTab === 'Gift' ? 'Gift goal' : giftGoalTab === 'Viewer' ? 'Viewer goal' : 'Like goal'
+    const title = giftGoalTitle.trim()
+    if (!title) {
+      notify('Enter a goal title')
+      return
+    }
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
-      const { data, error } = await supabase.from('live_goals').insert({
-        room_id: activeRoom.id,
-        host_id: session.user.id,
-        goal_type: giftGoalTab.toLowerCase(),
-        title,
-        target_value: target,
-        current_value: 0,
-        is_public: true,
-        status: 'active',
-      }).select('id').single()
+      const { data, error } = await supabase.rpc('set_tikora_live_goal', {
+        p_room_id: activeRoom.id,
+        p_goal_type: giftGoalTab.toLowerCase(),
+        p_title: title,
+        p_target_value: target,
+      })
       if (error) {
         notify('LIVE goal could not be saved: ' + error.message)
         return
       }
-      setGiftGoalId(data.id)
+      const savedGoal = data as { id?: string } | null
+      if (!savedGoal?.id) {
+        notify('LIVE goal could not be saved: the server returned no goal ID')
+        return
+      }
+      setGiftGoalId(savedGoal.id)
     } else if (supabase && session && activeRoom && !activeRoom.isMine) {
       notify('Only the room host can set the shared LIVE goal')
       return
@@ -2820,7 +2867,7 @@ function App() {
 
   async function removeLiveGoal() {
     if (supabase && session && giftGoalId && activeRoom?.isMine) {
-      const { error } = await supabase.from('live_goals').delete().eq('id', giftGoalId).eq('host_id', session.user.id)
+      const { error } = await supabase.from('live_goals').update({ status: 'cancelled' }).eq('id', giftGoalId).eq('host_id', session.user.id)
       if (error) {
         notify('LIVE goal could not be removed: ' + error.message)
         return
