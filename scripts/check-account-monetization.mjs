@@ -21,7 +21,7 @@ assert.match(migration, /update public\.wallets[\s\S]*coins = coins - v_total/, 
 assert.match(migration, /insert into public\.wallet_transactions/, 'Video gifts must reuse the canonical wallet transaction ledger')
 assert.match(migration, /insert into public\.gifter_progress/, 'Video gifts must contribute to existing gifter progression')
 assert.match(migration, /visibility = 'followers'/, 'Follower-only videos must enforce follower access')
-assert.match(migration, /p\.media_type <> 'video'/, 'The server must reject gifts to non-video posts')
+assert.match(migration, /v_media_type <> 'video'/, 'The server must reject gifts to non-video posts')
 
 assert.match(migration, /create table if not exists public\.verified_creator_accounts/, 'Verified creator state must be server controlled')
 assert.match(migration, /create table if not exists public\.verification_requests/, 'Verification requests must be persisted')
