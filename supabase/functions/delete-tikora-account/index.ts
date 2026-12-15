@@ -15,7 +15,7 @@ function response(status: number, body: Record<string, unknown>) {
 
 async function removeUserMedia(admin: ReturnType<typeof createClient>, userId: string) {
   const bucket = admin.storage.from("tikora-media")
-  for (const folder of ["posts", "comments", "profiles"]) {
+  for (const folder of ["posts", "comments", "profiles", "stories"]) {
     const prefix = folder + "/" + userId
     for (let page = 0; page < 10000; page += 1) {
       // Always read from offset 0 because removing a page shifts the remaining list.
