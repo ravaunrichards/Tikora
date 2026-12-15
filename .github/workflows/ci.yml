@@ -45,6 +45,9 @@ jobs:
       - name: Validate account and LIVE gifting controls
         run: npm run check:gifting-controls
 
+      - name: Validate Recharge and wallet top-up history
+        run: npm run check:wallet-topups
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:

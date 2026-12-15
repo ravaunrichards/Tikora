@@ -25,7 +25,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Creator directory | Supabase creator profile lookup, local fallback for preview |
 | Inbox | Search, conversation list, persisted direct messages, message read-state updates |
 | Notifications | Read/unread view, Supabase notification records and database triggers |
-| Assets / Balance | More → Assets → Balance reuses the existing wallet, wallet synchronization, gift ledger and PayPal-hosted top-up modal; coin balances are not represented as cash or creator payouts |
+| Assets / Balance | More → Assets → Balance reuses the existing wallet, wallet synchronization, gift ledger and PayPal-hosted top-up modal; signed-in account owners can review their ten most recent recharge orders and payment status; coin balances are not represented as cash or creator payouts |
 | Activity Center | Named Personal Tools route reuses existing notifications, incoming Co-host and Multi-Guest invitations and read-state controls |
 | Offline Videos | Saves eligible HTTPS video posts into device-local IndexedDB with playback and removal; subject to origin download/CORS support and local storage retention |
 | Your QR Code | Generates a downloadable QR PNG for the Tikora profile/discovery link; other-account links open creator discovery with the username prefilled |
