@@ -2835,6 +2835,7 @@ function App() {
       notify('Enter a goal title')
       return
     }
+    let persistedGoal = false
     if (supabase && session && activeRoom?.id && activeRoom.isMine) {
       const { data, error } = await supabase.rpc('set_tikora_live_goal', {
         p_room_id: activeRoom.id,
@@ -2852,6 +2853,7 @@ function App() {
         return
       }
       setGiftGoalId(savedGoal.id)
+      persistedGoal = true
     } else if (supabase && session && activeRoom && !activeRoom.isMine) {
       notify('Only the room host can set the shared LIVE goal')
       return
@@ -2859,7 +2861,7 @@ function App() {
       setGiftGoalId(null)
     }
     setGiftGoalTarget(target)
-    setGiftGoalProgress(0)
+    if (!persistedGoal) setGiftGoalProgress(0)
     setGiftGoalTitle(title)
     setGiftGoalOpen(false)
     notify('Your LIVE goal is set')
