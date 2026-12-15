@@ -48,6 +48,9 @@ jobs:
       - name: Validate Recharge and wallet top-up history
         run: npm run check:wallet-topups
 
+      - name: Validate video gifting, verification and account lifecycle
+        run: npm run check:account-monetization
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -60,6 +63,7 @@ jobs:
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
+          supabase/functions/delete-tikora-account/index.ts
 
       - name: Type-check
         run: npm run typecheck
