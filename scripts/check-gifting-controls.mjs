@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/App.tsx');
 const migration = read('supabase/migrations/024_live_gifting_controls.sql');
+const accessMigration = read('supabase/migrations/027_live_gifting_access_hardening.sql');
 const packageJson = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/ci.yml');
 
@@ -30,6 +31,15 @@ const checks = [
   ['account settings write to the server RPC', app.includes('set_tikora_gifting_preferences') && app.includes('tikora_gifting_preferences')],
   ['gifting control regression check is wired into npm scripts', packageJson.scripts['check:gifting-controls'] === 'node scripts/check-gifting-controls.mjs'],
   ['gifting control regression check is wired into pull-request CI', workflow.includes('npm run check:gifting-controls')],
+
+  ['gift sender must have an active Tikora account', /not public\.is_tikora_account_active\(v_sender_id\)/i.test(accessMigration) && accessMigration.indexOf('not public.is_tikora_account_active(v_sender_id)') < accessMigration.indexOf('update public.wallets')],
+  ['gift recipient must have an active Tikora account', /not public\.is_tikora_account_active\(p_recipient_id\)/i.test(accessMigration) && accessMigration.indexOf('not public.is_tikora_account_active(p_recipient_id)') < accessMigration.indexOf('update public.wallets')],
+  ['gift send requires access to the selected LIVE room', /not public\.can_view_tikora_live_room\(p_room_id\)/i.test(accessMigration) && accessMigration.indexOf('not public.can_view_tikora_live_room(p_room_id)') < accessMigration.indexOf('update public.wallets')],
+  ['gift quantity validation rejects NULL and out-of-range values', /p_quantity is null or p_quantity < 1 or p_quantity > 100/i.test(accessMigration)],
+  ['parallel gift sends use a compatible shared room lock', /from public\.live_rooms[\s\S]*?for share/i.test(accessMigration) && !/from public\.live_rooms[\s\S]*?for update/i.test(accessMigration)],
+  ['access hardening retains the existing atomic gift ledger', /insert into public\.gift_events/i.test(accessMigration) && /insert into public\.wallet_transactions/i.test(accessMigration) && /insert into public\.gift_combo_sessions/i.test(accessMigration) && /insert into public\.league_scores/i.test(accessMigration)],
+  ['access hardening does not create a duplicate wallet, gift or earnings ledger', !/create table if not exists public\.(wallets|gift_events|wallet_transactions|creator_gift_earnings)/i.test(accessMigration)],
+
 ];
 
 let failed = false;
@@ -43,6 +53,7 @@ for (const [label, passed] of checks) {
 
 const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql'));
 assert(migrationFiles.includes('024_live_gifting_controls.sql'), 'migration 024 must be present');
+assert(migrationFiles.includes('027_live_gifting_access_hardening.sql'), 'migration 027 must be present');
 assert.equal(migrationFiles.filter((name) => /gifting_controls/i.test(name)).length, 1, 'gifting controls must have one dedicated migration');
 if (failed) process.exit(1);
 console.log('Verified ' + checks.length + ' gifting-control invariants and one dedicated migration.');
