@@ -22,6 +22,8 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Three independent event countdowns for Noticeboard, Guest Showdown and LIVE Show, driven by shared Supabase schedules and Realtime updates.
 - Database-backed 1,687-gift reference catalogue with six price bands, name/price search, source artwork links, favourites and incremental rendering; server-side coin spending, LIVE gift combos, original in-app sound cues, full-stage gift celebrations, realtime top-gifter feed and creator gross gift-coin ledger.
 - Searchable Reference Vault covering every original image in both reference repositories.
+- More → Assets → Balance using the existing wallet; Personal Tools with the shared Activity Center, IndexedDB Offline Videos and downloadable profile QR; Business profile draft, existing Studio shortcut, Business Suite metrics and a safe local Promote planner.
+- Settings and Privacy device preferences for profile visibility, activity status, content personalization, direct messages and notifications; controls are labelled local-only until server enforcement exists.
 
 ## Stack
 

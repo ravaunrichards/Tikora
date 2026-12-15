@@ -39,6 +39,9 @@ jobs:
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 
+      - name: Validate account tools and feature routing
+        run: npm run check:account-tools
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:

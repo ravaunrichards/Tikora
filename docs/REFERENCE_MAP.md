@@ -231,3 +231,8 @@ The two reference repositories remain separate and unchanged. Their indexed asse
 - Keeps history and preferences in device-local storage; no usage telemetry is sent to Supabase.
 - Reminders appear inside Tikora only, do not block access, and do not run when the app is closed.
 - Does not request Android Usage Access and does not inspect time spent in other apps.
+
+- **More / Assets:** Balance opens the existing wallet rather than a second balance service.
+- **Personal Tools:** Activity Center reuses notifications and invitations; Offline Videos uses device-local IndexedDB; Your QR Code encodes the profile/discovery link.
+- **Creation & business tools:** Business stores a local business-profile draft; Business Suite aggregates existing wallet/gift-ledger figures; Tikora Studio links to the existing Creator Studio; Promote saves a plan only and does not create an advert.
+- **Settings and Privacy:** device-local preference controls are exposed, with backend enforcement explicitly left as an implementation prerequisite.
