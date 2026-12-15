@@ -794,6 +794,7 @@ function App() {
     if (linkedUsername.toLowerCase() === profileUsername.toLowerCase()) {
       setScreen('profile')
     } else {
+      setFriendsTab('Discover people')
       setSearch(linkedUsername)
       setScreen('discover')
     }
