@@ -25,7 +25,7 @@ const checks = [
   ['gifting controls do not create a parallel wallet or gift ledger', !/create table if not exists public\.(wallets|gift_events|wallet_transactions)/i.test(migration)],
   ['account settings expose LIVE gift receipt controls', app.includes('Allow LIVE gifts') && app.includes('tikora-gift-sender-policy')],
   ['host UI exposes pause and resume controls', app.includes('Pause gifts') && app.includes('Resume gifts') && app.includes('set_tikora_live_gifting_enabled')],
-  ['viewers receive room pause/resume changes in real time', app.includes('tikora-live-gifting-controls-') && /table: 'live_rooms'[\\s\\S]*gifts_enabled/.test(app) && /alter publication supabase_realtime add table public\\.live_rooms/i.test(migration)],
+  ['viewers receive room pause/resume changes in real time', app.includes('tikora-live-gifting-controls-') && /table: 'live_rooms'[\s\S]*gifts_enabled/.test(app) && /alter publication supabase_realtime add table public\.live_rooms/i.test(migration)],
   ['room gift button reflects host pause state', app.includes("activeRoom.giftsEnabled === false") && app.includes('Gifts paused')],
   ['account settings write to the server RPC', app.includes('set_tikora_gifting_preferences') && app.includes('tikora_gifting_preferences')],
   ['gifting control regression check is wired into npm scripts', packageJson.scripts['check:gifting-controls'] === 'node scripts/check-gifting-controls.mjs'],
