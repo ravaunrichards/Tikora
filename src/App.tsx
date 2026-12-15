@@ -33,8 +33,10 @@ import OfflineVideos from './OfflineVideos'
 import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
+import VideoGiftTray from './VideoGiftTray'
+import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
@@ -3402,6 +3404,20 @@ function App() {
     notify('You have signed out of Tikora')
   }
 
+  async function switchAccount() {
+    if (supabase) {
+      const { error } = await supabase.auth.signOut()
+      if (error) {
+        notify('Could not sign out before switching accounts: ' + error.message)
+        return
+      }
+    }
+    setAuthEmail('')
+    setAuthPassword('')
+    setScreen('profile')
+    openAuth('Sign in')
+  }
+
   function openAuth(mode: 'Sign in' | 'Create account' = 'Sign in') {
     setAuthMode(mode)
     setAuthError('')
@@ -3726,7 +3742,7 @@ function App() {
           <div className="creator-inline">
             <Avatar initials={creator.initials} color={creator.color} />
             <div>
-              <strong>{creator.name} {creator.verified && <span className="verified">✓</span>}</strong>
+              <strong>{creator.name} </strong>
               <span>{creator.handle} · {post.time}</span>
               <small className="post-visibility-tag">{post.visibility === 'private' ? '🔒 Private' : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
             </div>
@@ -3751,6 +3767,7 @@ function App() {
           </div>
         )}
         {post.caption && <div className="post-copy">{post.caption}</div>}
+        {post.mediaType === 'video' && <VideoGiftTray postId={post.id} gifts={giftCatalog} session={session} onBalanceUpdated={(balance) => setCoinBalance(balance)} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
         <div className="post-actions">
           <button className={liked ? 'post-action active' : 'post-action'} onClick={() => toggleLike(post.id)}>
             <span>{liked ? '♥' : '♡'}</span> {(post.likes + (liked ? 1 : 0)).toLocaleString()}
@@ -3917,7 +3934,7 @@ function App() {
                 <Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} />
               </div>
               <div className="creator-discovery-copy">
-                <div><strong>{creator.name} {creator.verified && <span className="verified">✓</span>}</strong><span>{creator.handle}</span></div>
+                <div><strong>{creator.name} </strong><span>{creator.handle}</span></div>
                 <p>{creator.category} · {creator.followers} followers</p>
                 <div className="creator-card-actions">
                   <button className={followedCreators.includes(creator.id) ? 'button button-follow active' : 'button button-follow'} onClick={() => toggleFollow(creator.id)}>
@@ -4149,6 +4166,10 @@ function App() {
               <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span>▥</span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span>▣</span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span>↗</span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('fan-club')}><span>♡</span><span><strong>Subscriptions &amp; Perks</strong><small>Manage existing Fan Club membership and creator-defined perks.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span>◈</span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span>✓</span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span>⌂</span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
             </section>
           </div>
         </section>
@@ -4209,6 +4230,12 @@ function App() {
           <div className="section-heading-row compact"><div><div className="eyebrow">YOUR WELLBEING</div><h2>Screen Time</h2></div><span className="period-chip">Daily · Weekly</span></div>
           <p className="studio-muted">Understand how long you spend actively using Tikora. Set a daily limit, schedule breaks and choose a wind-down reminder.</p>
           <button type="button" className="button button-primary full-button" onClick={() => setScreen('screen-time')}>Manage Screen Time <span>→</span></button>
+        </section>
+        <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
+          <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
+          <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
+          <AccountSecurityCenter session={session} profileUsername={profileUsername} onNotify={notify} onSwitchAccount={() => void switchAccount()} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
         </section>
       </div>
     )
@@ -4345,7 +4372,7 @@ function App() {
           <div className="profile-cover"><div className="cover-line cover-line-one" /><div className="cover-line cover-line-two" /></div>
           <div className="profile-main">
             <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /><span className="profile-avatar-add">＋</span></div>
-            <div className="profile-name"><h2>{profileDisplayName} <span className="verified">✓</span></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
+            <div className="profile-name"><h2>{profileDisplayName} <VerifiedCreatorMark userId={session?.user.id ?? null} /></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
             <div className="profile-stats"><div><strong>1.2K</strong><span>Followers</span></div><div><strong>328</strong><span>Following</span></div><div><strong>18</strong><span>Likes</span></div></div>
           </div>
         </section>
@@ -4712,6 +4739,9 @@ function App() {
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
+          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
+          {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
+          {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
           {screen === 'references' && renderReferenceVault()}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={() => setScreen('profile')} onOpenSignIn={() => { setScreen('profile'); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
