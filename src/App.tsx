@@ -4021,6 +4021,7 @@ function App() {
       <div className="page-stack">
         <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Your balance, personal tools and creator business workspace." />
         <section className="panel-card">
+          <div className="eyebrow">ASSETS</div>
           <div className="account-balance-entry">
             <div><div className="eyebrow">BALANCE</div><strong>{coinBalance.toLocaleString()} coins</strong><small>{walletSynced ? 'Wallet synchronized with Tikora' : 'Wallet is not synchronized yet'}</small></div>
             <button type="button" className="button button-primary" onClick={() => setWalletOpen(true)}>Open Balance <span>→</span></button>
@@ -4611,7 +4612,7 @@ function App() {
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('profile')} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span>◎</span><small>Profile</small>
         </button>
-        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' ? 'page' : undefined}>
+        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
           <span>•••</span><small>More</small>
         </button>
       </nav>
