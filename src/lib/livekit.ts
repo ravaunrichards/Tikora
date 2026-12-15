@@ -1,4 +1,4 @@
-import { Room } from 'livekit-client'
+import { Room, type LocalTrackPublication } from 'livekit-client'
 import { supabase } from './supabase'
 
 export type LiveJoinOptions = {
@@ -27,4 +27,50 @@ export async function connectToTikoraRoom({ roomName, canPublish = false }: Live
 
   await room.connect(data.url, data.token)
   return room
+}
+
+export type TikoraLiveMode = 'camera' | 'audio_only' | 'mobile_gaming'
+
+/**
+ * Start the tracks a publisher needs for the selected LIVE format.
+ * Screen capture is deliberately separate so getDisplayMedia() can be called
+ * directly from the creator's explicit Share gameplay action.
+ */
+export async function enableTikoraPublisherMedia(room: Room, mode: string): Promise<void> {
+  await room.localParticipant.setMicrophoneEnabled(true)
+  if (mode === 'camera') {
+    await room.localParticipant.setCameraEnabled(true)
+  }
+}
+
+/**
+ * Start a user-approved gameplay/screen broadcast. This must be called from
+ * a direct user interaction because browsers require a fresh screen-capture
+ * permission gesture for every session.
+ */
+export async function startTikoraScreenShare(
+  room: Room,
+  onStopped?: () => void,
+): Promise<LocalTrackPublication | undefined> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error('Screen sharing is not supported in this browser or app. Open Tikora over HTTPS in a browser that supports screen capture.')
+  }
+
+  const publication = await room.localParticipant.setScreenShareEnabled(true, {
+    audio: true,
+    systemAudio: 'include',
+    contentHint: 'motion',
+  })
+
+  const mediaTrack = publication?.track?.mediaStreamTrack
+  if (mediaTrack && onStopped) {
+    mediaTrack.addEventListener('ended', onStopped, { once: true })
+  }
+
+  return publication
+}
+
+/** Stop the current screen and optional system-audio capture tracks. */
+export async function stopTikoraScreenShare(room: Room): Promise<void> {
+  await room.localParticipant.setScreenShareEnabled(false)
 }
