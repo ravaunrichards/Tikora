@@ -3742,7 +3742,7 @@ function App() {
           <div className="creator-inline">
             <Avatar initials={creator.initials} color={creator.color} />
             <div>
-              <strong>{creator.name} {creator.verified && <span className="verified">✓</span>}</strong>
+              <strong>{creator.name} </strong>
               <span>{creator.handle} · {post.time}</span>
               <small className="post-visibility-tag">{post.visibility === 'private' ? '🔒 Private' : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
             </div>
@@ -3934,7 +3934,7 @@ function App() {
                 <Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} />
               </div>
               <div className="creator-discovery-copy">
-                <div><strong>{creator.name} {creator.verified && <span className="verified">✓</span>}</strong><span>{creator.handle}</span></div>
+                <div><strong>{creator.name} </strong><span>{creator.handle}</span></div>
                 <p>{creator.category} · {creator.followers} followers</p>
                 <div className="creator-card-actions">
                   <button className={followedCreators.includes(creator.id) ? 'button button-follow active' : 'button button-follow'} onClick={() => toggleFollow(creator.id)}>
