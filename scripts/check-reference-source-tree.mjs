@@ -65,6 +65,7 @@ for (const asset of intakeAssets) {
   const html = 'https://github.com/ravaunrichards/' + asset.destinationRepository + '/blob/main/' + permanentEncoded;
   if (asset.originalRawUrl !== originalRaw || asset.originalHtmlUrl !== originalHtml) fail('Original source provenance was not preserved: ' + key);
   if (asset.rawUrl !== raw || asset.htmlUrl !== html) fail('Intake asset does not use its permanent destination URL: ' + key);
+  if (asset.permanentRepository !== asset.destinationRepository || asset.permanentPath !== asset.destinationPath) fail('Intake asset does not expose its permanent repository identity: ' + key);
   if (asset.availability !== 'available') fail('Intake asset is not marked as available from its permanent repository: ' + key);
   if (asset.rawUrl.includes('/ravaunrichards/Temporary-References-')) fail('Runtime intake URL still depends on a temporary repository: ' + key);
 }
