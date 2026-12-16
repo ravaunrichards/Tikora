@@ -43,5 +43,5 @@ const expected = [
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the 35 migrations recorded by the live Tikora database')
-for (const file of files) assert.match(file, /^\\d{14}_[a-z0-9_-]+\\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
+for (const file of files) assert.match(file, /^\d{14}_[a-z0-9_-]+\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
 console.log('Verified ' + files.length + ' timestamped migrations against the live Tikora migration history.')
