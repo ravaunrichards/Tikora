@@ -1,4 +1,5 @@
 import { Room, type LocalTrackPublication } from 'livekit-client'
+import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 
 export type LiveJoinOptions = {
@@ -53,7 +54,10 @@ export async function startTikoraScreenShare(
   onStopped?: () => void,
 ): Promise<LocalTrackPublication | undefined> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getDisplayMedia) {
-    throw new Error('Screen sharing is not supported in this browser or app. Open Tikora over HTTPS in a browser that supports screen capture.')
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      throw new Error('Native Android gameplay capture is not enabled in this Tikora build. Android MediaProjection-to-LiveKit support is required; use Tikora in a supported desktop browser for gameplay streaming meanwhile.')
+    }
+    throw new Error('Screen sharing is not supported in this browser. Open Tikora over HTTPS in a browser that supports screen capture.')
   }
 
   const publication = await room.localParticipant.setScreenShareEnabled(true, {
