@@ -82,6 +82,6 @@ The Android workflow supplies these secrets to the release-signing configuration
 
 ## Backend and payment boundary
 
-The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. A dedicated production Tikora Supabase project must have all 31 timestamped Tikora migrations applied and the required Edge Functions and secrets deployed. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved package values, currency and merchant credentials are configured.
+The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. A dedicated production Tikora Supabase project must have all 32 timestamped Tikora migrations applied and the required Edge Functions and secrets deployed. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved package values, currency and merchant credentials are configured.
 
 This build pipeline does not claim that backend migrations, LiveKit, PayPal or push-notification providers have been deployed.
