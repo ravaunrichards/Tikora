@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { resolve, join, relative, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -25,7 +25,7 @@ function listSourceFiles(directory) {
       if (entry.name === '.git') continue;
       const entryPath = resolve(current, entry.name);
       if (entry.isDirectory()) pending.push(entryPath);
-      else if (entry.isFile()) files.push(entryPath.slice(directory.length + 1).split('\\\\').join('/'));
+      else if (entry.isFile()) files.push(relative(directory, entryPath).split(sep).join('/'));
     }
   }
   return files;
