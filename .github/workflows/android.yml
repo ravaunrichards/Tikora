@@ -36,8 +36,14 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Configure production Supabase environment
+        run: cp .env.example .env.local
+
       - name: Build responsive Tikora website
         run: npm run build
+
+      - name: Verify production Supabase configuration in the bundle
+        run: npm run check:production-build
 
       - name: Generate Capacitor Android project
         run: npx cap add android
