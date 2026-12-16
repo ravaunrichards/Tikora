@@ -102,6 +102,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         if (track.kind === Track.Kind.Audio) setRemoteAudioTrack(null)
       })
       await room.connect(data.url, data.token)
+      roomRef.current = room
       await room.localParticipant.setMicrophoneEnabled(true)
       if (call.call_type === 'video') {
         await room.localParticipant.setCameraEnabled(true)
@@ -109,7 +110,6 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
           .find((publication) => publication.source === Track.Source.Camera && publication.track)
         setLocalVideoTrack(localPublication?.track?.mediaStreamTrack ?? null)
       }
-      roomRef.current = room
       joinedCallRef.current = call.id
       setCurrentCall(call)
       setMuted(false)
@@ -211,6 +211,13 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       })
       if (error) throw error
       if (typeof data !== 'string') throw new Error('Tikora did not confirm the call request.')
+      const { data: createdCall, error: lookupError } = await supabase.from('tikora_calls')
+        .select('status').eq('id', data).maybeSingle()
+      if (lookupError) throw lookupError
+      if (createdCall?.status === 'missed') {
+        setCallError('This creator has muted incoming calls from you.')
+        return
+      }
       await refreshCalls()
     } catch (error) {
       setCallError(error instanceof Error ? error.message : 'The call could not be started.')
@@ -237,11 +244,11 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     }
   }
 
-  const endCall = async () => {
-    if (!supabase || !currentCall) return
+  const endCall = async (call = currentCall) => {
+    if (!supabase || !call) return
     setBusy(true)
     try {
-      const { error } = await supabase.rpc('end_tikora_call', { p_call_id: currentCall.id })
+      const { error } = await supabase.rpc('end_tikora_call', { p_call_id: call.id })
       if (error) throw error
       await leaveRoom()
       await refreshCalls()
@@ -326,7 +333,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
                 <button type="button" className="button button-soft" disabled={busy} onClick={() => void respond(incomingCall, 'decline')}>Decline</button>
               </div>
             )}
-            {outgoingCall && !currentCall && <p className="tikora-call-waiting">Waiting for {displayName} to answer…</p>}
+            {outgoingCall && !currentCall && <div className="tikora-call-actions"><p className="tikora-call-waiting">Waiting for {displayName} to answer…</p><button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall(outgoingCall)}>Cancel call</button></div>}
             {currentCall && (
               <div className="tikora-call-actions">
                 <button type="button" className={muted ? 'button button-soft' : 'button button-outline'} onClick={() => void toggleMicrophone()}>{muted ? 'Unmute microphone' : 'Mute microphone'}</button>
