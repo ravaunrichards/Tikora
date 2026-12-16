@@ -30,7 +30,6 @@ type Props = {
   onClose: () => void;
   onBalanceUpdated: (balance: number) => void;
   onPaymentReturn: () => void;
-  onAddPreviewCoins: () => void;
 };
 
 function formatMoney(amount: number, currency: string): string {
@@ -77,7 +76,6 @@ export default function WalletTopUp({
   onClose,
   onBalanceUpdated,
   onPaymentReturn,
-  onAddPreviewCoins,
 }: Props) {
   const [packages, setPackages] = useState<WalletPackage[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState('');
@@ -367,11 +365,9 @@ export default function WalletTopUp({
             </section>
           </div>
         ) : (
-          <>
-            <div className="wallet-demo-note">Offline preview wallet. Preview coins have no cash value and cannot be transferred or withdrawn.</div>
-            <button className="button button-primary full-button" type="button" onClick={onAddPreviewCoins}>＋ Add 1,000 preview coins</button>
-            <p className="demo-caption">No real payment is taken.</p>
-          </>
+          <div className="wallet-demo-note" role="status">
+            Sign in to access your synchronized Tikora wallet. Offline preview balances and demo coin credits are disabled.
+          </div>
         )}
       </div>
     </div>
