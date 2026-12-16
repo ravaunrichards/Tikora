@@ -21,7 +21,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, type TikoraVideoQuality } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -38,6 +38,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
+type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
@@ -109,7 +110,7 @@ type Participant = {
   role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
-type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; giftsEnabled: boolean }
+type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; giftsEnabled: boolean; commentsEnabled: boolean; videoQuality: LiveVideoQuality; replayEnabled: boolean }
 type RemoteVideoTrack = { identity: string; track: Track }
 type LiveRoom = {
   name: string
@@ -124,6 +125,9 @@ type LiveRoom = {
   canPublish?: boolean
   participationRole?: 'host' | 'co_host' | 'guest' | 'viewer'
   giftsEnabled?: boolean
+  commentsEnabled?: boolean
+  videoQuality?: LiveVideoQuality
+  replayEnabled?: boolean
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
@@ -153,6 +157,10 @@ function maxHostsForArrangement(value: CoHostArrangement): number {
 
 function arrangementFromDatabase(value: string | null | undefined): CoHostArrangement {
   return value === 'Trio' || value === 'Squad' || value === 'Team 2v2' ? value : 'Duo'
+}
+
+function videoQualityFromDatabase(value: string | null | undefined): LiveVideoQuality {
+  return value === 'Standard' || value === 'High' ? value : 'Auto'
 }
 
 function layoutFromDatabase(value: string | null | undefined): RoomLayout {
@@ -1370,7 +1378,7 @@ function App() {
     async function loadBackendLiveRooms() {
       try {
         const { data: rooms, error } = await apiClient.from('live_rooms')
-          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled')
+          .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled, comments_enabled, video_quality, replay_enabled')
           .eq('status', 'live')
           .eq('audience', 'public')
           .order('started_at', { ascending: false })
@@ -1401,7 +1409,7 @@ function App() {
           category: 'Creator',
         }))
         const liveRoomItems: BackendLiveRoom[] = []
-        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean; gifts_enabled: boolean }[]) {
+        for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean; gifts_enabled: boolean; comments_enabled: boolean; video_quality: string; replay_enabled: boolean }[]) {
           const host = mappedHosts.find((creator) => creator.id === room.host_id)
           if (host) {
             liveRoomItems.push({
@@ -1416,6 +1424,9 @@ function App() {
               cohostFormat: arrangementFromDatabase(room.cohost_format),
               cohostEnabled: room.cohost_enabled,
               giftsEnabled: room.gifts_enabled !== false,
+              commentsEnabled: room.comments_enabled !== false,
+              videoQuality: videoQualityFromDatabase(room.video_quality),
+              replayEnabled: room.replay_enabled !== false,
             })
           }
         }
@@ -1810,7 +1821,7 @@ function App() {
           .eq('room_id', liveRoom.id).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled').eq('id', liveRoom.id).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoom.id).maybeSingle(),
       ])
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
@@ -1820,7 +1831,10 @@ function App() {
         setLiveCoHostsEnabled(roomConfig.cohost_enabled)
         setArrangement(arrangementFromDatabase(roomConfig.cohost_format))
         setLayout(layoutFromDatabase(roomConfig.multi_guest_layout))
-        setActiveRoom((current) => current && current.id === liveRoom.id ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false } : current)
+        setLiveCommentsEnabled(roomConfig.comments_enabled !== false)
+        setLiveQuality(videoQualityFromDatabase(roomConfig.video_quality))
+        setLiveReplayEnabled(roomConfig.replay_enabled !== false)
+        setActiveRoom((current) => current && current.id === liveRoom.id ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false, commentsEnabled: roomConfig.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomConfig.video_quality), replayEnabled: roomConfig.replay_enabled !== false } : current)
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -1853,9 +1867,9 @@ function App() {
         table: 'live_rooms',
         filter: 'id=eq.' + liveRoom.id,
       }, (payload) => {
-        const roomUpdate = payload.new as { gifts_enabled?: boolean }
+        const roomUpdate = payload.new as { gifts_enabled?: boolean; comments_enabled?: boolean; video_quality?: string; replay_enabled?: boolean }
         setActiveRoom((current) => current && current.id === liveRoom.id
-          ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false }
+          ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false, commentsEnabled: roomUpdate.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomUpdate.video_quality), replayEnabled: roomUpdate.replay_enabled !== false }
           : current)
       })
       .subscribe()
@@ -2058,7 +2072,8 @@ function App() {
   useEffect(() => {
     const client = supabase
     const roomId = activeRoom?.id
-    if (!client || !session || !liveCommentsEnabled || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
+    const commentsEnabled = activeRoom?.commentsEnabled ?? liveCommentsEnabled
+    if (!client || !session || !commentsEnabled || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
       setLiveChatMessages([])
       return
     }
@@ -2089,7 +2104,7 @@ function App() {
       })
       .subscribe()
     return () => { cancelled = true; void apiClient.removeChannel(channel) }
-  }, [session?.user.id, activeRoom?.id, liveCommentsEnabled])
+  }, [session?.user.id, activeRoom?.id, activeRoom?.commentsEnabled, liveCommentsEnabled])
 
   useEffect(() => {
     if (screen !== 'references' || referenceManifest) return
@@ -2277,6 +2292,9 @@ function App() {
           audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
           cohost_format: arrangement,
           cohost_enabled: liveCoHostsEnabled,
+          video_quality: liveQuality,
+          comments_enabled: liveCommentsEnabled,
+          replay_enabled: liveReplayEnabled,
           status: 'live',
           started_at: new Date().toISOString(),
         })
@@ -2289,7 +2307,7 @@ function App() {
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       connectedRoom = room
       const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
-      await enableTikoraPublisherMedia(room, broadcastMode)
+      await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
       setMuted(false)
       setCameraOff(liveMode !== 'Camera')
       setScreenShareActive(false)
@@ -2310,6 +2328,9 @@ function App() {
         canPublish: true,
         participationRole: 'host',
         giftsEnabled: true,
+        commentsEnabled: liveCommentsEnabled,
+        videoQuality: liveQuality,
+        replayEnabled: liveReplayEnabled,
       })
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
@@ -2483,7 +2504,7 @@ function App() {
       if (accept && invite.roomId) {
         const { data: roomRecord, error: roomError } = await supabase
           .from('live_rooms')
-          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled')
+          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled')
           .eq('id', invite.roomId)
           .eq('status', 'live')
           .single()
@@ -2492,7 +2513,7 @@ function App() {
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-            await enableTikoraPublisherMedia(room, roomRecord.mode)
+            await enableTikoraPublisherMedia(room, roomRecord.mode, videoQualityFromDatabase(roomRecord.video_quality))
             setMuted(false)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
@@ -2500,7 +2521,7 @@ function App() {
             setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
             setLiveCoHostsEnabled(roomRecord.cohost_enabled)
             setLiveKitRoom(room)
-            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false })
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false, commentsEnabled: roomRecord.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomRecord.video_quality), replayEnabled: roomRecord.replay_enabled !== false })
             await refreshLiveParticipants(invite.roomId)
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
@@ -2656,13 +2677,13 @@ function App() {
 
     try {
       const { data: roomRecord, error: roomError } = await supabase.from('live_rooms')
-        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled')
+        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled')
         .eq('id', String(roomId))
         .eq('status', 'live')
         .single()
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-      await enableTikoraPublisherMedia(room, roomRecord.mode)
+      await enableTikoraPublisherMedia(room, roomRecord.mode, videoQualityFromDatabase(roomRecord.video_quality))
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
@@ -2683,6 +2704,9 @@ function App() {
         canPublish: true,
         participationRole: 'guest',
         giftsEnabled: roomRecord.gifts_enabled !== false,
+        commentsEnabled: roomRecord.comments_enabled !== false,
+        videoQuality: videoQualityFromDatabase(roomRecord.video_quality),
+        replayEnabled: roomRecord.replay_enabled !== false,
       })
       await refreshLiveParticipants(roomRecord.id)
       setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'accepted' } : item))
@@ -3758,6 +3782,10 @@ function App() {
   async function sendLiveChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!liveChatDraft.trim() || !activeRoom) return
+    if (activeRoom.commentsEnabled === false) {
+      notify('The LIVE host has disabled comments for this room.')
+      return
+    }
     const text = liveChatDraft.trim()
     const roomId = activeRoom.id
     if (supabase && session && roomId && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) {
@@ -4088,6 +4116,9 @@ function App() {
         canPublish: false,
         participationRole: 'viewer',
         giftsEnabled: item.giftsEnabled,
+        commentsEnabled: item.commentsEnabled,
+        videoQuality: item.videoQuality,
+        replayEnabled: item.replayEnabled,
       })
       await refreshLiveParticipants(item.id)
     } catch (error) {
@@ -4106,7 +4137,7 @@ function App() {
       return
     }
     const { data: room, error } = await supabase.from('live_rooms')
-      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled')
+      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled, comments_enabled, video_quality, replay_enabled')
       .eq('id', roomId)
       .eq('status', 'live')
       .eq('audience', 'public')
@@ -4145,6 +4176,9 @@ function App() {
       cohostFormat: arrangementFromDatabase(room.cohost_format),
       cohostEnabled: Boolean(room.cohost_enabled),
       giftsEnabled: room.gifts_enabled !== false,
+      commentsEnabled: room.comments_enabled !== false,
+      videoQuality: videoQualityFromDatabase(room.video_quality),
+      replayEnabled: room.replay_enabled !== false,
     }
     await joinBackendLiveRoom(item)
   }
@@ -4546,7 +4580,7 @@ function App() {
               {visibleEffects.map((effect) => <button key={effect.name} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{selectedEffects.includes(effect.name) ? '✓ Selected' : '＋ Add effect'}</i></button>)}
             </div>
             {!visibleEffects.length && <div className="studio-empty">No effects match that search. Try another name or category.</div>}
-            <div className="studio-note">The source screenshots document the Effects picker and categories. This first pass builds the catalogue and selection workflow; real camera filters and video rendering require a media-processing pipeline.</div>
+            <div className="studio-note">Effects in this picker are saved preview choices only. They are not applied to the outgoing LiveKit video track; viewer-visible effects require a dedicated media-processing pipeline.</div>
           </section>
         )}
 
@@ -4568,7 +4602,7 @@ function App() {
               <div className={'overlay-text-preview overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText || 'Your text preview'}</div>
               <div className="editor-overlay-actions"><button className="button button-outline" type="button" onClick={() => setOverlayText('')}>Clear text</button><button className="button button-primary" type="button" disabled={!overlayText.trim()} onClick={() => { setSelectedStickers((current) => current.includes('Text overlay') ? current : [...current, 'Text overlay']); notify('Text overlay saved to your creator draft') }}>Apply overlay</button></div>
             </div>
-            <div className="studio-note">The reference editor includes text entry, style, colour and preset controls. Your current text design and selected stickers are kept in this browser preview.</div>
+            <div className="studio-note">The text, sticker and filter selections are preview-only overlays. They do not alter the outgoing LiveKit broadcast track; a published media-processing pipeline is still required for viewer-visible effects.</div>
           </section>
         )}
 
@@ -4621,7 +4655,7 @@ function App() {
             {recordingTab === 'Highlights' && <div className="recording-empty"><span>▣</span><h3>No highlights yet</h3><p>Highlights are automatically generated from your LIVE streams when recording and highlight processing are enabled.</p><button className="button button-outline" onClick={() => notify('Automatic highlights require a configured recording pipeline')}>Review highlight settings</button></div>}
             {recordingTab === 'Replays' && <div className="recording-empty"><span>▶</span><h3>No replays available</h3><p>Completed LIVE replays will appear here when your recording storage and retention settings are configured.</p><button className="button button-outline" onClick={() => notify('Replay retention settings require a connected recording service')}>Replay settings</button></div>}
             {recordingTab === 'Clips' && <div className="recording-empty"><span>✂</span><h3>No clips created</h3><p>Make clips from saved LIVE recordings, trim them and share the best moments to your profile.</p><button className="button button-primary" onClick={() => setStudioTab('Camera & media')}>Create a clip <span>→</span></button></div>}
-            <div className="studio-note">The supplied reference shows separate Highlights, Replays and Clips sections. The real media pipeline, stream recording, highlight generation and playback still require LiveKit egress and storage configuration.</div>
+            <div className="studio-note">Highlights, replays and clips are archive surfaces only. The replay toggle stores a creator preference but does not start a recording. LiveKit Egress, durable storage, retention, playback and highlight processing must be configured before these workflows can be marked active.</div>
           </section>
         )}
 
@@ -4864,10 +4898,10 @@ function App() {
               <label className="field-label" htmlFor="live-audience">Who can watch?</label>
               <select id="live-audience" className="text-field" value={liveAudience} onChange={(event) => setLiveAudience(event.target.value as 'Public' | 'Followers' | 'Invite only')}><option>Public</option><option>Followers</option><option>Invite only</option></select>
               <label className="field-label" htmlFor="live-quality">Video quality</label>
-              <select id="live-quality" className="text-field" value={liveQuality} onChange={(event) => setLiveQuality(event.target.value as 'Auto' | 'Standard' | 'High')}><option>Auto</option><option>Standard</option><option>High</option></select>
+              <select id="live-quality" className="text-field" value={liveQuality} onChange={(event) => setLiveQuality(event.target.value as 'Auto' | 'Standard' | 'High')}><option value="Auto">Auto</option><option value="Standard">Standard · 720p</option><option value="High">High · 1080p</option></select>
               <div className="fan-club-toggle-row"><div><strong>Allow comments</strong><span>Let viewers participate in LIVE chat.</span></div><button type="button" className={liveCommentsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE comments" aria-pressed={liveCommentsEnabled} onClick={() => setLiveCommentsEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Allow co-host invitations</strong><span>Let the room host invite other creators.</span></div><button type="button" className={liveCoHostsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle co-host invitations" aria-pressed={liveCoHostsEnabled} onClick={() => void saveCohostEnabled(!liveCoHostsEnabled)}><i /></button></div>
-              <div className="fan-club-toggle-row"><div><strong>Save replay after LIVE</strong><span>Keep a recording when replay storage is enabled.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
+              <div className="fan-club-toggle-row"><div><strong>Enable replay preference</strong><span>Save this room preference. It does not start a recording; LiveKit Egress and storage must be configured.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row fanclub-live-entry"><div><strong>Fan Club</strong><span>Open your community, members and shared Heart Me.</span></div><button type="button" className="button button-outline" onClick={() => { setStudioOpen(false); setScreen('fan-club') }}>Open Fan Club</button></div>
             </div>
             <div className="studio-info"><span>♧</span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
@@ -5034,6 +5068,7 @@ function App() {
             <aside className="room-chat">
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
               <div className="room-chat-messages">
+                {activeRoom.commentsEnabled === false ? <div className="room-chat-message system"><strong>Tikora</strong><span>Comments are disabled by the host.</span></div> : <>
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
                   ? liveChatMessages.map((message) => {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
@@ -5041,8 +5076,9 @@ function App() {
                   })
                   : <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
+                </>}
               </div>
-              <form className="room-chat-compose" onSubmit={sendLiveChatMessage}><input value={liveChatDraft} onChange={(event) => setLiveChatDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit" disabled={liveChatBusy || !liveChatDraft.trim()}>➤</button></form>
+              {activeRoom.commentsEnabled !== false && <form className="room-chat-compose" onSubmit={sendLiveChatMessage}><input value={liveChatDraft} onChange={(event) => setLiveChatDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit" disabled={liveChatBusy || !liveChatDraft.trim()}>➤</button></form>}
               <div className="room-chat-bottom"><button disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}>🎁 {activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Send a gift'}</button><span>Be kind. Keep it safe.</span></div>
             </aside>
           </div>

@@ -20,6 +20,8 @@ Co-host compositions (Duo, Trio, Squad and Team 2v2), Multi-Guest participation,
 
 ## Production and deployment requirements
 
-The Tikora migrations 001–027 are committed in this repository, but must be applied to the dedicated Tikora Supabase project in order before production use. Do not apply them to an unrelated Supabase project. Configure the Supabase URL/anon key and server-side LiveKit URL/API key/API secret before deploying `livekit-token` and `manage-live-participant`.
+The Tikora migrations 001–028 are committed in this repository, but must be applied to the dedicated Tikora Supabase project in order before production use. Do not apply them to an unrelated Supabase project. Configure the Supabase URL/anon key and server-side LiveKit URL/API key/API secret before deploying `livekit-token` and `manage-live-participant`.
+
+LIVE Studio room preferences are persisted by migration 028: camera quality is applied to each authorized camera publisher, comments are enforced by the database, and replay preference is saved without falsely starting an Egress recording.
 
 Screen sharing currently uses the browser Screen Capture API (`getDisplayMedia`). The native Android Capacitor build does not yet contain an Android MediaProjection-to-LiveKit publishing bridge. When the API is unavailable, Tikora now reports that limitation explicitly instead of suggesting that changing to HTTPS will enable capture. Native Android gameplay streaming remains blocked until a dedicated MediaProjection capture and LiveKit publishing bridge is implemented and verified on physical devices. The existing browser-based gameplay path remains available on supported browsers. LiveKit recording/egress, replay storage, clipping and highlight generation still require separate provider and storage configuration.
