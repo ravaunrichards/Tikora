@@ -1,0 +1,355 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { Room, RoomEvent, Track } from 'livekit-client'
+import { supabase } from './lib/supabase'
+
+type CallRow = {
+  id: string
+  caller_id: string
+  callee_id: string
+  call_type: 'audio' | 'video'
+  status: 'ringing' | 'accepted' | 'declined' | 'ended' | 'missed'
+  room_name: string
+  created_at: string
+}
+
+type Props = {
+  session: Session | null
+  peerId: string
+  peerName: string
+  mutedPeerIds: string[]
+  showControls: boolean
+}
+
+const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
+
+export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls }: Props) {
+  const [calls, setCalls] = useState<CallRow[]>([])
+  const [names, setNames] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [currentCall, setCurrentCall] = useState<CallRow | null>(null)
+  const [remoteVideoTrack, setRemoteVideoTrack] = useState<MediaStreamTrack | null>(null)
+  const [remoteAudioTrack, setRemoteAudioTrack] = useState<MediaStreamTrack | null>(null)
+  const [localVideoTrack, setLocalVideoTrack] = useState<MediaStreamTrack | null>(null)
+  const [muted, setMuted] = useState(false)
+  const [cameraOff, setCameraOff] = useState(false)
+  const [callError, setCallError] = useState('')
+  const roomRef = useRef<Room | null>(null)
+  const joinedCallRef = useRef<string | null>(null)
+  const joiningRef = useRef(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const localVideoRef = useRef<HTMLVideoElement>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
+
+  const refreshCalls = useCallback(async () => {
+    const client = supabase
+    const userId = session?.user.id
+    if (!client || !userId) {
+      setCalls([])
+      return
+    }
+    const { data, error } = await client.from('tikora_calls')
+      .select('id, caller_id, callee_id, call_type, status, room_name, created_at')
+      .or('caller_id.eq.' + userId + ',callee_id.eq.' + userId)
+      .in('status', ['ringing', 'accepted'])
+      .order('created_at', { ascending: false })
+      .limit(8)
+    if (error) {
+      setCallError(error.message.includes('tikora_calls') ? 'Direct calls need migration 030 on the Tikora database.' : error.message)
+      return
+    }
+    setCalls((data ?? []) as CallRow[])
+  }, [session?.user.id])
+
+  const leaveRoom = useCallback(async () => {
+    const room = roomRef.current
+    roomRef.current = null
+    joinedCallRef.current = null
+    joiningRef.current = false
+    setRemoteVideoTrack(null)
+    setRemoteAudioTrack(null)
+    setLocalVideoTrack(null)
+    setCurrentCall(null)
+    if (room) {
+      try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
+    }
+  }, [])
+
+  const joinCall = useCallback(async (call: CallRow) => {
+    if (!supabase || !session || joiningRef.current || joinedCallRef.current === call.id) return
+    const userId = session.user.id
+    const isCaller = call.caller_id === userId
+    if (call.status !== 'accepted' && !(isCaller && call.status === 'ringing')) return
+
+    joiningRef.current = true
+    setBusy(true)
+    setCallError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('livekit-token', {
+        body: { callId: call.id, canPublish: true },
+      })
+      if (error) throw new Error(error.message)
+      if (!data?.url || !data?.token) throw new Error('Tikora did not return a secure call token.')
+
+      const room = new Room({ adaptiveStream: true, dynacast: true })
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === Track.Kind.Video) setRemoteVideoTrack(track.mediaStreamTrack)
+        if (track.kind === Track.Kind.Audio) setRemoteAudioTrack(track.mediaStreamTrack)
+      })
+      room.on(RoomEvent.TrackUnsubscribed, (track) => {
+        if (track.kind === Track.Kind.Video) setRemoteVideoTrack(null)
+        if (track.kind === Track.Kind.Audio) setRemoteAudioTrack(null)
+      })
+      await room.connect(data.url, data.token)
+      roomRef.current = room
+      await room.localParticipant.setMicrophoneEnabled(true)
+      if (call.call_type === 'video') {
+        await room.localParticipant.setCameraEnabled(true)
+        const localPublication = [...room.localParticipant.videoTrackPublications.values()]
+          .find((publication) => publication.source === Track.Source.Camera && publication.track)
+        setLocalVideoTrack(localPublication?.track?.mediaStreamTrack ?? null)
+      }
+      joinedCallRef.current = call.id
+      setCurrentCall(call)
+      setMuted(false)
+      setCameraOff(call.call_type !== 'video')
+    } catch (error) {
+      await leaveRoom()
+      setCallError(error instanceof Error ? error.message : 'Tikora could not connect this call.')
+    } finally {
+      joiningRef.current = false
+      setBusy(false)
+    }
+  }, [leaveRoom, session])
+
+  useEffect(() => {
+    const client = supabase
+    const userId = session?.user.id
+    if (!client || !userId) {
+      setCalls([])
+      return
+    }
+    let cancelled = false
+    const channel = client.channel('tikora-call-center-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_calls' }, () => {
+        if (!cancelled) void refreshCalls()
+      })
+      .subscribe()
+    void refreshCalls()
+    return () => {
+      cancelled = true
+      void client.removeChannel(channel)
+    }
+  }, [refreshCalls, session?.user.id])
+
+  useEffect(() => {
+    if (!session || !calls.length) return
+    const userId = session.user.id
+    const mutedIncoming = calls.filter((call) =>
+      call.callee_id === userId && call.status === 'ringing' && mutedPeerIds.includes(call.caller_id),
+    )
+    if (!mutedIncoming.length || !supabase) return
+    void Promise.all(mutedIncoming.map((call) =>
+      supabase!.rpc('respond_tikora_call', { p_call_id: call.id, p_action: 'decline' }),
+    )).then(() => refreshCalls())
+  }, [calls, mutedPeerIds, refreshCalls, session])
+
+  useEffect(() => {
+    if (!session) return
+    const userId = session.user.id
+    const accepted = calls.find((call) =>
+      call.status === 'accepted' || (call.status === 'ringing' && call.caller_id === userId),
+    )
+    if (accepted) void joinCall(accepted)
+  }, [calls, joinCall, session])
+
+  useEffect(() => {
+    if (!currentCall) return
+    const stillActive = calls.some((call) => call.id === currentCall.id)
+    if (!stillActive) void leaveRoom()
+  }, [calls, currentCall, leaveRoom])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (video && remoteVideoTrack) {
+      video.srcObject = new MediaStream([remoteVideoTrack])
+      void video.play().catch(() => undefined)
+    } else if (video) video.srcObject = null
+  }, [remoteVideoTrack, currentCall])
+
+  useEffect(() => {
+    const video = localVideoRef.current
+    if (video && localVideoTrack) {
+      video.srcObject = new MediaStream([localVideoTrack])
+      void video.play().catch(() => undefined)
+    } else if (video) video.srcObject = null
+  }, [localVideoTrack, currentCall])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (audio && remoteAudioTrack) {
+      audio.srcObject = new MediaStream([remoteAudioTrack])
+      void audio.play().catch(() => undefined)
+    } else if (audio) audio.srcObject = null
+  }, [remoteAudioTrack, currentCall])
+
+  useEffect(() => () => {
+    const room = roomRef.current
+    roomRef.current = null
+    if (room) void room.disconnect()
+  }, [])
+
+  const startCall = async (callType: 'audio' | 'video') => {
+    if (!supabase || !session || !isUuid(peerId) || busy) return
+    setBusy(true)
+    setCallError('')
+    try {
+      const { data, error } = await supabase.rpc('start_tikora_call', {
+        p_callee_id: peerId,
+        p_call_type: callType,
+      })
+      if (error) throw error
+      if (typeof data !== 'string') throw new Error('Tikora did not confirm the call request.')
+      const { data: createdCall, error: lookupError } = await supabase.from('tikora_calls')
+        .select('status').eq('id', data).maybeSingle()
+      if (lookupError) throw lookupError
+      if (createdCall?.status === 'missed') {
+        setCallError('This creator has muted incoming calls from you.')
+        return
+      }
+      await refreshCalls()
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'The call could not be started.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const respond = async (call: CallRow, action: 'accept' | 'decline') => {
+    if (!supabase || busy) return
+    setBusy(true)
+    setCallError('')
+    try {
+      const { error } = await supabase.rpc('respond_tikora_call', {
+        p_call_id: call.id,
+        p_action: action,
+      })
+      if (error) throw error
+      await refreshCalls()
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'The call could not be updated.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const endCall = async (call = currentCall) => {
+    if (!supabase || !call) return
+    setBusy(true)
+    try {
+      const { error } = await supabase.rpc('end_tikora_call', { p_call_id: call.id })
+      if (error) throw error
+      await leaveRoom()
+      await refreshCalls()
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'The call could not be ended.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleMicrophone = async () => {
+    const room = roomRef.current
+    if (!room) return
+    try {
+      await room.localParticipant.setMicrophoneEnabled(muted)
+      setMuted(!muted)
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'Microphone control failed.')
+    }
+  }
+
+  const toggleCamera = async () => {
+    const room = roomRef.current
+    if (!room) return
+    try {
+      await room.localParticipant.setCameraEnabled(cameraOff)
+      setCameraOff(!cameraOff)
+      const publication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track)
+      setLocalVideoTrack(publication?.track?.mediaStreamTrack ?? null)
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'Camera control failed.')
+    }
+  }
+
+  const userId = session?.user.id
+  const incomingCall = calls.find((call) => call.callee_id === userId && call.status === 'ringing')
+  const outgoingCall = calls.find((call) => call.caller_id === userId && call.status === 'ringing')
+  const peerForCall = currentCall
+    ? (currentCall.caller_id === userId ? currentCall.callee_id : currentCall.caller_id)
+    : incomingCall?.caller_id ?? outgoingCall?.callee_id
+  const displayName = peerForCall ? names[peerForCall] ?? (peerForCall === peerId ? peerName : 'Tikora creator') : peerName
+
+  useEffect(() => {
+    const client = supabase
+    const ids = [...new Set(calls.flatMap((call) => [call.caller_id, call.callee_id]).filter((id) => id !== session?.user.id))]
+    if (!client || !ids.length) return
+    let cancelled = false
+    void client.from('profiles').select('id, display_name').in('id', ids).then(({ data }) => {
+      if (!cancelled && data) setNames(Object.fromEntries(data.map((profile) => [profile.id, profile.display_name])))
+    })
+    return () => { cancelled = true }
+  }, [calls, session?.user.id])
+
+  return (
+    <>
+      {showControls && session && isUuid(peerId) && (
+        <div className="tikora-call-launcher" aria-label="Call this creator">
+          <button type="button" className="button button-soft" disabled={busy || Boolean(currentCall) || Boolean(incomingCall) || Boolean(outgoingCall)} onClick={() => void startCall('audio')}>☎ Audio call</button>
+          <button type="button" className="button button-primary" disabled={busy || Boolean(currentCall) || Boolean(incomingCall) || Boolean(outgoingCall)} onClick={() => void startCall('video')}>▣ Video call</button>
+        </div>
+      )}
+      {(incomingCall || outgoingCall || currentCall) && (
+        <div className="tikora-call-backdrop" role="dialog" aria-modal="true" aria-label="Tikora call">
+          <section className="tikora-call-card">
+            <div className="tikora-call-heading">
+              <span className="eyebrow">{currentCall ? 'CONNECTED' : incomingCall ? 'INCOMING CALL' : 'CALLING'}</span>
+              <strong>{displayName}</strong>
+              <span>{currentCall?.call_type === 'video' || incomingCall?.call_type === 'video' || outgoingCall?.call_type === 'video' ? 'Video call' : 'Audio call'}</span>
+            </div>
+            {currentCall && currentCall.call_type === 'video' && (
+              <div className="tikora-call-video">
+                <video ref={videoRef} autoPlay playsInline />
+                <video className="tikora-call-local-video" ref={localVideoRef} autoPlay playsInline muted />
+                {!remoteVideoTrack && <span>Waiting for the other camera…</span>}
+              </div>
+            )}
+            <audio ref={audioRef} autoPlay />
+            {incomingCall && !currentCall && (
+              <div className="tikora-call-actions">
+                <button type="button" className="button button-primary" disabled={busy} onClick={() => void respond(incomingCall, 'accept')}>Answer</button>
+                <button type="button" className="button button-soft" disabled={busy} onClick={() => void respond(incomingCall, 'decline')}>Decline</button>
+              </div>
+            )}
+            {outgoingCall && !currentCall && <div className="tikora-call-actions"><p className="tikora-call-waiting">Waiting for {displayName} to answer…</p><button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall(outgoingCall)}>Cancel call</button></div>}
+            {currentCall && (
+              <div className="tikora-call-actions">
+                <button type="button" className={muted ? 'button button-soft' : 'button button-outline'} onClick={() => void toggleMicrophone()}>{muted ? 'Unmute microphone' : 'Mute microphone'}</button>
+                {currentCall.call_type === 'video' && <button type="button" className="button button-outline" onClick={() => void toggleCamera()}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>}
+                <button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall()}>End call</button>
+              </div>
+            )}
+            {callError && <p className="tikora-call-error" role="alert">{callError}</p>}
+            {busy && <p className="tikora-call-waiting">Connecting…</p>}
+          </section>
+        </div>
+      )}
+      {showControls && isUuid(peerId) && callError && !incomingCall && !outgoingCall && !currentCall && (
+        <div className="tikora-call-toast" role="status">
+          <span>{callError}</span><button type="button" onClick={() => setCallError('')}>Dismiss</button>
+        </div>
+      )}
+    </>
+  )
+}

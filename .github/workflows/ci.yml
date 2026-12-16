@@ -60,6 +60,9 @@ jobs:
       - name: Validate inbox tools and account reporting
         run: npm run check:inbox-tools
 
+      - name: Validate direct audio and video calling
+        run: npm run check:direct-calls
+
       - name: Validate account and LIVE gifting controls
         run: npm run check:gifting-controls
 
@@ -82,6 +85,7 @@ jobs:
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
           supabase/functions/delete-tikora-account/index.ts
+          supabase/functions/livekit-token/index.ts
 
       - name: Type-check
         run: npm run typecheck

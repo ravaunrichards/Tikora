@@ -39,11 +39,47 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { roomName?: string; canPublish?: boolean }
+  let body: { roomName?: string; callId?: string; canPublish?: boolean }
   try {
     body = await request.json()
   } catch {
     return jsonResponse({ error: 'Invalid JSON body' }, 400)
+  }
+
+  const callId = body.callId?.trim() ?? ''
+  if (callId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(callId)) {
+      return jsonResponse({ error: 'Invalid call ID' }, 400)
+    }
+    const { data: call, error: callError } = await supabase
+      .from('tikora_calls')
+      .select('id, caller_id, callee_id, status, room_name, call_type')
+      .eq('id', callId)
+      .maybeSingle()
+
+    if (callError || !call) return jsonResponse({ error: 'Call not found or no longer available' }, 404)
+    if (![call.caller_id, call.callee_id].includes(authData.user.id)) {
+      return jsonResponse({ error: 'You are not a participant in this call' }, 403)
+    }
+    const isCaller = call.caller_id === authData.user.id
+    const canJoin = call.status === 'accepted' || (call.status === 'ringing' && isCaller)
+    if (!canJoin || body.canPublish !== true) {
+      return jsonResponse({ error: 'Only the caller may join while ringing; the recipient must answer first' }, 403)
+    }
+
+    const role = isCaller ? 'caller' : 'callee'
+    const token = new AccessToken(livekitApiKey, livekitApiSecret, {
+      identity: authData.user.id,
+      ttl: '45m',
+      metadata: JSON.stringify({ role, callId: call.id, callType: call.call_type }),
+    })
+    token.addGrant({
+      roomJoin: true,
+      room: call.room_name,
+      canPublish: true,
+      canSubscribe: true,
+    })
+    return jsonResponse({ url: livekitUrl, token: await token.toJwt() })
   }
 
   const roomName = body.roomName?.trim() ?? ''

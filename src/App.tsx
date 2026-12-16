@@ -36,6 +36,7 @@ import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
+import CallCenter from './CallCenter'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -4510,6 +4511,7 @@ function App() {
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
+    const suggestedAccounts = session ? networkCreators.filter((creator) => !followedCreators.includes(creator.id)).slice(0, 3) : []
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
@@ -4518,6 +4520,14 @@ function App() {
           <section className="panel-card chat-list">
             <div className="chat-search"><span>⌕</span><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
             <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
+            {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
+              <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
+              {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
+                <Avatar initials={creator.initials} color={creator.color} size="small" />
+                <span><strong>{creator.name}</strong><small>{creator.handle}</small></span>
+                <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
+              </div>)}
+            </div>}
             {visibleChats.map((chat) => {
               const messages = chatThreads[chat.id] ?? []
               const lastMessage = messages[messages.length - 1]
@@ -4964,6 +4974,13 @@ function App() {
         </main>
       </div>
 
+      <CallCenter
+        session={session}
+        peerId={networkCreators.find((creator) => creator.id === activeChat)?.id ?? networkCreators[0]?.id ?? activeChat}
+        peerName={networkCreators.find((creator) => creator.id === activeChat)?.name ?? networkCreators[0]?.name ?? 'Tikora creator'}
+        mutedPeerIds={Object.entries(chatPreferences).filter(([, preferences]) => preferences.mutedCalls).map(([id]) => id)}
+        showControls={screen === 'inbox'}
+      />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
           <span>⌂</span><small>Home</small>
