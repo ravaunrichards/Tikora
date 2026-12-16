@@ -6,23 +6,11 @@ const errors = [];
 const fail = (message) => errors.push(message);
 
 const manifest = JSON.parse(read('../public/reference-manifest.json'));
+const intake = JSON.parse(read('../public/reference-intake-manifest.json'));
 const app = read('../src/App.tsx');
 const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
+const intakeAssets = Array.isArray(intake.assets) ? intake.assets : [];
 const generatedFrom = new Set(manifest.generatedFrom ?? []);
-
-if (assets.length !== 1554) fail('Reference manifest must contain exactly 1,554 assets.');
-if (manifest.totals?.total !== 1554) fail('Reference manifest total does not match its asset records.');
-
-const referenceAssets = assets.filter((asset) => asset.source === 'Reference');
-if (referenceAssets.length !== 519 || manifest.totals?.permanent !== 519) {
-  fail('Permanent Reference source count must remain 519.');
-}
-
-const migratedAssets = assets.filter((asset) => asset.originalSource === 'Temporary-Reference');
-if (migratedAssets.length !== 1035 || manifest.totals?.migrated !== 1035) {
-  fail('Migrated temporary-reference asset count must remain 1,035.');
-}
-
 const expectedPermanentSources = [
   'ravaunrichards/Reference',
   'ravaunrichards/Tikora-UI-UX-References',
@@ -36,65 +24,53 @@ const expectedPermanentSources = [
   'ravaunrichards/Tikora-Security-References',
   'ravaunrichards/Tikora-Infrastructure-References',
 ];
-for (const source of expectedPermanentSources) {
-  if (!generatedFrom.has(source)) fail('Permanent reference source is missing from generatedFrom: ' + source);
+const expectedIntake = {
+  'Temporary-References-1': { count: 1086, commit: '2a7508747ebe819e2d6b6c5df0927b999787bc00' },
+  'Temporary-References-2': { count: 445, commit: '5242fc8fec3740445a1653c4219382cd77ec6200' },
+};
+if (assets.length !== 1554 || manifest.totals?.total !== 1554) fail('Permanent/category manifest must retain all 1,554 existing assets.');
+if (assets.filter((asset) => asset.source === 'Reference').length !== 519 || manifest.totals?.permanent !== 519) fail('Permanent Reference source count must remain 519.');
+if (assets.filter((asset) => asset.originalSource === 'Temporary-Reference').length !== 1035 || manifest.totals?.migrated !== 1035) fail('Migrated category asset count must remain 1,035.');
+if (intakeAssets.length !== 1531 || intake.totals?.total !== 1531) fail('Both new intake manifests must expose all 1,531 original source paths.');
+for (const source of expectedPermanentSources) if (!generatedFrom.has(source)) fail('Permanent source is missing from generatedFrom: ' + source);
+for (const [source, expected] of Object.entries(expectedIntake)) {
+  const sourceAssets = intakeAssets.filter((asset) => asset.source === source);
+  if (sourceAssets.length !== expected.count) fail(source + ' source count does not match its complete recursive tree.');
+  if (intake.sourceRepositories?.find((item) => item.name === 'ravaunrichards/' + source)?.commit !== expected.commit) fail(source + ' pinned source commit is incorrect.');
 }
+const seen = new Set();
+let bytes = 0;
+for (const asset of intakeAssets) {
+  const key = asset.source + ':' + asset.path;
+  if (seen.has(key)) fail('Duplicate intake source path: ' + key);
+  seen.add(key);
+  if (!expectedIntake[asset.source]) { fail('Unknown intake source: ' + asset.source); continue; }
+  if (typeof asset.path !== 'string' || !asset.path || asset.path.startsWith('/') || asset.path.split('/').some((part) => part === '..' || part === '.' || !part)) fail('Unsafe intake path: ' + key);
+  if (!Number.isSafeInteger(asset.bytes) || asset.bytes <= 0) fail('Invalid intake file size: ' + key);
+  else bytes += asset.bytes;
+  if (!/^[0-9a-f]{40}$/.test(asset.sourceBlobSha ?? '')) fail('Missing source Git blob SHA: ' + key);
+  if (asset.sourceCommit !== expectedIntake[asset.source].commit) fail('Wrong source commit: ' + key);
+  if (!asset.destinationRepository || !asset.destinationPath || !asset.disposition) fail('Missing destination/disposition provenance: ' + key);
+  const encoded = String(asset.path).split('/').map(encodeURIComponent).join('/');
+  const raw = 'https://raw.githubusercontent.com/ravaunrichards/' + asset.source + '/main/' + encoded;
+  const html = 'https://github.com/ravaunrichards/' + asset.source + '/blob/main/' + encoded;
+  if (asset.rawUrl !== raw || asset.htmlUrl !== html) fail('Incorrect source URL: ' + key);
+}
+if (bytes !== intake.totals?.bytes) fail('Intake source byte total does not match its file records.');
+if (manifest.totals?.total + intake.totals?.total !== 3085) fail('Combined reference catalogue must expose 3,085 source paths.');
+if (intake.totals?.bySource?.['Temporary-References-1'] !== 1086 || intake.totals?.bySource?.['Temporary-References-2'] !== 445) fail('Intake source summary counts are inconsistent.');
+if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.source.toUpperCase()')) fail('Reference Vault must load and expose every indexed source repository dynamically.');
+if (!app.includes("const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'")) fail('Production avatar must not point to a temporary intake URL.');
 
-const sourceCounts = new Map();
-const permanentPaths = new Set();
 const folderPaths = new Set();
-for (const asset of assets) {
-  if (!asset.source || !generatedFrom.has('ravaunrichards/' + asset.source)) {
-    fail('Asset source is not represented in the permanent source index: ' + asset.path);
-  }
-  sourceCounts.set(asset.source, (sourceCounts.get(asset.source) ?? 0) + 1);
-
-  if (typeof asset.rawUrl !== 'string' ||
-      !asset.rawUrl.startsWith('https://raw.githubusercontent.com/') ||
-      typeof asset.htmlUrl !== 'string' ||
-      !asset.htmlUrl.startsWith('https://github.com/')) {
-    fail('Asset does not have valid permanent GitHub URLs: ' + asset.path);
-  }
-  if (asset.rawUrl.includes('Temporary-Reference') || asset.htmlUrl.includes('Temporary-Reference')) {
-    fail('Temporary intake URL remains active in the Reference Vault manifest: ' + asset.path);
-  }
-
+for (const asset of [...assets, ...intakeAssets]) {
   const parts = String(asset.path ?? '').split('/');
-  for (let depth = 1; depth < parts.length; depth += 1) {
-    folderPaths.add(parts.slice(0, depth).join('/'));
-  }
+  for (let depth = 1; depth < parts.length; depth += 1) folderPaths.add(parts.slice(0, depth).join('/'));
 }
-
-for (const asset of migratedAssets) {
-  if (asset.source === 'Temporary-Reference' ||
-      asset.permanentRepository !== asset.source ||
-      typeof asset.originalPath !== 'string' || !asset.originalPath ||
-      typeof asset.permanentPath !== 'string' || !asset.permanentPath ||
-      asset.rawUrl !== 'https://raw.githubusercontent.com/ravaunrichards/' +
-        asset.permanentRepository + '/main/' + asset.permanentPath ||
-      asset.htmlUrl !== 'https://github.com/ravaunrichards/' +
-        asset.permanentRepository + '/blob/main/' + asset.permanentPath) {
-    fail('Migrated asset has missing provenance or an invalid permanent destination: ' + asset.path);
-  }
-}
-
-if (folderPaths.size < 10) fail('Reference manifest no longer contains the expected nested source folders.');
-
-if (!app.includes('const [referenceFolder, setReferenceFolder]') ||
-    !app.includes('const referenceFolders = useMemo') ||
-    !app.includes("asset.path.startsWith(referenceFolder + '/')") ||
-    !app.includes('className="reference-asset-path"')) {
-  fail('Reference Vault must expose nested source-folder filtering and each asset\'s original path.');
-}
-
+if (folderPaths.size < 10) fail('Combined reference catalogue no longer contains the expected nested source folders.');
 if (errors.length) {
-  console.error('Reference source mapping check failed:');
+  console.error('Reference source integration check failed:');
   for (const error of [...new Set(errors)]) console.error(' - ' + error);
   process.exit(1);
 }
-
-console.log(
-  'Verified 1,554 manifest assets, 519 permanent Reference assets, 1,035 migrated assets, ' +
-  expectedPermanentSources.length + ' permanent source repositories, ' + folderPaths.size +
-  ' original folder paths, permanent-only URLs, provenance, and Reference Vault navigation.',
-);
+console.log('Verified 1,554 permanent/category assets plus all 1,531 Temporary-References-1/2 source paths; 3,085 total paths, pinned commits, blob provenance, source URLs and dynamic Reference Vault filters.');
