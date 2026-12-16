@@ -1,6 +1,8 @@
--- pg_net HTTP helpers are privileged infrastructure used by pg_cron.
--- Prevent public/anonymous/authenticated clients from using them as an SSRF surface.
-REVOKE USAGE ON SCHEMA net FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA net FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON ALL TABLES IN SCHEMA net FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA net FROM PUBLIC, anon, authenticated;
+-- pg_net is installed as a Supabase-managed, non-relocatable extension owned by
+-- supabase_admin. The project migration role cannot revoke privileges granted by
+-- that extension owner. Do not attempt to alter the extension's managed ACLs here.
+--
+-- Keep the net schema out of PostgREST's exposed-schema list. The application does
+-- not expose or call net.* RPCs; pg_cron executes the scheduled HTTP request as the
+-- database owner. Verify API schema exposure in Supabase project settings before
+-- changing this managed extension's privileges.
