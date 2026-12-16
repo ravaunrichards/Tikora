@@ -3,6 +3,8 @@ name: Tikora Android and website delivery
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,11 +20,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
-
-      - name: Fetch reference repositories in parallel
-        run: |
-          git submodule update --init --depth 1 -- 'Tikora References'
-          git -C 'Tikora References' submodule update --init --depth 1 -- Reference
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4

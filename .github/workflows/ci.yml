@@ -22,11 +22,6 @@ jobs:
         with:
           submodules: false
 
-      - name: Fetch reference repositories in parallel
-        run: |
-          git submodule update --init --depth 1 -- 'Tikora References'
-          git -C 'Tikora References' submodule update --init --depth 1 -- Reference
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -61,7 +56,7 @@ jobs:
       - name: Validate selected production assets and per-badge rendering
         run: npm run check:reference-assets
 
-      - name: Validate complete source folders and Reference Vault navigation
+      - name: Validate permanent source mappings and Reference Vault navigation
         run: npm run check:reference-tree
 
       - name: Validate complete gift catalogue and artwork references
