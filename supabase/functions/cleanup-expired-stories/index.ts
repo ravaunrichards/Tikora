@@ -10,19 +10,27 @@ function json(body: Record<string, unknown>, status = 200) {
 Deno.serve(async (request: Request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const secret = Deno.env.get('STORIES_CLEANUP_SECRET')
+  const authorization = request.headers.get('Authorization') ?? ''
+  const secret = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!secret || !supabaseUrl || !serviceRoleKey) {
+  if (!secret) return json({ error: 'Unauthorized' }, 401)
+  if (!supabaseUrl || !serviceRoleKey) {
     return json({ error: 'Story cleanup is not configured' }, 503)
-  }
-  if (request.headers.get('Authorization') !== 'Bearer ' + secret) {
-    return json({ error: 'Unauthorized' }, 401)
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+  const { data: authorized, error: authorizationError } = await admin.rpc(
+    'verify_tikora_stories_cleanup_secret',
+    { p_secret: secret },
+  )
+  if (authorizationError) {
+    console.error('Could not verify scheduled cleanup authorization:', authorizationError.message)
+    return json({ error: 'Story cleanup authorization is unavailable' }, 503)
+  }
+  if (authorized !== true) return json({ error: 'Unauthorized' }, 401)
 
   let deletedStories = 0
   let deletedObjects = 0
