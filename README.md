@@ -61,7 +61,7 @@ Gifter level thresholds follow the cumulative gift-coin values in the reference 
 
 ## Help Centre
 
-The Help Centre includes searchable FAQs, Contact Support, Report a Problem and Account Assistance. Support requests require a signed-in account and migration `015_help_centre_support_requests.sql`; each user can view only their own submitted request records. Supabase Auth handles password-reset email delivery and the app provides the password-update step after recovery. Support-agent triage, response notifications and in-app replies still require a separately deployed privileged support workflow.
+The Help Centre includes searchable FAQs, Contact Support, Report a Problem and Account Assistance. Support requests require a signed-in account and timestamped Tikora support-request migration (`20261215000015_help_centre_support_requests.sql`); each user can view only their own submitted request records. Supabase Auth handles password-reset email delivery and the app provides the password-update step after recovery. Support-agent triage, response notifications and in-app replies still require a separately deployed privileged support workflow.
 
 
 ## Enigma and LIVE Guardian rankings
@@ -86,7 +86,7 @@ Screen Time records active foreground usage of Tikora on the current device, spl
 
 ## Video Gifts, Verification and Account Management
 
-Migration 025 (025_video_gifts_verification_account_lifecycle.sql) adds video-post gifting through the existing wallet and gift catalogue, manual creator-verification requests, private Account Legacy contact nominations, reversible account deactivation and database-level visibility controls. Permanent deletion is handled by the authenticated delete-tikora-account Edge Function; deploy it with the SUPABASE_SERVICE_ROLE_KEY secret. Apply migrations 001–028 to the Tikora Supabase project only. Do not apply Tikora migrations to the separate Minglora project available in this workspace.
+Migration 025 (025_video_gifts_verification_account_lifecycle.sql) adds video-post gifting through the existing wallet and gift catalogue, manual creator-verification requests, private Account Legacy contact nominations, reversible account deactivation and database-level visibility controls. Permanent deletion is handled by the authenticated delete-tikora-account Edge Function; deploy it with the SUPABASE_SERVICE_ROLE_KEY secret. Apply only Tikora's timestamped migrations to the dedicated `tikora` schema in the shared Supabase project. Do not restore the old public-schema migration files or apply them to Minglora's `public` schema.
 
 Fan Club already provides member access and creator-defined perks, but paid recurring subscriptions are not activated. Monetization reports gross gift coins and does not represent them as cash or withdrawable earnings. Creator revenue share, conversion, refunds and payouts need an approved platform policy and payment settlement integration before activation.
 
