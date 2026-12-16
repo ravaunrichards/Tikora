@@ -114,6 +114,8 @@ jobs:
           supabase/functions/paypal-webhook/index.ts
           supabase/functions/delete-tikora-account/index.ts
           supabase/functions/livekit-token/index.ts
+          supabase/functions/manage-live-participant/index.ts
+          supabase/functions/cleanup-expired-stories/index.ts
 
       - name: Type-check
         run: npm run typecheck
