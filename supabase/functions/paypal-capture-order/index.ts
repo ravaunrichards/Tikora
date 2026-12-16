@@ -27,6 +27,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
+    db: { schema: 'tikora' },
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -39,6 +40,7 @@ Deno.serve(async (request: Request) => {
   if (!/^[A-Z0-9-]{8,80}$/i.test(providerOrderId)) return jsonResponse({ error: 'Invalid PayPal order ID' }, 400);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
+    db: { schema: 'tikora' },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: order, error: orderError } = await admin
