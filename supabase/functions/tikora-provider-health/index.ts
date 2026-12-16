@@ -45,6 +45,7 @@ async function checkPayPal(appUrl: string) {
     oauthConnected: false,
     webhookIdConfigured: Boolean(webhookId),
     webhookRegistered: false,
+    webhookCaptureEventSubscribed: false,
     checkoutReturnUrlConfigured: appUrlValid,
   }
   if (!configured) return base
@@ -62,6 +63,7 @@ async function checkPayPal(appUrl: string) {
     if (!tokenResponse.ok || typeof tokenPayload.access_token !== 'string') return base
 
     let webhookRegistered = false
+    let webhookCaptureEventSubscribed = false
     if (webhookId) {
       const webhookResponse = await fetch(
         apiBase + '/v1/notifications/webhooks/' + encodeURIComponent(webhookId),
@@ -70,6 +72,9 @@ async function checkPayPal(appUrl: string) {
       if (webhookResponse.ok) {
         const webhook = await webhookResponse.json().catch(() => ({}))
         webhookRegistered = webhook.id === webhookId
+        webhookCaptureEventSubscribed = webhookRegistered &&
+          Array.isArray(webhook.event_types) &&
+          webhook.event_types.some((event: { name?: string }) => event.name === 'PAYMENT.CAPTURE.COMPLETED')
       }
     }
 
@@ -77,6 +82,7 @@ async function checkPayPal(appUrl: string) {
       ...base,
       oauthConnected: true,
       webhookRegistered,
+      webhookCaptureEventSubscribed,
     }
   } catch {
     return base
@@ -107,7 +113,8 @@ Deno.serve(async (request: Request) => {
   const appUrl = !appUrlError && typeof configuredAppUrl === 'string' ? configuredAppUrl : ''
   const [livekit, paypal] = await Promise.all([checkLiveKit(), checkPayPal(appUrl)])
   const ready = livekit.connected && paypal.oauthConnected &&
-    paypal.webhookRegistered && paypal.checkoutReturnUrlConfigured
+    paypal.webhookRegistered && paypal.webhookCaptureEventSubscribed &&
+    paypal.checkoutReturnUrlConfigured
 
   return json({
     ready,
