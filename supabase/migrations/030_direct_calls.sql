@@ -43,7 +43,7 @@ create policy "users can start calls as themselves"
   with check (
     (select auth.uid()) = caller_id
     and caller_id <> callee_id
-    and status = 'ringing'
+    and status in ('ringing', 'missed')
     and exists (select 1 from public.profiles p where p.id = callee_id)
   );
 
