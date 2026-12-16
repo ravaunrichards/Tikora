@@ -37,16 +37,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
    Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to deployed Edge Functions. Never expose the service-role key or provider secrets in browser variables.
 
-5. The live project currently has `delete-tikora-account` deployed. After the relevant secrets are configured, deploy the remaining functions:
-
-   ```bash
-   supabase functions deploy livekit-token
-   supabase functions deploy manage-live-participant
-   supabase functions deploy cleanup-expired-stories
-   supabase functions deploy paypal-create-order
-   supabase functions deploy paypal-capture-order
-   supabase functions deploy paypal-webhook
-   ```
+5. All seven repository Edge Functions are now deployed and report `ACTIVE` in the verified Tikora project: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Redeploy the relevant function after its source changes. `cleanup-expired-stories` and `paypal-webhook` deliberately use `verify_jwt = false` because each validates its own server-side bearer/signature authentication; all other functions require Supabase JWT verification. The repository CI check enforces these settings. Deployment does not mean external provider credentials or schedules are configured: complete the secret and scheduler steps below before enabling those integrations.
 
    Migration 010 is already recorded. The token and participant-management functions enforce the independent Multi-Guest roster and Co-host roster; do not treat them as a single guest-seat feature.
 
@@ -80,7 +71,7 @@ The included `send_gift` SQL function is the server-side atomic gift ledger. Mig
 
 ## 6. Expired Stories cleanup
 
-Migration 009 is already recorded. Deploy the scheduled cleanup function:
+Migration 009 is already recorded and `cleanup-expired-stories` is deployed. Configure `STORIES_CLEANUP_SECRET` in Supabase Edge Function Secrets and:
 
 ```bash
 supabase functions deploy cleanup-expired-stories
@@ -94,7 +85,7 @@ Configure a trusted scheduler to send an HTTP POST to the deployed function URL 
 
 Migration 010 creates separate `live_guest_invitations` and `live_guest_participants` tables. Guests do not occupy Co-host seats or change the Duo/Trio/Squad/Team 2v2 host composition. The authenticated LIVE host manages the guest invitation toggle and capacity; invitees accept or decline from Notifications. Accepted guests receive their own LiveKit publishing authorization, can receive LIVE gifts, and can leave or be removed.
 
-After configuring the LiveKit secrets, deploy the updated token function:
+The `livekit-token` and `manage-live-participant` functions are deployed. After configuring the LiveKit secrets, verify the functions and redeploy only when their source changes:
 
 ```bash
 supabase functions deploy livekit-token
