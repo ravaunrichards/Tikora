@@ -18,6 +18,7 @@ const checks = [
   ['active calls support media controls and hang-up', /setMicrophoneEnabled/.test(component) && /setCameraEnabled/.test(component) && /end_tikora_call/.test(component)],
   ['call tokens require an authenticated participant', /call\.caller_id, call\.callee_id/.test(token) && /call\.status === 'accepted' \|\| \(call\.status === 'ringing' && isCaller\)/.test(token) && /Only the caller may join while ringing/.test(token)],
   ['App mounts the global call center', /import CallCenter from '\.\/CallCenter'/.test(app) && /<CallCenter/.test(app)],
+  ['Inbox suggests creators through the existing follow workflow', /Suggested accounts/.test(app) && /toggleFollow\(creator\.id\)/.test(app)],
   ['responsive call overlay styles exist', /tikora-call-backdrop/.test(css) && /tikora-call-video/.test(css)],
 ]
 let failed = false
