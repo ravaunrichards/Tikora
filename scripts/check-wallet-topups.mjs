@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/WalletTopUp.tsx');
 const mainApp = read('src/App.tsx');
-const migration = read('supabase/migrations/021_wallet_topups.sql');
+const migration = read('supabase/migrations/20261216051009_021_wallet_topups.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
@@ -48,6 +48,6 @@ for (const [label, passed] of checks) {
   }
 }
 
-assert(migrationFiles.includes('021_wallet_topups.sql'), 'wallet top-up migration 021 must remain present');
+assert(migrationFiles.includes('20261216051009_021_wallet_topups.sql'), 'wallet top-up migration 021 must remain present');
 if (failed) process.exit(1);
 console.log('Verified ' + checks.length + ' Recharge, history, payment-security and no-duplication invariants.');

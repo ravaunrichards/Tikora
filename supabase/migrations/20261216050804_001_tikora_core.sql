@@ -281,7 +281,25 @@ $$;
 
 grant execute on function public.send_gift(uuid, uuid, text, integer) to authenticated;
 
--- The production gift catalogue is populated by migration 013.
+insert into public.gifts (id, name, emoji, coin_cost, tier) values
+  ('thumbs-up', 'Thumbs Up', '👍', 5, 'Starter'),
+  ('fire', 'This is Fire', '🔥', 10, 'Starter'),
+  ('rose', 'Rose', '🌹', 15, 'Starter'),
+  ('love', 'Love', '💗', 25, 'Starter'),
+  ('happy-day', 'Happy Day', '🌈', 50, 'Classic'),
+  ('fancy-pearl', 'Fancy Pearl', '🦪', 100, 'Classic'),
+  ('first-place', '1st Place', '🏅', 250, 'Classic'),
+  ('lets-ride', 'Let''s Ride', '🏎️', 500, 'Premium'),
+  ('gold-gummy', 'Gold Gummy', '🧸', 1000, 'Premium'),
+  ('elite-status', 'Elite Status', '✈️', 1500, 'Elite'),
+  ('ice-diamond', 'Ice Diamond', '💎', 2000, 'Elite'),
+  ('pure-royalty', 'Pure Royalty', '👑', 3000, 'Elite')
+on conflict (id) do update
+set name = excluded.name,
+    emoji = excluded.emoji,
+    coin_cost = excluded.coin_cost,
+    tier = excluded.tier;
+
 alter table public.profiles enable row level security;
 alter table public.wallets enable row level security;
 alter table public.posts enable row level security;

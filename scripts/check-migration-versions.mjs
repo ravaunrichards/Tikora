@@ -1,57 +1,47 @@
-import { readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
-const migrationDirectory = fileURLToPath(new URL('../supabase/migrations/', import.meta.url));
-const files = readdirSync(migrationDirectory)
-  .filter((file) => file.endsWith('.sql'))
-  .sort();
+const migrationDirectory = fileURLToPath(new URL('../supabase/migrations/', import.meta.url))
+const files = readdirSync(migrationDirectory).filter((file) => file.endsWith('.sql')).sort()
+const expected = [
+  "20261216050804_001_tikora_core.sql",
+  "20261216050807_002_live_room_access_hardening.sql",
+  "20261216050809_003_creator_studio_and_community.sql",
+  "20261216050810_004_social_interactions_and_media.sql",
+  "20261216050812_005_activity_notifications_and_profile_media.sql",
+  "20261216050815_006_live_battles_and_goals.sql",
+  "20261216050817_007_live_chat_and_cohost_formats.sql",
+  "20261216050819_008_atomic_cohost_capacity.sql",
+  "20261216050821_009_creator_stories.sql",
+  "20261216050823_010_live_multi_guest.sql",
+  "20261216050914_011_live_gifting_ledger.sql",
+  "20261216050926_012_gifter_level_program.sql",
+  "20261216050931_013_live_gift_reference_catalogue.sql",
+  "20261216050933_014_tikora_feature_countdowns.sql",
+  "20261216050939_015_help_centre_support_requests.sql",
+  "20261216050942_016_live_guardians_and_viewer_rankings.sql",
+  "20261216050944_017_fan_club_persistent_preferences.sql",
+  "20261216050959_018_fan_club_community.sql",
+  "20261216051003_019_live_participation_hardening.sql",
+  "20261216051006_020_daily_creator_rankings_popular_live.sql",
+  "20261216051009_021_wallet_topups.sql",
+  "20261216051011_022_live_goal_lifecycle_realtime.sql",
+  "20261216051013_023_live_viewer_like_goal_progress.sql",
+  "20261216051014_024_live_gifting_controls.sql",
+  "20261216051025_025_video_gifts_verification_account_lifecycle.sql",
+  "20261216051028_026_post_audio_soundtracks.sql",
+  "20261216051030_027_live_gifting_access_hardening.sql",
+  "20261216051032_028_live_studio_room_preferences.sql",
+  "20261216051034_029_inbox_reports.sql",
+  "20261216051036_030_direct_calls.sql",
+  "20261216051037_031_platform_account_moderation.sql",
+  "20261216051132_032_production_catalogue_and_rpc_hardening.sql",
+  "20261216051312_033_rls_auth_initplan_optimization.sql",
+  "20261216051353_034_normalize_rls_auth_initplans.sql",
+  "20261216051453_035_consolidate_rls_policies.sql"
+]
 
-if (files.length === 0) {
-  console.error('No Supabase migration files were found.');
-  process.exit(1);
-}
-
-const versions = [];
-let invalidName = false;
-for (const file of files) {
-  const match = /^(\d{3})_[a-z0-9_-]+\.sql$/i.exec(file);
-  if (!match) {
-    console.error('Invalid migration filename: ' + file + ' (expected NNN_name.sql)');
-    invalidName = true;
-    continue;
-  }
-  versions.push({ version: Number(match[1]), file });
-}
-if (invalidName) process.exit(1);
-
-const seen = new Map();
-let hasErrors = false;
-for (const item of versions) {
-  const previous = seen.get(item.version);
-  if (previous) {
-    console.error(
-      'Duplicate Supabase migration version ' +
-      String(item.version).padStart(3, '0') + ': ' + previous + ' and ' + item.file,
-    );
-    hasErrors = true;
-  } else {
-    seen.set(item.version, item.file);
-  }
-}
-
-for (let index = 0; index < versions.length; index += 1) {
-  const expected = index + 1;
-  if (versions[index].version !== expected) {
-    console.error(
-      'Migration sequence gap: expected ' + String(expected).padStart(3, '0') +
-      ' but found ' + versions[index].file,
-    );
-    hasErrors = true;
-  }
-}
-
-if (hasErrors) process.exit(1);
-console.log(
-  'Verified ' + versions.length + ' unique, sequential Supabase migrations (001–' +
-  String(versions.length).padStart(3, '0') + ').',
-);
+assert.deepEqual(files, expected, 'Repository migrations must exactly match the 35 migrations recorded by the live Tikora database')
+for (const file of files) assert.match(file, /^\d{14}_[a-z0-9_-]+\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
+console.log('Verified ' + files.length + ' timestamped migrations against the live Tikora migration history.')

@@ -15,13 +15,18 @@ revoke all on function public.handle_new_tikora_user() from public, anon, authen
 revoke all on function public.notify_tikora_fan_club_activity() from public, anon, authenticated;
 revoke all on function public.sync_tikora_battle_participant_team() from public, anon, authenticated;
 revoke all on function public.update_tikora_goals_and_battles_from_gift() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+do $$
+begin
+  -- This Supabase-managed safety trigger exists on the live project, but is not
+  -- guaranteed on a fresh local stack or a newly created project.
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$$;
 
--- The account-status helper is called directly by public/authenticated moderation RLS policies.
--- Its boolean-only implementation uses an empty search_path and row_security=off.
-grant execute on function public.is_tikora_account_active(uuid) to anon, authenticated;
-
--- This room-membership helper is only called internally by the security-definer room-access function.
+-- These security-definer helpers are invoked internally by other owner-executed functions/RLS.
+revoke all on function public.is_tikora_account_active(uuid) from public, anon, authenticated;
 revoke all on function public.is_tikora_live_room_member(uuid) from public, anon, authenticated;
 
 -- Battle lifecycle is authenticated-host functionality, never an anonymous RPC.
