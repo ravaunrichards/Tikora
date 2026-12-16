@@ -39,7 +39,7 @@ Tikora must use its own dedicated Supabase project. Do not connect this reposito
 3. Review the migration state before applying anything:
 
    ```bash
-   supabase migration list --remote
+   supabase migration list --linked
    ```
 
    Tikora's original local migrations have been re-versioned into a timestamped series beginning with `20261215000001_tikora_core.sql`. The first migration creates the dedicated `tikora` schema, grants its required database access, and adds `tikora` to PostgREST's exposed schemas while retaining `public`. Do not reintroduce the old `001_...` through `031_...` files into the active `supabase/migrations` directory.
@@ -47,7 +47,7 @@ Tikora must use its own dedicated Supabase project. Do not connect this reposito
 4. Apply the timestamped Tikora migrations only after reviewing the pending list:
 
    ```bash
-   supabase db push --yes --remote
+   supabase db push --yes --linked
    ```
 
    These migrations create Tikora's tables, functions, policies, indexes, and Realtime publication entries under `tikora`; Storage policies continue to target Supabase's `storage` schema. Existing Minglora data and objects are not copied, renamed, or deleted.
