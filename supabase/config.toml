@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.delete-tikora-account]
 verify_jwt = true
+
+[functions.tikora-provider-health]
+verify_jwt = false
