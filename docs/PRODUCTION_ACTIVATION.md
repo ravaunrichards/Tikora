@@ -5,7 +5,7 @@ This checklist records the live production state and the remaining provider-owne
 ## Verified production baseline
 
 - Supabase project: `wqakxkumflxptmhwktoz`.
-- The production database records 41 timestamped migrations; the repository contains the exact same 40 version/name pairs.
+- The production database records 41 timestamped migrations; the repository contains the exact same 41 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
 - The private `tikora-media` bucket exists.
 - All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
