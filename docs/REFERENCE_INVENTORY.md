@@ -13,10 +13,7 @@
 - **Host and participant layouts:** 9 files
 - **Co-host and battle references:** 11 files
 - **Daily ranking badges:** 8 files
-- **Gifter level ranges:** 6 files
-- **Gifter badges and progression:** 6 files
 - **Profile and avatar assets:** 2 files
-- **Gifter rewards:** 2 files
 - **Virtual gifts:** 1 files
 - **Audio-only LIVE:** 1 files
 
