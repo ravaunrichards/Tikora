@@ -26,7 +26,8 @@
     "check:live-camera-controls": "node scripts/check-live-camera-controls.mjs",
     "check:guest-layouts": "node scripts/check-guest-layouts.mjs",
     "check:inbox-tools": "node scripts/check-inbox-tools.mjs",
-    "check:direct-calls": "node scripts/check-direct-calls.mjs"
+    "check:direct-calls": "node scripts/check-direct-calls.mjs",
+    "check:reference-tree": "node scripts/check-reference-source-tree.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

@@ -30,6 +30,9 @@ jobs:
       - name: Validate reference manifest integrity
         run: npm run check:references
 
+      - name: Validate complete source folders and Reference Vault navigation
+        run: npm run check:reference-tree
+
       - name: Validate complete gift catalogue and artwork references
         run: npm run check:gift-catalogue
 
