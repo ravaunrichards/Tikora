@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "sourceRepository": "ravaunrichards/Temporary-Reference",
+  "policy": "Only standalone supplied artwork is copied. Full-screen walkthrough screenshots remain in the read-only reference submodule.",
+  "assets": [
+    {
+      "path": "/assets/library/layouts/fixed-grid.png",
+      "collection": "layouts",
+      "name": "Fixed Grid LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Fixed Grid.png",
+      "bytes": 6081,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/fixed-grid.png"
+    },
+    {
+      "path": "/assets/library/layouts/fixed-panel.png",
+      "collection": "layouts",
+      "name": "Fixed Panel LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Fixed Panel.png",
+      "bytes": 4021,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/fixed-panel.png"
+    },
+    {
+      "path": "/assets/library/layouts/fluid-grid.png",
+      "collection": "layouts",
+      "name": "Fluid Grid LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Fluid Grid.png",
+      "bytes": 3965,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/fluid-grid.png"
+    },
+    {
+      "path": "/assets/library/layouts/fluid-panel.png",
+      "collection": "layouts",
+      "name": "Fluid Panel LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Fluid Panel.png",
+      "bytes": 3754,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/fluid-panel.png"
+    },
+    {
+      "path": "/assets/library/layouts/full-screen.png",
+      "collection": "layouts",
+      "name": "Full Screen LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Full Screen.png",
+      "bytes": 3291,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/full-screen.png"
+    },
+    {
+      "path": "/assets/library/layouts/roundtable-1.png",
+      "collection": "layouts",
+      "name": "Roundtable 1 LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Roundtable 1.png",
+      "bytes": 5855,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/roundtable-1.png"
+    },
+    {
+      "path": "/assets/library/layouts/roundtable-2.png",
+      "collection": "layouts",
+      "name": "Roundtable 2 LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Roundtable 2.png",
+      "bytes": 6333,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/roundtable-2.png"
+    },
+    {
+      "path": "/assets/library/layouts/side-by-side.png",
+      "collection": "layouts",
+      "name": "Side by Side LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Side by Side.png",
+      "bytes": 7082,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/side-by-side.png"
+    },
+    {
+      "path": "/assets/library/layouts/spotlight.png",
+      "collection": "layouts",
+      "name": "Spotlight LIVE layout",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Guests Layout/png/Spotlight.png",
+      "bytes": 6569,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/layouts/spotlight.png"
+    },
+    {
+      "path": "/assets/library/avatars/enigma-avatar.png",
+      "collection": "avatars",
+      "name": "Enigma profile avatar",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Profile Picture/ENIGMA.png",
+      "bytes": 53718,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/avatars/enigma-avatar.png"
+    },
+    {
+      "path": "/assets/library/gifts/gifter-rewards-sheet.png",
+      "collection": "gifts",
+      "name": "Gifter rewards artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Gifters Rewards.png",
+      "bytes": 272395,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/gifts/gifter-rewards-sheet.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badge-progressions.png",
+      "collection": "badges",
+      "name": "Gifter badge progression artwork",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Gifters Badge Progressions.png",
+      "bytes": 45100,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badge-progressions.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-levels-lv1-lv9.png",
+      "collection": "badges",
+      "name": "Gifter levels LV.1 - LV.9 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifter level range sheets/LV.1 - LV.9.png",
+      "bytes": 195029,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-levels-lv1-lv9.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-levels-lv10-lv19.png",
+      "collection": "badges",
+      "name": "Gifter levels LV.10 - LV.19 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifter level range sheets/LV.10 - LV.19.png",
+      "bytes": 204497,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-levels-lv10-lv19.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-levels-lv20-lv29.png",
+      "collection": "badges",
+      "name": "Gifter levels LV.20 - LV.29 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifter level range sheets/LV.20 - LV.29.png",
+      "bytes": 211366,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-levels-lv20-lv29.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-levels-lv30-lv39.png",
+      "collection": "badges",
+      "name": "Gifter levels LV.30 - LV.39 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifter level range sheets/LV.30 - LV.39.png",
+      "bytes": 218797,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-levels-lv30-lv39.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-levels-lv40-lv49.png",
+      "collection": "badges",
+      "name": "Gifter levels LV.40 - LV.49 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifter level range sheets/LV.40 - LV.49.png",
+      "bytes": 250846,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-levels-lv40-lv49.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-levels-lv50plus.png",
+      "collection": "badges",
+      "name": "Gifter levels LV.50+ artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifter level range sheets/LV.50+.png",
+      "bytes": 368197,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-levels-lv50plus.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badges-lv1-lv9.png",
+      "collection": "badges",
+      "name": "Gifter badges LV.1 - LV.9 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifters Badges/Png/LV.1 - LV.9.png",
+      "bytes": 66876,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badges-lv1-lv9.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badges-lv10-lv19.png",
+      "collection": "badges",
+      "name": "Gifter badges LV.10 - LV.19 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifters Badges/Png/LV.10 - LV.19.png",
+      "bytes": 71777,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badges-lv10-lv19.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badges-lv20-lv29.png",
+      "collection": "badges",
+      "name": "Gifter badges LV.20 - LV.29 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifters Badges/Png/LV.20 - LV.29.png",
+      "bytes": 102317,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badges-lv20-lv29.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badges-lv30-lv39.png",
+      "collection": "badges",
+      "name": "Gifter badges LV.30 - LV.39 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifters Badges/Png/LV.30 - LV.39.png",
+      "bytes": 93492,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badges-lv30-lv39.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badges-lv40-lv49.png",
+      "collection": "badges",
+      "name": "Gifter badges LV.40 - LV.49 artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifters Badges/Png/LV.40 - LV.49.png",
+      "bytes": 108816,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badges-lv40-lv49.png"
+    },
+    {
+      "path": "/assets/library/badges/gifter-badges-lv50plus.png",
+      "collection": "badges",
+      "name": "Gifter badges LV.50+ artwork sheet",
+      "sourceRepository": "Temporary-Reference",
+      "sourcePath": "Crop References/Gifters Badges/Png/LV.50+.png",
+      "bytes": 114626,
+      "sourceUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/badges/gifter-badges-lv50plus.png"
+    }
+  ]
+}
