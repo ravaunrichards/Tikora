@@ -536,7 +536,7 @@ begin
   end if;
   return new;
 end;
-$fc_activity$;
+$;
 
 drop trigger if exists tikora_notify_fan_club_join on tikora.fan_club_memberships;
 create trigger tikora_notify_fan_club_join
