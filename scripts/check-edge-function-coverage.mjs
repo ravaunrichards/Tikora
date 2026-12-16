@@ -34,9 +34,9 @@ assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
 
 for (const [name, expected] of Object.entries(expectedJwt)) {
-  const section = config.match(new RegExp('\\\\[functions\\\\.' + name + '\\\\]\\\\s*([^\\\\[]*)'))
+  const section = config.split(/(?=^\[functions\.)/m).find((item) => item.startsWith('[functions.' + name + ']'))
   assert.ok(section, 'Missing explicit Supabase function configuration for ' + name)
-  const setting = section[1].match(/^verify_jwt\s*=\s*(true|false)\s*$/m)
+  const setting = section.match(/^verify_jwt\s*=\s*(true|false)\s*$/m)
   assert.ok(setting, 'Missing explicit verify_jwt setting for ' + name)
   assert.equal(setting[1] === 'true', expected,
     'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
