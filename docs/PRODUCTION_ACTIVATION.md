@@ -5,14 +5,14 @@ This checklist records the live production state and the remaining provider-owne
 ## Verified production baseline
 
 - Supabase project: `wqakxkumflxptmhwktoz`.
-- The production database records 40 timestamped migrations; the repository contains the exact same 40 version/name pairs.
+- The production database records 41 timestamped migrations; the repository contains the exact same 40 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
 - The private `tikora-media` bucket exists.
 - All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
 - No sample accounts, posts, wallets, wallet transactions, top-up orders, sent gift events or stories were created. The 1,687-entry gift catalogue is reference-backed catalogue data, not sent gifts or user balances.
-- Security Advisor reports no critical findings. Six public SECURITY DEFINER RPCs remain intentional public read/room-access functions; the internal account-status helper is no longer directly executable by anon/authenticated. The `net` schema is not exposed through the Supabase Data API. Performance and health advisor warning lists are clear.
+- Security Advisor reports no critical findings. Six public SECURITY DEFINER RPCs remain intentional public read/room-access functions; the internal account-status helper is no longer directly executable by anon/authenticated. The `net` schema is not exposed through the Supabase Data API. Performance and health advisor warning lists are clear. All 44 public foreign-key key sets have valid leading-column indexes; the advisor reports 79 unused-index notices on this low-traffic project, and none were dropped.
 
 ## Expired-story cleanup — configured and live-tested
 
