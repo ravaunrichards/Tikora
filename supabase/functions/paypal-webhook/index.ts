@@ -28,6 +28,7 @@ Deno.serve(async (request: Request) => {
   } catch { return jsonResponse({ error: 'Invalid webhook payload' }, 400); }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
+    db: { schema: 'tikora' },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
