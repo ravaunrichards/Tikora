@@ -38,6 +38,7 @@ Deno.serve(async (request) => {
   }
 
   const userClient = createClient(url, anonKey, {
+    db: { schema: 'tikora' },
     global: { headers: { Authorization: authorization } },
     auth: { autoRefreshToken: false, persistSession: false },
   })
@@ -46,6 +47,7 @@ Deno.serve(async (request) => {
   if (userError || !user) return response(401, { success: false, error: "Your Tikora session is invalid. Sign in again." })
 
   const admin = createClient(url, serviceRoleKey, {
+    db: { schema: 'tikora' },
     auth: { autoRefreshToken: false, persistSession: false },
   })
 

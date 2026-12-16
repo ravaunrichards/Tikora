@@ -1,10 +1,17 @@
 project_id = "tikora"
 
+[api]
+schemas = ["public", "graphql_public", "tikora"]
+extra_search_path = ["public", "extensions"]
+
 [functions.livekit-token]
 verify_jwt = true
 
 [functions.cleanup-expired-stories]
 verify_jwt = false
+
+[functions.manage-live-participant]
+verify_jwt = true
 
 [functions.paypal-create-order]
 verify_jwt = true

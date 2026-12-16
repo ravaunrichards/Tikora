@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/WalletTopUp.tsx');
-const migration = read('supabase/migrations/021_wallet_topups.sql');
+const migration = read('supabase/migrations/20261215000021_wallet_topups.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
@@ -23,17 +23,17 @@ const checks = [
   ['history shows coin quantity, amount, creation date and order state', /order\.coins\.toLocaleString\(\)[\s\S]*?formatHistoryDate\(order\.created_at\)[\s\S]*?formatMoney\(order\.amount, order\.currency_code\)[\s\S]*?topUpStatusLabel\(order\.status\)/.test(app)],
   ['history distinguishes pending, completed, failed and cancelled orders', /case 'created': return 'Pending'/i.test(app) && /case 'completed': return 'Completed'/i.test(app) && /case 'failed': return 'Failed'/i.test(app) && /case 'cancelled': return 'Cancelled'/i.test(app)],
   ['history refreshes after PayPal capture returns', /setHistoryRefreshKey\(\(current\) => current \+ 1\)/.test(app)],
-  ['new package rows remain inactive until explicitly approved', /active boolean not null default false/i.test(migration) && !/insert into public\.wallet_topup_packages/i.test(migration)],
-  ['authenticated clients can read active packages but cannot write packages', /using \(active = true\)/i.test(migration) && /revoke all on public\.wallet_topup_packages from anon, authenticated/i.test(migration)],
-  ['authenticated clients can read only their own top-up orders', /using \(user_id = \(select auth\.uid\(\)\)\)/i.test(migration) && /revoke all on public\.wallet_topup_orders from anon, authenticated/i.test(migration)],
+  ['new package rows remain inactive until explicitly approved', /active boolean not null default false/i.test(migration) && !/insert into tikora\.wallet_topup_packages/i.test(migration)],
+  ['authenticated clients can read active packages but cannot write packages', /using \(active = true\)/i.test(migration) && /revoke all on tikora\.wallet_topup_packages from anon, authenticated/i.test(migration)],
+  ['authenticated clients can read only their own top-up orders', /using \(user_id = \(select auth\.uid\(\)\)\)/i.test(migration) && /revoke all on tikora\.wallet_topup_orders from anon, authenticated/i.test(migration)],
   ['server validates an active package and snapshots its price', /\.eq\('active', true\)/.test(createOrder) && /coins: selectedPackage\.coins[\s\S]*amount: selectedPackage\.amount[\s\S]*currency_code: selectedPackage\.currency_code/.test(createOrder)],
   ['server-side capture verifies amount and currency before credit', /validCurrencyAmount\(capture\.amount\?\.value, capture\.amount\?\.currency_code/.test(captureOrder) && /credit_tikora_wallet_topup/.test(captureOrder)],
   ['webhook verifies PayPal signature and amount before credit', /verifyPayPalWebhook\(/.test(webhook) && /validCurrencyAmount\(resource\.amount\?\.value, resource\.amount\?\.currency_code/.test(webhook) && /credit_tikora_wallet_topup/.test(webhook)],
   ['PayPal webhook verification checks the provider verification result', /verification_status === 'SUCCESS'/.test(paypalShared)],
-  ['wallet credit is atomic and idempotent under an order row lock', /where id = p_order_id\s+for update/i.test(migration) && /if v_order\.status = 'completed'/i.test(migration) && /insert into public\.wallet_transactions/i.test(migration)],
-  ['only the trusted service role can execute wallet credit', /revoke all on function public\.credit_tikora_wallet_topup\(uuid, text\) from public, anon, authenticated/i.test(migration) && /grant execute on function public\.credit_tikora_wallet_topup\(uuid, text\) to service_role/i.test(migration)],
+  ['wallet credit is atomic and idempotent under an order row lock', /where id = p_order_id\s+for update/i.test(migration) && /if v_order\.status = 'completed'/i.test(migration) && /insert into tikora\.wallet_transactions/i.test(migration)],
+  ['only the trusted service role can execute wallet credit', /revoke all on function tikora\.credit_tikora_wallet_topup\(uuid, text\) from public, anon, authenticated/i.test(migration) && /grant execute on function tikora\.credit_tikora_wallet_topup\(uuid, text\) to service_role/i.test(migration)],
   ['Recharge regression test is wired into npm scripts and pull-request CI', packageJson.scripts['check:wallet-topups'] === 'node scripts/check-wallet-topups.mjs' && workflow.includes('npm run check:wallet-topups')],
-  ['there is only one wallet top-up migration and no duplicate wallet ledger', migrationFiles.filter((name) => /wallet_topups/i.test(name)).length === 1 && !/create table if not exists public\.(wallets|wallet_transactions|gift_events)/i.test(migration)],
+  ['there is only one wallet top-up migration and no duplicate wallet ledger', migrationFiles.filter((name) => /wallet_topups/i.test(name)).length === 1 && !/create table if not exists tikora\.(wallets|wallet_transactions|gift_events)/i.test(migration)],
 ];
 
 let failed = false;

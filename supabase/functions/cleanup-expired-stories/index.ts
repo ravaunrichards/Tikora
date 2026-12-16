@@ -21,6 +21,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
+    db: { schema: 'tikora' },
     auth: { persistSession: false, autoRefreshToken: false },
   })
 

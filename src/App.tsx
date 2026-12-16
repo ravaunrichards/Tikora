@@ -3549,6 +3549,8 @@ function App() {
       if (authMode === 'Sign in') {
         const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
         if (error) throw error
+        const { error: profileError } = await supabase.rpc('ensure_tikora_profile')
+        if (profileError) throw profileError
         setAuthOpen(false)
         setAuthPassword('')
         notify('Signed in to Tikora')
@@ -3556,10 +3558,12 @@ function App() {
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
-          options: { data: { display_name: authDisplayName.trim(), username: authUsername.trim() } },
+          options: { data: { app: 'tikora', display_name: authDisplayName.trim(), username: authUsername.trim() } },
         })
         if (error) throw error
         if (data.session) {
+          const { error: profileError } = await supabase.rpc('ensure_tikora_profile')
+          if (profileError) throw profileError
           setAuthOpen(false)
           notify('Your Tikora account is ready')
         } else {

@@ -12,20 +12,21 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 ## Configure the merchant
 
-1. Apply all migrations, including `021_wallet_topups.sql`:
+1. Apply all migrations, including `20261215000021_wallet_topups.sql`:
 
    ```bash
-   supabase db push
+   supabase migration list --remote
+   supabase db push --yes --remote
    ```
 
 2. Create a PayPal REST app and first use sandbox credentials. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
 
    ```bash
-   supabase secrets set PAYPAL_CLIENT_ID=<paypal-client-id>
-   supabase secrets set PAYPAL_CLIENT_SECRET=<paypal-client-secret>
-   supabase secrets set PAYPAL_API_BASE=https://api-m.sandbox.paypal.com
-   supabase secrets set PAYPAL_WEBHOOK_ID=<paypal-webhook-id>
-   supabase secrets set TIKORA_APP_URL=https://your-tikora-domain.example
+   supabase secrets set PAYPAL_CLIENT_ID=<paypal-client-id> --yes
+   supabase secrets set PAYPAL_CLIENT_SECRET=<paypal-client-secret> --yes
+   supabase secrets set PAYPAL_API_BASE=https://api-m.sandbox.paypal.com --yes
+   supabase secrets set PAYPAL_WEBHOOK_ID=<paypal-webhook-id> --yes
+   supabase secrets set TIKORA_APP_URL=https://your-tikora-domain.example --yes
    ```
 
    For live mode, use the live app credentials and set `PAYPAL_API_BASE=https://api-m.paypal.com`. The API base is allow-listed by the Edge Function; arbitrary hosts are rejected.
@@ -33,9 +34,9 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 3. Deploy the functions:
 
    ```bash
-   supabase functions deploy paypal-create-order
-   supabase functions deploy paypal-capture-order
-   supabase functions deploy paypal-webhook
+   supabase functions deploy paypal-create-order --yes
+   supabase functions deploy paypal-capture-order --yes
+   supabase functions deploy paypal-webhook --yes
    ```
 
 4. In the PayPal developer dashboard, register a webhook pointing to:
@@ -52,7 +53,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 Migration 021 deliberately inserts **no** packages and sets `active = false` by default. Tikora has no approved coin-to-currency price, currency or package tiers in its source requirements, so the migration does not invent them.
 
-A trusted administrator must define the package policy and add rows to `public.wallet_topup_packages` using the Supabase Dashboard or another privileged server-side process. Set a positive `coins` quantity, a positive two-decimal `amount`, a three-letter ISO `currency_code`, an ordering value and `active = true` only after approval. The browser role has read access to active packages only and cannot insert or alter packages. Do not grant client-side write policies to this table.
+A trusted administrator must define the package policy and add rows to `tikora.wallet_topup_packages` using the Supabase Dashboard or another privileged server-side process. Set a positive `coins` quantity, a positive two-decimal `amount`, a three-letter ISO `currency_code`, an ordering value and `active = true` only after approval. The browser role has read access to active packages only and cannot insert or alter packages. Do not grant client-side write policies to this table.
 
 The backend snapshots the selected package's coin quantity, amount and currency into the order. Client-submitted prices and coin quantities are ignored. The PayPal purchase-unit custom reference is matched to the internal order before crediting.
 

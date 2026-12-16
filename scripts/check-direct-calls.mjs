@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/030_direct_calls.sql')
+const migration = read('supabase/migrations/20261215000030_direct_calls.sql')
 const component = read('src/CallCenter.tsx')
 const token = read('supabase/functions/livekit-token/index.ts')
 const app = read('src/App.tsx')
 const css = read('src/styles.css')
 
 const checks = [
-  ['call table is RLS protected', /create table if not exists public\.tikora_calls/.test(migration) && /enable row level security/.test(migration)],
+  ['call table is RLS protected', /create table if not exists tikora\.tikora_calls/.test(migration) && /enable row level security/.test(migration)],
   ['call reads are participant scoped', /auth\.uid\(\).*in \(caller_id, callee_id\)/s.test(migration)],
   ['call lifecycle RPCs exist', /start_tikora_call/.test(migration) && /respond_tikora_call/.test(migration) && /end_tikora_call/.test(migration)],
   ['muted calls are enforced before call delivery', /apply_tikora_muted_call_preference/.test(migration) && /muted_calls = true/.test(migration)],
-  ['call updates are published to Realtime', /alter publication supabase_realtime add table public\.tikora_calls/.test(migration)],
+  ['call updates are published to Realtime', /alter publication supabase_realtime add table tikora\.tikora_calls/.test(migration)],
   ['inbox exposes audio and video call actions', /Audio call/.test(component) && /Video call/.test(component)],
   ['incoming calls can be answered or declined', /respond_tikora_call/.test(component) && /Answer/.test(component) && /Decline/.test(component)],
   ['active calls support media controls and hang-up', /setMicrophoneEnabled/.test(component) && /setCameraEnabled/.test(component) && /end_tikora_call/.test(component)],
