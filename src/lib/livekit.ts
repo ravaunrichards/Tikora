@@ -1,4 +1,5 @@
 import { Room, VideoPresets, type LocalTrackPublication } from 'livekit-client'
+import { Track } from 'livekit-client'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 
@@ -88,4 +89,54 @@ export async function startTikoraScreenShare(
 /** Stop the current screen and optional system-audio capture tracks. */
 export async function stopTikoraScreenShare(room: Room): Promise<void> {
   await room.localParticipant.setScreenShareEnabled(false)
+}
+
+/**
+ * Switch the active camera publisher to the next available video input.
+ * The browser/OS remains responsible for camera permission and device access.
+ */
+export async function flipTikoraCamera(room: Room): Promise<string> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
+    throw new Error('Camera switching is not supported in this browser.')
+  }
+
+  const cameras = (await navigator.mediaDevices.enumerateDevices())
+    .filter((device) => device.kind === 'videoinput')
+  if (cameras.length < 2) {
+    throw new Error('A second camera is not available on this device.')
+  }
+
+  const cameraPublication = [...room.localParticipant.videoTrackPublications.values()]
+    .find((publication) => publication.source === Track.Source.Camera && publication.track)
+  const currentDeviceId = cameraPublication?.track?.mediaStreamTrack.getSettings().deviceId
+  const currentIndex = cameras.findIndex((camera) => camera.deviceId === currentDeviceId)
+  const nextCamera = cameras[(currentIndex + 1 + cameras.length) % cameras.length]
+  await room.switchActiveDevice('videoinput', nextCamera.deviceId)
+  return nextCamera.label
+}
+
+/**
+ * Request landscape orientation from a direct user action. This is a best-
+ * effort browser capability and is not a substitute for native Android policy.
+ */
+export async function setTikoraLandscapeMode(enabled: boolean): Promise<boolean> {
+  if (typeof screen === 'undefined' || !screen.orientation) {
+    throw new Error('Screen orientation controls are not supported on this device.')
+  }
+
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?: (value: 'landscape') => Promise<void>
+    unlock?: () => void
+  }
+
+  if (enabled) {
+    if (typeof orientation.lock !== 'function') {
+      throw new Error('Landscape locking is not supported by this browser or app.')
+    }
+    await orientation.lock('landscape')
+    return true
+  }
+
+  orientation.unlock?.()
+  return false
 }
