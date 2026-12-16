@@ -607,6 +607,7 @@ function GuardianCountdown({ endsAt }: { endsAt: string }) {
 }
 
 function App() {
+  const demoMode = import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
   const [screen, setScreen] = useState<Screen>('home')
 
   useEffect(() => {
@@ -653,17 +654,17 @@ function App() {
   const [recoveryPasswordConfirm, setRecoveryPasswordConfirm] = useState('')
   const [recoveryBusy, setRecoveryBusy] = useState(false)
   const [recoveryError, setRecoveryError] = useState('')
-  const [posts, setPosts] = useSavedState<FeedPost[]>('tikora.posts', initialPosts)
-  const [likedPosts, setLikedPosts] = useSavedState<string[]>('tikora.likes', [])
-  const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
+  const [posts, setPosts] = useState<FeedPost[]>(demoMode ? initialPosts : [])
+  const [likedPosts, setLikedPosts] = useState<string[]>([])
+  const [followedCreators, setFollowedCreators] = useState<string[]>(demoMode ? ['nia', 'marc'] : [])
   const [coinBalance, setCoinBalance] = useState<number>(0)
-  const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 0)
+  const [gifterXp, setGifterXp] = useState<number>(0)
   const [gifterThresholds, setGifterThresholds] = useState<number[]>([...defaultGifterLevelThresholds])
   const [gifterProgramEnrolled, setGifterProgramEnrolled] = useState(false)
   const [gifterProgramReady, setGifterProgramReady] = useState(false)
   const [gifterProgramBusy, setGifterProgramBusy] = useState(false)
   const [walletSynced, setWalletSynced] = useState(false)
-  const [giftCatalog, setGiftCatalog] = useState<Gift[]>(gifts)
+  const [giftCatalog, setGiftCatalog] = useState<Gift[]>(demoMode ? gifts : [])
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
   const [giftCatalogError, setGiftCatalogError] = useState('')
   const [giftSearch, setGiftSearch] = useState('')
@@ -724,7 +725,7 @@ function App() {
   const [landscapeModeActive, setLandscapeModeActive] = useState(false)
   const [battle, setBattle] = useState(false)
   const [backendBattleId, setBackendBattleId] = useState<string | null>(null)
-  const [battleScore, setBattleScore] = useState({ a: 529, b: 218 })
+  const [battleScore, setBattleScore] = useState(demoMode ? { a: 529, b: 218 } : { a: 0, b: 0 })
   const [battleTeam, setBattleTeam] = useState<Team>('a')
   const [battleWinner, setBattleWinner] = useState<string | null>(null)
   const [postCaption, setPostCaption] = useState('')
@@ -738,20 +739,20 @@ function App() {
   const [commentDraft, setCommentDraft] = useState('')
   const [sentComments, setSentComments] = useState<string[]>([])
   const [postCommentDraft, setPostCommentDraft] = useState('')
-  const [commentsByPost, setCommentsByPost] = useSavedState<Record<string, PostComment[]>>('tikora.postComments', {})
+  const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({})
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null)
   const [commentImageUrl, setCommentImageUrl] = useState('')
   const [commentImageName, setCommentImageName] = useState('')
   const [commentEmojiOpen, setCommentEmojiOpen] = useState(false)
   const [commentMentionOpen, setCommentMentionOpen] = useState(false)
-  const [bookmarkedPosts, setBookmarkedPosts] = useSavedState<string[]>('tikora.bookmarks', [])
-  const [repostedPosts, setRepostedPosts] = useSavedState<string[]>('tikora.reposts', [])
+  const [bookmarkedPosts, setBookmarkedPosts] = useState<string[]>([])
+  const [repostedPosts, setRepostedPosts] = useState<string[]>([])
   const [sharePostId, setSharePostId] = useState<string | null>(null)
   const [postMenuId, setPostMenuId] = useState<string | null>(null)
-  const [activeChat, setActiveChat] = useState('c1')
+  const [activeChat, setActiveChat] = useState(demoMode ? 'c1' : '')
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
-  const [chatThreads, setChatThreads] = useSavedState<Record<string, ChatMessage[]>>('tikora.chatThreads', Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])))
+  const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
   const [effectCategory, setEffectCategory] = useState('Trending')
@@ -774,7 +775,7 @@ function App() {
   const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string }[]>([])
   const [liveChatDraft, setLiveChatDraft] = useState('')
   const [liveChatBusy, setLiveChatBusy] = useState(false)
-  const [liveMilestones, setLiveMilestones] = useSavedState<string[]>('tikora.creator.milestones', ['duration'])
+  const [liveMilestones, setLiveMilestones] = useState<string[]>(demoMode ? ['duration'] : [])
   const [selectedMediaName, setSelectedMediaName] = useState('')
   const [selectedMediaUrl, setSelectedMediaUrl] = useState('')
   const [selectedMediaKind, setSelectedMediaKind] = useState<'image' | 'video' | ''>('')
@@ -782,7 +783,51 @@ function App() {
   const [selectedProfilePhotoUrl, setSelectedProfilePhotoUrl] = useState('')
   const [profileAvatarUrl, setProfileAvatarUrl] = useState('')
   const [profileAvatarPath, setProfileAvatarPath] = useState('')
-  const [notifications, setNotifications] = useSavedState<NotificationItem[]>('tikora.notifications', studioNotificationSeed)
+  const [notifications, setNotifications] = useState<NotificationItem[]>(demoMode ? studioNotificationSeed : [])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) {
+      setProfileCounts({ followers: null, following: null, likes: null, posts: null })
+      return
+    }
+    let cancelled = false
+    async function loadProfileCounts() {
+      const [followersResult, followingResult, postsResult] = await Promise.all([
+        client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', account.user.id),
+        client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', account.user.id),
+        client.from('posts').select('id', { count: 'exact' }).eq('author_id', account.user.id),
+      ])
+      if (cancelled) return
+      const postIds = (postsResult.data ?? []).map((row: { id: string }) => row.id)
+      let likesCount: number | null = 0
+      if (postIds.length) {
+        const likesResult = await client.from('post_likes').select('post_id', { count: 'exact', head: true }).in('post_id', postIds)
+        likesCount = likesResult.error ? null : likesResult.count ?? 0
+      }
+      if (cancelled) return
+      setProfileCounts({
+        followers: followersResult.error ? null : followersResult.count ?? 0,
+        following: followingResult.error ? null : followingResult.count ?? 0,
+        likes: postsResult.error ? null : likesCount,
+        posts: postsResult.error ? null : postsResult.count ?? 0,
+      })
+    }
+    void loadProfileCounts().catch(() => {
+      if (!cancelled) setProfileCounts({ followers: null, following: null, likes: null, posts: null })
+    })
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if (demoMode) return
+    if (!networkCreators.length) {
+      setActiveChat('')
+      return
+    }
+    if (!networkCreators.some((creator) => creator.id === activeChat)) setActiveChat(networkCreators[0].id)
+  }, [demoMode, networkCreators, activeChat])
   const [referenceManifest, setReferenceManifest] = useState<ReferenceManifest | null>(null)
   const [referenceLoading, setReferenceLoading] = useState(false)
   const [referenceError, setReferenceError] = useState('')
@@ -801,10 +846,11 @@ function App() {
   const [cohostInvites, setCohostInvites] = useState<CoHostInvite[]>([])
   const [networkCreators, setNetworkCreators] = useState<Creator[]>([])
   const [networkProfilesLoading, setNetworkProfilesLoading] = useState(false)
+  const [profileCounts, setProfileCounts] = useState<{ followers: number | null; following: number | null; likes: number | null; posts: number | null }>({ followers: null, following: null, likes: null, posts: null })
   const [giftGoalOpen, setGiftGoalOpen] = useState(false)
   const [giftGoalTitle, setGiftGoalTitle] = useSavedState('tikora.live.giftGoalTitle', 'Reach our community goal')
   const [giftGoalTarget, setGiftGoalTarget] = useSavedState<number>('tikora.live.giftGoalTarget', 0)
-  const [giftGoalProgress, setGiftGoalProgress] = useSavedState<number>('tikora.live.giftGoalProgress', 0)
+  const [giftGoalProgress, setGiftGoalProgress] = useState<number>(0)
   const [giftGoalId, setGiftGoalId] = useState<string | null>(null)
   const [giftGoalTab, setGiftGoalTab] = useState<'Gift' | 'Viewer' | 'Like'>('Gift')
   const [giftGoalDraft, setGiftGoalDraft] = useState('1000')
@@ -816,9 +862,9 @@ function App() {
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [profileTab, setProfileTab] = useState<'Posts' | 'Private' | 'Reposts' | 'Bookmarks' | 'Liked'>('Posts')
   const [profileEditOpen, setProfileEditOpen] = useState(false)
-  const [profileDisplayName, setProfileDisplayName] = useSavedState('tikora.profile.displayName', 'Ravaun Richards')
-  const [profileUsername, setProfileUsername] = useSavedState('tikora.profile.username', 'ravaun')
-  const [profileBio, setProfileBio] = useSavedState('tikora.profile.bio', 'Building ideas, communities and things worth sharing. ✨')
+  const [profileDisplayName, setProfileDisplayName] = useState(demoMode ? 'Ravaun Richards' : '')
+  const [profileUsername, setProfileUsername] = useState(demoMode ? 'ravaun' : '')
+  const [profileBio, setProfileBio] = useState(demoMode ? 'Building ideas, communities and things worth sharing. ✨' : '')
   const [profilePrivate, setProfilePrivate] = useSavedState('tikora.privacy.profilePrivate', false)
   const [activityStatusVisible, setActivityStatusVisible] = useSavedState('tikora.privacy.activityStatus', true)
   const [personalizedContent, setPersonalizedContent] = useSavedState('tikora.privacy.personalizedContent', true)
@@ -1013,7 +1059,7 @@ function App() {
 
       if (catalogueResult.error) {
         setGiftCatalog([])
-        setGiftCatalogError('The LIVE gift catalogue is unavailable. Apply migration 013 before sending real gifts.')
+        setGiftCatalogError('The LIVE gift catalogue could not be loaded. Real gifts remain disabled until the server catalogue is available.')
       } else {
         const mapped: Gift[] = (catalogueResult.data ?? []).map((item) => ({
           id: item.id,
@@ -1261,7 +1307,7 @@ function App() {
         setLiveTopViewers([])
         setTopViewerRankingError(topResult.error.message.toLowerCase().includes('age eligibility')
           ? 'Top Viewer rankings are locked until Tikora has verified your age eligibility for your region.'
-          : 'Top Viewer rankings could not be loaded. Apply migration 016 and confirm your LIVE access.')
+          : 'Top Viewer rankings could not be loaded. Verify LIVE access and ranking configuration.')
       } else {
         const rows = (topResult.data ?? []).map((item: {
           viewer_id: string; display_name: string; username: string; avatar_url: string | null; avatar_path: string | null;
@@ -1283,7 +1329,7 @@ function App() {
       }
       if (guardianResult.error) {
         setLiveGuardianRankings([])
-        setGuardianRankingError('Guardian standings could not be loaded. Apply migration 016 and ensure migration 013 gift data is available.')
+        setGuardianRankingError('Guardian standings could not be loaded. Verify LIVE ranking and gift-catalogue configuration.')
       } else {
         const rows = (guardianResult.data ?? []).map((item: {
           creator_id: string; creator_display_name: string; gifter_id: string | null;
@@ -2258,12 +2304,13 @@ function App() {
   const incomingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending' && invite.direction === 'incoming')
 
   const matchingCreators = useMemo(() => {
+    const sourceCreators = demoMode ? creators : networkCreators
     const term = search.trim().toLowerCase()
-    if (!term) return creators
-    return creators.filter((creator) =>
+    if (!term) return sourceCreators
+    return sourceCreators.filter((creator) =>
       [creator.name, creator.handle, creator.category].some((item) => item.toLowerCase().includes(term)),
     )
-  }, [search])
+  }, [search, networkCreators, demoMode])
 
   const displayPosts = useMemo(() => {
     if (feedTab === 'For you') return posts
@@ -2279,21 +2326,29 @@ function App() {
     const networkCreator = networkCreators.find((creator) => creator.id === id)
     if (networkCreator) return networkCreator
     if (id === 'you') {
+      const name = profileDisplayName || session?.user.user_metadata?.display_name || 'Your profile'
+      const username = profileUsername || session?.user.user_metadata?.username || 'you'
       return {
         id: 'you',
-        name: profileDisplayName,
-        handle: '@' + profileUsername,
-        initials: profileDisplayName.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
+        name,
+        handle: '@' + username,
+        initials: name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'YO',
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
-        followers: '1.2K',
+        followers: '—',
         category: 'Creator',
       }
     }
-    return creators.find((creator) => creator.id === id) ?? creators[0]
+    return demoMode
+      ? creators.find((creator) => creator.id === id) ?? creators[0]
+      : { id, name: 'Unavailable creator', handle: '@unavailable', initials: '—', color: '#64748b', followers: '—', category: 'Creator' }
   }
 
   async function toggleLike(postId: string) {
     const alreadyLiked = likedPosts.includes(postId)
+    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId))) {
+      notify('Sign in to Tikora to like this moment. No local-only like was recorded.')
+      return
+    }
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId)) {
       const result = alreadyLiked
         ? await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', session.user.id)
@@ -2308,6 +2363,10 @@ function App() {
 
   async function toggleFollow(creatorId: string) {
     const following = followedCreators.includes(creatorId)
+    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId))) {
+      notify('Sign in to Tikora to follow a registered creator. No local-only follow was recorded.')
+      return
+    }
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
       const result = following
         ? await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
@@ -2351,7 +2410,7 @@ function App() {
       handle: '@' + (session?.user.user_metadata?.username ?? profileUsername),
       initials: (session?.user.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
       color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
-      followers: '1.2K',
+      followers: '—',
       category: 'Creator',
     }
 
@@ -3261,6 +3320,10 @@ function App() {
 
   async function createPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!demoMode && (!supabase || !session)) {
+      notify('Sign in to Tikora before publishing. No local-only post was created.')
+      return
+    }
     if (!postCaption.trim() && !postMediaUrl && !postSoundtrackUrl) return
     const caption = postCaption.trim() || (postMediaType === 'video' ? 'Shared a video' : postMediaType === 'image' ? 'Shared a photo' : postSoundtrackUrl ? 'Shared a sound' : 'Shared a moment')
     let postId = 'post-' + Date.now()
@@ -3340,6 +3403,10 @@ function App() {
 
   async function addPostComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeCommentPostId ?? ''))) {
+      notify('Sign in to Tikora to comment on a published moment. No local-only comment was saved.')
+      return
+    }
     if (!activeCommentPostId || (!postCommentDraft.trim() && !commentImageUrl)) return
     const commentText = postCommentDraft.trim() || 'Shared an image'
     let commentId = 'comment-' + Date.now()
@@ -3380,6 +3447,10 @@ function App() {
   }
 
   async function togglePostBookmark(postId: string) {
+    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId))) {
+      notify('Sign in to Tikora to save this moment. No local-only bookmark was created.')
+      return
+    }
     const saved = bookmarkedPosts.includes(postId)
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId)) {
       const result = saved
@@ -3395,6 +3466,10 @@ function App() {
   }
 
   async function togglePostRepost(postId: string) {
+    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId))) {
+      notify('Sign in to Tikora to repost a published moment. No local-only repost was created.')
+      return
+    }
     const isReposted = repostedPosts.includes(postId)
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId)) {
       const result = isReposted
@@ -3437,12 +3512,16 @@ function App() {
       }
       window.open(destinations[destination], '_blank', 'noopener,noreferrer')
     }
-    setPosts((current) => current.map((item) => item.id === postId ? { ...item, shares: (item.shares ?? 0) + 1 } : item))
+    if (demoMode) setPosts((current) => current.map((item) => item.id === postId ? { ...item, shares: (item.shares ?? 0) + 1 } : item))
     setSharePostId(null)
   }
 
   function sendComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!demoMode) {
+      notify('Comments are sent from an authenticated post or LIVE room; no local-only message was created.')
+      return
+    }
     if (!commentDraft.trim()) return
     setSentComments((current) => [...current, commentDraft.trim()])
     setCommentDraft('')
@@ -3466,7 +3545,7 @@ function App() {
       p_bubble_style: next.bubbleStyle,
       p_alert_tone: next.alertTone,
     })
-    if (error) notify('Conversation preferences are saved on this device; account sync needs migration 029: ' + error.message)
+    if (error) notify('Conversation preferences could not be synchronized: ' + error.message)
   }
 
   async function reportChatUser(targetId: string, reason: string, details: string) {
@@ -3901,6 +3980,10 @@ function App() {
   async function sendLiveChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!liveChatDraft.trim() || !activeRoom) return
+    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id))) {
+      notify('LIVE chat requires an authenticated Tikora room. No local-only message was sent.')
+      return
+    }
     if (activeRoom.commentsEnabled === false) {
       notify('The LIVE host has disabled comments for this room.')
       return
@@ -3946,7 +4029,7 @@ function App() {
           <button onClick={() => { togglePostBookmark(post.id); setPostMenuId(null) }}>{bookmarkedPosts.includes(post.id) ? 'Remove bookmark' : 'Save to bookmarks'}</button>
           <button onClick={() => { togglePostRepost(post.id); setPostMenuId(null) }}>{repostedPosts.includes(post.id) ? 'Remove repost' : 'Repost moment'}</button>
           <button onClick={() => { setSharePostId(post.id); setPostMenuId(null) }}>Share moment</button>
-          <button onClick={() => { setPosts((current) => current.filter((item) => item.id !== post.id)); setPostMenuId(null); notify('Moment removed from this local preview') }}>Hide moment</button>
+          <button disabled={!demoMode} onClick={() => { if (demoMode) setPosts((current) => current.filter((item) => item.id !== post.id)); setPostMenuId(null); if (demoMode) notify('Moment removed from this local preview') }}>Hide moment{demoMode ? '' : ' (preview only)'}</button>
         </div>}
         {post.mediaUrl ? (
           <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />}</div>
@@ -4501,11 +4584,17 @@ function App() {
           time: 'New',
           unread: 0,
         }))
-      : chats
+      : demoMode ? chats : []
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
     const suggestedAccounts = session ? networkCreators.filter((creator) => !followedCreators.includes(creator.id)).slice(0, 3) : []
+    if (!selected) return (
+      <div className="page-stack">
+        <PageHeading eyebrow="STAY CONNECTED" title="Inbox" subtitle="Your conversations, invitations and creator connections." />
+        <div className="panel-card studio-empty">No conversations yet. Direct messages will appear here when another registered Tikora account contacts you.</div>
+      </div>
+    )
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
@@ -4591,7 +4680,7 @@ function App() {
           <div className="profile-main">
             <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /><span className="profile-avatar-add">＋</span></div>
             <div className="profile-name"><h2>{profileDisplayName} <VerifiedCreatorMark userId={session?.user.id ?? null} /></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
-            <div className="profile-stats"><div><strong>1.2K</strong><span>Followers</span></div><div><strong>328</strong><span>Following</span></div><div><strong>18</strong><span>Likes</span></div></div>
+            <div className="profile-stats"><div><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></div><div><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></div><div><strong>{profileCounts.likes === null ? '—' : profileCounts.likes.toLocaleString()}</strong><span>Likes</span></div></div>
           </div>
         </section>
         <div className="profile-grid">
@@ -4604,14 +4693,14 @@ function App() {
               <span>LV {gifterLevel}</span>
             </div>
             <h2>{gifterLevel > 0 ? 'Gifter level ' + gifterLevel : 'Earn your first gifter badge'}</h2>
-            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Apply migration 012 to load program status.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
+            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta">
               <span>{gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
               <span>{nextLevelProgress}%</span>
             </div>
             <div className="gifter-program-setting">
-              <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until migration 012 is applied.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
+              <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
               <button className={gifterProgramEnrolled ? 'button button-outline' : 'button button-follow'} disabled={!session || !gifterProgramReady || gifterProgramBusy} onClick={() => void setGifterProgramEnrollment(!gifterProgramEnrolled)}>{gifterProgramBusy ? 'Updating…' : gifterProgramEnrolled ? 'Opt out' : 'Opt in'}</button>
             </div>
             <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Progression map</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Reward badges</figcaption></figure></div>
@@ -4678,13 +4767,13 @@ function App() {
             </section>
             <div className="studio-stat-grid">
               <div className="studio-stat-card"><span>◉</span><strong>30 min</strong><small>LIVE time goal</small></div>
-              <div className="studio-stat-card"><span>♡</span><strong>1.2K</strong><small>Community followers</small></div>
+              <div className="studio-stat-card"><span>♡</span><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><small>Community followers</small></div>
               <div className="studio-stat-card"><span>♛</span><strong>Level {gifterLevel}</strong><small>Gifter progression</small></div>
-              <div className="studio-stat-card"><span>✦</span><strong>Top 10%</strong><small>Demo league standing</small></div>
+              <div className="studio-stat-card"><span>✦</span><strong>—</strong><small>League ranking not active</small></div>
             </div>
             <div className="studio-overview-grid">
               <section className="panel-card">
-                <div className="section-heading-row compact"><div><div className="eyebrow">CREATOR PROGRESS</div><h2>Unlock more LIVE tools</h2></div><span className="period-chip">Preview checklist</span></div>
+                <div className="section-heading-row compact"><div><div className="eyebrow">CREATOR PROGRESS</div><h2>Unlock more LIVE tools</h2></div><span className="period-chip">Readiness checklist</span></div>
                 <p className="studio-muted">The supplied references show LIVE activity milestones before unlocking additional creator rewards.</p>
                 <div className="milestone-row"><div><strong>Go LIVE for 30 minutes</strong><span>Complete a 30-minute session</span></div><button className={liveMilestones.includes('duration') ? 'milestone-check done' : 'milestone-check'} onClick={() => setLiveMilestones((current) => current.includes('duration') ? current.filter((item) => item !== 'duration') : [...current, 'duration'])}>{liveMilestones.includes('duration') ? '✓ Complete' : 'Mark done'}</button></div>
                 <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('duration') ? '100%' : '0%' }} /></div>
@@ -4762,7 +4851,7 @@ function App() {
             <section className="panel-card">
               <div className="eyebrow">SUPPORTER LEVELS</div><h2>Level milestones</h2>
               <div className="fan-perk-list">
-                {fanClubPerkRows.length ? fanClubPerkRows.map((perk) => <div className="fan-perk-row" key={perk.id}><span>{'LV ' + perk.min_level}</span><div><strong>{perk.name}</strong><small>{perk.description}</small></div></div>) : [['LV 1','Welcome fan badge','A first supporter identity.'],['LV 5','Exclusive gift','First special reward milestone.'],['LV 10','Fan badge upgrade','A visible supporter level badge.'],['LV 20','Community perks','Additional fan identity and perks.'],['LV 30','Creator recognition','A higher supporter tier.'],['LV 40','Premium supporter','Advanced badge and reward tier.'],['LV 50','Elite supporter','Top-level Fan Club recognition.']].map(([level,name,detail]) => <div className="fan-perk-row" key={level}><span>{level}</span><div><strong>{name}</strong><small>{detail}</small></div></div>)}
+                {fanClubPerkRows.length ? fanClubPerkRows.map((perk) => <div className="fan-perk-row" key={perk.id}><span>{'LV ' + perk.min_level}</span><div><strong>{perk.name}</strong><small>{perk.description}</small></div></div>) : <div className="studio-empty">No supporter reward tiers have been configured by Tikora yet.</div>}
               </div>
               <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Fan and gifter badge progression reference" loading="lazy" /><figcaption>Badge progression reference</figcaption></figure><figure><img src={gifterRewardsReference} alt="Supporter rewards reference" loading="lazy" /><figcaption>Supporter rewards reference</figcaption></figure></div>
             </section>
@@ -4775,11 +4864,11 @@ function App() {
               <div className="eyebrow">LIVE AI ASSISTANT</div><h2>Meet Livo.</h2><p className="studio-muted">An assistant surface for creator LIVE workflows. Enable only the tools you want to use.</p>
               <div className="fan-club-toggle-row"><div><strong>LIVE AI assistant</strong><span>Show the assistant in your creator LIVE controls.</span></div><button className={liveAssistantEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE AI assistant" aria-pressed={liveAssistantEnabled} onClick={() => void saveAssistantPreference(!liveAssistantEnabled, pinCardsOnMention)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Pin cards you mention</strong><span>Prepare related information cards when you mention a topic.</span></div><button className={pinCardsOnMention ? 'switch-control on' : 'switch-control'} aria-label="Toggle pin cards on mention" aria-pressed={pinCardsOnMention} onClick={() => void saveAssistantPreference(liveAssistantEnabled, !pinCardsOnMention)}><i /></button></div>
-              <div className="studio-assistant-status"><span>✦</span><div><strong>{liveAssistantEnabled ? 'Livo is enabled in preview' : 'Livo is switched off'}</strong><small>{pinCardsOnMention ? 'Mention-card preference enabled.' : 'Mention-card preference disabled.'}</small></div></div>
+              <div className="studio-assistant-status"><span>✦</span><div><strong>{demoMode && liveAssistantEnabled ? 'Livo preview preference enabled' : 'Livo AI runtime is not connected'}</strong><small>{pinCardsOnMention ? 'Mention-card preference enabled.' : 'Mention-card preference disabled.'}</small></div></div>
             </section>
             <section className="panel-card">
               <div className="eyebrow">ASSISTANT TOOLKIT</div><h2>Creator shortcuts</h2>
-              <div className="assistant-shortcuts">{['Room title and LIVE checklist','Creator profile quick cards','Fan Club progress summary','LIVE goal reminder','Recording and replay checklist'].map((item) => <button key={item} onClick={() => notify(item + ' opened in preview')}>✦ <span>{item}</span><b>→</b></button>)}</div>
+              <div className="assistant-shortcuts">{['Room title and LIVE checklist','Creator profile quick cards','Fan Club progress summary','LIVE goal reminder','Recording and replay checklist'].map((item) => <button key={item} disabled={!demoMode} onClick={() => notify(item + ' opened in preview')}>✦ <span>{item}</span><b>{demoMode ? '→' : 'Not connected'}</b></button>)}</div>
               <p className="studio-note">The references show Livo's assistant panel and pin-card preference. Automated voice, content recognition and tool execution are not connected in this build.</p>
             </section>
           </div>
@@ -5235,7 +5324,7 @@ function App() {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
                     return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}</strong><span>{message.text}</span></div>
                   })
-                  : <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</>}
+                  : demoMode ? <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</> : <div className="room-chat-message system"><strong>Tikora</strong><span>No messages yet. Be the first to say hello.</span></div>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
                 </>}
               </div>
@@ -5250,7 +5339,7 @@ function App() {
             <label className="field-label" htmlFor="gift-goal-target">Target {giftGoalTab === 'Gift' ? 'coins' : giftGoalTab === 'Viewer' ? 'viewers' : 'likes'}</label><input id="gift-goal-target" className="text-field" type="number" min="1" value={giftGoalDraft} onChange={(event) => setGiftGoalDraft(event.target.value)} />
             <button className="button button-primary full-button" type="submit">Set LIVE goal <span>→</span></button>
             {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
-            <p className="demo-caption">Gift goals count the demo gift value in this preview. Viewer and Like goal types are a visual setup workflow until LIVE analytics are connected.</p>
+            <p className="demo-caption">Gift progress is counted only from confirmed server-side gift events. Viewer and Like progress remain unavailable until verified LIVE analytics are connected.</p>
           </form></div>}
           {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{multiGuestLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => void chooseMultiGuestLayout(option.name)}><img src={option.image} alt={option.name + ' guest layout reference'} loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
           {viewerRankingsOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewerRankingsOpen(false) }}><section className="modal-card viewer-rankings-modal">
