@@ -30,18 +30,25 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
    The live project already records all 35 migrations. The dry run should show no pending migrations. If it reports any pending migration or drift, stop and reconcile before applying anything. Never run `supabase db reset` against the hosted project. The repository's timestamped migration files match the exact live version/name/SQL history. Migration 001 creates zero-balance wallets and does not issue starter coins. Migration 032 retires the legacy starter gift rows and restricts trigger-only/internal security-definer RPC permissions. Migrations 033–034 wrap `auth.uid()` in statement-scoped subqueries throughout public RLS policies to reduce per-row auth evaluation. Migration 035 removes overlapping permissive policies while preserving their separate read/write access rules and restores the boolean account-status helper needed by moderation RLS. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation; migration 022 adds host-checked atomic LIVE goal replacement, a single-active-goal-per-room constraint and Realtime goal progress/lifecycle updates; migration 023 connects Viewer goals to deduplicated active-viewer heartbeats and Like goals to authenticated Like actions; migration 024 adds account-level gift receipt preferences and host-only room pause/resume, enforced before any wallet debit.
 
-4. Configure the Edge Function secrets in the Supabase project:
-   - \`LIVEKIT_URL\`
-   - \`LIVEKIT_API_KEY\`
-   - \`LIVEKIT_API_SECRET\`
+4. Configure these Edge Function secrets in the verified Supabase project. Enter values only in Supabase's Edge Function Secrets settings; never paste them into chat or browser environment variables:
+   - LiveKit: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
+   - Story cleanup: `STORIES_CLEANUP_SECRET`
+   - PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID`, `TIKORA_APP_URL`
 
-   Supabase provides \`SUPABASE_URL\` and the project keys to deployed Edge Functions.
+   Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to deployed Edge Functions. Never expose the service-role key or provider secrets in browser variables.
 
-5. Migration 010 is already recorded. Deploy or redeploy the token function after configuring the LiveKit secrets. It checks the accepted Multi-Guest roster separately from the Co-host roster:
+5. The live project currently has `delete-tikora-account` deployed. After the relevant secrets are configured, deploy the remaining functions:
 
-   \`\`\`bash
+   ```bash
    supabase functions deploy livekit-token
-   \`\`\`
+   supabase functions deploy manage-live-participant
+   supabase functions deploy cleanup-expired-stories
+   supabase functions deploy paypal-create-order
+   supabase functions deploy paypal-capture-order
+   supabase functions deploy paypal-webhook
+   ```
+
+   Migration 010 is already recorded. The token and participant-management functions enforce the independent Multi-Guest roster and Co-host roster; do not treat them as a single guest-seat feature.
 
 6. Put only the project URL and the public/anon key in local \`.env.local\`:
    - \`VITE_SUPABASE_URL\`
