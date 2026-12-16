@@ -13,7 +13,7 @@ jobs:
   verify:
     name: Verify Tikora schema isolation and application
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out Tikora and reference repositories
         uses: actions/checkout@v4
@@ -28,6 +28,20 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Apply Tikora migrations to an isolated local Supabase stack
+        run: |
+          supabase start
+          supabase db reset
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
 
       - name: Validate timestamped migration sequence
         run: npm run check:migrations
