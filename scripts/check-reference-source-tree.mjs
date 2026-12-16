@@ -95,4 +95,4 @@ if (errors.length) {
   for (const error of [...new Set(errors)]) console.error(' - ' + error);
   process.exit(1);
 }
-console.log('Verified 1,554 permanent/category assets plus all 1,531 Temporary-References-1/2 source paths; 3,085 total paths, pinned commits, blob provenance, source URLs and dynamic Reference Vault filters.');
+console.log('Verified 1,554 permanent/category assets plus all 1,531 Temporary-References-1/2 source paths; 3,085 total paths, permanent runtime URLs, pinned commits, blob provenance, local feature artwork and dynamic Reference Vault filters.');
