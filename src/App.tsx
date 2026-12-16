@@ -143,6 +143,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
+  { id: 'references', icon: '▧', label: 'References' },
   { id: 'more', icon: '•••', label: 'More' },
 ]
 
@@ -2294,55 +2295,31 @@ function App() {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
-    Promise.allSettled([
-      fetch('/reference-manifest.json').then((response) => {
-        if (!response.ok) throw new Error('Permanent reference catalogue could not be loaded.')
+    fetch('/reference-manifest.json', { cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) throw new Error('Permanent Tikora reference catalogue could not be loaded (' + response.status + ').')
         return response.json() as Promise<ReferenceManifest>
-      }),
-      fetch('/reference-intake-manifest.json').then((response) => {
-        if (!response.ok) throw new Error('Additional intake reference catalogue could not be loaded.')
-        return response.json() as Promise<{ totals: { total: number; bytes: number }; assets: ReferenceManifest['assets'] }>
-      }),
-    ])
-      .then(([permanentResult, intakeResult]) => {
-        if (permanentResult.status === 'rejected' && intakeResult.status === 'rejected') {
-          throw new Error('Neither reference catalogue could be loaded. Check the deployed manifest files and refresh.')
-        }
+      })
+      .then((manifest) => {
         if (cancelled) return
-        const emptyManifest: ReferenceManifest = {
-          version: 1,
-          totals: { permanent: 0, temporary: 0, migrated: 0, total: 0, bytes: 0 },
-          categoryTotals: {},
-          collectionTotals: {},
-          collections: [],
-          assets: [],
+        if (!Array.isArray(manifest.assets) || !Array.isArray(manifest.collections)) {
+          throw new Error('Permanent Tikora reference catalogue has an invalid structure.')
         }
-        const manifest = permanentResult.status === 'fulfilled' ? permanentResult.value : emptyManifest
-        const intake = intakeResult.status === 'fulfilled' ? intakeResult.value : { totals: { total: 0, bytes: 0 }, assets: [] }
-        const assets = [...manifest.assets, ...intake.assets]
-        const collections = manifest.collections.map((collection) => ({
-          ...collection,
-          assetCount: collection.assetCount + intake.assets.filter((asset) => asset.collection === collection.id).length,
-        }))
-        setReferenceManifest({
-          ...manifest,
-          totals: {
-            ...manifest.totals,
-            temporary: intake.totals.total,
-            total: manifest.totals.total + intake.totals.total,
-            bytes: manifest.totals.bytes + intake.totals.bytes,
-          },
-          collections,
-          assets,
-        })
-        setReferenceError(
-          permanentResult.status === 'rejected' || intakeResult.status === 'rejected'
-            ? 'One reference catalogue could not be loaded; showing the available reference sources.'
-            : '',
+        const invalidAssets = manifest.assets.filter((asset) =>
+          !asset.rawUrl?.startsWith('https://raw.githubusercontent.com/ravaunrichards/') ||
+          !asset.htmlUrl?.startsWith('https://github.com/ravaunrichards/'),
         )
+        if (invalidAssets.length) {
+          throw new Error(invalidAssets.length + ' reference records do not point to permanent Tikora repositories.')
+        }
+        setReferenceManifest(manifest)
+        setReferenceError('')
       })
       .catch((error: unknown) => {
-        if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Reference catalogue could not be loaded.')
+        if (!cancelled) {
+          setReferenceManifest(null)
+          setReferenceError(error instanceof Error ? error.message : 'Permanent reference catalogue could not be loaded.')
+        }
       })
       .finally(() => {
         if (!cancelled) setReferenceLoading(false)
@@ -5089,11 +5066,11 @@ function App() {
     const visibleAssets = filteredReferenceAssets.slice(0, referenceLimit)
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="PROJECT REFERENCE CATALOGUE" title="Reference Vault" subtitle="Browse every indexed permanent, category and intake reference by source repository, original folder, collection and filename." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
+        <PageHeading eyebrow="PROJECT REFERENCE CATALOGUE" title="Reference Vault" subtitle="Browse the permanent Tikora master and feature-reference repositories by source, folder, collection and filename." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
         {referenceManifest && <div className="reference-stats">
           <div><strong>{referenceManifest.totals.permanent.toLocaleString()}</strong><span>Permanent master assets</span></div>
           <div><strong>{referenceManifest.totals.migrated.toLocaleString()}</strong><span>Migrated category assets</span></div>
-          <div><strong>{referenceManifest.totals.temporary.toLocaleString()}</strong><span>New intake references</span></div>
+          <div><strong>{referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString()}</strong><span>Legacy images awaiting restoration</span></div>
           <div><strong>{referenceManifest.totals.total.toLocaleString()}</strong><span>Total indexed source paths</span></div>
         </div>}
         {referenceManifest && <section className="reference-collections" aria-label="Reference asset collections">
@@ -5144,7 +5121,7 @@ function App() {
         </div>}
         {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
         {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
-        {referenceManifest && <div className="studio-note">The Reference Vault routes its 1,531 additional intake records to verified permanent copies in Tikora category repositories while retaining each original source path and blob SHA for provenance. {referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString()} original Reference images still need their unavailable upstream Reference repository restored; those records remain visible and are clearly marked instead of silently displaying broken thumbnails. Co-Host, Multi-Guest, LIVE, UI/UX and other feature references remain separate source collections.</div>}
+        {referenceManifest && <div className="studio-note">This catalogue loads only from the permanent Tikora master and feature-reference repositories. Temporary repositories are not queried at runtime. {referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString()} legacy images remain visibly marked because their original upstream source is unavailable; all other records use their permanent repository URLs.</div>}}
       </div>
     )
   }
