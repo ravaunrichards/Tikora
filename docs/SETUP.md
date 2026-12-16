@@ -123,7 +123,7 @@ Migration 014 creates three independent schedule records in `public.tikora_featu
 
 The migration deliberately leaves all start times empty. Set the approved event dates in the Supabase Dashboard (Table Editor → `tikora_feature_countdowns`) or through a trusted server-side admin workflow. Public/anonymous app clients have read-only access and cannot change platform event times. Leave `ends_at` empty while the event is still live; set it to mark the event as ended. To cancel a date, clear `starts_at` and `ends_at`.
 
-All 40 migrations are already recorded in the live project. No separate migration push is required. No event date or duration is assumed by the frontend.
+All 41 migrations are already recorded in the live project. No separate migration push is required. No event date or duration is assumed by the frontend.
 
 
 ## 12. Daily rankings, League and Popular LIVE
