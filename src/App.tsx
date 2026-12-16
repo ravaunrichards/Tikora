@@ -35,7 +35,7 @@ import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
-import InboxTools, { defaultInboxPreferences, type InboxPreferences } from './InboxTools'
+import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -1770,6 +1770,43 @@ function App() {
     void loadDirectMessages()
     return () => { cancelled = true }
   }, [session?.user.id, activeChat])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    const channel = client.channel('tikora-dm-inbox-' + account.user.id)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'dm_messages',
+        filter: 'recipient_id=eq.' + account.user.id,
+      }, (payload) => {
+        const row = payload.new as { id: string; sender_id: string; body: string; created_at: string }
+        const preferences = { ...defaultInboxPreferences, ...chatPreferences[row.sender_id] }
+        if (!preferences.mutedMessages && preferences.alertTone !== 'off') {
+          playInboxAlertTone(preferences.alertTone)
+        }
+        if (activeChat === row.sender_id) {
+          const message: ChatMessage = {
+            id: row.id,
+            sender: 'them',
+            text: row.body,
+            time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          }
+          setChatThreads((current) => {
+            const existing = current[row.sender_id] ?? []
+            return existing.some((item) => item.id === message.id)
+              ? current
+              : { ...current, [row.sender_id]: [...existing, message] }
+          })
+          void client.from('dm_messages').update({ read_at: new Date().toISOString() })
+            .eq('id', row.id).eq('recipient_id', account.user.id)
+        }
+      })
+      .subscribe()
+    return () => { void client.removeChannel(channel) }
+  }, [session?.user.id, activeChat, chatPreferences])
 
   useEffect(() => {
     const client = supabase
