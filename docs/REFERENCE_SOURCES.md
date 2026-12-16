@@ -17,7 +17,8 @@ Tikora uses one unified permanent reference ecosystem:
 ## Initialize permanent source collections
 
 ```bash
-git submodule update --init --recursive
+git submodule update --init --depth 1 -- 'Tikora References'
+git -C 'Tikora References' submodule update --init --depth 1 -- Reference
 ```
 
 This initializes the permanent master reference repository and its preserved upstream source pins. It does not initialize or depend on any temporary repository.
