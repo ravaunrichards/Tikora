@@ -18,8 +18,8 @@ const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter(
 
 const checks = [
   ['Recharge screen names the wallet purchase action clearly', /Recharge &amp; get coins/.test(app) && /Recharge securely/.test(app)],
-  ['wallet cannot mint offline demo coins or show a preview balance', /const \\[coinBalance, setCoinBalance\\] = useState<number>\\(0\\)/.test(mainApp) && !/addDemoCoins|Add 1,000 preview coins|Not enough preview coins/.test(mainApp) && !/onAddPreviewCoins|Add 1,000 preview coins|Offline preview wallet/.test(app)],
-  ['gift sending requires a real authenticated Supabase wallet', /if \\(supabase && session\\)/.test(mainApp) && /Offline gifts and preview coin balances are disabled/.test(mainApp)],
+  ['wallet cannot mint offline demo coins or show a preview balance', mainApp.includes("const [coinBalance, setCoinBalance] = useState<number>(0)") && !/addDemoCoins|Add 1,000 preview coins|Not enough preview coins/.test(mainApp) && !/onAddPreviewCoins|Add 1,000 preview coins|Offline preview wallet/.test(app)],
+  ['gift sending requires a real authenticated Supabase wallet', mainApp.includes('if (supabase && session)') && mainApp.includes('Offline gifts and preview coin balances are disabled')],
   ['only active, positive-value server packages can be selected', /\.eq\('active', true\)/.test(app) && /Number\.isFinite\(row\.coins\) && row\.coins > 0/.test(app) && /Number\.isFinite\(row\.amount\) && row\.amount > 0/.test(app)],
   ['the browser sends only a package ID and idempotency request ID', /packageId: selectedPackage\.id[\s\S]*requestId: crypto\.randomUUID\(\)/.test(app) && !/body:\s*\{[^}]*\b(amount|coins|currency_code)\s*:/.test(app)],
   ['recent order history is restricted to the signed-in user and latest ten', /from\('wallet_topup_orders'\)[\s\S]*?\.eq\('user_id', session!\.user\.id\)[\s\S]*?\.order\('created_at', \{ ascending: false \}\)[\s\S]*?\.limit\(10\)/.test(app)],
