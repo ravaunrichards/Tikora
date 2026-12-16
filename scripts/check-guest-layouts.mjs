@@ -26,7 +26,7 @@ const layouts = [
 for (const layout of layouts) {
   assert.ok(data.includes("name: '" + layout + "'"), 'Missing Multi-Guest layout definition: ' + layout)
   assert.ok(data.includes('referenceImage:'), 'Original JPG references must remain available')
-  const className = 'multi-guest-layout-' + layout.toLowerCase().replace(/\\s+/g, '-')
+  const className = 'multi-guest-layout-' + layout.toLowerCase().replaceAll(' ', '-')
   assert.ok(styles.includes('.' + className), 'Missing responsive stage styling: ' + className)
 }
 assert.ok(data.includes('Guests%20Layout/png/'), 'Guest layout thumbnails must use the supplied PNG reference set')
