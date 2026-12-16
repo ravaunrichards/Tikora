@@ -13,7 +13,7 @@ const config = read('supabase/config.toml')
 const packageJson = JSON.parse(read('package.json'))
 
 assert.match(coreMigration, /coins bigint not null default 0/, 'New wallets must start at zero coins')
-assert.match(coreMigration, /values \\(new\\.id, 0\\)/, 'New accounts must not receive demo coins')
+assert.match(coreMigration, /values \(new\.id, 0\)/, 'New accounts must not receive demo coins')
 assert.match(app, /VideoGiftTray/, 'Feed must render the dedicated video-gift control')
 assert.match(app, /post\.mediaType === 'video'/, 'Video gifts must only appear on video posts')
 assert.match(app, /<VideoGiftTray/, 'Video posts must render the video-gift component')
