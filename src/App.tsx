@@ -35,6 +35,7 @@ import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import InboxTools, { defaultInboxPreferences, type InboxPreferences } from './InboxTools'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -745,6 +746,7 @@ function App() {
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
   const [chatThreads, setChatThreads] = useSavedState<Record<string, ChatMessage[]>>('tikora.chatThreads', Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])))
+  const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
   const [effectCategory, setEffectCategory] = useState('Trending')
   const [effectSearch, setEffectSearch] = useState('')
@@ -3379,6 +3381,27 @@ function App() {
     setCommentDraft('')
   }
 
+  function updateActiveChatPreference<K extends keyof InboxPreferences>(key: K, value: InboxPreferences[K]) {
+    setChatPreferences((current) => ({
+      ...current,
+      [activeChat]: { ...defaultInboxPreferences, ...current[activeChat], [key]: value },
+    }))
+  }
+
+  async function reportChatUser(targetId: string, reason: string, details: string) {
+    if (!supabase || !session) throw new Error('Sign in to submit an account report.')
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
+    const { data, error } = await supabase.rpc('submit_tikora_user_report', {
+      p_reported_user_id: targetId,
+      p_reason: reason,
+      p_details: details || null,
+      p_source: 'inbox',
+    })
+    if (error) throw new Error('Report could not be submitted: ' + error.message)
+    if (typeof data !== 'string' || !data) throw new Error('Tikora did not confirm the report submission.')
+    notify('Report submitted. Tikora moderation can review it.')
+  }
+
   async function sendChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!chatDraft.trim()) return
@@ -4408,6 +4431,7 @@ function App() {
       : chats
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+      .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
@@ -4429,9 +4453,16 @@ function App() {
           </section>
           {selected && <section className="panel-card conversation-panel">
             <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div><span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span></div>
+            <InboxTools
+              preferences={{ ...defaultInboxPreferences, ...chatPreferences[selected.id] }}
+              onChange={(next) => setChatPreferences((current) => ({ ...current, [selected.id]: next }))}
+              onInsertEmote={(emote) => setChatDraft((current) => current + emote)}
+              onOpenCommunityGifts={() => setScreen('gifts')}
+              onReport={(reason, details) => reportChatUser(selected.id, reason, details)}
+            />
             <div className="conversation-body">
               <div className="conversation-date">CONVERSATION</div>
-              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
+              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received') + ' bubble-' + (chatPreferences[selected.id]?.bubbleStyle ?? 'classic')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
               {!thread.length && <div className="studio-empty">Say hello and start a conversation.</div>}
             </div>
             <form className="message-compose" onSubmit={sendChatMessage}>
