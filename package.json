@@ -16,6 +16,7 @@
     "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "check:gift-goals": "node scripts/check-gift-goal-lifecycle.mjs",
     "check:screen-time": "node scripts/check-screen-time.mjs",
+    "check:live-studio": "node scripts/check-live-studio.mjs",
     "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs",
     "check:account-tools": "node scripts/check-account-tools.mjs",
     "check:creator-media": "node scripts/check-creator-media.mjs",
