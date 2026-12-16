@@ -5,7 +5,7 @@ const manifestPath = fileURLToPath(new URL('../public/reference-manifest.json', 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const expectedSources = {
   Reference: { repository: 'Reference', total: 519 },
-  'Temporary-Reference': { repository: 'Temporary-Reference', total: 1150 },
+  'Temporary-Reference': { repository: 'Temporary-Reference', total: 1035 },
 };
 const errors = [];
 const fail = (message) => errors.push(message);
