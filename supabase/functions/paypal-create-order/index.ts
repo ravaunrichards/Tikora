@@ -22,9 +22,16 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const appUrl = (Deno.env.get('TIKORA_APP_URL') ?? '').replace(/\/$/, '');
-  if (!authorization || !supabaseUrl || !anonKey || !serviceRoleKey || !appUrl) {
+  if (!authorization || !supabaseUrl || !anonKey || !serviceRoleKey) {
     return jsonResponse({ error: 'Secure checkout is not configured' }, 503);
+  }
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
+  const appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
+  if (appUrlError || !appUrl) {
+    return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
   }
   try {
     const parsedAppUrl = new URL(appUrl);
@@ -46,9 +53,6 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ error: 'Select a valid coin package and retry checkout' }, 400);
     }
 
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     const { data: selectedPackage, error: packageError } = await admin
       .from('wallet_topup_packages')
       .select('id, label, coins, amount, currency_code, active')
