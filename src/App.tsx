@@ -55,7 +55,8 @@ type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type ReferenceAsset = { source: 'Reference' | 'Temporary-Reference'; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
-type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; assets: ReferenceAsset[] }
+type ReferenceCollection = { id: string; name: string; description: string; folder: string; assetCount: number; status: 'available' | 'needs-assets' }
+type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; total: number; bytes: number }; categoryTotals: Record<string, number>; collectionTotals: Record<string, number>; collections: ReferenceCollection[]; assets: (ReferenceAsset & { collection: string; sourceCategory: string })[] }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
 type FeatureCountdownDefinition = { key: CountdownFeatureKey; title: string; description: string; accent: string }
 type FeatureCountdownSchedule = { feature_key: CountdownFeatureKey; title: string; description: string; starts_at: string | null; ends_at: string | null }
@@ -784,6 +785,7 @@ function App() {
   const [referenceQuery, setReferenceQuery] = useState('')
   const [referenceSource, setReferenceSource] = useState<'All' | 'Reference' | 'Temporary-Reference'>('All')
   const [referenceCategory, setReferenceCategory] = useState('All collections')
+  const [referenceCollection, setReferenceCollection] = useState('All collections')
   const [referenceFolder, setReferenceFolder] = useState('All folders')
   const [referenceLimit, setReferenceLimit] = useState(36)
   const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
@@ -2205,13 +2207,14 @@ function App() {
     return assets.filter((asset) => {
       const sourceMatch = referenceSource === 'All' || asset.source === referenceSource
       const categoryMatch = referenceCategory === 'All collections' || asset.category === referenceCategory
+      const collectionMatch = referenceCollection === 'All collections' || asset.collection === referenceCollection
       const folderMatch =
         referenceFolder === 'All folders' ||
         (referenceFolder === '__root__' ? !asset.path.includes('/') : asset.path.startsWith(referenceFolder + '/'))
       const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source].some((value) => value.toLowerCase().includes(term))
-      return sourceMatch && categoryMatch && folderMatch && searchMatch
+      return sourceMatch && categoryMatch && collectionMatch && folderMatch && searchMatch
     })
-  }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceFolder])
+  }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceCollection, referenceFolder])
 
   const referenceCategories = useMemo(() => {
     return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
@@ -4895,6 +4898,13 @@ function App() {
           <div><strong>{referenceManifest.totals.total.toLocaleString()}</strong><span>Total indexed assets</span></div>
           <div><strong>{(referenceManifest.totals.bytes / 1000000).toFixed(1)} MB</strong><span>Original source size</span></div>
         </div>}
+        {referenceManifest && <section className="reference-collections" aria-label="Reference asset collections">
+          <div className="section-heading"><div><h2>Asset collections</h2><p>Browse each asset type separately. Empty collections stay visible until real source files are added.</p></div></div>
+          <div className="studio-filter-row reference-collection-list">
+            <button className={referenceCollection === 'All collections' ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection('All collections'); setReferenceLimit(36) }}>All assets ({referenceManifest.totals.total.toLocaleString()})</button>
+            {referenceManifest.collections.map((collection) => <button key={collection.id} className={referenceCollection === collection.id ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection(collection.id); setReferenceLimit(36) }} title={collection.description}>{collection.name} ({collection.assetCount}){collection.status === 'needs-assets' ? ' · awaiting files' : ''}</button>)}
+          </div>
+        </section>}
         <div className="reference-filter-panel panel-card">
           <div className="search-box"><span>⌕</span><input value={referenceQuery} onChange={(event) => { setReferenceQuery(event.target.value); setReferenceLimit(36) }} placeholder="Search filenames, features or collections" /></div>
           <div className="reference-filter-row">
@@ -4921,9 +4931,9 @@ function App() {
             <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT' : 'TEMPORARY'}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
           </article>)}
         </div>}
-        {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">No source assets match your filters.</div>}
+        {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
         {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
-        <div className="studio-note">The vault indexes all 1,669 visual assets, preserves their original relative paths, and supports recursive folder browsing. The full source folder trees are available as Git submodules under reference-sources/; the image library remains in its original repositories instead of being duplicated into Tikora history.</div>
+        <div className="studio-note">The vault indexes both source repositories, preserves original paths and source categories, and separates Artwork, Animations, Sound, Gifts, Badges, Avatars, Stickers, Effects, Layouts, League, LIVE and Product Screens. Empty collections are marked as awaiting files; no placeholder media is presented as real artwork.</div>
       </div>
     )
   }
