@@ -405,7 +405,7 @@ on public.gift_events for select to authenticated
 using (public.can_view_tikora_live_room(room_id));
 
 -- Publish the gift event stream so the stage and top-gifter strip can refresh in real time.
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_publication_tables
