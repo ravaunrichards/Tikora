@@ -177,3 +177,10 @@ New and existing accounts default to accepting gifts from everyone, and new room
 ## 9. Creator camera capture and post sound
 
 The Create composer includes a device-camera capture hint, the existing photo/video picker and an audio attachment picker. Audio attachments support MP3, M4A, AAC, WAV, OGG and WebM up to 1.5 MB. Posts can carry text, image/video, audio, or both media types. Audio plays only when a viewer presses the player; it does not autoplay or alter the existing video-gift media type. Apply migration `026_post_audio_soundtracks.sql` before enabling this client on the Tikora Supabase project. See [CREATOR_MEDIA.md](CREATOR_MEDIA.md) for the audience RLS design and device/browser limitations.
+
+
+## 15. Inbox controls and account reporting
+
+Migration `029_inbox_reports.sql` adds private per-conversation preferences for muted messages, muted calls, pinning, chat-bubble style and alert tone, plus authenticated account reports with reason validation, a 2,000-character detail limit and a daily submission limit. It also publishes direct-message inserts to Supabase Realtime so the inbox can refresh and play the selected alert tone.
+
+Apply migration 029 to the Tikora Supabase project with `supabase db push` before relying on cross-device preference sync or account reporting. The inbox keeps device-local preferences as a preview/fallback when no configured authenticated backend is available. Message muting suppresses direct-message notification rows while preserving message delivery. The muted-calls preference is stored, but Tikora does not currently implement a direct voice/video calling flow; it cannot suppress call rings or call notifications until that flow is added. Community Gifts reuses the existing Gift Gallery rather than creating a second gift catalogue or wallet. Suggested creators reuse the existing creator discovery and Co-host suggestion flows.
