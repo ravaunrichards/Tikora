@@ -892,18 +892,20 @@ function App() {
       setProfileCounts({ followers: null, following: null, likes: null, posts: null })
       return
     }
+    const db = client
+    const userId = account.user.id
     let cancelled = false
     async function loadProfileCounts() {
       const [followersResult, followingResult, postsResult] = await Promise.all([
-        client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', account.user.id),
-        client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', account.user.id),
-        client.from('posts').select('id', { count: 'exact' }).eq('author_id', account.user.id),
+        db.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', userId),
+        db.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', userId),
+        db.from('posts').select('id', { count: 'exact' }).eq('author_id', userId),
       ])
       if (cancelled) return
       const postIds = (postsResult.data ?? []).map((row: { id: string }) => row.id)
       let likesCount: number | null = 0
       if (postIds.length) {
-        const likesResult = await client.from('post_likes').select('post_id', { count: 'exact', head: true }).in('post_id', postIds)
+        const likesResult = await db.from('post_likes').select('post_id', { count: 'exact', head: true }).in('post_id', postIds)
         likesCount = likesResult.error ? null : likesResult.count ?? 0
       }
       if (cancelled) return
@@ -4041,7 +4043,7 @@ function App() {
   async function sendLiveChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!liveChatDraft.trim() || !activeRoom) return
-    if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id))) {
+    if (!demoMode && (!supabase || !session || typeof activeRoom.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id))) {
       notify('LIVE chat requires an authenticated Tikora room. No local-only message was sent.')
       return
     }
