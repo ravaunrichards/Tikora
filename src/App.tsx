@@ -1775,6 +1775,29 @@ function App() {
     const client = supabase
     const account = session
     if (!client || !account) return
+    let cancelled = false
+    async function loadInboxPreferences() {
+      const { data, error } = await client.from('tikora_inbox_preferences')
+        .select('peer_id, muted_messages, muted_calls, pinned, bubble_style, alert_tone')
+        .eq('user_id', account.user.id)
+      if (cancelled || error || !data) return
+      const restored = Object.fromEntries(data.map((row) => [row.peer_id, {
+        mutedMessages: Boolean(row.muted_messages),
+        mutedCalls: Boolean(row.muted_calls),
+        pinned: Boolean(row.pinned),
+        bubbleStyle: row.bubble_style as InboxPreferences['bubbleStyle'],
+        alertTone: row.alert_tone as InboxPreferences['alertTone'],
+      }]))
+      setChatPreferences((current) => ({ ...current, ...restored }))
+    }
+    void loadInboxPreferences()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
     const apiClient = client as NonNullable<typeof client>
     const userSession = account as Session
     let cancelled = false
@@ -3388,6 +3411,20 @@ function App() {
     }))
   }
 
+  async function persistInboxPreferences(peerId: string, next: InboxPreferences) {
+    setChatPreferences((current) => ({ ...current, [peerId]: next }))
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(peerId)) return
+    const { error } = await supabase.rpc('set_tikora_inbox_preferences', {
+      p_peer_id: peerId,
+      p_muted_messages: next.mutedMessages,
+      p_muted_calls: next.mutedCalls,
+      p_pinned: next.pinned,
+      p_bubble_style: next.bubbleStyle,
+      p_alert_tone: next.alertTone,
+    })
+    if (error) notify('Conversation preferences are saved on this device; account sync needs migration 029: ' + error.message)
+  }
+
   async function reportChatUser(targetId: string, reason: string, details: string) {
     if (!supabase || !session) throw new Error('Sign in to submit an account report.')
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
@@ -4456,7 +4493,7 @@ function App() {
             <InboxTools
               key={selected.id}
               preferences={{ ...defaultInboxPreferences, ...chatPreferences[selected.id] }}
-              onChange={(next) => setChatPreferences((current) => ({ ...current, [selected.id]: next }))}
+              onChange={(next) => void persistInboxPreferences(selected.id, next)}
               onInsertEmote={(emote) => setChatDraft((current) => current + emote)}
               onOpenCommunityGifts={() => setScreen('gifts')}
               onReport={(reason, details) => reportChatUser(selected.id, reason, details)}
