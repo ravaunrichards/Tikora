@@ -30,6 +30,11 @@ const expectedIntake = {
 };
 if (assets.length !== 1554 || manifest.totals?.total !== 1554) fail('Permanent/category manifest must retain all 1,554 existing assets.');
 if (assets.filter((asset) => asset.source === 'Reference').length !== 519 || manifest.totals?.permanent !== 519) fail('Permanent Reference source count must remain 519.');
+const referenceAssets = assets.filter((asset) => asset.source === 'Reference');
+if (referenceAssets.filter((asset) => asset.availability === 'available').length !== 438 ||
+    referenceAssets.filter((asset) => asset.availability === 'source-unavailable').length !== 81) {
+  fail('Reference source recovery must report 438 verified permanent copies and 81 explicitly unavailable upstream records.');
+}
 if (assets.filter((asset) => asset.originalSource === 'Temporary-Reference').length !== 1035 || manifest.totals?.migrated !== 1035) fail('Migrated category asset count must remain 1,035.');
 if (intakeAssets.length !== 1531 || intake.totals?.total !== 1531) fail('Both new intake manifests must expose all 1,531 original source paths.');
 for (const source of expectedPermanentSources) if (!generatedFrom.has(source)) fail('Permanent source is missing from generatedFrom: ' + source);
@@ -52,9 +57,15 @@ for (const asset of intakeAssets) {
   if (asset.sourceCommit !== expectedIntake[asset.source].commit) fail('Wrong source commit: ' + key);
   if (!asset.destinationRepository || !asset.destinationPath || !asset.disposition) fail('Missing destination/disposition provenance: ' + key);
   const encoded = String(asset.path).split('/').map(encodeURIComponent).join('/');
-  const raw = 'https://raw.githubusercontent.com/ravaunrichards/' + asset.source + '/main/' + encoded;
-  const html = 'https://github.com/ravaunrichards/' + asset.source + '/blob/main/' + encoded;
-  if (asset.rawUrl !== raw || asset.htmlUrl !== html) fail('Incorrect source URL: ' + key);
+  const originalRaw = 'https://raw.githubusercontent.com/ravaunrichards/' + asset.source + '/main/' + encoded;
+  const originalHtml = 'https://github.com/ravaunrichards/' + asset.source + '/blob/main/' + encoded;
+  const permanentEncoded = String(asset.destinationPath).split('/').map(encodeURIComponent).join('/');
+  const raw = 'https://raw.githubusercontent.com/ravaunrichards/' + asset.destinationRepository + '/main/' + permanentEncoded;
+  const html = 'https://github.com/ravaunrichards/' + asset.destinationRepository + '/blob/main/' + permanentEncoded;
+  if (asset.originalRawUrl !== originalRaw || asset.originalHtmlUrl !== originalHtml) fail('Original source provenance was not preserved: ' + key);
+  if (asset.rawUrl !== raw || asset.htmlUrl !== html) fail('Intake asset does not use its permanent destination URL: ' + key);
+  if (asset.availability !== 'available') fail('Intake asset is not marked as available from its permanent repository: ' + key);
+  if (asset.rawUrl.includes('/ravaunrichards/Temporary-References-')) fail('Runtime intake URL still depends on a temporary repository: ' + key);
 }
 if (bytes !== intake.totals?.bytes) fail('Intake source byte total does not match its file records.');
 if (manifest.totals?.total + intake.totals?.total !== 3085) fail('Combined reference catalogue must expose 3,085 source paths.');
