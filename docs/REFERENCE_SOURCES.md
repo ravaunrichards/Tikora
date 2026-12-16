@@ -13,7 +13,7 @@ The only in-repository reference index is `public/reference-manifest.json`. It c
 ## Permanent master archive and original source
 
 - [Tikora-References](https://github.com/ravaunrichards/Tikora-References) — permanent master archive, source pins, inventories, routing manifests, deduplication records, and audit history.
-- [Reference](https://github.com/ravaunrichards/Reference) — original permanent product-walkthrough and visual reference collection.
+- `Reference` — legacy permanent product-walkthrough upstream pinned by `Tikora-References`; GitHub currently returns 404. 438 of its 519 indexed images load from exact permanent category copies; 81 still require the original upstream repository or binaries to be restored.
 
 ## Feature-specific reference repositories
 
