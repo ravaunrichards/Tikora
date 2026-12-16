@@ -39,6 +39,9 @@ jobs:
       - name: Validate Screen Time tracking and wellbeing wiring
         run: npm run check:screen-time
 
+      - name: Validate LIVE Studio room settings and publishing
+        run: npm run check:live-studio
+
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 
