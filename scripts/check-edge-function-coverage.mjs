@@ -37,7 +37,7 @@ assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
 for (const [name, expected] of Object.entries(expectedJwt)) {
   const section = config.match(new RegExp('\\[functions\\.' + name + '\\]\\s*([^\\[]*)'))
   assert.ok(section, 'Missing explicit Supabase function configuration for ' + name)
-  const setting = section[1].match(/^verify_jwt\\s*=\\s*(true|false)\\s*$/m)
+  const setting = section[1].match(/^verify_jwt\s*=\s*(true|false)\s*$/m)
   assert.ok(setting, 'Missing explicit verify_jwt setting for ' + name)
   assert.equal(setting[1] === 'true', expected,
     'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
