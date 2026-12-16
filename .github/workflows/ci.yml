@@ -57,6 +57,9 @@ jobs:
       - name: Validate creator camera capture and post sound
         run: npm run check:creator-media
 
+      - name: Validate inbox tools and account reporting
+        run: npm run check:inbox-tools
+
       - name: Validate account and LIVE gifting controls
         run: npm run check:gifting-controls
 

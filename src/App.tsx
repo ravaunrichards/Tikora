@@ -35,6 +35,7 @@ import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -745,6 +746,7 @@ function App() {
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
   const [chatThreads, setChatThreads] = useSavedState<Record<string, ChatMessage[]>>('tikora.chatThreads', Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])))
+  const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
   const [effectCategory, setEffectCategory] = useState('Trending')
   const [effectSearch, setEffectSearch] = useState('')
@@ -1768,6 +1770,70 @@ function App() {
     void loadDirectMessages()
     return () => { cancelled = true }
   }, [session?.user.id, activeChat])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
+    const channel = apiClient.channel('tikora-dm-inbox-' + userSession.user.id)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'dm_messages',
+        filter: 'recipient_id=eq.' + userSession.user.id,
+      }, (payload) => {
+        const row = payload.new as { id: string; sender_id: string; body: string; created_at: string }
+        const preferences = { ...defaultInboxPreferences, ...chatPreferences[row.sender_id] }
+        if (!preferences.mutedMessages && preferences.alertTone !== 'off') {
+          playInboxAlertTone(preferences.alertTone)
+        }
+        if (activeChat === row.sender_id) {
+          const message: ChatMessage = {
+            id: row.id,
+            sender: 'them',
+            text: row.body,
+            time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          }
+          setChatThreads((current) => {
+            const existing = current[row.sender_id] ?? []
+            return existing.some((item) => item.id === message.id)
+              ? current
+              : { ...current, [row.sender_id]: [...existing, message] }
+          })
+          void apiClient.from('dm_messages').update({ read_at: new Date().toISOString() })
+            .eq('id', row.id).eq('recipient_id', userSession.user.id)
+        }
+      })
+      .subscribe()
+    return () => { void apiClient.removeChannel(channel) }
+  }, [session?.user.id, activeChat, chatPreferences])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
+    let cancelled = false
+    async function loadInboxPreferences() {
+      const { data, error } = await apiClient.from('tikora_inbox_preferences')
+        .select('peer_id, muted_messages, muted_calls, pinned, bubble_style, alert_tone')
+        .eq('user_id', userSession.user.id)
+      if (cancelled || error || !data) return
+      const restored = Object.fromEntries(data.map((row) => [row.peer_id, {
+        mutedMessages: Boolean(row.muted_messages),
+        mutedCalls: Boolean(row.muted_calls),
+        pinned: Boolean(row.pinned),
+        bubbleStyle: row.bubble_style as InboxPreferences['bubbleStyle'],
+        alertTone: row.alert_tone as InboxPreferences['alertTone'],
+      }]))
+      setChatPreferences((current) => ({ ...current, ...restored }))
+    }
+    void loadInboxPreferences()
+    return () => { cancelled = true }
+  }, [session?.user.id])
 
   useEffect(() => {
     const client = supabase
@@ -3379,6 +3445,41 @@ function App() {
     setCommentDraft('')
   }
 
+  function updateActiveChatPreference<K extends keyof InboxPreferences>(key: K, value: InboxPreferences[K]) {
+    setChatPreferences((current) => ({
+      ...current,
+      [activeChat]: { ...defaultInboxPreferences, ...current[activeChat], [key]: value },
+    }))
+  }
+
+  async function persistInboxPreferences(peerId: string, next: InboxPreferences) {
+    setChatPreferences((current) => ({ ...current, [peerId]: next }))
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(peerId)) return
+    const { error } = await supabase.rpc('set_tikora_inbox_preferences', {
+      p_peer_id: peerId,
+      p_muted_messages: next.mutedMessages,
+      p_muted_calls: next.mutedCalls,
+      p_pinned: next.pinned,
+      p_bubble_style: next.bubbleStyle,
+      p_alert_tone: next.alertTone,
+    })
+    if (error) notify('Conversation preferences are saved on this device; account sync needs migration 029: ' + error.message)
+  }
+
+  async function reportChatUser(targetId: string, reason: string, details: string) {
+    if (!supabase || !session) throw new Error('Sign in to submit an account report.')
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
+    const { data, error } = await supabase.rpc('submit_tikora_user_report', {
+      p_reported_user_id: targetId,
+      p_reason: reason,
+      p_details: details || null,
+      p_source: 'inbox',
+    })
+    if (error) throw new Error('Report could not be submitted: ' + error.message)
+    if (typeof data !== 'string' || !data) throw new Error('Tikora did not confirm the report submission.')
+    notify('Report submitted. Tikora moderation can review it.')
+  }
+
   async function sendChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!chatDraft.trim()) return
@@ -4408,6 +4509,7 @@ function App() {
       : chats
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+      .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
@@ -4429,9 +4531,17 @@ function App() {
           </section>
           {selected && <section className="panel-card conversation-panel">
             <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div><span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span></div>
+            <InboxTools
+              key={selected.id}
+              preferences={{ ...defaultInboxPreferences, ...chatPreferences[selected.id] }}
+              onChange={(next) => void persistInboxPreferences(selected.id, next)}
+              onInsertEmote={(emote) => setChatDraft((current) => current + emote)}
+              onOpenCommunityGifts={() => setScreen('gifts')}
+              onReport={(reason, details) => reportChatUser(selected.id, reason, details)}
+            />
             <div className="conversation-body">
               <div className="conversation-date">CONVERSATION</div>
-              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
+              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received') + ' bubble-' + (chatPreferences[selected.id]?.bubbleStyle ?? 'classic')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
               {!thread.length && <div className="studio-empty">Say hello and start a conversation.</div>}
             </div>
             <form className="message-compose" onSubmit={sendChatMessage}>

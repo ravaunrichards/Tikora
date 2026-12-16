@@ -1943,3 +1943,26 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
  .screen-time-select,.screen-time-time-input { min-width:116px; }
  .screen-time-controls-footer { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Inbox conversation tools */
+.inbox-tools{padding:12px 16px;border-bottom:1px solid var(--line,#e8e8ef);display:grid;gap:10px}
+.inbox-tools-actions{display:flex;flex-wrap:wrap;gap:7px}
+.inbox-tool,.inbox-tool-preview{border:1px solid var(--line,#e8e8ef);border-radius:999px;background:var(--surface-soft,#f7f7fb);color:var(--text,#242331);padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}
+.inbox-tool.active{border-color:var(--accent,#8b5cf6);background:color-mix(in srgb,var(--accent,#8b5cf6) 10%,transparent)}
+.inbox-tool.report{color:#b42318}
+.inbox-tool-settings{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.inbox-tool-settings label,.inbox-report-panel label{display:grid;gap:5px;color:var(--muted,#777586);font-size:11px;font-weight:700}
+.inbox-tool-settings select,.inbox-report-panel select,.inbox-report-panel textarea{min-height:34px;border:1px solid var(--line,#e8e8ef);border-radius:9px;padding:6px 9px;background:var(--surface,#fff);color:var(--text,#242331);font:inherit;font-size:12px}
+.inbox-tool-preview:disabled{opacity:.45;cursor:not-allowed}
+.inbox-emote-picker{display:flex;flex-wrap:wrap;gap:5px;padding:8px;border:1px solid var(--line,#e8e8ef);border-radius:12px}
+.inbox-emote-picker button{width:36px;height:36px;border:0;border-radius:8px;background:transparent;font-size:21px;cursor:pointer}
+.inbox-emote-picker button:hover{background:var(--surface-soft,#f7f7fb)}
+.inbox-report-panel{display:grid;gap:12px;padding:14px;border:1px solid var(--line,#e8e8ef);border-radius:14px;background:var(--surface,#fff)}
+.inbox-report-panel h3{margin:2px 0;font-size:16px}
+.inbox-report-panel textarea{min-height:82px;resize:vertical}
+.inbox-report-actions{display:flex;justify-content:flex-end;gap:8px}
+.inbox-report-error{margin:0;color:#b42318;font-size:12px}
+.message-bubble.bubble-compact{padding:7px 10px;font-size:12px;border-radius:12px}
+.message-bubble.bubble-rounded{padding:12px 16px;border-radius:22px}
+@media(max-width:640px){.inbox-tools{padding:10px}.inbox-tools-actions{gap:5px}.inbox-tool{font-size:11px;padding:7px 9px}.inbox-tool-settings{gap:8px}.inbox-tool-settings label{flex:1;min-width:110px}}
