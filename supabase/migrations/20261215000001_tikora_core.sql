@@ -194,7 +194,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = tikora, auth
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_user auth.users%rowtype;
@@ -224,7 +224,7 @@ begin
 
   return true;
 end;
-$;
+$$;
 revoke all on function tikora.ensure_tikora_profile() from public, anon;
 grant execute on function tikora.ensure_tikora_profile() to authenticated;
 
