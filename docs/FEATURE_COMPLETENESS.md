@@ -138,3 +138,22 @@ Migration 029 adds RLS-protected inbox preferences and private user reports. The
 
 Migration 030 adds authenticated, participant-only one-to-one call records and lifecycle RPCs. Calls use unique LiveKit rooms, and the token Edge Function authorizes only the two participants; the caller may connect while ringing and the recipient may connect only after answering. The per-conversation Mute calls preference is checked in the database before a call can ring, including when the recipient is offline. The Inbox call center supports audio/video calls, answer, decline, cancel, mute microphone, camera toggle and hang-up. Native/browser push notification delivery is not configured, so incoming-call UI requires Tikora to be running. The live database already records migration 030. Production calling still requires the `livekit-token` Edge Function to be deployed and LiveKit server secrets to be configured and verified. Native/browser push notification delivery is not configured.
 \n\n### Platform account moderation\n\nMigration 031 extends the existing account lifecycle guard with a `banned` status. A service-role-only moderation RPC applies or lifts bans and preserves a previously deactivated state. Existing restrictive account-lifecycle policies then hide banned accounts from public profiles, posts, comments, LIVE rooms and LIVE gift activity, while explicit filters exclude them from daily creator rankings, League standings and Popular LIVE discovery. Client users cannot ban, unban or reactivate a banned account. The moderation RPC is committed but must be applied to the verified Tikora Supabase project before it can be used.\n
+
+
+## Verified live Supabase audit — 16 December 2026
+
+The connected Tikora project is active and healthy. The live database is already provisioned; the repository is being synchronized to it rather than creating a second schema.
+
+- Canonical application schema: `public`; a separate `tikora` schema does not exist.
+- Migration history: 35 recorded migrations. The repository now contains the exact live version/name/SQL statements.
+- Tables: 63 public tables; all 63 have RLS enabled.
+- Storage: one private `tikora-media` bucket; currently zero stored objects.
+- Edge Functions: `delete-tikora-account` is deployed. The LiveKit, story-cleanup and PayPal functions still require deployment/configuration.
+- Wallet safety: the live `wallets.coins` default and signup trigger both initialize new accounts at zero. No demo balance is issued.
+
+### Advisor findings and treatment
+
+- Seven anonymous-executable SECURITY DEFINER functions are intentional public read/account-state RPCs; 37 authenticated-executable SECURITY DEFINER functions are application RPCs. Their grants and fixed search paths must be preserved unless a specific authorization flaw is demonstrated.
+- Five RLS-enabled tables have no client policies and are service-role-only internal state: `gift_combo_sessions`, `live_goal_viewer_progress`, `live_ranking_age_verification`, `live_room_viewer_activity`, and `live_room_viewer_engagement_windows`.
+- The performance advisor reports 39 unindexed foreign-key constraints and 38 unused-index notices. No indexes were dropped. Unused-index notices are not sufficient evidence for removal; foreign-key indexing should be reviewed and added through a separately tested migration.
+- No production database changes were made during this audit. Do not reset the hosted project or replay its existing migration history.
