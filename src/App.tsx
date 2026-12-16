@@ -168,7 +168,7 @@ function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode 
 }
 
 function audienceFromDatabase(value: string | null | undefined): 'public' | 'followers' | 'private' {
-  return value === 'followers' || value === 'private' ? value : 'public'
+  return value === 'public' || value === 'followers' ? value : 'private'
 }
 
 function videoQualityFromDatabase(value: string | null | undefined): LiveVideoQuality {
