@@ -13,7 +13,7 @@ The only in-repository reference index is `public/reference-manifest.json`. It c
 ## Permanent master archive and original source
 
 - [Tikora-References](https://github.com/ravaunrichards/Tikora-References) — permanent master archive, source pins, inventories, routing manifests, deduplication records, and audit history.
-- [Reference](https://github.com/ravaunrichards/Reference) — original permanent product-walkthrough and visual reference collection.
+- `Reference` — legacy permanent product-walkthrough upstream pinned by `Tikora-References`; GitHub currently returns 404. 438 of its 519 indexed images load from exact permanent category copies; 81 still require the original upstream repository or binaries to be restored.
 
 ## Feature-specific reference repositories
 
@@ -57,7 +57,7 @@ Verified on 16 December 2026 from `public/reference-manifest.json`:
 | [Tikora-Live-Streaming-References](https://github.com/ravaunrichards/Tikora-Live-Streaming-References) | 1 |
 | **Total** | **1,554** |
 
-All 1,554 manifest asset URLs were checked: each resolves to an external GitHub raw-content repository URL. No active asset URL points to the Tikora main repository or either Temporary-References intake repository. The full file-level inventory and provenance records remain in the permanent master/category repositories.
+The same permanent-source repair covers the 38 direct feature-artwork references previously embedded in `src/data.ts`: Co-Host, all nine Guest Layouts, League, Video Gifts, gifter artwork and audio-only LIVE now use permanent category URLs or bundled local assets. The Reference Vault now routes all 1,531 additional Temporary-References-1/2 records to verified permanent copies in the category repositories; their original intake URLs, source commits, blob SHAs and source paths remain preserved as provenance. Of the 519 images originally indexed from the `Reference` upstream, 438 have exact-blob copies in permanent Tikora category repositories and now load from those copies. The remaining 81 have no matching binary in the currently accessible permanent trees because the `ravaunrichards/Reference` submodule upstream currently returns GitHub 404; those records remain visible and explicitly marked as awaiting upstream restoration rather than silently presented as working images. The full file-level inventory and provenance records remain in the permanent master/category repositories.
 
 ## Operating rule
 

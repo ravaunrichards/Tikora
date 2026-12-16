@@ -29,7 +29,28 @@ for (const layout of layouts) {
   const className = 'multi-guest-layout-' + layout.toLowerCase().replaceAll(' ', '-')
   assert.ok(styles.includes('.' + className), 'Missing responsive stage styling: ' + className)
 }
-assert.ok(data.includes('Guests%20Layout/png/'), 'Guest layout thumbnails must use the supplied PNG reference set')
+const guestLayoutData = data.slice(data.indexOf('export const multiGuestLayouts'), data.indexOf('export const leagueTiers'))
+
+for (const [layout, slug] of [
+  ['Side by Side', 'side-by-side'],
+  ['Fixed Grid', 'fixed-grid'],
+  ['Fluid Grid', 'fluid-grid'],
+  ['Fixed Panel', 'fixed-panel'],
+  ['Fluid Panel', 'fluid-panel'],
+  ['Full Screen', 'full-screen'],
+  ['Roundtable 1', 'roundtable-1'],
+  ['Roundtable 2', 'roundtable-2'],
+  ['Spotlight', 'spotlight'],
+]) {
+  const thumbnail = '/assets/library/layouts/' + slug + '.png'
+  const encodedLayout = layout.replaceAll(' ', '%20')
+  const permanentReference = 'https://raw.githubusercontent.com/ravaunrichards/Tikora-Multi-Guest-References/main/references/Guests%20Layout/' + encodedLayout + '.jpg'
+  assert.ok(guestLayoutData.includes("image: '" + thumbnail + "'"), 'Layout must use its bundled production thumbnail: ' + layout)
+  assert.ok(guestLayoutData.includes("referenceImage: '" + permanentReference + "'"), 'Layout must retain its permanent source reference: ' + layout)
+  assert.ok(!guestLayoutData.includes('Temporary-Reference/main/'), 'Guest layout data must not depend on a temporary repository')
+  const asset = await readFile('public/assets/library/layouts/' + slug + '.png')
+  assert.ok(asset.length > 0, 'Missing bundled guest layout thumbnail: ' + layout)
+}
 
 for (const snippet of [
   'Multi-Guest stage layout',
