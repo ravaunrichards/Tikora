@@ -1,4 +1,4 @@
-import { access, copyFile, mkdir, readFile } from 'node:fs/promises'
+import { access, copyFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -40,7 +40,7 @@ for (const item of selections) {
 
 const manifestPath = join(outputRoot, 'manifest.json')
 await mkdir(outputRoot, { recursive: true })
-await (await import('node:fs/promises')).writeFile(
+await writeFile(
   manifestPath,
   JSON.stringify({
     version: 1,
