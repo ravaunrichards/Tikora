@@ -1,29 +1,33 @@
-# Reference source repositories
+# Permanent reference source repositories
 
-Tikora uses two separate repositories as read-only product and visual references. Both complete repositories are nested as Git submodules inside the separate Tikora-References repository, which is mounted here as one Git submodule so their original file names, folder names, and nested folder hierarchy remain available to developers without copying hundreds of megabytes of binary assets into Tikora's Git history.
+Tikora uses one unified permanent reference ecosystem:
 
-## Pinned source folders
+- Production app: https://github.com/ravaunrichards/Tikora
+- Permanent master directory, manifests and original source pins: https://github.com/ravaunrichards/Tikora-References
+- Permanent feature-specific collections: the category repositories listed in the master INDEX.
 
-| Tikora path | Source repository | Snapshot |
-| --- | --- | --- |
-| `Tikora References/Reference` | https://github.com/ravaunrichards/Reference | 519 image assets plus the root-level `reference websites.txt` notes file |
-| `Tikora References/Temporary-Reference` | https://github.com/ravaunrichards/Temporary-Reference | 1,035 source files in the original nested folder structure |
+## How references are resolved
 
-The Git tree records each submodule's exact source commit. That keeps a Tikora checkout reproducible even if either reference repository later changes.
+- `Tikora References` is the app's Git submodule pointing to the permanent `Tikora-References` master repository.
+- `public/reference-manifest.json` indexes 1,554 assets. Its 519 original Reference images continue to resolve from the permanent Reference source. The other 1,035 entries now resolve directly from their canonical permanent category repositories.
+- The manifest keeps `originalSource` and `originalPath` for provenance, and `permanentRepository` and `permanentPath` for the actual asset location.
+- The manifest has zero active asset URLs pointing to either temporary intake repository.
+- The 520-image secondary temporary collection was SHA-verified against existing permanent sources: 519 exact duplicates of Reference and one exact duplicate of the Live Streaming collection. Redundant copies were removed rather than stored twice.
 
-## Populate the folders after cloning
+## Initialize permanent source collections
 
 ```bash
 git submodule update --init --recursive
 ```
 
-After that command, the original source layouts are present at `Tikora References/Reference` and `Tikora References/Temporary-Reference`. The source projects are references, not development targets: do not edit, rename, flatten, or delete their contents as part of Tikora work.
+This initializes the permanent master reference repository and its preserved upstream source pins. It does not initialize or depend on any temporary repository.
 
-## How the product uses the references
+## Reference Vault behavior
 
-- `public/reference-manifest.json` indexes all 1,554 visual assets with their original repository, relative path, category, byte size, and source URLs.
-- Creator Studio → Reference Vault supports filtering by source repository, nested source folder, collection, and filename. Selecting a folder includes all assets beneath that folder.
-- Each reference card shows its original relative path and links to the original GitHub asset. Thumbnails load lazily from the source repositories.
-- Feature implementation mappings are documented in [REFERENCE_MAP.md](REFERENCE_MAP.md). The Reference repository's `reference websites.txt` is retained in the permanent source submodule and its cited gift catalogue site is documented in [GIFT_CATALOGUE.md](GIFT_CATALOGUE.md).
+- Creator Studio → Reference Vault reads the checked-in manifest.
+- Source filtering uses permanent category repository names.
+- Folder browsing retains original source paths for useful context.
+- Thumbnails load lazily from the permanent destination URLs in the manifest.
+- The master CATEGORY-ROUTING-MANIFEST.csv records the 1,035-file original migration; the secondary deduplication manifest records the 520 exact duplicate dispositions.
 
-Keep unique source assets and their folder structure intact. Remove only verified exact duplicates, and update the submodule pointers and manifest together after a source change. When a reference repository changes, review its new tree and commit first, then update the corresponding gitlink and regenerate/check the manifest so both the source paths and in-app inventory remain aligned.
+Temporary repositories were intake-only. Do not add them as submodules, runtime dependencies, asset URL sources or permanent references.
