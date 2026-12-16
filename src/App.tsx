@@ -55,7 +55,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type ReferenceAsset = { source: string; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
+type ReferenceAsset = { source: string; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string; activeRawUrl?: string; activeHtmlUrl?: string }
 type ReferenceCollection = { id: string; name: string; description: string; folder: string; assetCount: number; status: 'available' | 'needs-assets' }
 type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; migrated: number; total: number; bytes: number }; categoryTotals: Record<string, number>; collectionTotals: Record<string, number>; collections: ReferenceCollection[]; assets: (ReferenceAsset & { collection: string; sourceCategory: string })[] }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
@@ -2301,12 +2301,26 @@ function App() {
       }),
       fetch('/reference-intake-manifest.json').then((response) => {
         if (!response.ok) throw new Error('Additional intake reference catalogue could not be loaded.')
-        return response.json() as Promise<{ totals: { total: number; bytes: number }; assets: ReferenceManifest['assets'] }>
+        return response.json() as Promise<{ totals: { total: number; bytes: number }; assets: (ReferenceManifest['assets'][number] & { duplicateOf?: string | null; destinationRepository: string; destinationPath: string })[] }>
       }),
     ])
       .then(([manifest, intake]) => {
         if (!cancelled) {
-          const assets = [...manifest.assets, ...intake.assets]
+          // Intake URLs are retained as provenance only. Serve previews and GitHub links from
+          // the permanent destination repository; duplicate intake files reuse their canonical
+          // source-1 destination instead of linking to a non-existent staging path.
+          const intakeBySourcePath = new Map(intake.assets.map((asset) => [`${asset.source}:${asset.path}`, asset]))
+          const permanentIntakeAssets = intake.assets.map((asset) => {
+            const canonical = asset.duplicateOf ? intakeBySourcePath.get(asset.duplicateOf) ?? asset : asset
+            const encodedPath = canonical.destinationPath.split('/').map(encodeURIComponent).join('/')
+            const repository = canonical.destinationRepository
+            return {
+              ...asset,
+              activeRawUrl: `https://raw.githubusercontent.com/ravaunrichards/${repository}/main/${encodedPath}`,
+              activeHtmlUrl: `https://github.com/ravaunrichards/${repository}/blob/main/${encodedPath}`,
+            }
+          })
+          const assets = [...manifest.assets, ...permanentIntakeAssets]
           const collections = manifest.collections.map((collection) => ({
             ...collection,
             assetCount: collection.assetCount + intake.assets.filter((asset) => asset.collection === collection.id).length,
@@ -5108,8 +5122,8 @@ function App() {
         {referenceError && <div className="studio-empty">{referenceError} Refresh the page and try again.</div>}
         {referenceManifest && visibleAssets.length > 0 && <div className="reference-grid">
           {visibleAssets.map((asset) => <article className="reference-asset-card" key={asset.source + ':' + asset.path}>
-            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open original asset in GitHub"><img src={asset.rawUrl} loading="lazy" alt={asset.name} /></a>
-            <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT MASTER' : asset.source.toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
+            <a href={asset.activeHtmlUrl ?? asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open permanent reference asset in GitHub"><img src={asset.activeRawUrl ?? asset.rawUrl} loading="lazy" alt={asset.name} /></a>
+            <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT MASTER' : asset.source.toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.activeHtmlUrl ?? asset.htmlUrl} target="_blank" rel="noreferrer">Open permanent copy</a>{asset.activeHtmlUrl && <a href={asset.htmlUrl} target="_blank" rel="noreferrer">Original intake source</a>}</div>
           </article>)}
         </div>}
         {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
