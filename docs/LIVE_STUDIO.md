@@ -4,7 +4,7 @@
 
 The LIVE Studio setup modal supports Camera, Audio only and Mobile gaming formats; Public, Followers and Invite only audiences; Auto, Standard and High camera quality; comments availability; Co-Host invitations; and a replay preference.
 
-Migration 028 persists `video_quality`, `comments_enabled` and `replay_enabled` on each `live_rooms` row. The host's selected camera quality is passed to the existing LiveKit publisher helper. Standard requests the LiveKit 720p capture preset; High requests 1080p; Auto leaves capture selection to the browser/device. Accepted Co-Hosts and Multi-Guest publishers use the room's selected camera quality as well.
+Migration 028 persists `video_quality`, `comments_enabled` and `replay_enabled` on each `live_rooms` row. The host's selected camera quality is passed to the existing LiveKit publisher helper. Standard requests the LiveKit 720p capture preset; High requests 1080p; Auto leaves capture selection to the browser/device. Accepted Co-Hosts and Multi-Guest publishers use the room's selected camera quality as well. Microphone publishing requests the browser/OS built-in noise suppression, echo cancellation and automatic gain control by default. These are capture constraints, not a dedicated AI denoising model; actual availability and quality depend on the browser, operating system and microphone driver.
 
 ## Comments enforcement
 
