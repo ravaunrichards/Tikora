@@ -1,0 +1,42 @@
+name: Tikora verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/tikora-supabase-schema-isolation, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Tikora schema isolation and application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Tikora and reference repositories
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate timestamped migration sequence
+        run: npm run check:migrations
+
+      - name: Validate reference inventory
+        run: npm run check:references
+
+      - name: Type-check application
+        run: npm run typecheck
+
+      - name: Build production website
+        run: npm run build
