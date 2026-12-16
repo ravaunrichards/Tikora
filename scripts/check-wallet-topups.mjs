@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/WalletTopUp.tsx');
-const migration = read('supabase/migrations/021_wallet_topups.sql');
+const migration = read('supabase/migrations/20261216051009_021_wallet_topups.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
