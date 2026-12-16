@@ -55,7 +55,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type ReferenceAsset = { source: string; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string }
+type ReferenceAsset = { source: string; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string; sourceBlobSha?: string; permanentRepository?: string; permanentPath?: string; destinationRepository?: string; destinationPath?: string; originalDestinationPath?: string; originalRawUrl?: string; originalHtmlUrl?: string; availability?: 'available' | 'source-unavailable' }
 type ReferenceCollection = { id: string; name: string; description: string; folder: string; assetCount: number; status: 'available' | 'needs-assets' }
 type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; migrated: number; total: number; bytes: number }; categoryTotals: Record<string, number>; collectionTotals: Record<string, number>; collections: ReferenceCollection[]; assets: (ReferenceAsset & { collection: string; sourceCategory: string })[] }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
@@ -2294,7 +2294,7 @@ function App() {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
-    Promise.all([
+    Promise.allSettled([
       fetch('/reference-manifest.json').then((response) => {
         if (!response.ok) throw new Error('Permanent reference catalogue could not be loaded.')
         return response.json() as Promise<ReferenceManifest>
@@ -2304,26 +2304,42 @@ function App() {
         return response.json() as Promise<{ totals: { total: number; bytes: number }; assets: ReferenceManifest['assets'] }>
       }),
     ])
-      .then(([manifest, intake]) => {
-        if (!cancelled) {
-          const assets = [...manifest.assets, ...intake.assets]
-          const collections = manifest.collections.map((collection) => ({
-            ...collection,
-            assetCount: collection.assetCount + intake.assets.filter((asset) => asset.collection === collection.id).length,
-          }))
-          setReferenceManifest({
-            ...manifest,
-            totals: {
-              ...manifest.totals,
-              temporary: intake.totals.total,
-              total: manifest.totals.total + intake.totals.total,
-              bytes: manifest.totals.bytes + intake.totals.bytes,
-            },
-            collections,
-            assets,
-          })
-          setReferenceError('')
+      .then(([permanentResult, intakeResult]) => {
+        if (permanentResult.status === 'rejected' && intakeResult.status === 'rejected') {
+          throw new Error('Neither reference catalogue could be loaded. Check the deployed manifest files and refresh.')
         }
+        if (cancelled) return
+        const emptyManifest: ReferenceManifest = {
+          version: 1,
+          totals: { permanent: 0, temporary: 0, migrated: 0, total: 0, bytes: 0 },
+          categoryTotals: {},
+          collectionTotals: {},
+          collections: [],
+          assets: [],
+        }
+        const manifest = permanentResult.status === 'fulfilled' ? permanentResult.value : emptyManifest
+        const intake = intakeResult.status === 'fulfilled' ? intakeResult.value : { totals: { total: 0, bytes: 0 }, assets: [] }
+        const assets = [...manifest.assets, ...intake.assets]
+        const collections = manifest.collections.map((collection) => ({
+          ...collection,
+          assetCount: collection.assetCount + intake.assets.filter((asset) => asset.collection === collection.id).length,
+        }))
+        setReferenceManifest({
+          ...manifest,
+          totals: {
+            ...manifest.totals,
+            temporary: intake.totals.total,
+            total: manifest.totals.total + intake.totals.total,
+            bytes: manifest.totals.bytes + intake.totals.bytes,
+          },
+          collections,
+          assets,
+        })
+        setReferenceError(
+          permanentResult.status === 'rejected' || intakeResult.status === 'rejected'
+            ? 'One reference catalogue could not be loaded; showing the available reference sources.'
+            : '',
+        )
       })
       .catch((error: unknown) => {
         if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Reference catalogue could not be loaded.')
@@ -5108,13 +5124,26 @@ function App() {
         {referenceError && <div className="studio-empty">{referenceError} Refresh the page and try again.</div>}
         {referenceManifest && visibleAssets.length > 0 && <div className="reference-grid">
           {visibleAssets.map((asset) => <article className="reference-asset-card" key={asset.source + ':' + asset.path}>
-            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open original asset in GitHub"><img src={asset.rawUrl} loading="lazy" alt={asset.name} /></a>
+            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open permanent reference asset in GitHub">
+              <img
+                src={asset.rawUrl}
+                loading="lazy"
+                alt={asset.name}
+                onError={(event) => {
+                  event.currentTarget.hidden = true
+                  event.currentTarget.parentElement?.querySelector('.reference-image-fallback')?.removeAttribute('hidden')
+                }}
+              />
+              <span className="reference-image-fallback" hidden>
+                {asset.availability === 'source-unavailable' ? 'Original source repository unavailable' : 'Reference image could not be loaded'}
+              </span>
+            </a>
             <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT MASTER' : asset.source.toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
           </article>)}
         </div>}
         {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
         {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
-        <div className="studio-note">The vault now indexes the 1,531 original image paths from Temporary-References-1 and Temporary-References-2 alongside the existing permanent and category libraries. These two intake repositories contain image references only—not executable feature code. Their 440 unique images not already stored in Tikora remain accessible from the pinned original repositories until standalone archival is completed. Empty asset collections remain clearly marked; no placeholder media is presented as real artwork.</div>
+        <div className="studio-note">The Reference Vault routes its 1,531 additional intake records to verified permanent copies in Tikora category repositories while retaining each original source path and blob SHA for provenance. {referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString(){'}'} original Reference images still need their unavailable upstream Reference repository restored; those records remain visible and are clearly marked instead of silently displaying broken thumbnails. Co-Host, Multi-Guest, LIVE, UI/UX and other feature references remain separate source collections.</div>
       </div>
     )
   }
