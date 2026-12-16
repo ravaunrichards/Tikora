@@ -2302,7 +2302,6 @@ function App() {
       fetch('/reference-intake-manifest.json').then((response) => {
         if (!response.ok) throw new Error('Additional intake reference catalogue could not be loaded.')
         return response.json() as Promise<{ totals: { total: number; bytes: number }; assets: ReferenceManifest['assets'] }>
-      })
       }),
     ])
       .then(([manifest, intake]) => {
