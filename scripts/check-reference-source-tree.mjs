@@ -73,6 +73,14 @@ if (manifest.totals?.total + intake.totals?.total !== 3085) fail('Combined refer
 if (intake.totals?.bySource?.['Temporary-References-1'] !== 1086 || intake.totals?.bySource?.['Temporary-References-2'] !== 445) fail('Intake source summary counts are inconsistent.');
 if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.source.toUpperCase()')) fail('Reference Vault must load and expose every indexed source repository dynamically.');
 if (data.includes('raw.githubusercontent.com/ravaunrichards/Temporary-Reference/')) fail('Runtime feature artwork must use permanent category repositories or bundled production assets.');
+if (data.includes('github.com/ravaunrichards/Temporary-Reference/blob/')) fail('Runtime feature links must not open temporary reference repositories.');
+for (const assetPath of [
+  '/assets/library/gifts/gifter-rewards-sheet.png',
+  '/assets/library/badges/gifter-badge-progressions.png',
+]) {
+  if (!data.includes(assetPath)) fail('Missing bundled feature artwork reference: ' + assetPath);
+  try { read('../public' + assetPath); } catch { fail('Missing bundled feature artwork file: ' + assetPath); }
+}
 if (!app.includes('Promise.allSettled([') || !app.includes('reference-image-fallback') || !app.includes("asset.availability === 'source-unavailable'")) fail('Reference Vault must load available catalogues independently and show an explicit fallback for unavailable source images.');
 if (!app.includes("const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'")) fail('Production avatar must not point to a temporary intake URL.');
 
