@@ -7,7 +7,7 @@ const migration = await readFile(join(root, 'supabase/migrations/031_platform_ac
 const lifecycle = await readFile(join(root, 'supabase/migrations/025_video_gifts_verification_account_lifecycle.sql'), 'utf8')
 const rankings = await readFile(join(root, 'supabase/migrations/020_daily_creator_rankings_popular_live.sql'), 'utf8')
 
-assert.match(migration, /status in \\('active', 'deactivated', 'banned'\\)/)
+assert.match(migration, /status in \('active', 'deactivated', 'banned'\)/)
 assert.match(migration, /banned_at timestamptz/)
 assert.match(migration, /pre_ban_status text/)
 assert.match(migration, /auth\.role\(\).*service_role/s)
