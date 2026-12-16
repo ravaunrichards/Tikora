@@ -1,9 +1,9 @@
-import { access, mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const manifest = JSON.parse(await (await import('node:fs/promises')).readFile(join(root, 'public/reference-manifest.json'), 'utf8'))
+const manifest = JSON.parse(await readFile(join(root, 'public/reference-manifest.json'), 'utf8'))
 const outputRoot = join(root, 'public', 'assets', 'reference-selected')
 
 const selections = [
