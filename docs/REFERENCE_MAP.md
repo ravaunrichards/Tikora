@@ -2,15 +2,15 @@
 
 ## Source inventory
 
-Both repositories are kept separate and untouched.
+Both repositories are kept separate. Exact duplicate files were removed from Temporary-Reference; unique source assets and folder structure were preserved.
 
 | Source | Assets | Size | Tikora integration |
 | --- | ---: | ---: | --- |
 | [Reference](https://github.com/ravaunrichards/Reference) | 519 screenshots | 127.1 MB | Permanent product walkthroughs and creator interaction references |
-| [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) | 1,150 files | 393.6 MB | Temporary screenshots, cropped feature references, layouts, badges, gifts, league and avatar assets |
+| [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) | 1,035 files | 364.5 MB | Temporary screenshots, cropped feature references, layouts, badges, gifts, league and avatar assets |
 | **Total** | **1,669 assets** | **520.7 MB** | Indexed in `public/reference-manifest.json` and searchable in Creator Studio → Reference Vault |
 
-The manifest stores each image's source repository, exact relative path, collection, name, size and original GitHub/raw URL. The complete original folder trees are pinned as nested Git submodules inside the `Tikora References` repository; run `git submodule update --init --recursive` to materialize them in a working copy. The app's Reference Vault filters recursively by those exact paths and displays each file's original folder. Images continue to load on demand from the source repositories, so the roughly 520 MB binaries are not duplicated in Tikora's Git history.
+The manifest stores each image's source repository, exact relative path, collection, name, size and original GitHub/raw URL. The complete original folder trees are pinned as nested Git submodules inside the `Tikora References` repository; run `git submodule update --init --recursive` to materialize them in a working copy. The app's Reference Vault filters recursively by those exact paths and displays each file's original folder. Images continue to load on demand from the source repositories, so the roughly 492 MB binaries are not duplicated in Tikora's Git history.
 
 ## Feature coverage map
 
