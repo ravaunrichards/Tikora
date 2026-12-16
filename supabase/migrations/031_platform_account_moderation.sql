@@ -62,7 +62,7 @@ as $$
 declare
   v_reason text := nullif(trim(coalesce(p_reason, '')), '');
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     raise exception 'Platform moderation requires the service role';
   end if;
   if p_user_id is null then raise exception 'A target account is required'; end if;

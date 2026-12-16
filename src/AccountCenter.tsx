@@ -116,8 +116,12 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
         if (data) {
           setSavedContactId(data.legacy_contact_user_id)
           setInstructions(data.instructions ?? '')
-          const { data: profile } = await supabase!.from('profiles').select('username').eq('id', data.legacy_contact_user_id).maybeSingle()
-          if (!cancelled) setSavedContactUsername(profile?.username ?? '')
+          if (data.legacy_contact_user_id) {
+            const { data: profile } = await supabase!.from('profiles').select('username').eq('id', data.legacy_contact_user_id).maybeSingle()
+            if (!cancelled) setSavedContactUsername(profile?.username ?? '')
+          } else if (!cancelled) {
+            setSavedContactUsername('')
+          }
         }
         if (!cancelled) setLoading(false)
       })
