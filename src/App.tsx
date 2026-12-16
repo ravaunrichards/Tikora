@@ -22,7 +22,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, type TikoraVideoQuality } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -161,6 +161,14 @@ function maxHostsForArrangement(value: CoHostArrangement): number {
 
 function arrangementFromDatabase(value: string | null | undefined): CoHostArrangement {
   return value === 'Trio' || value === 'Squad' || value === 'Team 2v2' ? value : 'Duo'
+}
+
+function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode {
+  return value === 'audio_only' || value === 'mobile_gaming' ? value : 'camera'
+}
+
+function audienceFromDatabase(value: string | null | undefined): 'public' | 'followers' | 'private' {
+  return value === 'followers' || value === 'private' ? value : 'public'
 }
 
 function videoQualityFromDatabase(value: string | null | undefined): LiveVideoQuality {
@@ -1109,16 +1117,17 @@ function App() {
       return
     }
     const apiClient = client as NonNullable<typeof client>
+    const validRoomId = roomId
     let cancelled = false
 
     async function loadLiveGiftActivity(animateNewest = false) {
       const [eventsResult, leaderboardResult] = await Promise.all([
         apiClient.from('gift_events')
           .select('id, sender_id, recipient_id, gift_id, quantity, coins_spent, combo_count, animation_key, created_at')
-          .eq('room_id', roomId)
+          .eq('room_id', validRoomId)
           .order('created_at', { ascending: false })
           .limit(8),
-        apiClient.rpc('get_tikora_live_gift_leaderboard', { p_room_id: roomId, p_limit: 3 }),
+        apiClient.rpc('get_tikora_live_gift_leaderboard', { p_room_id: validRoomId, p_limit: 3 }),
       ])
       if (cancelled) return
       if (eventsResult.error) {
@@ -1420,7 +1429,7 @@ function App() {
               roomName: room.room_name,
               title: room.title,
               mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
-              audience: room.audience,
+              audience: audienceFromDatabase(room.audience),
               host,
               startedAt: room.started_at,
               multiGuestLayout: layoutFromDatabase(room.multi_guest_layout),
@@ -1880,15 +1889,15 @@ function App() {
       return
     }
     const apiClient = client as NonNullable<typeof client>
-    const liveRoom = room as LiveRoom
+    const liveRoomId = room.id
     let cancelled = false
     async function loadLiveRoomState() {
       const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }, { data: roomConfig, error: roomConfigError }] = await Promise.all([
         apiClient.from('live_goals').select('id, title, goal_type, target_value, current_value')
-          .eq('room_id', liveRoom.id).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+          .eq('room_id', liveRoomId).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
-          .eq('room_id', liveRoom.id).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoom.id).maybeSingle(),
+          .eq('room_id', liveRoomId).eq('status', 'active').maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoomId).maybeSingle(),
       ])
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
@@ -1901,7 +1910,7 @@ function App() {
         setLiveCommentsEnabled(roomConfig.comments_enabled !== false)
         setLiveQuality(videoQualityFromDatabase(roomConfig.video_quality))
         setLiveReplayEnabled(roomConfig.replay_enabled !== false)
-        setActiveRoom((current) => current && current.id === liveRoom.id ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false, commentsEnabled: roomConfig.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomConfig.video_quality), replayEnabled: roomConfig.replay_enabled !== false } : current)
+        setActiveRoom((current) => current && current.id === liveRoomId ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false, commentsEnabled: roomConfig.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomConfig.video_quality), replayEnabled: roomConfig.replay_enabled !== false } : current)
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
@@ -1927,26 +1936,26 @@ function App() {
       }
     }
     void loadLiveRoomState()
-    const giftingChannel = apiClient.channel('tikora-live-gifting-controls-' + liveRoom.id)
+    const giftingChannel = apiClient.channel('tikora-live-gifting-controls-' + liveRoomId)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
         table: 'live_rooms',
-        filter: 'id=eq.' + liveRoom.id,
+        filter: 'id=eq.' + liveRoomId,
       }, (payload) => {
         const roomUpdate = payload.new as { gifts_enabled?: boolean; comments_enabled?: boolean; video_quality?: string; replay_enabled?: boolean }
-        setActiveRoom((current) => current && current.id === liveRoom.id
+        setActiveRoom((current) => current && current.id === liveRoomId
           ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false, commentsEnabled: roomUpdate.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomUpdate.video_quality), replayEnabled: roomUpdate.replay_enabled !== false }
           : current)
       })
       .subscribe()
 
-    const goalChannel = apiClient.channel('tikora-live-goal-' + liveRoom.id)
+    const goalChannel = apiClient.channel('tikora-live-goal-' + liveRoomId)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'live_goals',
-        filter: 'room_id=eq.' + liveRoom.id,
+        filter: 'room_id=eq.' + liveRoomId,
       }, (payload) => {
         if (payload.eventType === 'DELETE') {
           const removedGoal = payload.old as { id?: string }
@@ -2145,12 +2154,13 @@ function App() {
       return
     }
     const apiClient = client as NonNullable<typeof client>
+    const validRoomId = roomId
     const userSession = session as Session
     let cancelled = false
     async function loadRoomChat() {
       const { data, error } = await apiClient.from('live_chat_messages')
         .select('id, user_id, body, created_at')
-        .eq('room_id', roomId)
+        .eq('room_id', validRoomId)
         .order('created_at', { ascending: true })
         .limit(100)
       if (cancelled) return
@@ -2617,7 +2627,7 @@ function App() {
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-            await enableTikoraPublisherMedia(room, roomRecord.mode, videoQualityFromDatabase(roomRecord.video_quality))
+            await enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))
             setMuted(false)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
@@ -2625,7 +2635,7 @@ function App() {
             setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
             setLiveCoHostsEnabled(roomRecord.cohost_enabled)
             setLiveKitRoom(room)
-            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false, commentsEnabled: roomRecord.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomRecord.video_quality), replayEnabled: roomRecord.replay_enabled !== false })
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: audienceFromDatabase(roomRecord.audience), canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false, commentsEnabled: roomRecord.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomRecord.video_quality), replayEnabled: roomRecord.replay_enabled !== false })
             await refreshLiveParticipants(invite.roomId)
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
@@ -2787,7 +2797,7 @@ function App() {
         .single()
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-      await enableTikoraPublisherMedia(room, roomRecord.mode, videoQualityFromDatabase(roomRecord.video_quality))
+      await enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
@@ -2804,7 +2814,7 @@ function App() {
         mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
         isMine: false,
         viewers: 0,
-        audience: roomRecord.audience,
+        audience: audienceFromDatabase(roomRecord.audience),
         canPublish: true,
         participationRole: 'guest',
         giftsEnabled: roomRecord.gifts_enabled !== false,
@@ -3487,7 +3497,7 @@ function App() {
     const { data, error } = await supabase.rpc('submit_tikora_user_report', {
       p_reported_user_id: targetId,
       p_reason: reason,
-      p_details: details || null,
+      p_details: details.trim() || undefined,
       p_source: 'inbox',
     })
     if (error) throw new Error('Report could not be submitted: ' + error.message)
@@ -4187,7 +4197,7 @@ function App() {
     }
     const roster = [
       ...(roomParticipants ?? []).map((item: { user_id: string; role: string; team: Team; joined_at: string }) => ({
-        user_id: item.user_id, role: item.role, team: item.team, joined_at: item.joined_at,
+        user_id: item.user_id, role: item.role, team: item.team === 'b' ? 'b' : 'a', joined_at: item.joined_at,
       })),
       ...(guestParticipants ?? []).map((item: { user_id: string; joined_at: string }) => ({
         user_id: item.user_id, role: 'guest', team: 'a' as Team, joined_at: item.joined_at,
@@ -4300,7 +4310,7 @@ function App() {
       roomName: room.room_name,
       title: room.title,
       mode: room.mode === 'audio_only' ? 'Audio only' : room.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
-      audience: room.audience,
+      audience: audienceFromDatabase(room.audience),
       host: {
         id: profile.id,
         name,
