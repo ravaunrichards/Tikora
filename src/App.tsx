@@ -4454,6 +4454,7 @@ function App() {
           {selected && <section className="panel-card conversation-panel">
             <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div><span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span></div>
             <InboxTools
+              key={selected.id}
               preferences={{ ...defaultInboxPreferences, ...chatPreferences[selected.id] }}
               onChange={(next) => setChatPreferences((current) => ({ ...current, [selected.id]: next }))}
               onInsertEmote={(emote) => setChatDraft((current) => current + emote)}
