@@ -1,6 +1,13 @@
 -- Correct gifter levels using the exact cumulative coin thresholds shown in the
 -- Permanent/Temporary reference screenshots, and implement opt-in/out for the program.
 
+-- The catalogue has a UNIQUE constraint on xp_required. Updating thresholds in place
+-- can transiently collide with another level's old threshold (PostgreSQL checks
+-- non-deferrable unique constraints row by row). Drop and recreate the constraint
+-- inside this migration transaction so the final catalogue remains unique.
+alter table tikora.gifter_level_catalog
+  drop constraint if exists gifter_level_catalog_xp_required_key;
+
 update tikora.gifter_level_catalog as catalog
 set xp_required = levels.coins_required
 from (values
@@ -56,6 +63,9 @@ from (values
   (50, 97500000)
 ) as levels(level, coins_required)
 where catalog.level = levels.level;
+
+alter table tikora.gifter_level_catalog
+  add constraint gifter_level_catalog_xp_required_key unique (xp_required);
 
 comment on column tikora.gifter_level_catalog.xp_required is
   'Cumulative gift coins required to reach this gifter level, sourced from the supplied level progression reference.';
