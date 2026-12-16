@@ -30,3 +30,13 @@ Multi-Guest has its own invitation, roster, capacity, layout setting and publish
 - Remote participant video is mounted in its own tile; remote audio is mounted separately.
 - `manage-live-participant` authenticates the caller and uses a server-only service-role client. Hosts can remove participants, a participant can leave their own seat, and only the room owner can end the room.
 - Apply migration `019_live_participation_hardening.sql` after migrations 001–018, then deploy `manage-live-participant` with service-role and LiveKit credentials.
+
+## Permanent reference locations — 16 December 2026
+
+The permanent source archive for the two additional image intakes is linked through the updated `Tikora References` submodule. The UI/UX category pins both complete source repositories at their inspected commits:
+
+- [Temporary-References-1 pinned source tree](https://github.com/ravaunrichards/Tikora-UI-UX-References/tree/main/sources/intake/Temporary-References-1)
+- [Temporary-References-2 pinned source tree](https://github.com/ravaunrichards/Tikora-UI-UX-References/tree/main/sources/intake/Temporary-References-2)
+- [Co-Host reference collection](https://github.com/ravaunrichards/Tikora-CoHost-References)
+
+For the 11 Co-Host captures identified above, three source images are exact SHA matches in the Co-Host collection and eight are exact SHA matches in the UI/UX reference collection. See the Co-Host `manifests/SOURCE-MANIFEST.csv` for their source commits, hashes and exact destinations. These are reference assets only; they do not change LIVE runtime behavior or merge Co-Host with Multi-Guest.
