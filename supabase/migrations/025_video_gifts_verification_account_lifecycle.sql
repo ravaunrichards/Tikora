@@ -523,7 +523,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   if not public.is_tikora_account_active(new.sender_id) then
     raise exception 'Reactivate your Tikora account before sending gifts';
@@ -533,7 +533,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists tikora_guard_active_live_gift_accounts on public.gift_events;
 create trigger tikora_guard_active_live_gift_accounts
@@ -556,13 +556,13 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
   select
     coalesce(sum(e.coins_spent), 0)::bigint,
     coalesce(sum(e.quantity), 0)::bigint
   from public.video_gift_events e
   where e.recipient_id = (select auth.uid());
-$;
+$$;
 
 revoke all on function public.get_tikora_video_gift_summary() from public, anon;
 grant execute on function public.get_tikora_video_gift_summary() to authenticated;
