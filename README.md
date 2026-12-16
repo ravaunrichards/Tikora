@@ -87,7 +87,7 @@ Screen Time records active foreground usage of Tikora on the current device, spl
 
 ## Video Gifts, Verification and Account Management
 
-Migration 025 (025_video_gifts_verification_account_lifecycle.sql) adds video-post gifting through the existing wallet and gift catalogue, manual creator-verification requests, private Account Legacy contact nominations, reversible account deactivation and database-level visibility controls. Permanent deletion is handled by the authenticated delete-tikora-account Edge Function; deploy it with the SUPABASE_SERVICE_ROLE_KEY secret. Apply migrations 001–040 to the Tikora Supabase project only. Do not apply Tikora migrations to the separate Minglora project available in this workspace.
+Migration 025 (025_video_gifts_verification_account_lifecycle.sql) adds video-post gifting through the existing wallet and gift catalogue, manual creator-verification requests, private Account Legacy contact nominations, reversible account deactivation and database-level visibility controls. Permanent deletion is handled by the authenticated delete-tikora-account Edge Function; deploy it with the SUPABASE_SERVICE_ROLE_KEY secret. Apply migrations 001–041 to the Tikora Supabase project only. Do not apply Tikora migrations to the separate Minglora project available in this workspace.
 
 Fan Club already provides member access and creator-defined perks, but paid recurring subscriptions are not activated. Monetization reports gross gift coins and does not represent them as cash or withdrawable earnings. Creator revenue share, conversion, refunds and payouts need an approved platform policy and payment settlement integration before activation.
 
