@@ -9,7 +9,7 @@ This document lists the external provider configuration still required before Ti
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
 - The private `tikora-media` bucket exists.
 - Only `delete-tikora-account` is currently deployed.
-- No sample accounts, posts, wallets, wallet transactions, gifts or stories were created during provisioning.
+- No sample accounts, posts, wallets, wallet transactions, gift events or stories were created during provisioning. The reference-backed gift catalogue is present as catalogue data, not as sent gifts or user balances.
 
 ## Supabase-managed Edge Function environment
 
