@@ -1,4 +1,4 @@
-import { Room, type LocalTrackPublication } from 'livekit-client'
+import { Room, VideoPresets, type LocalTrackPublication } from 'livekit-client'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 
@@ -31,16 +31,27 @@ export async function connectToTikoraRoom({ roomName, canPublish = false }: Live
 }
 
 export type TikoraLiveMode = 'camera' | 'audio_only' | 'mobile_gaming'
+export type TikoraVideoQuality = 'Auto' | 'Standard' | 'High'
 
 /**
  * Start the tracks a publisher needs for the selected LIVE format.
  * Screen capture is deliberately separate so getDisplayMedia() can be called
  * directly from the creator's explicit Share gameplay action.
  */
-export async function enableTikoraPublisherMedia(room: Room, mode: TikoraLiveMode): Promise<void> {
+export async function enableTikoraPublisherMedia(
+  room: Room,
+  mode: TikoraLiveMode,
+  quality: TikoraVideoQuality = 'Auto',
+): Promise<void> {
   await room.localParticipant.setMicrophoneEnabled(true)
   if (mode === 'camera') {
-    await room.localParticipant.setCameraEnabled(true)
+    if (quality === 'Standard') {
+      await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h720.resolution })
+    } else if (quality === 'High') {
+      await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h1080.resolution })
+    } else {
+      await room.localParticipant.setCameraEnabled(true)
+    }
   }
 }
 
