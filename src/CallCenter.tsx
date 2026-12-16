@@ -23,7 +23,7 @@ type Props = {
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
 
-export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, onNotify }: Props) {
+export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls }: Props) {
   const [calls, setCalls] = useState<CallRow[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
