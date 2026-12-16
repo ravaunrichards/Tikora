@@ -4,7 +4,7 @@ A mobile-first social video and LIVE community built using the complete visual a
 
 ## Complete reference coverage
 
-Tikora indexes all **1,554 source assets** through its in-app Reference Vault: 519 permanent Reference screenshots and 1,035 Temporary-Reference files. The manifest stores each original repository path, category, file size and source URLs. Images load on demand from their original repositories; the permanent collection is retained and exact duplicates were removed from Temporary-Reference and the roughly 491.7 MB binary library is not duplicated in Tikora's Git history.
+Tikora indexes all **1,554 source assets** through its in-app Reference Vault: 519 permanent Reference screenshots and 1,035 Temporary-Reference files. The manifest stores each original repository path, category, file size and source URLs. Images load on demand from their original repositories. Exact duplicate copies were removed from Temporary-Reference, while unique source files and their folder structure were retained. The roughly 491.7 MB binary library is not duplicated in Tikora's Git history.
 
 The complete original folder trees are also pinned as Git submodules at `Tikora References/Reference` and `Tikora References/Temporary-Reference`. Run `git submodule update --init --recursive` after cloning to populate those exact source folders. The in-app Reference Vault also supports original folder-path browsing.
 
