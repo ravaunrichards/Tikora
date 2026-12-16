@@ -89,20 +89,25 @@ jobs:
       - name: Validate platform account moderation and ban visibility
         run: npm run check:account-moderation
 
+      - name: Validate every Supabase Edge Function is covered by Deno checks
+        run: npm run check:edge-functions
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
-      - name: Type-check PayPal Edge Functions
+      - name: Type-check all Supabase Edge Functions
         run: >-
           deno check
           supabase/functions/_shared/paypal.ts
+          supabase/functions/cleanup-expired-stories/index.ts
+          supabase/functions/delete-tikora-account/index.ts
+          supabase/functions/livekit-token/index.ts
+          supabase/functions/manage-live-participant/index.ts
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
-          supabase/functions/delete-tikora-account/index.ts
-          supabase/functions/livekit-token/index.ts
 
       - name: Type-check
         run: npm run typecheck
