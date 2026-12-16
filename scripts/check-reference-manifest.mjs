@@ -70,10 +70,17 @@ for (const [index, asset] of manifest.assets.entries()) {
   else totalBytes += asset.bytes;
 
   const permanentPath = asset.permanentPath ?? asset.path;
-  if (asset.source !== 'Reference' && (asset.originalSource !== 'Temporary-Reference' || asset.permanentRepository !== asset.source || typeof asset.permanentPath !== 'string')) {
+  const permanentRepository = asset.permanentRepository ?? source.repository;
+  if (asset.source === 'Reference') {
+    if (!/^[0-9a-f]{40}$/.test(asset.sourceBlobSha ?? '')) fail(label + ' is missing its original source blob SHA.');
+    if (!['available', 'source-unavailable'].includes(asset.availability)) fail(label + ' must declare whether its original source image is available.');
+    if (asset.availability === 'available' && (!asset.permanentRepository || asset.permanentRepository === 'Reference')) fail(label + ' must use a verified permanent category copy when available.');
+    if (asset.availability === 'source-unavailable' && asset.permanentRepository !== 'Reference') fail(label + ' has an inconsistent unavailable-source marker.');
+    if (!asset.originalRawUrl?.startsWith('https://raw.githubusercontent.com/ravaunrichards/Reference/')) fail(label + ' must preserve its original Reference source URL.');
+  } else if (asset.originalSource !== 'Temporary-Reference' || asset.permanentRepository !== asset.source || typeof asset.permanentPath !== 'string') {
     fail(label + ' is missing its permanent destination or original-source provenance.');
   }
-  const expectedPrefix = '/ravaunrichards/' + source.repository + '/main/';
+  const expectedPrefix = '/ravaunrichards/' + permanentRepository + '/main/';
   for (const [field, host, prefix] of [
     ['rawUrl', 'raw.githubusercontent.com', expectedPrefix],
     ['htmlUrl', 'github.com', expectedPrefix.replace('/main/', '/blob/main/')],
@@ -117,6 +124,8 @@ if (errors.length) {
 }
 
 console.log(
-  'Verified ' + manifest.assets.length + ' unique reference assets across permanent repositories; ' +
+  'Verified ' + manifest.assets.length + ' unique reference assets; ' +
+  manifest.assets.filter((asset) => asset.availability === 'available').length + ' load from verified permanent sources and ' +
+  manifest.assets.filter((asset) => asset.availability === 'source-unavailable').length + ' retain explicit upstream recovery status; ' +
   totalBytes + ' bytes and ' + categoryCounts.size + ' collections are consistent.',
 );
