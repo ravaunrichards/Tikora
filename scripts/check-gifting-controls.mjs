@@ -6,8 +6,8 @@ import { resolve } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/App.tsx');
-const migration = read('supabase/migrations/024_live_gifting_controls.sql');
-const accessMigration = read('supabase/migrations/027_live_gifting_access_hardening.sql');
+const migration = read('supabase/migrations/20261216051014_024_live_gifting_controls.sql');
+const accessMigration = read('supabase/migrations/20261216051030_027_live_gifting_access_hardening.sql');
 const packageJson = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/ci.yml');
 
