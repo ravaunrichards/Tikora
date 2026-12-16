@@ -895,6 +895,8 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .reference-asset-card { overflow:hidden; min-width:0; border:1px solid rgba(190,203,255,.10); border-radius:12px; background:rgba(255,255,255,.025); }
 .reference-asset-preview { display:grid; place-items:center; height:180px; overflow:hidden; background:#0d1120; }
 .reference-asset-preview img { width:100%; height:100%; object-fit:contain; }
+.reference-image-fallback { display:grid; place-items:center; width:100%; height:100%; padding:16px; color:#f0c8a5; font-size:8px; font-weight:800; line-height:1.5; text-align:center; }
+.reference-image-fallback[hidden] { display:none; }
 .reference-asset-meta { display:grid; gap:5px; padding:9px; }
 .reference-asset-meta > span { color:var(--cyan); font-size:6px; font-weight:900; letter-spacing:1px; }
 .reference-asset-meta strong { overflow:hidden; color:#e1e7f5; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
