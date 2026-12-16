@@ -92,7 +92,9 @@ The following migrations are committed in order, with unique versions:
 26. `026_post_audio_soundtracks.sql`
 27. `027_live_gifting_access_hardening.sql`
 28. `028_live_studio_room_preferences.sql`
-29. `029_inbox_reports.sql`\n30. `030_direct_calls.sql`\n31. `031_platform_account_moderation.sql`
+29. `029_inbox_reports.sql`
+30. `030_direct_calls.sql`
+31. `031_platform_account_moderation.sql`
 
 Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–031, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 010 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 010, 011, 012 and 022 add chat/participant/guest/gift/earning/enrollment/goal Realtime tables), configure PayPal merchant secrets and webhook, define and activate approved wallet top-up packages, deploy `delete-tikora-account` with the Supabase service-role secret for irreversible account deletion, configure LiveKit Egress for recording, connect a production video-processing/effects export service, and configure AI services for Livo. Creator revenue-share policy, cash conversion and payouts still need separate business, legal and reconciliation work.
 
