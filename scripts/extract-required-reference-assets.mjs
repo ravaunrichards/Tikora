@@ -1,9 +1,9 @@
-import { access, copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { access, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const sourceRoot = join(root, 'Tikora References', 'Temporary-Reference')
+const manifest = JSON.parse(await (await import('node:fs/promises')).readFile(join(root, 'public/reference-manifest.json'), 'utf8'))
 const outputRoot = join(root, 'public', 'assets', 'reference-selected')
 
 const selections = [
@@ -22,17 +22,25 @@ const selections = [
   }),
 ]
 
-// Validate the actual required reference assets below; the source repository does not require a README file.
 const copied = []
 for (const item of selections) {
-  const source = join(sourceRoot, item.source)
+  const asset = manifest.assets.find((entry) => entry.originalSource === 'Temporary-Reference' && entry.originalPath === item.source)
+  if (!asset || !asset.permanentRepository || !asset.permanentPath || !asset.rawUrl) {
+    throw new Error('Required permanent reference mapping is missing: ' + item.source)
+  }
+  const response = await fetch(asset.rawUrl)
+  if (!response.ok) throw new Error('Unable to fetch permanent reference asset (' + response.status + '): ' + asset.rawUrl)
   const destination = join(outputRoot, item.output)
-  await access(source).catch(() => {
-    throw new Error('Required reference asset is missing: ' + item.source)
-  })
   await mkdir(dirname(destination), { recursive: true })
-  await copyFile(source, destination)
-  copied.push({ feature: item.feature, source: item.source, output: item.output })
+  await writeFile(destination, Buffer.from(await response.arrayBuffer()))
+  copied.push({
+    feature: item.feature,
+    originalSource: asset.originalSource,
+    source: item.source,
+    permanentRepository: asset.permanentRepository,
+    permanentPath: asset.permanentPath,
+    output: item.output,
+  })
 }
 
 const manifestPath = join(outputRoot, 'manifest.json')
@@ -40,10 +48,11 @@ await mkdir(outputRoot, { recursive: true })
 await writeFile(
   manifestPath,
   JSON.stringify({
-    version: 1,
-    sourceRepository: 'ravaunrichards/Temporary-Reference',
-    policy: 'Only individually usable production assets are copied. Full-screen product screenshots and reference sheets are excluded.',
+    version: 2,
+    sourceRepository: 'ravaunrichards/Tikora-UI-UX-References',
+    originalSourceRepository: 'ravaunrichards/Temporary-Reference',
+    policy: 'Only individually usable production assets are copied from permanent category repositories. Full-screen product screenshots and reference sheets are excluded.',
     assets: copied,
   }, null, 2) + '\n',
 )
-console.log(`Extracted ${copied.length} selected production assets (50 individual gifter badges and 1 default avatar).`)
+console.log(`Extracted ${copied.length} selected, individually usable assets from permanent reference URLs.`)
