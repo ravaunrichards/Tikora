@@ -16,7 +16,7 @@ create table if not exists public.profiles (
 
 create table if not exists public.wallets (
   user_id uuid primary key references public.profiles(id) on delete cascade,
-  coins bigint not null default 500 check (coins >= 0),
+  coins bigint not null default 0 check (coins >= 0),
   updated_at timestamptz not null default now()
 );
 
@@ -159,7 +159,7 @@ begin
   on conflict (id) do nothing;
 
   insert into public.wallets (user_id, coins)
-  values (new.id, 500)
+  values (new.id, 0)
   on conflict (user_id) do nothing;
 
   return new;

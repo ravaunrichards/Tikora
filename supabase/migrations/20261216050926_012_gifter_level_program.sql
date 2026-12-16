@@ -1,6 +1,11 @@
 -- Correct gifter levels using the exact cumulative coin thresholds shown in the
 -- Permanent/Temporary reference screenshots, and implement opt-in/out for the program.
 
+-- Move existing unique thresholds out of the target range before remapping them.
+-- This avoids transient collisions while levels are updated in place.
+update public.gifter_level_catalog
+set xp_required = xp_required + 1000000000;
+
 update public.gifter_level_catalog as catalog
 set xp_required = levels.coins_required
 from (values
