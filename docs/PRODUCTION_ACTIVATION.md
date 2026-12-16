@@ -66,8 +66,8 @@ The production health check currently reports PayPal as not configured. The live
 
 ## Android and Play Store release
 
-- The Android/website delivery workflow previously built an installable debug APK and an unsigned release APK successfully.
-- The Android workflow now also builds a Play Store Android App Bundle (AAB); the updated workflow must pass on the merged main branch before the AAB is considered verified.
+- The Android/website delivery workflow built the installable debug APK, unsigned release APK and unsigned Play Store AAB successfully on main.
+- The 2026-12-16 main-branch Android workflow passed and produced `Tikora-release-unsigned.aab` in the `Tikora-Android-and-Website` artifact. The AAB build is verified, but it is not Play Store upload-ready until release signing secrets are configured.
 - A signed Play Store release requires the owner's private keystore and these repository Actions secrets: `TIKORA_ANDROID_KEYSTORE_BASE64`, `TIKORA_ANDROID_KEYSTORE_PASSWORD`, `TIKORA_ANDROID_KEY_ALIAS` and `TIKORA_ANDROID_KEY_PASSWORD`.
 - No signing keystore was configured during the last verified build, so the release APK was unsigned. The debug APK is installable for testing but is not a Play Store release.
 - Never commit the keystore or its passwords. Keep a secure recovery copy; losing the signing key can prevent future app updates.

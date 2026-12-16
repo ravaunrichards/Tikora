@@ -59,7 +59,7 @@ npm run build
 
 ## Automated APK and source delivery
 
-The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual workflow dispatch. It builds the website, generates the Capacitor Android project, compiles the debug and release variants, and uploads a 30-day GitHub Actions artifact containing:
+The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual workflow dispatch. It builds the website, generates the Capacitor Android project, compiles the debug/release APKs and the release Android App Bundle (AAB), and uploads a 30-day GitHub Actions artifact containing:
 
 - `Tikora.apk` — debug-signed and installable on Android for testing.
 - `Tikora-release-unsigned.apk` — release variant when no signing keystore is configured.
@@ -68,6 +68,8 @@ The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual
 - `Tikora-release.aab` — signed Play Store bundle when release signing secrets are configured.
 - `Tikora-Android-Source.zip` — generated Android Studio project and Tikora source.
 - `dist/` — the built website, including `Tikora.html`.
+
+The 2026-12-16 main-branch run [49736882109](https://github.com/ravaunrichards/Tikora/actions/runs/49736882109) completed successfully. Its artifact contains `Tikora.apk`, `Tikora-release-unsigned.apk` and `Tikora-release-unsigned.aab`. The AAB build is verified, but it is unsigned and cannot be uploaded to Google Play until the owner configures the release keystore secrets below.
 
 Open the latest successful **Tikora Android and website delivery** run in the repository Actions tab and download the `Tikora-Android-and-Website` artifact.
 
