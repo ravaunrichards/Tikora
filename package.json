@@ -23,7 +23,8 @@
     "check:gifting-controls": "node scripts/check-gifting-controls.mjs",
     "check:wallet-topups": "node scripts/check-wallet-topups.mjs",
     "check:account-monetization": "node scripts/check-account-monetization.mjs",
-    "check:live-camera-controls": "node scripts/check-live-camera-controls.mjs"
+    "check:live-camera-controls": "node scripts/check-live-camera-controls.mjs",
+    "check:guest-layouts": "node scripts/check-guest-layouts.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
