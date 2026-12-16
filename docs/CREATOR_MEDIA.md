@@ -6,6 +6,12 @@ The Create composer offers three independent inputs: device camera capture, phot
 
 Image and video preview uploads retain the existing 2.5 MB browser-composer limit. Sound attachments accept MP3, M4A, AAC, WAV, OGG and WebM audio up to 1.5 MB. A post may contain text, image/video, audio, or a combination. Audio-only posts remain ordinary feed posts with the attached soundtrack player.
 
+## Creator Studio media upload
+
+Creator Studio → Camera & media now includes an authenticated **Upload to Tikora** action for the selected image or video. It uploads the file to the private `tikora-media` bucket under the signed-in user's `posts/<user-id>/` storage path. The button reports upload success or the returned storage error and prevents accidental duplicate uploads of the same selected file during that screen session.
+
+The current Storage policy allows JPEG, PNG, WebP, GIF, MP4 and WebM files up to 25 MB. Sign-in and the configured Supabase project are required. This action stores the private object; it does not publish a post or create a separate searchable media-library record.
+
 ## Private storage and audience access
 
 Audio is stored in Tikora's existing private `tikora-media` bucket under the authenticated creator's `posts/<user-id>/` path. Migration `026_post_audio_soundtracks.sql` adds `posts.soundtrack_path`, expands the bucket MIME allow-list, and grants soundtrack reads only when the linked post is visible to the signed-in viewer: owner, public post, or follower of the creator for followers-only posts. The client receives short-lived signed URLs only after the Storage policy allows the read.
