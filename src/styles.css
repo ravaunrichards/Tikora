@@ -338,7 +338,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .profile-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 15px; }
 .profile-level-card { position: relative; overflow: hidden; text-align: center; background: radial-gradient(circle at 50% 10%,rgba(174,119,255,.18),transparent 42%),linear-gradient(145deg,#1b1b3a,#11172c); }
 .level-emblem { display: grid; place-items: center; width: 87px; height: 87px; margin: 15px auto 9px; border: 1px solid rgba(196,164,255,.35); border-radius: 28px; color: #e0c3ff; background: linear-gradient(145deg,rgba(179,118,255,.24),rgba(74,213,223,.07)); font-size: 38px; transform: rotate(-7deg); }
-.level-emblem-art { display: block; width: 70px; max-width: 86%; height: 38px; background-image: url('/assets/gifter-levels/level-badges-01-50.png'); background-repeat: no-repeat; background-size: 500% 1000%; transform: rotate(7deg); }
+.level-emblem-art { display: block; width: 70px; max-width: 86%; height: 42px; object-fit: contain; transform: rotate(7deg); }
 .level-emblem span { margin-top: -4px; font-size: 8px; font-weight: 900; letter-spacing: .7px; }
 .profile-level-card h2 { margin: 9px 0 5px; font-size: 16px; }
 .profile-level-card p { margin: 0; color: #8c97b3; font-size: 10px; }
@@ -346,7 +346,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .badge-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .badge-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; max-height: 430px; overflow: auto; margin-top: 14px; padding: 2px 3px 8px; }
 .level-badge { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px 7px; border: 1px solid rgba(190,203,255,.08); border-radius: 10px; color: #6f7893; background: rgba(255,255,255,.025); }
-.level-badge-art { display: block; width: min(100%,58px); height: 31px; background-image: url('/assets/gifter-levels/level-badges-01-50.png'); background-repeat: no-repeat; background-size: 500% 1000%; filter: grayscale(1) opacity(.48); }
+.level-badge-art { display: block; width: min(100%,58px); height: 38px; object-fit: contain; filter: grayscale(1) opacity(.48); }
 .level-badge span { font-size: 18px; }
 .level-badge small { font-size: 7px; font-weight: 850; }
 .level-badge.unlocked { color: #f6d894; border-color: rgba(246,200,106,.18); background: rgba(246,200,106,.07); }
