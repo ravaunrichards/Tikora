@@ -34,6 +34,15 @@ export async function connectToTikoraRoom({ roomName, canPublish = false }: Live
 export type TikoraLiveMode = 'camera' | 'audio_only' | 'mobile_gaming'
 export type TikoraVideoQuality = 'Auto' | 'Standard' | 'High'
 
+export type TikoraAudioProcessingOptions = {
+  /** Enable the browser/OS built-in microphone noise suppressor. */
+  noiseSuppression?: boolean
+  /** Reduce speaker-to-microphone echo during a LIVE broadcast. */
+  echoCancellation?: boolean
+  /** Normalize quiet microphone input where supported by the browser. */
+  autoGainControl?: boolean
+}
+
 /**
  * Start the tracks a publisher needs for the selected LIVE format.
  * Screen capture is deliberately separate so getDisplayMedia() can be called
@@ -43,8 +52,16 @@ export async function enableTikoraPublisherMedia(
   room: Room,
   mode: TikoraLiveMode,
   quality: TikoraVideoQuality = 'Auto',
+  audioProcessing: TikoraAudioProcessingOptions = {},
 ): Promise<void> {
-  await room.localParticipant.setMicrophoneEnabled(true)
+  // Ask the browser/OS capture stack to process the microphone before it is
+  // published. Unsupported constraints are ignored by the capture provider.
+  // Noise suppression is on by default; callers can explicitly disable it.
+  await room.localParticipant.setMicrophoneEnabled(true, {
+    noiseSuppression: audioProcessing.noiseSuppression ?? true,
+    echoCancellation: audioProcessing.echoCancellation ?? true,
+    autoGainControl: audioProcessing.autoGainControl ?? true,
+  })
   if (mode === 'camera') {
     if (quality === 'Standard') {
       await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h720.resolution })
