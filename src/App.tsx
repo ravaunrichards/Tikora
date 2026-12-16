@@ -785,49 +785,6 @@ function App() {
   const [profileAvatarPath, setProfileAvatarPath] = useState('')
   const [notifications, setNotifications] = useState<NotificationItem[]>(demoMode ? studioNotificationSeed : [])
 
-  useEffect(() => {
-    const client = supabase
-    const account = session
-    if (!client || !account) {
-      setProfileCounts({ followers: null, following: null, likes: null, posts: null })
-      return
-    }
-    let cancelled = false
-    async function loadProfileCounts() {
-      const [followersResult, followingResult, postsResult] = await Promise.all([
-        client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', account.user.id),
-        client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', account.user.id),
-        client.from('posts').select('id', { count: 'exact' }).eq('author_id', account.user.id),
-      ])
-      if (cancelled) return
-      const postIds = (postsResult.data ?? []).map((row: { id: string }) => row.id)
-      let likesCount: number | null = 0
-      if (postIds.length) {
-        const likesResult = await client.from('post_likes').select('post_id', { count: 'exact', head: true }).in('post_id', postIds)
-        likesCount = likesResult.error ? null : likesResult.count ?? 0
-      }
-      if (cancelled) return
-      setProfileCounts({
-        followers: followersResult.error ? null : followersResult.count ?? 0,
-        following: followingResult.error ? null : followingResult.count ?? 0,
-        likes: postsResult.error ? null : likesCount,
-        posts: postsResult.error ? null : postsResult.count ?? 0,
-      })
-    }
-    void loadProfileCounts().catch(() => {
-      if (!cancelled) setProfileCounts({ followers: null, following: null, likes: null, posts: null })
-    })
-    return () => { cancelled = true }
-  }, [session?.user.id])
-
-  useEffect(() => {
-    if (demoMode) return
-    if (!networkCreators.length) {
-      setActiveChat('')
-      return
-    }
-    if (!networkCreators.some((creator) => creator.id === activeChat)) setActiveChat(networkCreators[0].id)
-  }, [demoMode, networkCreators, activeChat])
   const [referenceManifest, setReferenceManifest] = useState<ReferenceManifest | null>(null)
   const [referenceLoading, setReferenceLoading] = useState(false)
   const [referenceError, setReferenceError] = useState('')
@@ -871,6 +828,81 @@ function App() {
   const [pushNotificationsEnabled, setPushNotificationsEnabled] = useSavedState('tikora.privacy.pushNotifications', true)
   const [directMessagePolicy, setDirectMessagePolicy] = useSavedState<'Everyone' | 'Followers' | 'No one'>('tikora.privacy.directMessages', 'Followers')
   const profileLinkHandled = useRef(false)
+
+  const lastLoadedUserId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const currentUserId = session?.user.id ?? null
+    if (lastLoadedUserId.current === currentUserId) return
+    lastLoadedUserId.current = currentUserId
+    if (demoMode) return
+    setPosts([])
+    setLikedPosts([])
+    setFollowedCreators([])
+    setCommentsByPost({})
+    setBookmarkedPosts([])
+    setRepostedPosts([])
+    setNotifications([])
+    setChatThreads({})
+    setActiveChat('')
+    setNetworkCreators([])
+    setProfileDisplayName('')
+    setProfileUsername('')
+    setProfileBio('')
+    setProfileCounts({ followers: null, following: null, likes: null, posts: null })
+    setGiftCatalog([])
+    setGifterXp(0)
+    setGiftGoalProgress(0)
+    setGiftGoalId(null)
+    setLiveChatMessages([])
+    setActiveRoom(null)
+    setLiveMilestones([])
+    setSentComments([])
+  }, [session?.user.id, demoMode])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) {
+      setProfileCounts({ followers: null, following: null, likes: null, posts: null })
+      return
+    }
+    let cancelled = false
+    async function loadProfileCounts() {
+      const [followersResult, followingResult, postsResult] = await Promise.all([
+        client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', account.user.id),
+        client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', account.user.id),
+        client.from('posts').select('id', { count: 'exact' }).eq('author_id', account.user.id),
+      ])
+      if (cancelled) return
+      const postIds = (postsResult.data ?? []).map((row: { id: string }) => row.id)
+      let likesCount: number | null = 0
+      if (postIds.length) {
+        const likesResult = await client.from('post_likes').select('post_id', { count: 'exact', head: true }).in('post_id', postIds)
+        likesCount = likesResult.error ? null : likesResult.count ?? 0
+      }
+      if (cancelled) return
+      setProfileCounts({
+        followers: followersResult.error ? null : followersResult.count ?? 0,
+        following: followingResult.error ? null : followingResult.count ?? 0,
+        likes: postsResult.error ? null : likesCount,
+        posts: postsResult.error ? null : postsResult.count ?? 0,
+      })
+    }
+    void loadProfileCounts().catch(() => {
+      if (!cancelled) setProfileCounts({ followers: null, following: null, likes: null, posts: null })
+    })
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if (demoMode) return
+    if (!networkCreators.length) {
+      setActiveChat('')
+      return
+    }
+    if (!networkCreators.some((creator) => creator.id === activeChat)) setActiveChat(networkCreators[0].id)
+  }, [demoMode, networkCreators, activeChat])
 
   useEffect(() => {
     if (profileLinkHandled.current) return
