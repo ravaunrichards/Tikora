@@ -20,7 +20,8 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
 Tikora shares this Supabase project with an existing Minglora deployment. The projects must remain isolated:
 
-- Supabase project reference: `gzycobgbasnqqhnympkr`
+- Use a dedicated Supabase project named `Tikora` for this repository. Do not use the connected project named `do not use`, or a Supabase project that hosts Minglora or another application.
+- Keep the project reference in your deployment environment as `TIKORA_SUPABASE_PROJECT_REF`; never commit credentials or secret keys.
 - Tikora application schema: `tikora`
 - Existing Minglora objects remain in `public` and their existing schemas.
 - Tikora uses its own `tikora-media` Storage bucket and its own Edge Functions.
@@ -32,13 +33,13 @@ Tikora shares this Supabase project with an existing Minglora deployment. The pr
 2. Link this repository to the existing project:
 
    ```bash
-   supabase link --project-ref gzycobgbasnqqhnympkr
+   supabase link --project-ref <TIKORA_SUPABASE_PROJECT_REF>
    ```
 
 3. Review the migration state before applying anything:
 
    ```bash
-   supabase migration list
+   supabase migration list --remote
    ```
 
    Tikora's original local migrations have been re-versioned into a timestamped series beginning with `20261215000001_tikora_core.sql`. The first migration creates the dedicated `tikora` schema, grants its required database access, and adds `tikora` to PostgREST's exposed schemas while retaining `public`. Do not reintroduce the old `001_...` through `031_...` files into the active `supabase/migrations` directory.
@@ -46,7 +47,7 @@ Tikora shares this Supabase project with an existing Minglora deployment. The pr
 4. Apply the timestamped Tikora migrations only after reviewing the pending list:
 
    ```bash
-   supabase db push
+   supabase db push --yes --remote
    ```
 
    These migrations create Tikora's tables, functions, policies, indexes, and Realtime publication entries under `tikora`; Storage policies continue to target Supabase's `storage` schema. Existing Minglora data and objects are not copied, renamed, or deleted.
@@ -69,13 +70,13 @@ Tikora shares this Supabase project with an existing Minglora deployment. The pr
 7. After the Tikora schema migrations succeed, deploy Tikora's functions (these are separate from the two existing Minglora functions):
 
    ```bash
-   supabase functions deploy livekit-token
-   supabase functions deploy manage-live-participant
-   supabase functions deploy cleanup-expired-stories
-   supabase functions deploy delete-tikora-account
-   supabase functions deploy paypal-create-order
-   supabase functions deploy paypal-capture-order
-   supabase functions deploy paypal-webhook
+   supabase functions deploy livekit-token --yes
+   supabase functions deploy manage-live-participant --yes
+   supabase functions deploy cleanup-expired-stories --yes
+   supabase functions deploy delete-tikora-account --yes
+   supabase functions deploy paypal-create-order --yes
+   supabase functions deploy paypal-capture-order --yes
+   supabase functions deploy paypal-webhook --yes
    ```
 
    Configure the additional secrets required by cleanup and PayPal using [PAYMENTS.md](PAYMENTS.md). Do not overwrite or rename `minglora-runtime-state` or `minglora-help-center`.
@@ -119,7 +120,7 @@ Deploy the scheduled cleanup function after applying migration 009:
 
 ```bash
 supabase functions deploy cleanup-expired-stories
-supabase secrets set STORIES_CLEANUP_SECRET=<long-random-secret>
+supabase secrets set STORIES_CLEANUP_SECRET=<long-random-secret> --yes
 ```
 
 Configure a trusted scheduler to send an HTTP POST to the deployed function URL with `Authorization: Bearer <the-same-secret>` at least hourly. The function uses the server-side `SUPABASE_SERVICE_ROLE_KEY` to remove expired story objects and rows. Never place the cleanup secret or service-role key in browser code.
