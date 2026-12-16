@@ -50,7 +50,7 @@ for (const snippet of [
   assert.ok(guestMigration.includes(snippet), 'Missing Multi-Guest-only database flow: ' + snippet)
 }
 assert.ok(hardeningMigration.includes('set_tikora_multi_guest_settings'))
-assert.ok(/Multi-Guest participants are never accepted\\s*-- into the Co-Host table/.test(hardeningMigration), 'Migration hardening must prohibit cross-role acceptance')
+assert.ok(/Multi-Guest participants are never accepted\s*-- into the Co-Host table/.test(hardeningMigration), 'Migration hardening must prohibit cross-role acceptance')
 
 // A user can publish only after membership is verified in the correct role table.
 for (const snippet of [
