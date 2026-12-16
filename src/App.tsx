@@ -838,6 +838,31 @@ function App() {
     if (demoMode) return
     setPosts([])
     setLikedPosts([])
+    setCoinBalance(0)
+    setWalletSynced(false)
+    setGifterProgramEnrolled(false)
+    setGifterProgramReady(false)
+    setCreatorGrossGiftCoins(0)
+    setCreatorGiftCount(0)
+    setLiveGiftEvents([])
+    setActiveGiftCelebration(null)
+    setLiveTopGifters([])
+    setLiveTopViewers([])
+    setLiveGuardianRankings([])
+    setFanClubRecordId(null)
+    setFanClubMemberCount(0)
+    setFanClubPerkRows([])
+    setGiftingPreferencesReady(false)
+    setAllowLiveGifts(true)
+    setGiftSenderPolicy('everyone')
+    setBackendLiveRooms([])
+    setParticipants([])
+    setBattle(false)
+    setBackendBattleId(null)
+    setBattleScore({ a: 0, b: 0 })
+    setBattleWinner(null)
+    setGuestInvites([])
+    setCohostInvites([])
     setFollowedCreators([])
     setCommentsByPost({})
     setBookmarkedPosts([])
@@ -2735,13 +2760,17 @@ function App() {
       notify(accept ? 'Invitation accepted' : 'Invitation declined')
       return
     }
+    if (!demoMode) {
+      notify('This co-host invitation is not backed by a server invitation. Refresh the invitation list and try again.')
+      return
+    }
     if (accept) {
       setParticipants((current) => [
         ...current.filter((participant) => participant.initials !== '+'),
         { id: invite.creator.id, name: invite.creator.name, initials: invite.creator.initials, color: invite.creator.color, role: 'Co-host', team: invite.team },
       ])
       setCohostInvites((current) => current.map((item) => item.creator.id === creatorId ? { ...item, status: 'accepted' } : item))
-      notify(invite.creator.name + ' accepted and joined the LIVE stage (preview)')
+      notify(invite.creator.name + ' accepted in local preview mode')
     } else {
       setCohostInvites((current) => current.map((item) => item.creator.id === creatorId ? { ...item, status: 'declined' } : item))
       notify(invite.creator.name + ' declined the co-host invitation')
@@ -4807,16 +4836,16 @@ function App() {
               <section className="panel-card">
                 <div className="section-heading-row compact"><div><div className="eyebrow">CREATOR PROGRESS</div><h2>Unlock more LIVE tools</h2></div><span className="period-chip">Readiness checklist</span></div>
                 <p className="studio-muted">The supplied references show LIVE activity milestones before unlocking additional creator rewards.</p>
-                <div className="milestone-row"><div><strong>Go LIVE for 30 minutes</strong><span>Complete a 30-minute session</span></div><button className={liveMilestones.includes('duration') ? 'milestone-check done' : 'milestone-check'} onClick={() => setLiveMilestones((current) => current.includes('duration') ? current.filter((item) => item !== 'duration') : [...current, 'duration'])}>{liveMilestones.includes('duration') ? '✓ Complete' : 'Mark done'}</button></div>
+                <div className="milestone-row"><div><strong>Go LIVE for 30 minutes</strong><span>Complete a 30-minute session</span></div><button className={liveMilestones.includes('duration') ? 'milestone-check done' : 'milestone-check'} disabled={!demoMode} onClick={() => setLiveMilestones((current) => current.includes('duration') ? current.filter((item) => item !== 'duration') : [...current, 'duration'])}>{liveMilestones.includes('duration') ? '✓ Complete' : demoMode ? 'Mark done' : 'Not connected'}</button></div>
                 <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('duration') ? '100%' : '0%' }} /></div>
-                <div className="milestone-row"><div><strong>Go LIVE on 3 separate days</strong><span>{liveMilestones.includes('days') ? '3 of 3 days recorded' : '2 of 3 days recorded'}</span></div><button className={liveMilestones.includes('days') ? 'milestone-check done' : 'milestone-check'} onClick={() => setLiveMilestones((current) => current.includes('days') ? current.filter((item) => item !== 'days') : [...current, 'days'])}>{liveMilestones.includes('days') ? '✓ Complete' : 'Mark done'}</button></div>
-                <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('days') ? '100%' : '67%' }} /></div>
-                <div className="studio-note">Milestones are preview data. Production unlocks must be calculated from verified server-side LIVE activity.</div>
+                <div className="milestone-row"><div><strong>Go LIVE on 3 separate days</strong><span>{liveMilestones.includes('days') ? '3 of 3 days recorded' : '2 of 3 days recorded'}</span></div><button className={liveMilestones.includes('days') ? 'milestone-check done' : 'milestone-check'} disabled={!demoMode} onClick={() => setLiveMilestones((current) => current.includes('days') ? current.filter((item) => item !== 'days') : [...current, 'days'])}>{liveMilestones.includes('days') ? '✓ Complete' : demoMode ? 'Mark done' : 'Not connected'}</button></div>
+                <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('days') ? '100%' : demoMode ? '67%' : '0%' }} /></div>
+                <div className="studio-note">Milestone completion is not connected to verified server-side LIVE activity. No rewards unlock from this checklist yet.</div>
               </section>
               <section className="panel-card">
                 <div className="section-heading-row compact"><div><div className="eyebrow">FAN CLUB</div><h2>Your supporter community</h2></div><span className={fanClubEnabled ? 'status-pill active' : 'status-pill'}>{fanClubEnabled ? 'Enabled' : 'Paused'}</span></div>
                 <p className="studio-muted">Give dedicated supporters recognition, badges and extra ways to connect with your channel.</p>
-                <div className="fan-club-levels">{['LV 1 · Entry badge','LV 5 · Supporter reward','LV 10 · Fan badge','LV 20 · Special perks','LV 30 · Recognition','LV 40 · Premium perks','LV 50 · Elite supporter'].map((item) => <span key={item}>{item}</span>)}</div>
+                <div className="fan-club-levels">{fanClubPerkRows.length ? fanClubPerkRows.map((perk) => <span key={perk.id}>{'LV ' + perk.min_level + ' · ' + perk.name}</span>) : <span>No supporter tiers configured</span>}</div>
                 <button className="button button-outline full-button" onClick={() => setStudioTab('Fan Club')}>Manage Fan Club <span>→</span></button>
               </section>
             </div>
@@ -4824,7 +4853,7 @@ function App() {
               <button className="studio-module-card" onClick={() => setStudioTab('Effects & filters')}><span>✨</span><strong>Effects and filters</strong><small>Browse looks, transitions and lighting effects.</small></button>
               <button className="studio-module-card" onClick={() => setStudioTab('Stickers & GIFs')}><span>🎭</span><strong>Stickers and GIFs</strong><small>Find text, emoji, animated and mood stickers.</small></button>
               <button className="studio-module-card" onClick={() => setStudioTab('Livo assistant')}><span>✦</span><strong>Livo LIVE assistant</strong><small>Control creator-assistant and pin-card preferences.</small></button>
-              <button className="studio-module-card" onClick={() => setStudioTab('Recordings')}><span>▶</span><strong>LIVE recordings</strong><small>Review demo recording entries and sharing workflow.</small></button>
+              <button className="studio-module-card" onClick={() => setStudioTab('Recordings')}><span>▶</span><strong>LIVE recordings</strong><small>Recordings will appear here when LiveKit Egress recording is configured.</small></button>
             </div>
           </>
         )}
@@ -5469,7 +5498,7 @@ function App() {
       {commentsOpen && <div className="modal-backdrop comment-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card comment-sheet">
         <div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>{activeCommentPostId ? (commentsByPost[activeCommentPostId] ?? []).length + ' comments' : 'Keep the conversation thoughtful.'}</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div>
         <div className="comment-list-scroll">
-          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}<small>{comment.time}</small></div><button className="comment-like" onClick={() => notify('Comment liked')}>♡</button></div>)}
+          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}<small>{comment.time}</small></div><button className="comment-like" disabled title="Comment reactions are not connected yet">♡</button></div>)}
           {!activeCommentPostId && <div className="studio-empty">Select a post to view its comments.</div>}
           {activeCommentPostId && !(commentsByPost[activeCommentPostId] ?? []).length && <div className="studio-empty">No comments yet. Start the conversation.</div>}
         </div>
