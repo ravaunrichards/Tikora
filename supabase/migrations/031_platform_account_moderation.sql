@@ -66,7 +66,7 @@ begin
     raise exception 'Platform moderation requires the service role';
   end if;
   if p_user_id is null then raise exception 'A target account is required'; end if;
-  if p_status not in ('active', 'banned') then
+  if p_status is null or p_status not in ('active', 'banned') then
     raise exception 'Moderation status must be active or banned';
   end if;
   if p_status = 'banned' and v_reason is null then
