@@ -18,34 +18,78 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
 ## 2. Supabase
 
-1. Create a Supabase project.
-2. Install the Supabase CLI and link the local project.
-3. Apply the schema migration:
+Tikora shares this Supabase project with an existing Minglora deployment. The projects must remain isolated:
 
-   \`\`\`bash
+- Supabase project reference: `gzycobgbasnqqhnympkr`
+- Tikora application schema: `tikora`
+- Existing Minglora objects remain in `public` and their existing schemas.
+- Tikora uses its own `tikora-media` Storage bucket and its own Edge Functions.
+- Supabase Auth's `auth.users` service is shared by this project; Tikora profile and application data live in `tikora`.
+
+**Do not run `supabase db reset`, drop/rename public tables, delete existing buckets, or repair/rewrite the existing Minglora migration history.**
+
+1. Install the Supabase CLI.
+2. Link this repository to the existing project:
+
+   ```bash
+   supabase link --project-ref gzycobgbasnqqhnympkr
+   ```
+
+3. Review the migration state before applying anything:
+
+   ```bash
+   supabase migration list
+   ```
+
+   Tikora's original local migrations have been re-versioned into a timestamped series beginning with `20261215000001_tikora_core.sql`. The first migration creates the dedicated `tikora` schema, grants its required database access, and adds `tikora` to PostgREST's exposed schemas while retaining `public`. Do not reintroduce the old `001_...` through `031_...` files into the active `supabase/migrations` directory.
+
+4. Apply the timestamped Tikora migrations only after reviewing the pending list:
+
+   ```bash
    supabase db push
-   \`\`\`
+   ```
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation; migration 022 adds host-checked atomic LIVE goal replacement, a single-active-goal-per-room constraint and Realtime goal progress/lifecycle updates; migration 023 connects Viewer goals to deduplicated active-viewer heartbeats and Like goals to authenticated Like actions; migration 024 adds account-level gift receipt preferences and host-only room pause/resume, enforced before any wallet debit.
+   These migrations create Tikora's tables, functions, policies, indexes, and Realtime publication entries under `tikora`; Storage policies continue to target Supabase's `storage` schema. Existing Minglora data and objects are not copied, renamed, or deleted.
 
-4. Configure the Edge Function secrets in the Supabase project:
-   - \`LIVEKIT_URL\`
-   - \`LIVEKIT_API_KEY\`
-   - \`LIVEKIT_API_SECRET\`
+5. Copy `.env.example` to `.env.local` and set only the browser-safe project URL and publishable/anon key:
 
-   Supabase provides \`SUPABASE_URL\` and the project keys to deployed Edge Functions.
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
 
-5. Deploy or redeploy the token function after applying migration 010. It checks the accepted Multi-Guest roster separately from the Co-host roster:
+   The web client is configured to use `db.schema = 'tikora'`. Never place a service-role key, LiveKit API secret, or PayPal client secret in a `VITE_*` variable.
 
-   \`\`\`bash
+6. Configure the server-side LiveKit secrets in the linked project:
+
+   - `LIVEKIT_URL`
+   - `LIVEKIT_API_KEY`
+   - `LIVEKIT_API_SECRET`
+
+   The Supabase Edge Functions use the server-side service-role key only where required. Never expose it to the browser.
+
+7. After the Tikora schema migrations succeed, deploy Tikora's functions (these are separate from the two existing Minglora functions):
+
+   ```bash
    supabase functions deploy livekit-token
-   \`\`\`
+   supabase functions deploy manage-live-participant
+   supabase functions deploy cleanup-expired-stories
+   supabase functions deploy delete-tikora-account
+   supabase functions deploy paypal-create-order
+   supabase functions deploy paypal-capture-order
+   supabase functions deploy paypal-webhook
+   ```
 
-6. Put only the project URL and the public/anon key in local \`.env.local\`:
-   - \`VITE_SUPABASE_URL\`
-   - \`VITE_SUPABASE_ANON_KEY\`
+   Configure the additional secrets required by cleanup and PayPal using [PAYMENTS.md](PAYMENTS.md). Do not overwrite or rename `minglora-runtime-state` or `minglora-help-center`.
 
-Never use a Supabase service-role key or LiveKit API secret in a Vite \`VITE_*\` variable or browser bundle.
+8. Verify the project after deployment:
+
+   ```bash
+   npm run typecheck
+   npm run build
+   npm run check:migrations
+   npm run check:references
+   ```
+
+   Confirm that the Tikora client uses the `tikora` schema and that the existing Minglora `public` tables, storage buckets, migration rows, and Edge Functions remain unchanged.
 
 ## 3. LiveKit
 
