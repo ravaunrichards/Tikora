@@ -24,9 +24,12 @@ const requiredMediaSnippets = [
   'audio: true',
   "systemAudio: 'include'",
   'getDisplayMedia',
+  "import { Capacitor } from '@capacitor/core'",
+  "Capacitor.getPlatform() === 'android'",
+  'Native Android gameplay capture is not enabled in this Tikora build',
 ]
 for (const snippet of requiredMediaSnippets) {
   assert.ok(livekit.includes(snippet), `LiveKit publisher setup is missing: ${snippet}`)
 }
 
-console.log('LIVE broadcast format and gameplay-sharing checks passed.')
+console.log('LIVE broadcast format, browser gameplay sharing and native Android capability messaging checks passed.')
