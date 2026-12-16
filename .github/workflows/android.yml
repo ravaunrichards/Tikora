@@ -33,6 +33,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Cache Gradle dependencies and build outputs
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
@@ -61,7 +64,18 @@ jobs:
 
       - name: Build installable debug APK and release variant
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease bundleRelease
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --stacktrace --max-workers=2 assembleDebug assembleRelease bundleRelease; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency/build attempt $attempt failed; retrying after a short backoff."
+              sleep $((attempt * 15))
+            fi
+          done
+          exit 1
         env:
           TIKORA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TIKORA_ANDROID_KEYSTORE_PASSWORD }}
           TIKORA_ANDROID_KEY_ALIAS: ${{ secrets.TIKORA_ANDROID_KEY_ALIAS }}
