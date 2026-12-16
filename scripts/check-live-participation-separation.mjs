@@ -50,7 +50,7 @@ for (const snippet of [
   assert.ok(guestMigration.includes(snippet), 'Missing Multi-Guest-only database flow: ' + snippet)
 }
 assert.ok(hardeningMigration.includes('set_tikora_multi_guest_settings'))
-assert.ok(hardeningMigration.includes('Multi-Guest participants are never accepted into the Co-Host table'))
+assert.ok(/Multi-Guest participants are never accepted\\s*-- into the Co-Host table/.test(hardeningMigration), 'Migration hardening must prohibit cross-role acceptance')
 
 // A user can publish only after membership is verified in the correct role table.
 for (const snippet of [
@@ -79,7 +79,7 @@ for (const snippet of [
   'Trio (Host A, B and C)',
   'Squad (Host A, B, C and D)',
   'Team 2v2',
-  'separate invitation',
+  'Multi-Guest has its own invitation, roster, capacity',
   'Guests do not count toward Co-host capacity',
 ]) {
   assert.ok(docs.includes(snippet), 'Reference map does not document feature separation: ' + snippet)
