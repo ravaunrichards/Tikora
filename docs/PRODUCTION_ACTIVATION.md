@@ -36,7 +36,7 @@ Functions that require these values:
 - `livekit-token`
 - `manage-live-participant`
 
-Without these secrets and deployment, authenticated LIVE token issuance, server-side participant moderation and real multi-host publishing are not production-active.
+Without these secrets and successful end-to-end tests, authenticated LIVE token issuance, server-side participant moderation and real multi-host publishing are not production-active.
 
 ## Story cleanup
 
@@ -85,7 +85,7 @@ Verify each function's status and logs, exercise authenticated LiveKit token iss
 
 ## Production boundary
 
-Until the relevant provider credentials and functions are in place:
+Until the relevant provider credentials and external scheduler/webhook configuration are verified:
 
 - LiveKit-backed publishing and moderation are unavailable.
 - Scheduled story cleanup is unavailable.
