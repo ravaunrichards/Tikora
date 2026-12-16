@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Configure the production Supabase client for the build
+        run: cp .env.example .env.local
+
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
 
