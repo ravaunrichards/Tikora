@@ -36,6 +36,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Configure the production Supabase client for the Android bundle
+        run: cp .env.example .env.local
+
       - name: Build responsive Tikora website
         run: npm run build
 
