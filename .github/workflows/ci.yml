@@ -126,6 +126,7 @@ jobs:
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
+          supabase/functions/tikora-provider-health/index.ts
 
       - name: Type-check
         run: npm run typecheck
