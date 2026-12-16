@@ -607,7 +607,7 @@ function GuardianCountdown({ endsAt }: { endsAt: string }) {
 }
 
 function App() {
-  const demoMode = import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
+  const demoMode = import.meta.env.DEV && import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
   const [screen, setScreen] = useState<Screen>('home')
 
   useEffect(() => {
