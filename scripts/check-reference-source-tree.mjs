@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -8,9 +9,21 @@ const errors = [];
 const fail = (message) => errors.push(message);
 
 const expected = [
-  { name: 'Reference', path: 'reference-sources/Reference', total: 519, url: 'https://github.com/ravaunrichards/Reference.git' },
-  { name: 'Temporary-Reference', path: 'reference-sources/Temporary-Reference', total: 1150, url: 'https://github.com/ravaunrichards/Temporary-Reference.git' },
+  { name: 'Reference', path: 'reference-sources/Reference', total: 519, totalFiles: 520, url: 'https://github.com/ravaunrichards/Reference.git' },
+  { name: 'Temporary-Reference', path: 'reference-sources/Temporary-Reference', total: 1150, totalFiles: 1150, url: 'https://github.com/ravaunrichards/Temporary-Reference.git' },
 ];
+
+function countSourceFiles(directory) {
+  if (!existsSync(directory)) return 0;
+  let count = 0;
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name === '.git') continue;
+    const entryPath = resolve(directory, entry.name);
+    if (entry.isDirectory()) count += countSourceFiles(entryPath);
+    else if (entry.isFile()) count += 1;
+  }
+  return count;
+}
 
 const gitmodules = read('../.gitmodules');
 const manifest = JSON.parse(read('../public/reference-manifest.json'));
@@ -27,6 +40,12 @@ for (const source of expected) {
 
   const treeEntry = execFileSync('git', ['ls-tree', 'HEAD', source.path], { cwd: root, encoding: 'utf8' }).trim();
   if (!treeEntry.startsWith('160000 commit ')) fail(source.name + ' is not present as a pinned Git submodule entry.');
+
+  const checkedOutFiles = countSourceFiles(resolve(root, source.path));
+  if (checkedOutFiles !== source.totalFiles) {
+    fail(source.name + ' source folder contains ' + checkedOutFiles + ' files; expected ' + source.totalFiles +
+      '. Run "npm run references:init" to populate the original reference files.');
+  }
 }
 
 if (!app.includes('const [referenceFolder, setReferenceFolder]') ||
@@ -49,5 +68,5 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log('Verified both pinned reference submodules, all 1,669 indexed images, ' +
+console.log('Verified both populated reference submodules, all 1,669 indexed assets, ' +
   folderPaths.size + ' original folder paths, and recursive Reference Vault navigation.');
