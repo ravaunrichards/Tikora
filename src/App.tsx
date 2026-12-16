@@ -784,6 +784,7 @@ function App() {
   const [referenceQuery, setReferenceQuery] = useState('')
   const [referenceSource, setReferenceSource] = useState<'All' | 'Reference' | 'Temporary-Reference'>('All')
   const [referenceCategory, setReferenceCategory] = useState('All collections')
+  const [referenceFolder, setReferenceFolder] = useState('All folders')
   const [referenceLimit, setReferenceLimit] = useState(36)
   const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
   const [cohostSearch, setCohostSearch] = useState('')
@@ -2204,13 +2205,27 @@ function App() {
     return assets.filter((asset) => {
       const sourceMatch = referenceSource === 'All' || asset.source === referenceSource
       const categoryMatch = referenceCategory === 'All collections' || asset.category === referenceCategory
+      const folderMatch =
+        referenceFolder === 'All folders' ||
+        (referenceFolder === '__root__' ? !asset.path.includes('/') : asset.path.startsWith(referenceFolder + '/'))
       const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source].some((value) => value.toLowerCase().includes(term))
-      return sourceMatch && categoryMatch && searchMatch
+      return sourceMatch && categoryMatch && folderMatch && searchMatch
     })
-  }, [referenceManifest, referenceQuery, referenceSource, referenceCategory])
+  }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceFolder])
 
   const referenceCategories = useMemo(() => {
     return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
+  }, [referenceManifest])
+
+  const referenceFolders = useMemo(() => {
+    const folders = new Set<string>()
+    for (const asset of referenceManifest?.assets ?? []) {
+      const segments = asset.path.split('/')
+      for (let depth = 1; depth < segments.length; depth += 1) {
+        folders.add(segments.slice(0, depth).join('/'))
+      }
+    }
+    return [...folders].sort((left, right) => left.localeCompare(right))
   }, [referenceManifest])
 
   const filteredCohostCreators = useMemo(() => {
@@ -4873,7 +4888,7 @@ function App() {
     const visibleAssets = filteredReferenceAssets.slice(0, referenceLimit)
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="PROJECT REFERENCE CATALOGUE" title="Reference Vault" subtitle="Browse every source image from the permanent and temporary reference repositories. The originals remain in their own GitHub repositories." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
+        <PageHeading eyebrow="PROJECT REFERENCE CATALOGUE" title="Reference Vault" subtitle="Browse both complete source libraries by repository, original folder, collection and filename. Open each original asset directly from its source repository." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
         {referenceManifest && <div className="reference-stats">
           <div><strong>{referenceManifest.totals.permanent.toLocaleString()}</strong><span>Permanent references</span></div>
           <div><strong>{referenceManifest.totals.temporary.toLocaleString()}</strong><span>Temporary references</span></div>
@@ -4884,10 +4899,17 @@ function App() {
           <div className="search-box"><span>⌕</span><input value={referenceQuery} onChange={(event) => { setReferenceQuery(event.target.value); setReferenceLimit(36) }} placeholder="Search filenames, features or collections" /></div>
           <div className="reference-filter-row">
             <div className="studio-filter-row">{(['All','Reference','Temporary-Reference'] as const).map((source) => <button key={source} className={referenceSource === source ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceSource(source); setReferenceLimit(36) }}>{source === 'All' ? 'Both repositories' : source}</button>)}</div>
-            <select value={referenceCategory} onChange={(event) => { setReferenceCategory(event.target.value); setReferenceLimit(36) }}>
-              <option>All collections</option>
-              {referenceCategories.map((category) => <option key={category}>{category}</option>)}
-            </select>
+            <div className="reference-path-filters">
+              <select aria-label="Filter by original source folder" value={referenceFolder} onChange={(event) => { setReferenceFolder(event.target.value); setReferenceLimit(36) }}>
+                <option value="All folders">All folders</option>
+                <option value="__root__">Root-level files</option>
+                {referenceFolders.map((folder) => <option key={folder} value={folder}>{folder}</option>)}
+              </select>
+              <select aria-label="Filter by reference collection" value={referenceCategory} onChange={(event) => { setReferenceCategory(event.target.value); setReferenceLimit(36) }}>
+                <option>All collections</option>
+                {referenceCategories.map((category) => <option key={category}>{category}</option>)}
+              </select>
+            </div>
           </div>
           {referenceManifest && <div className="reference-results-count">Showing {visibleAssets.length.toLocaleString()} of {filteredReferenceAssets.length.toLocaleString()} matching assets.</div>}
         </div>
@@ -4896,12 +4918,12 @@ function App() {
         {referenceManifest && visibleAssets.length > 0 && <div className="reference-grid">
           {visibleAssets.map((asset) => <article className="reference-asset-card" key={asset.source + ':' + asset.path}>
             <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open original asset in GitHub"><img src={asset.rawUrl} loading="lazy" alt={asset.name} /></a>
-            <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT' : 'TEMPORARY'}</span><strong>{asset.name}</strong><small>{asset.category}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
+            <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT' : 'TEMPORARY'}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
           </article>)}
         </div>}
         {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">No source assets match your filters.</div>}
         {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
-        <div className="studio-note">The vault indexes all files by linking to their original GitHub locations. It does not duplicate the roughly 520 MB source library in Tikora's Git history, and it does not modify either reference repository.</div>
+        <div className="studio-note">The vault indexes all 1,669 visual assets, preserves their original relative paths, and supports recursive folder browsing. The full source folder trees are available as Git submodules under reference-sources/; the image library remains in its original repositories instead of being duplicated into Tikora history.</div>
       </div>
     )
   }

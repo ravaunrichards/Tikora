@@ -16,7 +16,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 | Product area | What exists |
 | --- | --- |
-| Reference Vault | Search, source/category filters, lazy thumbnails and original-file links for all 1,669 assets |
+| Reference Vault | All 1,669 source images; repository, recursive original-folder and category filters; full source paths; lazy thumbnails and original-file links. The original folder trees are pinned as read-only Git submodules. |
 | Screen Time | Active foreground Tikora usage tracking, local-day splitting, seven-day summary, daily-limit reminders, break intervals, sleep wind-down reminders and locally stored preferences/history (no backend migration required) |
 | Stories | Authenticated photo/video story publishing, public/follower audience rules, story viewer, view records and server-enforced 24-hour expiry (migration 009) |
 | Creator feed | Feed, text/image/video posts, optional creator-owned audio attachments with explicit playback, audience options, like/comment/repost/bookmark/share actions |

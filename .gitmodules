@@ -1,0 +1,7 @@
+[submodule "Reference"]
+	path = reference-sources/Reference
+	url = https://github.com/ravaunrichards/Reference.git
+
+[submodule "Temporary-Reference"]
+	path = reference-sources/Temporary-Reference
+	url = https://github.com/ravaunrichards/Temporary-Reference.git

@@ -10,7 +10,7 @@ Both repositories are kept separate and untouched.
 | [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) | 1,150 files | 393.6 MB | Temporary screenshots, cropped feature references, layouts, badges, gifts, league and avatar assets |
 | **Total** | **1,669 assets** | **520.7 MB** | Indexed in `public/reference-manifest.json` and searchable in Creator Studio → Reference Vault |
 
-The manifest stores each file's source repository, relative path, category, name, size and original GitHub/raw URL. Images load on demand from their original source repositories. Tikora does not create a second 520 MB copy in its Git history.
+The manifest stores each image's source repository, exact relative path, collection, name, size and original GitHub/raw URL. The complete original folder trees are pinned as Git submodules at `reference-sources/Reference` and `reference-sources/Temporary-Reference`; run `git submodule update --init --recursive` to materialize them in a working copy. The app's Reference Vault filters recursively by those exact paths and displays each file's original folder. Images continue to load on demand from the source repositories, so the roughly 520 MB binaries are not duplicated in Tikora's Git history.
 
 ## Feature coverage map
 
@@ -49,7 +49,7 @@ The manifest stores each file's source repository, relative path, category, name
 
 - Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
 - Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity and participant records.
-- The Reference Vault makes every source image discoverable by repository, collection and search.
+- The Reference Vault makes every source image discoverable by repository, original folder path (including nested folders), collection and search.
 - Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
 - Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
 
