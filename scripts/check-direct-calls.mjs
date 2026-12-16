@@ -16,7 +16,7 @@ const checks = [
   ['inbox exposes audio and video call actions', /Audio call/.test(component) && /Video call/.test(component)],
   ['incoming calls can be answered or declined', /respond_tikora_call/.test(component) && /Answer/.test(component) && /Decline/.test(component)],
   ['active calls support media controls and hang-up', /setMicrophoneEnabled/.test(component) && /setCameraEnabled/.test(component) && /end_tikora_call/.test(component)],
-  ['call tokens require an authenticated participant', /call\.caller_id, call\.callee_id/.test(token) && /call\.status !== 'accepted'/.test(token) === false && /Only the caller may join while ringing/.test(token)],
+  ['call tokens require an authenticated participant', /call\.caller_id, call\.callee_id/.test(token) && /call\.status === 'accepted' \|\| \(call\.status === 'ringing' && isCaller\)/.test(token) && /Only the caller may join while ringing/.test(token)],
   ['App mounts the global call center', /import CallCenter from '\.\/CallCenter'/.test(app) && /<CallCenter/.test(app)],
   ['responsive call overlay styles exist', /tikora-call-backdrop/.test(css) && /tikora-call-video/.test(css)],
 ]
