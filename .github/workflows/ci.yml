@@ -83,6 +83,9 @@ jobs:
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization
 
+      - name: Validate platform account moderation and ban visibility
+        run: npm run check:account-moderation
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
