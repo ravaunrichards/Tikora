@@ -4,7 +4,7 @@
 
 The Tikora application repository does **not** contain, mount, vendor, or check out reference files. Reference assets and archival files remain in their independent GitHub repositories.
 
-The only in-repository reference index is `public/reference-manifest.json`. It contains asset metadata, original-source provenance, and external GitHub raw URLs. Creator Studio → Reference Vault reads this manifest and loads images on demand from their permanent external repositories. The Tikora main repository therefore needs no reference submodule, binary reference directory, or submodule initialization command.
+The in-repository reference indexes are `public/reference-manifest.json` and `public/reference-intake-manifest.json`. The intake index retains the original temporary-source URLs strictly for provenance, together with the verified permanent destination repository/path and duplicate mapping. Creator Studio → Reference Vault resolves every intake preview and GitHub link to that permanent destination; exact duplicates reuse the canonical first-source destination rather than a stale or non-existent duplicate path. Original intake links remain separately available for provenance. The Tikora main repository therefore needs no reference submodule, binary reference directory, or submodule initialization command.
 
 ## Production application
 
@@ -57,7 +57,7 @@ Verified on 16 December 2026 from `public/reference-manifest.json`:
 | [Tikora-Live-Streaming-References](https://github.com/ravaunrichards/Tikora-Live-Streaming-References) | 1 |
 | **Total** | **1,554** |
 
-All 1,554 manifest asset URLs were checked: each resolves to an external GitHub raw-content repository URL. No active asset URL points to the Tikora main repository or either Temporary-References intake repository. The full file-level inventory and provenance records remain in the permanent master/category repositories.
+The 1,554 permanent/category manifest assets use permanent GitHub raw-content URLs. The additional 1,531 intake records retain their source URLs for audit provenance, while the Reference Vault computes active raw-content and GitHub links from each record's permanent destination. Duplicate records resolve through their `duplicateOf` mapping to the canonical first-source file. Active Reference Vault links therefore do not depend on Temporary-References repositories. The full file-level inventory and provenance records remain in the permanent master/category repositories.
 
 ## Operating rule
 
