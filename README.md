@@ -13,7 +13,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 ## Product surfaces
 
 - Home feed, 24-hour creator Stories with public/follower audiences and view tracking, creator discovery, creator profiles, editable profiles, public/follower/private post audience, photo/video posting, optional creator-owned audio attachments, likes, comments with photo/emoji/mentions, reposts, bookmarks, share destinations, inbox message threads and activity notifications.
-- Creator Studio: effects and filters, sticker/GIF tray, text overlays, Fan Club controls and join preview, Livo assistant preferences, LIVE Highlights/Replays/Clips, media gallery, video trim and profile-photo selectors.
+- Creator Studio: effects and filters, sticker/GIF tray, text overlays, Fan Club controls and join preview, Livo assistant preferences, LIVE Highlights/Replays/Clips, media gallery with authenticated image/video uploads to private Tikora storage, video trim and profile-photo selectors.
 - LIVE Studio with public/followers/invite-only audience, auto/standard/high quality preference, camera/audio-only/gaming formats, comments/co-host/replay controls, gift goals and a host-only pause/resume control for room gifting.
 - Co-host rooms with side-by-side, grid, panel, spotlight and roundtable layouts.
 - Separate Multi-Guest LIVE invitations, guest capacity, join/leave/removal controls and guest publishing permissions.
