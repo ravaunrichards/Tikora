@@ -27,7 +27,7 @@ Tikora must use its own dedicated Supabase project. Do not connect this reposito
 - Tikora uses its own `tikora-media` Storage bucket and its own Edge Functions.
 - Tikora uses its own Supabase Auth instance; Tikora profile and application data live in `tikora`.
 
-**Never run a database reset against a hosted project. Do not connect Tikora to a project labelled `do not use` or a project containing another application's production data.**
+**Never run a database reset against a hosted project. Do not connect Tikora to a Supabase project that contains another application's production data.**
 
 1. Install the Supabase CLI.
 2. Link this repository to the existing project:
@@ -67,7 +67,7 @@ Tikora must use its own dedicated Supabase project. Do not connect this reposito
 
    The Supabase Edge Functions use the server-side service-role key only where required. Never expose it to the browser.
 
-7. After the Tikora schema migrations succeed, deploy Tikora's functions (these are separate from the two existing Minglora functions):
+7. After the complete Tikora schema migration chain succeeds, deploy Tikora's own Edge Functions to the verified Tikora project. Never deploy them to the separate Minglora project:
 
    ```bash
    supabase functions deploy livekit-token --yes
@@ -90,7 +90,7 @@ Tikora must use its own dedicated Supabase project. Do not connect this reposito
    npm run check:references
    ```
 
-   Confirm that the Tikora client uses the `tikora` schema and that the existing Minglora `public` tables, storage buckets, migration rows, and Edge Functions remain unchanged.
+   Confirm that the Tikora client uses the `tikora` schema. Keep the separate Minglora project and all of its data, storage, migration history and Edge Functions untouched.
 
 ## 3. LiveKit
 
@@ -217,7 +217,7 @@ For a first local Android build, generate the platform with `npx cap add android
 
 Migration 024 adds account-level gift receipt settings and host-controlled gifting pause/resume without creating a second gift catalogue, wallet or transaction ledger. In Settings and Privacy, an account can disable LIVE gift receipt completely or choose to accept gifts from everyone or only accounts that follow it. Each LIVE host can pause or resume gifts for the current room from the room controls. Both checks are enforced by the existing atomic `send_gift` RPC before coins are deducted; the existing catalogue, gift events, wallet transactions, combos, gifter progression and creator gift records remain in use.
 
-New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Apply migration 024 after migrations 001–023 to the Tikora Supabase project using `supabase db push`. Do not apply Tikora migrations to the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration. Apply migration 026 to enable creator-owned post soundtracks.
+New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. These changes are included in the complete timestamped Tikora migration chain. After local CI verifies the full chain, apply it in order with `supabase db push --yes --remote`; do not apply individual migrations out of order or use the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by these database changes.
 
 ## 9. Creator camera capture and post sound
 
@@ -237,4 +237,4 @@ Migration `20261215000030_direct_calls.sql` adds participant-scoped call records
 
 Apply migration 030 only to the verified Tikora database. Deploy the updated `livekit-token` Edge Function and confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
 
-**Deployment safety:** the Supabase connection currently exposed to this workspace is labelled `Tikora`, but its live migration history and schema are Minglora-only; it has no Tikora `dm_messages` or `live_rooms` tables and no deployed `livekit-token` function. Do not apply Tikora migrations or deploy Tikora functions to that database. Connect/identify the actual Tikora Supabase project before production rollout.
+**Deployment safety:** the verified active Supabase project is `Tikora` (ref `wqakxkumflxptmhwktoz`). Its live inventory currently has no Tikora application schema, application tables, migration history, Storage buckets or deployed Tikora Edge Functions. The project identity is verified, but production rollout must wait until the complete migration chain passes CI and is applied to this exact project. Never reset the hosted database or deploy Tikora functions to the separate Minglora project.
