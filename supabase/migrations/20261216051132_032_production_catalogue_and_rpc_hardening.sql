@@ -15,7 +15,15 @@ revoke all on function public.handle_new_tikora_user() from public, anon, authen
 revoke all on function public.notify_tikora_fan_club_activity() from public, anon, authenticated;
 revoke all on function public.sync_tikora_battle_participant_team() from public, anon, authenticated;
 revoke all on function public.update_tikora_goals_and_battles_from_gift() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+do $
+begin
+  -- This Supabase-managed safety trigger exists on the live project, but is not
+  -- guaranteed on a fresh local stack or a newly created project.
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$;
 
 -- These security-definer helpers are invoked internally by other owner-executed functions/RLS.
 revoke all on function public.is_tikora_account_active(uuid) from public, anon, authenticated;
