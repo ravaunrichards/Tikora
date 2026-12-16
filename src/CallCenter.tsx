@@ -346,7 +346,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
           </section>
         </div>
       )}
-      {callError && !incomingCall && !outgoingCall && !currentCall && (
+      {showControls && isUuid(peerId) && callError && !incomingCall && !outgoingCall && !currentCall && (
         <div className="tikora-call-toast" role="status">
           <span>{callError}</span><button type="button" onClick={() => setCallError('')}>Dismiss</button>
         </div>
