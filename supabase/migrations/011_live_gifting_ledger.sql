@@ -418,7 +418,7 @@ begin
 end;
 $$;
 
-do $
+do $$
 declare
   v_table text;
 begin
