@@ -22,3 +22,17 @@ The complete upstream repositories remain available at `reference-sources/Refere
 Do not add fake or placeholder media. Empty folders are documented until real source files are supplied.
 
 To add an asset, use a descriptive unique filename and add a manifest entry with its collection, source repository, original source category, source path, display name, media type and attribution URL. Validate with `npm run check:references` and `npm run build`.
+
+
+## Imported production artwork
+
+This collection now includes 24 standalone assets selected from the supplied Temporary-Reference repository:
+
+- 9 LIVE layout diagrams: fixed/fluid grid, fixed/fluid panel, full screen, two roundtable variants, side-by-side and spotlight.
+- 1 Enigma avatar image.
+- 11 gifter badge/progression sheets.
+- 1 gifter rewards artwork sheet.
+
+Each imported file is recorded in `manifest.json` with its exact original repository path, collection, display name and source URL. The 50 individually supplied level badges remain in the separate build-generated `public/assets/reference-selected/gifter-levels/` collection; they are not duplicated here.
+
+The original Reference and Temporary-Reference repositories remain intact as pinned submodules and remain fully searchable in Reference Vault. Screenshot walkthroughs are retained as references, not treated as production UI assets. The supplied sources contain no standalone sound or animation files, so those categories remain empty rather than filled with screenshots or fabricated media.
