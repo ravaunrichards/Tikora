@@ -74,6 +74,21 @@ if (intake.totals?.bySource?.['Temporary-References-1'] !== 1086 || intake.total
 if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.source.toUpperCase()')) fail('Reference Vault must load and expose every indexed source repository dynamically.');
 if (data.includes('raw.githubusercontent.com/ravaunrichards/Temporary-Reference/')) fail('Runtime feature artwork must use permanent category repositories or bundled production assets.');
 if (data.includes('github.com/ravaunrichards/Temporary-Reference/blob/')) fail('Runtime feature links must not open temporary reference repositories.');
+for (const [pattern, label] of [
+  [/https:\/\/raw\.githubusercontent\.com\/ravaunrichards\/([^/]+)\/main\/(.+)$/, 'image'],
+  [/https:\/\/github\.com\/ravaunrichards\/([^/]+)\/blob\/main\/(.+)$/, 'source'],
+]) {
+  const urls = [...data.matchAll(new RegExp(pattern.source, 'gm'))].map((match) => match[0]);
+  for (const url of urls) {
+    const match = url.match(pattern);
+    if (!match) { fail('Malformed permanent feature ' + label + ' URL: ' + url); continue; }
+    let decodedPath;
+    try { decodedPath = decodeURIComponent(match[2]); } catch { fail('Malformed encoded feature ' + label + ' path: ' + url); continue; }
+    if (!assets.some((asset) => asset.permanentRepository === match[1] && asset.permanentPath === decodedPath)) {
+      fail('Feature ' + label + ' URL is not present in the permanent asset manifest: ' + url);
+    }
+  }
+}
 for (const assetPath of [
   '/assets/library/gifts/gifter-rewards-sheet.png',
   '/assets/library/badges/gifter-badge-progressions.png',
