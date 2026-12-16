@@ -71,12 +71,7 @@ The included `send_gift` SQL function is the server-side atomic gift ledger. Mig
 
 ## 6. Expired Stories cleanup
 
-Migration 009 is already recorded and `cleanup-expired-stories` is deployed. Configure `STORIES_CLEANUP_SECRET` in Supabase Edge Function Secrets and:
-
-```bash
-supabase functions deploy cleanup-expired-stories
-supabase secrets set STORIES_CLEANUP_SECRET=<long-random-secret>
-```
+Migration 009 is already recorded and `cleanup-expired-stories` is deployed. Configure a long random `STORIES_CLEANUP_SECRET` in Supabase Edge Function Secrets. Do not commit it or paste it into chat.
 
 Configure a trusted scheduler to send an HTTP POST to the deployed function URL with `Authorization: Bearer <the-same-secret>` at least hourly. The function uses the server-side `SUPABASE_SERVICE_ROLE_KEY` to remove expired story objects and rows. Never place the cleanup secret or service-role key in browser code.
 
@@ -85,13 +80,7 @@ Configure a trusted scheduler to send an HTTP POST to the deployed function URL 
 
 Migration 010 creates separate `live_guest_invitations` and `live_guest_participants` tables. Guests do not occupy Co-host seats or change the Duo/Trio/Squad/Team 2v2 host composition. The authenticated LIVE host manages the guest invitation toggle and capacity; invitees accept or decline from Notifications. Accepted guests receive their own LiveKit publishing authorization, can receive LIVE gifts, and can leave or be removed.
 
-The `livekit-token` and `manage-live-participant` functions are deployed. After configuring the LiveKit secrets, verify the functions and redeploy only when their source changes:
-
-```bash
-supabase functions deploy livekit-token
-```
-
-The repository changes do not apply the migration or deploy the Edge Function to your Supabase project. Keep the LiveKit API key and secret server-side.
+The `livekit-token` and `manage-live-participant` functions are deployed. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in Supabase Edge Function Secrets, then test authenticated host, Co-host, Multi-Guest and viewer token issuance against a real LiveKit project. Redeploy only when their source changes. Keep the LiveKit API key and secret server-side.
 
 
 ## 8. LIVE gifting and creator support ledger
