@@ -55,11 +55,24 @@ for (const asset of intakeAssets) {
   const raw = 'https://raw.githubusercontent.com/ravaunrichards/' + asset.source + '/main/' + encoded;
   const html = 'https://github.com/ravaunrichards/' + asset.source + '/blob/main/' + encoded;
   if (asset.rawUrl !== raw || asset.htmlUrl !== html) fail('Incorrect source URL: ' + key);
+  const canonical = asset.duplicateOf
+    ? intakeAssets.find((candidate) => candidate.source + ':' + candidate.path === asset.duplicateOf)
+    : asset;
+  if (!canonical) fail('Duplicate intake asset has no canonical source mapping: ' + key);
+  else {
+    const canonicalPath = String(canonical.destinationPath ?? '').split('/').map(encodeURIComponent).join('/');
+    const repository = canonical.destinationRepository;
+    if (!repository || !canonicalPath || !canonicalPath.split('/').every(Boolean)) fail('Invalid permanent destination mapping: ' + key);
+    if (asset.disposition === 'EXACT_DUPLICATE_OF_SOURCE_1' && !asset.duplicateOf) fail('Duplicate asset is missing its canonical source key: ' + key);
+    if (asset.disposition !== 'EXACT_DUPLICATE_OF_SOURCE_1' && asset.duplicateOf) fail('Unexpected duplicate mapping on non-duplicate asset: ' + key);
+  }
 }
 if (bytes !== intake.totals?.bytes) fail('Intake source byte total does not match its file records.');
 if (manifest.totals?.total + intake.totals?.total !== 3085) fail('Combined reference catalogue must expose 3,085 source paths.');
 if (intake.totals?.bySource?.['Temporary-References-1'] !== 1086 || intake.totals?.bySource?.['Temporary-References-2'] !== 445) fail('Intake source summary counts are inconsistent.');
 if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.source.toUpperCase()')) fail('Reference Vault must load and expose every indexed source repository dynamically.');
+if (!app.includes('activeRawUrl') || !app.includes('activeHtmlUrl') || !app.includes('asset.duplicateOf') || !app.includes('canonical.destinationRepository') || !app.includes('canonical.destinationPath')) fail('Reference Vault must resolve intake previews and links to canonical permanent destinations, including duplicate mappings.');
+if (!app.includes('asset.activeHtmlUrl ?? asset.htmlUrl') || !app.includes('asset.activeRawUrl ?? asset.rawUrl')) fail('Reference Vault must render the resolved permanent link rather than the temporary provenance URL.');
 if (!app.includes("const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'")) fail('Production avatar must not point to a temporary intake URL.');
 
 const folderPaths = new Set();
