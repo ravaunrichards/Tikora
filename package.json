@@ -25,6 +25,7 @@
     "check:wallet-topups": "node scripts/check-wallet-topups.mjs",
     "check:account-monetization": "node scripts/check-account-monetization.mjs",
     "check:account-moderation": "node scripts/check-account-moderation.mjs",
+    "check:no-demo-data": "node scripts/check-no-demo-data.mjs",
     "check:live-camera-controls": "node scripts/check-live-camera-controls.mjs",
     "check:guest-layouts": "node scripts/check-guest-layouts.mjs",
     "check:live-participation": "node scripts/check-live-participation-separation.mjs",
