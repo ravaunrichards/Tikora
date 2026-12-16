@@ -69,7 +69,7 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger after their required migrations are applied; creator-owned audio attachments require migration 026. The offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger from the existing 35-migration schema; creator-owned audio attachments are included in migration 026, already recorded by the live project. The offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
 The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 021 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
 
@@ -163,7 +163,7 @@ Migration 021 adds admin-configured wallet packages and a server-side PayPal che
 
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
-Run `supabase db push`, configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and `TIKORA_APP_URL` as Supabase Edge Function secrets, then deploy `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
+The 35 database migrations are already recorded; do not reapply them. Configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and `TIKORA_APP_URL` as Supabase Edge Function secrets, then deploy `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
 
 
 ## Android application
@@ -177,11 +177,11 @@ For a first local Android build, generate the platform with `npx cap add android
 
 Migration 024 adds account-level gift receipt settings and host-controlled gifting pause/resume without creating a second gift catalogue, wallet or transaction ledger. In Settings and Privacy, an account can disable LIVE gift receipt completely or choose to accept gifts from everyone or only accounts that follow it. Each LIVE host can pause or resume gifts for the current room from the room controls. Both checks are enforced by the existing atomic `send_gift` RPC before coins are deducted; the existing catalogue, gift events, wallet transactions, combos, gifter progression and creator gift records remain in use.
 
-New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Migration 024 is already recorded in the live Tikora project. Do not reapply it or modify the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration. Apply migration 026 to enable creator-owned post soundtracks.
+New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Migration 024 is already recorded in the live Tikora project. Do not reapply it or modify the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration. Migration 026 is already recorded; no separate migration push is required.
 
 ## 9. Creator camera capture and post sound
 
-The Create composer includes a device-camera capture hint, the existing photo/video picker and an audio attachment picker. Audio attachments support MP3, M4A, AAC, WAV, OGG and WebM up to 1.5 MB. Posts can carry text, image/video, audio, or both media types. Audio plays only when a viewer presses the player; it does not autoplay or alter the existing video-gift media type. Apply migration `026_post_audio_soundtracks.sql` before enabling this client on the Tikora Supabase project. See [CREATOR_MEDIA.md](CREATOR_MEDIA.md) for the audience RLS design and device/browser limitations.
+The Create composer includes a device-camera capture hint, the existing photo/video picker and an audio attachment picker. Audio attachments support MP3, M4A, AAC, WAV, OGG and WebM up to 1.5 MB. Posts can carry text, image/video, audio, or both media types. Audio plays only when a viewer presses the player; it does not autoplay or alter the existing video-gift media type. Migration 026 is already recorded in the live Tikora project; verify the remote history before enabling this client. See [CREATOR_MEDIA.md](CREATOR_MEDIA.md) for the audience RLS design and device/browser limitations.
 
 
 ## 15. Inbox controls and account reporting
