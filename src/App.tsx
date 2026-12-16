@@ -4511,6 +4511,7 @@ function App() {
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
+    const suggestedAccounts = session ? networkCreators.filter((creator) => !followedCreators.includes(creator.id)).slice(0, 3) : []
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
@@ -4519,6 +4520,14 @@ function App() {
           <section className="panel-card chat-list">
             <div className="chat-search"><span>⌕</span><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
             <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
+            {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
+              <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
+              {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
+                <Avatar initials={creator.initials} color={creator.color} size="small" />
+                <span><strong>{creator.name}</strong><small>{creator.handle}</small></span>
+                <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
+              </div>)}
+            </div>}
             {visibleChats.map((chat) => {
               const messages = chatThreads[chat.id] ?? []
               const lastMessage = messages[messages.length - 1]
