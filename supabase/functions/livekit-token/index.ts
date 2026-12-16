@@ -61,11 +61,13 @@ Deno.serve(async (request: Request) => {
     if (![call.caller_id, call.callee_id].includes(authData.user.id)) {
       return jsonResponse({ error: 'You are not a participant in this call' }, 403)
     }
-    if (call.status !== 'accepted' || body.canPublish !== true) {
-      return jsonResponse({ error: 'The call must be accepted before media can be published' }, 403)
+    const isCaller = call.caller_id === authData.user.id
+    const canJoin = call.status === 'accepted' || (call.status === 'ringing' && isCaller)
+    if (!canJoin || body.canPublish !== true) {
+      return jsonResponse({ error: 'Only the caller may join while ringing; the recipient must answer first' }, 403)
     }
 
-    const role = call.caller_id === authData.user.id ? 'caller' : 'callee'
+    const role = isCaller ? 'caller' : 'callee'
     const token = new AccessToken(livekitApiKey, livekitApiSecret, {
       identity: authData.user.id,
       ttl: '45m',
