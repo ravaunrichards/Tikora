@@ -22,14 +22,9 @@ A second temporary intake repository contained 520 images and one website-link t
 
 `public/reference-manifest.json` stores the asset source, original relative path, category, size, permanent repository and permanent path. Creator Studio → Reference Vault supports source filtering, collection filtering, search and original-folder browsing. Thumbnails load on demand from the permanent asset URLs.
 
-The permanent master `Tikora-References` repository is mounted as the `Tikora References` Git submodule. It preserves the permanent Reference source and supplemental upstream pins. Category repositories provide organized feature-specific access. Initialize permanent source pins with:
+The permanent master `Tikora-References` archive and all category repositories are independent GitHub repositories. The Tikora production repository does not mount them as Git submodules. `public/reference-manifest.json` stores asset metadata and external URLs; the app loads the assets directly from their permanent sources. No submodule setup or reference-file download is required for the Reference Vault. See [REFERENCE_SOURCES.md](REFERENCE_SOURCES.md) for direct links to every permanent repository and preserved source archive.
 
-```bash
-git submodule update --init --depth 1 -- 'Tikora References'
-git -C 'Tikora References' submodule update --init --depth 1 -- Reference
-```
-
-No temporary repository is a submodule, dependency or active asset URL source.
+Temporary intake repositories are preserved only for archival provenance; none is an active asset URL source or runtime dependency.
 
 ## Permanent source directory
 
