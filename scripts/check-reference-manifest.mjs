@@ -4,18 +4,32 @@ import { fileURLToPath } from 'node:url';
 const manifestPath = fileURLToPath(new URL('../public/reference-manifest.json', import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const expectedSources = {
-  Reference: { repository: 'Reference', total: 519 },
-  'Temporary-Reference': { repository: 'Temporary-Reference', total: 1035 },
+  Reference: { repository: 'Reference', total: 519, totalKey: 'permanent' },
+  'Tikora-UI-UX-References': { repository: 'Tikora-UI-UX-References', total: 1014 },
+  'Tikora-CoHost-References': { repository: 'Tikora-CoHost-References', total: 11 },
+  'Tikora-Multi-Guest-References': { repository: 'Tikora-Multi-Guest-References', total: 9 },
+  'Tikora-Live-Streaming-References': { repository: 'Tikora-Live-Streaming-References', total: 1 },
 };
 const errors = [];
 const fail = (message) => errors.push(message);
 
 if (manifest.version !== 1) fail('Unsupported reference manifest version.');
+const expectedGeneratedFrom = [
+  'ravaunrichards/Reference',
+  'ravaunrichards/Tikora-UI-UX-References',
+  'ravaunrichards/Tikora-CoHost-References',
+  'ravaunrichards/Tikora-Multi-Guest-References',
+  'ravaunrichards/Tikora-Live-Streaming-References',
+  'ravaunrichards/Tikora-Messaging-References',
+  'ravaunrichards/Tikora-Authentication-References',
+  'ravaunrichards/Tikora-Database-References',
+  'ravaunrichards/Tikora-API-References',
+  'ravaunrichards/Tikora-Security-References',
+  'ravaunrichards/Tikora-Infrastructure-References',
+];
 if (!Array.isArray(manifest.generatedFrom) ||
-    manifest.generatedFrom.length !== 2 ||
-    manifest.generatedFrom[0] !== 'ravaunrichards/Reference' ||
-    manifest.generatedFrom[1] !== 'ravaunrichards/Temporary-Reference') {
-  fail('Reference manifest must identify the permanent and temporary source repositories.');
+    expectedGeneratedFrom.some((name) => !manifest.generatedFrom.includes(name))) {
+  fail('Reference manifest must identify the permanent master and category repositories.');
 }
 if (!Array.isArray(manifest.assets)) {
   fail('Reference manifest assets must be an array.');
@@ -55,6 +69,10 @@ for (const [index, asset] of manifest.assets.entries()) {
   if (!Number.isSafeInteger(asset.bytes) || asset.bytes <= 0) fail(label + ' has an invalid byte size.');
   else totalBytes += asset.bytes;
 
+  const permanentPath = asset.permanentPath ?? asset.path;
+  if (asset.source !== 'Reference' && (asset.originalSource !== 'Temporary-Reference' || asset.permanentRepository !== asset.source || typeof asset.permanentPath !== 'string')) {
+    fail(label + ' is missing its permanent destination or original-source provenance.');
+  }
   const expectedPrefix = '/ravaunrichards/' + source.repository + '/main/';
   for (const [field, host, prefix] of [
     ['rawUrl', 'raw.githubusercontent.com', expectedPrefix],
@@ -64,7 +82,7 @@ for (const [index, asset] of manifest.assets.entries()) {
       const url = new URL(asset[field]);
       if (url.protocol !== 'https:' || url.hostname !== host ||
           !url.pathname.startsWith(prefix) ||
-          decodeURIComponent(url.pathname.slice(prefix.length)) !== asset.path) {
+          decodeURIComponent(url.pathname.slice(prefix.length)) !== permanentPath) {
         fail(label + ' has an invalid ' + field + ' for ' + asset.source + '.');
       }
     } catch {
@@ -78,8 +96,8 @@ if (manifest.assets.length !== manifest.totals?.total) {
 }
 for (const [sourceName, source] of Object.entries(expectedSources)) {
   const actual = sourceCounts.get(sourceName) ?? 0;
-  const totalKey = sourceName === 'Reference' ? 'permanent' : 'temporary';
-  if (actual !== source.total || actual !== manifest.totals?.[totalKey]) {
+  const totalKey = source.totalKey ?? null;
+  if (actual !== source.total || (totalKey && actual !== manifest.totals?.[totalKey])) {
     fail(sourceName + ' asset count does not match its expected and declared totals.');
   }
 }
@@ -99,6 +117,6 @@ if (errors.length) {
 }
 
 console.log(
-  'Verified ' + manifest.assets.length + ' unique reference assets across both repositories; ' +
+  'Verified ' + manifest.assets.length + ' unique reference assets across permanent repositories; ' +
   totalBytes + ' bytes and ' + categoryCounts.size + ' collections are consistent.',
 );
