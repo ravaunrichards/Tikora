@@ -72,7 +72,7 @@ for (const asset of intakeAssets) {
 if (bytes !== intake.totals?.bytes) fail('Intake source byte total does not match its file records.');
 if (manifest.totals?.total + intake.totals?.total !== 3085) fail('Combined reference catalogue must expose 3,085 source paths.');
 if (intake.totals?.bySource?.['Temporary-References-1'] !== 1086 || intake.totals?.bySource?.['Temporary-References-2'] !== 445) fail('Intake source summary counts are inconsistent.');
-if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.source.toUpperCase()')) fail('Reference Vault must load and expose every indexed source repository dynamically.');
+if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.permanentRepository ?? asset.destinationRepository ?? asset.source')) fail('Reference Vault must load and expose every permanent source repository dynamically.');
 if (data.includes('raw.githubusercontent.com/ravaunrichards/Temporary-Reference/')) fail('Runtime feature artwork must use permanent category repositories or bundled production assets.');
 if (data.includes('github.com/ravaunrichards/Temporary-Reference/blob/')) fail('Runtime feature links must not open temporary reference repositories.');
 const runtimeImageUrls = [...data.matchAll(/https:\/\/raw\.githubusercontent\.com\/ravaunrichards\/([^/]+)\/main\/([^'"\s]+)/g)]
