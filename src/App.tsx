@@ -656,7 +656,7 @@ function App() {
   const [posts, setPosts] = useSavedState<FeedPost[]>('tikora.posts', initialPosts)
   const [likedPosts, setLikedPosts] = useSavedState<string[]>('tikora.likes', [])
   const [followedCreators, setFollowedCreators] = useSavedState<string[]>('tikora.follows', ['nia', 'marc'])
-  const [coinBalance, setCoinBalance] = useSavedState<number>('tikora.coins', 1250)
+  const [coinBalance, setCoinBalance] = useState<number>(0)
   const [gifterXp, setGifterXp] = useSavedState<number>('tikora.gifterXp', 0)
   const [gifterThresholds, setGifterThresholds] = useState<number[]>([...defaultGifterLevelThresholds])
   const [gifterProgramEnrolled, setGifterProgramEnrolled] = useState(false)
@@ -3020,28 +3020,8 @@ function App() {
       return
     }
 
-    // Offline-only preview. These balances have no monetary value and are not
-    // used when an authenticated Supabase account is present.
-    if (coinBalance < totalCost) {
-      setGiftOpen(false)
-      setWalletOpen(true)
-      notify('Not enough preview coins. Add preview coins to continue.')
-      return
-    }
-    if (giftSoundEnabled) {
-      prepareGiftAudio()
-      playTikoraGiftSound(totalCost, 1)
-    }
-    setCoinBalance((current) => current - totalCost)
-    setGifterXp((current) => current + totalCost)
-    setGiftGoalProgress((current) => current + totalCost)
-    if (battle) {
-      const next = battleScore[battleTeam] + totalCost
-      setBattleScore((current) => ({ ...current, [battleTeam]: current[battleTeam] + totalCost }))
-      if (next >= 1000) setBattleWinner(battleTeam === 'a' ? 'Team A' : 'Team B')
-    }
-    setGiftOpen(false)
-    notify(gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent · ' + totalCost.toLocaleString() + ' preview coins')
+    notify('Sign in and synchronize your Tikora wallet before sending a gift. Offline gifts and preview coin balances are disabled.')
+    return
   }
 
   async function updateGiftingPreferences(allowGifts: boolean, senderPolicy: 'everyone' | 'followers') {
@@ -3529,16 +3509,8 @@ function App() {
       setChatDraft('')
       return
     }
-    const message: ChatMessage = { id: 'message-' + Date.now(), sender: 'you', text: body, time: 'Now' }
-    setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
-    setChatDraft('')
-    notify('Message added to this local preview')
-  }
-
-  function addDemoCoins() {
-    setCoinBalance((current) => current + 1000)
-    setWalletOpen(false)
-    notify('1,000 demo coins added to your wallet')
+    notify('Sign in and connect to Tikora messaging before sending a direct message.')
+    return
   }
 
   function openStudio() {
@@ -5129,7 +5101,6 @@ function App() {
         onClose={() => setWalletOpen(false)}
         onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
         onPaymentReturn={() => setWalletOpen(true)}
-        onAddPreviewCoins={addDemoCoins}
       />
 
       {activeRoom && (
@@ -5327,7 +5298,7 @@ function App() {
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
             <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span><strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
-            <p className="demo-caption">{session ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Offline preview only: preview coins and gifter progression have no cash value and are not transferred to another account.'}</p>
+            <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
             <div className="modal-heading"><div><div className="eyebrow">SEPARATE GUEST PARTICIPATION</div><h2>Multi-Guest LIVE.</h2><p>Invite viewers onto the guest stage. Co-hosts remain a separate host system and retain their own host composition.</p></div><button className="modal-close" onClick={() => setMultiGuestOpen(false)}>×</button></div>
