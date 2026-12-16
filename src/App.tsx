@@ -2340,7 +2340,7 @@ function App() {
       notify(error?.message ?? 'This creator does not have an active public Tikora LIVE.')
       return
     }
-    await watchPublicLive(room.id)
+    await openPopularLiveRoom(room.id)
   }
 
   async function startLive(event: FormEvent<HTMLFormElement>) {
@@ -4166,8 +4166,8 @@ function App() {
       return
     }
     const roster = [
-      ...(roomParticipants ?? []).map((item: { user_id: string; role: string; team: Team; joined_at: string }) => ({
-        user_id: item.user_id, role: item.role, team: item.team === 'b' ? 'b' : 'a', joined_at: item.joined_at,
+      ...(roomParticipants ?? []).map((item: { user_id: string; role: string; team: string; joined_at: string }) => ({
+        user_id: item.user_id, role: item.role, team: (item.team === 'b' ? 'b' : 'a') as Team, joined_at: item.joined_at,
       })),
       ...(guestParticipants ?? []).map((item: { user_id: string; joined_at: string }) => ({
         user_id: item.user_id, role: 'guest', team: 'a' as Team, joined_at: item.joined_at,
