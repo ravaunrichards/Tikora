@@ -192,7 +192,7 @@ Migration `030_direct_calls.sql` adds participant-scoped call records, authentic
 
 Apply migration 030 only to the verified Tikora database. Deploy the updated `livekit-token` Edge Function and confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
 
-**Current project verification (2026-12-16):** the existing Tikora Supabase project is active and has all 32 committed migrations applied. The production schema has 63 public tables, RLS enabled on every public table, 128 public policies, 19 Realtime tables and the private `tikora-media` bucket. No user accounts, wallets, sample media or demo transactions were created during provisioning. LiveKit, PayPal and scheduled story-cleanup functions remain pending their provider secrets.
+**Current project verification (2026-12-16):** the existing Tikora Supabase project is active and has all 32 committed migrations applied. The production schema has 63 public tables, RLS enabled on every public table, 141 public policies, 19 Realtime tables and the private `tikora-media` bucket. No user accounts, wallets, sample media or demo transactions were created during provisioning. LiveKit, PayPal and scheduled story-cleanup functions remain pending their provider secrets.
 
 
 ## 17. Required production provider configuration
