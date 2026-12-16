@@ -196,4 +196,19 @@ create trigger tikora_suppress_muted_dm_notification
   after insert on public.dm_messages
   for each row execute function public.suppress_muted_tikora_dm_notification();
 
+
+-- Direct-message inserts power per-conversation alert tones and live inbox updates.
+do $inbox_realtime$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'dm_messages'
+  ) then
+    alter publication supabase_realtime add table public.dm_messages;
+  end if;
+end;
+$inbox_realtime$;
+
 commit;
