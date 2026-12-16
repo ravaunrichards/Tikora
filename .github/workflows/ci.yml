@@ -107,6 +107,9 @@ jobs:
       - name: Validate platform account moderation and ban visibility
         run: npm run check:account-moderation
 
+      - name: Ensure all demo fixtures are disabled
+        run: npm run check:no-demo-data
+
       - name: Validate every Supabase Edge Function is covered by Deno checks
         run: npm run check:edge-functions
 
