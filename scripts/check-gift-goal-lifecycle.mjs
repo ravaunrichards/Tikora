@@ -22,8 +22,8 @@ assert.match(app, /updatedGoal\.status !== 'active' && updatedGoal\.status !== '
   'Realtime updates must retain completed goals at their final progress value');
 
 const serverProgressIncrements = app.match(/setGiftGoalProgress\(\(current\) => current \+ totalCost\)/g) ?? [];
-assert.equal(serverProgressIncrements.length, 1,
-  'only the offline preview may increment goal progress locally; server-backed progress comes from Realtime');
+assert.equal(serverProgressIncrements.length, 0,
+  'goal progress must be advanced by the server and Realtime, never by an offline preview');
 
 assert.match(migration, /live_goals_one_active_per_room_idx/,
   'the database must enforce one active goal per room');
