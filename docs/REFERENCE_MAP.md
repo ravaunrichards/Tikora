@@ -6,7 +6,7 @@ Both repositories are kept separate. Exact duplicate files were removed from Tem
 
 | Source | Assets | Size | Tikora integration |
 | --- | ---: | ---: | --- |
-| [Reference](https://github.com/ravaunrichards/Reference) | 519 screenshots | 127.1 MB | Permanent product walkthroughs and creator interaction references |
+| `Reference` (legacy upstream unavailable) | 519 screenshots | 127.1 MB | 438 exact copies load from permanent category repositories; 81 await upstream restoration |
 | [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) | 1,035 files | 364.5 MB | Temporary screenshots, cropped feature references, layouts, badges, gifts, league and avatar assets |
 | **Total** | **1,554 assets** | **491.7 MB** | Indexed in `public/reference-manifest.json` and searchable in Creator Studio → Reference Vault |
 
