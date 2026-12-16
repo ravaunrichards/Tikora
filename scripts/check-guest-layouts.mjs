@@ -5,7 +5,7 @@ const [app, data, styles, migration, packageJson, workflow, docs] = await Promis
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
-  readFile('supabase/migrations/019_live_participation_hardening.sql', 'utf8'),
+  readFile('supabase/migrations/20261216051003_019_live_participation_hardening.sql', 'utf8'),
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
