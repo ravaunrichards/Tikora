@@ -19,7 +19,7 @@ Reference captures live under `Temporary-Reference/Crop References/co host refer
 
 ## Multi-Guest
 
-The nine Multi-Guest layouts use the PNG assets under `Temporary-Reference/Crop References/Guests Layout/png/` and their matching original screenshots under `Temporary-Reference/Guests Layout/`: Side by Side, Fixed Grid, Fluid Grid, Fixed Panel, Fluid Panel, Full Screen, Roundtable 1, Roundtable 2, and Spotlight. These control only the separate Multi-Guest stage.
+The nine Multi-Guest layouts use the bundled production PNG assets under `public/assets/library/layouts/` and their matching original JPG references in `Tikora-Multi-Guest-References/references/Guests Layout/`: Side by Side, Fixed Grid, Fluid Grid, Fixed Panel, Fluid Panel, Full Screen, Roundtable 1, Roundtable 2, and Spotlight. Runtime thumbnails load from Tikora's own asset bundle; the permanent reference archive is retained for source traceability. These control only the separate Multi-Guest stage.
 
 Multi-Guest has its own invitation, roster, capacity, layout setting and publishing authorization. Guests do not count toward Co-host capacity or Team 2v2 assignments. A user cannot hold both roles in the same LIVE.
 
