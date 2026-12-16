@@ -36,6 +36,7 @@ import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
+import CallCenter from './CallCenter'
 
 type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -4964,6 +4965,13 @@ function App() {
         </main>
       </div>
 
+      <CallCenter
+        session={session}
+        peerId={activeChat}
+        peerName={networkCreators.find((creator) => creator.id === activeChat)?.name ?? 'Tikora creator'}
+        mutedPeerIds={Object.entries(chatPreferences).filter(([, preferences]) => preferences.mutedCalls).map(([id]) => id)}
+        showControls={screen === 'inbox'}
+      />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
           <span>⌂</span><small>Home</small>
