@@ -1,4 +1,7 @@
--- Inbox safety reports. Reports are private to the reporting account and moderation staff.
+-- Inbox safety reports and per-conversation controls.
+-- RLS limits all user-visible rows to the authenticated owner. RPCs use the
+-- caller's privileges (SECURITY INVOKER); the notification filter is a
+-- non-definer trigger invoked inside Tikora's existing trusted notification trigger.
 begin;
 
 create table if not exists public.tikora_user_reports (
@@ -29,11 +32,22 @@ create index if not exists tikora_user_reports_reporter_created_idx
 alter table public.tikora_user_reports enable row level security;
 revoke all on table public.tikora_user_reports from anon, authenticated;
 grant select on table public.tikora_user_reports to authenticated;
+grant insert (reporter_id, reported_user_id, reason, details, source)
+  on table public.tikora_user_reports to authenticated;
 
 drop policy if exists "reporters can read their own reports" on public.tikora_user_reports;
 create policy "reporters can read their own reports"
   on public.tikora_user_reports for select to authenticated
-  using (auth.uid() = reporter_id);
+  using ((select auth.uid()) is not null and (select auth.uid()) = reporter_id);
+
+drop policy if exists "reporters can submit their own reports" on public.tikora_user_reports;
+create policy "reporters can submit their own reports"
+  on public.tikora_user_reports for insert to authenticated
+  with check (
+    (select auth.uid()) is not null
+    and (select auth.uid()) = reporter_id
+    and reporter_id <> reported_user_id
+  );
 
 create or replace function public.submit_tikora_user_report(
   p_reported_user_id uuid,
@@ -43,9 +57,8 @@ create or replace function public.submit_tikora_user_report(
 )
 returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = ''
-set row_security = off
 as $$
 declare
   v_reporter_id uuid := auth.uid();
@@ -53,7 +66,7 @@ declare
 begin
   if v_reporter_id is null then raise exception 'Sign in to submit a report'; end if;
   if p_reported_user_id is null or p_reported_user_id = v_reporter_id then
-    raise exception 'Choose another account to report';
+    raise exception 'Choose another Tikora account to report';
   end if;
   if p_reason is null or p_reason not in (
     'Spam or unwanted messages',
@@ -69,13 +82,21 @@ begin
   if not exists (select 1 from public.profiles where id = p_reported_user_id) then
     raise exception 'This Tikora account could not be found';
   end if;
-  if (select count(*) from public.tikora_user_reports
-      where reporter_id = v_reporter_id and created_at > now() - interval '24 hours') >= 20 then
+  if (
+    select count(*) from public.tikora_user_reports
+    where reporter_id = v_reporter_id and created_at > now() - interval '24 hours'
+  ) >= 20 then
     raise exception 'You have reached the daily report limit';
   end if;
 
   insert into public.tikora_user_reports (reporter_id, reported_user_id, reason, details, source)
-  values (v_reporter_id, p_reported_user_id, p_reason, nullif(trim(p_details), ''), left(coalesce(p_source, 'inbox'), 40))
+  values (
+    v_reporter_id,
+    p_reported_user_id,
+    p_reason,
+    nullif(trim(p_details), ''),
+    left(coalesce(p_source, 'inbox'), 40)
+  )
   returning id into v_report_id;
   return v_report_id;
 end;
@@ -84,9 +105,7 @@ $$;
 revoke all on function public.submit_tikora_user_report(uuid, text, text, text) from public, anon;
 grant execute on function public.submit_tikora_user_report(uuid, text, text, text) to authenticated;
 
-
--- Per-conversation controls sync to the signed-in account. Message muting is
--- enforced by suppressing the generated DM activity notification, not delivery.
+-- Conversation preferences are private to the account that owns the conversation.
 create table if not exists public.tikora_inbox_preferences (
   user_id uuid not null references public.profiles(id) on delete cascade,
   peer_id uuid not null references public.profiles(id) on delete cascade,
@@ -102,12 +121,31 @@ create table if not exists public.tikora_inbox_preferences (
 
 alter table public.tikora_inbox_preferences enable row level security;
 revoke all on table public.tikora_inbox_preferences from anon, authenticated;
-grant select on table public.tikora_inbox_preferences to authenticated;
+grant select, insert, update on table public.tikora_inbox_preferences to authenticated;
 
 drop policy if exists "users can read their inbox preferences" on public.tikora_inbox_preferences;
 create policy "users can read their inbox preferences"
   on public.tikora_inbox_preferences for select to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) is not null and (select auth.uid()) = user_id);
+
+drop policy if exists "users can create their inbox preferences" on public.tikora_inbox_preferences;
+create policy "users can create their inbox preferences"
+  on public.tikora_inbox_preferences for insert to authenticated
+  with check (
+    (select auth.uid()) is not null
+    and (select auth.uid()) = user_id
+    and user_id <> peer_id
+  );
+
+drop policy if exists "users can update their inbox preferences" on public.tikora_inbox_preferences;
+create policy "users can update their inbox preferences"
+  on public.tikora_inbox_preferences for update to authenticated
+  using ((select auth.uid()) is not null and (select auth.uid()) = user_id)
+  with check (
+    (select auth.uid()) is not null
+    and (select auth.uid()) = user_id
+    and user_id <> peer_id
+  );
 
 create or replace function public.set_tikora_inbox_preferences(
   p_peer_id uuid,
@@ -119,10 +157,9 @@ create or replace function public.set_tikora_inbox_preferences(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
-set row_security = off
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
 begin
@@ -162,40 +199,46 @@ begin
     'alert_tone', p_alert_tone
   );
 end;
-$;
+$$;
 
 revoke all on function public.set_tikora_inbox_preferences(uuid, boolean, boolean, boolean, text, text) from public, anon;
 grant execute on function public.set_tikora_inbox_preferences(uuid, boolean, boolean, boolean, text, text) to authenticated;
 
-create or replace function public.suppress_muted_tikora_dm_notification()
+-- This invoker trigger is called by the existing SECURITY DEFINER activity
+-- notification function. It suppresses only the notification row, never delivery.
+create or replace function public.skip_muted_tikora_dm_notification()
 returns trigger
 language plpgsql
-security definer
 set search_path = ''
-set row_security = off
-as $
+as $$
+declare
+  v_sender_id uuid;
 begin
-  if exists (
+  if new.notification_type <> 'direct_message' or new.reference_id is null then
+    return new;
+  end if;
+
+  select sender_id into v_sender_id
+  from public.dm_messages
+  where id = new.reference_id;
+
+  if v_sender_id is not null and exists (
     select 1 from public.tikora_inbox_preferences
-    where user_id = new.recipient_id
-      and peer_id = new.sender_id
+    where user_id = new.user_id
+      and peer_id = v_sender_id
       and muted_messages = true
   ) then
-    delete from public.user_notifications
-    where user_id = new.recipient_id
-      and notification_type = 'direct_message'
-      and reference_id = new.id;
+    return null;
   end if;
   return new;
 end;
-$;
+$$;
 
-revoke all on function public.suppress_muted_tikora_dm_notification() from public, anon, authenticated;
-drop trigger if exists tikora_suppress_muted_dm_notification on public.dm_messages;
-create trigger tikora_suppress_muted_dm_notification
-  after insert on public.dm_messages
-  for each row execute function public.suppress_muted_tikora_dm_notification();
-
+revoke all on function public.skip_muted_tikora_dm_notification() from public, anon, authenticated;
+drop trigger if exists tikora_skip_muted_dm_notification on public.user_notifications;
+create trigger tikora_skip_muted_dm_notification
+  before insert on public.user_notifications
+  for each row execute function public.skip_muted_tikora_dm_notification();
 
 -- Direct-message inserts power per-conversation alert tones and live inbox updates.
 do $inbox_realtime$
