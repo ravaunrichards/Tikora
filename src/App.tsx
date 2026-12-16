@@ -1775,12 +1775,14 @@ function App() {
     const client = supabase
     const account = session
     if (!client || !account) return
-    const channel = client.channel('tikora-dm-inbox-' + account.user.id)
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
+    const channel = apiClient.channel('tikora-dm-inbox-' + userSession.user.id)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'dm_messages',
-        filter: 'recipient_id=eq.' + account.user.id,
+        filter: 'recipient_id=eq.' + userSession.user.id,
       }, (payload) => {
         const row = payload.new as { id: string; sender_id: string; body: string; created_at: string }
         const preferences = { ...defaultInboxPreferences, ...chatPreferences[row.sender_id] }
@@ -1800,23 +1802,25 @@ function App() {
               ? current
               : { ...current, [row.sender_id]: [...existing, message] }
           })
-          void client.from('dm_messages').update({ read_at: new Date().toISOString() })
-            .eq('id', row.id).eq('recipient_id', account.user.id)
+          void apiClient.from('dm_messages').update({ read_at: new Date().toISOString() })
+            .eq('id', row.id).eq('recipient_id', userSession.user.id)
         }
       })
       .subscribe()
-    return () => { void client.removeChannel(channel) }
+    return () => { void apiClient.removeChannel(channel) }
   }, [session?.user.id, activeChat, chatPreferences])
 
   useEffect(() => {
     const client = supabase
     const account = session
     if (!client || !account) return
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
     let cancelled = false
     async function loadInboxPreferences() {
-      const { data, error } = await client.from('tikora_inbox_preferences')
+      const { data, error } = await apiClient.from('tikora_inbox_preferences')
         .select('peer_id, muted_messages, muted_calls, pinned, bubble_style, alert_tone')
-        .eq('user_id', account.user.id)
+        .eq('user_id', userSession.user.id)
       if (cancelled || error || !data) return
       const restored = Object.fromEntries(data.map((row) => [row.peer_id, {
         mutedMessages: Boolean(row.muted_messages),
