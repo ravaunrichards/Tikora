@@ -4898,7 +4898,7 @@ function App() {
               <label className="field-label" htmlFor="live-audience">Who can watch?</label>
               <select id="live-audience" className="text-field" value={liveAudience} onChange={(event) => setLiveAudience(event.target.value as 'Public' | 'Followers' | 'Invite only')}><option>Public</option><option>Followers</option><option>Invite only</option></select>
               <label className="field-label" htmlFor="live-quality">Video quality</label>
-              <select id="live-quality" className="text-field" value={liveQuality} onChange={(event) => setLiveQuality(event.target.value as 'Auto' | 'Standard' | 'High')}><option>Auto</option><option>Standard</option><option>High</option></select>
+              <select id="live-quality" className="text-field" value={liveQuality} onChange={(event) => setLiveQuality(event.target.value as 'Auto' | 'Standard' | 'High')}><option value="Auto">Auto</option><option value="Standard">Standard · 720p</option><option value="High">High · 1080p</option></select>
               <div className="fan-club-toggle-row"><div><strong>Allow comments</strong><span>Let viewers participate in LIVE chat.</span></div><button type="button" className={liveCommentsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE comments" aria-pressed={liveCommentsEnabled} onClick={() => setLiveCommentsEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Allow co-host invitations</strong><span>Let the room host invite other creators.</span></div><button type="button" className={liveCoHostsEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle co-host invitations" aria-pressed={liveCoHostsEnabled} onClick={() => void saveCohostEnabled(!liveCoHostsEnabled)}><i /></button></div>
               <div className="fan-club-toggle-row"><div><strong>Enable replay preference</strong><span>Save this room preference. It does not start a recording; LiveKit Egress and storage must be configured.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
@@ -5068,6 +5068,7 @@ function App() {
             <aside className="room-chat">
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
               <div className="room-chat-messages">
+                {activeRoom.commentsEnabled === false ? <div className="room-chat-message system"><strong>Tikora</strong><span>Comments are disabled by the host.</span></div> : <>
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
                   ? liveChatMessages.map((message) => {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
@@ -5075,8 +5076,9 @@ function App() {
                   })
                   : <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
+                </>}
               </div>
-              <form className="room-chat-compose" onSubmit={sendLiveChatMessage}><input value={liveChatDraft} onChange={(event) => setLiveChatDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit" disabled={liveChatBusy || !liveChatDraft.trim()}>➤</button></form>
+              {activeRoom.commentsEnabled !== false && <form className="room-chat-compose" onSubmit={sendLiveChatMessage}><input value={liveChatDraft} onChange={(event) => setLiveChatDraft(event.target.value)} placeholder="Say something kind..." /><button type="submit" disabled={liveChatBusy || !liveChatDraft.trim()}>➤</button></form>}
               <div className="room-chat-bottom"><button disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}>🎁 {activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Send a gift'}</button><span>Be kind. Keep it safe.</span></div>
             </aside>
           </div>
