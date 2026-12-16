@@ -62,42 +62,13 @@ Screen Time is a local-device feature: it counts Tikora foreground time only, ke
 
 ## Database and deployment prerequisites
 
-The following migrations are committed in order, with unique versions:
+Tikora's database definition is maintained in **32 sequential, timestamped Supabase migrations** under `supabase/migrations/`. The chain creates the dedicated `tikora` schema, application tables, RLS policies, RPCs, indexes, Realtime publication entries and Storage policies. It must be tested as a complete chain on an isolated local Supabase stack before it is applied remotely.
 
-1. `001_tikora_core.sql`
-2. `002_live_room_access_hardening.sql`
-3. `003_creator_studio_and_community.sql`
-4. `004_social_interactions_and_media.sql`
-5. `005_activity_notifications_and_profile_media.sql`
-6. `006_live_battles_and_goals.sql`
-7. `007_live_chat_and_cohost_formats.sql`
-8. `008_atomic_cohost_capacity.sql`
-9. `009_creator_stories.sql`
-10. `010_live_multi_guest.sql`
-11. `011_live_gifting_ledger.sql`
-12. `012_gifter_level_program.sql`
-13. `013_live_gift_reference_catalogue.sql`
-14. `014_tikora_feature_countdowns.sql`
-15. `015_help_centre_support_requests.sql`
-16. `016_live_guardians_and_viewer_rankings.sql`
-17. `017_fan_club_persistent_preferences.sql`
-18. `018_fan_club_community.sql`
-19. `019_live_participation_hardening.sql`
-20. `020_daily_creator_rankings_popular_live.sql`
-21. `021_wallet_topups.sql`
-22. `022_live_goal_lifecycle_realtime.sql`
-23. `023_live_viewer_like_goal_progress.sql`
-24. `024_live_gifting_controls.sql`
-25. `025_video_gifts_verification_account_lifecycle.sql`
-26. `026_post_audio_soundtracks.sql`
-27. `027_live_gifting_access_hardening.sql`
-28. `028_live_studio_room_preferences.sql`
-29. `029_inbox_reports.sql`
-30. `030_direct_calls.sql`
-31. `031_platform_account_moderation.sql`
+The verified remote target is the active Supabase project named **Tikora**, project ref `wqakxkumflxptmhwktoz`. Its live inventory was checked before provisioning: there is currently no Tikora application schema, no application tables, no migration history, no Storage buckets and no deployed Tikora Edge Functions. A platform-owned public RLS event-trigger helper is present and is hardened by migration `20261215000032_harden_rls_event_trigger_privileges.sql`.
 
-Also required: configure Supabase URL/anon key, apply and validate RLS migrations 001–031, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 010 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 010, 011, 012 and 022 add chat/participant/guest/gift/earning/enrollment/goal Realtime tables), configure PayPal merchant secrets and webhook, define and activate approved wallet top-up packages, deploy `delete-tikora-account` with the Supabase service-role secret for irreversible account deletion, configure LiveKit Egress for recording, connect a production video-processing/effects export service, and configure AI services for Livo. Creator revenue-share policy, cash conversion and payouts still need separate business, legal and reconciliation work.
+The repository's migration chain has **not yet been applied** to that remote project. Do not use a database reset against the hosted project. After the full local migration test passes, link the repository to the verified project ref, inspect `supabase migration list --remote`, and apply the committed migrations with the Supabase CLI. Do not use the Supabase project that hosts Minglora or any other application's data.
 
+The frontend and all Supabase Edge Function clients use the dedicated `tikora` schema. The API must expose `tikora` through PostgREST, while Storage policies continue to target Supabase's `storage` schema. Keep the two reference repositories read-only; no reference content or user data is copied into the remote database.
 
 ## Current visual effects boundary
 
