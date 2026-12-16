@@ -779,6 +779,8 @@ function App() {
   const [selectedMediaName, setSelectedMediaName] = useState('')
   const [selectedMediaUrl, setSelectedMediaUrl] = useState('')
   const [selectedMediaKind, setSelectedMediaKind] = useState<'image' | 'video' | ''>('')
+  const [selectedMediaStoragePath, setSelectedMediaStoragePath] = useState('')
+  const [mediaUploadBusy, setMediaUploadBusy] = useState(false)
   const [selectedProfilePhotoName, setSelectedProfilePhotoName] = useState('')
   const [selectedProfilePhotoUrl, setSelectedProfilePhotoUrl] = useState('')
   const [profileAvatarUrl, setProfileAvatarUrl] = useState('')
@@ -3785,6 +3787,27 @@ function App() {
     setNotifications((current) => current.map((item) => ({ ...item, read: true })))
   }
 
+  async function uploadSelectedCreatorMedia() {
+    if (!supabase || !session) {
+      notify('Sign in to upload media to your Tikora account.')
+      return
+    }
+    if (!selectedMediaUrl || !selectedMediaName) {
+      notify('Choose a photo or video before uploading.')
+      return
+    }
+    setMediaUploadBusy(true)
+    try {
+      const path = await uploadTikoraDataUrl(supabase, session.user.id, 'posts', selectedMediaUrl)
+      setSelectedMediaStoragePath(path)
+      notify('Media uploaded successfully to your private Tikora storage.')
+    } catch (error) {
+      notify('Media upload failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
+    } finally {
+      setMediaUploadBusy(false)
+    }
+  }
+
   async function saveProfileEdits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const avatarChanged = Boolean(selectedProfilePhotoName && selectedProfilePhotoUrl)
@@ -4960,9 +4983,9 @@ function App() {
           <div className="studio-overview-grid">
             <section className="panel-card">
               <div className="eyebrow">MEDIA GALLERY</div><h2>Choose media</h2><p className="studio-muted">Select a photo or video from your device to prepare a creator post, story or profile update.</p>
-              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device</small><input type="file" accept="image/*,video/*" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; setSelectedMediaName(chosen.name); setSelectedMediaKind(chosen.type.startsWith('video/') ? 'video' : 'image'); setSelectedMediaUrl(URL.createObjectURL(chosen)) }} /></label>
+              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device</small><input type="file" accept="image/*,video/*" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; if (chosen.size > 25 * 1024 * 1024) { notify('This file is larger than Tikora storage allows (25 MB).'); event.currentTarget.value = ''; return } setSelectedMediaName(chosen.name); setSelectedMediaKind(chosen.type.startsWith('video/') ? 'video' : 'image'); setSelectedMediaStoragePath(''); setSelectedMediaUrl(URL.createObjectURL(chosen)) }} /></label>
               {selectedMediaUrl && <div className="media-preview-stage">{selectedMediaKind === 'video' ? <video src={selectedMediaUrl} controls playsInline /> : <img src={selectedMediaUrl} alt="Selected local media preview" />}<span>{selectedMediaName}</span></div>}
-              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>Selected on this device; not uploaded yet.</small></div><button onClick={() => { setSelectedMediaName(''); setSelectedMediaUrl(''); setSelectedMediaKind('') }}>Remove</button></div>}
+              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>{selectedMediaStoragePath ? 'Uploaded to private Tikora storage.' : 'Selected on this device; not uploaded yet.'}</small></div><button onClick={() => { setSelectedMediaName(''); setSelectedMediaUrl(''); setSelectedMediaKind(''); setSelectedMediaStoragePath('') }}>Remove</button></div>}{selectedMediaName && <button className="button button-primary full-button" disabled={mediaUploadBusy || Boolean(selectedMediaStoragePath) || !supabase || !session} onClick={() => void uploadSelectedCreatorMedia()}>{mediaUploadBusy ? 'Uploading…' : selectedMediaStoragePath ? 'Uploaded successfully' : 'Upload to Tikora'}</button>}
               {selectedMediaKind === 'video' && <div className="media-editor-controls">
                 <div className="eyebrow">TRIM CLIP</div><div className="trim-range-row"><label>Start <strong>{clipStart}%</strong><input type="range" min="0" max={Math.max(0, clipEnd - 1)} value={clipStart} onChange={(event) => setClipStart(Math.min(Number(event.target.value), clipEnd - 1))} /></label><label>End <strong>{clipEnd}%</strong><input type="range" min={Math.min(100, clipStart + 1)} max="100" value={clipEnd} onChange={(event) => setClipEnd(Math.max(Number(event.target.value), clipStart + 1))} /></label></div>
                 <label className="field-label" htmlFor="creator-soundtrack">Soundtrack</label><select id="creator-soundtrack" className="text-field" value={selectedSoundtrack} onChange={(event) => setSelectedSoundtrack(event.target.value)}><option>No soundtrack</option><option>Original audio</option><option>Island mood</option><option>Creator beat</option><option>Acoustic morning</option></select>
