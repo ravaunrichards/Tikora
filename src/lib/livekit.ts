@@ -1,4 +1,5 @@
-import { Room, Track, VideoPresets, type LocalTrackPublication } from 'livekit-client'
+import { Room, VideoPresets, type LocalTrackPublication } from 'livekit-client'
+import { Track } from 'livekit-client'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 
