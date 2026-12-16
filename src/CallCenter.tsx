@@ -19,7 +19,6 @@ type Props = {
   peerName: string
   mutedPeerIds: string[]
   showControls: boolean
-  onNotify: (message: string) => void
 }
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
