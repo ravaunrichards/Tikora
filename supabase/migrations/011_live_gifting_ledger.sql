@@ -173,14 +173,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   insert into public.gifter_progress(user_id, xp)
   values (new.id, 0)
   on conflict (user_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists tikora_initialize_gifter_progress on public.profiles;
 create trigger tikora_initialize_gifter_progress
@@ -416,7 +416,7 @@ begin
     alter publication supabase_realtime add table public.gift_events;
   end if;
 end;
-$;
+$$;
 
 do $
 declare
@@ -433,7 +433,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$$;
 
 -- Newly provisioned users receive the level-one badge through the profile trigger;
 -- backfill existing profiles and their already-earned levels idempotently.
