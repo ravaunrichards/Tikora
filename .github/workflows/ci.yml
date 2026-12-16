@@ -45,6 +45,9 @@ jobs:
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 
+      - name: Validate LIVE camera flip and landscape controls
+        run: npm run check:live-camera-controls
+
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 

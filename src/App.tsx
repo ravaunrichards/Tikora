@@ -21,7 +21,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, type TikoraVideoQuality } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, type TikoraVideoQuality } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -714,6 +714,7 @@ function App() {
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
+  const [landscapeModeActive, setLandscapeModeActive] = useState(false)
   const [battle, setBattle] = useState(false)
   const [backendBattleId, setBackendBattleId] = useState<string | null>(null)
   const [battleScore, setBattleScore] = useState({ a: 529, b: 218 })
@@ -2347,6 +2348,8 @@ function App() {
   }
 
   async function disconnectLiveMedia() {
+    await setTikoraLandscapeMode(false).catch(() => false)
+    setLandscapeModeActive(false)
     if (liveKitRoom) {
       await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
       await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
@@ -2414,6 +2417,26 @@ function App() {
     if (liveKitRoom && activeRoom?.canPublish && activeRoom.mode === 'Camera') {
       try { await liveKitRoom.localParticipant.setCameraEnabled(!nextCameraOff) }
       catch (error) { notify(error instanceof Error ? error.message : 'Could not change camera state') }
+    }
+  }
+
+  async function flipLiveCamera() {
+    if (!liveKitRoom || !activeRoom?.canPublish || activeRoom.mode !== 'Camera') return
+    try {
+      const cameraName = await flipTikoraCamera(liveKitRoom)
+      notify(cameraName ? 'Switched to ' + cameraName : 'Camera switched.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Unable to switch camera.')
+    }
+  }
+
+  async function toggleLiveLandscapeMode() {
+    try {
+      const enabled = await setTikoraLandscapeMode(!landscapeModeActive)
+      setLandscapeModeActive(enabled)
+      notify(enabled ? 'Landscape orientation enabled where supported.' : 'Landscape orientation released.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Landscape orientation is not supported on this device.')
     }
   }
 
@@ -5052,7 +5075,11 @@ function App() {
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
                   ? <button className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareBusy ? 'Starting…' : screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>
                   : activeRoom.mode === 'Camera' && activeRoom.canPublish
-                    ? <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
+                    ? <>
+                      <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>
+                      <button className="room-control" onClick={() => void flipLiveCamera()}><span>⇄</span><small>Flip</small></button>
+                      <button className={landscapeModeActive ? 'room-control active' : 'room-control'} aria-pressed={landscapeModeActive} onClick={() => void toggleLiveLandscapeMode()}><span>▱</span><small>{landscapeModeActive ? 'Portrait' : 'Landscape'}</small></button>
+                    </>
                     : null}
                 <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
