@@ -37,16 +37,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
    Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to deployed Edge Functions. Never expose the service-role key or provider secrets in browser variables.
 
-5. The live project currently has `delete-tikora-account` deployed. After the relevant secrets are configured, deploy the remaining functions:
-
-   ```bash
-   supabase functions deploy livekit-token
-   supabase functions deploy manage-live-participant
-   supabase functions deploy cleanup-expired-stories
-   supabase functions deploy paypal-create-order
-   supabase functions deploy paypal-capture-order
-   supabase functions deploy paypal-webhook
-   ```
+5. All seven repository Edge Functions are deployed and report `ACTIVE` in the verified Tikora project: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Redeploy a function only after its source changes. `cleanup-expired-stories` and `paypal-webhook` deliberately use `verify_jwt = false` because each validates its own server-side bearer/signature authentication; all other functions require Supabase JWT verification. The repository CI check enforces these settings. Deployment does not mean provider credentials or external schedules are configured: complete the secret and scheduler steps below before enabling those integrations.
 
    Migration 010 is already recorded. The token and participant-management functions enforce the independent Multi-Guest roster and Co-host roster; do not treat them as a single guest-seat feature.
 
@@ -80,12 +71,7 @@ The included `send_gift` SQL function is the server-side atomic gift ledger. Mig
 
 ## 6. Expired Stories cleanup
 
-Migration 009 is already recorded. Deploy the scheduled cleanup function:
-
-```bash
-supabase functions deploy cleanup-expired-stories
-supabase secrets set STORIES_CLEANUP_SECRET=<long-random-secret>
-```
+Migration 009 is already recorded and `cleanup-expired-stories` is deployed. Configure a long random `STORIES_CLEANUP_SECRET` in Supabase Edge Function Secrets. Do not commit it or paste it into chat.
 
 Configure a trusted scheduler to send an HTTP POST to the deployed function URL with `Authorization: Bearer <the-same-secret>` at least hourly. The function uses the server-side `SUPABASE_SERVICE_ROLE_KEY` to remove expired story objects and rows. Never place the cleanup secret or service-role key in browser code.
 
@@ -94,13 +80,7 @@ Configure a trusted scheduler to send an HTTP POST to the deployed function URL 
 
 Migration 010 creates separate `live_guest_invitations` and `live_guest_participants` tables. Guests do not occupy Co-host seats or change the Duo/Trio/Squad/Team 2v2 host composition. The authenticated LIVE host manages the guest invitation toggle and capacity; invitees accept or decline from Notifications. Accepted guests receive their own LiveKit publishing authorization, can receive LIVE gifts, and can leave or be removed.
 
-After configuring the LiveKit secrets, deploy the updated token function:
-
-```bash
-supabase functions deploy livekit-token
-```
-
-The repository changes do not apply the migration or deploy the Edge Function to your Supabase project. Keep the LiveKit API key and secret server-side.
+The `livekit-token` and `manage-live-participant` functions are deployed. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in Supabase Edge Function Secrets, then test authenticated host, Co-host, Multi-Guest and viewer token issuance against a real LiveKit project. Redeploy only when their source changes. Keep the LiveKit API key and secret server-side.
 
 
 ## 8. LIVE gifting and creator support ledger
@@ -167,7 +147,7 @@ Migration 021 adds admin-configured wallet packages and a server-side PayPal che
 
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
-The 35 database migrations are already recorded; do not reapply them. Configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and `TIKORA_APP_URL` as Supabase Edge Function secrets, then deploy `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
+The 35 database migrations are already recorded; do not reapply them. Configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and `TIKORA_APP_URL` as Supabase Edge Function secrets, The three PayPal Edge Functions are already deployed; register the webhook URL and verify signed sandbox events before enabling any live packages. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
 
 
 ## Android application
@@ -192,16 +172,16 @@ The Create composer includes a device-camera capture hint, the existing photo/vi
 
 Migration `029_inbox_reports.sql` adds private per-conversation preferences for muted messages, muted calls, pinning, chat-bubble style and alert tone, plus authenticated account reports with reason validation, a 2,000-character detail limit and a daily submission limit. It also publishes direct-message inserts to Supabase Realtime so the inbox can refresh and play the selected alert tone.
 
-Migration 029 is already recorded in the live Tikora project; deploy the relevant Edge Function and configure its secrets before relying on live calls. The inbox keeps device-local preferences as a preview/fallback when no configured authenticated backend is available. Message muting suppresses direct-message notification rows while preserving message delivery. Migration 030 adds one-to-one audio/video call signaling, participant-only call records, muted-call enforcement before ringing, and a separate LiveKit room for each accepted call. Deploy the updated `livekit-token` Edge Function and configure the existing LiveKit server secrets before enabling calls. Community Gifts reuses the existing Gift Gallery rather than creating a second gift catalogue or wallet. Suggested creators reuse the existing creator discovery and Co-host suggestion flows.
+Migration 029 is already recorded in the live Tikora project; configure and verify the relevant server-side secrets before relying on live calls; all seven repository Edge Functions are already deployed. The inbox keeps device-local preferences as a preview/fallback when no configured authenticated backend is available. Message muting suppresses direct-message notification rows while preserving message delivery. Migration 030 adds one-to-one audio/video call signaling, participant-only call records, muted-call enforcement before ringing, and a separate LiveKit room for each accepted call. `livekit-token` is deployed; configure and verify the existing LiveKit server secrets before enabling calls. Community Gifts reuses the existing Gift Gallery rather than creating a second gift catalogue or wallet. Suggested creators reuse the existing creator discovery and Co-host suggestion flows.
 
 
 ## 16. One-to-one audio and video calls
 
 Migration `030_direct_calls.sql` adds participant-scoped call records, authenticated start/answer/decline/end RPCs, realtime call-state updates and server-side enforcement of each recipient's per-conversation Mute calls preference. The Inbox provides audio and video call actions, incoming-call answer/decline, microphone and camera controls, cancellation and hang-up. Each call uses its own LiveKit room and the existing `livekit-token` Edge Function; it does not reuse public LIVE rooms or the gift/chat ledger.
 
-Migration 030 is already recorded in the verified Tikora database. Deploy the updated `livekit-token` Edge Function and confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
+Migration 030 is already recorded in the verified Tikora database. Confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets; `livekit-token` is already deployed. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
 
-**Current project verification (2026-12-16):** the existing Tikora Supabase project is active and has all 35 timestamped migrations applied. The production schema has 63 public tables, RLS enabled on every public table, 141 public policies, 19 Realtime tables and the private `tikora-media` bucket. No user accounts, wallets, sample media or demo transactions were created during provisioning. LiveKit, PayPal and scheduled story-cleanup functions remain pending their provider secrets.
+**Current project verification (2026-12-16):** the existing Tikora Supabase project is active and has all 35 timestamped migrations applied. The production schema has 63 public tables, RLS enabled on every public table, 141 public policies, 19 Realtime tables and the private `tikora-media` bucket. No user accounts, wallets, sample media or demo transactions were created during provisioning. All seven repository Edge Functions are deployed and ACTIVE; provider secret values cannot be inspected through the connected management interface, and the story-cleanup scheduler/PayPal webhook registration still require verification.
 
 
 ## 17. Required production provider configuration
@@ -214,7 +194,7 @@ Configure these as **Supabase Edge Function secrets**, never as browser environm
 
 Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` into Edge Functions. Never copy the service-role key into client code or a `VITE_*` variable.
 
-After configuring the corresponding provider secrets, deploy only the functions whose required secrets are present:
+All seven functions are already deployed. After changing function source, redeploy the relevant function; these commands preserve the required JWT-verification settings:
 
 ```bash
 supabase functions deploy livekit-token

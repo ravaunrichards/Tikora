@@ -8,7 +8,9 @@ This document lists the external provider configuration still required before Ti
 - The production project already records all 35 timestamped migrations.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
 - The private `tikora-media` bucket exists.
-- Only `delete-tikora-account` is currently deployed.
+- All seven repository Edge Functions report `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`.
+- Provider secret inventory is not exposed by the connected management interface; LiveKit, story-cleanup and PayPal secret presence/validity remain unverified.
+- The trusted story-cleanup scheduler and PayPal webhook registration remain external activation tasks.
 - No sample accounts, posts, wallets, wallet transactions, gift events or stories were created during provisioning. The reference-backed gift catalogue is present as catalogue data, not as sent gifts or user balances.
 
 ## Supabase-managed Edge Function environment
@@ -34,7 +36,7 @@ Functions that require these values:
 - `livekit-token`
 - `manage-live-participant`
 
-Without these secrets and deployment, authenticated LIVE token issuance, server-side participant moderation and real multi-host publishing are not production-active.
+Without these secrets and successful end-to-end tests, authenticated LIVE token issuance, server-side participant moderation and real multi-host publishing are not production-active.
 
 ## Story cleanup
 
@@ -66,9 +68,9 @@ Functions:
 
 Do not enable real-money top-ups until the merchant account, live-versus-sandbox environment, currency, price table, webhook registration, refund policy and user-facing payment terms have been verified. The repository must not simulate successful payments or credit coins without a verified PayPal capture.
 
-## Deploy after secrets are configured
+## Deployment verification
 
-Install and authenticate the Supabase CLI with an authorized project access token, then deploy the missing functions individually:
+All seven repository functions are already deployed. Redeploy only after source changes. The repository configuration and CI enforce these JWT settings: `cleanup-expired-stories` and `paypal-webhook` have platform JWT verification disabled because they validate a server-side bearer secret or PayPal signature in the handler; all other functions require Supabase JWT verification. Install and authenticate the Supabase CLI with an authorized project access token if you need to redeploy a changed function:
 
 ```sh
 supabase functions deploy livekit-token --project-ref wqakxkumflxptmhwktoz
@@ -79,11 +81,11 @@ supabase functions deploy paypal-capture-order --project-ref wqakxkumflxptmhwkto
 supabase functions deploy paypal-webhook --project-ref wqakxkumflxptmhwktoz
 ```
 
-After deployment, verify each function's status and logs, exercise authenticated LiveKit token issuance and participant removal, verify scheduled story cleanup with the shared secret, and complete a PayPal sandbox checkout plus signed webhook before enabling live payments.
+Verify each function's status and logs, exercise authenticated LiveKit token issuance and participant removal after configuring LiveKit secrets, verify scheduled story cleanup after configuring its shared secret and trusted scheduler, and complete a PayPal sandbox checkout plus signed webhook after configuring merchant credentials and registering the webhook. Do not enable live payments until approved package prices, currency, merchant and refund policy are in place.
 
 ## Production boundary
 
-Until the relevant provider credentials and functions are in place:
+Until the relevant provider credentials and external scheduler/webhook configuration are verified:
 
 - LiveKit-backed publishing and moderation are unavailable.
 - Scheduled story cleanup is unavailable.
