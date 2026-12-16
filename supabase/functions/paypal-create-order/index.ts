@@ -33,6 +33,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const userClient = createClient(supabaseUrl, anonKey, {
+    db: { schema: 'tikora' },
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -47,6 +48,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
+    db: { schema: 'tikora' },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: selectedPackage, error: packageError } = await admin
