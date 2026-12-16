@@ -107,7 +107,7 @@ The checkout UI and PayPal Edge Functions are committed with migration 021. This
 
 ## Creator camera capture and audio attachments
 
-The Create composer now provides a device-camera capture hint plus the existing image/video picker and a separate creator-owned audio attachment. Soundtracks are stored in the existing private media bucket and are signed only for viewers authorized by the linked post's owner/public/follower visibility policy. Audio is explicit-playback only and does not change `media_type`, video-gifting rules or the existing synthesized LIVE gift sounds. Migration 026 is already applied to the verified Tikora project. Camera capture depends on the target browser/WebView and device permissions; soundtrack playback is not a video mixing or export pipeline. Camera capture depends on the target browser/WebView and device permissions; soundtrack playback is not a video mixing or export pipeline.
+The Create composer now provides a device-camera capture hint plus the existing image/video picker and a separate creator-owned audio attachment. Soundtracks are stored in the existing private media bucket and are signed only for viewers authorized by the linked post's owner/public/follower visibility policy. Audio is explicit-playback only and does not change `media_type`, video-gifting rules or the existing synthesized LIVE gift sounds. Migration 026 is already applied to the verified Tikora project. Camera capture depends on the target browser/WebView and device permissions; soundtrack playback is not a video mixing or export pipeline.
 
 
 ### Inbox controls and account reporting
