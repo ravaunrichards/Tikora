@@ -20,4 +20,4 @@ The replay toggle stores the creator's preference in `live_rooms.replay_enabled`
 
 ## Deployment
 
-Apply Supabase migrations 001–028 in order to the dedicated Tikora Supabase project. Do not apply these migrations to the separate Minglora project. Run `npm run check:live-studio`, the full CI workflow and the Android build after deployment.
+The verified Tikora Supabase project already records all 35 timestamped migrations in the canonical `public` schema. Do not create a second `tikora` schema, reset the hosted database, or replay the existing migration history. Keep the separate Minglora project untouched. Run `npm run check:live-studio`, the full CI workflow and the Android build after deployment.
