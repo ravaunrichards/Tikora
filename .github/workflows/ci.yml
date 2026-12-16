@@ -42,6 +42,9 @@ jobs:
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 
+      - name: Validate Multi-Guest layouts, settings and host authorization
+        run: npm run check:guest-layouts
+
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 
