@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "references:init": "git submodule update --init --recursive",
     "typecheck": "tsc --noEmit",
     "check:migrations": "node scripts/check-migration-versions.mjs",
     "check:references": "node scripts/check-reference-manifest.mjs",
