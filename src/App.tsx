@@ -2504,7 +2504,7 @@ function App() {
       if (accept && invite.roomId) {
         const { data: roomRecord, error: roomError } = await supabase
           .from('live_rooms')
-          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled')
+          .select('id, room_name, title, mode, audience, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled')
           .eq('id', invite.roomId)
           .eq('status', 'live')
           .single()
@@ -2513,7 +2513,7 @@ function App() {
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-            await enableTikoraPublisherMedia(room, roomRecord.mode)
+            await enableTikoraPublisherMedia(room, roomRecord.mode, videoQualityFromDatabase(roomRecord.video_quality))
             setMuted(false)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
@@ -2521,7 +2521,7 @@ function App() {
             setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
             setLiveCoHostsEnabled(roomRecord.cohost_enabled)
             setLiveKitRoom(room)
-            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false })
+            setActiveRoom({ id: roomRecord.id, roomName: roomRecord.room_name, name: invite.creator.name, handle: invite.creator.handle, title: roomRecord.title, mode: roomRecord.mode === 'audio_only' ? 'Audio only' : roomRecord.mode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera', isMine: false, viewers: 0, audience: roomRecord.audience, canPublish: true, participationRole: 'co_host', giftsEnabled: roomRecord.gifts_enabled !== false, commentsEnabled: roomRecord.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomRecord.video_quality), replayEnabled: roomRecord.replay_enabled !== false })
             await refreshLiveParticipants(invite.roomId)
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Could not connect to the invited LIVE room')
@@ -2677,7 +2677,7 @@ function App() {
 
     try {
       const { data: roomRecord, error: roomError } = await supabase.from('live_rooms')
-        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled')
+        .select('id, room_name, title, mode, audience, host_id, cohost_format, cohost_enabled, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled')
         .eq('id', String(roomId))
         .eq('status', 'live')
         .single()
@@ -2704,6 +2704,9 @@ function App() {
         canPublish: true,
         participationRole: 'guest',
         giftsEnabled: roomRecord.gifts_enabled !== false,
+        commentsEnabled: roomRecord.comments_enabled !== false,
+        videoQuality: videoQualityFromDatabase(roomRecord.video_quality),
+        replayEnabled: roomRecord.replay_enabled !== false,
       })
       await refreshLiveParticipants(roomRecord.id)
       setGuestInvites((current) => current.map((item) => item.invitationId === invite.invitationId ? { ...item, status: 'accepted' } : item))
@@ -4113,6 +4116,9 @@ function App() {
         canPublish: false,
         participationRole: 'viewer',
         giftsEnabled: item.giftsEnabled,
+        commentsEnabled: item.commentsEnabled,
+        videoQuality: item.videoQuality,
+        replayEnabled: item.replayEnabled,
       })
       await refreshLiveParticipants(item.id)
     } catch (error) {
@@ -4170,6 +4176,9 @@ function App() {
       cohostFormat: arrangementFromDatabase(room.cohost_format),
       cohostEnabled: Boolean(room.cohost_enabled),
       giftsEnabled: room.gifts_enabled !== false,
+      commentsEnabled: room.comments_enabled !== false,
+      videoQuality: videoQualityFromDatabase(room.video_quality),
+      replayEnabled: room.replay_enabled !== false,
     }
     await joinBackendLiveRoom(item)
   }
