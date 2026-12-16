@@ -32,6 +32,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    db: { schema: 'tikora' },
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   })
