@@ -147,7 +147,13 @@ export const leagueTiers = [
 ] as const
 
 export const giftCatalogueReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Video%20Gifts/Video%20Gifts.jpg'
-export const defaultAvatarReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/default%20profile%20avatar/default-profile-avatar-3d.svg'
+export const defaultAvatarReference = '/assets/reference-selected/avatars/default-profile-avatar-3d.svg'
+
+/** Individually supplied level icons, extracted from Temporary-Reference without shipping screenshot sheets. */
+export const gifterLevelBadgeAsset = (level: number) => {
+  const safeLevel = Math.min(50, Math.max(1, Math.floor(level)))
+  return `/assets/reference-selected/gifter-levels/level_${String(safeLevel).padStart(2, '0')}.png`
+}
 export const gifterRewardsReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Gifters%20Rewards.png'
 export const gifterProgressionReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Gifters%20Badge%20Progressions.png'
 export const audioOnlyReference = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/audio%20only%20live/audio-only%20mode.jpg'

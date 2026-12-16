@@ -32,6 +32,12 @@ jobs:
       - name: Validate reference manifest integrity
         run: npm run check:references
 
+      - name: Extract selected individual production assets from references
+        run: npm run assets:extract
+
+      - name: Validate selected production assets and per-badge rendering
+        run: npm run check:reference-assets
+
       - name: Validate complete source folders and Reference Vault navigation
         run: npm run check:reference-tree
 

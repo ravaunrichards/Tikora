@@ -12,6 +12,7 @@ import {
   giftCatalogueReference,
   gifterRewardsReference,
   gifterLevelThresholds as defaultGifterLevelThresholds,
+  gifterLevelBadgeAsset,
   gifterProgressionReference,
   defaultAvatarReference,
   audioOnlyReference,
@@ -524,12 +525,7 @@ function LiveKitRemoteAudio({ track }: { track: Track }) {
   return <div ref={containerRef} className="livekit-remote-audio-track" />
 }
 
-function gifterBadgeSpritePosition(level: number) {
-  const index = Math.max(0, Math.min(49, level - 1))
-  const column = index % 5
-  const row = Math.floor(index / 5)
-  return `${(column / 4) * 100}% ${(row / 9) * 100}%`
-}
+
 
 function EventCountdownCard({ feature, schedule }: { feature: FeatureCountdownDefinition; schedule: FeatureCountdownSchedule }) {
   const [now, setNow] = useState(() => Date.now())
@@ -4623,7 +4619,7 @@ function App() {
             <div className="eyebrow">GIFTER PROGRESSION</div>
             <div className="level-emblem">
               {gifterLevel > 0
-                ? <span className="level-emblem-art" style={{ backgroundPosition: gifterBadgeSpritePosition(gifterLevel) }} aria-label={'Gifter level ' + gifterLevel + ' badge'} />
+                ? <img className="level-emblem-art" src={gifterLevelBadgeAsset(gifterLevel)} alt={'Gifter level ' + gifterLevel + ' badge'} />
                 : <span className="level-emblem-placeholder">✧</span>}
               <span>LV {gifterLevel}</span>
             </div>
@@ -4645,7 +4641,7 @@ function App() {
             <div className="badge-grid">
               {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => (
                 <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}>
-                  <span className="level-badge-art" style={{ backgroundPosition: gifterBadgeSpritePosition(level) }} role="img" aria-label={'Gifter level ' + level + ' badge'} />
+                  <img className="level-badge-art" src={gifterLevelBadgeAsset(level)} alt={'Gifter level ' + level + ' badge'} loading="lazy" />
                   <small>LV {level}</small>
                 </div>
               ))}
