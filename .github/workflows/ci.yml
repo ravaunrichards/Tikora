@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tikora-ci-${{ github.event.pull_request.number || github.ref }}
+  group: tikora-ci-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -20,7 +20,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Fetch reference repositories in parallel
+        run: git -c submodule.fetchJobs=2 submodule update --init --recursive --depth 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -126,6 +129,7 @@ jobs:
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
+          supabase/functions/tikora-provider-health/index.ts
 
       - name: Type-check
         run: npm run typecheck

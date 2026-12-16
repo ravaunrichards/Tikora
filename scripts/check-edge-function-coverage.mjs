@@ -29,6 +29,7 @@ const expectedJwt = {
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-webhook': false,
+  'tikora-provider-health': false,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')

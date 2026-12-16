@@ -17,7 +17,10 @@ jobs:
       - name: Check out Tikora
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Fetch reference repositories in parallel
+        run: git -c submodule.fetchJobs=2 submodule update --init --recursive --depth 1
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -58,14 +61,16 @@ jobs:
 
       - name: Build installable debug APK and release variant
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease bundleRelease
         env:
           TIKORA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TIKORA_ANDROID_KEYSTORE_PASSWORD }}
           TIKORA_ANDROID_KEY_ALIAS: ${{ secrets.TIKORA_ANDROID_KEY_ALIAS }}
           TIKORA_ANDROID_KEY_PASSWORD: ${{ secrets.TIKORA_ANDROID_KEY_PASSWORD }}
 
-      - name: Package APKs and Android source project
+      - name: Package APKs, Play Store bundle, and Android source project
         shell: bash
+        env:
+          TIKORA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TIKORA_ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p delivery
@@ -74,6 +79,12 @@ jobs:
             cp android/app/build/outputs/apk/release/app-release.apk delivery/Tikora-release.apk
           elif [ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
             cp android/app/build/outputs/apk/release/app-release-unsigned.apk delivery/Tikora-release-unsigned.apk
+          fi
+          test -f android/app/build/outputs/bundle/release/app-release.aab
+          if [ -f android/app/tikora-release.jks ] && [ -n "${TIKORA_ANDROID_KEYSTORE_PASSWORD:-}" ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab delivery/Tikora-release.aab
+          else
+            cp android/app/build/outputs/bundle/release/app-release.aab delivery/Tikora-release-unsigned.aab
           fi
           zip -qr delivery/Tikora-Android-Source.zip \
             android capacitor.config.ts package.json package-lock.json \

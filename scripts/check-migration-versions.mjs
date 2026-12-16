@@ -39,7 +39,13 @@ const expected = [
   "20261216051132_032_production_catalogue_and_rpc_hardening.sql",
   "20261216051312_033_rls_auth_initplan_optimization.sql",
   "20261216051353_034_normalize_rls_auth_initplans.sql",
-  "20261216051453_035_consolidate_rls_policies.sql"
+  "20261216051453_035_consolidate_rls_policies.sql",
+  "20261216061726_enable_story_cleanup_scheduler_extensions.sql",
+  "20261216061746_schedule_tikora_expired_story_cleanup.sql",
+  "20261216062022_restrict_internal_account_status_helper.sql",
+  "20261216062122_harden_pg_net_permissions.sql",
+  "20261216062309_store_tikora_public_app_url.sql",
+  "20261216063516_add_missing_foreign_key_indexes.sql"
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the 35 migrations recorded by the live Tikora database')

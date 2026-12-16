@@ -64,6 +64,8 @@ The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual
 - `Tikora.apk` — debug-signed and installable on Android for testing.
 - `Tikora-release-unsigned.apk` — release variant when no signing keystore is configured.
 - `Tikora-release.apk` — signed release APK when release signing secrets are configured.
+- `Tikora-release-unsigned.aab` — unsigned Play Store bundle when no signing keystore is configured.
+- `Tikora-release.aab` — signed Play Store bundle when release signing secrets are configured.
 - `Tikora-Android-Source.zip` — generated Android Studio project and Tikora source.
 - `dist/` — the built website, including `Tikora.html`.
 
@@ -82,6 +84,6 @@ The Android workflow supplies these secrets to the release-signing configuration
 
 ## Backend and payment boundary
 
-The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. The verified Tikora Supabase project already records all 35 timestamped migrations in the canonical `public` schema. Only `delete-tikora-account` is currently deployed; LiveKit, story-cleanup and PayPal functions still require their provider secrets and deployment. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved package values, currency and merchant credentials are configured.
+The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. The production Tikora Supabase project records 41 timestamped migrations, all matched by the repository. Eight Edge Functions are deployed. Expired-story cleanup is scheduled every 15 minutes and its protected endpoint has passed a live HTTP test. The Render site is live with the correct public Supabase URL/key and demo mode disabled. LiveKit and PayPal provider credentials are not yet configured; LIVE token/participant calls and PayPal webhook checks therefore remain unavailable until real credentials are added. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved coin amounts, prices and currency are configured.
 
-This build pipeline does not claim that backend migrations, LiveKit, PayPal or push-notification providers have been deployed.
+The Android workflow builds and packages the web app, APKs and Play Store AAB; it does not deploy database migrations or Edge Functions. Supabase migrations and all eight Edge Functions are already deployed separately. LiveKit and PayPal remain inactive until real provider credentials are configured, and push-notification delivery still requires its production provider credentials.

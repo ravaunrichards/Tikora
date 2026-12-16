@@ -1,29 +1,30 @@
 # Tikora Production Activation Checklist
 
-This document lists the external provider configuration still required before Tikora's LiveKit, story-cleanup and PayPal integrations can be considered production-ready. Do not put secret values in source control, the browser bundle, issue comments or ChatGPT messages.
+This checklist records the live production state and the remaining provider-owned setup. Do not put secret values in source control, the browser bundle, issue comments or chat messages.
 
-## Verified current state
+## Verified production baseline
 
-- Supabase project: `wqakxkumflxptmhwktoz`
-- The production project already records all 35 timestamped migrations.
+- Supabase project: `wqakxkumflxptmhwktoz`.
+- The production database records 41 timestamped migrations; the repository contains the exact same 41 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
 - The private `tikora-media` bucket exists.
-- All seven repository Edge Functions report `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`.
-- Provider secret inventory is not exposed by the connected management interface; LiveKit, story-cleanup and PayPal secret presence/validity remain unverified.
-- The trusted story-cleanup scheduler and PayPal webhook registration remain external activation tasks.
-- No sample accounts, posts, wallets, wallet transactions, gift events or stories were created during provisioning. The reference-backed gift catalogue is present as catalogue data, not as sent gifts or user balances.
+- All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
+- Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
+- Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
+- No sample accounts, posts, wallets, wallet transactions, top-up orders, sent gift events or stories were created. The 1,687-entry gift catalogue is reference-backed catalogue data, not sent gifts or user balances.
+- Security Advisor reports no critical findings. Six public SECURITY DEFINER RPCs remain intentional public read/room-access functions; the internal account-status helper is no longer directly executable by anon/authenticated. The `net` schema is not exposed through the Supabase Data API. Performance and health advisor warning lists are clear. All 44 public foreign-key key sets have valid leading-column indexes; the advisor reports 79 unused-index notices on this low-traffic project, and none were dropped.
 
-## Supabase-managed Edge Function environment
+## Expired-story cleanup — configured and live-tested
 
-Supabase supplies the project URL and platform keys to Edge Functions:
+- `pg_cron` and `pg_net` are enabled.
+- `tikora-cleanup-expired-stories` runs every 15 minutes.
+- The scheduler reads a generated bearer token from Vault; the Edge Function verifies its SHA-256 digest through a service-role-only RPC.
+- No `STORIES_CLEANUP_SECRET` Edge Function environment variable is required.
+- A real database HTTP request returned HTTP 200 with `success=true`; zero rows and objects were deleted because no expired stories existed at the time of the test.
+- An invalid bearer token returned HTTP 401.
+- Keep the scheduler and Vault entries intact. Do not add a second scheduler or duplicate cleanup implementation.
 
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-
-Do not copy the service-role key into frontend variables. It must remain server-side.
-
-## LiveKit
+## LiveKit — credentials still required
 
 Required Supabase Edge Function secrets:
 
@@ -31,63 +32,58 @@ Required Supabase Edge Function secrets:
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
 
-Functions that require these values:
+The private `tikora-provider-health` endpoint currently reports LiveKit as not configured. After adding the real credentials, run the health check again; it calls LiveKit's read-only room-list API to verify connectivity.
+
+Functions that use these values:
 
 - `livekit-token`
 - `manage-live-participant`
 
-Without these secrets and successful end-to-end tests, authenticated LIVE token issuance, server-side participant moderation and real multi-host publishing are not production-active.
+After credentials are configured, test authenticated token issuance, two-host/co-host publishing, Multi-Guest publishing, participant removal, room ending, and one-to-one calls with real authorized accounts. No fake accounts or rooms were created for this audit. LiveKit recording/egress also requires a separately provisioned Egress service and storage configuration.
 
-## Story cleanup
+The public browser variable `VITE_LIVEKIT_URL` should be set to the matching LiveKit URL on the Render static site after the provider URL is known. Never put the API key or API secret in a browser variable.
 
-Required secret:
-
-- `STORIES_CLEANUP_SECRET` — a strong, randomly generated server-only value used to authorize the cleanup endpoint.
-
-Function:
-
-- `cleanup-expired-stories`
-
-The secret must also be used by the trusted scheduler that calls the function. Do not expose it to the browser.
-
-## PayPal
+## PayPal — merchant credentials and package policy still required
 
 Required Supabase Edge Function secrets:
 
 - `PAYPAL_CLIENT_ID`
 - `PAYPAL_CLIENT_SECRET`
 - `PAYPAL_API_BASE` — exactly `https://api-m.paypal.com` for live or `https://api-m.sandbox.paypal.com` for sandbox.
-- `PAYPAL_WEBHOOK_ID` — required for webhook signature verification.
-- `TIKORA_APP_URL` — the real HTTPS production application origin used for checkout return and cancel URLs.
+- `PAYPAL_WEBHOOK_ID` — the registered webhook ID used for signature verification.
 
-Functions:
+The public app URL is already stored in Vault as `tikora_app_url` and is read by the checkout and health functions through a service-role-only RPC. Do not add a duplicate `TIKORA_APP_URL` Edge Function secret. If the Render domain changes, update the Vault secret and re-run the health check.
 
-- `paypal-create-order`
-- `paypal-capture-order`
-- `paypal-webhook`
+The PayPal webhook callback URL is:
 
-Do not enable real-money top-ups until the merchant account, live-versus-sandbox environment, currency, price table, webhook registration, refund policy and user-facing payment terms have been verified. The repository must not simulate successful payments or credit coins without a verified PayPal capture.
-
-## Deployment verification
-
-All seven repository functions are already deployed. Redeploy only after source changes. The repository configuration and CI enforce these JWT settings: `cleanup-expired-stories` and `paypal-webhook` have platform JWT verification disabled because they validate a server-side bearer secret or PayPal signature in the handler; all other functions require Supabase JWT verification. Install and authenticate the Supabase CLI with an authorized project access token if you need to redeploy a changed function:
-
-```sh
-supabase functions deploy livekit-token --project-ref wqakxkumflxptmhwktoz
-supabase functions deploy manage-live-participant --project-ref wqakxkumflxptmhwktoz
-supabase functions deploy cleanup-expired-stories --project-ref wqakxkumflxptmhwktoz
-supabase functions deploy paypal-create-order --project-ref wqakxkumflxptmhwktoz
-supabase functions deploy paypal-capture-order --project-ref wqakxkumflxptmhwktoz
-supabase functions deploy paypal-webhook --project-ref wqakxkumflxptmhwktoz
+```text
+https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/paypal-webhook
 ```
 
-Verify each function's status and logs, exercise authenticated LiveKit token issuance and participant removal after configuring LiveKit secrets, verify scheduled story cleanup after configuring its shared secret and trusted scheduler, and complete a PayPal sandbox checkout plus signed webhook after configuring merchant credentials and registering the webhook. Do not enable live payments until approved package prices, currency, merchant and refund policy are in place.
+Subscribe the webhook to `PAYMENT.CAPTURE.COMPLETED`. The private provider-health endpoint verifies the PayPal OAuth credentials and checks that the configured webhook ID exists for that app. It does not create orders or charge a payment method.
+
+The production health check currently reports PayPal as not configured. The live `wallet_topup_packages` table contains zero rows and `wallet_topup_orders` contains zero rows. Before enabling top-ups, approve the coin quantities, fiat prices, currency, refund/chargeback policy and user-facing terms. Do not seed sample packages, enable placeholder prices or credit coins without a verified PayPal capture.
+
+## Android and Play Store release
+
+- The Android/website delivery workflow previously built an installable debug APK and an unsigned release APK successfully.
+- The Android workflow now also builds a Play Store Android App Bundle (AAB); the updated workflow must pass on the merged main branch before the AAB is considered verified.
+- A signed Play Store release requires the owner's private keystore and these repository Actions secrets: `TIKORA_ANDROID_KEYSTORE_BASE64`, `TIKORA_ANDROID_KEYSTORE_PASSWORD`, `TIKORA_ANDROID_KEY_ALIAS` and `TIKORA_ANDROID_KEY_PASSWORD`.
+- No signing keystore was configured during the last verified build, so the release APK was unsigned. The debug APK is installable for testing but is not a Play Store release.
+- Never commit the keystore or its passwords. Keep a secure recovery copy; losing the signing key can prevent future app updates.
+
+## Other provider-dependent features
+
+- Push notification delivery is not configured. Browser/native incoming-call notifications require a real push provider and its server-side credentials.
+- Livo controls currently store preferences; they do not represent a deployed AI voice/assistant service.
+- LIVE recording, replay and highlight generation require LiveKit Egress and storage credentials; the recording UI alone does not establish those services.
+- Support-agent triage, response notifications and in-app support replies require a separately deployed privileged support workflow.
+- Creator cash conversion, revenue share and payouts are not implemented; gross gift coins are not withdrawable cash.
+
+## Provider health check
+
+The private `tikora-provider-health` Edge Function uses the same Vault-backed internal bearer verification as the scheduled cleanup job. It returns only configuration/connectivity booleans and never returns secret values. It checks LiveKit API connectivity, PayPal OAuth, PayPal webhook registration and the Vault-backed HTTPS checkout URL. Do not make the internal bearer token public.
 
 ## Production boundary
 
-Until the relevant provider credentials and external scheduler/webhook configuration are verified:
-
-- LiveKit-backed publishing and moderation are unavailable.
-- Scheduled story cleanup is unavailable.
-- PayPal top-ups remain disabled.
-- No integration should display a successful result based only on local UI state.
+The database schema, Edge Functions, story-cleanup scheduler and Render site are deployed. LiveKit publishing/moderation, PayPal payments, Play Store signing, push notifications, Livo AI and LiveKit recording remain inactive until their real provider credentials, owner policies and external services are configured and verified. Do not represent a successful UI preview or a successful frontend build as proof that these external services are active.
