@@ -18,7 +18,7 @@ export const defaultInboxPreferences: InboxPreferences = {
 
 const emotes = ['😀', '😂', '🥹', '😍', '🥰', '😘', '😎', '🤔', '😭', '😅', '🙌', '👏', '❤️', '🧡', '💛', '💚', '💙', '💜', '💯', '🔥', '✨', '🎉', '🌹', '🇯🇲']
 
-function previewTone(tone: InboxPreferences['alertTone']) {
+export function playInboxAlertTone(tone: InboxPreferences['alertTone']) {
   if (tone === 'off') return
   const AudioContextConstructor = window.AudioContext
   if (!AudioContextConstructor) return
@@ -99,7 +99,7 @@ export default function InboxTools({
             <option value="default">Default</option><option value="soft">Soft</option><option value="chime">Chime</option><option value="off">Off</option>
           </select>
         </label>
-        <button type="button" className="inbox-tool-preview" disabled={preferences.alertTone === 'off'} onClick={() => previewTone(preferences.alertTone)}>Preview tone</button>
+        <button type="button" className="inbox-tool-preview" disabled={preferences.alertTone === 'off'} onClick={() => playInboxAlertTone(preferences.alertTone)}>Preview tone</button>
       </div>
       {emotesOpen && <div className="inbox-emote-picker" aria-label="Choose an emote">
         {emotes.map((emote) => <button type="button" key={emote} onClick={() => { onInsertEmote(emote); setEmotesOpen(false) }}>{emote}</button>)}
