@@ -2354,18 +2354,19 @@ function App() {
     const assets = referenceManifest?.assets ?? []
     const term = referenceQuery.trim().toLowerCase()
     return assets.filter((asset) => {
-      const sourceMatch = referenceSource === 'All' || asset.source === referenceSource
+      const permanentSource = asset.permanentRepository ?? asset.destinationRepository ?? asset.source
+      const sourceMatch = referenceSource === 'All' || permanentSource === referenceSource
       const categoryMatch = referenceCategory === 'All collections' || asset.category === referenceCategory
       const collectionMatch = referenceCollection === 'All collections' || asset.collection === referenceCollection
       const folderMatch =
         referenceFolder === 'All folders' ||
         (referenceFolder === '__root__' ? !asset.path.includes('/') : asset.path.startsWith(referenceFolder + '/'))
-      const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source].some((value) => value.toLowerCase().includes(term))
+      const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source, asset.permanentRepository, asset.destinationRepository].some((value) => String(value ?? '').toLowerCase().includes(term))
       return sourceMatch && categoryMatch && collectionMatch && folderMatch && searchMatch
     })
   }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceCollection, referenceFolder])
 
-  const referenceSources = useMemo(() => [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.source))].sort(), [referenceManifest])
+  const referenceSources = useMemo(() => [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.permanentRepository ?? asset.destinationRepository ?? asset.source))].sort(), [referenceManifest])
 
   const referenceCategories = useMemo(() => {
     return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
@@ -5138,7 +5139,7 @@ function App() {
                 {asset.availability === 'source-unavailable' ? 'Original source repository unavailable' : 'Reference image could not be loaded'}
               </span>
             </a>
-            <div className="reference-asset-meta"><span>{asset.source === 'Reference' ? 'PERMANENT MASTER' : asset.source.toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
+            <div className="reference-asset-meta"><span>{(asset.permanentRepository ?? asset.destinationRepository ?? asset.source).toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
           </article>)}
         </div>}
         {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
