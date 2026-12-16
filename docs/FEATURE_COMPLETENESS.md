@@ -148,8 +148,10 @@ The connected Tikora project is active and healthy. The live database is already
 - Migration history: 35 recorded migrations. The repository now contains the exact live version/name/SQL statements.
 - Tables: 63 public tables; all 63 have RLS enabled.
 - Storage: one private `tikora-media` bucket; currently zero stored objects.
-- Edge Functions: `delete-tikora-account` is deployed. The LiveKit, story-cleanup and PayPal functions still require deployment/configuration.
+- Edge Functions: all seven repository functions are deployed and report `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order` and `paypal-webhook`. `cleanup-expired-stories` and `paypal-webhook` use handler-level authentication with platform JWT verification disabled; the remaining functions require Supabase JWT verification. LiveKit, story-cleanup and PayPal provider secrets are not exposed by the connected management interface, so their presence and validity remain unverified. The story cleanup scheduler and PayPal webhook registration also remain external setup tasks.
 - Wallet safety: the live `wallets.coins` default and signup trigger both initialize new accounts at zero. No demo balance is issued.
+- Catalogue: 1,699 gift rows exist, comprising 1,687 active catalogue entries and 12 inactive/retired rows.
+- Storage: `tikora-media` is private, limited to 25 MiB per object, and permits the image/video/audio MIME types declared by the application. The bucket currently contains zero objects.
 
 ### Advisor findings and treatment
 
