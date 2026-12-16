@@ -22,7 +22,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Creator feed | Feed, text/image/video posts, optional creator-owned audio attachments with explicit playback, audience options, like/comment/repost/bookmark/share actions |
 | Comments | Persisted post comments, attachment images, emoji and creator-mention picker |
 | Creator identity | Supabase Auth flow, profile editing, private avatar upload and signed avatar URL |
-| Creator directory | Supabase creator profile lookup, local fallback for preview |
+| Creator directory | Supabase creator profile lookup; local fixture fallback is available only in explicit Vite development demo mode |
 | Inbox | Search, conversation list, persisted direct messages, message read-state updates, emote picker, Community Gifts link to the existing Gift Gallery, per-conversation chat-bubble and alert-tone preferences, message mute and notification suppression, pinned conversation ordering, and authenticated account reporting (migration 029). Inbox includes a Suggested accounts panel sourced from the existing creator directory and follows table; Co-host suggestions reuse that same directory without duplicating account records. Direct one-to-one audio/video calling now has participant-scoped call signaling, incoming/outgoing call controls, LiveKit media, and server-enforced muted-call suppression (migration 030; updated `livekit-token` Edge Function). |
 | Notifications | Read/unread view, Supabase notification records and database triggers |
 | Assets / Balance | More → Assets → Balance reuses the existing wallet, wallet synchronization, gift ledger and PayPal-hosted top-up modal; signed-in account owners can review their ten most recent recharge orders and payment status; coin balances are not represented as cash or creator payouts |
@@ -33,8 +33,8 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Business Suite | Reuses existing synchronized wallet and creator gift ledger metrics and links to the existing Studio / Activity Center; no duplicate accounting ledger |
 | Promote | Local promotion planner for an existing post; no ad account, audience delivery, billing or campaign launch is connected |
 | Settings and Privacy | Local device preferences for private-profile intent, activity status, content personalization, DM preference and notifications; server enforcement is not implemented |
-| Creator Studio | Effects catalogue and local LIVE camera preview overlays, sticker/text tools, Fan Club preferences/membership path, Livo preferences, camera/media selection and local audio/video preview controls; full video soundtrack mixing/export is not implemented |
-| Fan Club | Enable/disable, join preview and membership/perk schema |
+| Creator Studio | Effects/stickers are developer-preview references and disabled in production; Fan Club preferences/membership path, Livo preferences, camera/media selection and local audio/video preview controls remain; full video soundtrack mixing/export is not implemented |
+| Fan Club | Enable/disable, join/leave and membership/perk schema; no sample creator clubs or member records are seeded |
 | Livo | Assistant/pin-card preferences and creator shortcuts |
 | LIVE room creation | Supabase room creation, audience/quality controls, LiveKit publish-token request and host mic/camera/screen-share path |
 | LIVE viewer | Authenticated LIVE directory, audience-authorized subscription-only viewer tokens, host/co-host/guest publishing authorization and remote audio/video track mounting |
@@ -48,7 +48,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Verification | Public creator badge is driven only by service-managed verified-account rows; creator requests are stored for manual review and cannot self-approve (migration 025) |
 | Account Legacy | Private nomination of an active Tikora username for future review; it does not grant access or transfer ownership (migration 025) |
 | Account lifecycle | Reversible deactivation and service-role-only platform bans; restrictive policies hide deactivated/banned profiles, posts, comments, LIVE rooms and gift activity; public daily/League rankings and Popular LIVE also exclude banned accounts. Permanent deletion requires prior deactivation, JWT/username confirmation and a server-only Edge Function (migrations 025 and 031) |
-| Gifts and wallet | 1,687-entry reference snapshot with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; authenticated wallet sync, atomic gift ledger, quantity/favourites, combo count, synthesized sound cues, full-stage gift celebrations, top-three LIVE gifter ranking, and PayPal-hosted top-ups with signed webhook verification and atomic/idempotent wallet credit (migrations 011, 013 and 021) |
+| Gifts and wallet | 1,687 active reference-backed catalogue entries with six price bands, name/price search, source artwork links, favourites, incremental rendering and 500-row Supabase pagination; server-side wallet/gift-ledger code, combo count, synthesized sound cues, full-stage gift celebrations and LIVE gifter ranking are implemented (migrations 011, 013 and 021). PayPal top-up code is present but remains disabled: no packages are configured and PayPal Edge Functions/merchant credentials are not yet activated. |
 | Creator gift activity | Per-gift gross gift-coin ledger for the recipient, account summary, Realtime refresh and explicit separation from cash/withdrawable earnings (migration 011) |
 | Gifting controls | Server-backed account receipt opt-out, Everyone/Followers-only sender policy and host-only per-room pause/resume; enforced by the existing atomic `send_gift` RPC before wallet debit, with default-on settings to preserve current behaviour (migration 024) |
 | Goals and battles | Persistent LIVE goals with host-checked atomic create/replace, one active goal per room, cancellation and Realtime progress/lifecycle updates (migration 022); gift-event coins advance Gift goals; unique eligible viewer heartbeats advance Viewer goals once per goal; validated Like actions advance Like goals without weakening the Top Viewer point cap (migration 023). Battle start/end RPCs, gift-driven team scoring and realtime scoreboard remain on migration 006 |
@@ -58,50 +58,31 @@ All source files are indexed with their original paths, categories and GitHub/ra
 
 ## Browser preview versus live service
 
-Screen Time is a local-device feature: it counts Tikora foreground time only, keeps a rolling 30-day history, and shows in-app reminders while the app is open. It does not use Android-wide Usage Access or inspect other apps. Stories are server-backed and require migration 009 plus an authenticated Supabase session; the cleanup Edge Function must be deployed and scheduled to remove expired media objects. Multi-Guest requires migration 010 and the updated `livekit-token` Edge Function to be deployed; live gift events, combo counts, creator gross gift-coin activity and the gift ledger and combo records require migration 011; exact gifter thresholds and program enrollment require migration 012; the expanded 1,687-entry catalogue requires migration 013; LIVE goal lifecycle atomicity and Realtime updates require migration 022; trusted Viewer and Like goal progress requires migration 023; account-level gifting preferences and host-controlled room pause/resume require migration 024; video gifts, creator verification requests, account-legacy nominations and account lifecycle controls require migration 025. The verified active Tikora Supabase project (ref `wqakxkumflxptmhwktoz`) already records 35 migrations, has 63 public application tables with RLS enabled, one private `tikora-media` Storage bucket (currently 0 objects), and one deployed `delete-tikora-account` Edge Function. The `public` schema is the canonical application schema; no separate `tikora` schema exists or should be created. The repository migration filenames match the 35 version/name pairs recorded in `supabase_migrations.schema_migrations`; the disposable local Supabase replay in CI validates that the committed SQL applies cleanly. Do not reset the hosted project or reapply its migration history. Some surfaces intentionally retain local browser preview behaviour when the user has not configured Supabase or LiveKit. The More screen adds device-local Offline Videos, QR profile/discovery links, a local business profile draft and local privacy/communication preferences. Business Suite is limited to existing Tikora wallet/gift-ledger/session figures. Promote saves a plan only and cannot launch or charge for ads. Effects are currently a preview-only catalogue/selection experience, not rendered outgoing camera filters. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage. Migration 028 persists LIVE quality, comments and replay preferences; it does not provision Egress.
+Screen Time is a local-device feature: it counts Tikora foreground time only, keeps a rolling 30-day history, and shows in-app reminders while the app is open. It does not use Android-wide Usage Access or inspect other apps. Stories are server-backed and migration 009 is applied; the `cleanup-expired-stories` Edge Function still needs deployment and a trusted schedule to remove expired media objects. Multi-Guest schema and invitation RPCs from migration 010 are applied, but real publishing and participant moderation require deployment of `livekit-token` and `manage-live-participant` with LiveKit credentials. The live gift ledger, gifter progression, active 1,687-entry catalogue, LIVE goals, trusted Viewer/Like progress, gifting controls, video gifts, creator verification, account legacy and account lifecycle schema are all present in the verified project (migrations 011–025). The remaining migrations through 035 are also recorded in production.
+
+Local fixture posts, creators, chat threads, notifications, LIVE comments, sample milestones and invented profile metrics are disabled in production. They can only be enabled in a Vite development server with `VITE_TIKORA_DEMO_MODE=true`; production builds force the flag off. Production posts, profiles, follows, likes, bookmarks, reposts, chats, notifications and profile counts are loaded from Supabase. The More screen adds device-local Offline Videos, QR profile/discovery links, a local business profile draft and local privacy/communication preferences. Business Suite is limited to existing Tikora wallet/gift-ledger/session figures. Promote saves a plan only and cannot launch or charge for ads. Effects and stickers are reference previews only and are disabled in production until a real camera-processing pipeline exists. Local video selection and trim controls are not a server-side editor/export pipeline. Livo toggles are preferences, not a deployed AI voice/assistant service. Recording tabs are present, but actual recording/replay/highlight playback requires LiveKit Egress and storage. Migration 028 persists LIVE quality, comments and replay preferences; it does not provision Egress.
 
 ## Database and deployment prerequisites
 
-The following migrations are committed in order, with unique versions:
+The repository contains 35 timestamped migrations, and the verified Tikora production project records all 35 versions. CI replays the committed SQL only on a disposable local Supabase stack. Never reset, replay or manually reapply these migrations against production.
 
-1. `001_tikora_core.sql`
-2. `002_live_room_access_hardening.sql`
-3. `003_creator_studio_and_community.sql`
-4. `004_social_interactions_and_media.sql`
-5. `005_activity_notifications_and_profile_media.sql`
-6. `006_live_battles_and_goals.sql`
-7. `007_live_chat_and_cohost_formats.sql`
-8. `008_atomic_cohost_capacity.sql`
-9. `009_creator_stories.sql`
-10. `010_live_multi_guest.sql`
-11. `011_live_gifting_ledger.sql`
-12. `012_gifter_level_program.sql`
-13. `013_live_gift_reference_catalogue.sql`
-14. `014_tikora_feature_countdowns.sql`
-15. `015_help_centre_support_requests.sql`
-16. `016_live_guardians_and_viewer_rankings.sql`
-17. `017_fan_club_persistent_preferences.sql`
-18. `018_fan_club_community.sql`
-19. `019_live_participation_hardening.sql`
-20. `020_daily_creator_rankings_popular_live.sql`
-21. `021_wallet_topups.sql`
-22. `022_live_goal_lifecycle_realtime.sql`
-23. `023_live_viewer_like_goal_progress.sql`
-24. `024_live_gifting_controls.sql`
-25. `025_video_gifts_verification_account_lifecycle.sql`
-26. `026_post_audio_soundtracks.sql`
-27. `027_live_gifting_access_hardening.sql`
-28. `028_live_studio_room_preferences.sql`
-29. `029_inbox_reports.sql`
-30. `030_direct_calls.sql`
-31. `031_platform_account_moderation.sql`
+Verified production baseline:
 
-Also required: configure Supabase URL/anon key, verify the existing 35-migration history and RLS configuration, deploy and schedule `cleanup-expired-stories` with a server-only `STORIES_CLEANUP_SECRET`, deploy/redeploy `livekit-token` after migration 010 with server-side LiveKit secrets so viewers can subscribe and accepted Multi-Guest participants can publish, enable Realtime publication (migrations 007, 010, 011, 012 and 022 add chat/participant/guest/gift/earning/enrollment/goal Realtime tables), configure PayPal merchant secrets and webhook, define and activate approved wallet top-up packages, verify the existing `delete-tikora-account` Edge Function and update it only when repository source changes, configure LiveKit Egress for recording, connect a production video-processing/effects export service, and configure AI services for Livo. Creator revenue-share policy, cash conversion and payouts still need separate business, legal and reconciliation work.
+- Canonical schema: `public`; 63 public tables have RLS enabled and 141 policies are present.
+- Private Storage bucket: `tikora-media`.
+- The active gift catalogue contains 1,687 reference-backed entries. Gift events, video gift events and user wallet transactions are empty.
+- No sample profiles, posts, wallets, top-up orders, stories, notifications, fan clubs or memberships are present.
+- Three feature-countdown configuration rows exist, but their start/end timestamps are unset; the Home cards correctly show NOT SCHEDULED until an administrator enters real dates.
+- Only `delete-tikora-account` is currently deployed. `livekit-token`, `manage-live-participant`, `cleanup-expired-stories` and the three PayPal functions remain undeployed.
+
+The browser app uses the public Supabase URL and publishable key from `.env.example`. The production CI and Android workflows copy that file into `.env.local` and verify that the built JavaScript bundle contains the configured Supabase endpoint/key and that demo mode is disabled.
+
+Before activating the remaining integrations, configure the server-only provider secrets and deploy their functions: LiveKit requires `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`; story cleanup requires `STORIES_CLEANUP_SECRET`; PayPal requires `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID` and the real HTTPS `TIKORA_APP_URL`. Supabase platform keys are injected into Edge Functions by Supabase. PayPal top-ups remain disabled: `wallet_topup_packages` is empty and pricing, currency, merchant and refund policy must be approved before real-money checkout is enabled. LiveKit recording/replay requires Egress and storage configuration. Livo still needs a real AI service integration. Creator revenue-share policy, cash conversion and payouts still need separate business, legal and reconciliation work.
 
 
 ## Current visual effects boundary
 
-Selected effects, stickers and text overlays are now applied to the local LiveKit camera preview using browser CSS and overlay layers. These are live preview effects only: they are not a frame-by-frame render/export pipeline and may differ from the full third-party reference filter rendering.
+Effects, stickers and text overlays remain developer-preview references only. Their controls are disabled in production until a real camera-processing and render/export pipeline is connected; no outgoing camera filter or edited clip is claimed as active.
 
 
 ### Gifting payment boundary
@@ -126,18 +107,18 @@ The checkout UI and PayPal Edge Functions are committed with migration 021. This
 
 ## Creator camera capture and audio attachments
 
-The Create composer now provides a device-camera capture hint plus the existing image/video picker and a separate creator-owned audio attachment. Soundtracks are stored in the existing private media bucket and are signed only for viewers authorized by the linked post's owner/public/follower visibility policy. Audio is explicit-playback only and does not change `media_type`, video-gifting rules or the existing synthesized LIVE gift sounds. Apply migration 026 before using sound attachments with the production Supabase project. Camera capture depends on the target browser/WebView and device permissions; soundtrack playback is not a video mixing or export pipeline.
+The Create composer now provides a device-camera capture hint plus the existing image/video picker and a separate creator-owned audio attachment. Soundtracks are stored in the existing private media bucket and are signed only for viewers authorized by the linked post's owner/public/follower visibility policy. Audio is explicit-playback only and does not change `media_type`, video-gifting rules or the existing synthesized LIVE gift sounds. Migration 026 is already applied to the verified Tikora project. Camera capture depends on the target browser/WebView and device permissions; soundtrack playback is not a video mixing or export pipeline.
 
 
 ### Inbox controls and account reporting
 
-Migration 029 adds RLS-protected inbox preferences and private user reports. The client stores message/call mute preferences, pin state, bubble style and alert tone per conversation; realtime direct-message inserts update the open thread and play the selected tone unless message alerts are muted. The report RPC validates the target, reason, detail length and daily rate limit. Apply migration 029 to the Tikora Supabase project before relying on account-synced preferences or report submission. The Community Gifts action routes to the existing Gift Gallery, and suggested creators reuse existing discovery/Co-host suggestion functionality; neither creates duplicate catalogues or creator directories.
+Migration 029 adds RLS-protected inbox preferences and private user reports. The client stores message/call mute preferences, pin state, bubble style and alert tone per conversation; realtime direct-message inserts update the open thread and play the selected tone unless message alerts are muted. The report RPC validates the target, reason, detail length and daily rate limit. Migration 029 is already applied to the verified Tikora Supabase project; account-synced preferences and report submission use the live schema. The Community Gifts action routes to the existing Gift Gallery, and suggested creators reuse existing discovery/Co-host suggestion functionality; neither creates duplicate catalogues or creator directories.
 
 
 ### Direct audio and video calls
 
 Migration 030 adds authenticated, participant-only one-to-one call records and lifecycle RPCs. Calls use unique LiveKit rooms, and the token Edge Function authorizes only the two participants; the caller may connect while ringing and the recipient may connect only after answering. The per-conversation Mute calls preference is checked in the database before a call can ring, including when the recipient is offline. The Inbox call center supports audio/video calls, answer, decline, cancel, mute microphone, camera toggle and hang-up. Native/browser push notification delivery is not configured, so incoming-call UI requires Tikora to be running. The live database already records migration 030. Production calling still requires the `livekit-token` Edge Function to be deployed and LiveKit server secrets to be configured and verified. Native/browser push notification delivery is not configured.
-\n\n### Platform account moderation\n\nMigration 031 extends the existing account lifecycle guard with a `banned` status. A service-role-only moderation RPC applies or lifts bans and preserves a previously deactivated state. Existing restrictive account-lifecycle policies then hide banned accounts from public profiles, posts, comments, LIVE rooms and LIVE gift activity, while explicit filters exclude them from daily creator rankings, League standings and Popular LIVE discovery. Client users cannot ban, unban or reactivate a banned account. The moderation RPC is committed but must be applied to the verified Tikora Supabase project before it can be used.\n
+\n\n### Platform account moderation\n\nMigration 031 extends the existing account lifecycle guard with a `banned` status. A service-role-only moderation RPC applies or lifts bans and preserves a previously deactivated state. Existing restrictive account-lifecycle policies then hide banned accounts from public profiles, posts, comments, LIVE rooms and LIVE gift activity, while explicit filters exclude them from daily creator rankings, League standings and Popular LIVE discovery. Client users cannot ban, unban or reactivate a banned account. Migration 031 is already recorded in the verified Tikora project; the service-role-only moderation RPC and restrictive policies use the live schema.\n
 
 
 ## Verified live Supabase audit — 16 December 2026

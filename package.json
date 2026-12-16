@@ -34,7 +34,8 @@
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
     "prebuild": "node scripts/extract-required-reference-assets.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
-    "check:reference-assets": "node scripts/check-reference-assets.mjs"
+    "check:reference-assets": "node scripts/check-reference-assets.mjs",
+    "check:production-build": "node scripts/check-production-build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

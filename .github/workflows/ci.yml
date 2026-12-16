@@ -130,5 +130,11 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
+      - name: Configure production Supabase environment
+        run: cp .env.example .env.local
+
       - name: Build production bundle
         run: npm run build
+
+      - name: Verify production Supabase configuration in the bundle
+        run: npm run check:production-build

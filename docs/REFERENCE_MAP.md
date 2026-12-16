@@ -50,13 +50,13 @@ The manifest stores each image's source repository, exact relative path, collect
 - Tikora has its own visual identity and product naming. Reference screenshots guide behaviour and scope; they are not copied as another application's branded interface.
 - Co-host means multiple separate on-screen hosts sharing one LIVE room. It is not labelled as guest seats or Multi-Guest mode. Multi-Guest has separate invitations, capacity and participant records.
 - The Reference Vault makes every source image discoverable by repository, original folder path (including nested folders), collection and search.
-- Effects, stickers, local preferences, notifications and sample recordings are browser-preview workflows. Real camera filters, media editing/export, cross-user notifications, AI voice assistance, recording playback and Fan Club transactions need production services.
-- Gift coins, follower counts, league scores, activity notices and recording rows shown in preview are not live account data or real money.
+- Effects and stickers remain reference previews; no real camera filter or media-processing pipeline is connected. Cross-user notifications are stored in Supabase, but push delivery is not configured. AI voice assistance, recording playback and Fan Club transaction workflows still require their production services.
+- Optional developer preview fixtures are not account data or real money. Production builds disable them; production profile counts are loaded from Supabase, and no sample users, posts, wallets or gift events were created.
 
 
 ## Additional reference workflows now implemented in the UI
 
-- **Feed publishing:** text and photo/video attachment preview, topic, public/follower/private audience selection, and persistent local post entries.
+- **Feed publishing:** text and photo/video attachments, topics, public/follower/private audience selection and Supabase-backed post persistence. Local fixture posts are development-only and disabled in production.
 - **Post engagement:** like, comment, photo comment, emoji, creator mention, repost, bookmark, share sheet and hide/remove options.
 - **Inbox:** searchable conversations, per-thread message history and local send flow.
 - **Profile:** editable name, username and bio; Posts, Private, Reposts, Bookmarks and Liked tabs; gifter level badge gallery.
@@ -68,7 +68,7 @@ The manifest stores each image's source repository, exact relative path, collect
 
 ## Backend persistence and external service requirements
 
-Apply Supabase migrations `001` through `015` in order. The migrations cover:
+The verified Tikora Supabase project already records all 35 timestamped migrations in the canonical `public` schema. Do not replay these migrations against production. CI replays the committed SQL only on a disposable local Supabase stack. The migrations cover:
 - Core profiles, posts, follows, comments, wallets, gifts and LIVE rooms.
 - LIVE room audience/participant permissions.
 - Fan Clubs, supporter membership/perks, LIVE goals, invitations, recordings, notifications, editor drafts and creator preferences.
@@ -78,7 +78,7 @@ Apply Supabase migrations `001` through `015` in order. The migrations cover:
 - LIVE viewer-ranking heartbeats and capped engagement windows, age-verified Top Viewer rankings, user-controlled ranking visibility, and weekly creator-specific Guardian standings.
 - Private Help Centre support requests with account-owner-only access and immutable client-submitted status.
 
-The Stories workflow requires migration 009 to be applied, and the `cleanup-expired-stories` Edge Function must be deployed and scheduled with a server-only `STORIES_CLEANUP_SECRET` so expired media files are removed. The `livekit-token` Edge Function must be deployed with LiveKit server credentials. The private `tikora-media` bucket is created by migration 004. Browser-local preview data remains available before backend setup, but it is not shared across accounts or devices.
+Migration 009 is already applied and the private `tikora-media` bucket created by migration 004 is present. The `cleanup-expired-stories` and `livekit-token` Edge Functions are not yet deployed; they require `STORIES_CLEANUP_SECRET` and LiveKit server credentials, respectively. Local fixture data is available only in Vite development when `VITE_TIKORA_DEMO_MODE=true`; production builds force demo mode off.
 
 
 ## Migration 008: atomic co-host capacity
@@ -106,7 +106,7 @@ The visual workflows and source references are not a substitute for production m
 - Video processing/WebRTC effects pipeline for actual camera filters, trim/render/export and soundtrack mixing.
 - An AI service and policy/safety design for Livo voice, speech and automatic content cards.
 - Payment provider onboarding, webhook verification, refund/chargeback handling and legal/compliance checks for wallet top-ups.
-- Supabase migrations 001–028 applied to the intended project, RLS validation, LiveKit server secrets and Edge Function deployment.
+- The verified Tikora project has 35 recorded migrations, 63 public tables with RLS enabled and 141 public policies. Only `delete-tikora-account` is deployed; LiveKit, story-cleanup and PayPal functions still need provider secrets and deployment.
 - Top Viewer access requires a trusted service-side age-eligibility record; the current frontend cannot create or alter that record.
 - Help Centre support records are stored per authenticated account. A support-agent/admin console and in-app reply/notification workflow are still needed to operationalize responses; the client cannot read or modify other users' requests.
 
@@ -121,7 +121,7 @@ The visual workflows and source references are not a substitute for production m
 - Extends the atomic gift ledger so an accepted guest can receive LIVE gifts.
 - Adds Realtime publication for guest invitations and guest roster changes.
 
-The migration and updated Edge Function are committed in Tikora; they still need to be applied/deployed to the target Supabase project.
+Migration 010 is already applied to the verified Tikora project. The `livekit-token` and `manage-live-participant` Edge Functions still need LiveKit credentials and deployment before server-issued tokens and participant moderation are active.
 
 
 ## Migration 011: LIVE gifting, combos and creator gross-gift records
@@ -154,7 +154,7 @@ The reference's four reward tokens do not specify unlock levels, claim criteria 
 - Deactivates old starter gifts rather than deleting them, preserving historical gift-event foreign keys.
 - Does not infer USD cash value, licensed sound/animation files, creator settlement rates or payout entitlements from the third-party source.
 
-The migration is committed in Tikora but must still be applied and validated in the intended Supabase project.
+Migration 013 is already applied in the verified Tikora project; its 1,687-item gift catalogue is reference-backed catalogue data, not sent gifts or user balances.
 
 
 ## Scheduled event countdowns
@@ -169,7 +169,7 @@ Noticeboard, Guest Showdown and LIVE Show each have a separate event countdown c
 - Enables row-level security so a signed-in user can create and read only their own request records. Client-side update/delete access is not granted.
 - Account Assistance uses Supabase Auth password-reset email and an in-app password update step after the recovery link is opened.
 
-Apply migration 015 to the target Supabase project before enabling request submission. Support-agent triage, email delivery and in-app replies are not implemented by this migration and require a separate privileged support workflow.
+Migration 015 is already applied in the verified Tikora project. Support-agent triage, email delivery and in-app replies are not implemented by this migration and still require a separate privileged support workflow.
 
 
 ## Migration 016: LIVE Top Viewer and Guardian rankings
@@ -187,7 +187,7 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Adds completed-day ranking history for the previous 1–30 days, reconstructed from immutable `gift_events` by Jamaica calendar date. No sample snapshots or fabricated scores are used.
 - Adds a weekly League leaderboard read from the existing `league_scores` cycle written by `send_gift`, preserving the current weekly scoring rule.
 - Adds public-only Popular LIVE discovery, ordered by recent viewer heartbeats and then gift-coin activity. Private and follower-only rooms are excluded.
-- Adds the indexes and read-only RPC grants needed by the front end. Apply migration 020 after migrations 001–019 before the new ranking queries return data.
+- Adds the indexes and read-only RPC grants needed by the front end. Migration 020 is already applied; ranking queries use the live schema.
 
 ## Enigma and Guardian reference integration
 
@@ -209,7 +209,7 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Adds the authenticated `set_tikora_live_goal` RPC, which verifies the active room host and atomically replaces the room's current goal.
 - Publishes `live_goals` through Supabase Realtime so connected viewers receive gift-goal progress, completion and cancellation changes.
 - Gift-goal progress is driven by persisted gift events. Viewer and Like progress is added by migration 023 using trusted server activity.
-- Apply migration 022 after migrations 001–021 to the Tikora Supabase project; do not apply Tikora migrations to the separate Minglora project.
+- Migration 022 is already applied to the verified Tikora Supabase project; do not replay it or apply Tikora migrations to the separate Minglora project.
 
 
 ## Migration 023: Viewer and Like LIVE goal progress
@@ -219,7 +219,7 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Excludes the LIVE host, accepted Co-hosts and accepted Multi-Guest participants from Viewer goal counts.
 - Advances Like goals from the authenticated `record_tikora_live_viewer_like` RPC. The Top Viewer leaderboard still awards at most three ranking points per viewer per ten-minute window, while every valid Like action advances the goal.
 - Goal updates use the existing `live_goals` Realtime stream, so viewers share the current count and completion state.
-- Apply migration 023 after migrations 001–022 to the Tikora Supabase project. The viewer deduplication ledger is not readable or writable by client roles.
+- Migration 023 is already applied to the verified Tikora Supabase project. The viewer deduplication ledger is not readable or writable by client roles.
 
 
 ## Migration 024: LIVE gifting controls
@@ -229,7 +229,7 @@ Apply migration 015 to the target Supabase project before enabling request submi
 - Adds authenticated, owner/host-checked RPCs for changing those controls and owner-only reads for account preferences.
 - Extends the existing atomic `send_gift` transaction to check room state, recipient opt-out and follower eligibility before wallet debit. The catalogue, combo sessions, gift events, wallet transactions, creator ledger, gifter XP and ranking score remain the existing single path.
 - Existing accounts and rooms default to allowing gifts, preserving the previous behavior until a control is changed. No payout, cash conversion or new payment integration is added.
-- Apply migration 024 after migrations 001–023 to the Tikora Supabase project only; never apply Tikora migrations to the separate Minglora project.
+- Migration 024 is already applied to the verified Tikora Supabase project; never replay it or apply Tikora migrations to the separate Minglora project.
 
 
 ## Screen Time and digital wellbeing
@@ -254,7 +254,7 @@ The two reference repositories remain separate and unchanged. Their indexed asse
 - Rechecks that the sender and recipient accounts are active, the LIVE room is active and visible to the sender, the recipient is an active host/co-host/guest participant, and the recipient's account-level gift preferences allow the sender.
 - Uses a shared lock on the LIVE room so concurrent gift sends remain compatible while host pause/resume updates wait for in-flight sends to finish.
 - Keeps wallet debit, gift event, combo progression, gifter XP and League score updates in the existing atomic transaction.
-- Apply migration 027 after migrations 001–026 to the dedicated Tikora Supabase project. Do not apply Tikora migrations to the separate Minglora project.
+- Migration 027 is already applied to the verified Tikora Supabase project. Do not replay it or apply Tikora migrations to the separate Minglora project.
 
 
 ## Migration 028: LIVE Studio room preferences
