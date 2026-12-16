@@ -16,4 +16,4 @@ The soundtrack is a distinct audio attachment with a user-controlled player. It 
 
 The camera capture hint is not a guarantee that every Android WebView or browser will launch a native camera; test the deployed app on target devices and confirm camera permission prompts. Audio upload supports only the listed formats and enforces the 1.5 MB composer limit. These attachments are playback tracks, not an automatic video-audio mixing/rendering pipeline. Creators must upload audio they own or have the right to share.
 
-Apply Tikora Supabase migrations `001`–`028` to the dedicated Tikora project before deploying this client update. Do not apply Tikora migrations to an unrelated Supabase project.
+Apply the complete timestamped Tikora migration series to the dedicated Tikora project before deploying this client update. Do not apply Tikora migrations to an unrelated Supabase project.
