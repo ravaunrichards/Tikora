@@ -12,7 +12,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 ## Configure the merchant
 
-1. Confirm the hosted Tikora project and repository both record all 40 migrations. Use `supabase migration list --remote` and `supabase db push --dry-run` only to inspect drift. Do not reset the hosted project or reapply migrations; the wallet schema and payment functions are already deployed.
+1. Confirm the hosted Tikora project and repository both record all 41 migrations. Use `supabase migration list --remote` and `supabase db push --dry-run` only to inspect drift. Do not reset the hosted project or reapply migrations; the wallet schema and payment functions are already deployed.
 
 2. Create the PayPal REST app for the environment you intend to activate. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
 
