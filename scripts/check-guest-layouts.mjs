@@ -1,0 +1,69 @@
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const [app, data, styles, migration, packageJson, workflow, docs] = await Promise.all([
+  readFile('src/App.tsx', 'utf8'),
+  readFile('src/data.ts', 'utf8'),
+  readFile('src/styles.css', 'utf8'),
+  readFile('supabase/migrations/019_live_participation_hardening.sql', 'utf8'),
+  readFile('package.json', 'utf8').then(JSON.parse),
+  readFile('.github/workflows/ci.yml', 'utf8'),
+  readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
+])
+
+const layouts = [
+  'Side by Side',
+  'Fixed Grid',
+  'Fluid Grid',
+  'Fixed Panel',
+  'Fluid Panel',
+  'Full Screen',
+  'Roundtable 1',
+  'Roundtable 2',
+  'Spotlight',
+]
+
+for (const layout of layouts) {
+  assert.ok(data.includes("name: '" + layout + "'"), 'Missing Multi-Guest layout definition: ' + layout)
+  assert.ok(data.includes('referenceImage:'), 'Original JPG references must remain available')
+  const className = 'multi-guest-layout-' + layout.toLowerCase().replace(/\\s+/g, '-')
+  assert.ok(styles.includes('.' + className), 'Missing responsive stage styling: ' + className)
+}
+assert.ok(data.includes('Guests%20Layout/png/'), 'Guest layout thumbnails must use the supplied PNG reference set')
+
+for (const snippet of [
+  'Multi-Guest stage layout',
+  'chooseMultiGuestLayout(option.name)',
+  ".update({ multi_guest_layout: nextLayout })",
+  ".eq('host_id', session.user.id)",
+  "setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))",
+  'LiveKitParticipantVideo room={liveKitRoom} identity={participant.id}',
+  'SEPARATE GUEST PARTICIPATION',
+  'Guest capacity',
+  'saveMultiGuestSettings(!multiGuestEnabled)',
+  "p_room_id: activeRoom.id",
+  'p_enabled: enabled',
+  'p_limit: limit',
+  'live_guest_invitations',
+  'live_guest_participants',
+  'removeMultiGuest',
+  'Guest invitations expire after 10 minutes',
+]) {
+  assert.ok(app.includes(snippet), 'Missing guest stage/settings/invitation wiring: ' + snippet)
+}
+
+for (const snippet of [
+  'set_tikora_multi_guest_settings',
+  'p_limit < 1 or p_limit > 8',
+  'Only the LIVE host can change Multi-Guest settings',
+  'Capacity cannot be lower than the current guest roster plus pending invitations',
+  'for update',
+  'grant execute on function public.set_tikora_multi_guest_settings(uuid,boolean,integer) to authenticated',
+]) {
+  assert.ok(migration.includes(snippet), 'Missing server-side guest settings protection: ' + snippet)
+}
+
+assert.equal(packageJson.scripts['check:guest-layouts'], 'node scripts/check-guest-layouts.mjs')
+assert.ok(workflow.includes('npm run check:guest-layouts'), 'CI must execute guest layout/settings regression checks')
+assert.ok(docs.includes('| Guest Layouts |'), 'Feature completeness must document the nine layouts')
+console.log('Multi-Guest layout references, responsive stage styling, persisted settings, capacity rules and host authorization checks passed.')
