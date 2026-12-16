@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const functionsRoot = join(process.cwd(), 'supabase/functions')
-const workflowPath = join(process.cwd(), '.github/workflows/ci.yml')
+const root = process.cwd()
+const functionsRoot = join(root, 'supabase/functions')
+const workflowPath = join(root, '.github/workflows/ci.yml')
+const configPath = join(root, 'supabase/config.toml')
 const workflow = readFileSync(workflowPath, 'utf8')
+const config = readFileSync(configPath, 'utf8')
 const functionDirectories = readdirSync(functionsRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== '_shared')
   .map((entry) => entry.name)
@@ -19,4 +22,25 @@ assert.equal(missing.length, 0,
 assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
   'Shared PayPal function code must be included in CI Deno checks.')
 
-console.log(`Verified CI type-check coverage for all ${functionDirectories.length} Supabase Edge Functions and shared PayPal code.`)
+const expectedJwt = {
+  'cleanup-expired-stories': false,
+  'delete-tikora-account': true,
+  'livekit-token': true,
+  'manage-live-participant': true,
+  'paypal-capture-order': true,
+  'paypal-create-order': true,
+  'paypal-webhook': false,
+}
+assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
+  'The configured Edge Function inventory must match the repository function directories.')
+
+for (const [name, expected] of Object.entries(expectedJwt)) {
+  const section = config.match(new RegExp('\\[functions\\.' + name + '\\]\\s*([^\\[]*)'))
+  assert.ok(section, 'Missing explicit Supabase function configuration for ' + name)
+  const setting = section[1].match(/^verify_jwt\\s*=\\s*(true|false)\\s*$/m)
+  assert.ok(setting, 'Missing explicit verify_jwt setting for ' + name)
+  assert.equal(setting[1] === 'true', expected,
+    'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
+}
+
+console.log(`Verified CI type-check coverage and explicit JWT policy for all ${functionDirectories.length} Supabase Edge Functions and shared PayPal code.`)
