@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/030_direct_calls.sql')
+const migration = read('supabase/migrations/20261216051036_030_direct_calls.sql')
 const component = read('src/CallCenter.tsx')
 const token = read('supabase/functions/livekit-token/index.ts')
 const app = read('src/App.tsx')
