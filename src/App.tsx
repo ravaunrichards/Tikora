@@ -4137,7 +4137,7 @@ function App() {
       return
     }
     const { data: room, error } = await supabase.from('live_rooms')
-      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled')
+      .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled, comments_enabled, video_quality, replay_enabled')
       .eq('id', roomId)
       .eq('status', 'live')
       .eq('audience', 'public')
