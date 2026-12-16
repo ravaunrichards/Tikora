@@ -20,13 +20,13 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
 1. Create a Supabase project.
 2. Install the Supabase CLI and link the local project.
-3. Apply the schema migration:
+3. Apply all committed schema migrations in order to the remote project. With Supabase CLI v3, explicitly target the remote database:
 
    \`\`\`bash
-   supabase db push
+   supabase db push --remote
    \`\`\`
 
-   This applies all committed migrations in order. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation; migration 022 adds host-checked atomic LIVE goal replacement, a single-active-goal-per-room constraint and Realtime goal progress/lifecycle updates; migration 023 connects Viewer goals to deduplicated active-viewer heartbeats and Like goals to authenticated Like actions; migration 024 adds account-level gift receipt preferences and host-only room pause/resume, enforced before any wallet debit.
+   This applies all committed migrations in order (001–032). Migration 001 creates zero-balance wallets and does not issue starter coins. Migration 032 retires the legacy starter gift rows and restricts trigger-only/internal security-definer RPC permissions. Migration 007 adds persisted LIVE chat and Co-host format limits; migration 008 adds atomic Co-host capacity enforcement; migration 009 adds Stories tables, view tracking, audience checks and Storage policies; migration 010 adds the independent Multi-Guest invitation, guest roster and guest publishing permissions; migration 011 adds the LIVE gift ledger; migration 012 applies the exact 50-level gifter thresholds and program enrollment controls; migration 013 imports the expanded gift catalogue; migration 014 adds the shared Noticeboard, Guest Showdown and LIVE Show countdown schedules; migration 020 adds the Daily Ranking, completed-day Ranking History, weekly League query and public Popular LIVE discovery; migration 021 adds secure wallet top-up orders and PayPal credit reconciliation; migration 022 adds host-checked atomic LIVE goal replacement, a single-active-goal-per-room constraint and Realtime goal progress/lifecycle updates; migration 023 connects Viewer goals to deduplicated active-viewer heartbeats and Like goals to authenticated Like actions; migration 024 adds account-level gift receipt preferences and host-only room pause/resume, enforced before any wallet debit.
 
 4. Configure the Edge Function secrets in the Supabase project:
    - \`LIVEKIT_URL\`
@@ -193,3 +193,28 @@ Migration `030_direct_calls.sql` adds participant-scoped call records, authentic
 Apply migration 030 only to the verified Tikora database. Deploy the updated `livekit-token` Edge Function and confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
 
 **Deployment safety:** the Supabase connection currently exposed to this workspace is labelled `Tikora`, but its live migration history and schema are Minglora-only; it has no Tikora `dm_messages` or `live_rooms` tables and no deployed `livekit-token` function. Do not apply Tikora migrations or deploy Tikora functions to that database. Connect/identify the actual Tikora Supabase project before production rollout.
+
+
+## 12. Required production provider configuration
+
+Configure these as **Supabase Edge Function secrets**, never as browser environment variables:
+
+- LiveKit: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (required by `livekit-token` and `manage-live-participant`).
+- PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` (exactly `https://api-m.paypal.com` for live or `https://api-m.sandbox.paypal.com` for sandbox), `PAYPAL_WEBHOOK_ID`, and `TIKORA_APP_URL` (HTTPS application origin).
+- Story cleanup: `STORIES_CLEANUP_SECRET` (a long random value used by the scheduled `cleanup-expired-stories` endpoint).
+
+Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` into Edge Functions. Never copy the service-role key into client code or a `VITE_*` variable.
+
+After configuring the corresponding provider secrets, deploy only the functions whose required secrets are present:
+
+```bash
+supabase functions deploy livekit-token
+supabase functions deploy manage-live-participant
+supabase functions deploy paypal-create-order
+supabase functions deploy paypal-capture-order
+supabase functions deploy paypal-webhook --no-verify-jwt
+supabase functions deploy cleanup-expired-stories --no-verify-jwt
+supabase functions deploy delete-tikora-account
+```
+
+The PayPal webhook and story-cleanup endpoints perform their own request verification and therefore are deployed without platform JWT verification. Keep their signature/secret checks enabled. Configure the PayPal webhook URL in the PayPal developer dashboard and point a trusted scheduler at the story-cleanup endpoint. Do not activate wallet top-up packages until the platform's approved coin prices, currency and PayPal merchant account are configured and verified. No real provider credentials are stored in this repository.
