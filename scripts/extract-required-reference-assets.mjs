@@ -22,10 +22,7 @@ const selections = [
   }),
 ]
 
-await access(join(sourceRoot, 'README.md')).catch(() => {
-  throw new Error('Temporary-Reference submodule is missing. Run npm run references:init first.')
-})
-
+// Validate the actual required reference assets below; the source repository does not require a README file.
 const copied = []
 for (const item of selections) {
   const source = join(sourceRoot, item.source)
