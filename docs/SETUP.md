@@ -18,9 +18,14 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
 ## 2. Supabase
 
-1. Create a Supabase project.
-2. Install the Supabase CLI and link the local project.
-3. Apply the schema migration:
+1. Use the verified active Tikora Supabase project, ref `wqakxkumflxptmhwktoz`. Do not create a second project or reset the hosted database.
+2. Install Supabase CLI v3.6.0 and link the repository to that exact project:
+
+   ```bash
+   supabase link --project-ref wqakxkumflxptmhwktoz
+   ```
+
+3. Verify the live migration history before making any change:
 
    \`\`\`bash
    supabase db push
@@ -35,7 +40,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
    Supabase provides \`SUPABASE_URL\` and the project keys to deployed Edge Functions.
 
-5. Deploy or redeploy the token function after applying migration 010. It checks the accepted Multi-Guest roster separately from the Co-host roster:
+5. Migration 010 is already recorded in the live database. Deploy or redeploy the token function after configuring the LiveKit secrets. It checks the accepted Multi-Guest roster separately from the Co-host roster:
 
    \`\`\`bash
    supabase functions deploy livekit-token
@@ -71,7 +76,7 @@ The included `send_gift` SQL function is the server-side atomic gift ledger. Mig
 
 ## 6. Expired Stories cleanup
 
-Deploy the scheduled cleanup function after applying migration 009:
+Migration 009 is already recorded. Deploy the scheduled cleanup function:
 
 ```bash
 supabase functions deploy cleanup-expired-stories
@@ -85,7 +90,7 @@ Configure a trusted scheduler to send an HTTP POST to the deployed function URL 
 
 Migration 010 creates separate `live_guest_invitations` and `live_guest_participants` tables. Guests do not occupy Co-host seats or change the Duo/Trio/Squad/Team 2v2 host composition. The authenticated LIVE host manages the guest invitation toggle and capacity; invitees accept or decline from Notifications. Accepted guests receive their own LiveKit publishing authorization, can receive LIVE gifts, and can leave or be removed.
 
-After `supabase db push`, deploy the updated token function:
+After configuring LiveKit secrets, deploy the updated token function:
 
 ```bash
 supabase functions deploy livekit-token
@@ -109,7 +114,7 @@ Migration 012 updates the 50 cumulative gift-coin thresholds from the supplied g
 
 New accounts are enrolled by the database profile trigger. An account can opt out or opt back in from Profile → Gifter Level Up Program. Opting out preserves existing progress and badges while preventing future gifts from increasing the program's XP. The setting and progression are stored server-side; clients do not have direct write access to either table.
 
-Apply migration 012 with `supabase db push` before this control is available. The four reward artwork tokens in the reference do not specify claim thresholds or redemption rules; the UI does not invent claimable benefits from that artwork.
+Migration 012 is already recorded in the live database; no separate migration push is required. The four reward artwork tokens in the reference do not specify claim thresholds or redemption rules; the UI does not invent claimable benefits from that artwork.
 
 
 ### Original LIVE gift sound cues
@@ -137,16 +142,16 @@ Migration 014 creates three independent schedule records in `public.tikora_featu
 
 The migration deliberately leaves all start times empty. Set the approved event dates in the Supabase Dashboard (Table Editor → `tikora_feature_countdowns`) or through a trusted server-side admin workflow. Public/anonymous app clients have read-only access and cannot change platform event times. Leave `ends_at` empty while the event is still live; set it to mark the event as ended. To cancel a date, clear `starts_at` and `ends_at`.
 
-Apply all migrations with `supabase db push`. No event date or duration is assumed by the frontend.
+All 35 migrations are already recorded in the live database. No event date or duration is assumed by the frontend.
 
 
 ## 12. Daily rankings, League and Popular LIVE
 
-Apply migration `020_daily_creator_rankings_popular_live.sql` after migrations 001–019 with `supabase db push`. It adds read-only RPCs for daily creator gift-coin standings, completed-day history (1–30 days), the current weekly League list and public Popular LIVE discovery. Daily ranking days and reset time use `America/Jamaica`; the countdown changes to the next local midnight.
+Migration 020 is already part of the live 35-migration history; do not apply it separately. It adds read-only RPCs for daily creator gift-coin standings, completed-day history (1–30 days), the current weekly League list and public Popular LIVE discovery. Daily ranking days and reset time use `America/Jamaica`; the countdown changes to the next local midnight.
 
 Daily standings and League points use gift-coin value received by creators. This migration deliberately does not replace or bypass the existing atomic `send_gift` wallet transaction. Ranking history is recalculated from persisted gift events rather than relying on a client clock or synthetic sample data. Popular LIVE lists only public rooms and uses recent server-side viewer heartbeats.
 
-The repository commit does not apply the migration to Supabase. Apply it to the Tikora Supabase project before configuring the app to show live results. The connected Supabase workspace must be checked to ensure it is the correct Tikora project, not another project.
+The verified Tikora project already records this migration. Confirm the remote history with `supabase migration list --remote` before any future database change.
 
 
 The Rankings → League guide includes the supplied League D2–D5 fragment thresholds and division promotion paths A3→A1, B5→B1, C5→C1 and D5→D1. These are display references only; no account is assigned to a division until a server-backed placement policy and stored tier field are defined. The Daily tab highlights the live top three and retains the supplied ranking badge artwork for positions 1–3, 4–10 and 11–20.
@@ -172,7 +177,7 @@ For a first local Android build, generate the platform with `npx cap add android
 
 Migration 024 adds account-level gift receipt settings and host-controlled gifting pause/resume without creating a second gift catalogue, wallet or transaction ledger. In Settings and Privacy, an account can disable LIVE gift receipt completely or choose to accept gifts from everyone or only accounts that follow it. Each LIVE host can pause or resume gifts for the current room from the room controls. Both checks are enforced by the existing atomic `send_gift` RPC before coins are deducted; the existing catalogue, gift events, wallet transactions, combos, gifter progression and creator gift records remain in use.
 
-New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Apply migration 024 after migrations 001–023 to the Tikora Supabase project using `supabase db push`. Do not apply Tikora migrations to the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration. Apply migration 026 to enable creator-owned post soundtracks.
+New and existing accounts default to accepting gifts from everyone, and new rooms default to gifts enabled, preserving the prior behaviour until a user or host changes a control. Migration 024 is already recorded in the live Tikora project. Do not reapply it or modify the separate Minglora project. No new payment provider, card data or cash-payout functionality is introduced by this migration. Apply migration 026 to enable creator-owned post soundtracks.
 
 ## 9. Creator camera capture and post sound
 
@@ -183,13 +188,13 @@ The Create composer includes a device-camera capture hint, the existing photo/vi
 
 Migration `029_inbox_reports.sql` adds private per-conversation preferences for muted messages, muted calls, pinning, chat-bubble style and alert tone, plus authenticated account reports with reason validation, a 2,000-character detail limit and a daily submission limit. It also publishes direct-message inserts to Supabase Realtime so the inbox can refresh and play the selected alert tone.
 
-Apply migration 029 to the Tikora Supabase project with `supabase db push` before relying on cross-device preference sync or account reporting. The inbox keeps device-local preferences as a preview/fallback when no configured authenticated backend is available. Message muting suppresses direct-message notification rows while preserving message delivery. Migration 030 adds one-to-one audio/video call signaling, participant-only call records, muted-call enforcement before ringing, and a separate LiveKit room for each accepted call. Deploy the updated `livekit-token` Edge Function and configure the existing LiveKit server secrets before enabling calls. Community Gifts reuses the existing Gift Gallery rather than creating a second gift catalogue or wallet. Suggested creators reuse the existing creator discovery and Co-host suggestion flows.
+Migration 029 is already recorded in the live Tikora project; deploy the relevant Edge Function and configure secrets before relying on live calls. The inbox keeps device-local preferences as a preview/fallback when no configured authenticated backend is available. Message muting suppresses direct-message notification rows while preserving message delivery. Migration 030 adds one-to-one audio/video call signaling, participant-only call records, muted-call enforcement before ringing, and a separate LiveKit room for each accepted call. Deploy the updated `livekit-token` Edge Function and configure the existing LiveKit server secrets before enabling calls. Community Gifts reuses the existing Gift Gallery rather than creating a second gift catalogue or wallet. Suggested creators reuse the existing creator discovery and Co-host suggestion flows.
 
 
 ## 16. One-to-one audio and video calls
 
 Migration `030_direct_calls.sql` adds participant-scoped call records, authenticated start/answer/decline/end RPCs, realtime call-state updates and server-side enforcement of each recipient's per-conversation Mute calls preference. The Inbox provides audio and video call actions, incoming-call answer/decline, microphone and camera controls, cancellation and hang-up. Each call uses its own LiveKit room and the existing `livekit-token` Edge Function; it does not reuse public LIVE rooms or the gift/chat ledger.
 
-Apply migration 030 only to the verified Tikora database. Deploy the updated `livekit-token` Edge Function and confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
+Migration 030 is already recorded in the verified Tikora database. Deploy the updated `livekit-token` Edge Function and confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
 
-**Deployment safety:** the Supabase connection currently exposed to this workspace is labelled `Tikora`, but its live migration history and schema are Minglora-only; it has no Tikora `dm_messages` or `live_rooms` tables and no deployed `livekit-token` function. Do not apply Tikora migrations or deploy Tikora functions to that database. Connect/identify the actual Tikora Supabase project before production rollout.
+**Deployment safety:** the verified active project is Tikora (ref `wqakxkumflxptmhwktoz`). It has 35 recorded migrations, 63 public tables with RLS enabled, the private `tikora-media` bucket, and the `delete-tikora-account` Edge Function. The `public` schema is canonical. No separate `tikora` schema should be created, and no hosted reset or replay of the 35 migrations is permitted.
