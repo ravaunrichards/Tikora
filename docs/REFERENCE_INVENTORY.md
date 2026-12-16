@@ -24,12 +24,12 @@
 
 `public/reference-manifest.json` indexes every source file with its original repository, path, category, size, and original GitHub/raw URLs. Creator Studio → Reference Vault provides source filtering, collection filtering and search; thumbnails load on demand from the original repositories.
 
-The two source repositories remain separate and unchanged. Their original file and folder trees are pinned as Git submodules at `reference-sources/Reference` and `reference-sources/Temporary-Reference`; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 520 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
+The two source repositories remain separate and unchanged. Their original file and folder trees are pinned as nested Git submodules inside the `Tikora References` repository, which Tikora mounts as one submodule; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 520 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
 
 ## Original folder structure
 
-- `reference-sources/Reference` is a pinned submodule containing the permanent source repository in its original root-level layout, including its `reference websites.txt` notes file.
-- `reference-sources/Temporary-Reference` is a pinned submodule containing all 1,150 source images and the complete nested layout: badge folders, crop-reference folders, guest layouts, league, video gifts, audio-only LIVE and avatar folders.
+- `Tikora References/Reference` is a pinned submodule containing the permanent source repository in its original root-level layout, including its `reference websites.txt` notes file.
+- `Tikora References/Temporary-Reference` is a pinned submodule containing all 1,150 source images and the complete nested layout: badge folders, crop-reference folders, guest layouts, league, video gifts, audio-only LIVE and avatar folders.
 - The source repositories are treated as read-only references. Do not rename, flatten, delete or rewrite their folders when updating Tikora. Update a source pointer only after auditing the newer source commit and rebuilding the manifest if its assets change.
 
 ## Source repositories

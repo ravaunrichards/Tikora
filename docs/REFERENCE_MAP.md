@@ -10,7 +10,7 @@ Both repositories are kept separate and untouched.
 | [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference) | 1,150 files | 393.6 MB | Temporary screenshots, cropped feature references, layouts, badges, gifts, league and avatar assets |
 | **Total** | **1,669 assets** | **520.7 MB** | Indexed in `public/reference-manifest.json` and searchable in Creator Studio → Reference Vault |
 
-The manifest stores each image's source repository, exact relative path, collection, name, size and original GitHub/raw URL. The complete original folder trees are pinned as Git submodules at `reference-sources/Reference` and `reference-sources/Temporary-Reference`; run `git submodule update --init --recursive` to materialize them in a working copy. The app's Reference Vault filters recursively by those exact paths and displays each file's original folder. Images continue to load on demand from the source repositories, so the roughly 520 MB binaries are not duplicated in Tikora's Git history.
+The manifest stores each image's source repository, exact relative path, collection, name, size and original GitHub/raw URL. The complete original folder trees are pinned as nested Git submodules inside the `Tikora References` repository; run `git submodule update --init --recursive` to materialize them in a working copy. The app's Reference Vault filters recursively by those exact paths and displays each file's original folder. Images continue to load on demand from the source repositories, so the roughly 520 MB binaries are not duplicated in Tikora's Git history.
 
 ## Feature coverage map
 
@@ -234,7 +234,7 @@ Migration 015 is already applied in the verified Tikora project. Support-agent t
 
 ## Screen Time and digital wellbeing
 
-The two reference repositories remain separate and unchanged. Their indexed assets do not identify a distinct Screen Time collection, so Tikora extends its existing More → Settings flow instead of duplicating another preferences system.
+The two reference source repositories remain separate and unchanged inside `Tikora References`. Their indexed assets do not identify a distinct Screen Time collection, so Tikora extends its existing More → Settings flow instead of duplicating another preferences system.
 
 - Tracks active foreground use of Tikora while the web app or Android app is visible.
 - Splits usage at the user's local midnight and retains a rolling 30-day local history for the seven-day summary.

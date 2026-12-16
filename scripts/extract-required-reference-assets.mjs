@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const sourceRoot = join(root, 'reference-sources', 'Temporary-Reference')
+const sourceRoot = join(root, 'Tikora References', 'Temporary-Reference')
 const outputRoot = join(root, 'public', 'assets', 'reference-selected')
 
 const selections = [

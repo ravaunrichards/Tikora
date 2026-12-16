@@ -1,13 +1,13 @@
 # Reference source repositories
 
-Tikora uses two separate repositories as read-only product and visual references. Both complete repositories are mounted here as Git submodules so their original file names, folder names, and nested folder hierarchy remain available to developers without copying hundreds of megabytes of binary assets into Tikora's Git history.
+Tikora uses two separate repositories as read-only product and visual references. Both complete repositories are nested as Git submodules inside the separate Tikora-References repository, which is mounted here as one Git submodule so their original file names, folder names, and nested folder hierarchy remain available to developers without copying hundreds of megabytes of binary assets into Tikora's Git history.
 
 ## Pinned source folders
 
 | Tikora path | Source repository | Snapshot |
 | --- | --- | --- |
-| `reference-sources/Reference` | https://github.com/ravaunrichards/Reference | 519 image assets plus the root-level `reference websites.txt` notes file |
-| `reference-sources/Temporary-Reference` | https://github.com/ravaunrichards/Temporary-Reference | 1,150 image assets in the original nested folder structure |
+| `Tikora References/Reference` | https://github.com/ravaunrichards/Reference | 519 image assets plus the root-level `reference websites.txt` notes file |
+| `Tikora References/Temporary-Reference` | https://github.com/ravaunrichards/Temporary-Reference | 1,150 image assets in the original nested folder structure |
 
 The Git tree records each submodule's exact source commit. That keeps a Tikora checkout reproducible even if either reference repository later changes.
 
@@ -17,7 +17,7 @@ The Git tree records each submodule's exact source commit. That keeps a Tikora c
 git submodule update --init --recursive
 ```
 
-After that command, the original source layouts are present at the two paths above. The source projects are references, not development targets: do not edit, rename, flatten, or delete their contents as part of Tikora work.
+After that command, the original source layouts are present at `Tikora References/Reference` and `Tikora References/Temporary-Reference`. The source projects are references, not development targets: do not edit, rename, flatten, or delete their contents as part of Tikora work.
 
 ## How the product uses the references
 
