@@ -3824,9 +3824,17 @@ function App() {
         profileUpdate.avatar_path = nextAvatarPath
         profileUpdate.avatar_url = nextAvatarUrl
       }
-      const { error } = await supabase.from('profiles').update(profileUpdate).eq('id', session.user.id)
+      const { data: savedProfile, error } = await supabase.from('profiles')
+        .update(profileUpdate)
+        .eq('id', session.user.id)
+        .select('id')
+        .maybeSingle()
       if (error) {
         notify('Profile could not be saved: ' + error.message)
+        return
+      }
+      if (!savedProfile) {
+        notify('Profile could not be saved: your Tikora profile record was not found. Sign out and sign in again, then retry.')
         return
       }
       if (avatarChanged) {
