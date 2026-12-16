@@ -19,10 +19,12 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 ## 2. Supabase
 
 1. Create a Supabase project.
-2. Install the Supabase CLI and link the local project.
+2. Install the Supabase CLI and link the local project to the existing Tikora Supabase project:
 3. Apply all committed schema migrations in order to the remote project. With Supabase CLI v3, explicitly target the remote database:
 
    \`\`\`bash
+   supabase link --project-ref wqakxkumflxptmhwktoz
+   supabase db push --remote --dry-run
    supabase db push --remote
    \`\`\`
 
