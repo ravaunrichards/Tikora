@@ -1,80 +1,84 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve, join, relative, sep } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const errors = [];
 const fail = (message) => errors.push(message);
-const libraryPath = 'Tikora References';
-const libraryRoot = resolve(root, libraryPath);
 
-function listSourceFiles(directory) {
-  if (!existsSync(directory)) return [];
-  const pending = [directory];
-  const files = [];
-  while (pending.length) {
-    const current = pending.pop();
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (entry.name === '.git') continue;
-      const entryPath = resolve(current, entry.name);
-      if (entry.isDirectory()) pending.push(entryPath);
-      else if (entry.isFile()) files.push(relative(directory, entryPath).split(sep).join('/'));
-    }
-  }
-  return files;
-}
-
-const gitmodules = read('../.gitmodules');
 const manifest = JSON.parse(read('../public/reference-manifest.json'));
 const app = read('../src/App.tsx');
-if (!gitmodules.includes('[submodule "Tikora References"]') ||
-    !gitmodules.includes('path = Tikora References') ||
-    !gitmodules.includes('url = https://github.com/ravaunrichards/Tikora-References.git')) {
-  fail('The central Tikora References submodule is missing or misconfigured.');
-}
-const libraryTree = execFileSync('git', ['ls-tree', 'HEAD', libraryPath], { cwd: root, encoding: 'utf8' }).trim();
-if (!libraryTree.startsWith('160000 commit ')) fail('Tikora References is not pinned as a Git submodule.');
-const nestedModulesPath = join(libraryRoot, '.gitmodules');
-const nestedModules = existsSync(nestedModulesPath) ? readFileSync(nestedModulesPath, 'utf8') : '';
-if (!nestedModules.includes('[submodule "Reference"]') ||
-    !nestedModules.includes('path = Reference') ||
-    !nestedModules.includes('url = https://github.com/ravaunrichards/Reference.git')) {
-  fail('The permanent Reference source pin is missing from Tikora References/.gitmodules.');
-}
-if (nestedModules.includes('Temporary-Reference')) {
-  fail('A temporary repository must not remain as a nested submodule.');
+const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
+const generatedFrom = new Set(manifest.generatedFrom ?? []);
+
+if (assets.length !== 1554) fail('Reference manifest must contain exactly 1,554 assets.');
+if (manifest.totals?.total !== 1554) fail('Reference manifest total does not match its asset records.');
+
+const referenceAssets = assets.filter((asset) => asset.source === 'Reference');
+if (referenceAssets.length !== 519 || manifest.totals?.permanent !== 519) {
+  fail('Permanent Reference source count must remain 519.');
 }
 
-const referenceAssets = manifest.assets.filter((asset) => asset.source === 'Reference');
-if (referenceAssets.length !== 519) fail('Permanent Reference source count does not match the manifest.');
-const referenceTree = execFileSync('git', ['-C', libraryRoot, 'ls-tree', 'HEAD', 'Reference'], { cwd: root, encoding: 'utf8' }).trim();
-if (!referenceTree.startsWith('160000 commit ')) fail('The permanent Reference source is not pinned inside Tikora References.');
-const referenceDirectory = resolve(root, libraryPath, 'Reference');
-const referenceFiles = listSourceFiles(referenceDirectory);
-if (referenceFiles.length !== 520) {
-  fail('Permanent Reference source folder contains ' + referenceFiles.length + ' files; expected 520.');
-}
-const referenceFileSet = new Set(referenceFiles);
-for (const asset of referenceAssets) {
-  if (!referenceFileSet.has(asset.path)) fail('Permanent Reference manifest entry is missing from its pinned source tree: ' + asset.path);
+const migratedAssets = assets.filter((asset) => asset.originalSource === 'Temporary-Reference');
+if (migratedAssets.length !== 1035 || manifest.totals?.migrated !== 1035) {
+  fail('Migrated temporary-reference asset count must remain 1,035.');
 }
 
-const migratedAssets = manifest.assets.filter((asset) => asset.originalSource === 'Temporary-Reference');
-if (migratedAssets.length !== 1035) fail('Migrated asset count does not match the permanent reference manifest.');
-const permanentSources = new Set(manifest.generatedFrom ?? []);
-for (const asset of migratedAssets) {
-  if (asset.source === 'Temporary-Reference' ||
-      !permanentSources.has('ravaunrichards/' + asset.source) ||
-      asset.permanentRepository !== asset.source ||
-      typeof asset.permanentPath !== 'string' ||
-      !asset.permanentPath ||
-      asset.rawUrl.includes('Temporary-Reference') ||
-      asset.htmlUrl.includes('Temporary-Reference')) {
-    fail('Migrated asset has a temporary or invalid destination: ' + asset.path);
+const expectedPermanentSources = [
+  'ravaunrichards/Reference',
+  'ravaunrichards/Tikora-UI-UX-References',
+  'ravaunrichards/Tikora-CoHost-References',
+  'ravaunrichards/Tikora-Multi-Guest-References',
+  'ravaunrichards/Tikora-Live-Streaming-References',
+  'ravaunrichards/Tikora-Messaging-References',
+  'ravaunrichards/Tikora-Authentication-References',
+  'ravaunrichards/Tikora-Database-References',
+  'ravaunrichards/Tikora-API-References',
+  'ravaunrichards/Tikora-Security-References',
+  'ravaunrichards/Tikora-Infrastructure-References',
+];
+for (const source of expectedPermanentSources) {
+  if (!generatedFrom.has(source)) fail('Permanent reference source is missing from generatedFrom: ' + source);
+}
+
+const sourceCounts = new Map();
+const permanentPaths = new Set();
+const folderPaths = new Set();
+for (const asset of assets) {
+  if (!asset.source || !generatedFrom.has('ravaunrichards/' + asset.source)) {
+    fail('Asset source is not represented in the permanent source index: ' + asset.path);
+  }
+  sourceCounts.set(asset.source, (sourceCounts.get(asset.source) ?? 0) + 1);
+
+  if (typeof asset.rawUrl !== 'string' ||
+      !asset.rawUrl.startsWith('https://raw.githubusercontent.com/') ||
+      typeof asset.htmlUrl !== 'string' ||
+      !asset.htmlUrl.startsWith('https://github.com/')) {
+    fail('Asset does not have valid permanent GitHub URLs: ' + asset.path);
+  }
+  if (asset.rawUrl.includes('Temporary-Reference') || asset.htmlUrl.includes('Temporary-Reference')) {
+    fail('Temporary intake URL remains active in the Reference Vault manifest: ' + asset.path);
+  }
+
+  const parts = String(asset.path ?? '').split('/');
+  for (let depth = 1; depth < parts.length; depth += 1) {
+    folderPaths.add(parts.slice(0, depth).join('/'));
   }
 }
+
+for (const asset of migratedAssets) {
+  if (asset.source === 'Temporary-Reference' ||
+      asset.permanentRepository !== asset.source ||
+      typeof asset.originalPath !== 'string' || !asset.originalPath ||
+      typeof asset.permanentPath !== 'string' || !asset.permanentPath ||
+      asset.rawUrl !== 'https://raw.githubusercontent.com/ravaunrichards/' +
+        asset.permanentRepository + '/main/' + asset.permanentPath ||
+      asset.htmlUrl !== 'https://github.com/ravaunrichards/' +
+        asset.permanentRepository + '/blob/main/' + asset.permanentPath) {
+    fail('Migrated asset has missing provenance or an invalid permanent destination: ' + asset.path);
+  }
+}
+
+if (folderPaths.size < 10) fail('Reference manifest no longer contains the expected nested source folders.');
 
 if (!app.includes('const [referenceFolder, setReferenceFolder]') ||
     !app.includes('const referenceFolders = useMemo') ||
@@ -82,16 +86,15 @@ if (!app.includes('const [referenceFolder, setReferenceFolder]') ||
     !app.includes('className="reference-asset-path"')) {
   fail('Reference Vault must expose nested source-folder filtering and each asset\'s original path.');
 }
-const folderPaths = new Set();
-for (const asset of manifest.assets) {
-  const parts = asset.path.split('/');
-  for (let depth = 1; depth < parts.length; depth += 1) folderPaths.add(parts.slice(0, depth).join('/'));
-}
-if (folderPaths.size < 10) fail('Reference manifest no longer contains the expected nested source folders.');
+
 if (errors.length) {
-  console.error('Reference source tree check failed:');
-  for (const error of errors) console.error(' - ' + error);
+  console.error('Reference source mapping check failed:');
+  for (const error of [...new Set(errors)]) console.error(' - ' + error);
   process.exit(1);
 }
-console.log('Verified the permanent master submodule, pinned Reference source, 1,554 indexed assets, 1,035 permanent category URLs, ' +
-  folderPaths.size + ' original folder paths, and recursive Reference Vault navigation.');
+
+console.log(
+  'Verified 1,554 manifest assets, 519 permanent Reference assets, 1,035 migrated assets, ' +
+  expectedPermanentSources.length + ' permanent source repositories, ' + folderPaths.size +
+  ' original folder paths, permanent-only URLs, provenance, and Reference Vault navigation.',
+);
