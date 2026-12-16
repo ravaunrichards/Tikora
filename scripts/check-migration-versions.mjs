@@ -14,7 +14,7 @@ if (files.length === 0) {
 const versions = [];
 let invalidName = false;
 for (const file of files) {
-  const match = /^(\\d{14})_[a-z0-9_-]+\\.sql$/i.exec(file);
+  const match = /^([0-9]{14})_[a-z0-9_-]+[.]sql$/i.exec(file);
   if (!match) {
     console.error('Invalid migration filename: ' + file + ' (expected YYYYMMDDHHMMSS_name.sql)');
     invalidName = true;
