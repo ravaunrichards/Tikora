@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tikora-ci-${{ github.event.pull_request.number || github.ref }}
+  group: tikora-ci-v2-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,7 +42,7 @@ jobs:
 
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        run: timeout 60s supabase stop --no-backup || true
 
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
