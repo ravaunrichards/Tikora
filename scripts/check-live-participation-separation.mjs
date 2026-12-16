@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 
 const [app, cohostMigration, guestMigration, hardeningMigration, token, manager, docs] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
-  readFile('supabase/migrations/007_live_chat_and_cohost_formats.sql', 'utf8'),
-  readFile('supabase/migrations/010_live_multi_guest.sql', 'utf8'),
-  readFile('supabase/migrations/019_live_participation_hardening.sql', 'utf8'),
+  readFile('supabase/migrations/20261216050817_007_live_chat_and_cohost_formats.sql', 'utf8'),
+  readFile('supabase/migrations/20261216050823_010_live_multi_guest.sql', 'utf8'),
+  readFile('supabase/migrations/20261216051003_019_live_participation_hardening.sql', 'utf8'),
   readFile('supabase/functions/livekit-token/index.ts', 'utf8'),
   readFile('supabase/functions/manage-live-participant/index.ts', 'utf8'),
   readFile('docs/LIVE_PARTICIPATION_REFERENCE_MAP.md', 'utf8'),
