@@ -12,19 +12,23 @@ const libraryRoot = resolve(root, libraryPath);
 
 const expected = [
   { name: 'Reference', path: join(libraryPath, 'Reference'), total: 519, totalFiles: 520, url: 'https://github.com/ravaunrichards/Reference.git' },
-  { name: 'Temporary-Reference', path: join(libraryPath, 'Temporary-Reference'), total: 1150, totalFiles: 1150, url: 'https://github.com/ravaunrichards/Temporary-Reference.git' },
+  { name: 'Temporary-Reference', path: join(libraryPath, 'Temporary-Reference'), total: 1035, totalFiles: 1035, url: 'https://github.com/ravaunrichards/Temporary-Reference.git' },
 ];
 
-function countSourceFiles(directory) {
-  if (!existsSync(directory)) return 0;
-  let count = 0;
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.name === '.git') continue;
-    const entryPath = resolve(directory, entry.name);
-    if (entry.isDirectory()) count += countSourceFiles(entryPath);
-    else if (entry.isFile()) count += 1;
+function listSourceFiles(directory) {
+  if (!existsSync(directory)) return [];
+  const pending = [directory];
+  const files = [];
+  while (pending.length) {
+    const current = pending.pop();
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      if (entry.name === '.git') continue;
+      const entryPath = resolve(current, entry.name);
+      if (entry.isDirectory()) pending.push(entryPath);
+      else if (entry.isFile()) files.push(entryPath.slice(directory.length + 1).split('\\\\').join('/'));
+    }
   }
-  return count;
+  return files;
 }
 
 const gitmodules = read('../.gitmodules');
@@ -49,10 +53,15 @@ for (const source of expected) {
   if (indexed.length !== source.total) fail(source.name + ' source count does not match the reference manifest.');
   const treeEntry = execFileSync('git', ['-C', libraryRoot, 'ls-tree', 'HEAD', source.name], { cwd: root, encoding: 'utf8' }).trim();
   if (!treeEntry.startsWith('160000 commit ')) fail(source.name + ' is not pinned inside Tikora References.');
-  const checkedOutFiles = countSourceFiles(resolve(root, source.path));
-  if (checkedOutFiles !== source.totalFiles) {
-    fail(source.name + ' source folder contains ' + checkedOutFiles + ' files; expected ' + source.totalFiles +
-      '. Run "npm run references:init" to populate the original reference files.');
+  const sourceDirectory = resolve(root, source.path);
+  const sourceFiles = listSourceFiles(sourceDirectory);
+  if (sourceFiles.length !== source.totalFiles) {
+    fail(source.name + ' source folder contains ' + sourceFiles.length + ' files; expected ' + source.totalFiles +
+      '. Run "npm run references:init" to populate the complete source tree.');
+  }
+  const sourceFileSet = new Set(sourceFiles);
+  for (const asset of indexed) {
+    if (!sourceFileSet.has(asset.path)) fail(source.name + ' manifest entry is missing from the checked-out source tree: ' + asset.path);
   }
 }
 
@@ -73,5 +82,5 @@ if (errors.length) {
   for (const error of errors) console.error(' - ' + error);
   process.exit(1);
 }
-console.log('Verified the central Tikora References submodule, both nested source repositories, all 1,669 indexed assets, ' +
+console.log('Verified the central Tikora References submodule, both nested source repositories, all 1,554 indexed assets, ' +
   folderPaths.size + ' original folder paths, and recursive Reference Vault navigation.');
