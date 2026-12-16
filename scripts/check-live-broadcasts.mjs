@@ -19,7 +19,7 @@ for (const snippet of requiredAppSnippets) {
 assert.ok(!app.includes('setScreenShareEnabled(true'), 'Screen capture must not start before the explicit room-control action')
 
 const requiredMediaSnippets = [
-  'setMicrophoneEnabled(true)',
+  'setMicrophoneEnabled(true,',
   "mode === 'camera'",
   'audio: true',
   "systemAudio: 'include'",
