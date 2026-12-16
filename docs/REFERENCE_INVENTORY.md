@@ -1,41 +1,47 @@
 # Complete reference inventory
 
-- Permanent Reference repository: 519 images, 127.1 MB.
-- Temporary-Reference repository: 1,035 files, 364.5 MB.
-- Total indexed assets: **1,554 files**, 491.7 MB.
+## Active Reference Vault inventory
 
-## Inventory by collection
+- Permanent Reference product walkthrough: 519 images.
+- Assets migrated from the original temporary intake collection: 1,035 files, now served from permanent category repositories.
+- Total active Reference Vault inventory: **1,554 assets**.
+- The active manifest contains no Temporary-Reference asset URLs.
+- Binary assets load on demand from permanent repositories rather than being copied into Tikora's Git history.
 
-- **Temporary screenshot captures:** 933 files
-- **Permanent product walkthrough:** 519 files
-- **Gifter level badge assets:** 51 files
-- **League and rankings:** 19 files
-- **Host and participant layouts:** 9 files
-- **Co-host and battle references:** 11 files
-- **Daily ranking badges:** 8 files
-- **Profile and avatar assets:** 2 files
-- **Virtual gifts:** 1 files
-- **Audio-only LIVE:** 1 files
+## Additional temporary-source deduplication
+
+A second temporary intake repository contained 520 images and one website-link text file:
+
+- 519 images were exact Git blob duplicates of the 519 assets already in the permanent Reference repository.
+- 1 image was an exact Git blob duplicate of an existing asset in Tikora-Live-Streaming-References.
+- The 520 redundant copies were removed after verification; no unique image was lost.
+- The website links were archived in the permanent master repository at REFERENCE-WEBSITES.md.
+- See the 520-file duplicate disposition manifest in the permanent master repository.
 
 ## How Tikora uses the library
 
-`public/reference-manifest.json` indexes every source file with its original repository, path, category, size, and original GitHub/raw URLs. Creator Studio → Reference Vault provides source filtering, collection filtering and search; thumbnails load on demand from the original repositories.
+`public/reference-manifest.json` stores the asset source, original relative path, category, size, permanent repository and permanent path. Creator Studio → Reference Vault supports source filtering, collection filtering, search and original-folder browsing. Thumbnails load on demand from the permanent asset URLs.
 
-The two source repositories remain separate; exact duplicate copies have been removed from Temporary-Reference while preserving the permanent Reference collection. Their original file and folder trees are pinned as nested Git submodules inside the `Tikora References` repository, which Tikora mounts as one submodule; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 492 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
+The permanent master `Tikora-References` repository is mounted as the `Tikora References` Git submodule. It preserves the permanent Reference source and supplemental upstream pins. Category repositories provide organized feature-specific access. Initialize permanent source pins with:
 
-## Original folder structure
+```bash
+git submodule update --init --recursive
+```
 
-- `Tikora References/Reference` is a pinned submodule containing the permanent source repository in its original root-level layout, including its `reference websites.txt` notes file.
-- `Tikora References/Temporary-Reference` is a pinned submodule containing all 1,035 source files and the complete nested layout: badge folders, crop-reference folders, guest layouts, league, video gifts, audio-only LIVE and avatar folders.
-- The source repositories are canonical reference collections. Keep their folder hierarchy and unique assets intact; remove only verified exact duplicates, and update the pinned commit and manifest together after any source change. Update a source pointer only after auditing the newer source commit and rebuilding the manifest if its assets change.
+No temporary repository is a submodule, dependency or active asset URL source.
 
-## Source repositories
+## Permanent source directory
 
+- https://github.com/ravaunrichards/Tikora-References
 - https://github.com/ravaunrichards/Reference
-- https://github.com/ravaunrichards/Temporary-Reference
+- https://github.com/ravaunrichards/Tikora-UI-UX-References
+- https://github.com/ravaunrichards/Tikora-CoHost-References
+- https://github.com/ravaunrichards/Tikora-Multi-Guest-References
+- https://github.com/ravaunrichards/Tikora-Live-Streaming-References
+- Additional category repositories are listed in the master INDEX.
 
 ## Gift-list catalogue snapshot
 
-The Reference repository's `reference websites.txt` links to [Livecade's gift-list page](https://livecade.io/tiktok-gift-list/). Tikora includes a dated **1,687-entry gift catalogue snapshot** in `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`. This is separate from the 1,554 visual assets counted above.
+The permanent Reference source's website list is archived in the master repository. Tikora includes a dated **1,687-entry gift catalogue snapshot** in `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`. This is separate from the 1,554 visual assets counted above.
 
-Each record stores the source name, coin price, image URL and gift detail-page URL. Artwork loads on demand from the source CDN rather than being bulk-downloaded into Tikora. See [GIFT_CATALOGUE.md](GIFT_CATALOGUE.md).
+Each record stores the source name, coin price, image URL and gift detail-page URL. Artwork loads on demand from the source CDN rather than being bulk-downloaded into Tikora. See GIFT_CATALOGUE.md.
