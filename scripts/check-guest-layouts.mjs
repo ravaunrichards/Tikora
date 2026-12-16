@@ -5,7 +5,7 @@ const [app, data, styles, migration, packageJson, workflow, docs] = await Promis
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
-  readFile('supabase/migrations/019_live_participation_hardening.sql', 'utf8'),
+  readFile('supabase/migrations/20261215000019_live_participation_hardening.sql', 'utf8'),
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
@@ -58,7 +58,7 @@ for (const snippet of [
   'Only the LIVE host can change Multi-Guest settings',
   'Capacity cannot be lower than the current guest roster plus pending invitations',
   'for update',
-  'grant execute on function public.set_tikora_multi_guest_settings(uuid,boolean,integer) to authenticated',
+  'grant execute on function tikora.set_tikora_multi_guest_settings(uuid,boolean,integer) to authenticated',
 ]) {
   assert.ok(migration.includes(snippet), 'Missing server-side guest settings protection: ' + snippet)
 }
