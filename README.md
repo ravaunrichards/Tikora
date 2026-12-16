@@ -1,12 +1,12 @@
 # Tikora
 
-A mobile-first social video and LIVE community built using the complete visual and feature reference collections held in two separate GitHub repositories.
+A mobile-first social video and LIVE community built using the unified permanent Tikora reference ecosystem, indexed by `Tikora-References` and its feature-specific category repositories.
 
 ## Complete reference coverage
 
-Tikora indexes all **1,554 source assets** through its in-app Reference Vault: 519 permanent Reference screenshots and 1,035 Temporary-Reference files. The manifest stores each original repository path, category, file size and source URLs. Images load on demand from their original repositories. Exact duplicate copies were removed from Temporary-Reference, while unique source files and their folder structure were retained. The roughly 491.7 MB binary library is not duplicated in Tikora's Git history.
+Tikora indexes **1,554 assets** through its in-app Reference Vault: 519 permanent Reference screenshots and 1,035 assets migrated from the temporary intake collection. All 1,035 migrated asset URLs now resolve from their permanent feature-specific Tikora category repositories; the active manifest contains no Temporary-Reference URLs. The manifest preserves each original source label and path for provenance while loading each binary from its permanent destination. Images load on demand, so the roughly 491.7 MB binary library is not duplicated in Tikora's Git history.
 
-The complete original folder trees are also pinned as Git submodules at `Tikora References/Reference` and `Tikora References/Temporary-Reference`. Run `git submodule update --init --recursive` after cloning to populate those exact source folders. The in-app Reference Vault also supports original folder-path browsing.
+The permanent master `Tikora-References` repository is mounted as the `Tikora References` Git submodule. It retains the permanent `Reference` source pin and supplemental source pins; feature-specific copies and direct asset URLs are routed through the permanent category repositories. Run `git submodule update --init --recursive` after cloning. There is no Temporary-Reference submodule or runtime dependency. The second temporary image collection was verified as 519 exact duplicates of the permanent Reference repository plus one exact duplicate already in the permanent Live Streaming repository; redundant copies were discarded.
 
 See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
 
