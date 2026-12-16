@@ -178,7 +178,7 @@ Migration `030_direct_calls.sql` adds participant-scoped call records, authentic
 
 Migration 030 is already recorded in the verified Tikora database. Confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are configured as server-side secrets; `livekit-token` is already deployed. Test audio/video permissions, two-account ringing/answer/decline, reconnects and call muting before production release. Browser/app push notifications are not included; incoming calls are surfaced while Tikora is running and subscribed to Realtime.
 
-**Current project verification (2026-12-16):** the existing Tikora Supabase project is active and has all 35 timestamped migrations applied. The production schema has 63 public tables, RLS enabled on every public table, 141 public policies, 19 Realtime tables and the private `tikora-media` bucket. No user accounts, wallets, sample media or demo transactions were created during provisioning. All eight repository Edge Functions are deployed and ACTIVE. The private provider-health endpoint confirms that LiveKit and PayPal credentials are absent; story cleanup is scheduled and live-tested, while PayPal webhook registration remains pending merchant credentials.
+**Current project verification (2026-12-16):** the existing Tikora Supabase project is active and has all 40 timestamped migrations applied. The production schema has 63 public tables, RLS enabled on every public table, 141 public policies, 19 Realtime tables and the private `tikora-media` bucket. No user accounts, wallets, sample media or demo transactions were created during provisioning. All eight repository Edge Functions are deployed and ACTIVE. The private provider-health endpoint confirms that LiveKit and PayPal credentials are absent; story cleanup is scheduled and live-tested, while PayPal webhook registration remains pending merchant credentials.
 
 
 ## 17. Required production provider configuration
@@ -201,6 +201,7 @@ supabase functions deploy paypal-capture-order
 supabase functions deploy paypal-webhook --no-verify-jwt
 supabase functions deploy cleanup-expired-stories --no-verify-jwt
 supabase functions deploy delete-tikora-account
+supabase functions deploy tikora-provider-health --no-verify-jwt
 ```
 
 The PayPal webhook, story-cleanup and provider-health endpoints perform their own request verification and therefore are deployed without platform JWT verification. Keep their signature/secret checks enabled. Configure the PayPal webhook URL in the PayPal developer dashboard; the trusted story-cleanup scheduler is already active. Do not activate wallet top-up packages until the platform's approved coin prices, currency and PayPal merchant account are configured and verified. No real provider credentials are stored in this repository.
