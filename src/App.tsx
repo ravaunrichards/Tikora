@@ -4967,8 +4967,8 @@ function App() {
 
       <CallCenter
         session={session}
-        peerId={activeChat}
-        peerName={networkCreators.find((creator) => creator.id === activeChat)?.name ?? 'Tikora creator'}
+        peerId={networkCreators.find((creator) => creator.id === activeChat)?.id ?? networkCreators[0]?.id ?? activeChat}
+        peerName={networkCreators.find((creator) => creator.id === activeChat)?.name ?? networkCreators[0]?.name ?? 'Tikora creator'}
         mutedPeerIds={Object.entries(chatPreferences).filter(([, preferences]) => preferences.mutedCalls).map(([id]) => id)}
         showControls={screen === 'inbox'}
       />
