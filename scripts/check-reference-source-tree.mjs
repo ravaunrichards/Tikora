@@ -8,6 +8,7 @@ const fail = (message) => errors.push(message);
 const manifest = JSON.parse(read('../public/reference-manifest.json'));
 const intake = JSON.parse(read('../public/reference-intake-manifest.json'));
 const app = read('../src/App.tsx');
+const data = read('../src/data.ts');
 const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
 const intakeAssets = Array.isArray(intake.assets) ? intake.assets : [];
 const generatedFrom = new Set(manifest.generatedFrom ?? []);
@@ -71,6 +72,7 @@ if (bytes !== intake.totals?.bytes) fail('Intake source byte total does not matc
 if (manifest.totals?.total + intake.totals?.total !== 3085) fail('Combined reference catalogue must expose 3,085 source paths.');
 if (intake.totals?.bySource?.['Temporary-References-1'] !== 1086 || intake.totals?.bySource?.['Temporary-References-2'] !== 445) fail('Intake source summary counts are inconsistent.');
 if (!app.includes("fetch('/reference-intake-manifest.json')") || !app.includes('const referenceSources = useMemo') || !app.includes("['All', ...referenceSources]") || !app.includes('asset.source.toUpperCase()')) fail('Reference Vault must load and expose every indexed source repository dynamically.');
+if (data.includes('raw.githubusercontent.com/ravaunrichards/Temporary-Reference/')) fail('Runtime feature artwork must use permanent category repositories or bundled production assets.');
 if (!app.includes('Promise.allSettled([') || !app.includes('reference-image-fallback') || !app.includes("asset.availability === 'source-unavailable'")) fail('Reference Vault must load available catalogues independently and show an explicit fallback for unavailable source images.');
 if (!app.includes("const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'")) fail('Production avatar must not point to a temporary intake URL.');
 
