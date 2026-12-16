@@ -20,7 +20,7 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
 Tikora must use its own dedicated Supabase project. Do not connect this repository to a Supabase project used by Minglora or another application:
 
-- Use a dedicated Supabase project named `Tikora` for this repository. Do not use the connected project named `do not use`, or a Supabase project that hosts Minglora or another application.
+- Use the verified dedicated Supabase project named `Tikora` (project ref `wqakxkumflxptmhwktoz`) for this repository. Never point Tikora at the separate Minglora project or another application's database. Re-check the project name and ref before any remote migration or deployment.
 - Keep the project reference in your deployment environment as `TIKORA_SUPABASE_PROJECT_REF`; never commit credentials or secret keys.
 - Tikora application schema: `tikora`
 - No Minglora tables, users, storage objects, functions, or migration history are copied into or modified by Tikora.
