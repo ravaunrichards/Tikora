@@ -30,6 +30,10 @@ for (const snippet of [
   "VideoPresets.h720.resolution",
   "quality === 'High'",
   "VideoPresets.h1080.resolution",
+  "export type TikoraAudioProcessingOptions",
+  "noiseSuppression: audioProcessing.noiseSuppression ?? true",
+  "echoCancellation: audioProcessing.echoCancellation ?? true",
+  "autoGainControl: audioProcessing.autoGainControl ?? true",
 ]) {
   assert.ok(livekit.includes(snippet), 'LiveKit quality publishing is missing: ' + snippet)
 }
