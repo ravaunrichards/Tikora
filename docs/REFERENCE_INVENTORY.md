@@ -1,16 +1,16 @@
 # Complete reference inventory
 
 - Permanent Reference repository: 519 images, 127.1 MB.
-- Temporary-Reference repository: 1150 files, 393.6 MB.
-- Total indexed assets: **1669 files**, 520.7 MB.
+- Temporary-Reference repository: 1,035 files, 364.5 MB.
+- Total indexed assets: **1,554 files**, 491.7 MB.
 
 ## Inventory by collection
 
-- **Temporary screenshot captures:** 1023 files
+- **Temporary screenshot captures:** 932 files
 - **Permanent product walkthrough:** 519 files
-- **Gifter level badge assets:** 52 files
+- **Gifter level badge assets:** 51 files
 - **League and rankings:** 19 files
-- **Host and participant layouts:** 18 files
+- **Host and participant layouts:** 9 files
 - **Co-host and battle references:** 11 files
 - **Daily ranking badges:** 8 files
 - **Gifter level ranges:** 6 files
@@ -24,13 +24,13 @@
 
 `public/reference-manifest.json` indexes every source file with its original repository, path, category, size, and original GitHub/raw URLs. Creator Studio → Reference Vault provides source filtering, collection filtering and search; thumbnails load on demand from the original repositories.
 
-The two source repositories remain separate and unchanged. Their original file and folder trees are pinned as nested Git submodules inside the `Tikora References` repository, which Tikora mounts as one submodule; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 520 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
+The two source repositories remain separate and unchanged. Their original file and folder trees are pinned as nested Git submodules inside the `Tikora References` repository, which Tikora mounts as one submodule; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 492 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
 
 ## Original folder structure
 
 - `Tikora References/Reference` is a pinned submodule containing the permanent source repository in its original root-level layout, including its `reference websites.txt` notes file.
-- `Tikora References/Temporary-Reference` is a pinned submodule containing all 1,150 source images and the complete nested layout: badge folders, crop-reference folders, guest layouts, league, video gifts, audio-only LIVE and avatar folders.
-- The source repositories are treated as read-only references. Do not rename, flatten, delete or rewrite their folders when updating Tikora. Update a source pointer only after auditing the newer source commit and rebuilding the manifest if its assets change.
+- `Tikora References/Temporary-Reference` is a pinned submodule containing all 1,035 source files and the complete nested layout: badge folders, crop-reference folders, guest layouts, league, video gifts, audio-only LIVE and avatar folders.
+- The source repositories are canonical reference collections. Keep their folder hierarchy and unique assets intact; remove only verified exact duplicates, and update the pinned commit and manifest together after any source change. Update a source pointer only after auditing the newer source commit and rebuilding the manifest if its assets change.
 
 ## Source repositories
 
