@@ -2,7 +2,9 @@
 create schema if not exists tikora;
 grant usage on schema tikora to anon, authenticated, service_role;
 alter default privileges for role postgres in schema tikora grant all on tables to anon, authenticated, service_role;
-alter default privileges for role postgres in schema tikora grant usage, select on sequences to anon, authenticated, service_role;
+alter default privileges for role postgres in schema tikora grant usage, select, update on sequences to anon, authenticated, service_role;
+alter default privileges for role postgres in schema tikora revoke execute on functions from public;
+alter default privileges for role postgres in schema tikora grant execute on functions to anon, authenticated, service_role;
 alter role authenticator set pgrst.db_schemas = 'public, tikora';
 notify pgrst, 'reload config';
 
@@ -158,6 +160,11 @@ declare
   base_username text;
   safe_username text;
 begin
+  -- Supabase Auth is shared with Minglora; only Tikora sign-ups create Tikora profiles.
+  if coalesce(new.raw_user_meta_data->>'app', '') <> 'tikora' then
+    return new;
+  end if;
+
   base_username := lower(regexp_replace(coalesce(new.raw_user_meta_data->>'username', split_part(coalesce(new.email, 'creator'), '@', 1)), '[^a-zA-Z0-9_]', '', 'g'));
   if base_username = '' then base_username := 'creator'; end if;
   safe_username := base_username || '_' || substr(new.id::text, 1, 6);
@@ -178,6 +185,48 @@ drop trigger if exists on_auth_user_created_tikora on auth.users;
 create trigger on_auth_user_created_tikora
   after insert on auth.users
   for each row execute procedure tikora.handle_new_tikora_user();
+
+
+
+-- Existing shared-auth users get a Tikora profile only when they first sign in to Tikora.
+create or replace function tikora.ensure_tikora_profile()
+returns boolean
+language plpgsql
+security definer
+set search_path = tikora, auth
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_user auth.users%rowtype;
+  base_username text;
+  safe_username text;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select * into v_user from auth.users where id = v_user_id;
+  if not found then
+    raise exception 'Authenticated account was not found';
+  end if;
+
+  base_username := lower(regexp_replace(coalesce(v_user.raw_user_meta_data->>'username', split_part(coalesce(v_user.email, 'creator'), '@', 1)), '[^a-zA-Z0-9_]', '', 'g'));
+  if base_username = '' then base_username := 'creator'; end if;
+  safe_username := base_username || '_' || substr(v_user.id::text, 1, 6);
+
+  insert into tikora.profiles (id, username, display_name)
+  values (v_user.id, safe_username, coalesce(v_user.raw_user_meta_data->>'display_name', 'New creator'))
+  on conflict (id) do nothing;
+
+  insert into tikora.wallets (user_id, coins)
+  values (v_user.id, 500)
+  on conflict (user_id) do nothing;
+
+  return true;
+end;
+$;
+revoke all on function tikora.ensure_tikora_profile() from public, anon;
+grant execute on function tikora.ensure_tikora_profile() to authenticated;
 
 create or replace function tikora.add_tikora_room_host()
 returns trigger
