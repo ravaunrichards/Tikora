@@ -44,7 +44,8 @@ const expected = [
   "20261216061746_schedule_tikora_expired_story_cleanup.sql",
   "20261216062022_restrict_internal_account_status_helper.sql",
   "20261216062122_harden_pg_net_permissions.sql",
-  "20261216062309_store_tikora_public_app_url.sql"
+  "20261216062309_store_tikora_public_app_url.sql",
+  "20261216063516_add_missing_foreign_key_indexes.sql"
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the 35 migrations recorded by the live Tikora database')
