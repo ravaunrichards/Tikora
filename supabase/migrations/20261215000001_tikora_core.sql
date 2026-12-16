@@ -5,7 +5,7 @@ alter default privileges for role postgres in schema tikora grant all on tables 
 alter default privileges for role postgres in schema tikora grant usage, select, update on sequences to anon, authenticated, service_role;
 alter default privileges for role postgres in schema tikora revoke execute on functions from public;
 alter default privileges for role postgres in schema tikora grant execute on functions to anon, authenticated, service_role;
-alter role authenticator set pgrst.db_schemas = 'public, tikora';
+alter role authenticator set pgrst.db_schemas = 'public, graphql_public, tikora';
 notify pgrst, 'reload config';
 
 -- Tikora core schema
