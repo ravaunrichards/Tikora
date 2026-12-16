@@ -6,7 +6,7 @@
 
 ## Inventory by collection
 
-- **Temporary screenshot captures:** 932 files
+- **Temporary screenshot captures:** 933 files
 - **Permanent product walkthrough:** 519 files
 - **Gifter level badge assets:** 51 files
 - **League and rankings:** 19 files
@@ -15,7 +15,7 @@
 - **Daily ranking badges:** 8 files
 - **Gifter level ranges:** 6 files
 - **Gifter badges and progression:** 6 files
-- **Profile and avatar assets:** 3 files
+- **Profile and avatar assets:** 2 files
 - **Gifter rewards:** 2 files
 - **Virtual gifts:** 1 files
 - **Audio-only LIVE:** 1 files
@@ -24,7 +24,7 @@
 
 `public/reference-manifest.json` indexes every source file with its original repository, path, category, size, and original GitHub/raw URLs. Creator Studio → Reference Vault provides source filtering, collection filtering and search; thumbnails load on demand from the original repositories.
 
-The two source repositories remain separate and unchanged. Their original file and folder trees are pinned as nested Git submodules inside the `Tikora References` repository, which Tikora mounts as one submodule; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 492 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
+The two source repositories remain separate; exact duplicate copies have been removed from Temporary-Reference while preserving the permanent Reference collection. Their original file and folder trees are pinned as nested Git submodules inside the `Tikora References` repository, which Tikora mounts as one submodule; initialize them with `git submodule update --init --recursive`. This preserves every source path and folder without copying the roughly 492 MB binary library into Tikora's own Git history. The in-app Reference Vault exposes the same original folder hierarchy through a recursive folder selector and displays each asset's full source path.
 
 ## Original folder structure
 
@@ -39,6 +39,6 @@ The two source repositories remain separate and unchanged. Their original file a
 
 ## Gift-list catalogue snapshot
 
-The Reference repository's `reference websites.txt` links to [Livecade's gift-list page](https://livecade.io/tiktok-gift-list/). Tikora includes a dated **1,687-entry gift catalogue snapshot** in `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`. This is separate from the 1,669 visual assets counted above.
+The Reference repository's `reference websites.txt` links to [Livecade's gift-list page](https://livecade.io/tiktok-gift-list/). Tikora includes a dated **1,687-entry gift catalogue snapshot** in `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`. This is separate from the 1,554 visual assets counted above.
 
 Each record stores the source name, coin price, image URL and gift detail-page URL. Artwork loads on demand from the source CDN rather than being bulk-downloaded into Tikora. See [GIFT_CATALOGUE.md](GIFT_CATALOGUE.md).
