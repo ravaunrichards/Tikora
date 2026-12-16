@@ -2321,27 +2321,26 @@ function App() {
     notify(following ? 'Creator removed from Following' : 'You are now following this creator')
   }
 
-  function openRoom(creator: Creator, isMine = false) {
-    setParticipants([
-      { id: 'host-' + creator.id, name: creator.name, initials: creator.initials, color: creator.color, role: 'Host', team: 'a' },
-      { id: 'slot-2', name: 'Open co-host spot', initials: '+', color: 'linear-gradient(135deg,#262d49,#414b70)', role: 'Co-host', team: 'b' },
-    ])
-    setLayout('Fluid Grid')
-    setArrangement('Duo')
-    setMuted(false)
-    setCameraOff(false)
-    setBattle(false)
-    setBattleWinner(null)
-    setBattleScore({ a: 529, b: 218 })
-    setActiveRoom({
-      giftsEnabled: true,
-      name: creator.name,
-      handle: creator.handle,
-      title: isMine ? liveTitle : creator.live ? 'Pull up and join the conversation 💬' : 'A little time to connect',
-      mode: isMine ? liveMode : 'Camera',
-      isMine,
-      viewers: isMine ? 0 : 264,
-    })
+  async function openRoom(creator: Creator) {
+    if (!supabase || !session) {
+      openAuth('Sign in')
+      return
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creator.id)) {
+      notify('This reference profile is not a connected Tikora account and has no live session.')
+      return
+    }
+    const { data: room, error } = await supabase.from('live_rooms')
+      .select('id')
+      .eq('host_id', creator.id)
+      .eq('status', 'live')
+      .eq('audience', 'public')
+      .maybeSingle()
+    if (error || !room) {
+      notify(error?.message ?? 'This creator does not have an active public Tikora LIVE.')
+      return
+    }
+    await watchPublicLive(room.id)
   }
 
   async function startLive(event: FormEvent<HTMLFormElement>) {
@@ -2357,9 +2356,8 @@ function App() {
     }
 
     if (!supabase) {
-      openRoom(me, true)
       setStudioOpen(false)
-      notify('LIVE opened in local preview. Connect Supabase and LiveKit for real broadcasting.')
+      notify('LIVE broadcasting is unavailable until the Tikora Supabase project and LiveKit provider are configured. No preview stream was started.')
       return
     }
     if (!session) {
@@ -2593,8 +2591,8 @@ function App() {
       notify('Co-host invitation sent to ' + creator.name)
       return
     }
-    setCohostInvites((current) => [{ creator, team: nextTeam, status: 'pending', direction: 'outgoing' }, ...current])
-    notify('Co-host invitation saved in local preview')
+    notify('A connected LIVE room and registered Tikora creator account are required. No local invitation was created.')
+    return
   }
 
   async function respondToCohostInvite(creatorId: string, accept: boolean, invitationId?: string) {
