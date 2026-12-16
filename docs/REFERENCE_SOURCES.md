@@ -7,7 +7,7 @@ Tikora uses two separate repositories as read-only product and visual references
 | Tikora path | Source repository | Snapshot |
 | --- | --- | --- |
 | `Tikora References/Reference` | https://github.com/ravaunrichards/Reference | 519 image assets plus the root-level `reference websites.txt` notes file |
-| `Tikora References/Temporary-Reference` | https://github.com/ravaunrichards/Temporary-Reference | 1,150 image assets in the original nested folder structure |
+| `Tikora References/Temporary-Reference` | https://github.com/ravaunrichards/Temporary-Reference | 1,035 source files in the original nested folder structure |
 
 The Git tree records each submodule's exact source commit. That keeps a Tikora checkout reproducible even if either reference repository later changes.
 
@@ -21,9 +21,9 @@ After that command, the original source layouts are present at `Tikora Reference
 
 ## How the product uses the references
 
-- `public/reference-manifest.json` indexes all 1,669 visual assets with their original repository, relative path, category, byte size, and source URLs.
+- `public/reference-manifest.json` indexes all 1,554 visual assets with their original repository, relative path, category, byte size, and source URLs.
 - Creator Studio → Reference Vault supports filtering by source repository, nested source folder, collection, and filename. Selecting a folder includes all assets beneath that folder.
 - Each reference card shows its original relative path and links to the original GitHub asset. Thumbnails load lazily from the source repositories.
 - Feature implementation mappings are documented in [REFERENCE_MAP.md](REFERENCE_MAP.md). The Reference repository's `reference websites.txt` is retained in the permanent source submodule and its cited gift catalogue site is documented in [GIFT_CATALOGUE.md](GIFT_CATALOGUE.md).
 
-Keep the source repositories unmodified. When a reference repository changes, review its new tree and commit first, then update the corresponding gitlink and regenerate/check the manifest so both the source paths and in-app inventory remain aligned.
+Keep unique source assets and their folder structure intact. Remove only verified exact duplicates, and update the submodule pointers and manifest together after a source change. When a reference repository changes, review its new tree and commit first, then update the corresponding gitlink and regenerate/check the manifest so both the source paths and in-app inventory remain aligned.
