@@ -89,6 +89,9 @@ jobs:
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
+      - name: Validate reference-matched profile layout uses each Tikora account identity
+        run: npm run check:profile-identity
+
       - name: Validate creator camera capture and post sound
         run: npm run check:creator-media
 

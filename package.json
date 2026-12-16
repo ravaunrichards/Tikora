@@ -35,7 +35,8 @@
     "prebuild": "node scripts/extract-required-reference-assets.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
     "check:reference-assets": "node scripts/check-reference-assets.mjs",
-    "check:production-build": "node scripts/check-production-build.mjs"
+    "check:production-build": "node scripts/check-production-build.mjs",
+    "check:profile-identity": "node scripts/check-profile-identity.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
