@@ -27,6 +27,7 @@
     "check:account-moderation": "node scripts/check-account-moderation.mjs",
     "check:live-camera-controls": "node scripts/check-live-camera-controls.mjs",
     "check:guest-layouts": "node scripts/check-guest-layouts.mjs",
+    "check:live-participation": "node scripts/check-live-participation-separation.mjs",
     "check:inbox-tools": "node scripts/check-inbox-tools.mjs",
     "check:direct-calls": "node scripts/check-direct-calls.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",

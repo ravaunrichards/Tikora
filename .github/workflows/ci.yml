@@ -56,6 +56,9 @@ jobs:
       - name: Validate Multi-Guest layouts, settings and host authorization
         run: npm run check:guest-layouts
 
+      - name: Validate independent Co-host and Multi-Guest participation
+        run: npm run check:live-participation
+
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 
