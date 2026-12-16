@@ -25,7 +25,8 @@ A second temporary intake repository contained 520 images and one website-link t
 The permanent master `Tikora-References` repository is mounted as the `Tikora References` Git submodule. It preserves the permanent Reference source and supplemental upstream pins. Category repositories provide organized feature-specific access. Initialize permanent source pins with:
 
 ```bash
-git submodule update --init --recursive
+git submodule update --init --depth 1 -- 'Tikora References'
+git -C 'Tikora References' submodule update --init --depth 1 -- Reference
 ```
 
 No temporary repository is a submodule, dependency or active asset URL source.
