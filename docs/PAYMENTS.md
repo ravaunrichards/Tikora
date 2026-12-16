@@ -12,21 +12,18 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 ## Configure the merchant
 
-1. Apply all migrations, including `021_wallet_topups.sql`:
+1. Confirm the hosted Tikora project and repository both record all 40 migrations. Use `supabase migration list --remote` and `supabase db push --dry-run` only to inspect drift. Do not reset the hosted project or reapply migrations; the wallet schema and payment functions are already deployed.
 
-   ```bash
-   supabase db push
-   ```
-
-2. Create a PayPal REST app and first use sandbox credentials. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
+2. Create the PayPal REST app for the environment you intend to activate. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
 
    ```bash
    supabase secrets set PAYPAL_CLIENT_ID=<paypal-client-id>
    supabase secrets set PAYPAL_CLIENT_SECRET=<paypal-client-secret>
    supabase secrets set PAYPAL_API_BASE=https://api-m.sandbox.paypal.com
    supabase secrets set PAYPAL_WEBHOOK_ID=<paypal-webhook-id>
-   supabase secrets set TIKORA_APP_URL=https://your-tikora-domain.example
    ```
+
+   The public checkout return URL is already stored in Supabase Vault as `tikora_app_url` and currently points to the verified Render site `https://tikora-88n5.onrender.com`. The checkout function reads it through a service-role-only RPC; do not add a duplicate `TIKORA_APP_URL` Edge Function secret. Update the Vault secret if the production domain changes.
 
    For live mode, use the live app credentials and set `PAYPAL_API_BASE=https://api-m.paypal.com`. The API base is allow-listed by the Edge Function; arbitrary hosts are rejected.
 
@@ -72,6 +69,10 @@ The wallet displays the ten most recent top-up orders for the signed-in account,
 ## Not included
 
 This feature does not implement refunds, chargeback/dispute automation, creator revenue share, conversion of gift coins into cash, payouts, card vaulting or saved payment methods. Gross creator gift coins remain non-withdrawable. Define the platform's pricing, refunds, legal/compliance and support operations before enabling production packages.
+
+## Current production activation status
+
+The three PayPal Edge Functions are deployed, but the private provider-health check currently reports that PayPal credentials and webhook registration are not configured. The production `wallet_topup_packages` table contains zero rows and top-ups remain disabled. Supply the real merchant credentials, register the webhook, approve coin quantities/prices/currency and then run provider-health plus an authorized checkout test before enabling any package. No sample packages, fake orders or wallet credits have been created.
 
 ## Reference material
 
