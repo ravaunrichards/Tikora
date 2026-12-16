@@ -26,6 +26,20 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Apply Tikora migrations to a disposable local Supabase stack
+        run: |
+          supabase start
+          supabase db reset
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
 
