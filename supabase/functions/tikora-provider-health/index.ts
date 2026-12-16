@@ -24,12 +24,11 @@ async function checkLiveKit() {
   }
 }
 
-async function checkPayPal() {
+async function checkPayPal(appUrl: string) {
   const clientId = Deno.env.get('PAYPAL_CLIENT_ID') ?? ''
   const clientSecret = Deno.env.get('PAYPAL_CLIENT_SECRET') ?? ''
   const apiBase = (Deno.env.get('PAYPAL_API_BASE') ?? '').replace(/\/$/, '')
   const webhookId = Deno.env.get('PAYPAL_WEBHOOK_ID') ?? ''
-  const appUrl = (Deno.env.get('TIKORA_APP_URL') ?? '').replace(/\/$/, '')
   const apiBaseValid = apiBase === 'https://api-m.paypal.com' ||
     apiBase === 'https://api-m.sandbox.paypal.com'
   const appUrlValid = (() => {
@@ -104,7 +103,9 @@ Deno.serve(async (request: Request) => {
   if (error) return json({ error: 'Health check authorization is unavailable' }, 503)
   if (authorized !== true) return json({ error: 'Unauthorized' }, 401)
 
-  const [livekit, paypal] = await Promise.all([checkLiveKit(), checkPayPal()])
+  const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url')
+  const appUrl = !appUrlError && typeof configuredAppUrl === 'string' ? configuredAppUrl : ''
+  const [livekit, paypal] = await Promise.all([checkLiveKit(), checkPayPal(appUrl)])
   const ready = livekit.connected && paypal.oauthConnected &&
     paypal.webhookRegistered && paypal.checkoutReturnUrlConfigured
 
