@@ -1039,7 +1039,7 @@ function App() {
     if (!client || !account) {
       setWalletSynced(false)
       setGiftCatalogLoading(false)
-      setGiftCatalog(gifts)
+      setGiftCatalog(demoMode ? gifts : [])
       setGiftCatalogError('')
       setAllowLiveGifts(true)
       setGiftSenderPolicy('everyone')
@@ -4838,12 +4838,12 @@ function App() {
                 <p className="studio-muted">The supplied references show LIVE activity milestones before unlocking additional creator rewards.</p>
                 <div className="milestone-row"><div><strong>Go LIVE for 30 minutes</strong><span>Complete a 30-minute session</span></div><button className={liveMilestones.includes('duration') ? 'milestone-check done' : 'milestone-check'} disabled={!demoMode} onClick={() => setLiveMilestones((current) => current.includes('duration') ? current.filter((item) => item !== 'duration') : [...current, 'duration'])}>{liveMilestones.includes('duration') ? '✓ Complete' : demoMode ? 'Mark done' : 'Not connected'}</button></div>
                 <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('duration') ? '100%' : '0%' }} /></div>
-                <div className="milestone-row"><div><strong>Go LIVE on 3 separate days</strong><span>{liveMilestones.includes('days') ? '3 of 3 days recorded' : '2 of 3 days recorded'}</span></div><button className={liveMilestones.includes('days') ? 'milestone-check done' : 'milestone-check'} disabled={!demoMode} onClick={() => setLiveMilestones((current) => current.includes('days') ? current.filter((item) => item !== 'days') : [...current, 'days'])}>{liveMilestones.includes('days') ? '✓ Complete' : demoMode ? 'Mark done' : 'Not connected'}</button></div>
+                <div className="milestone-row"><div><strong>Go LIVE on 3 separate days</strong><span>{demoMode ? (liveMilestones.includes('days') ? '3 of 3 days recorded' : '2 of 3 days recorded') : 'Not tracked yet'}</span></div><button className={liveMilestones.includes('days') ? 'milestone-check done' : 'milestone-check'} disabled={!demoMode} onClick={() => setLiveMilestones((current) => current.includes('days') ? current.filter((item) => item !== 'days') : [...current, 'days'])}>{liveMilestones.includes('days') ? '✓ Complete' : demoMode ? 'Mark done' : 'Not connected'}</button></div>
                 <div className="studio-progress-track"><span style={{ width: liveMilestones.includes('days') ? '100%' : demoMode ? '67%' : '0%' }} /></div>
                 <div className="studio-note">Milestone completion is not connected to verified server-side LIVE activity. No rewards unlock from this checklist yet.</div>
               </section>
               <section className="panel-card">
-                <div className="section-heading-row compact"><div><div className="eyebrow">FAN CLUB</div><h2>Your supporter community</h2></div><span className={fanClubEnabled ? 'status-pill active' : 'status-pill'}>{fanClubEnabled ? 'Enabled' : 'Paused'}</span></div>
+                <div className="section-heading-row compact"><div><div className="eyebrow">FAN CLUB</div><h2>Your supporter community</h2></div><span className={fanClubRecordId && fanClubEnabled ? 'status-pill active' : 'status-pill'}>{fanClubRecordId ? (fanClubEnabled ? 'Enabled' : 'Paused') : 'Not configured'}</span></div>
                 <p className="studio-muted">Give dedicated supporters recognition, badges and extra ways to connect with your channel.</p>
                 <div className="fan-club-levels">{fanClubPerkRows.length ? fanClubPerkRows.map((perk) => <span key={perk.id}>{'LV ' + perk.min_level + ' · ' + perk.name}</span>) : <span>No supporter tiers configured</span>}</div>
                 <button className="button button-outline full-button" onClick={() => setStudioTab('Fan Club')}>Manage Fan Club <span>→</span></button>
