@@ -55,9 +55,10 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type ReferenceAsset = { source: string; path: string; category: string; name: string; extension: string; bytes: number; rawUrl: string; htmlUrl: string; sourceBlobSha?: string; permanentRepository?: string; permanentPath?: string; destinationRepository?: string; destinationPath?: string; originalDestinationPath?: string; originalRawUrl?: string; originalHtmlUrl?: string; availability?: 'available' | 'source-unavailable' }
+type ReferenceAsset = { source: string; permanentRepository: string; permanentPath: string; path: string; category: string; collection: string; name: string; extension: string; kind: 'image' | 'document' | 'source' | 'file'; bytes: number; rawUrl: string; htmlUrl: string; repositoryUrl: string; availability: 'available' }
 type ReferenceCollection = { id: string; name: string; description: string; folder: string; assetCount: number; status: 'available' | 'needs-assets' }
-type ReferenceManifest = { version: number; totals: { permanent: number; temporary: number; migrated: number; total: number; bytes: number }; categoryTotals: Record<string, number>; collectionTotals: Record<string, number>; collections: ReferenceCollection[]; assets: (ReferenceAsset & { collection: string; sourceCategory: string })[] }
+type ReferenceRepository = { id: string; name: string; category: string; description: string; url: string; readmeUrl: string; indexUrl: string; treeUrl: string; assetCount: number; imageCount: number; documentCount: number; sourceCount: number; treeSha: string }
+type ReferenceManifest = { version: number; generatedAt: string; policy: string; generatedFrom: string[]; repositories: ReferenceRepository[]; totals: { permanent: number; temporary: number; migrated: number; total: number; bytes: number; images: number; documents: number; sourceFiles: number; repositories: number; legacyUnavailable: number }; categoryTotals: Record<string, number>; collectionTotals: Record<string, number>; collections: ReferenceCollection[]; assets: ReferenceAsset[] }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
 type FeatureCountdownDefinition = { key: CountdownFeatureKey; title: string; description: string; accent: string }
 type FeatureCountdownSchedule = { feature_key: CountdownFeatureKey; title: string; description: string; starts_at: string | null; ends_at: string | null }
@@ -2294,55 +2295,29 @@ function App() {
     if (screen !== 'references' || referenceManifest) return
     let cancelled = false
     setReferenceLoading(true)
-    Promise.allSettled([
-      fetch('/reference-manifest.json').then((response) => {
-        if (!response.ok) throw new Error('Permanent reference catalogue could not be loaded.')
+    fetch('/reference-manifest.json', { cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) throw new Error('Permanent Tikora reference catalogue could not be loaded.')
         return response.json() as Promise<ReferenceManifest>
-      }),
-      fetch('/reference-intake-manifest.json').then((response) => {
-        if (!response.ok) throw new Error('Additional intake reference catalogue could not be loaded.')
-        return response.json() as Promise<{ totals: { total: number; bytes: number }; assets: ReferenceManifest['assets'] }>
-      }),
-    ])
-      .then(([permanentResult, intakeResult]) => {
-        if (permanentResult.status === 'rejected' && intakeResult.status === 'rejected') {
-          throw new Error('Neither reference catalogue could be loaded. Check the deployed manifest files and refresh.')
+      })
+      .then((manifest) => {
+        const repositoryNames = new Set(manifest.repositories?.map((repository) => repository.name) ?? [])
+        if (manifest.version !== 2 || repositoryNames.size !== 11 || manifest.assets?.length !== manifest.totals?.total) {
+          throw new Error('The permanent reference catalogue is incomplete or out of date. Refresh after the latest Render deployment.')
         }
-        if (cancelled) return
-        const emptyManifest: ReferenceManifest = {
-          version: 1,
-          totals: { permanent: 0, temporary: 0, migrated: 0, total: 0, bytes: 0 },
-          categoryTotals: {},
-          collectionTotals: {},
-          collections: [],
-          assets: [],
-        }
-        const manifest = permanentResult.status === 'fulfilled' ? permanentResult.value : emptyManifest
-        const intake = intakeResult.status === 'fulfilled' ? intakeResult.value : { totals: { total: 0, bytes: 0 }, assets: [] }
-        const assets = [...manifest.assets, ...intake.assets]
-        const collections = manifest.collections.map((collection) => ({
-          ...collection,
-          assetCount: collection.assetCount + intake.assets.filter((asset) => asset.collection === collection.id).length,
-        }))
-        setReferenceManifest({
-          ...manifest,
-          totals: {
-            ...manifest.totals,
-            temporary: intake.totals.total,
-            total: manifest.totals.total + intake.totals.total,
-            bytes: manifest.totals.bytes + intake.totals.bytes,
-          },
-          collections,
-          assets,
-        })
-        setReferenceError(
-          permanentResult.status === 'rejected' || intakeResult.status === 'rejected'
-            ? 'One reference catalogue could not be loaded; showing the available reference sources.'
-            : '',
+        const brokenSource = manifest.assets.find((asset) =>
+          !repositoryNames.has(asset.source) ||
+          asset.permanentRepository !== asset.source ||
+          new URL(asset.rawUrl).hostname !== 'raw.githubusercontent.com' ||
+          new URL(asset.htmlUrl).hostname !== 'github.com'
         )
+        if (brokenSource) throw new Error('A reference entry does not resolve to its permanent Tikora repository.')
+        if (cancelled) return
+        setReferenceManifest(manifest)
+        setReferenceError('')
       })
       .catch((error: unknown) => {
-        if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Reference catalogue could not be loaded.')
+        if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Permanent reference catalogue could not be loaded.')
       })
       .finally(() => {
         if (!cancelled) setReferenceLoading(false)
@@ -2354,8 +2329,7 @@ function App() {
     const assets = referenceManifest?.assets ?? []
     const term = referenceQuery.trim().toLowerCase()
     return assets.filter((asset) => {
-      const permanentSource = asset.permanentRepository ?? asset.destinationRepository ?? asset.source
-      const sourceMatch = referenceSource === 'All' || permanentSource === referenceSource
+      const sourceMatch = referenceSource === 'All' || asset.source === referenceSource
       const categoryMatch = referenceCategory === 'All collections' || asset.category === referenceCategory
       const collectionMatch = referenceCollection === 'All collections' || asset.collection === referenceCollection
       const folderMatch =
@@ -2366,7 +2340,7 @@ function App() {
     })
   }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceCollection, referenceFolder])
 
-  const referenceSources = useMemo(() => [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.permanentRepository ?? asset.destinationRepository ?? asset.source))].sort(), [referenceManifest])
+  const referenceSources = useMemo(() => [...(referenceManifest?.repositories ?? [])].map((repository) => repository.name).sort(), [referenceManifest])
 
   const referenceCategories = useMemo(() => {
     return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
@@ -5087,46 +5061,60 @@ function App() {
 
   function renderReferenceVault() {
     const visibleAssets = filteredReferenceAssets.slice(0, referenceLimit)
+    const repositories = referenceManifest?.repositories ?? []
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="PROJECT REFERENCE CATALOGUE" title="Reference Vault" subtitle="Browse every indexed permanent, category and intake reference by source repository, original folder, collection and filename." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
+        <PageHeading eyebrow="PERMANENT PROJECT REFERENCE LIBRARY" title="Reference Vault" subtitle="Browse Tikora's permanent master archive and all ten permanent feature reference repositories. Every file opens from its permanent GitHub home." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
+        {referenceManifest && <section className="reference-repositories" aria-label="Permanent Tikora reference repositories">
+          <div className="section-heading"><div><h2>Connected permanent repositories</h2><p>These repositories are the runtime source of truth. Temporary intake archives are not loaded by Tikora.</p></div></div>
+          <div className="reference-repository-grid">
+            {repositories.map((repository) => <div className="reference-repository-card" key={repository.id}>
+              <span>PERMANENT REPOSITORY</span>
+              <strong><a href={repository.url} target="_blank" rel="noreferrer">{repository.name}</a></strong>
+              <small>{repository.description}</small>
+              <em>{repository.assetCount.toLocaleString()} indexed files · {repository.imageCount.toLocaleString()} images</em>
+              {repository.assetCount === 0 && <em>No standalone reference files are currently published in this category.</em>}
+              <span className="reference-repository-links"><a href={repository.indexUrl} target="_blank" rel="noreferrer">Index</a><a href={repository.readmeUrl} target="_blank" rel="noreferrer">README</a></span>
+            </div>)}
+          </div>
+        </section>}
         {referenceManifest && <div className="reference-stats">
-          <div><strong>{referenceManifest.totals.permanent.toLocaleString()}</strong><span>Permanent master assets</span></div>
-          <div><strong>{referenceManifest.totals.migrated.toLocaleString()}</strong><span>Migrated category assets</span></div>
-          <div><strong>{referenceManifest.totals.temporary.toLocaleString()}</strong><span>New intake references</span></div>
-          <div><strong>{referenceManifest.totals.total.toLocaleString()}</strong><span>Total indexed source paths</span></div>
+          <div><strong>{referenceManifest.totals.total.toLocaleString()}</strong><span>Permanent indexed files</span></div>
+          <div><strong>{referenceManifest.totals.images.toLocaleString()}</strong><span>Image references</span></div>
+          <div><strong>{(referenceManifest.totals.documents + referenceManifest.totals.sourceFiles).toLocaleString()}</strong><span>Documents and source files</span></div>
+          <div><strong>{referenceManifest.totals.repositories.toLocaleString()}</strong><span>Permanent repositories</span></div>
         </div>}
-        {referenceManifest && <section className="reference-collections" aria-label="Reference asset collections">
-          <div className="section-heading"><div><h2>Asset collections</h2><p>Browse each asset type separately. Empty collections stay visible until real source files are added.</p></div></div>
+        {referenceManifest && <section className="reference-collections" aria-label="Permanent reference collections">
+          <div className="section-heading"><div><h2>Browse by permanent collection</h2><p>Co-Host and Multi-Guest remain separate collections.</p></div></div>
           <div className="studio-filter-row reference-collection-list">
-            <button className={referenceCollection === 'All collections' ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection('All collections'); setReferenceLimit(36) }}>All assets ({referenceManifest.totals.total.toLocaleString()})</button>
-            {referenceManifest.collections.map((collection) => <button key={collection.id} className={referenceCollection === collection.id ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection(collection.id); setReferenceLimit(36) }} title={collection.description}>{collection.name} ({collection.assetCount}){collection.status === 'needs-assets' ? ' · awaiting files' : ''}</button>)}
+            <button className={referenceCollection === 'All collections' ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection('All collections'); setReferenceLimit(36) }}>All permanent files ({referenceManifest.totals.total.toLocaleString()})</button>
+            {referenceManifest.collections.map((collection) => <button key={collection.id} className={referenceCollection === collection.id ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection(collection.id); setReferenceLimit(36) }} title={collection.description}>{collection.name} ({collection.assetCount}){collection.status === 'needs-assets' ? ' · no files published' : ''}</button>)}
           </div>
         </section>}
         <div className="reference-filter-panel panel-card">
-          <div className="search-box"><span>⌕</span><input value={referenceQuery} onChange={(event) => { setReferenceQuery(event.target.value); setReferenceLimit(36) }} placeholder="Search filenames, features or collections" /></div>
+          <div className="search-box"><span>⌕</span><input value={referenceQuery} onChange={(event) => { setReferenceQuery(event.target.value); setReferenceLimit(36) }} placeholder="Search permanent filenames, features or repositories" /></div>
           <div className="reference-filter-row">
-            <div className="studio-filter-row">{['All', ...referenceSources].map((source) => <button key={source} className={referenceSource === source ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceSource(source); setReferenceLimit(36) }}>{source === 'All' ? 'All source repositories' : source}</button>)}</div>
+            <div className="studio-filter-row">{['All', ...referenceSources].map((source) => <button key={source} className={referenceSource === source ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceSource(source); setReferenceLimit(36) }}>{source === 'All' ? 'All permanent repositories' : source}</button>)}</div>
             <div className="reference-path-filters">
-              <select aria-label="Filter by original source folder" value={referenceFolder} onChange={(event) => { setReferenceFolder(event.target.value); setReferenceLimit(36) }}>
+              <select aria-label="Filter by permanent repository folder" value={referenceFolder} onChange={(event) => { setReferenceFolder(event.target.value); setReferenceLimit(36) }}>
                 <option value="All folders">All folders</option>
                 <option value="__root__">Root-level files</option>
                 {referenceFolders.map((folder) => <option key={folder} value={folder}>{folder}</option>)}
               </select>
-              <select aria-label="Filter by reference collection" value={referenceCategory} onChange={(event) => { setReferenceCategory(event.target.value); setReferenceLimit(36) }}>
+              <select aria-label="Filter by reference category" value={referenceCategory} onChange={(event) => { setReferenceCategory(event.target.value); setReferenceLimit(36) }}>
                 <option>All collections</option>
                 {referenceCategories.map((category) => <option key={category}>{category}</option>)}
               </select>
             </div>
           </div>
-          {referenceManifest && <div className="reference-results-count">Showing {visibleAssets.length.toLocaleString()} of {filteredReferenceAssets.length.toLocaleString()} matching assets.</div>}
+          {referenceManifest && <div className="reference-results-count">Showing {visibleAssets.length.toLocaleString()} of {filteredReferenceAssets.length.toLocaleString()} matching permanent files.</div>}
         </div>
-        {referenceLoading && <div className="studio-empty">Loading reference inventory…</div>}
-        {referenceError && <div className="studio-empty">{referenceError} Refresh the page and try again.</div>}
+        {referenceLoading && <div className="studio-empty">Loading permanent reference catalogue…</div>}
+        {referenceError && <div className="studio-empty">{referenceError} Refresh the page after the Render deployment completes.</div>}
         {referenceManifest && visibleAssets.length > 0 && <div className="reference-grid">
           {visibleAssets.map((asset) => <article className="reference-asset-card" key={asset.source + ':' + asset.path}>
-            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open permanent reference asset in GitHub">
-              <img
+            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open file in its permanent GitHub repository">
+              {asset.kind === 'image' ? <img
                 src={asset.rawUrl}
                 loading="lazy"
                 alt={asset.name}
@@ -5134,17 +5122,15 @@ function App() {
                   event.currentTarget.hidden = true
                   event.currentTarget.parentElement?.querySelector('.reference-image-fallback')?.removeAttribute('hidden')
                 }}
-              />
-              <span className="reference-image-fallback" hidden>
-                {asset.availability === 'source-unavailable' ? 'Original source repository unavailable' : 'Reference image could not be loaded'}
-              </span>
+              /> : <span className="reference-file-icon"><strong>{asset.extension.toUpperCase() || 'FILE'}</strong><small>{asset.kind === 'source' ? 'SOURCE REFERENCE' : 'DOCUMENT REFERENCE'}</small></span>}
+              {asset.kind === 'image' && <span className="reference-image-fallback" hidden>Image could not be loaded from the permanent source path.</span>}
             </a>
-            <div className="reference-asset-meta"><span>{(asset.permanentRepository ?? asset.destinationRepository ?? asset.source).toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
+            <div className="reference-asset-meta"><span>{asset.permanentRepository.toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category} · {asset.kind}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open permanent file</a></div>
           </article>)}
         </div>}
-        {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
-        {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
-        {referenceManifest && <div className="studio-note">The Reference Vault routes its 1,531 additional intake records to verified permanent copies in Tikora category repositories while retaining each original source path and blob SHA for provenance. {referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString()} original Reference images still need their unavailable upstream Reference repository restored; those records remain visible and are clearly marked instead of silently displaying broken thumbnails. Co-Host, Multi-Guest, LIVE, UI/UX and other feature references remain separate source collections.</div>}
+        {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No permanent source files are assigned to this collection.') : 'No permanent source files match your filters.'}</div>}
+        {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more files</button>}
+        {referenceManifest && referenceManifest.totals.legacyUnavailable > 0 && <div className="studio-note">{referenceManifest.totals.legacyUnavailable.toLocaleString()} legacy files from the unavailable original Reference upstream are not presented as working links. Their source repository returns GitHub 404 and the missing binaries must be restored before those specific files can load. All displayed files above are present in permanent Tikora repositories. Temporary intake archives are not runtime dependencies.</div>}
       </div>
     )
   }
