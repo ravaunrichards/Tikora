@@ -2343,7 +2343,7 @@ function App() {
       const folderMatch =
         referenceFolder === 'All folders' ||
         (referenceFolder === '__root__' ? !asset.path.includes('/') : asset.path.startsWith(referenceFolder + '/'))
-      const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source, asset.permanentRepository, asset.destinationRepository].some((value) => String(value ?? '').toLowerCase().includes(term))
+      const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source, asset.permanentRepository, asset.repositoryUrl].some((value) => String(value ?? '').toLowerCase().includes(term))
       return sourceMatch && categoryMatch && collectionMatch && folderMatch && searchMatch
     })
   }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceCollection, referenceFolder])
