@@ -1,7 +1,7 @@
 {
   "version": 2,
   "generatedAt": "2026-12-16",
-  "policy": "Runtime catalogue contains only files physically present in the eleven permanent Tikora reference repositories. Temporary intake repositories are provenance-only and are never runtime sources.",
+  "policy": "Runtime catalogue lists only files present in permanent Tikora repositories. Temporary intake repositories are provenance-only and are never runtime sources.",
   "generatedFrom": [
     "ravaunrichards/Tikora-References",
     "ravaunrichards/Tikora-CoHost-References",
