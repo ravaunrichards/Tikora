@@ -4797,7 +4797,7 @@ function App() {
           <div className="profile-main">
             <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /><span className="profile-avatar-add">＋</span></div>
             <div className="profile-name"><h2>{profileDisplayName} <VerifiedCreatorMark userId={session?.user.id ?? null} /></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
-            <div className="profile-stats"><div><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></div><div><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></div><div><strong>{profileCounts.likes === null ? '—' : profileCounts.likes.toLocaleString()}</strong><span>Likes</span></div></div>
+            <div className="profile-stats"><div><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></div><div><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></div><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
           </div>
         </section>
         <div className="profile-grid">
