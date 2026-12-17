@@ -2432,7 +2432,17 @@ function App() {
         return
       }
     }
+    const likeDelta = alreadyLiked ? -1 : 1
     setLikedPosts((current) => alreadyLiked ? current.filter((id) => id !== postId) : [...current, postId])
+    setPosts((current) => current.map((post) => post.id === postId
+      ? { ...post, likes: Math.max(0, post.likes + likeDelta) }
+      : post))
+    const likedPost = posts.find((post) => post.id === postId)
+    if (likedPost?.creatorId === 'you') {
+      setProfileCounts((current) => current.likes === null
+        ? current
+        : { ...current, likes: Math.max(0, current.likes + likeDelta) })
+    }
   }
 
   async function toggleFollow(creatorId: string) {
@@ -4154,7 +4164,7 @@ function App() {
         {post.mediaType === 'video' && <VideoGiftTray postId={post.id} gifts={giftCatalog} session={session} onBalanceUpdated={(balance) => setCoinBalance(balance)} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
         <div className="post-actions">
           <button className={liked ? 'post-action active' : 'post-action'} onClick={() => toggleLike(post.id)}>
-            <span>{liked ? '♥' : '♡'}</span> {(post.likes + (liked ? 1 : 0)).toLocaleString()}
+            <span>{liked ? '♥' : '♡'}</span> {post.likes.toLocaleString()}
           </button>
           <button className="post-action" onClick={() => { setActiveCommentPostId(post.id); setCommentsOpen(true) }}><span>▢</span> {post.comments}</button>
           <button className={repostedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostRepost(post.id)}><span>⤴</span> {post.reposts ?? 0}</button>
