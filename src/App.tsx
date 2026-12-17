@@ -2489,7 +2489,7 @@ function App() {
       const profileQuery = client.from('profiles')
         .select('id, username, display_name, bio, avatar_url, avatar_path')
       const { data: profile, error: profileError } = byUsername
-        ? await profileQuery.ilike('username', normalizedIdentifier).maybeSingle()
+        ? await profileQuery.eq('username', normalizedIdentifier).maybeSingle()
         : await profileQuery.eq('id', normalizedIdentifier).maybeSingle()
       if (profileError) throw profileError
       if (!profile) throw new Error('That Tikora profile was not found or is no longer publicly available.')
