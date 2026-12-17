@@ -5116,12 +5116,12 @@ function App() {
                 {asset.availability === 'source-unavailable' ? 'Original source repository unavailable' : 'Reference image could not be loaded'}
               </span>
             </a>
-            <div className="reference-asset-meta"><span>{(asset.permanentRepository ?? asset.destinationRepository ?? asset.source).toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
+            <div className="reference-asset-meta"><span>{(asset.permanentRepository ?? asset.source).toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open original</a></div>
           </article>)}
         </div>}
         {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No source assets are assigned to this collection.') + ' Add the original media files to its matching folder under public/assets/library/.' : 'No source assets match your filters.'}</div>}
         {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more assets</button>}
-        {referenceManifest && <div className="studio-note">This catalogue loads only from the permanent Tikora master and feature-reference repositories. Temporary repositories are not queried at runtime. {referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString()} legacy images remain visibly marked because their original upstream source is unavailable; all other records use their permanent repository URLs.</div>}}
+        {referenceManifest && <div className="studio-note">This catalogue loads only from the permanent Tikora master and feature-reference repositories. Temporary repositories are not queried at runtime. {referenceManifest.assets.filter((asset) => asset.availability === 'source-unavailable').length.toLocaleString()} legacy images remain visibly marked because their original upstream source is unavailable; all other records use their permanent repository URLs.</div>}
       </div>
     )
   }
