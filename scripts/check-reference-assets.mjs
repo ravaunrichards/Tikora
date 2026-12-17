@@ -26,6 +26,7 @@ assert.ok(styles.includes('object-fit: contain'))
 const rankings = await readFile(join(root, 'src/Rankings.tsx'), 'utf8')
 assert.ok(rankings.includes('https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/Crop%20References/Daily%20Ranking%20Badge/png/'))
 assert.ok(!rankings.includes('Temporary-Reference/main/Crop%20References/Daily%20Ranking%20Badge'))
+assert.ok(!rankings.includes('Badge artwork from the Temporary-Reference collection.'))
 assert.equal((rankings.match(/Screenshot_20261112_02[0-9]+_TikTok\([12]\)\.png/g) ?? []).length >= 8, true, 'All eight daily ranking badge references must remain wired.')
 
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
