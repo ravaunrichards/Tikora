@@ -271,9 +271,10 @@ function Avatar({
   size?: 'small' | 'normal' | 'large' | 'xl'
   live?: boolean
 }) {
+  const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
   return (
-    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={{ background: color }}>
-      {initials}
+    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={avatarUrl ? undefined : { background: color }}>
+      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
     </span>
   )
 }

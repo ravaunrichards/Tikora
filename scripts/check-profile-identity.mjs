@@ -19,7 +19,7 @@ assert.match(app, /\{profileBio\}/, 'Profile heading must render the account bio
 assert.match(app, /select\('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path'\)[\s\S]{0,260}\.neq\('id', account\.user\.id\)/, 'Creator discovery must use Tikora profiles, cover media and exclude the current account')
 assert.match(data, /defaultAvatarReference = '\/assets\/reference-selected\/avatars\/default-profile-avatar-3d\.svg'/, 'Missing profile photos must use Tikora’s neutral default avatar')
 
-const heroStart = app.indexOf("<section className={'profile-hero")
+const heroStart = app.indexOf('<section className="profile-hero">')
 assert.notEqual(heroStart, -1, 'Reference-matched profile hero must exist')
 const heroEnd = app.indexOf('</section>', heroStart)
 assert.notEqual(heroEnd, -1, 'Profile hero must be a complete section')
@@ -51,7 +51,7 @@ assert.match(app, /peerId=\{callRequest\?\.peerId/, 'Direct calls must target th
 assert.match(app, /get_tikora_public_creator_like_counts/, 'Creator likes must be loaded from actual public post likes')
 assert.match(app, /profile_theme: profileTheme/, 'Profile themes must be persisted in the signed-in profile row')
 assert.match(app, /profile_wallpaper: profileWallpaper/, 'Profile wallpapers must be persisted in the signed-in profile row')
-assert.match(app, /cover_path: nextCoverPath/, 'Profile cover images must be stored through Tikora private media')
+assert.match(app, /profileUpdate\.cover_path = nextCoverPath/, 'Profile cover images must be stored through Tikora private media')
 assert.match(app, /'Friends', 'Following', 'Discover people', 'Blocked'/, 'Friends, Following, Discover and Blocked lists must be independently navigable')
 assert.match(app, /Unfollow/, 'The follow action must expose an explicit Unfollow state')
 
