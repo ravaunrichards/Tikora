@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data] = await Promise.all([
+const [app, data, publicProfileStyles] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/data.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8'),
 ])
 
 // Reference screenshots guide the profile presentation; they must never become live account identities.
@@ -24,5 +25,17 @@ const heroEnd = app.indexOf('</section>', heroStart)
 assert.notEqual(heroEnd, -1, 'Profile hero must be a complete section')
 const profileHero = app.slice(heroStart, heroEnd)
 assert.doesNotMatch(profileHero, /Nia James|Marcus Reid|Keisha Bloom|Jay Rivers|Sol Bennett/, 'Demo/reference identities must not be hard-coded into the live profile hero')
+
+// Public creator profiles must resolve from Tikora records, show public-only moments and preserve own-profile editing.
+assert.match(app, /async function openCreatorProfile\(identifier: string, byUsername = false\)/, 'Creator cards and profile links must open registered Tikora profiles')
+assert.match(app, /\.eq\('visibility', 'public'\)/, 'Public creator profile feeds must request public moments only')
+assert.match(app, /function renderPublicCreatorProfile\(\)/, 'A public creator profile presentation must exist')
+assert.match(app, /publicCreatorCounts\.followers/, 'Public creator profiles must display their follower count')
+assert.match(app, /onClick=\{\(\) => void openCreatorProfile\(creator\.id\)\}/, 'Creator discovery cards must link to their public profile')
+assert.match(app, /navigator\.clipboard\.writeText\(profileUrl\)/, 'Creator profile links must be shareable')
+assert.match(app, /if \(publicCreatorProfile\) return renderPublicCreatorProfile\(\)/, 'The profile route must distinguish a viewed creator from the signed-in account')
+assert.match(app, /get\('profile'\)/, 'Shared profile URLs must resolve by username')
+assert.match(publicProfileStyles, /\.public-profile-hero/, 'Public profile styling must be included in the app bundle')
+assert.match(publicProfileStyles, /@media\(max-width:760px\)/, 'Public profiles must include mobile-responsive layout rules')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
