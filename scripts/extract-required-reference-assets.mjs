@@ -24,8 +24,9 @@ const selections = [
 
 const copied = []
 for (const item of selections) {
-  const asset = manifest.assets.find((entry) => entry.originalSource === 'Temporary-Reference' && entry.originalPath === item.source)
-  if (!asset || !asset.permanentRepository || !asset.permanentPath || !asset.rawUrl) {
+  const permanentPath = 'references/' + item.source
+  const asset = manifest.assets.find((entry) => entry.permanentRepository === 'Tikora-UI-UX-References' && entry.permanentPath === permanentPath && entry.kind === 'image')
+  if (!asset || !asset.rawUrl) {
     throw new Error('Required permanent reference mapping is missing: ' + item.source)
   }
   const response = await fetch(asset.rawUrl)
@@ -35,7 +36,7 @@ for (const item of selections) {
   await writeFile(destination, Buffer.from(await response.arrayBuffer()))
   copied.push({
     feature: item.feature,
-    originalSource: asset.originalSource,
+    sourceRepository: 'ravaunrichards/Tikora-UI-UX-References',
     source: item.source,
     permanentRepository: asset.permanentRepository,
     permanentPath: asset.permanentPath,
@@ -50,8 +51,7 @@ await writeFile(
   JSON.stringify({
     version: 2,
     sourceRepository: 'ravaunrichards/Tikora-UI-UX-References',
-    originalSourceRepository: 'ravaunrichards/Temporary-Reference',
-    policy: 'Only individually usable production assets are copied from permanent category repositories. Full-screen product screenshots and reference sheets are excluded.',
+    policy: 'Only individually usable production assets are copied from the permanent Tikora-UI-UX-References repository. Full-screen product screenshots and reference sheets are excluded.',
     assets: copied,
   }, null, 2) + '\n',
 )
