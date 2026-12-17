@@ -33,6 +33,8 @@ assert.match(app, /function renderPublicCreatorProfile\(\)/, 'A public creator p
 assert.match(app, /publicCreatorCounts\.followers/, 'Public creator profiles must display their follower count')
 assert.match(app, /onClick=\{\(\) => void openCreatorProfile\(creator\.id\)\}/, 'Creator discovery cards must link to their public profile')
 assert.match(app, /navigator\.clipboard\.writeText\(profileUrl\)/, 'Creator profile links must be shareable')
+assert.match(app, /async function shareOwnProfile\(\)/, 'The signed-in creator must be able to share their own profile')
+assert.match(app, /onClick=\{\(\) => void shareOwnProfile\(\)\}/, 'The signed-in profile page must expose its own share action')
 assert.match(app, /if \(publicCreatorProfile\) return renderPublicCreatorProfile\(\)/, 'The profile route must distinguish a viewed creator from the signed-in account')
 assert.match(app, /get\('profile'\)/, 'Shared profile URLs must resolve by username')
 assert.match(publicProfileStyles, /\.public-profile-hero/, 'Public profile styling must be included in the app bundle')
