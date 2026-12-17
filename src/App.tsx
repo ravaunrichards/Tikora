@@ -2607,6 +2607,31 @@ function App() {
     }
   }
 
+  async function shareOwnProfile() {
+    const username = profileUsername.trim().replace(/^@/, '')
+    if (!username) {
+      notify('Add and save your Tikora username before sharing your profile.')
+      return
+    }
+    const profileUrl = window.location.origin + window.location.pathname + '?profile=' + encodeURIComponent(username)
+    try {
+      await navigator.clipboard.writeText(profileUrl)
+      notify('Your Tikora profile link was copied.')
+    } catch {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: (profileDisplayName || username) + ' on Tikora',
+            text: 'View my creator profile on Tikora.',
+            url: profileUrl,
+          })
+        } catch { /* The share sheet may be dismissed by the user. */ }
+      } else {
+        notify('Copy this Tikora profile link: ' + profileUrl)
+      }
+    }
+  }
+
   async function toggleLike(postId: string) {
     const alreadyLiked = likedPosts.includes(postId)
     if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(postId))) {
@@ -5028,7 +5053,7 @@ function App() {
       []
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions"><button className="button button-soft" onClick={() => setScreen('faq')}>Help & FAQs</button>{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
+        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions"><button className="button button-outline" onClick={() => void shareOwnProfile()}>Share profile ↗</button><button className="button button-soft" onClick={() => setScreen('faq')}>Help & FAQs</button>{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
         {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={saveProfileEdits}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
           <div className="profile-edit-avatar-row">
