@@ -105,7 +105,7 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
   return { data: rows, error: new Error('Gift catalogue exceeded the configured paging safety limit.') }
 }
 
-type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string }
+type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
 type Participant = {
   id: string
@@ -741,6 +741,7 @@ function App() {
   const [sentComments, setSentComments] = useState<string[]>([])
   const [postCommentDraft, setPostCommentDraft] = useState('')
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({})
+  const [commentReactionBusy, setCommentReactionBusy] = useState<string[]>([])
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null)
   const [commentImageUrl, setCommentImageUrl] = useState('')
   const [commentImageName, setCommentImageName] = useState('')
@@ -1513,6 +1514,11 @@ function App() {
           .select('id, username, display_name, avatar_url')
           .in('id', hostIds)
         if (cancelled) return
+        const commentIds = (comments ?? []).map((row: { id: string }) => row.id)
+        const { data: commentLikes, error: commentLikesError } = commentIds.length
+          ? await apiClient.from('comment_likes').select('comment_id, user_id').in('comment_id', commentIds)
+          : { data: [], error: null }
+        if (commentLikesError) throw commentLikesError
         if (profileError) throw profileError
         const colors = [
           'linear-gradient(135deg,#f7a1c4,#7541a8)',
@@ -1752,6 +1758,7 @@ function App() {
         const commentRows = comments ?? []
         const repostRows = reposts ?? []
         const bookmarkRows = bookmarks ?? []
+        const commentLikeRows = commentLikes ?? []
 
         const mediaPathList: string[] = []
         for (const row of rows as { media_path?: string | null; soundtrack_path?: string | null }[]) {
@@ -1794,6 +1801,8 @@ function App() {
             author: '@' + (profile?.username ?? 'creator'),
             text: row.body,
             time: new Date(row.created_at).toLocaleString(),
+            likes: commentLikeRows.filter((item: { comment_id: string }) => item.comment_id === row.id).length,
+            likedByMe: commentLikeRows.some((item: { comment_id: string; user_id: string }) => item.comment_id === row.id && item.user_id === userSession.user.id),
             ...(row.media_path && signedUrls.has(row.media_path) ? { imageUrl: signedUrls.get(row.media_path) } : {}),
           }
           groupedComments[row.post_id] = [...(groupedComments[row.post_id] ?? []), comment]
@@ -3489,6 +3498,36 @@ function App() {
     setScreen('home')
   }
 
+  async function toggleCommentLike(commentId: string) {
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(commentId)) {
+      notify('Sign in to react to a published comment.')
+      return
+    }
+    if (commentReactionBusy.includes(commentId)) return
+    const comment = Object.values(commentsByPost).flat().find((item) => item.id === commentId)
+    if (!comment) return
+    setCommentReactionBusy((current) => [...current, commentId])
+    const wasLiked = comment.likedByMe
+    setCommentsByPost((current) => Object.fromEntries(Object.entries(current).map(([postId, rows]) => [
+      postId,
+      rows.map((row) => row.id === commentId ? { ...row, likedByMe: !wasLiked, likes: Math.max(0, row.likes + (wasLiked ? -1 : 1)) } : row),
+    ])))
+    try {
+      const result = wasLiked
+        ? await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', session.user.id)
+        : await supabase.from('comment_likes').insert({ comment_id: commentId, user_id: session.user.id })
+      if (result.error) throw result.error
+    } catch (error) {
+      setCommentsByPost((current) => Object.fromEntries(Object.entries(current).map(([postId, rows]) => [
+        postId,
+        rows.map((row) => row.id === commentId ? { ...row, likedByMe: wasLiked, likes: Math.max(0, row.likes + (wasLiked ? 1 : -1)) } : row),
+      ])))
+      notify(error instanceof Error ? error.message : 'Comment reaction could not be saved')
+    } finally {
+      setCommentReactionBusy((current) => current.filter((id) => id !== commentId))
+    }
+  }
+
   async function addPostComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeCommentPostId ?? ''))) {
@@ -3523,6 +3562,8 @@ function App() {
       author: '@' + profileUsername,
       text: commentText,
       time: 'Just now',
+      likes: 0,
+      likedByMe: false,
       ...(signedImageUrl ? { imageUrl: signedImageUrl, imageName: commentImageName } : {}),
     }
     setCommentsByPost((current) => ({ ...current, [activeCommentPostId]: [...(current[activeCommentPostId] ?? []), comment] }))
@@ -5579,7 +5620,7 @@ function App() {
       {commentsOpen && <div className="modal-backdrop comment-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card comment-sheet">
         <div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>{activeCommentPostId ? (commentsByPost[activeCommentPostId] ?? []).length + ' comments' : 'Keep the conversation thoughtful.'}</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div>
         <div className="comment-list-scroll">
-          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}<small>{comment.time}</small></div><button className="comment-like" disabled title="Comment reactions are not connected yet">♡</button></div>)}
+          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
           {!activeCommentPostId && <div className="studio-empty">Select a post to view its comments.</div>}
           {activeCommentPostId && !(commentsByPost[activeCommentPostId] ?? []).length && <div className="studio-empty">No comments yet. Start the conversation.</div>}
         </div>
