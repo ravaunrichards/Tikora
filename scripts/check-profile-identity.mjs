@@ -19,7 +19,7 @@ assert.match(app, /\{profileBio\}/, 'Profile heading must render the account bio
 assert.match(app, /select\('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path'\)[\s\S]{0,260}\.neq\('id', account\.user\.id\)/, 'Creator discovery must use Tikora profiles, cover media and exclude the current account')
 assert.match(data, /defaultAvatarReference = '\/assets\/reference-selected\/avatars\/default-profile-avatar-3d\.svg'/, 'Missing profile photos must use Tikora’s neutral default avatar')
 
-const heroStart = app.indexOf('<section className="profile-hero">')
+const heroStart = app.indexOf("<section className={'profile-hero")
 assert.notEqual(heroStart, -1, 'Reference-matched profile hero must exist')
 const heroEnd = app.indexOf('</section>', heroStart)
 assert.notEqual(heroEnd, -1, 'Profile hero must be a complete section')
