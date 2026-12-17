@@ -45,9 +45,10 @@ const expected = [
   "20261216062022_restrict_internal_account_status_helper.sql",
   "20261216062122_harden_pg_net_permissions.sql",
   "20261216062309_store_tikora_public_app_url.sql",
-  "20261216063516_add_missing_foreign_key_indexes.sql"
+  "20261216063516_add_missing_foreign_key_indexes.sql",
+  "20261217000100_036_social_graph_and_profile_appearance.sql"
 ]
 
-assert.deepEqual(files, expected, 'Repository migrations must exactly match the 35 migrations recorded by the live Tikora database')
+assert.deepEqual(files, expected, 'Repository migrations must exactly match the 36 numbered migrations and six maintenance migrations recorded by the Tikora database')
 for (const file of files) assert.match(file, /^\d{14}_[a-z0-9_-]+\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
-console.log('Verified ' + files.length + ' timestamped migrations against the live Tikora migration history.')
+console.log('Verified ' + files.length + ' timestamped migrations against the Tikora migration history.')

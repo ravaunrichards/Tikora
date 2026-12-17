@@ -11,6 +11,8 @@ export type Creator = {
   live?: boolean
   verified?: boolean
   region?: string
+  likesCount?: number
+  coverUrl?: string
 }
 
 export type FeedPost = {

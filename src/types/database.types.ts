@@ -649,6 +649,15 @@ export type Database = {
           },
         ]
       }
+      blocks: {
+        Row: { blocked_id: string; blocker_id: string; created_at: string }
+        Insert: { blocked_id: string; blocker_id: string; created_at?: string }
+        Update: { blocked_id?: string; blocker_id?: string; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "blocks_blocked_id_fkey"; columns: ["blocked_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "blocks_blocker_id_fkey"; columns: ["blocker_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -1898,11 +1907,15 @@ export type Database = {
           avatar_path: string | null
           avatar_url: string | null
           bio: string
+          cover_path: string | null
+          cover_url: string | null
           created_at: string
           creator_level: number
           display_name: string
           gifter_xp: number
           id: string
+          profile_theme: string
+          profile_wallpaper: string
           updated_at: string
           username: string
         }
@@ -1911,11 +1924,15 @@ export type Database = {
           avatar_path?: string | null
           avatar_url?: string | null
           bio?: string
+          cover_path?: string | null
+          cover_url?: string | null
           created_at?: string
           creator_level?: number
           display_name?: string
           gifter_xp?: number
           id: string
+          profile_theme?: string
+          profile_wallpaper?: string
           updated_at?: string
           username: string
         }
@@ -1923,11 +1940,15 @@ export type Database = {
           avatar_path?: string | null
           avatar_url?: string | null
           bio?: string
+          cover_path?: string | null
+          cover_url?: string | null
           created_at?: string
           creator_level?: number
           display_name?: string
           gifter_xp?: number
           id?: string
+          profile_theme?: string
+          profile_wallpaper?: string
           updated_at?: string
           username?: string
         }
@@ -2858,6 +2879,9 @@ export type Database = {
           username: string
         }[]
       }
+      block_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
+      get_tikora_public_creator_like_counts: { Args: { p_profile_ids: string[] }; Returns: { profile_id: string; likes_count: number }[] }
+      is_tikora_user_blocked: { Args: { p_peer_id: string }; Returns: boolean }
       is_tikora_account_active: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -2979,6 +3003,7 @@ export type Database = {
         Args: { p_call_type?: string; p_callee_id: string }
         Returns: string
       }
+      unblock_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
       start_tikora_live_battle: { Args: { p_room_id: string }; Returns: string }
       submit_tikora_user_report: {
         Args: {

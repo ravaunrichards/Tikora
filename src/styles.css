@@ -2019,3 +2019,59 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .reference-file-icon small { color:#94a0bd; font-size:7px; font-weight:800; letter-spacing:1px; }
 @media(max-width:900px){.reference-repository-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:680px){.reference-repository-grid{grid-template-columns:1fr;}}
+
+
+/* Tikora social connection cards and creator profile customization. */
+.creator-card-actions { flex-wrap: wrap; }
+.creator-card-actions .button { min-width: 82px; }
+.creator-discovery-card .creator-cover { background-size: cover; background-position: center; }
+.creator-block-action { border-color: rgba(248,113,113,.24); color: #fca5a5; }
+.friends-page-tabs { flex-wrap: wrap; }
+.profile-cover-picker { margin-top: 12px; }
+.profile-cover-edit-preview {
+  width: 100%;
+  min-height: 112px;
+  margin: 10px 0 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 13px;
+  background-position: center;
+  background-size: cover;
+}
+.profile-wallpaper-aurora {
+  background:
+    radial-gradient(ellipse at 20% 110%, rgba(62,221,220,.30), transparent 40%),
+    radial-gradient(ellipse at 82% 0%, rgba(172,103,255,.34), transparent 38%),
+    linear-gradient(120deg,#151c38,#182945 58%,#202143);
+}
+.profile-wallpaper-coast {
+  background:
+    radial-gradient(ellipse at 10% 100%, rgba(79,190,218,.42), transparent 42%),
+    radial-gradient(ellipse at 90% 0%, rgba(244,207,150,.30), transparent 35%),
+    linear-gradient(120deg,#15384b,#28596b 55%,#263b61);
+}
+.profile-wallpaper-gradient {
+  background: linear-gradient(120deg,#472d68,#253e68 48%,#1a6c75);
+}
+.profile-wallpaper-minimal {
+  background: linear-gradient(120deg,#20283b,#343b4d 55%,#262b3a);
+}
+.profile-theme-ocean { --profile-accent: #55c7d5; }
+.profile-theme-sunset { --profile-accent: #fb9a78; }
+.profile-theme-midnight { --profile-accent: #a99bff; }
+.profile-theme-forest { --profile-accent: #72c89a; }
+.profile-theme-ocean .profile-stats strong,
+.profile-theme-ocean .public-profile-stats strong { color: #8bdde4; }
+.profile-theme-sunset .profile-stats strong,
+.profile-theme-sunset .public-profile-stats strong { color: #ffc19c; }
+.profile-theme-midnight .profile-stats strong,
+.profile-theme-midnight .public-profile-stats strong { color: #c3b8ff; }
+.profile-theme-forest .profile-stats strong,
+.profile-theme-forest .public-profile-stats strong { color: #9ce0b5; }
+.profile-theme-ocean .public-profile-hero { border-color: rgba(85,199,213,.28); }
+.profile-theme-sunset .public-profile-hero { border-color: rgba(251,154,120,.28); }
+.profile-theme-midnight .public-profile-hero { border-color: rgba(169,155,255,.28); }
+.profile-theme-forest .public-profile-hero { border-color: rgba(114,200,154,.28); }
+@media (max-width: 900px) {
+  .creator-card-actions { flex-wrap: wrap; }
+  .creator-card-actions .button { flex: 1 1 calc(50% - 7px); }
+}

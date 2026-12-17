@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const migration = read('supabase/migrations/20261216051036_030_direct_calls.sql')
+const socialMigration = read('supabase/migrations/20261217000100_036_social_graph_and_profile_appearance.sql')
 const component = read('src/CallCenter.tsx')
 const token = read('supabase/functions/livekit-token/index.ts')
 const app = read('src/App.tsx')
@@ -20,6 +21,11 @@ const checks = [
   ['App mounts the global call center', /import CallCenter from '\.\/CallCenter'/.test(app) && /<CallCenter/.test(app)],
   ['Inbox suggests creators through the existing follow workflow', /Suggested accounts/.test(app) && /toggleFollow\(creator\.id\)/.test(app)],
   ['responsive call overlay styles exist', /tikora-call-backdrop/.test(css) && /tikora-call-video/.test(css)],
+  ['voice and video buttons route to the explicitly selected creator', /requestCreatorCall\(peerId: string, callType: 'audio' \| 'video'\)/.test(app) && /peerId=\{callRequest\?\.peerId/.test(app) && /callRequest=\{callRequest\}/.test(app)],
+  ['block actions remove follows and terminate active direct calls', /create table if not exists public\.blocks/.test(socialMigration) && /delete from public\.follows/.test(socialMigration) && /update public\.tikora_calls[\s\S]*?status = 'ended'/.test(socialMigration)],
+  ['direct calls and messages reject blocked account pairs', /if public\.is_tikora_user_blocked\(p_callee_id\) then/.test(socialMigration) && /not public\.is_tikora_user_blocked\(recipient_id\)/.test(socialMigration)],
+  ['profile appearance is persisted and cover media remains in the private bucket', /add column if not exists cover_path/.test(socialMigration) && /profile_theme text not null/.test(socialMigration) && /profile_wallpaper text not null/.test(socialMigration) && /bucket_id = 'tikora-media'/.test(socialMigration)],
+  ['mutual friends and following lists are separate from blocked accounts', /friendsTab === 'Friends'[\s\S]*?followerCreatorIds\.includes\(creator\.id\)/.test(app) && /friendsTab === 'Blocked'/.test(app) && /friendsTab === 'Following'/.test(app)],
 ]
 let failed = false
 for (const [label, passed] of checks) {

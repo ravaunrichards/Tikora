@@ -19,11 +19,13 @@ type Props = {
   peerName: string
   mutedPeerIds: string[]
   showControls: boolean
+  callRequest?: { id: string; peerId: string; callType: 'audio' | 'video' } | null
+  onCallRequestHandled?: (requestId: string) => void
 }
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
 
-export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls }: Props) {
+export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, callRequest, onCallRequestHandled }: Props) {
   const [calls, setCalls] = useState<CallRow[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -37,6 +39,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const roomRef = useRef<Room | null>(null)
   const joinedCallRef = useRef<string | null>(null)
   const joiningRef = useRef(false)
+  const handledCallRequestRef = useRef<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -199,7 +202,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     if (room) void room.disconnect()
   }, [])
 
-  const startCall = async (callType: 'audio' | 'video') => {
+  const startCall = useCallback(async (callType: 'audio' | 'video') => {
     if (!supabase || !session || !isUuid(peerId) || busy) return
     setBusy(true)
     setCallError('')
@@ -223,7 +226,17 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     } finally {
       setBusy(false)
     }
-  }
+  }, [busy, peerId, refreshCalls, session])
+
+  useEffect(() => {
+    if (!callRequest) {
+      handledCallRequestRef.current = null
+      return
+    }
+    if (!showControls || !session || callRequest.peerId !== peerId || handledCallRequestRef.current === callRequest.id) return
+    handledCallRequestRef.current = callRequest.id
+    void startCall(callRequest.callType).finally(() => onCallRequestHandled?.(callRequest.id))
+  }, [callRequest, onCallRequestHandled, peerId, session, showControls, startCall])
 
   const respond = async (call: CallRow, action: 'accept' | 'decline') => {
     if (!supabase || busy) return
