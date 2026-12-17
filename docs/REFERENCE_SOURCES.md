@@ -1,64 +1,41 @@
-# Permanent reference source repositories
+# Tikora permanent reference connections
 
-## Separation architecture
+## Runtime architecture
 
-The Tikora application repository does **not** contain, mount, vendor, or check out reference files. Reference assets and archival files remain in their independent GitHub repositories.
+The Tikora production app reads one static catalogue: `public/reference-manifest.json`. The catalogue is generated from files that are physically present in the permanent master archive and the ten permanent feature-reference repositories. Every entry identifies its permanent repository, path, raw asset URL and GitHub file URL. The Reference Vault renders images as images and provides direct file links for documents and source references.
 
-The only in-repository reference index is `public/reference-manifest.json`. It contains asset metadata, original-source provenance, and external GitHub raw URLs. Creator Studio → Reference Vault reads this manifest and loads images on demand from their permanent external repositories. The Tikora main repository therefore needs no reference submodule, binary reference directory, or submodule initialization command.
+The app does not request a second intake manifest, does not use a temporary repository as an asset host, and does not require Git submodules. Temporary intake repositories are not runtime dependencies. Historical intake source names, source hashes and duplicate decisions remain in the master archive's provenance records only.
 
-## Production application
+## Permanent repositories
 
-- [Tikora production repository](https://github.com/ravaunrichards/Tikora)
-
-## Permanent master archive and original source
-
-- [Tikora-References](https://github.com/ravaunrichards/Tikora-References) — permanent master archive, source pins, inventories, routing manifests, deduplication records, and audit history.
-- `Reference` — legacy permanent product-walkthrough upstream pinned by `Tikora-References`; GitHub currently returns 404. 438 of its 519 indexed images load from exact permanent category copies; 81 still require the original upstream repository or binaries to be restored.
-
-## Feature-specific reference repositories
-
-| Repository | Reference scope |
+| Repository | Purpose |
 | --- | --- |
-| [Tikora-API-References](https://github.com/ravaunrichards/Tikora-API-References) | API contracts, SDKs, integrations, endpoints, and webhooks |
-| [Tikora-Authentication-References](https://github.com/ravaunrichards/Tikora-Authentication-References) | Authentication, identity, sessions, sign-in, and account recovery |
-| [Tikora-CoHost-References](https://github.com/ravaunrichards/Tikora-CoHost-References) | Multiple simultaneous hosts, host roles, compositions, and host-versus-host layouts |
-| [Tikora-Database-References](https://github.com/ravaunrichards/Tikora-Database-References) | Database schemas, migrations, SQL, RLS, indexes, and data lifecycle |
-| [Tikora-Infrastructure-References](https://github.com/ravaunrichards/Tikora-Infrastructure-References) | Infrastructure, CI/CD, builds, releases, and configuration |
-| [Tikora-Live-Streaming-References](https://github.com/ravaunrichards/Tikora-Live-Streaming-References) | LIVE lifecycle, audio/video broadcast, studio, reliability, upload, and playback |
-| [Tikora-Messaging-References](https://github.com/ravaunrichards/Tikora-Messaging-References) | Inbox, direct messaging, chat, calls, and notifications |
-| [Tikora-Multi-Guest-References](https://github.com/ravaunrichards/Tikora-Multi-Guest-References) | Multi-Guest invitations, participant roster, capacity, join/leave, and guest publishing |
-| [Tikora-Security-References](https://github.com/ravaunrichards/Tikora-Security-References) | Security, privacy, moderation, permissions, and abuse prevention |
-| [Tikora-UI-UX-References](https://github.com/ravaunrichards/Tikora-UI-UX-References) | UI/UX, visual references, layouts, profiles, badges, design systems, and accessibility |
+| [Tikora-References](https://github.com/ravaunrichards/Tikora-References) | Master archive, repository directory, inventories, routing records and audit history |
+| [Tikora-CoHost-References](https://github.com/ravaunrichards/Tikora-CoHost-References) | Simultaneous on-screen hosts, host roles and team compositions |
+| [Tikora-Multi-Guest-References](https://github.com/ravaunrichards/Tikora-Multi-Guest-References) | Guest invitations, participant layouts and publishing controls |
+| [Tikora-Live-Streaming-References](https://github.com/ravaunrichards/Tikora-Live-Streaming-References) | LIVE broadcasting, audio/video studio and playback |
+| [Tikora-Messaging-References](https://github.com/ravaunrichards/Tikora-Messaging-References) | Inbox, chat, direct messages, calls and notifications |
+| [Tikora-Authentication-References](https://github.com/ravaunrichards/Tikora-Authentication-References) | Identity, sign-in, sessions and account recovery |
+| [Tikora-Database-References](https://github.com/ravaunrichards/Tikora-Database-References) | Database schemas, migrations, SQL and RLS |
+| [Tikora-API-References](https://github.com/ravaunrichards/Tikora-API-References) | API contracts, SDKs and integration examples |
+| [Tikora-Security-References](https://github.com/ravaunrichards/Tikora-Security-References) | Security, privacy, moderation and permissions |
+| [Tikora-UI-UX-References](https://github.com/ravaunrichards/Tikora-UI-UX-References) | Visual captures, layouts, profiles, badges and design references |
+| [Tikora-Infrastructure-References](https://github.com/ravaunrichards/Tikora-Infrastructure-References) | CI/CD, builds, releases and deployment material |
 
-**Co-Host and Multi-Guest remain separate capabilities and separate repositories.** Co-Host is for simultaneous on-screen hosts; Multi-Guest is for guest invitations and participant management.
+Co-Host and Multi-Guest are intentionally separate repositories and remain separate capabilities.
 
-## Supplemental source repositories
+## Catalogue snapshot
 
-- [Creator-Hub-Live-CHL](https://github.com/ravaunrichards/Creator-Hub-Live-CHL) — supplemental LIVE, LiveKit, guest, UI, database, and QA source.
-- [streambay-video-platform](https://github.com/ravaunrichards/streambay-video-platform) — supplemental video upload, playback, and creator-channel source.
+The generated production catalogue contains 1,628 files from the eleven permanent repositories: 1,495 image files and 133 documents/source files. It is deduplicated by permanent repository and file path, so the number is a count of files in permanent repositories, not the number of historical source paths.
 
-## Temporary intake archives — provenance only
+The Infrastructure repository currently contains its repository metadata and source manifest but no standalone reference files. Its repository card still links directly to the permanent repository so new material can be added there without changing the app's source architecture.
 
-- [Temporary-References-1](https://github.com/ravaunrichards/Temporary-References-1)
-- [Temporary-References-2](https://github.com/ravaunrichards/Temporary-References-2)
+## Unavailable legacy material
 
-These repositories are source-history/intake archives, not Tikora runtime dependencies or active Reference Vault asset sources. Their file-level mappings, hashes, deduplication decisions, and permanent destinations are retained in the independent master and category reference repositories.
+The former `Reference` upstream currently returns GitHub 404. Of its 519 historical image records, 438 have verified copies in the permanent UI/UX repository and are included through those permanent paths. The remaining 81 have no verified binary in the accessible permanent repository trees. They are not advertised as working URLs in the production catalogue; their original source identity remains documented in the master archive. Restoring the original upstream or providing those exact missing files is required to recover them.
 
-## Verified active Reference Vault manifest
+## Render deployment
 
-Verified on 16 December 2026 from `public/reference-manifest.json`:
+The Render static site is connected to `ravaunrichards/Tikora`, branch `main`, with build command `npm ci && npm run build` and publish directory `dist`. The public manifest is copied into `dist/reference-manifest.json` by Vite. After changes are merged to `main`, Render's configured commit auto-deploy publishes the updated app and catalogue together.
 
-| External asset repository | Indexed assets |
-| --- | ---: |
-| [Reference](https://github.com/ravaunrichards/Reference) | 519 |
-| [Tikora-UI-UX-References](https://github.com/ravaunrichards/Tikora-UI-UX-References) | 1,014 |
-| [Tikora-CoHost-References](https://github.com/ravaunrichards/Tikora-CoHost-References) | 11 |
-| [Tikora-Multi-Guest-References](https://github.com/ravaunrichards/Tikora-Multi-Guest-References) | 9 |
-| [Tikora-Live-Streaming-References](https://github.com/ravaunrichards/Tikora-Live-Streaming-References) | 1 |
-| **Total** | **1,554** |
-
-The same permanent-source repair covers the 38 direct feature-artwork references previously embedded in `src/data.ts`: Co-Host, all nine Guest Layouts, League, Video Gifts, gifter artwork and audio-only LIVE now use permanent category URLs or bundled local assets. The Reference Vault now routes all 1,531 additional Temporary-References-1/2 records to verified permanent copies in the category repositories; their original intake URLs, source commits, blob SHAs and source paths remain preserved as provenance. Of the 519 images originally indexed from the `Reference` upstream, 438 have exact-blob copies in permanent Tikora category repositories and now load from those copies. The remaining 81 have no matching binary in the currently accessible permanent trees because the `ravaunrichards/Reference` submodule upstream currently returns GitHub 404; those records remain visible and explicitly marked as awaiting upstream restoration rather than silently presented as working images. The full file-level inventory and provenance records remain in the permanent master/category repositories.
-
-## Operating rule
-
-Keep reference binaries, screenshots, source collections, and archive files in the independent repositories listed above. Keep only application code, the manifest metadata, and links in the Tikora production repository. Do not add the reference repositories as Git submodules or copy their files into the Tikora working tree.
+The reference checks validate the schema, all eleven repository entries, every permanent asset URL, repository counts, the absence of the temporary runtime manifest, and the separate Co-Host/Multi-Guest collections.
