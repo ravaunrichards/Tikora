@@ -5068,14 +5068,14 @@ function App() {
         {referenceManifest && <section className="reference-repositories" aria-label="Permanent Tikora reference repositories">
           <div className="section-heading"><div><h2>Connected permanent repositories</h2><p>These repositories are the runtime source of truth. Temporary intake archives are not loaded by Tikora.</p></div></div>
           <div className="reference-repository-grid">
-            {repositories.map((repository) => <a className="reference-repository-card" key={repository.id} href={repository.url} target="_blank" rel="noreferrer">
+            {repositories.map((repository) => <div className="reference-repository-card" key={repository.id}>
               <span>PERMANENT REPOSITORY</span>
-              <strong>{repository.name}</strong>
+              <strong><a href={repository.url} target="_blank" rel="noreferrer">{repository.name}</a></strong>
               <small>{repository.description}</small>
               <em>{repository.assetCount.toLocaleString()} indexed files · {repository.imageCount.toLocaleString()} images</em>
               {repository.assetCount === 0 && <em>No standalone reference files are currently published in this category.</em>}
               <span className="reference-repository-links"><a href={repository.indexUrl} target="_blank" rel="noreferrer">Index</a><a href={repository.readmeUrl} target="_blank" rel="noreferrer">README</a></span>
-            </a>)}
+            </div>)}
           </div>
         </section>}
         {referenceManifest && <div className="reference-stats">
