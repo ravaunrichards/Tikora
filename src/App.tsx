@@ -57,7 +57,7 @@ type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; verified: boolean }
-type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
+type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { followers: number | null; following: number | null; posts: number | null }
 type ReferenceAsset = { source: string; permanentRepository: string; permanentPath: string; path: string; category: string; collection: string; name: string; extension: string; kind: 'image' | 'document' | 'source' | 'file'; bytes: number; rawUrl: string; htmlUrl: string; repositoryUrl: string; availability: 'available' }
 type ReferenceCollection = { id: string; name: string; description: string; folder: string; assetCount: number; status: 'available' | 'needs-assets' }
@@ -2463,6 +2463,7 @@ function App() {
         caption: post.caption,
         topic: post.topic,
         createdAt: post.time,
+        dateLabel: post.time,
       })))
       setPublicCreatorCounts({ followers: null, following: null, posts: initialPosts.filter((post) => post.creatorId === creator.id).length })
       setScreen('profile')
@@ -2492,6 +2493,7 @@ function App() {
         ? await profileQuery.eq('username', normalizedIdentifier).maybeSingle()
         : await profileQuery.eq('id', normalizedIdentifier).maybeSingle()
       if (profileError) throw profileError
+      if (requestId !== publicProfileRequest.current) return
       if (!profile) throw new Error('That Tikora profile was not found or is no longer publicly available.')
       if (session?.user.id === profile.id) {
         if (requestId === publicProfileRequest.current) openOwnProfile()
@@ -4996,7 +4998,7 @@ function App() {
           {publicCreatorPosts.length ? <div className="public-profile-post-grid">
             {publicCreatorPosts.map((post) => (
               <article className="public-profile-post-card" key={post.id}>
-                <div className="public-profile-post-meta"><span>#{post.topic.replace(/\s+/g, '')}</span><time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time></div>
+                <div className="public-profile-post-meta"><span>#{post.topic.replace(/\s+/g, '')}</span><time dateTime={post.dateLabel ? undefined : post.createdAt}>{post.dateLabel ?? new Date(post.createdAt).toLocaleDateString()}</time></div>
                 {post.mediaUrl && <div className="public-profile-post-media">
                   {post.mediaType === 'video'
                     ? <video src={post.mediaUrl} controls playsInline preload="metadata" />
