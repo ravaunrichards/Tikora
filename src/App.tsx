@@ -1514,11 +1514,6 @@ function App() {
           .select('id, username, display_name, avatar_url')
           .in('id', hostIds)
         if (cancelled) return
-        const commentIds = (comments ?? []).map((row: { id: string }) => row.id)
-        const { data: commentLikes, error: commentLikesError } = commentIds.length
-          ? await apiClient.from('comment_likes').select('comment_id, user_id').in('comment_id', commentIds)
-          : { data: [], error: null }
-        if (commentLikesError) throw commentLikesError
         if (profileError) throw profileError
         const colors = [
           'linear-gradient(135deg,#f7a1c4,#7541a8)',
@@ -1751,6 +1746,12 @@ function App() {
         if (commentsError) throw commentsError
         if (repostsError) throw repostsError
         if (bookmarksError) throw bookmarksError
+
+        const commentIds = (comments ?? []).map((row: { id: string }) => row.id)
+        const { data: commentLikes, error: commentLikesError } = commentIds.length
+          ? await apiClient.from('comment_likes').select('comment_id, user_id').in('comment_id', commentIds)
+          : { data: [], error: null }
+        if (commentLikesError) throw commentLikesError
 
         const authorProfiles = profiles ?? []
         const authorNames = new Map(authorProfiles.map((profile: { id: string; username: string; display_name: string }) => [profile.id, profile]))
