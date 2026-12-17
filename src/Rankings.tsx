@@ -303,9 +303,9 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             </>
           ) : <p className="ranking-empty">No gifts have been recorded for today’s ranking yet.</p>}
           <div className="ranking-badge-reference">
-            <div><strong>Daily ranking badges</strong><span>Badge artwork from the Temporary-Reference collection.</span></div>
+            <div><strong>Daily ranking badges</strong><span>Badge artwork from the permanent Tikora UI/UX reference collection.</span></div>
             <div className="ranking-badge-strip">
-              {DAILY_BADGES.map((name) => <img key={name} src={'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Crop%20References/Daily%20Ranking%20Badge/png/' + encodeURIComponent(name)} alt="Daily ranking badge reference" loading="lazy" />)}
+              {DAILY_BADGES.map((name) => <img key={name} src={'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/Crop%20References/Daily%20Ranking%20Badge/png/' + encodeURIComponent(name)} alt="Daily ranking badge reference" loading="lazy" />)}
             </div>
           </div>
         </section>
