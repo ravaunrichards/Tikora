@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
+const databaseTypes = await readFile('src/types/database.types.ts', 'utf8')
 const recording = await readFile('supabase/functions/livekit-recording/index.ts', 'utf8')
 const webhook = await readFile('supabase/functions/livekit-recording-webhook/index.ts', 'utf8')
 const migration = await readFile('supabase/migrations/20261218090000_042_livekit_egress_recordings.sql', 'utf8')
@@ -61,6 +62,8 @@ assert.ok(workflow.includes('supabase/functions/livekit-recording/index.ts'))
 assert.ok(docs.includes('LIVEKIT_EGRESS_S3_ACCESS_KEY'))
 assert.ok(docs.includes('webhook'))
 assert.ok(app.includes('VITE_LIVEKIT_EGRESS_ENABLED'))
+assert.ok(databaseTypes.includes('recording_active: boolean'))
+assert.ok(databaseTypes.includes('recording_active?: boolean'))
 assert.ok(app.includes('recording-indicator'))
 assert.ok(app.includes('recordingActive: roomUpdate.recording_active === true'))
 console.log('LiveKit Egress recording controls, private playback, signed webhook lifecycle and CI wiring passed.')
