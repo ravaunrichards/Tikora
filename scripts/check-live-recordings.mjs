@@ -51,6 +51,7 @@ for (const snippet of [
   'add column if not exists egress_id',
   "values ('tikora-replays', 'tikora-replays', false, 1073741824, array['video/mp4'])",
   'live_recordings_egress_id_uidx',
+  'live_recordings_one_processing_per_room_uidx',
   'file_size_bytes',
   'error_message',
 ]) assert.ok(migration.includes(snippet), 'Recording lifecycle migration is missing: ' + snippet)
