@@ -831,6 +831,7 @@ function App() {
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [profileTab, setProfileTab] = useState<'Posts' | 'Private' | 'Reposts' | 'Bookmarks' | 'Liked'>('Posts')
   const [profileEditOpen, setProfileEditOpen] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
   const [profileDisplayName, setProfileDisplayName] = useState(demoMode ? 'Ravaun Richards' : '')
   const [profileUsername, setProfileUsername] = useState(demoMode ? 'ravaun' : '')
   const [profileBio, setProfileBio] = useState(demoMode ? 'Building ideas, communities and things worth sharing. ✨' : '')
@@ -845,9 +846,45 @@ function App() {
   const [personalizedContent, setPersonalizedContent] = useSavedState('tikora.privacy.personalizedContent', true)
   const [pushNotificationsEnabled, setPushNotificationsEnabled] = useSavedState('tikora.privacy.pushNotifications', true)
   const [directMessagePolicy, setDirectMessagePolicy] = useSavedState<'Everyone' | 'Followers' | 'No one'>('tikora.privacy.directMessages', 'Followers')
+  const [accountPreferencesReady, setAccountPreferencesReady] = useState(false)
+  const [accountPreferencesSaving, setAccountPreferencesSaving] = useState(false)
   const profileLinkHandled = useRef(false)
 
   const lastLoadedUserId = useRef<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const client = supabase
+    const account = session
+    setAccountPreferencesReady(false)
+    if (!client || !account) {
+      setAccountPreferencesReady(demoMode)
+      return
+    }
+
+    async function loadAccountPreferences() {
+      const { data, error } = await client.from('account_preferences')
+        .select('profile_private, activity_status_visible, personalized_content, push_notifications_enabled, direct_message_policy')
+        .eq('user_id', account.user.id)
+        .maybeSingle()
+      if (cancelled) return
+      if (error) {
+        notify('Account preferences could not be loaded: ' + error.message)
+        return
+      }
+      setProfilePrivate(data?.profile_private ?? false)
+      setActivityStatusVisible(data?.activity_status_visible ?? true)
+      setPersonalizedContent(data?.personalized_content ?? true)
+      setPushNotificationsEnabled(data?.push_notifications_enabled ?? true)
+      setDirectMessagePolicy((data?.direct_message_policy ?? 'Followers') as 'Everyone' | 'Followers' | 'No one')
+      setAccountPreferencesReady(true)
+    }
+
+    void loadAccountPreferences().catch((error) => {
+      if (!cancelled) notify('Account preferences could not be loaded: ' + (error instanceof Error ? error.message : 'Please try again.'))
+    })
+    return () => { cancelled = true }
+  }, [session?.user.id, demoMode])
 
   useEffect(() => {
     const currentUserId = session?.user.id ?? null
@@ -4274,43 +4311,113 @@ function App() {
     }
   }
 
+  async function saveAccountPreferences(patch: Partial<{
+    profile_private: boolean
+    activity_status_visible: boolean
+    personalized_content: boolean
+    push_notifications_enabled: boolean
+    direct_message_policy: 'Everyone' | 'Followers' | 'No one'
+  }>) {
+    if (!supabase || !session) {
+      if (demoMode) {
+        if (patch.profile_private !== undefined) setProfilePrivate(patch.profile_private)
+        if (patch.activity_status_visible !== undefined) setActivityStatusVisible(patch.activity_status_visible)
+        if (patch.personalized_content !== undefined) setPersonalizedContent(patch.personalized_content)
+        if (patch.push_notifications_enabled !== undefined) setPushNotificationsEnabled(patch.push_notifications_enabled)
+        if (patch.direct_message_policy !== undefined) setDirectMessagePolicy(patch.direct_message_policy)
+        notify('Demo preferences updated on this device only.')
+        return
+      }
+      openAuth('Sign in')
+      return
+    }
+    if (!accountPreferencesReady || accountPreferencesSaving) return
+
+    const nextPreferences = {
+      profile_private: patch.profile_private ?? profilePrivate,
+      activity_status_visible: patch.activity_status_visible ?? activityStatusVisible,
+      personalized_content: patch.personalized_content ?? personalizedContent,
+      push_notifications_enabled: patch.push_notifications_enabled ?? pushNotificationsEnabled,
+      direct_message_policy: patch.direct_message_policy ?? directMessagePolicy,
+    }
+
+    setAccountPreferencesSaving(true)
+    try {
+      const { data, error } = await supabase.from('account_preferences').upsert({
+        user_id: session.user.id,
+        ...nextPreferences,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' }).select('user_id').maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) throw new Error('Tikora did not confirm that your account preferences were saved.')
+
+      setProfilePrivate(nextPreferences.profile_private)
+      setActivityStatusVisible(nextPreferences.activity_status_visible)
+      setPersonalizedContent(nextPreferences.personalized_content)
+      setPushNotificationsEnabled(nextPreferences.push_notifications_enabled)
+      setDirectMessagePolicy(nextPreferences.direct_message_policy)
+      notify('Account preferences saved successfully.')
+    } catch (error) {
+      notify('Account preferences could not be saved: ' + (error instanceof Error ? error.message : 'Please try again.'))
+    } finally {
+      setAccountPreferencesSaving(false)
+    }
+  }
+
   async function saveProfileEdits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (profileSaving) return
+
     const avatarChanged = Boolean(selectedProfilePhotoName && selectedProfilePhotoUrl)
     const coverChanged = Boolean(selectedProfileCoverName && selectedProfileCoverUrl)
-    let nextAvatarPath = profileAvatarPath || null
-    let nextAvatarUrl: string | null = null
-    let nextCoverPath = profileCoverPath || null
-    let nextCoverUrl: string | null = null
 
-    if (avatarChanged && selectedProfilePhotoName === 'ENIGMA.png') {
-      nextAvatarPath = null
-      nextAvatarUrl = enigmaAvatarReference
-    } else if (avatarChanged && supabase && session) {
-      try {
-        nextAvatarPath = await uploadTikoraDataUrl(supabase, session.user.id, 'profiles', selectedProfilePhotoUrl)
-      } catch (error) {
-        notify(error instanceof Error ? error.message : 'Profile photo could not be uploaded')
+    if (!supabase || !session) {
+      if (!demoMode) {
+        notify('Sign in to save profile changes to your Tikora account.')
+        openAuth('Sign in')
         return
       }
-    } else if (avatarChanged) {
-      nextAvatarPath = null
-      nextAvatarUrl = selectedProfilePhotoUrl
-    }
-
-    if (coverChanged && supabase && session) {
-      try {
-        nextCoverPath = await uploadTikoraDataUrl(supabase, session.user.id, 'profiles', selectedProfileCoverUrl)
-      } catch (error) {
-        notify(error instanceof Error ? error.message : 'Profile cover could not be uploaded')
-        return
+      if (avatarChanged) {
+        setProfileAvatarPath('')
+        setProfileAvatarUrl(selectedProfilePhotoUrl)
       }
-    } else if (coverChanged) {
-      nextCoverPath = null
-      nextCoverUrl = selectedProfileCoverUrl
+      if (coverChanged) {
+        setProfileCoverPath('')
+        setProfileCoverUrl(selectedProfileCoverUrl)
+      }
+      setSelectedProfileCoverName('')
+      setSelectedProfileCoverUrl('')
+      setSelectedProfilePhotoName('')
+      setSelectedProfilePhotoUrl('')
+      setProfileEditOpen(false)
+      notify('Demo profile updated locally. Sign in to save changes to your account.')
+      return
     }
 
-    if (supabase && session) {
+    const client = supabase
+    const account = session
+    const uploadedPaths: string[] = []
+    setProfileSaving(true)
+
+    try {
+      let nextAvatarPath = profileAvatarPath || null
+      let nextAvatarUrl: string | null = null
+      let nextCoverPath = profileCoverPath || null
+      let nextCoverUrl: string | null = null
+
+      if (avatarChanged && selectedProfilePhotoName === 'ENIGMA.png') {
+        nextAvatarPath = null
+        nextAvatarUrl = enigmaAvatarReference
+      } else if (avatarChanged) {
+        nextAvatarPath = await uploadTikoraDataUrl(client, account.user.id, 'profiles', selectedProfilePhotoUrl)
+        uploadedPaths.push(nextAvatarPath)
+      }
+
+      if (coverChanged) {
+        nextCoverPath = await uploadTikoraDataUrl(client, account.user.id, 'profiles', selectedProfileCoverUrl)
+        uploadedPaths.push(nextCoverPath)
+      }
+
       const profileUpdate: {
         display_name: string
         username: string
@@ -4330,6 +4437,7 @@ function App() {
         profile_theme: profileTheme,
         profile_wallpaper: profileWallpaper,
       }
+
       if (avatarChanged) {
         profileUpdate.avatar_path = nextAvatarPath
         profileUpdate.avatar_url = nextAvatarUrl
@@ -4338,23 +4446,19 @@ function App() {
         profileUpdate.cover_path = nextCoverPath
         profileUpdate.cover_url = nextCoverUrl
       }
-      const { data: savedProfile, error } = await supabase.from('profiles')
+
+      const { data: savedProfile, error } = await client.from('profiles')
         .update(profileUpdate)
-        .eq('id', session.user.id)
+        .eq('id', account.user.id)
         .select('id')
         .maybeSingle()
-      if (error) {
-        notify('Profile could not be saved: ' + error.message)
-        return
-      }
-      if (!savedProfile) {
-        notify('Profile could not be saved: your Tikora profile record was not found. Sign out and sign in again, then retry.')
-        return
-      }
+      if (error) throw new Error('Profile could not be saved: ' + error.message)
+      if (!savedProfile) throw new Error('Profile could not be saved: Tikora did not find your profile record. Sign out and sign in again, then retry.')
+
       if (avatarChanged) {
         setProfileAvatarPath(nextAvatarPath ?? '')
         if (nextAvatarPath) {
-          try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(supabase, nextAvatarPath)) }
+          try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(client, nextAvatarPath)) }
           catch { setProfileAvatarUrl('') }
         } else {
           setProfileAvatarUrl(nextAvatarUrl ?? '')
@@ -4363,29 +4467,29 @@ function App() {
       if (coverChanged) {
         setProfileCoverPath(nextCoverPath ?? '')
         if (nextCoverPath) {
-          try { setProfileCoverUrl(await getTikoraSignedMediaUrl(supabase, nextCoverPath)) }
+          try { setProfileCoverUrl(await getTikoraSignedMediaUrl(client, nextCoverPath)) }
           catch { setProfileCoverUrl('') }
         } else {
           setProfileCoverUrl(nextCoverUrl ?? '')
         }
       }
-    } else {
-      if (avatarChanged) {
-        setProfileAvatarPath(nextAvatarPath ?? '')
-        setProfileAvatarUrl(nextAvatarUrl ?? '')
-      }
-      if (coverChanged) {
-        setProfileCoverPath(nextCoverPath ?? '')
-        setProfileCoverUrl(nextCoverUrl ?? '')
-      }
-    }
 
-    setSelectedProfileCoverName('')
-    setSelectedProfileCoverUrl('')
-    setSelectedProfilePhotoName('')
-    setSelectedProfilePhotoUrl('')
-    setProfileEditOpen(false)
-    notify('Profile saved')
+      if (selectedProfileCoverUrl.startsWith('blob:')) URL.revokeObjectURL(selectedProfileCoverUrl)
+      if (selectedProfilePhotoUrl.startsWith('blob:')) URL.revokeObjectURL(selectedProfilePhotoUrl)
+      setSelectedProfileCoverName('')
+      setSelectedProfileCoverUrl('')
+      setSelectedProfilePhotoName('')
+      setSelectedProfilePhotoUrl('')
+      setProfileEditOpen(false)
+      notify('Profile saved successfully to your Tikora account.')
+    } catch (error) {
+      if (uploadedPaths.length) {
+        try { await client.storage.from('tikora-media').remove(uploadedPaths) } catch { /* Keep the original save error visible. */ }
+      }
+      notify(error instanceof Error ? error.message : 'Profile could not be saved. Please try again.')
+    } finally {
+      setProfileSaving(false)
+    }
   }
 
   async function saveAssistantPreference(nextAssistant = liveAssistantEnabled, nextPinCards = pinCardsOnMention) {
@@ -5094,21 +5198,21 @@ function App() {
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">PRIVACY & SAFETY</div><h2>Who can see your activity</h2></div><span className="period-chip">Preferences</span></div>
           <div className="settings-toggle-list">
-            <div className="settings-toggle-row"><span><strong>Private profile</strong><small>{profilePrivate ? 'Your profile is marked private in this device preference.' : 'Your profile is marked public in this device preference.'}</small></span><button type="button" className="settings-toggle" aria-label="Toggle private profile" aria-pressed={profilePrivate} onClick={() => setProfilePrivate((value) => !value)} /></div>
-            <div className="settings-toggle-row"><span><strong>Show activity status</strong><small>Allow people to see when you are active on Tikora.</small></span><button type="button" className="settings-toggle" aria-label="Toggle activity status" aria-pressed={activityStatusVisible} onClick={() => setActivityStatusVisible((value) => !value)} /></div>
-            <div className="settings-toggle-row"><span><strong>Personalized content</strong><small>Use your in-app activity to personalize discovery previews.</small></span><button type="button" className="settings-toggle" aria-label="Toggle personalized content" aria-pressed={personalizedContent} onClick={() => setPersonalizedContent((value) => !value)} /></div>
+            <div className="settings-toggle-row"><span><strong>Private profile preference</strong><small>{profilePrivate ? 'Your private-profile preference is saved to your Tikora account.' : 'Your public-profile preference is saved to your Tikora account.'}</small></span><button type="button" className="settings-toggle" aria-label="Toggle private profile preference" aria-pressed={profilePrivate} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ profile_private: !profilePrivate })} /></div>
+            <div className="settings-toggle-row"><span><strong>Show activity status</strong><small>Save whether your account prefers to show activity status.</small></span><button type="button" className="settings-toggle" aria-label="Toggle activity status" aria-pressed={activityStatusVisible} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ activity_status_visible: !activityStatusVisible })} /></div>
+            <div className="settings-toggle-row"><span><strong>Personalized content</strong><small>Save your content-personalization preference to your account.</small></span><button type="button" className="settings-toggle" aria-label="Toggle personalized content" aria-pressed={personalizedContent} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ personalized_content: !personalizedContent })} /></div>
           </div>
         </section>
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">MESSAGES & NOTIFICATIONS</div><h2>Communication preferences</h2></div></div>
           <label className="field-label" htmlFor="tikora-message-policy">Who can message you</label>
-          <select id="tikora-message-policy" className="text-field" value={directMessagePolicy} onChange={(event) => setDirectMessagePolicy(event.target.value as typeof directMessagePolicy)}>
+          <select id="tikora-message-policy" className="text-field" value={directMessagePolicy} disabled={!accountPreferencesReady || accountPreferencesSaving} onChange={(event) => void saveAccountPreferences({ direct_message_policy: event.target.value as typeof directMessagePolicy })}>
             <option>Everyone</option><option>Followers</option><option>No one</option>
           </select>
           <div className="settings-toggle-list">
-            <div className="settings-toggle-row"><span><strong>Push notifications</strong><small>Keep Tikora notification reminders enabled on this device.</small></span><button type="button" className="settings-toggle" aria-label="Toggle notifications" aria-pressed={pushNotificationsEnabled} onClick={() => setPushNotificationsEnabled((value) => !value)} /></div>
+            <div className="settings-toggle-row"><span><strong>Push notifications</strong><small>Save your notification preference to your Tikora account.</small></span><button type="button" className="settings-toggle" aria-label="Toggle notifications" aria-pressed={pushNotificationsEnabled} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ push_notifications_enabled: !pushNotificationsEnabled })} /></div>
           </div>
-          <p className="studio-note">The profile, activity, messaging and notification controls above are device preferences. LIVE gifting controls below are saved to your account and enforced by the gift transaction service.</p>
+          <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">GIFTING CONTROLS</div><h2>LIVE gift preferences</h2></div><span className="period-chip">Account-level</span></div>
@@ -5379,7 +5483,7 @@ function App() {
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
           <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
           <label className="field-label" htmlFor="profile-bio">Bio</label><textarea id="profile-bio" className="text-area" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={160} rows={3} />
-          <div className="compose-footer"><span>{profileBio.length}/160</span><button className="button button-primary" type="submit">Save profile <span>→</span></button></div>
+          <div className="compose-footer"><span>{profileBio.length}/160</span><button className="button button-primary" type="submit" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'} <span>→</span></button></div>
         </form>}
         <section className={'profile-hero profile-theme-' + profileTheme}>
           <div className={'profile-cover profile-wallpaper-' + profileWallpaper} style={profileCoverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profileCoverUrl.replace(/"/g, '%22') + '")' } : undefined}><div className="cover-line cover-line-one" /><div className="cover-line cover-line-two" /></div>
