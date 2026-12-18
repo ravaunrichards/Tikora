@@ -204,9 +204,15 @@ Deno.serve(async (request: Request) => {
         .update({ egress_id: egress.egressId, updated_at: new Date().toISOString() })
         .eq('id', recordingId)
       if (updateError) throw new Error('Egress started, but its recording record could not be updated.')
+      const { error: roomUpdateError } = await admin.from('live_rooms')
+        .update({ recording_active: true })
+        .eq('id', room.id)
+        .eq('host_id', userId)
+      if (roomUpdateError) throw new Error('Egress started, but the LIVE recording indicator could not be published.')
       return json({ started: true, recordingId, egressId: egress.egressId })
     } catch (error) {
       if (startedEgressId && api) await api.egress.stopEgress(startedEgressId).catch(() => undefined)
+      await admin.from('live_rooms').update({ recording_active: false }).eq('id', room.id)
       await admin.from('live_recordings').update({
         status: 'failed',
         ended_at: new Date().toISOString(),
@@ -225,11 +231,15 @@ Deno.serve(async (request: Request) => {
     .eq('status', 'processing')
     .maybeSingle()
   if (activeError) return json({ error: 'Could not load the active recording.' }, 500)
-  if (!active?.egress_id) return json({ stopped: true, alreadyStopped: true })
+  if (!active?.egress_id) {
+    await admin.from('live_rooms').update({ recording_active: false }).eq('id', room.id)
+    return json({ stopped: true, alreadyStopped: true })
+  }
   try {
     const api = createLiveKitApi()
     await api.egress.stopEgress(active.egress_id)
     await admin.from('live_recordings').update({ updated_at: new Date().toISOString() }).eq('id', active.id)
+    await admin.from('live_rooms').update({ recording_active: false }).eq('id', room.id)
     return json({ stopped: true, recordingId: active.id })
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Recording could not stop.' }, 503)
