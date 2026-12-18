@@ -119,7 +119,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: room, error: roomError } = await admin
     .from('live_rooms')
-    .select('id, room_name, title, host_id, status, replay_enabled')
+    .select('id, room_name, title, host_id, status, replay_enabled, mode')
     .eq('id', body.roomId)
     .maybeSingle()
   if (roomError || !room) return json({ error: 'LIVE room not found.' }, 404)
@@ -193,7 +193,7 @@ Deno.serve(async (request: Request) => {
       })
       const request = new StartEgressRequest({
         roomName: room.room_name,
-        source: { case: 'template', value: new TemplateSource({ layout: 'grid' }) },
+        source: { case: 'template', value: new TemplateSource({ layout: 'grid', audioOnly: room.mode === 'Audio only' }) },
         outputs: [output],
         webhooks: [new WebhookConfig({ url: webhookUrl })],
       })
