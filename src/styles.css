@@ -502,15 +502,8 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .cohost-placeholder span { display: grid; place-items: center; width: clamp(38px,6vw,62px); aspect-ratio: 1; border-radius: 50%; color: #d5dcf2; background: rgba(255,255,255,.09); font-size: 25px; }
 .cohost-placeholder small { font-size: 8px; }
 .audio-pulse { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100px; height: 100px; border: 1px solid rgba(74,213,223,.24); border-radius: 50%; color: var(--cyan); background: rgba(74,213,223,.08); box-shadow: 0 0 0 12px rgba(74,213,223,.035); }
-.audio-only-live-stage { display: flex; flex: 1; min-height: 250px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; border: 1px solid rgba(74,213,223,.18); border-radius: 18px; color: #eef5ff; background: radial-gradient(circle at 50% 40%,rgba(74,213,223,.13),transparent 42%),linear-gradient(145deg,#111b39,#242044); text-align: center; }
-.audio-only-live-orb { position: relative; display: flex; width: 112px; height: 112px; align-items: center; justify-content: center; gap: 5px; border: 1px solid rgba(74,213,223,.38); border-radius: 50%; color: var(--cyan); background: rgba(74,213,223,.08); box-shadow: 0 0 0 12px rgba(74,213,223,.035),0 0 44px rgba(74,213,223,.12); }
-.audio-only-live-orb span { margin-right: 4px; font-size: 28px; }
-.audio-only-live-orb i { width: 4px; height: 22px; border-radius: 5px; background: var(--cyan); animation: audio-live-wave .9s ease-in-out infinite alternate; }
-.audio-only-live-orb i:nth-of-type(2) { height: 34px; animation-delay: .15s; }
-.audio-only-live-orb i:nth-of-type(3) { height: 16px; animation-delay: .3s; }
-.audio-only-live-orb i:nth-of-type(4) { height: 28px; animation-delay: .45s; }
-.audio-only-live-stage strong { font-size: 16px; }
-.audio-only-live-stage > span { color: #9eabc8; font-size: 10px; }
+.audio-only-live-stage { display: flex; flex: 1; min-height: 250px; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: 18px; background: #000; }
+.audio-only-seat-reference { display: block; width: 100%; height: 100%; max-height: 100%; object-fit: contain; }
 @keyframes audio-live-wave { from { transform: scaleY(.55); opacity: .55; } to { transform: scaleY(1.2); opacity: 1; } }
 .audio-pulse span { font-size: 21px; margin-right: 4px; }
 .audio-pulse i { width: 3px; height: 20px; border-radius: 5px; background: var(--cyan); opacity: .75; }
