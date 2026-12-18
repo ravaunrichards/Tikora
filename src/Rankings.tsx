@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { leagueTiers } from './data'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './rankings.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type RankingTab = 'Daily' | 'League' | 'Popular LIVE' | 'History'
 type LeagueTierId = (typeof leagueTiers)[number]['id']
@@ -245,7 +246,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       </div>
 
       <section className="ranking-next-update" aria-live="off">
-        <div className="ranking-update-icon">◷</div>
+        <div className="ranking-update-icon"><TikoraIcon3D name="calendar" size={25} /></div>
         <div className="ranking-update-copy">
           <span className="eyebrow">NEXT DAILY RANKING UPDATE</span>
           <strong>{remaining <= 0 ? 'Updating now' : countdownLabel(remaining)}</strong>

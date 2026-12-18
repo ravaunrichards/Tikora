@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './stories.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type StoryRow = {
   id: string
@@ -273,7 +274,7 @@ export function Stories({ client, userId, onNotice }: Props) {
       </div>
       <div className="stories-rail">
         <button className="story-add-card" onClick={() => userId ? setCreateOpen(true) : onNotice('Sign in to add a story.')}>
-          <span className="story-add-avatar">{userId ? '＋' : '↗'}</span>
+          <span className="story-add-avatar">{userId ? <TikoraIcon3D name="create" size={22} /> : <TikoraIcon3D name="share" size={22} />}</span>
           <strong>Your story</strong>
           <small>{userId ? 'Add a moment' : 'Sign in'}</small>
         </button>

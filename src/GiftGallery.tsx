@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Gift } from './data'
 import './gift-gallery.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type GiftGalleryProps = {
   gifts: Gift[]
@@ -125,10 +126,10 @@ export default function GiftGallery({
       <div className="gift-gallery-toolbar">
         <div className="gift-gallery-tabs" role="tablist" aria-label="Gift gallery collection">
           <button type="button" role="tab" aria-selected={activeTab === 'all'} className={activeTab === 'all' ? 'active' : ''} onClick={() => resetAndSet(setActiveTab, 'all')}>All gifts</button>
-          <button type="button" role="tab" aria-selected={activeTab === 'favorites'} className={activeTab === 'favorites' ? 'active' : ''} onClick={() => resetAndSet(setActiveTab, 'favorites')}>★ Favorites</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'favorites'} className={activeTab === 'favorites' ? 'active' : ''} onClick={() => resetAndSet(setActiveTab, 'favorites')}><TikoraIcon3D name="star" size={16} /> Favorites</button>
         </div>
         <label className="gift-gallery-search">
-          <span aria-hidden="true">⌕</span>
+          <span aria-hidden="true"><TikoraIcon3D name="search" size={19} /></span>
           <input value={search} onChange={(event) => { setSearch(event.target.value); setVisibleLimit(60) }} placeholder="Search gift name or coin price" aria-label="Search gifts" />
           {search && <button type="button" onClick={() => { setSearch(''); setVisibleLimit(60) }} aria-label="Clear search">×</button>}
         </label>
@@ -180,11 +181,11 @@ export default function GiftGallery({
                     {gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : <span>{gift.emoji || '🎁'}</span>}
                   </span>
                   <strong title={gift.name}>{gift.name}</strong>
-                  <span className="gift-gallery-price">◈ {formatCoins(gift.coins)}</span>
+                  <span className="gift-gallery-price"><TikoraIcon3D name="wallet" size={14} /> {formatCoins(gift.coins)}</span>
                   <small>{gift.category || gift.tier}</small>
                 </button>
                 <button type="button" className={favorites.includes(gift.id) ? 'gift-gallery-favorite active' : 'gift-gallery-favorite'} onClick={() => onToggleFavorite(gift.id)} aria-label={favorites.includes(gift.id) ? `Remove ${gift.name} from favorites` : `Save ${gift.name} to favorites`} aria-pressed={favorites.includes(gift.id)}>
-                  {favorites.includes(gift.id) ? '★' : '☆'}
+                  <TikoraIcon3D name="star" size={18} />
                 </button>
               </article>
             ))}
@@ -208,13 +209,13 @@ export default function GiftGallery({
             </div>
             <span className="gift-gallery-eyebrow">GIFT DETAILS</span>
             <h2 id="gift-gallery-detail-title">{selectedGift.name}</h2>
-            <p className="gift-gallery-detail-price">◈ {formatCoins(selectedGift.coins)} coins</p>
+            <p className="gift-gallery-detail-price"><TikoraIcon3D name="wallet" size={15} /> {formatCoins(selectedGift.coins)} coins</p>
             <div className="gift-gallery-detail-meta"><span>{selectedGift.category || 'Uncategorised'}</span><span>{selectedGift.tier} tier</span></div>
             <label className="gift-gallery-quantity">
               <span>Quantity</span>
               <div>{quantityOptions.map((option) => <button type="button" key={option} className={quantity === option ? 'selected' : ''} onClick={() => setQuantity(option)}>×{option}</button>)}</div>
             </label>
-            <div className="gift-gallery-total"><span>Total</span><strong>◈ {formatCoins(selectedGift.coins * quantity)}</strong></div>
+            <div className="gift-gallery-total"><span>Total</span><strong><TikoraIcon3D name="wallet" size={15} /> {formatCoins(selectedGift.coins * quantity)}</strong></div>
             <button type="button" className="gift-gallery-send" onClick={sendSelectedGift}>{hasActiveLive ? 'Send during current LIVE' : 'Open LIVE to send this gift'} <span>→</span></button>
             {selectedGift.sourceUrl && <a className="gift-gallery-source" href={selectedGift.sourceUrl} target="_blank" rel="noreferrer">View original gift reference</a>}
             <p className="gift-gallery-detail-note">Sending a gift uses Tikora's existing secure LIVE wallet transaction. This gallery does not process coin purchases or cash payouts.</p>

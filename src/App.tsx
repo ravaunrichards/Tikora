@@ -40,6 +40,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import './public-profile.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -139,15 +140,15 @@ type LiveRoom = {
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
-  { id: 'home', icon: '⌂', label: 'Home' },
-  { id: 'discover', icon: '♧', label: 'Friends' },
-  { id: 'live', icon: '◉', label: 'Popular LIVE' },
-  { id: 'league', icon: '🏆', label: 'Rankings' },
-  { id: 'gifts', icon: '🎁', label: 'Send gifts' },
-  { id: 'fan-club', icon: '♡', label: 'Fan Club' },
-  { id: 'inbox', icon: '▤', label: 'Inbox' },
-  { id: 'profile', icon: '◎', label: 'Profile' },
-  { id: 'more', icon: '•••', label: 'More' },
+  { id: 'home', icon: 'home', label: 'Home' },
+  { id: 'discover', icon: 'friends', label: 'Friends' },
+  { id: 'live', icon: 'live', label: 'Popular LIVE' },
+  { id: 'league', icon: 'rankings', label: 'Rankings' },
+  { id: 'gifts', icon: 'gift', label: 'Send gifts' },
+  { id: 'fan-club', icon: 'fan-club', label: 'Fan Club' },
+  { id: 'inbox', icon: 'inbox', label: 'Inbox' },
+  { id: 'profile', icon: 'profile', label: 'Profile' },
+  { id: 'more', icon: 'more', label: 'More' },
 ]
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
@@ -4850,10 +4851,10 @@ function App() {
             <div>
               <strong>{creator.name} </strong>
               <span>{creator.handle} · {post.time}</span>
-              <small className="post-visibility-tag">{post.visibility === 'private' ? '🔒 Private' : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
+              <small className="post-visibility-tag">{post.visibility === 'private' ? <><TikoraIcon3D name="shield" size={13} /> Private</> : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
             </div>
           </div>
-          <button className="icon-button ghost-button" aria-label="More post options" onClick={() => setPostMenuId((current) => current === post.id ? null : post.id)}>•••</button>
+          <button className="icon-button ghost-button" aria-label="More post options" onClick={() => setPostMenuId((current) => current === post.id ? null : post.id)}><TikoraIcon3D name="more" size={20} /></button>
         </div>
         {postMenuId === post.id && <div className="post-more-menu">
           <button onClick={() => { togglePostBookmark(post.id); setPostMenuId(null) }}>{bookmarkedPosts.includes(post.id) ? 'Remove bookmark' : 'Save to bookmarks'}</button>
@@ -4873,16 +4874,16 @@ function App() {
           </div>
         )}
         {post.caption && <div className="post-copy">{post.caption}</div>}
-        {post.soundtrackUrl && <div className="post-soundtrack"><span>♫ Original sound · {post.creatorId === 'you' ? 'Your post' : 'Creator audio'}</span><audio src={post.soundtrackUrl} controls preload="none" aria-label="Post soundtrack" /></div>}
+        {post.soundtrackUrl && <div className="post-soundtrack"><span><TikoraIcon3D name="audio" size={16} /> Original sound · {post.creatorId === 'you' ? 'Your post' : 'Creator audio'}</span><audio src={post.soundtrackUrl} controls preload="none" aria-label="Post soundtrack" /></div>}
         {post.mediaType === 'video' && <VideoGiftTray postId={post.id} gifts={giftCatalog} session={session} onBalanceUpdated={(balance) => setCoinBalance(balance)} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
         <div className="post-actions">
           <button className={liked ? 'post-action active' : 'post-action'} onClick={() => toggleLike(post.id)}>
-            <span>{liked ? '♥' : '♡'}</span> {post.likes.toLocaleString()}
+            <TikoraIcon3D name="fan-club" size={18} /> {post.likes.toLocaleString()}
           </button>
-          <button className="post-action" onClick={() => { setActiveCommentPostId(post.id); setCommentsOpen(true) }}><span>▢</span> {post.comments}</button>
-          <button className={repostedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostRepost(post.id)}><span>⤴</span> {post.reposts ?? 0}</button>
-          <button className="post-action" onClick={() => setSharePostId(post.id)}><span>↗</span> {post.shares ? post.shares : 'Share'}</button>
-          <button className={bookmarkedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostBookmark(post.id)}><span>{bookmarkedPosts.includes(post.id) ? '★' : '☆'}</span></button>
+          <button className="post-action" onClick={() => { setActiveCommentPostId(post.id); setCommentsOpen(true) }}><TikoraIcon3D name="chat" size={18} /> {post.comments}</button>
+          <button className={repostedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostRepost(post.id)}><TikoraIcon3D name="repost" size={18} /> {post.reposts ?? 0}</button>
+          <button className="post-action" onClick={() => setSharePostId(post.id)}><TikoraIcon3D name="share" size={18} /> {post.shares ? post.shares : 'Share'}</button>
+          <button className={bookmarkedPosts.includes(post.id) ? 'post-action active' : 'post-action'} onClick={() => togglePostBookmark(post.id)}><TikoraIcon3D name="bookmark" size={18} /></button>
           <span className="post-topic">#{post.topic.replace(/\s+/g, '')}</span>
         </div>
       </article>
@@ -4901,7 +4902,7 @@ function App() {
               <h2>Your people.<br /><span>Your moment.</span></h2>
               <p>Share what moves you. Find your crowd. Go live together.</p>
               <div className="hero-actions">
-                <button className="button button-primary" onClick={openStudio}><span>◉</span> Go LIVE</button>
+                <button className="button button-primary" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Go LIVE</button>
                 <button className="button button-soft" onClick={() => setScreen('discover')}>Explore creators <span>→</span></button>
               </div>
             </div>
@@ -5052,7 +5053,7 @@ function App() {
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
           ))}
         </div>
-        <div className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search friends or creators" /><kbd>⌘ K</kbd></div>
+        <div className="search-box"><TikoraIcon3D name="search" size={19} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search friends or creators" /><kbd>⌘ K</kbd></div>
         {friendsTab === 'Discover people' && <div className="category-pills">
           {['For you', 'Music', 'Gaming', 'Lifestyle', 'Comedy', 'Talk', 'Creator'].map((category) => (
             <button key={category} className={search.toLowerCase() === category.toLowerCase() ? 'category-pill active' : 'category-pill'} onClick={() => setSearch(category === 'For you' ? '' : category)}>{category}</button>
@@ -5307,21 +5308,21 @@ function App() {
             <section className="account-tool-group">
               <div className="eyebrow">PERSONAL TOOLS</div>
               <h2>Manage your activity and profile</h2>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('activity-center')}><span>♡</span><span><strong>Activity Center</strong><small>Notifications, invitations and account activity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('offline-videos')}><span>▶</span><span><strong>Offline Videos</strong><small>Save videos to this device for offline playback.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('qr-code')}><span>▦</span><span><strong>Your QR Code</strong><small>Share a scannable link to your Tikora profile.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('activity-center')}><span><TikoraIcon3D name="notifications" size={24} /></span><span><strong>Activity Center</strong><small>Notifications, invitations and account activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('offline-videos')}><span><TikoraIcon3D name="video" size={24} /></span><span><strong>Offline Videos</strong><small>Save videos to this device for offline playback.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('qr-code')}><span><TikoraIcon3D name="qr" size={24} /></span><span><strong>Your QR Code</strong><small>Share a scannable link to your Tikora profile.</small></span><i>→</i></button>
             </section>
             <section className="account-tool-group">
               <div className="eyebrow">CREATION & BUSINESS TOOLS</div>
               <h2>Build and manage your presence</h2>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('business')}><span>▤</span><span><strong>Business Center</strong><small>Prepare your business or brand profile.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span>▥</span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span>▣</span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span>↗</span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('fan-club')}><span>♡</span><span><strong>Subscriptions &amp; Perks</strong><small>Manage existing Fan Club membership and creator-defined perks.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span>◈</span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span>✓</span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span>⌂</span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('business')}><span><TikoraIcon3D name="business" size={24} /></span><span><strong>Business Center</strong><small>Prepare your business or brand profile.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span><TikoraIcon3D name="analytics" size={24} /></span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span><TikoraIcon3D name="studio" size={24} /></span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span><TikoraIcon3D name="sparkles" size={24} /></span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('fan-club')}><span><TikoraIcon3D name="fan-club" size={24} /></span><span><strong>Subscriptions &amp; Perks</strong><small>Manage existing Fan Club membership and creator-defined perks.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span><TikoraIcon3D name="shield" size={24} /></span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
             </section>
           </div>
         </section>
@@ -5470,7 +5471,7 @@ function App() {
         <PageHeading eyebrow="STAY CONNECTED" title="Inbox" subtitle="Your conversations, invitations and creator connections." />
         <div className="inbox-layout">
           <section className="panel-card chat-list">
-            <div className="chat-search"><span>⌕</span><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
+            <div className="chat-search"><TikoraIcon3D name="search" size={19} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
             <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
             {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
               <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
@@ -5777,13 +5778,13 @@ function App() {
           <>
             <section className="studio-welcome panel-card">
               <div><div className="eyebrow">YOUR CREATOR WORKSPACE</div><h2>Build your next moment.</h2><p>Prepare a LIVE, shape your content and take care of your community from one place.</p></div>
-              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}>◉ Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Camera & media')}>＋ Create content</button></div>
+              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Camera & media')}><TikoraIcon3D name="create" size={18} /> Create content</button></div>
             </section>
             <div className="studio-stat-grid">
-              <div className="studio-stat-card"><span>◉</span><strong>30 min</strong><small>LIVE time goal</small></div>
-              <div className="studio-stat-card"><span>♡</span><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><small>Community followers</small></div>
-              <div className="studio-stat-card"><span>♛</span><strong>Level {gifterLevel}</strong><small>Gifter progression</small></div>
-              <div className="studio-stat-card"><span>✦</span><strong>—</strong><small>League ranking not active</small></div>
+              <div className="studio-stat-card"><span><TikoraIcon3D name="live" size={22} /></span><strong>30 min</strong><small>LIVE time goal</small></div>
+              <div className="studio-stat-card"><span><TikoraIcon3D name="fan-club" size={22} /></span><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><small>Community followers</small></div>
+              <div className="studio-stat-card"><span><TikoraIcon3D name="rankings" size={22} /></span><strong>Level {gifterLevel}</strong><small>Gifter progression</small></div>
+              <div className="studio-stat-card"><span><TikoraIcon3D name="sparkles" size={22} /></span><strong>—</strong><small>League ranking not active</small></div>
             </div>
             <div className="studio-overview-grid">
               <section className="panel-card">
@@ -5814,7 +5815,7 @@ function App() {
         {studioTab === 'Effects & filters' && (
           <section className="panel-card studio-library-panel">
             <div className="section-heading-row compact"><div><div className="eyebrow">CAMERA AND VIDEO EFFECTS</div><h2>Effects library</h2></div><span className="period-chip">{selectedEffects.length} selected</span></div>
-            <div className="search-box"><span>⌕</span><input value={effectSearch} onChange={(event) => setEffectSearch(event.target.value)} placeholder="Search effects" /></div>
+            <div className="search-box"><TikoraIcon3D name="search" size={19} /><input value={effectSearch} onChange={(event) => setEffectSearch(event.target.value)} placeholder="Search effects" /></div>
             <div className="studio-filter-row">{['Trending','Intro & Outro','Basic','Vibe','Dynamic','Light','Fancy','Glitch','Distortion','All'].map((category) => <button key={category} className={effectCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setEffectCategory(category)}>{category}</button>)}</div>
             <div className="effect-grid">
               {visibleEffects.map((effect) => <button key={effect.name} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{selectedEffects.includes(effect.name) ? '✓ Selected for LIVE' : '＋ Add to LIVE'}</i></button>)}
@@ -5827,7 +5828,7 @@ function App() {
         {studioTab === 'Stickers & GIFs' && (
           <section className="panel-card studio-library-panel">
             <div className="section-heading-row compact"><div><div className="eyebrow">CREATOR OVERLAYS</div><h2>Stickers and GIFs</h2></div><span className="period-chip">{selectedStickers.length} saved</span></div>
-            <div className="search-box"><span>⌕</span><input value={stickerSearch} onChange={(event) => setStickerSearch(event.target.value)} placeholder="Search stickers, GIFs and emoji" /></div>
+            <div className="search-box"><TikoraIcon3D name="search" size={19} /><input value={stickerSearch} onChange={(event) => setStickerSearch(event.target.value)} placeholder="Search stickers, GIFs and emoji" /></div>
             <div className="studio-filter-row">{stickerCategories.map((category) => <button key={category} className={stickerCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setStickerCategory(category)}>{category}</button>)}</div>
             <div className="sticker-grid">
               {visibleStickers.map((sticker) => <button key={sticker.name} className={selectedStickers.includes(sticker.name) ? 'sticker-card selected' : 'sticker-card'} onClick={() => { setSelectedStickers((current) => current.includes(sticker.name) ? current.filter((name) => name !== sticker.name) : [...current, sticker.name]); notify(sticker.name + ' selected for your next camera LIVE') }}><span>{sticker.icon}</span><strong>{sticker.name}</strong><small>{sticker.category}</small></button>)}
@@ -5989,16 +5990,16 @@ function App() {
         <Brand />
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
-          {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: '◆', label: 'Admin Centre' }] : [])].map((item) => (
+          {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-              <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
+              <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
           ))}
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-live-card">
-          <div className="sidebar-live-orb">◉</div>
+          <div className="sidebar-live-orb"><TikoraIcon3D name="live" size={25} /></div>
           <strong>Your moment starts here.</strong>
           <span>Bring your community together.</span>
           <button className="button button-outline full-button" onClick={() => setScreen('studio')}>Creator Studio <span>→</span></button>
@@ -6007,21 +6008,21 @@ function App() {
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" />
           <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
-          <button className="icon-button ghost-button" aria-label="Account options" onClick={openOwnProfile}>•••</button>
+          <button className="icon-button ghost-button" aria-label="Account options" onClick={openOwnProfile}><TikoraIcon3D name="more" size={19} /></button>
         </div>
       </aside>
 
       <div className="app-main">
         <header className="topbar">
           <div className="mobile-brand"><Brand /></div>
-          <div className="topbar-search" onClick={() => setScreen('discover')}><span>⌕</span><span>Search Tikora</span><kbd>⌘ K</kbd></div>
+          <div className="topbar-search" onClick={() => setScreen('discover')}><TikoraIcon3D name="search" size={20} /><span>Search Tikora</span><kbd>⌘ K</kbd></div>
           <div className="topbar-actions">
-            {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre">◆</button>}
-            <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs">?</button>
-            <button className="icon-button topbar-icon" onClick={() => setScreen('notifications')} aria-label="Open notifications">♧<i /></button>
-            <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio">▣</button>
-            <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span>◈</span>{coinBalance.toLocaleString()}<small>coins</small></button>
-            <button className="button button-primary topbar-live" onClick={openStudio}>◉ Go LIVE</button>
+            {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre"><TikoraIcon3D name="admin" size={20} /></button>}
+            <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs"><TikoraIcon3D name="help" size={20} /></button>
+            <button className="icon-button topbar-icon" onClick={() => setScreen('notifications')} aria-label="Open notifications"><TikoraIcon3D name="notifications" size={20} /><i /></button>
+            <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio"><TikoraIcon3D name="studio" size={20} /></button>
+            <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span><TikoraIcon3D name="wallet" size={18} /></span>{coinBalance.toLocaleString()}<small>coins</small></button>
+            <button className="button button-primary topbar-live" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Go LIVE</button>
           </div>
         </header>
         <main className="main-content">
@@ -6065,22 +6066,22 @@ function App() {
       />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
-          <span>⌂</span><small>Home</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="home" size={23} /></span><small>Home</small>
         </button>
         <button className={screen === 'discover' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => { setFriendsTab('Following'); setScreen('discover') }} aria-current={screen === 'discover' ? 'page' : undefined}>
-          <span>♧</span><small>Friends</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="friends" size={23} /></span><small>Friends</small>
         </button>
         <button className="mobile-nav-item mobile-create" onClick={() => setCreateOpen(true)} aria-label="Create a moment">
-          <span>＋</span>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="create" size={25} /></span>
         </button>
         <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
-          <span>▤</span><small>Inbox</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="inbox" size={23} /></span><small>Inbox</small>
         </button>
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={openOwnProfile} aria-current={screen === 'profile' ? 'page' : undefined}>
-          <span>◎</span><small>Profile</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="profile" size={23} /></span><small>Profile</small>
         </button>
         <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
-          <span>•••</span><small>More</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="more" size={23} /></span><small>More</small>
         </button>
       </nav>
 
@@ -6115,12 +6116,12 @@ function App() {
             <div className="field-label">Choose your format</div>
             <div className="mode-options">
               {([
-                { name: 'Camera', label: 'Video + Audio', icon: '◉', detail: 'Your camera and microphone' },
-                { name: 'Audio only', label: 'Audio only', icon: '♫', detail: 'Voice-first room with no camera' },
-                { name: 'Mobile gaming', label: 'Game livestream', icon: '▣', detail: 'Share gameplay and microphone; game audio where supported' },
+                { name: 'Camera', label: 'Video + Audio', icon: 'camera', detail: 'Your camera and microphone' },
+                { name: 'Audio only', label: 'Audio only', icon: 'microphone', detail: 'Voice-first room with no camera' },
+                { name: 'Mobile gaming', label: 'Game livestream', icon: 'gaming', detail: 'Share gameplay and microphone; game audio where supported' },
               ] as const).map((mode) => (
                 <button type="button" key={mode.name} className={liveMode === mode.name ? 'mode-option selected' : 'mode-option'} onClick={() => setLiveMode(mode.name)}>
-                  <span className="mode-icon">{mode.icon}</span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
+                  <span className="mode-icon"><TikoraIcon3D name={mode.icon} size={32} /></span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
                 </button>
               ))}
             </div>
@@ -6136,7 +6137,7 @@ function App() {
               <div className="fan-club-toggle-row"><div><strong>Enable replay preference</strong><span>Save this room preference. It does not start a recording; LiveKit Egress and storage must be configured.</span></div><button type="button" className={liveReplayEnabled ? 'switch-control on' : 'switch-control'} aria-label="Toggle LIVE replay" aria-pressed={liveReplayEnabled} onClick={() => setLiveReplayEnabled((value) => !value)}><i /></button></div>
               <div className="fan-club-toggle-row fanclub-live-entry"><div><strong>Fan Club</strong><span>Open your community, members and shared Heart Me.</span></div><button type="button" className="button button-outline" onClick={() => { setStudioOpen(false); setScreen('fan-club') }}>Open Fan Club</button></div>
             </div>
-            <div className="studio-info"><span>♧</span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
+            <div className="studio-info"><span><TikoraIcon3D name="friends" size={20} /></span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
             <button className="button button-primary full-button studio-submit" type="submit" disabled={liveConnectBusy}>{liveConnectBusy ? 'Connecting…' : 'Start LIVE'} <span>→</span></button>
             <p className="demo-caption">{isSupabaseConfigured ? 'Authenticated accounts create a real room and connect to LiveKit. Sign in before starting.' : 'Local preview mode. Add Supabase and LiveKit configuration to enable authenticated broadcasting.'}</p>
           </form>
@@ -6150,11 +6151,11 @@ function App() {
             <textarea className="text-area" value={postCaption} onChange={(event) => setPostCaption(event.target.value)} placeholder="What's happening in your world?" rows={4} maxLength={280} />
             {postMediaUrl && <div className="create-media-preview">{postMediaType === 'video' ? <video src={postMediaUrl} controls playsInline /> : <img src={postMediaUrl} alt="Post media preview" />}<div><strong>{postMediaName}</strong><button type="button" onClick={() => { setPostMediaUrl(''); setPostMediaName(''); setPostMediaType('') }}>Remove media</button></div></div>}
             <div className="create-media-actions">
-              <label className="create-post-upload">◎ Camera<input type="file" accept="image/*,video/*" capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
-              <label className="create-post-upload">▧ Photo / Video<input type="file" accept="image/*,video/*" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
-              <label className="create-post-upload">♫ Add sound<input type="file" accept="audio/*" onChange={(event) => selectPostSoundtrack(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="camera" size={18} /> Camera<input type="file" accept="image/*,video/*" capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="image" size={18} /> Photo / Video<input type="file" accept="image/*,video/*" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="audio" size={18} /> Add sound<input type="file" accept="audio/*" onChange={(event) => selectPostSoundtrack(event.currentTarget.files?.[0])} /></label>
             </div>
-            {postSoundtrackUrl && <div className="create-sound-preview"><div><strong>♫ {postSoundtrackName}</strong><button type="button" onClick={() => { setPostSoundtrackUrl(''); setPostSoundtrackName('') }}>Remove sound</button></div><audio src={postSoundtrackUrl} controls preload="none" aria-label="Preview attached sound" /></div>}
+            {postSoundtrackUrl && <div className="create-sound-preview"><div><strong><TikoraIcon3D name="audio" size={16} /> {postSoundtrackName}</strong><button type="button" onClick={() => { setPostSoundtrackUrl(''); setPostSoundtrackName('') }}>Remove sound</button></div><audio src={postSoundtrackUrl} controls preload="none" aria-label="Preview attached sound" /></div>}
             <div className="create-post-tools">
               <label><span>Topic</span><select className="text-field" value={postTopic} onChange={(event) => setPostTopic(event.target.value)}><option>Community</option><option>Music</option><option>Lifestyle</option><option>Gaming</option><option>Comedy</option><option>Creator</option></select></label>
               <label><span>Audience</span><select className="text-field" value={postVisibility} onChange={(event) => setPostVisibility(event.target.value as 'public' | 'followers' | 'private')}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select></label>
@@ -6393,7 +6394,7 @@ function App() {
             {guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending') && <div className="pending-invites-panel"><div className="eyebrow">WAITING FOR A RESPONSE</div>
               {guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').map((invite) => <div className="pending-cohost-row" key={invite.invitationId}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Multi-Guest invitation pending</span></div><span className="status-pill">Pending</span><button className="pending-decline" onClick={() => void removeMultiGuest(invite.creator.id)}>Cancel</button></div>)}
             </div>}
-            <div className="search-box cohost-search"><span>⌕</span><input value={guestSearch} onChange={(event) => setGuestSearch(event.target.value)} placeholder="Find a creator to invite as a guest" /></div>
+            <div className="search-box cohost-search"><TikoraIcon3D name="search" size={19} /><input value={guestSearch} onChange={(event) => setGuestSearch(event.target.value)} placeholder="Find a creator to invite as a guest" /></div>
             <div className="cohost-creator-list">
               {networkCreators.filter((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())).slice(0, 40).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></div><button className="button button-follow" disabled={!multiGuestEnabled || participants.some((item) => item.id === creator.id) || guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.creator.id === creator.id && item.status === 'pending')} onClick={() => void inviteMultiGuest(creator)}>＋ Invite guest</button></div>)}
               {!networkCreators.length && <div className="studio-empty">{networkProfilesLoading ? 'Loading creator directory…' : 'No creator accounts are available to invite.'}</div>}
@@ -6404,7 +6405,7 @@ function App() {
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
             <div className="cohost-filter-tabs">{(['Friends','Quick invites','People you may know','Suggested'] as const).map((tab) => <button key={tab} className={cohostTab === tab ? 'cohost-filter-tab active' : 'cohost-filter-tab'} onClick={() => setCohostTab(tab)}>{tab}</button>)}</div>
-            <div className="search-box cohost-search"><span>⌕</span><input value={cohostSearch} onChange={(event) => setCohostSearch(event.target.value)} placeholder="Search creators by name or username" /></div>
+            <div className="search-box cohost-search"><TikoraIcon3D name="search" size={19} /><input value={cohostSearch} onChange={(event) => setCohostSearch(event.target.value)} placeholder="Search creators by name or username" /></div>
             <div className="cohost-preference-row">
               <label><span>Creator type</span><select value={cohostCreatorType} onChange={(event) => void saveCohostPreference(cohostRegion, event.target.value)}><option>Any creator</option><option>Music</option><option>Gaming</option><option>Lifestyle</option><option>Talk</option><option>Creator</option><option>Comedy</option></select></label>
               <label><span>Preferred region</span><select value={currentLeagueTier === 'A' ? cohostRegion : currentCreatorRegion} disabled={currentLeagueTier !== 'A'} onChange={(event) => void saveCohostPreference(event.target.value, cohostCreatorType)}><option>All regions</option><option>Caribbean</option><option>North America</option><option>Europe</option></select></label>

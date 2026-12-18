@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './faq.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type FaqItem = {
   id: string
@@ -367,7 +368,7 @@ export default function Faq({
         <h1>Frequently asked questions</h1>
         <p>Find answers about your account, friends, posts, LIVE rooms, gifting and creator features.</p>
         <label className="faq-search">
-          <span aria-hidden="true">⌕</span>
+          <span aria-hidden="true"><TikoraIcon3D name="search" size={19} /></span>
           <input value={search} onChange={(event) => { setSearch(event.target.value); setOpenId(null) }} placeholder="Search a question or topic" aria-label="Search frequently asked questions" />
           {search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search">×</button>}
         </label>
@@ -376,13 +377,13 @@ export default function Faq({
 
       <section className="faq-help-options" aria-label="Help and support options">
         <button type="button" className={activeHelp === 'contact' ? 'faq-help-card selected' : 'faq-help-card'} onClick={() => openHelp('contact')}>
-          <span className="faq-help-icon">✉</span><span><strong>Contact Support</strong><small>Ask a question or get help with Tikora.</small></span><i>→</i>
+          <span className="faq-help-icon"><TikoraIcon3D name="inbox" size={22} /></span><span><strong>Contact Support</strong><small>Ask a question or get help with Tikora.</small></span><i>→</i>
         </button>
         <button type="button" className={activeHelp === 'report' ? 'faq-help-card selected' : 'faq-help-card'} onClick={() => openHelp('report')}>
-          <span className="faq-help-icon">⚑</span><span><strong>Report a Problem</strong><small>Tell us what is broken or not working properly.</small></span><i>→</i>
+          <span className="faq-help-icon"><TikoraIcon3D name="flag" size={22} /></span><span><strong>Report a Problem</strong><small>Tell us what is broken or not working properly.</small></span><i>→</i>
         </button>
         <button type="button" className={activeHelp === 'account' ? 'faq-help-card selected' : 'faq-help-card'} onClick={() => openHelp('account')}>
-          <span className="faq-help-icon">◎</span><span><strong>Account Assistance</strong><small>Sign-in, password and profile help.</small></span><i>→</i>
+          <span className="faq-help-icon"><TikoraIcon3D name="profile" size={22} /></span><span><strong>Account Assistance</strong><small>Sign-in, password and profile help.</small></span><i>→</i>
         </button>
       </section>
 

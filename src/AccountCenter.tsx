@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './account-center.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type BaseProps = { session: Session | null; onNotify: (message: string) => void }
 
@@ -15,7 +16,7 @@ export function VerifiedCreatorMark({ userId }: { userId: string | null }) {
       .then(({ data, error }) => { if (!cancelled && !error) setVerified(Boolean(data)) })
     return () => { cancelled = true }
   }, [userId])
-  return verified ? <span className="verified" title="Tikora verified creator" aria-label="Tikora verified creator">✓</span> : null
+  return verified ? <span className="verified" title="Tikora verified creator" aria-label="Tikora verified creator"><TikoraIcon3D name="admin" size={15} /></span> : null
 }
 
 export function VerificationCenter({ session, onNotify }: BaseProps) {
@@ -78,7 +79,7 @@ export function VerificationCenter({ session, onNotify }: BaseProps) {
       <span className="eyebrow">CREATOR IDENTITY</span><h2>Verification</h2>
       <p className="studio-muted">Tikora verification is granted only after a manual review. Submitting a link does not guarantee approval.</p>
       {!session ? <p className="account-center-note">Sign in to request verification.</p> : loading ? <p className="account-center-note">Checking your account status…</p> : verified
-        ? <p className="account-center-success">✓ This account is verified by Tikora.</p>
+        ? <p className="account-center-success"><TikoraIcon3D name="shield" size={17} /> This account is verified by Tikora.</p>
         : requestStatus === 'pending'
           ? <p className="account-center-note">Your request is pending manual review. You cannot grant yourself a verification badge.</p>
           : <form className="account-center-form" onSubmit={submit}>
