@@ -14,7 +14,7 @@ const webhook = read('supabase/functions/paypal-webhook/index.ts');
 const paypalShared = read('supabase/functions/_shared/paypal.ts');
 const packageJson = JSON.parse(read('package.json'));
 const adminPanel = read('src/WalletPackagesAdmin.tsx');
-const adminMigration = read('supabase/migrations/20261218195000_043_wallet_package_management.sql');
+const adminMigration = read('supabase/migrations/20261218205921_043_wallet_package_management.sql');
 const workflow = read('.github/workflows/ci.yml');
 const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql'));
 
