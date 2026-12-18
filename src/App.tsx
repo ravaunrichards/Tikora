@@ -118,6 +118,7 @@ type Participant = {
 }
 type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; giftsEnabled: boolean; commentsEnabled: boolean; videoQuality: LiveVideoQuality; replayEnabled: boolean }
 type RemoteVideoTrack = { identity: string; track: Track }
+type TikoraLiveRecording = { id: string; title: string; storage_path: string; duration_seconds: number | null; status: 'processing' | 'ready' | 'failed' | 'deleted'; created_at: string; file_size_bytes?: number | null }
 type LiveRoom = {
   name: string
   handle: string
@@ -829,6 +830,11 @@ function App() {
   const [giftRecipientId, setGiftRecipientId] = useState('')
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
+  const [liveRecordingStatus, setLiveRecordingStatus] = useState<'idle' | 'starting' | 'recording' | 'stopping'>('idle')
+  const [liveRecordings, setLiveRecordings] = useState<TikoraLiveRecording[]>([])
+  const [recordingsLoading, setRecordingsLoading] = useState(false)
+  const [recordingPlaybackId, setRecordingPlaybackId] = useState<string | null>(null)
+  const [recordingPlaybackUrl, setRecordingPlaybackUrl] = useState('')
   const [profileTab, setProfileTab] = useState<'Posts' | 'Private' | 'Reposts' | 'Bookmarks' | 'Liked'>('Posts')
   const [profileEditOpen, setProfileEditOpen] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
@@ -2867,6 +2873,67 @@ function App() {
     await openPopularLiveRoom(room.id)
   }
 
+  async function loadLiveRecordings() {
+    if (!supabase || !session) {
+      setLiveRecordings([])
+      return
+    }
+    setRecordingsLoading(true)
+    const { data, error } = await supabase.from('live_recordings')
+      .select('id, title, storage_path, duration_seconds, status, created_at, file_size_bytes')
+      .eq('host_id', session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(30)
+    if (error) notify('Your LIVE recordings could not be loaded: ' + error.message)
+    else setLiveRecordings((data ?? []) as TikoraLiveRecording[])
+    setRecordingsLoading(false)
+  }
+
+  async function playLiveRecording(recordingId: string) {
+    if (!supabase || !session) return
+    setRecordingPlaybackId(recordingId)
+    setRecordingPlaybackUrl('')
+    const { data, error } = await supabase.functions.invoke('livekit-recording', {
+      body: { action: 'playback', recordingId },
+    })
+    if (error || !data?.url) {
+      setRecordingPlaybackId(null)
+      notify('This replay could not be opened: ' + (error?.message ?? data?.error ?? 'Secure playback URL unavailable'))
+      return
+    }
+    setRecordingPlaybackUrl(data.url)
+  }
+
+  async function startLiveRecording(roomId: string, force = false) {
+    if (!supabase || !session || liveRecordingStatus === 'starting' || liveRecordingStatus === 'recording') return
+    setLiveRecordingStatus('starting')
+    const { data, error } = await supabase.functions.invoke('livekit-recording', {
+      body: { action: 'start', roomId, force },
+    })
+    if (error || data?.started !== true) {
+      setLiveRecordingStatus('idle')
+      notify('Your LIVE is still running, but recording could not start: ' + (error?.message ?? data?.error ?? 'Egress did not confirm recording'))
+      return
+    }
+    setLiveRecordingStatus('recording')
+    notify(data.alreadyRunning ? 'LIVE recording is already active.' : 'LIVE recording started.')
+  }
+
+  async function stopLiveRecording(roomId: string) {
+    if (!supabase || !session || liveRecordingStatus === 'stopping') return
+    setLiveRecordingStatus('stopping')
+    const { data, error } = await supabase.functions.invoke('livekit-recording', {
+      body: { action: 'stop', roomId },
+    })
+    setLiveRecordingStatus('idle')
+    if (error || data?.stopped !== true) {
+      notify('LIVE ended, but the recording service could not confirm a clean stop: ' + (error?.message ?? data?.error ?? 'Unknown Egress state'))
+    } else {
+      notify('Recording stopped. Tikora will publish the replay after LiveKit confirms the file upload.')
+    }
+    void loadLiveRecordings()
+  }
+
   async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const me: Creator = {
@@ -2947,6 +3014,8 @@ function App() {
         replayEnabled: liveReplayEnabled,
       })
       setStudioOpen(false)
+      setLiveRecordingStatus('idle')
+      if (liveReplayEnabled) await startLiveRecording(roomRecord.id)
       notify('You are live. Your room is connected to LiveKit.')
     } catch (error) {
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
@@ -2981,6 +3050,7 @@ function App() {
   async function endCurrentLive() {
     const currentRoom = activeRoom
     if (!currentRoom?.id) return
+    if (currentRoom.isMine && liveRecordingStatus !== 'idle') await stopLiveRecording(currentRoom.id)
     if (supabase && session && currentRoom.isMine && currentRoom.roomName) {
       const { data, error } = await supabase.functions.invoke('manage-live-participant', { body: { action: 'end-room', roomName: currentRoom.roomName } })
       if (error || data?.ended !== true) {
@@ -2995,6 +3065,7 @@ function App() {
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
+    setLiveRecordingStatus('idle')
     notify('LIVE ended')
   }
 
@@ -5681,7 +5752,7 @@ function App() {
           subtitle="Manage the tools, community features and creative workflows around your Tikora channel."
         />
         <div className="studio-tab-bar">
-          {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => setStudioTab(tab)}>{tab}</button>)}
+          {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => { setStudioTab(tab); if (tab === 'Replays') void loadLiveRecordings() }}>{tab}</button>)}
         </div>
 
         {studioTab === 'Overview' && (
@@ -5804,7 +5875,22 @@ function App() {
             <div className="section-heading-row compact"><div><div className="eyebrow">YOUR CONTENT ARCHIVE</div><h2>LIVE recordings</h2></div><button className="button button-outline" disabled title="LiveKit Egress is not configured">⚙ Recording service not connected</button></div>
             <div className="recording-tabs">{(['Highlights','Replays','Clips'] as const).map((tab) => <button key={tab} className={recordingTab === tab ? 'active' : ''} onClick={() => setRecordingTab(tab)}>{tab}</button>)}</div>
             {recordingTab === 'Highlights' && <div className="recording-empty"><span>▣</span><h3>No highlights yet</h3><p>Highlights are automatically generated from your LIVE streams when recording and highlight processing are enabled.</p><button className="button button-outline" onClick={() => notify('Automatic highlights require a configured recording pipeline')}>Review highlight settings</button></div>}
-            {recordingTab === 'Replays' && <div className="recording-empty"><span>▶</span><h3>No replays available</h3><p>Completed LIVE replays will appear here when your recording storage and retention settings are configured.</p><button className="button button-outline" onClick={() => notify('Replay retention settings require a connected recording service')}>Replay settings</button></div>}
+            {recordingTab === 'Replays' && (
+              <div className="recording-replay-list">
+                <div className="section-heading-row compact"><div><strong>Your saved replays</strong><small className="studio-muted">Private by default · secure playback links expire after one hour.</small></div><button className="button button-outline" onClick={() => void loadLiveRecordings()} disabled={recordingsLoading}>{recordingsLoading ? 'Refreshing…' : 'Refresh'}</button></div>
+                {recordingsLoading && <div className="recording-empty"><p>Loading your recordings…</p></div>}
+                {!recordingsLoading && liveRecordings.length === 0 && <div className="recording-empty"><span>▶</span><h3>No replays available</h3><p>When a LIVE recording completes successfully, its replay will appear here.</p></div>}
+                {liveRecordings.map((recording) => (
+                  <article key={recording.id} className="recording-replay-card">
+                    <div><strong>{recording.title}</strong><small>{new Date(recording.created_at).toLocaleString()} · {recording.status === 'ready' ? 'Ready to watch' : recording.status === 'processing' ? 'Processing upload' : recording.status === 'failed' ? 'Recording failed' : 'Unavailable'}</small></div>
+                    {recording.status === 'ready' && <button className="button button-primary" onClick={() => void playLiveRecording(recording.id)}>{recordingPlaybackId === recording.id && recordingPlaybackUrl ? 'Replay loaded' : 'Watch replay'}</button>}
+                    {recording.status === 'processing' && <span className="period-chip">Processing</span>}
+                    {recording.status === 'failed' && <span className="period-chip">Failed</span>}
+                    {recordingPlaybackId === recording.id && recordingPlaybackUrl && <video src={recordingPlaybackUrl} controls playsInline preload="metadata" style={{ width: '100%', borderRadius: 12, marginTop: 12, background: '#090b12' }} />}
+                  </article>
+                ))}
+              </div>
+            )}
             {recordingTab === 'Clips' && <div className="recording-empty"><span>✂</span><h3>No clips created</h3><p>Make clips from saved LIVE recordings, trim them and share the best moments to your profile.</p><button className="button button-primary" disabled={!demoMode} onClick={() => setStudioTab('Camera & media')}>Create a clip <span>→</span></button></div>}
             <div className="studio-note">Highlights, replays and clips are archive surfaces only. The replay toggle stores a creator preference but does not start a recording. LiveKit Egress, durable storage, retention, playback and highlight processing must be configured before these workflows can be marked active.</div>
           </section>
@@ -6078,7 +6164,7 @@ function App() {
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
-          <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span><button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
+          <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
           {liveTopViewers.slice(0, 2).length > 0 && <div className="live-top-viewer-strip"><span>TOP VIEWERS</span>{liveTopViewers.slice(0, 2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0, 2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="small" /><strong>{viewer.displayName}</strong><small>#{viewer.rankingPosition}</small></div>)}</div>}
           {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
           {battle && (
