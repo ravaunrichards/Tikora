@@ -2203,7 +2203,7 @@ function App() {
         if (recordingStateError) notify('LIVE recording status could not be loaded: ' + recordingStateError.message)
         else recordingActive = recordingState?.recording_active === true
       }
-      if (room.isMine) setLiveRecordingStatus(recordingActive ? 'recording' : 'idle')
+      if (room?.isMine) setLiveRecordingStatus(recordingActive ? 'recording' : 'idle')
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
       else if (roomConfig) {
