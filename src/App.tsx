@@ -331,11 +331,12 @@ async function uploadTikoraDataUrl(
     'audio/ogg': 'ogg',
     'audio/webm': 'webm',
   }
-  const extension = extensionByType[blob.type]
+  const mediaType = blob.type.split(';')[0].trim().toLowerCase()
+  const extension = extensionByType[mediaType]
   if (!extension) throw new Error('This media format is not supported by Tikora storage')
   const path = folder + '/' + userId + '/' + crypto.randomUUID() + '.' + extension
   const { error } = await client.storage.from('tikora-media').upload(path, blob, {
-    contentType: blob.type,
+    contentType: mediaType,
     upsert: false,
   })
   if (error) throw error
