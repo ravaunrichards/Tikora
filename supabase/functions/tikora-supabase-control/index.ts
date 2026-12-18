@@ -86,7 +86,9 @@ async function audit(actorId: string, action: string, details: Record<string, un
   if (error) throw new Error("The action completed, but its Tikora audit entry could not be saved. Contact a platform owner.")
 }
 
-async function handle(action: string, payload: Record<string, unknown>, actorId: string, userClient: ReturnType<typeof createClient>) {
+type LifecycleRpc = (functionName: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>
+
+async function handle(action: string, payload: Record<string, unknown>, actorId: string, lifecycleRpc: LifecycleRpc) {
   if (!admin) throw new Error("Supabase server administration is not configured.")
   switch (action) {
     case "get_auth":
@@ -146,13 +148,13 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
         const reason = String(payload.reason ?? "").trim()
         if (operation === "ban" && !reason) throw new Error("A moderation reason is required before suspending an account.")
         if (operation === "ban" && reason.length > 500) throw new Error("The moderation reason must be 500 characters or fewer.")
-        const lifecycle = await userClient.rpc("admin_set_account_status", {
-          p_user_id: userId, p_status: operation === "ban" ? "banned" : "active", p_reason: operation === "ban" ? reason : undefined,
+        const lifecycle = await lifecycleRpc("admin_set_account_status", {
+          p_user_id: userId, p_status: operation === "ban" ? "banned" : "active", ...(operation === "ban" ? { p_reason: reason } : {}),
         })
         if (lifecycle.error) throw lifecycle.error
         const { error } = await admin.auth.admin.updateUserById(userId, { ban_duration: operation === "ban" ? "876000h" : "none" })
         if (error) {
-          if (operation === "ban") await userClient.rpc("admin_set_account_status", { p_user_id: userId, p_status: "active" })
+          if (operation === "ban") await lifecycleRpc("admin_set_account_status", { p_user_id: userId, p_status: "active" })
           throw error
         }
       } else if (operation === "confirm_email") {
@@ -174,7 +176,7 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
     case "create_storage_bucket": {
       const id = String(payload.id ?? "").trim()
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(id)) throw new Error("Bucket IDs must be 2–63 lowercase letters, numbers, dots, underscores or hyphens.")
-      const options: { public?: boolean; fileSizeLimit?: number; allowedMimeTypes?: string[] } = { public: payload.public === true }
+      const options: { public: boolean; fileSizeLimit?: number; allowedMimeTypes?: string[] } = { public: payload.public === true }
       const limit = Number(payload.fileSizeLimit)
       if (Number.isFinite(limit) && limit > 0) options.fileSizeLimit = limit
       if (typeof payload.allowedMimeTypes === "string" && payload.allowedMimeTypes.trim()) options.allowedMimeTypes = payload.allowedMimeTypes.split(",").map(v => v.trim()).filter(Boolean)
@@ -186,8 +188,11 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
     case "update_storage_bucket": {
       const id = String(payload.id ?? "")
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(id)) throw new Error("The bucket ID is invalid.")
-      const options: { public?: boolean; fileSizeLimit?: number; allowedMimeTypes?: string[] } = {}
-      if (typeof payload.public === "boolean") options.public = payload.public
+      const { data: currentBucket, error: lookupError } = await admin.storage.getBucket(id)
+      if (lookupError || !currentBucket) throw new Error("The selected bucket could not be found.")
+      const options: { public: boolean; fileSizeLimit?: number; allowedMimeTypes?: string[] } = {
+        public: typeof payload.public === "boolean" ? payload.public : currentBucket.public,
+      }
       if (payload.fileSizeLimit !== undefined) {
         const size = Number(payload.fileSizeLimit)
         if (!Number.isFinite(size) || size < 1) throw new Error("File size limit must be a positive number of bytes.")
@@ -298,7 +303,8 @@ Deno.serve(async (request: Request) => {
   let body: Record<string, unknown>
   try { body = asObject(await request.json()) } catch { return fail(400, "invalid_json", "The request body must be valid JSON.") }
   try {
-    const data = await handle(String(body.action ?? ""), asObject(body.payload), authData.user.id, userClient)
+    const lifecycleRpc = userClient.rpc.bind(userClient) as unknown as LifecycleRpc
+    const data = await handle(String(body.action ?? ""), asObject(body.payload), authData.user.id, lifecycleRpc)
     return json(200, { ok: true, data })
   } catch (error) {
     const cause = error as Error & { code?: string }
