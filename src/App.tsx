@@ -613,6 +613,7 @@ function GuardianCountdown({ endsAt }: { endsAt: string }) {
 
 function App() {
   const demoMode = import.meta.env.DEV && import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
+  const liveRecordingConfigured = import.meta.env.VITE_LIVEKIT_EGRESS_ENABLED === 'true'
   const [screen, setScreen] = useState<Screen>('home')
 
   useEffect(() => {
@@ -2890,7 +2891,7 @@ function App() {
   }
 
   async function playLiveRecording(recordingId: string) {
-    if (!supabase || !session) return
+    if (!supabase || !session || !liveRecordingConfigured) return
     setRecordingPlaybackId(recordingId)
     setRecordingPlaybackUrl('')
     const { data, error } = await supabase.functions.invoke('livekit-recording', {
@@ -2905,7 +2906,7 @@ function App() {
   }
 
   async function startLiveRecording(roomId: string, force = false) {
-    if (!supabase || !session || liveRecordingStatus === 'starting' || liveRecordingStatus === 'recording') return
+    if (!supabase || !session || !liveRecordingConfigured || liveRecordingStatus === 'starting' || liveRecordingStatus === 'recording') return
     setLiveRecordingStatus('starting')
     const { data, error } = await supabase.functions.invoke('livekit-recording', {
       body: { action: 'start', roomId, force },
@@ -3016,7 +3017,7 @@ function App() {
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
       notify('You are live. Your room is connected to LiveKit.')
-      if (liveReplayEnabled) await startLiveRecording(roomRecord.id)
+      if (liveReplayEnabled && liveRecordingConfigured) await startLiveRecording(roomRecord.id)
     } catch (error) {
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
       liveVideoEffectsRef.current = null
@@ -5883,7 +5884,7 @@ function App() {
                 {liveRecordings.map((recording) => (
                   <article key={recording.id} className="recording-replay-card">
                     <div><strong>{recording.title}</strong><small>{new Date(recording.created_at).toLocaleString()} · {recording.status === 'ready' ? 'Ready to watch' : recording.status === 'processing' ? 'Processing upload' : recording.status === 'failed' ? 'Recording failed' : 'Unavailable'}</small></div>
-                    {recording.status === 'ready' && <button className="button button-primary" onClick={() => void playLiveRecording(recording.id)}>{recordingPlaybackId === recording.id && recordingPlaybackUrl ? 'Replay loaded' : 'Watch replay'}</button>}
+                    {recording.status === 'ready' && <button className="button button-primary" disabled={!liveRecordingConfigured} title={!liveRecordingConfigured ? 'Recording service setup is not complete.' : undefined} onClick={() => void playLiveRecording(recording.id)}>{recordingPlaybackId === recording.id && recordingPlaybackUrl ? 'Replay loaded' : 'Watch replay'}</button>}
                     {recording.status === 'processing' && <span className="period-chip">Processing</span>}
                     {recording.status === 'failed' && <span className="period-chip">Failed</span>}
                     {recordingPlaybackId === recording.id && recordingPlaybackUrl && <video src={recordingPlaybackUrl} controls playsInline preload="metadata" style={{ width: '100%', borderRadius: 12, marginTop: 12, background: '#090b12' }} />}
@@ -6164,7 +6165,7 @@ function App() {
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
-          <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
+          <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={!liveRecordingConfigured || liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} title={!liveRecordingConfigured ? 'Recording service setup is not complete.' : undefined} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{!liveRecordingConfigured ? 'Recording setup required' : liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
           {liveTopViewers.slice(0, 2).length > 0 && <div className="live-top-viewer-strip"><span>TOP VIEWERS</span>{liveTopViewers.slice(0, 2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0, 2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="small" /><strong>{viewer.displayName}</strong><small>#{viewer.rankingPosition}</small></div>)}</div>}
           {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
           {battle && (
