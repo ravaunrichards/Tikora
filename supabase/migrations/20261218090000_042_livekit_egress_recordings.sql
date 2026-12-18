@@ -20,6 +20,10 @@ alter table public.live_recordings
   add column if not exists file_size_bytes bigint,
   add column if not exists error_message text;
 
+create unique index if not exists live_recordings_one_processing_per_room_uidx
+  on public.live_recordings (room_id)
+  where status = 'processing' and room_id is not null;
+
 create unique index if not exists live_recordings_egress_id_uidx
   on public.live_recordings (egress_id)
   where egress_id is not null;
