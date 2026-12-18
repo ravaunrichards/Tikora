@@ -10,6 +10,9 @@ set name = excluded.name,
 
 -- Add provider lifecycle metadata to the existing creator-owned recording archive.
 -- The existing live_recordings table and its RLS policies remain the source of truth.
+alter table public.live_rooms
+  add column if not exists recording_active boolean not null default false;
+
 alter table public.live_recordings
   add column if not exists egress_id text,
   add column if not exists ended_at timestamptz,
