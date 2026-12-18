@@ -46,20 +46,9 @@ export type Gift = {
   sourceUrl?: string
 }
 
-export const creators: Creator[] = [
-  { id: 'nia', name: 'Nia James', handle: '@niaonair', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)', followers: '24.8K', category: 'Music', live: true, verified: true, region: 'Caribbean' },
-  { id: 'marc', name: 'Marcus Reid', handle: '@marcusmakes', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)', followers: '18.2K', category: 'Creator', live: true, region: 'North America' },
-  { id: 'keisha', name: 'Keisha Bloom', handle: '@keishabloom', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)', followers: '12.6K', category: 'Lifestyle', verified: true, region: 'Caribbean' },
-  { id: 'jay', name: 'Jay Rivers', handle: '@jayriverslive', initials: 'JR', color: 'linear-gradient(135deg,#818cf8,#22d3ee)', followers: '9.4K', category: 'Gaming', live: true, region: 'North America' },
-  { id: 'sol', name: 'Sol Bennett', handle: '@solsunday', initials: 'SB', color: 'linear-gradient(135deg,#fb923c,#e879f9)', followers: '7.1K', category: 'Talk', live: true, region: 'Europe' },
-  { id: 'dev', name: 'Dev Carter', handle: '@devafterdark', initials: 'DC', color: 'linear-gradient(135deg,#a3e635,#14b8a6)', followers: '5.8K', category: 'Comedy', region: 'Caribbean' },
-]
+export const creators: Creator[] = []
 
-export const initialPosts: FeedPost[] = [
-  { id: 'post-1', creatorId: 'nia', caption: 'A little rehearsal before the lights come on ✨ What song should be next?', topic: 'Music', art: 'art-sunset', likes: 1284, comments: 86, time: '12 min ago' },
-  { id: 'post-2', creatorId: 'marc', caption: 'Building something new, one frame at a time. The process is the fun part.', topic: 'Creator life', art: 'art-neon', likes: 842, comments: 42, time: '31 min ago' },
-  { id: 'post-3', creatorId: 'keisha', caption: 'Sunday reset 🌿 Take the time to pour a little back into yourself.', topic: 'Lifestyle', art: 'art-garden', likes: 2160, comments: 119, time: '1 hr ago' },
-]
+export const initialPosts: FeedPost[] = []
 
 export const gifts: Gift[] = referenceGiftCatalogue
 
@@ -168,20 +157,9 @@ export const leagueFragments = [
   { fragments: '3', range: 'Top 1%', label: 'Champion' },
 ]
 
-export const leaderboard = [
-  { name: 'Nia James', handle: '@niaonair', points: '18,420', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)' },
-  { name: 'Marcus Reid', handle: '@marcusmakes', points: '16,870', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)' },
-  { name: 'Keisha Bloom', handle: '@keishabloom', points: '14,205', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)' },
-  { name: 'Jay Rivers', handle: '@jayriverslive', points: '11,940', initials: 'JR', color: 'linear-gradient(135deg,#818cf8,#22d3ee)' },
-  { name: 'Sol Bennett', handle: '@solsunday', points: '9,610', initials: 'SB', color: 'linear-gradient(135deg,#fb923c,#e879f9)' },
-]
+export const leaderboard: { name: string; handle: string; points: string; initials: string; color: string }[] = []
 
-export const chats = [
-  { id: 'c1', name: 'Nia James', initials: 'NJ', color: 'linear-gradient(135deg,#f7a1c4,#7541a8)', message: 'That live was so much fun!', time: '2m', unread: 2 },
-  { id: 'c2', name: 'Marcus Reid', initials: 'MR', color: 'linear-gradient(135deg,#2dd4bf,#2563eb)', message: 'Sent you the room layout.', time: '1h', unread: 0 },
-  { id: 'c3', name: 'Keisha Bloom', initials: 'KB', color: 'linear-gradient(135deg,#fbbf24,#fb7185)', message: 'Are we still on for tonight?', time: '3h', unread: 1 },
-]
-
+export const chats: { id: string; name: string; initials: string; color: string; message: string; time: string; unread: number }[] = []
 
 /** Cumulative gift-coin thresholds for the 50 gifter levels in the supplied reference. */
 export const gifterLevelThresholds = [
