@@ -232,7 +232,7 @@ export async function startTikoraLiveVideoEffects(
       if (text) {
         context.save()
         const style = options.overlayStyle ?? 'Bold'
-        context.font = \`\${style === 'Italic' ? 'italic ' : ''}bold 42px sans-serif\`
+        context.font = `${style === 'Italic' ? 'italic ' : ''}bold 42px sans-serif`
         context.textAlign = 'center'
         context.textBaseline = 'bottom'
         context.lineWidth = 5
