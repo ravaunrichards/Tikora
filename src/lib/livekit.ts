@@ -287,7 +287,7 @@ export async function startTikoraLiveVideoEffects(
         .find((publication) => publication.track?.mediaStreamTrack === processedTrack)?.track
       if (published) await participant.unpublishTrack(published, false)
       canvasStream.getTracks().forEach((track) => track.stop())
-      if (sourceTrack.readyState === 'live' && participant.isConnected) {
+      if (sourceTrack.readyState === 'live') {
         await participant.publishTrack(originalTrack).catch(() => undefined)
       }
     },
