@@ -128,6 +128,9 @@ jobs:
       - name: Validate Supabase Admin Centre security boundaries
         run: npm run check:supabase-control-centre
 
+      - name: Validate LiveKit Admin Centre role gates and API coverage
+        run: npm run check:livekit-admin-centre
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -148,6 +151,7 @@ jobs:
           supabase/functions/paypal-webhook/index.ts
           supabase/functions/tikora-provider-health/index.ts
           supabase/functions/tikora-supabase-control/index.ts
+          supabase/functions/livekit-admin-control/index.ts
 
       - name: Type-check
         run: npm run typecheck
