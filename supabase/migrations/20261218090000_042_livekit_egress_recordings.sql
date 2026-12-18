@@ -1,3 +1,13 @@
+-- Use a dedicated private bucket for large replay files. The existing tikora-media
+-- bucket is intentionally capped at 25 MB for ordinary user uploads.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('tikora-replays', 'tikora-replays', false, 1073741824, array['video/mp4'])
+on conflict (id) do update
+set name = excluded.name,
+    public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
 -- Add provider lifecycle metadata to the existing creator-owned recording archive.
 -- The existing live_recordings table and its RLS policies remain the source of truth.
 alter table public.live_recordings
