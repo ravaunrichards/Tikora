@@ -7,7 +7,7 @@ This checklist records the live production state and the remaining provider-owne
 - Supabase project: `wqakxkumflxptmhwktoz`.
 - The production database records 41 timestamped migrations; the repository contains the exact same 41 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
-- The private `tikora-replays` bucket exists.
+- The private `tikora-media` bucket exists and is capped at 25 MB. Migration 042 creates the separate private `tikora-replays` bucket for MP4 files.
 - All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
