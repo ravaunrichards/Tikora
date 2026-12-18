@@ -41,6 +41,10 @@ Deno.serve(async (request: Request) => {
     egressInfo.status === 6 || ['EGRESS_FAILED', 'EGRESS_ABORTED', 'EGRESS_LIMIT_REACHED'].includes(String(egressInfo.status))
   if (!isComplete && !isFailure) return json({ received: true, pending: true })
 
+  const { data: recording } = await admin.from('live_recordings')
+    .select('room_id')
+    .eq('egress_id', egressInfo.egressId)
+    .maybeSingle()
   const fileResult = Array.isArray(egressInfo.fileResults) ? egressInfo.fileResults[0] : undefined
   const update: Record<string, unknown> = {
     status: isComplete ? 'ready' : 'failed',
@@ -56,5 +60,11 @@ Deno.serve(async (request: Request) => {
     .eq('egress_id', egressInfo.egressId)
     .eq('status', 'processing')
   if (error) return json({ error: 'Could not update recording status.' }, 500)
+  if (recording?.room_id) {
+    const { error: roomError } = await admin.from('live_rooms')
+      .update({ recording_active: false })
+      .eq('id', recording.room_id)
+    if (roomError) return json({ error: 'Could not clear the LIVE recording indicator.' }, 500)
+  }
   return json({ received: true, completed: isComplete })
 })
