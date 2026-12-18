@@ -22,7 +22,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -724,6 +724,7 @@ function App() {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
+  const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
@@ -983,6 +984,19 @@ function App() {
   const [overlayText, setOverlayText] = useSavedState('tikora.editor.overlayText', '')
   const [overlayColor, setOverlayColor] = useSavedState('tikora.editor.overlayColor', '#ffffff')
   const [overlayStyle, setOverlayStyle] = useSavedState<'Bold' | 'Outline' | 'Italic'>('tikora.editor.overlayStyle', 'Bold')
+  useEffect(() => {
+    const stickers = selectedStickers
+      .map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '')
+      .filter(Boolean)
+    liveVideoEffectsRef.current?.update({
+      effectName: selectedEffects[selectedEffects.length - 1] ?? '',
+      overlayText,
+      overlayColor,
+      overlayStyle,
+      stickers,
+    })
+  }, [selectedEffects, selectedStickers, overlayText, overlayColor, overlayStyle])
+
   const [clipStart, setClipStart] = useState(0)
   const [clipEnd, setClipEnd] = useState(100)
   const [selectedSoundtrack, setSelectedSoundtrack] = useState('No soundtrack')
@@ -2880,6 +2894,18 @@ function App() {
       connectedRoom = room
       const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
       await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
+      if (broadcastMode === 'camera') {
+        const stickers = selectedStickers
+          .map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '')
+          .filter(Boolean)
+        liveVideoEffectsRef.current = await startTikoraLiveVideoEffects(room, {
+          effectName: selectedEffects[selectedEffects.length - 1] ?? '',
+          overlayText,
+          overlayColor,
+          overlayStyle,
+          stickers,
+        })
+      }
       setMuted(false)
       setCameraOff(liveMode !== 'Camera')
       setScreenShareActive(false)
@@ -2907,6 +2933,8 @@ function App() {
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
     } catch (error) {
+      await liveVideoEffectsRef.current?.stop().catch(() => undefined)
+      liveVideoEffectsRef.current = null
       if (connectedRoom) await connectedRoom.disconnect().catch(() => undefined)
       setScreenShareActive(false)
       if (createdRoomId) {
@@ -2922,6 +2950,8 @@ function App() {
     await setTikoraLandscapeMode(false).catch(() => false)
     setLandscapeModeActive(false)
     if (liveKitRoom) {
+      await liveVideoEffectsRef.current?.stop().catch(() => undefined)
+      liveVideoEffectsRef.current = null
       await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
       await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
       await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
@@ -3107,7 +3137,12 @@ function App() {
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-            await enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))
+            const invitedMode = liveModeFromDatabase(roomRecord.mode)
+            await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
+            if (invitedMode === 'camera') {
+              const stickers = selectedStickers.map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '').filter(Boolean)
+              liveVideoEffectsRef.current = await startTikoraLiveVideoEffects(room, { effectName: selectedEffects[selectedEffects.length - 1] ?? '', overlayText, overlayColor, overlayStyle, stickers })
+            }
             setMuted(false)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
@@ -3281,7 +3316,12 @@ function App() {
         .single()
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-      await enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))
+      const invitedMode = liveModeFromDatabase(roomRecord.mode)
+      await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
+      if (invitedMode === 'camera') {
+        const stickers = selectedStickers.map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '').filter(Boolean)
+        liveVideoEffectsRef.current = await startTikoraLiveVideoEffects(room, { effectName: selectedEffects[selectedEffects.length - 1] ?? '', overlayText, overlayColor, overlayStyle, stickers })
+      }
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
