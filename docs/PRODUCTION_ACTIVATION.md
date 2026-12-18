@@ -7,7 +7,7 @@ This checklist records the live production state and the remaining provider-owne
 - Supabase project: `wqakxkumflxptmhwktoz`.
 - The production database records 41 timestamped migrations; the repository contains the exact same 41 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
-- The private `tikora-media` bucket exists and is capped at 25 MB. Migration 042 creates the separate private `tikora-replays` bucket for MP4 files.
+- The private `tikora-media` bucket exists and is capped at 25 MB. The Supabase organization/project is currently on the Free plan, whose global file upload maximum is 50 MB. Migration 042 creates a separate private `tikora-replays` bucket with a matching 50 MB per-file cap; this does not support long-form replay files.
 - All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
@@ -47,8 +47,8 @@ The public browser variable `VITE_LIVEKIT_URL` should be set to the matching Liv
 
 The repository now contains authenticated start/stop controls, a signed Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
 
-- Enable the Supabase Storage S3 protocol for project `wqakxkumflxptmhwktoz`. The migration creates a dedicated private `tikora-replays` bucket capped at 1 GiB; the existing `tikora-media` bucket remains limited to 25 MB for ordinary uploads.
-- Increase the project's global Storage maximum upload size to at least 1 GiB in Supabase project settings. The global limit must be high enough for the replay bucket's 1 GiB per-file cap; if the plan does not allow that, recording duration/bitrate or the bucket cap must be reduced before activation.
+- The project is currently on Supabase Free. Its global file upload maximum is 50 MB, and the Free plan cannot raise it. Migration 042 therefore creates the private `tikora-replays` bucket with a 50 MB per-file cap. This is only suitable for short test recordings, not full-length broadcasts.
+- For full-length recordings, the project must be upgraded to Pro or higher before activation. Supabase documents a maximum configurable global file limit of 500 GB on Pro and above. After the upgrade, raise the global upload maximum and the `tikora-replays` bucket limit together (for example, to 1 GiB) in Storage settings. The existing `tikora-media` bucket remains capped at 25 MB for ordinary uploads.
 - Create a server-only S3 access key and secret in Supabase Storage settings. These keys bypass Storage RLS; never expose them to the browser or commit them.
 - Set Edge Function secrets:
   - `LIVEKIT_EGRESS_S3_ENDPOINT` — the HTTPS project Storage S3 endpoint ending in `/storage/v1/s3`.
@@ -64,7 +64,7 @@ The repository now contains authenticated start/stop controls, a signed Egress w
 - Set the public Render/build variable `VITE_LIVEKIT_EGRESS_ENABLED=true` only after the migration, Edge Functions, S3 credentials and webhook have been verified. It defaults to `false` so a normal frontend deployment does not call an unavailable recording endpoint.
 - Test a private camera LIVE and an audio-only LIVE with a real host account. Confirm MP4 upload, webhook completion, private access, one-hour signed playback, host stop and failure handling. Do not test by creating fake user accounts or synthetic wallet activity.
 
-The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
+The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. The Free plan includes only 1 GB of total Storage, so full-length recordings also require a storage-quota and retention budget. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
  
 ## PayPal — merchant credentials and package policy still required
 
