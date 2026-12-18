@@ -71,7 +71,7 @@ Deno.serve(async (request: Request) => {
         return jsonResponse({ error: 'The requested coin quantity is outside Tikora’s allowed range' }, 400);
       }
       const amount = Math.round(coins * Number(settings.price_per_coin) * 100) / 100;
-      if (!Number.isFinite(amount) || amount <= 0) return jsonResponse({ error: 'The custom purchase amount is invalid' }, 400);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999.99) return jsonResponse({ error: 'The custom purchase amount is invalid' }, 400);
       selectedPackage = {
         id: null, label: 'Custom ' + coins + ' coins', coins, amount,
         currency_code: String(settings.currency_code), active: true,
