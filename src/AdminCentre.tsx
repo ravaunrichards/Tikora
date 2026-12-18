@@ -158,8 +158,8 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
       { id: 'supabase' as const, label: 'Supabase Control' },
-      { id: 'wallet' as const, label: 'Wallet & coins' },
     ] : []),
+    { id: 'wallet', label: 'Wallet & coins' },
   ]
 
   return <section className="admin-centre">
