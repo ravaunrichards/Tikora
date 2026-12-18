@@ -1782,6 +1782,7 @@ export type Database = {
           multi_guest_enabled: boolean
           multi_guest_layout: string
           multi_guest_limit: number
+          recording_active: boolean
           replay_enabled: boolean
           room_name: string
           started_at: string | null
@@ -1808,6 +1809,7 @@ export type Database = {
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
           multi_guest_limit?: number
+          recording_active?: boolean
           replay_enabled?: boolean
           room_name: string
           started_at?: string | null
