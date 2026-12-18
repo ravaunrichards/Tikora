@@ -18,7 +18,13 @@ This browser-side compositor applies to the local host, Co-Host or Multi-Guest c
 
 ## Replay and recordings
 
-The replay toggle stores the creator's preference in `live_rooms.replay_enabled`. It does not start a recording. Highlights, replays and clips remain archive surfaces until LiveKit Egress, durable object storage, retention rules, playback and highlight processing are configured and tested.
+The replay preference remains stored in `live_rooms.replay_enabled`. When enabled, Tikora starts a room-composite LiveKit Egress recording after the host successfully connects. Hosts can also start a recording manually from the LIVE room controls. Ending the LIVE asks Egress to stop before the room is closed.
+
+The authenticated `livekit-recording` Edge Function checks the caller's Supabase session, room ownership and active room status before starting or stopping Egress. It writes MP4 files to the private `tikora-media` bucket under `live-recordings/<host-id>/<recording-id>.mp4`. Recordings are private by default. Playback first checks the caller's existing `live_recordings` row-level security visibility and then issues a one-hour signed Storage URL. Raw S3 credentials and LiveKit API secrets remain server-side.
+
+The `livekit-recording-webhook` Edge Function verifies the LiveKit webhook signature before marking a recording ready or failed. The Creator Studio Replays tab reads the owner's recording rows and displays a native video player for ready recordings. Highlights and editable Clips are not included in this Egress recording slice; they still require separate processing and editing workflows.
+
+Required Supabase Edge Function secrets are documented in [Production activation requirements](PRODUCTION_ACTIVATION.md). Supabase Storage's S3 protocol must be enabled and the generated S3 credentials configured. LiveKit Cloud Egress must be available for the project. A frontend build alone does not prove Egress, S3 upload or webhook delivery; verify all three with a real authorized LIVE session before enabling production-wide replay recording.
 
 ## Deployment
 
