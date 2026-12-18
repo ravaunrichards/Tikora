@@ -169,24 +169,30 @@ Deno.serve(async (request: Request) => {
       const webhookUrl = Deno.env.get('LIVEKIT_RECORDING_WEBHOOK_URL') ??
         `${supabaseUrl.replace(/\/$/, '')}/functions/v1/livekit-recording-webhook`
       const output = new Output({
-        file: new FileOutput({
-          filepath: storagePath,
-          fileType: EncodedFileType.MP4,
-        }),
+        config: {
+          case: 'file',
+          value: new FileOutput({
+            filepath: storagePath,
+            fileType: EncodedFileType.MP4,
+          }),
+        },
         storage: new StorageConfig({
-          s3: new S3Upload({
+          provider: {
+            case: 's3',
+            value: new S3Upload({
             accessKey: storage.accessKey,
             secret: storage.secret,
             bucket: storage.bucket,
             region: storage.region,
             endpoint: storage.endpoint,
-            forcePathStyle: true,
-          }),
+              forcePathStyle: true,
+            }),
+          },
         }),
       })
       const request = new StartEgressRequest({
         roomName: room.room_name,
-        template: new TemplateSource({ layout: 'grid' }),
+        source: { case: 'template', value: new TemplateSource({ layout: 'grid' }) },
         outputs: [output],
         webhooks: [new WebhookConfig({ url: webhookUrl })],
       })
