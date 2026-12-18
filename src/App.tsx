@@ -144,6 +144,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
+  { id: 'references', icon: '▧', label: 'References' },
   { id: 'more', icon: '•••', label: 'More' },
 ]
 
