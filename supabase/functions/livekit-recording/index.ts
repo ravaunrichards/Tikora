@@ -212,6 +212,7 @@ Deno.serve(async (request: Request) => {
       return json({ started: true, recordingId, egressId: egress.egressId })
     } catch (error) {
       if (startedEgressId && api) await api.egress.stopEgress(startedEgressId).catch(() => undefined)
+      await admin.storage.from(storage.bucket).remove([storagePath]).catch(() => undefined)
       await admin.from('live_rooms').update({ recording_active: false }).eq('id', room.id)
       await admin.from('live_recordings').update({
         status: 'failed',
