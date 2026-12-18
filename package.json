@@ -37,6 +37,7 @@
     "check:reference-assets": "node scripts/check-reference-assets.mjs",
     "check:production-build": "node scripts/check-production-build.mjs",
     "check:profile-identity": "node scripts/check-profile-identity.mjs",
+    "check:account-preferences": "node scripts/check-account-preferences.mjs",
     "check:voice-comments": "node scripts/check-voice-comments.mjs",
     "check:live-video-effects": "node scripts/check-live-video-effects.mjs"
   },
