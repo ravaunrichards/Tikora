@@ -40,7 +40,7 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import './public-profile.css'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -148,7 +148,6 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
-  { id: 'references', icon: '▧', label: 'References' },
   { id: 'more', icon: '•••', label: 'More' },
 ]
 
@@ -5521,7 +5520,6 @@ function App() {
           eyebrow="CREATOR CONTROL ROOM"
           title="Creator Studio"
           subtitle="Manage the tools, community features and creative workflows around your Tikora channel."
-          action={<button className="button button-outline" onClick={() => { setScreen('references'); setReferenceLimit(36) }}>Open Reference Vault <span>↗</span></button>}
         />
         <div className="studio-tab-bar">
           {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => setStudioTab(tab)}>{tab}</button>)}
@@ -5856,7 +5854,6 @@ function App() {
           {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
           {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
-          {screen === 'references' && renderReferenceVault()}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
