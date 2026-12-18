@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, migration] = await Promise.all([
+const [app, migration, rlsMigration] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261218074125_037_account_preferences.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261218074420_038_restore_account_status_rls_helper.sql', import.meta.url), 'utf8'),
 ])
 
 assert.match(app, /from\('account_preferences'\)\.select\('profile_private, activity_status_visible, personalized_content, push_notifications_enabled, direct_message_policy'\)/, 'Signed-in users must load account preferences from Supabase')
@@ -22,5 +23,7 @@ assert.match(migration, /create table if not exists public\.account_preferences/
 assert.match(migration, /enable row level security/, 'Account preferences must have RLS enabled')
 assert.match(migration, /grant select, insert, update on table public\.account_preferences to authenticated/, 'Authenticated users must have the required table privileges')
 assert.match(migration, /with check \(user_id = \(select auth\.uid\(\)\)\)/, 'Writes must be restricted to the authenticated account owner')
+
+assert.match(rlsMigration, /grant execute on function public\.is_tikora_account_active\(uuid\) to anon, authenticated/i, 'RLS account-status helper must be executable by API roles so profile policies can evaluate')
 
 console.log('Verified profile saves require an authenticated account and confirmed database write; privacy and communication preferences load and persist per account.')
