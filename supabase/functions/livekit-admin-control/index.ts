@@ -73,18 +73,18 @@ Deno.serve(async (request: Request) => {
       }
       case 'list_rooms': {
         const result = await api.room.listRooms()
-        data = { rooms: result.rooms || [] }
+        data = { rooms: result || [] }
         break
       }
       case 'list_participants': {
         const roomName = requiredString(payload.roomName, 'Room name')
         const result = await api.room.listParticipants(roomName)
-        data = { participants: result.participants || [] }
+        data = { participants: result || [] }
         break
       }
       case 'list_egress': {
         const result = await api.egress.listEgress({})
-        data = { items: result.items || [] }
+        data = { items: result || [] }
         break
       }
       case 'list_ingress': {
@@ -105,11 +105,11 @@ Deno.serve(async (request: Request) => {
         const roomName = requiredString(payload.roomName, 'Room name')
         const identity = requiredString(payload.identity, 'Participant identity')
         const trackSid = requiredString(payload.trackSid, 'Track SID')
-        if (payload.muted !== true) throw new Error('Only the explicit mute operation is available in this panel.')
-        await api.room.mutePublishedTrack(roomName, identity, trackSid, true)
+        if (typeof payload.muted !== 'boolean') throw new Error('A mute state is required.')
+        await api.room.mutePublishedTrack(roomName, identity, trackSid, payload.muted)
         mutation = true
-        auditDetails = { roomName, identity, trackSid, muted: true }
-        data = { muted: true }
+        auditDetails = { roomName, identity, trackSid, muted: payload.muted }
+        data = { muted: payload.muted }
         break
       }
       case 'end_room': {
