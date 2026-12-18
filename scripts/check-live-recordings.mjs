@@ -9,6 +9,7 @@ const migration = await readFile('supabase/migrations/20261218090000_042_livekit
 const config = await readFile('supabase/config.toml', 'utf8')
 const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
 const docs = await readFile('docs/LIVE_STUDIO.md', 'utf8')
+const activation = await readFile('docs/PRODUCTION_ACTIVATION.md', 'utf8')
 
 for (const snippet of [
   "functions.invoke('livekit-recording'",
@@ -60,7 +61,7 @@ assert.ok(config.includes('[functions.livekit-recording]'))
 assert.ok(config.includes('[functions.livekit-recording-webhook]'))
 assert.ok(workflow.includes('npm run check:live-recordings'))
 assert.ok(workflow.includes('supabase/functions/livekit-recording/index.ts'))
-assert.ok(docs.includes('LIVEKIT_EGRESS_S3_ACCESS_KEY'))
+assert.ok(activation.includes('LIVEKIT_EGRESS_S3_ACCESS_KEY'))
 assert.ok(docs.includes('webhook'))
 assert.ok(app.includes('VITE_LIVEKIT_EGRESS_ENABLED'))
 assert.ok(databaseTypes.includes('recording_active: boolean'))
