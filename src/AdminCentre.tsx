@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './admin-centre.css'
@@ -136,7 +136,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     await runAction(() => supabase!.rpc('admin_update_report', { p_report_id: report.report_id, p_status: status }), 'Report status updated.')
   }
 
-  async function updateAdminRole(event: React.FormEvent<HTMLFormElement>) {
+  async function updateAdminRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !adminEmail.trim()) return
     await runAction(
