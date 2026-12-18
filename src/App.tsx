@@ -5394,7 +5394,7 @@ function App() {
           )}
           <div className="room-workspace">
             <div className="room-stage-area">
-              {liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
+              {activeRoom.mode !== 'Audio only' && liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
                 <div className="gift-celebration-halo" />
                 <div className="gift-celebration-card">
