@@ -99,7 +99,7 @@ export default function LiveKitControlCentre() {
     <div className="lkcc-stats">
       <article><span>Active rooms</span><strong>{rooms.length}</strong></article>
       <article><span>Participants in loaded rooms</span><strong>{rooms.reduce((sum, room) => sum + (room.numParticipants || 0), 0)}</strong></article>
-      <article><span>Active / recent Egress</span><strong>{egresses.length}</strong></article>
+      <article><span>Active Egress</span><strong>{egresses.length}</strong></article>
       <article><span>Ingress endpoints</span><strong>{ingresses.length}</strong></article>
     </div>
     <div className="lkcc-grid">
@@ -116,7 +116,7 @@ export default function LiveKitControlCentre() {
         <div className="lkcc-list">{participants.map(person => <article className="lkcc-participant" key={person.identity}>
           <div><strong>{person.name || person.identity}</strong><small>{person.identity} · {person.state || 'connected'}</small></div>
           <button type="button" className="danger" disabled={Boolean(busy)} onClick={() => { if (window.confirm('Remove ' + person.identity + ' from ' + selectedRoom + '?')) void run(person.identity, 'remove_participant', { roomName: selectedRoom, identity: person.identity }, 'Participant removed from the room.') }}>Remove</button>
-          {(person.tracks || []).map(track => <div className="lkcc-track" key={track.sid || track.name}><span>{track.type || track.source || 'Track'} · {track.sid || 'No track SID'} · {track.muted ? 'Muted' : 'Live'}</span>{track.sid && <button type="button" disabled={Boolean(busy) || track.muted === true} onClick={() => void run(track.sid || '', 'mute_track', { roomName: selectedRoom, identity: person.identity, trackSid: track.sid, muted: true }, 'Published track muted.')}>Mute</button>}</div>)}
+          {(person.tracks || []).map(track => <div className="lkcc-track" key={track.sid || track.name}><span>{track.type || track.source || 'Track'} · {track.sid || 'No track SID'} · {track.muted ? 'Muted' : 'Live'}</span>{track.sid && <button type="button" disabled={Boolean(busy)} onClick={() => void run(track.sid || '', 'mute_track', { roomName: selectedRoom, identity: person.identity, trackSid: track.sid, muted: track.muted !== true }, track.muted ? 'Published track unmuted.' : 'Published track muted.')}>{track.muted ? 'Unmute' : 'Mute'}</button>}</div>)}
         </article>)}{selectedRoom && !participants.length && !busy && <p className="lkcc-muted">No participants are currently connected.</p>}</div>
       </section>
     </div>
