@@ -21,10 +21,10 @@ User-directory and Storage bucket operations use the existing server-side Supaba
 
 ## Implemented controls
 
-- Authentication: enable/disable supported email, phone and anonymous sign-in methods, registration, auto-confirm settings, and common external identity providers. Provider secrets can be set but are never returned to the UI or written to the Tikora audit log.
+- Authentication: enable/disable supported email, phone and anonymous sign-in methods, registration, auto-confirm settings, selected password-security options and common external identity providers. Provider secrets can be set but are never returned to the UI or written to the Tikora audit log.
 - Auth users: load a page of users, invite by email, confirm an email, and suspend/restore accounts. Super Admin and Admin identities in Tikora are protected. Suspension uses Tikora's existing `admin_set_account_status` lifecycle RPC as well as the Supabase Auth ban.
-- Email: inspect and update custom SMTP sender, host, port, username and password, and inspect/control email auto-confirm.
-- Storage: inspect global Storage config and list, create, change visibility for, and delete buckets. Bucket deletion is not recursive; Supabase rejects deletion of a non-empty bucket.
+- Email: inspect and update custom SMTP sender, host, port, username and password; edit the supported Auth email subjects/templates; and inspect/control email auto-confirm.
+- Storage: inspect global Storage config, edit the project-wide file size limit and supported feature toggles, and list, create, change visibility for, and delete buckets. Bucket deletion is not recursive; Supabase rejects deletion of a non-empty bucket.
 - Database: inspect Postgres configuration and a fixed, read-only catalog inventory containing table/view names and RLS flags. No arbitrary SQL editor is exposed.
 - Realtime: inspect current service configuration.
 - Edge Functions: inspect deployed function metadata and verify-JWT status.
