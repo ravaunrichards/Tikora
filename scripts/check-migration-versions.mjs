@@ -46,10 +46,11 @@ const expected = [
   "20261216062122_harden_pg_net_permissions.sql",
   "20261216062309_store_tikora_public_app_url.sql",
   "20261216063516_add_missing_foreign_key_indexes.sql",
-  "20261217000100_036_social_graph_and_profile_appearance.sql",
   "20261217231810_041_comment_reactions.sql",
   "20261218071207_tikora_super_admin_access.sql",
   "20261218071500_tikora_admin_centre.sql",
+  "20261218074029_036_social_graph_and_profile_appearance.sql",
+  "20261218074125_037_account_preferences.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the current migrations plus the social graph and profile appearance migration')
