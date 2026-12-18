@@ -861,11 +861,13 @@ function App() {
       setAccountPreferencesReady(demoMode)
       return
     }
+    const apiClient = client as NonNullable<typeof client>
+    const userSession = account as Session
 
     async function loadAccountPreferences() {
-      const { data, error } = await client.from('account_preferences')
+      const { data, error } = await apiClient.from('account_preferences')
         .select('profile_private, activity_status_visible, personalized_content, push_notifications_enabled, direct_message_policy')
-        .eq('user_id', account.user.id)
+        .eq('user_id', userSession.user.id)
         .maybeSingle()
       if (cancelled) return
       if (error) {
