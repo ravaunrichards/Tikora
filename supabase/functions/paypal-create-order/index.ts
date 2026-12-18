@@ -46,21 +46,53 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData.user) return jsonResponse({ error: 'Sign in to buy Tikora coins' }, 401);
 
-    let body: { packageId?: string; requestId?: string };
+    let body: { packageId?: string; customCoins?: number; requestId?: string };
     try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
-    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.packageId ?? '') ||
-        !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '')) {
-      return jsonResponse({ error: 'Select a valid coin package and retry checkout' }, 400);
+    const hasPackage = typeof body.packageId === 'string';
+    const hasCustomCoins = body.customCoins !== undefined;
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '') ||
+        hasPackage === hasCustomCoins) {
+      return jsonResponse({ error: 'Select one valid coin package or custom coin quantity' }, 400);
     }
 
-    const { data: selectedPackage, error: packageError } = await admin
-      .from('wallet_topup_packages')
-      .select('id, label, coins, amount, currency_code, active')
-      .eq('id', body.packageId)
-      .eq('active', true)
-      .maybeSingle();
-    if (packageError) return jsonResponse({ error: 'Coin package could not be verified' }, 500);
-    if (!selectedPackage) return jsonResponse({ error: 'This coin package is no longer available' }, 404);
+    let selectedPackage: { id: string | null; label: string; coins: number; amount: number; currency_code: string; active: boolean } | null = null;
+    if (hasCustomCoins) {
+      if (!Number.isSafeInteger(body.customCoins)) return jsonResponse({ error: 'Enter a whole number of coins' }, 400);
+      const { data: settings, error: settingsError } = await admin
+        .from('wallet_topup_settings')
+        .select('currency_code, price_per_coin, min_custom_coins, max_custom_coins, custom_enabled')
+        .eq('id', true).maybeSingle();
+      if (settingsError) return jsonResponse({ error: 'Custom coin pricing could not be verified' }, 500);
+      if (!settings || !settings.custom_enabled || !settings.price_per_coin) {
+        return jsonResponse({ error: 'Custom coin purchases are not currently available' }, 409);
+      }
+      const coins = Number(body.customCoins);
+      if (coins < Number(settings.min_custom_coins) || coins > Number(settings.max_custom_coins)) {
+        return jsonResponse({ error: 'The requested coin quantity is outside Tikora’s allowed range' }, 400);
+      }
+      const amount = Math.round(coins * Number(settings.price_per_coin) * 100) / 100;
+      if (!Number.isFinite(amount) || amount <= 0) return jsonResponse({ error: 'The custom purchase amount is invalid' }, 400);
+      selectedPackage = {
+        id: null, label: 'Custom ' + coins + ' coins', coins, amount,
+        currency_code: String(settings.currency_code), active: true,
+      };
+    } else {
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.packageId ?? '')) {
+        return jsonResponse({ error: 'Select a valid coin package and retry checkout' }, 400);
+      }
+      const { data: packageRow, error: packageError } = await admin
+        .from('wallet_topup_packages')
+        .select('id, label, coins, amount, currency_code, active')
+        .eq('id', body.packageId)
+        .eq('active', true)
+        .maybeSingle();
+      if (packageError) return jsonResponse({ error: 'Coin package could not be verified' }, 500);
+      if (!packageRow) return jsonResponse({ error: 'This coin package is no longer available' }, 404);
+      selectedPackage = {
+        id: packageRow.id, label: packageRow.label, coins: Number(packageRow.coins),
+        amount: Number(packageRow.amount), currency_code: packageRow.currency_code, active: true,
+      };
+    }
 
     let order: Record<string, unknown> | null = null;
     const { data: existing, error: existingError } = await admin
