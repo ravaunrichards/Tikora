@@ -5992,7 +5992,7 @@ function App() {
         <nav className="sidebar-nav">
           {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-              <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} label={item.label} /></span><span>{item.label}</span>
+              <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
           ))}
@@ -6121,7 +6121,7 @@ function App() {
                 { name: 'Mobile gaming', label: 'Game livestream', icon: 'gaming', detail: 'Share gameplay and microphone; game audio where supported' },
               ] as const).map((mode) => (
                 <button type="button" key={mode.name} className={liveMode === mode.name ? 'mode-option selected' : 'mode-option'} onClick={() => setLiveMode(mode.name)}>
-                  <span className="mode-icon"><TikoraIcon3D name={mode.icon} size={32} label={mode.label} /></span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
+                  <span className="mode-icon"><TikoraIcon3D name={mode.icon} size={32} /></span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
                 </button>
               ))}
             </div>
