@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './admin-centre.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import SupabaseControlCentre from './SupabaseControlCentre'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -41,7 +42,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators'
+type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators' | 'supabase'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -153,7 +154,10 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Overview' }, { id: 'accounts', label: 'Accounts' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
-    ...(role === 'super_admin' ? [{ id: 'administrators' as const, label: 'Admin access' }] : []),
+    ...(role === 'super_admin' ? [
+      { id: 'administrators' as const, label: 'Admin access' },
+      { id: 'supabase' as const, label: 'Supabase Control' },
+    ] : []),
   ]
 
   return <section className="admin-centre">
@@ -223,5 +227,6 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       </form>
       <div className="admin-note"><strong>High-privilege access</strong><span>Only a Super Admin can manage administrator roles. Only verified email accounts can receive access. Role changes are written to the audit log.</span></div>
     </div>}
+    {tab === 'supabase' && role === 'super_admin' && <SupabaseControlCentre />}
   </section>
 }
