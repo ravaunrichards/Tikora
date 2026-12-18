@@ -142,10 +142,8 @@ type LiveRoom = {
 const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: 'home', label: 'Home' },
   { id: 'discover', icon: 'friends', label: 'Friends' },
-  { id: 'live', icon: 'live', label: 'Popular LIVE' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
-  { id: 'fan-club', icon: 'fan-club', label: 'Fan Club' },
   { id: 'inbox', icon: 'inbox', label: 'Inbox' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -4936,14 +4934,14 @@ function App() {
             <div>
               <div className="eyebrow">CREATOR RANKINGS</div>
               <h2>Daily Ranking · League · History</h2>
-              <p>Check today’s standings, League progress, Popular LIVE and the next daily update.</p>
+              <p>Check today’s standings, League progress, Popular and the next daily update.</p>
             </div>
             <button className="button button-outline" onClick={() => setScreen('league')}>View rankings <span>→</span></button>
           </section>
 
           <section className="live-rail-section">
             <div className="section-heading-row">
-              <div><div className="eyebrow">HAPPENING NOW</div><h2>Popular LIVE</h2></div>
+              <div><div className="eyebrow">HAPPENING NOW</div><h2>LIVE now</h2></div>
               <button className="text-button" onClick={() => setScreen('live')}>See all <span>→</span></button>
             </div>
             <div className="live-rail">
@@ -5260,7 +5258,7 @@ function App() {
       <div className="page-stack">
         <PageHeading
           eyebrow="PUBLIC LIVE ON TIKORA"
-          title="Popular LIVE"
+          title="LIVE"
           subtitle="Discover creators who are broadcasting to the public. Open a room to join the conversation."
           action={<button className="button button-primary" onClick={openStudio}>◉ Go LIVE</button>}
         />
@@ -5319,7 +5317,6 @@ function App() {
               <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span><TikoraIcon3D name="analytics" size={24} /></span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span><TikoraIcon3D name="studio" size={24} /></span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span><TikoraIcon3D name="sparkles" size={24} /></span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('fan-club')}><span><TikoraIcon3D name="fan-club" size={24} /></span><span><strong>Subscriptions &amp; Perks</strong><small>Manage existing Fan Club membership and creator-defined perks.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span><TikoraIcon3D name="shield" size={24} /></span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
@@ -5375,8 +5372,8 @@ function App() {
           {giftingPreferencesBusy && <p className="studio-note">Saving gifting preferences…</p>}
         </section>
         <section className="panel-card">
-          <div className="section-heading-row compact"><div><div className="eyebrow">COMMUNITY & DISCOVERY</div><h2>Rankings</h2></div><span className="period-chip">Daily · League · LIVE · History</span></div>
-          <p className="studio-muted">View daily creator standings, weekly League progress, Popular LIVE rooms and previous ranking results.</p>
+          <div className="section-heading-row compact"><div><div className="eyebrow">COMMUNITY & DISCOVERY</div><h2>Rankings</h2></div><span className="period-chip">Daily · League · Popular · History</span></div>
+          <p className="studio-muted">View daily creator standings, weekly League progress, Popular rooms and previous ranking results.</p>
           <button type="button" className="button button-primary full-button" onClick={() => setScreen('league')}>Open Rankings <span>→</span></button>
         </section>
         <section className="panel-card screen-time-entry-card">
