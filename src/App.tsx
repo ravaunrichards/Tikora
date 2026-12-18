@@ -2393,39 +2393,6 @@ function App() {
     return () => { cancelled = true; void apiClient.removeChannel(channel) }
   }, [session?.user.id, activeRoom?.id, activeRoom?.commentsEnabled, liveCommentsEnabled])
 
-  useEffect(() => {
-    if (screen !== 'references' || referenceManifest) return
-    let cancelled = false
-    setReferenceLoading(true)
-    fetch('/reference-manifest.json', { cache: 'no-store' })
-      .then((response) => {
-        if (!response.ok) throw new Error('Permanent Tikora reference catalogue could not be loaded.')
-        return response.json() as Promise<ReferenceManifest>
-      })
-      .then((manifest) => {
-        const repositoryNames = new Set(manifest.repositories?.map((repository) => repository.name) ?? [])
-        if (manifest.version !== 2 || repositoryNames.size !== 11 || manifest.assets?.length !== manifest.totals?.total) {
-          throw new Error('The permanent reference catalogue is incomplete or out of date. Refresh after the latest Render deployment.')
-        }
-        const brokenSource = manifest.assets.find((asset) =>
-          !repositoryNames.has(asset.source) ||
-          asset.permanentRepository !== asset.source ||
-          new URL(asset.rawUrl).hostname !== 'raw.githubusercontent.com' ||
-          new URL(asset.htmlUrl).hostname !== 'github.com'
-        )
-        if (brokenSource) throw new Error('A reference entry does not resolve to its permanent Tikora repository.')
-        if (cancelled) return
-        setReferenceManifest(manifest)
-        setReferenceError('')
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Permanent reference catalogue could not be loaded.')
-      })
-      .finally(() => {
-        if (!cancelled) setReferenceLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [screen, referenceManifest])
 
   const filteredReferenceAssets = useMemo(() => {
     const assets = referenceManifest?.assets ?? []
