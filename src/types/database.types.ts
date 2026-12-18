@@ -2232,6 +2232,18 @@ export type Database = {
           },
         ]
       }
+      tikora_admins: {
+        Row: { created_at: string; created_by: string | null; role: string; user_id: string }
+        Insert: { created_at?: string; created_by?: string | null; role?: string; user_id: string }
+        Update: { created_at?: string; created_by?: string | null; role?: string; user_id?: string }
+        Relationships: []
+      }
+      tikora_admin_audit_log: {
+        Row: { action: string; actor_user_id: string | null; created_at: string; details: Json; id: number; target_record_id: string | null; target_user_id: string | null }
+        Insert: { action: string; actor_user_id?: string | null; created_at?: string; details?: Json; id?: number; target_record_id?: string | null; target_user_id?: string | null }
+        Update: { action?: string; actor_user_id?: string | null; created_at?: string; details?: Json; id?: number; target_record_id?: string | null; target_user_id?: string | null }
+        Relationships: []
+      }
       tikora_user_reports: {
         Row: {
           created_at: string
@@ -2758,6 +2770,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_accounts: {
+        Args: { p_search?: string | null }
+        Returns: { user_id: string; email: string; display_name: string | null; username: string | null; created_at: string; account_status: string; admin_role: string | null; wallet_coins: number }[]
+      }
+      admin_list_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: { report_id: string; reporter_id: string; reporter_name: string; reported_user_id: string; reported_name: string; reason: string; details: string | null; source: string; status: string; created_at: string }[]
+      }
+      admin_list_audit_log: {
+        Args: Record<PropertyKey, never>
+        Returns: { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Json; created_at: string }[]
+      }
+      admin_set_account_status: { Args: { p_user_id: string; p_status: string; p_reason?: string | null }; Returns: boolean }
+      admin_update_report: { Args: { p_report_id: string; p_status: string }; Returns: boolean }
+      admin_set_role: { Args: { p_email: string; p_role: string }; Returns: boolean }
       advance_tikora_live_goal: {
         Args: { p_goal_type: string; p_increment: number; p_room_id: string }
         Returns: undefined
