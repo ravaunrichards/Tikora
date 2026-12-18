@@ -156,7 +156,7 @@ export const gifterLevelBadgeAsset = (level: number) => {
 }
 export const gifterRewardsReference = '/assets/library/gifts/gifter-rewards-sheet.png'
 export const gifterProgressionReference = '/assets/library/badges/gifter-badge-progressions.png'
-export const audioOnlyReference = 'https://raw.githubusercontent.com/ravaunrichards/Tikora-Live-Streaming-References/main/references/audio%20only%20live/audio-only%20mode.jpg'
+export const audioOnlyReference = 'https://raw.githubusercontent.com/ravaunrichards/Tikora-Live-Streaming-References/main/references/audio%20only%20live/audio-only%20mode.jpeg'
 
 export const leagueFragments = [
   { fragments: '-1', range: 'Bottom 99%', label: 'Needs a boost' },
