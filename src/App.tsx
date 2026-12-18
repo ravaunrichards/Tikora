@@ -4845,10 +4845,9 @@ function App() {
       <article className="post-card" key={post.id}>
         <div className="post-topline">
           <div className="creator-inline">
-            <Avatar initials={creator.initials} color={creator.color} />
+            <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
             <div>
-              <strong>{creator.name} </strong>
-              <span>{creator.handle} · {post.time}</span>
+              <button type="button" className="profile-entry-name" onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><strong>{creator.name} </strong><span>{creator.handle} · {post.time}</span></button>
               <small className="post-visibility-tag">{post.visibility === 'private' ? <><TikoraIcon3D name="shield" size={13} /> Private</> : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
             </div>
           </div>
@@ -4989,8 +4988,8 @@ function App() {
             <div className="section-heading-row compact"><div><div className="eyebrow">PEOPLE TO KNOW</div><h3>Creators to follow</h3></div></div>
             {creators.slice(0, 4).map((creator) => (
               <div className="suggested-creator" key={creator.id}>
-                <Avatar initials={creator.initials} color={creator.color} />
-                <div className="suggested-info"><strong>{creator.name}</strong><span>{creator.followers} followers</span></div>
+                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
+                <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.followers} followers</span></button>
                 <button className={followedCreators.includes(creator.id) ? 'follow-small following' : 'follow-small'} onClick={() => toggleFollow(creator.id)}>
                   {followedCreators.includes(creator.id) ? '✓' : '+'}
                 </button>
@@ -5069,10 +5068,10 @@ function App() {
                 <div className={'creator-cover cover-' + index} style={creator.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.08),rgba(7,10,20,.38)),url("' + creator.coverUrl.replace(/"/g, '%22') + '")' } : undefined}>
                   <span className="cover-spark">✦</span>
                   {creator.live && <span className="live-tag"><i /> LIVE</span>}
-                  <Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} />
+                  <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} /></button>
                 </div>
                 <div className="creator-discovery-copy">
-                  <div><strong>{creator.name} </strong><span>{creator.handle}</span></div>
+                  <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name} </strong><span>{creator.handle}</span></button>
                   <p>{creator.category} · {creator.followers} · {creator.likesCount === undefined ? (demoMode ? '0' : '—') : creator.likesCount.toLocaleString()} Likes</p>
                   <div className="creator-card-actions">
                     <button className="button button-outline" onClick={() => void openCreatorProfile(creator.id)}>View profile</button>
@@ -5473,8 +5472,8 @@ function App() {
             {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
               <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
               {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
-                <Avatar initials={creator.initials} color={creator.color} size="small" />
-                <span><strong>{creator.name}</strong><small>{creator.handle}</small></span>
+                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" /></button>
+                <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><small>{creator.handle}</small></button>
                 <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
               </div>)}
             </div>}
@@ -6176,7 +6175,7 @@ function App() {
       {activeRoom && (
         <div className="live-room-overlay">
           <div className="room-topbar">
-            <div className="room-host"><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} /><div><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></div></div>
+            <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>

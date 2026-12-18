@@ -2088,3 +2088,23 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .mobile-nav-item > .mobile-nav-icon { display: grid; place-items: center; width: 28px; height: 26px; font-size: 0; line-height: 1; }
 .mobile-nav-item > .mobile-nav-icon .tikora-3d-icon { width: 23px; height: 23px; }
 .post-action > .tikora-3d-icon { width: 18px; height: 18px; }
+
+
+/* Clickable profile identity controls: keep native buttons visually neutral and accessible. */
+.profile-entry-avatar,
+.profile-entry-name {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.profile-entry-avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex: 0 0 auto; }
+.profile-entry-name { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.profile-entry-avatar:focus-visible,
+.profile-entry-name:focus-visible { outline: 2px solid var(--accent, #8d77dc); outline-offset: 3px; border-radius: 6px; }
+.profile-entry-name:hover strong { text-decoration: underline; text-underline-offset: 3px; }
