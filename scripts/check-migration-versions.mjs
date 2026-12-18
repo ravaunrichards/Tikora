@@ -52,7 +52,7 @@ const expected = [
   "20261218074029_036_social_graph_and_profile_appearance.sql",
   "20261218074125_037_account_preferences.sql",
   "20261218074420_038_restore_account_status_rls_helper.sql",
-  "20261218090000_042_livekit_egress_recordings.sql",
+  "20261218193706_042_livekit_egress_recordings.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the current production migrations plus LiveKit Egress recordings')
