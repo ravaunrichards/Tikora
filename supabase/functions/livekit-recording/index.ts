@@ -1,9 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import {
-  EncodedFileOutput,
   EncodedFileType,
+  FileOutput,
   LiveKitAPI,
+  Output,
   S3Upload,
+  StartEgressRequest,
+  StorageConfig,
+  TemplateSource,
+  WebhookConfig,
 } from 'npm:livekit-server-sdk@2.20.2'
 
 const corsHeaders = {
@@ -126,14 +131,16 @@ Deno.serve(async (request: Request) => {
       return json({ error: 'Replay recording is disabled for this LIVE room.' }, 409)
     }
 
-    const { data: existing } = await admin
+    const { data: existing, error: existingError } = await admin
       .from('live_recordings')
       .select('id, egress_id, status')
       .eq('room_id', room.id)
       .eq('host_id', userId)
       .eq('status', 'processing')
       .maybeSingle()
+    if (existingError) return json({ error: 'Could not check the current recording state.' }, 500)
     if (existing?.egress_id) return json({ started: true, recordingId: existing.id, egressId: existing.egress_id, alreadyRunning: true })
+    if (existing) return json({ error: 'A recording is already being started for this LIVE room. Try again shortly.' }, 409)
 
     let storage
     try {
@@ -155,16 +162,19 @@ Deno.serve(async (request: Request) => {
     })
     if (insertError) return json({ error: 'Could not create the recording record.' }, 500)
 
+    let api: LiveKitAPI | null = null
+    let startedEgressId: string | null = null
     try {
-      const api = createLiveKitApi()
+      api = createLiveKitApi()
       const webhookUrl = Deno.env.get('LIVEKIT_RECORDING_WEBHOOK_URL') ??
         `${supabaseUrl.replace(/\/$/, '')}/functions/v1/livekit-recording-webhook`
-      const file = new EncodedFileOutput({
-        filepath: storagePath,
-        fileType: EncodedFileType.MP4,
-        output: {
-          case: 's3',
-          value: new S3Upload({
+      const output = new Output({
+        file: new FileOutput({
+          filepath: storagePath,
+          fileType: EncodedFileType.MP4,
+        }),
+        storage: new StorageConfig({
+          s3: new S3Upload({
             accessKey: storage.accessKey,
             secret: storage.secret,
             bucket: storage.bucket,
@@ -172,20 +182,24 @@ Deno.serve(async (request: Request) => {
             endpoint: storage.endpoint,
             forcePathStyle: true,
           }),
-        },
+        }),
       })
-      const egress = await api.egress.startRoomCompositeEgress(room.room_name, {
-        layout: 'grid',
-        file,
-        webhooks: [{ url: webhookUrl }],
+      const request = new StartEgressRequest({
+        roomName: room.room_name,
+        template: new TemplateSource({ layout: 'grid' }),
+        outputs: [output],
+        webhooks: [new WebhookConfig({ url: webhookUrl })],
       })
+      const egress = await api.egress.startEgress(request)
       if (!egress.egressId) throw new Error('LiveKit did not return an Egress ID.')
+      startedEgressId = egress.egressId
       const { error: updateError } = await admin.from('live_recordings')
         .update({ egress_id: egress.egressId, updated_at: new Date().toISOString() })
         .eq('id', recordingId)
       if (updateError) throw new Error('Egress started, but its recording record could not be updated.')
       return json({ started: true, recordingId, egressId: egress.egressId })
     } catch (error) {
+      if (startedEgressId && api) await api.egress.stopEgress(startedEgressId).catch(() => undefined)
       await admin.from('live_recordings').update({
         status: 'failed',
         ended_at: new Date().toISOString(),
@@ -203,7 +217,8 @@ Deno.serve(async (request: Request) => {
     .eq('host_id', userId)
     .eq('status', 'processing')
     .maybeSingle()
-  if (activeError || !active?.egress_id) return json({ stopped: true, alreadyStopped: true })
+  if (activeError) return json({ error: 'Could not load the active recording.' }, 500)
+  if (!active?.egress_id) return json({ stopped: true, alreadyStopped: true })
   try {
     const api = createLiveKitApi()
     await api.egress.stopEgress(active.egress_id)
