@@ -7,7 +7,7 @@ This checklist records the live production state and the remaining provider-owne
 - Supabase project: `wqakxkumflxptmhwktoz`.
 - The production database records 41 timestamped migrations; the repository contains the exact same 41 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
-- The private `tikora-media` bucket exists.
+- The private `tikora-replays` bucket exists.
 - All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
@@ -47,12 +47,13 @@ The public browser variable `VITE_LIVEKIT_URL` should be set to the matching Liv
 
 The repository now contains authenticated start/stop controls, a signed Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
 
-- Enable the Supabase Storage S3 protocol for project `wqakxkumflxptmhwktoz`.
+- Enable the Supabase Storage S3 protocol for project `wqakxkumflxptmhwktoz`. The migration creates a dedicated private `tikora-replays` bucket capped at 1 GiB; the existing `tikora-media` bucket remains limited to 25 MB for ordinary uploads.
+- Increase the project's global Storage maximum upload size to at least 1 GiB in Supabase project settings. The global limit must be high enough for the replay bucket's 1 GiB per-file cap; if the plan does not allow that, recording duration/bitrate or the bucket cap must be reduced before activation.
 - Create a server-only S3 access key and secret in Supabase Storage settings. These keys bypass Storage RLS; never expose them to the browser or commit them.
 - Set Edge Function secrets:
   - `LIVEKIT_EGRESS_S3_ENDPOINT` — the HTTPS project Storage S3 endpoint ending in `/storage/v1/s3`.
   - `LIVEKIT_EGRESS_S3_REGION` — the project's Storage region (currently `ca-central-1`).
-  - `LIVEKIT_EGRESS_S3_BUCKET` — `tikora-media`.
+  - `LIVEKIT_EGRESS_S3_BUCKET` — `tikora-replays`.
   - `LIVEKIT_EGRESS_S3_ACCESS_KEY` and `LIVEKIT_EGRESS_S3_SECRET` — the generated Supabase Storage S3 credentials.
   - `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and `LIVEKIT_URL` — the existing LiveKit server credentials.
 - Ensure the LiveKit project has Egress enabled. LiveKit Cloud includes Egress for eligible projects; self-hosted deployments must separately deploy and size Egress workers.
