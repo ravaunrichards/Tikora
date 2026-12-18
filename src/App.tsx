@@ -4451,7 +4451,7 @@ function App() {
 
       const { data: savedProfile, error } = await client.from('profiles')
         .update(profileUpdate)
-        .eq('id', account.user.id)
+        .eq('id', session.user.id)
         .select('id')
         .maybeSingle()
       if (error) throw new Error('Profile could not be saved: ' + error.message)
