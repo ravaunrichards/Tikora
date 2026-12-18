@@ -2726,7 +2726,7 @@ export type Database = {
           currency_code: string
           id: string
           idempotency_key: string
-          package_id: string
+          package_id: string | null
           provider: string
           provider_capture_id: string | null
           provider_order_id: string | null
@@ -2744,7 +2744,7 @@ export type Database = {
           currency_code: string
           id?: string
           idempotency_key: string
-          package_id: string
+          package_id: string | null
           provider?: string
           provider_capture_id?: string | null
           provider_order_id?: string | null
@@ -2823,6 +2823,39 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_topup_settings: {
+        Row: {
+          id: boolean
+          currency_code: string
+          price_per_coin: number | null
+          min_custom_coins: number
+          max_custom_coins: number
+          custom_enabled: boolean
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          currency_code?: string
+          price_per_coin?: number | null
+          min_custom_coins?: number
+          max_custom_coins?: number
+          custom_enabled?: boolean
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          currency_code?: string
+          price_per_coin?: number | null
+          min_custom_coins?: number
+          max_custom_coins?: number
+          custom_enabled?: boolean
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       wallet_transactions: {
         Row: {
           amount: number
@@ -2894,6 +2927,42 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_wallet_topup_packages: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          label: string
+          coins: number
+          amount: number
+          currency_code: string
+          display_order: number
+          active: boolean
+          created_at: string
+          updated_at: string
+        }[]
+      }
+      admin_save_wallet_topup_package: {
+        Args: {
+          p_id: string | null
+          p_label: string
+          p_coins: number
+          p_amount: number
+          p_currency_code: string
+          p_display_order: number
+          p_active: boolean
+        }
+        Returns: string
+      }
+      admin_save_wallet_topup_settings: {
+        Args: {
+          p_currency_code: string
+          p_price_per_coin: number | null
+          p_min_custom_coins: number
+          p_max_custom_coins: number
+          p_custom_enabled: boolean
+        }
+        Returns: boolean
+      }
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_accounts: {
         Args: { p_search?: string }
