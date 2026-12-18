@@ -1523,20 +1523,32 @@ function App() {
         // lists must resolve every account ID from the real follows/blocks tables.
         const relationshipIds = [...new Set([...followedCreators, ...followerCreatorIds, ...blockedCreatorIds])]
           .filter((id) => id !== account.user.id)
-        const { data: relationshipProfiles, error: relationshipProfilesError } = relationshipIds.length
-          ? await apiClient.from('profiles')
+        const relationshipProfiles: Array<{
+          id: string
+          username: string
+          display_name: string
+          bio?: string
+          avatar_url?: string | null
+          avatar_path?: string | null
+          cover_url?: string | null
+          cover_path?: string | null
+        }> = []
+        for (let index = 0; index < relationshipIds.length; index += 100) {
+          const batch = relationshipIds.slice(index, index + 100)
+          const { data: batchProfiles, error: relationshipProfilesError } = await apiClient.from('profiles')
             .select('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path')
-            .in('id', relationshipIds)
-          : { data: [], error: null }
-        if (cancelled) return
-        if (relationshipProfilesError) {
-          setNetworkCreators([])
-          notify('Your friends and follow lists could not be loaded: ' + relationshipProfilesError.message)
-          return
+            .in('id', batch)
+          if (cancelled) return
+          if (relationshipProfilesError) {
+            setNetworkCreators([])
+            notify('Your friends and follow lists could not be loaded: ' + relationshipProfilesError.message)
+            return
+          }
+          relationshipProfiles.push(...(batchProfiles ?? []))
         }
 
         const uniqueProfiles = Array.from(new Map(
-          [...(data ?? []), ...(relationshipProfiles ?? [])].map((profile) => [profile.id, profile]),
+          [...(data ?? []), ...relationshipProfiles].map((profile) => [profile.id, profile]),
         ).values())
         const likeCountResult = await apiClient.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: uniqueProfiles.map((profile) => profile.id) })
         const creatorLikeCounts = new Map<string, number>((likeCountResult.data ?? []).map((row: { profile_id: string; likes_count: number }) => [row.profile_id, Number(row.likes_count)] as const))
