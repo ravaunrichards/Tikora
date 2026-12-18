@@ -157,3 +157,156 @@ export async function setTikoraLandscapeMode(enabled: boolean): Promise<boolean>
   orientation.unlock?.()
   return false
 }
+
+export type TikoraLiveVideoEffectOptions = {
+  effectName?: string
+  overlayText?: string
+  overlayColor?: string
+  overlayStyle?: 'Bold' | 'Outline' | 'Italic'
+  stickers?: string[]
+}
+
+export type TikoraLiveVideoEffects = {
+  update: (options: TikoraLiveVideoEffectOptions) => void
+  stop: () => Promise<void>
+}
+
+/**
+ * Composite creator effects into the actual camera MediaStreamTrack before
+ * publishing it to LiveKit. The original camera track is retained and
+ * restored when the effect pipeline is stopped.
+ */
+export async function startTikoraLiveVideoEffects(
+  room: Room,
+  initialOptions: TikoraLiveVideoEffectOptions = {},
+): Promise<TikoraLiveVideoEffects> {
+  const participant = room.localParticipant
+  const cameraPublication = [...participant.videoTrackPublications.values()]
+    .find((publication) => publication.source === Track.Source.Camera && publication.track)
+  const originalTrack = cameraPublication?.track
+  if (!originalTrack) throw new Error('Enable your camera before applying LIVE effects.')
+
+  const sourceTrack = originalTrack.mediaStreamTrack
+  if (!sourceTrack || sourceTrack.readyState !== 'live') {
+    throw new Error('The camera track is not available for LIVE effects.')
+  }
+  if (typeof document === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+    throw new Error('Outgoing LIVE effects are not supported by this browser or device.')
+  }
+
+  const settings = sourceTrack.getSettings()
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(640, settings.width ?? 1280)
+  canvas.height = Math.max(360, settings.height ?? 720)
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Could not initialize the LIVE effects renderer.')
+
+  const video = document.createElement('video')
+  video.muted = true
+  video.playsInline = true
+  video.srcObject = new MediaStream([sourceTrack])
+  await video.play()
+
+  let options = { ...initialOptions }
+  let animationFrame = 0
+  const render = () => {
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      const width = canvas.width
+      const height = canvas.height
+      context.clearRect(0, 0, width, height)
+      context.save()
+      context.filter = liveVideoFilter(options.effectName ?? '')
+      context.drawImage(video, 0, 0, width, height)
+      context.restore()
+
+      const stickers = (options.stickers ?? []).filter(Boolean).slice(0, 8)
+      if (stickers.length) {
+        context.save()
+        context.font = '48px sans-serif'
+        context.textAlign = 'right'
+        stickers.forEach((sticker, index) => context.fillText(sticker, width - 28, 64 + index * 58))
+        context.restore()
+      }
+
+      const text = (options.overlayText ?? '').trim().slice(0, 80)
+      if (text) {
+        context.save()
+        const style = options.overlayStyle ?? 'Bold'
+        context.font = \`\${style === 'Italic' ? 'italic ' : ''}bold 42px sans-serif\`
+        context.textAlign = 'center'
+        context.textBaseline = 'bottom'
+        context.lineWidth = 5
+        context.strokeStyle = 'rgba(0,0,0,.72)'
+        context.fillStyle = options.overlayColor ?? '#ffffff'
+        context.strokeText(text, width / 2, height - 34, width - 48)
+        if (style !== 'Outline') context.fillText(text, width / 2, height - 34, width - 48)
+        context.restore()
+      }
+    }
+    animationFrame = requestAnimationFrame(render)
+  }
+  render()
+
+  const canvasStream = canvas.captureStream(30)
+  const processedTrack = canvasStream.getVideoTracks()[0]
+  if (!processedTrack) {
+    video.pause()
+    video.srcObject = null
+    cancelAnimationFrame(animationFrame)
+    throw new Error('The LIVE effects renderer did not create a video track.')
+  }
+
+  let originalUnpublished = false
+  try {
+    await participant.unpublishTrack(originalTrack, false)
+    originalUnpublished = true
+    await participant.publishTrack(processedTrack, { source: Track.Source.Camera, name: 'Tikora LIVE effects' })
+  } catch (error) {
+    cancelAnimationFrame(animationFrame)
+    video.pause()
+    video.srcObject = null
+    canvasStream.getTracks().forEach((track) => track.stop())
+    if (originalUnpublished) {
+      await participant.publishTrack(originalTrack).catch(() => undefined)
+    }
+    throw error
+  }
+
+  let stopped = false
+  return {
+    update(nextOptions) {
+      if (!stopped) options = { ...nextOptions }
+    },
+    async stop() {
+      if (stopped) return
+      stopped = true
+      cancelAnimationFrame(animationFrame)
+      video.pause()
+      video.srcObject = null
+      const published = [...participant.videoTrackPublications.values()]
+        .find((publication) => publication.track?.mediaStreamTrack === processedTrack)?.track
+      if (published) await participant.unpublishTrack(published, false)
+      canvasStream.getTracks().forEach((track) => track.stop())
+      if (sourceTrack.readyState === 'live' && participant.isConnected) {
+        await participant.publishTrack(originalTrack).catch(() => undefined)
+      }
+    },
+  }
+}
+
+function liveVideoFilter(effectName: string): string {
+  const filters: Record<string, string> = {
+    'Vintage Glow': 'sepia(.35) contrast(1.08) saturate(1.18)',
+    'Soft Focus': 'blur(.35px) brightness(1.08) saturate(1.12)',
+    'Black & White': 'grayscale(1)',
+    'Warm Sunset': 'sepia(.22) saturate(1.35) hue-rotate(-8deg)',
+    'Cool Tone': 'saturate(.9) hue-rotate(12deg)',
+    'High Contrast': 'contrast(1.35) saturate(1.15)',
+    'Dreamy': 'brightness(1.12) saturate(1.2)',
+    'Neon': 'contrast(1.25) saturate(1.8) hue-rotate(18deg)',
+    'Comic Book': 'contrast(1.55) saturate(1.5)',
+    'Surveillance': 'grayscale(1) contrast(1.2)',
+  }
+  return filters[effectName] ?? 'none'
+}
+
