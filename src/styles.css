@@ -1006,7 +1006,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .gifter-reference-panels figcaption { margin-top:5px; color:#8b97b2; font-size:7px; text-align:center; }
 .profile-avatar-shell { position:relative; width:88px; height:88px; flex:0 0 88px; overflow:visible; border:3px solid rgba(255,255,255,.14); border-radius:50%; background:#222944; }
 .profile-avatar-shell img { display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
-.profile-avatar-add { position:absolute; right:-7px; bottom:-5px; z-index:1; display:grid; place-items:center; width:25px; height:25px; border:2px solid #12172a; border-radius:50%; color:#10202a; background:#75e0d2; font-size:15px; box-shadow:0 2px 9px rgba(0,0,0,.28); }
+
 .profile-edit-form { display:grid; gap:8px; }
 .profile-edit-form h2 { margin:5px 0; font-size:18px; }
 .profile-content-tabs { justify-content:center; margin-top:18px; border-bottom:1px solid rgba(190,203,255,.11); }
