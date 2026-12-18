@@ -1,0 +1,19 @@
+.tikora-3d-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  overflow: visible;
+  vertical-align: middle;
+  filter: drop-shadow(0 3px 5px rgba(2, 5, 18, .42));
+  transition: transform .18s ease, filter .18s ease;
+}
+button:hover > .tikora-3d-icon,
+.nav-item:hover .tikora-3d-icon {
+  transform: translateY(-1.5px) scale(1.045);
+  filter: drop-shadow(0 5px 8px rgba(61, 211, 229, .2));
+}
+.nav-item.active .tikora-3d-icon {
+  filter: drop-shadow(0 0 8px rgba(255, 111, 166, .36));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tikora-3d-icon { transition: none; }
+}
