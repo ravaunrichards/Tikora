@@ -24,6 +24,7 @@ import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
+import AdminCentre from './AdminCentre'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
 import Faq from './Faq'
@@ -40,7 +41,7 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import './public-profile.css'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
+type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -643,6 +644,7 @@ function App() {
     }
   }, [screen])
   const [session, setSession] = useState<Session | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'Sign in' | 'Create account'>('Sign in')
@@ -1087,6 +1089,21 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    const client = supabase
+    const userId = session?.user.id
+    let cancelled = false
+    if (!client || !userId) {
+      setIsAdmin(false)
+      return
+    }
+    void client.from('tikora_admins').select('role').eq('user_id', userId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled) setIsAdmin(!error && Boolean(data?.role))
+      })
+    return () => { cancelled = true }
+  }, [session?.user.id])
   
   // Authenticated wallets and gift catalogues are sourced from Supabase, never local demo state.
   useEffect(() => {
@@ -5648,7 +5665,7 @@ function App() {
         <Brand />
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
-          {navigation.map((item) => (
+          {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: '◆', label: 'Admin Centre' }] : [])].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
@@ -5675,6 +5692,7 @@ function App() {
           <div className="mobile-brand"><Brand /></div>
           <div className="topbar-search" onClick={() => setScreen('discover')}><span>⌕</span><span>Search Tikora</span><kbd>⌘ K</kbd></div>
           <div className="topbar-actions">
+            {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre">◆</button>}
             <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs">?</button>
             <button className="icon-button topbar-icon" onClick={() => setScreen('notifications')} aria-label="Open notifications">♧<i /></button>
             <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio">▣</button>
@@ -5683,6 +5701,7 @@ function App() {
           </div>
         </header>
         <main className="main-content">
+          {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}
