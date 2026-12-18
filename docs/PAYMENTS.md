@@ -53,6 +53,14 @@ A trusted administrator must define the package policy and add rows to `public.w
 
 The backend snapshots the selected package's coin quantity, amount and currency into the order. Client-submitted prices and coin quantities are ignored. The PayPal purchase-unit custom reference is matched to the internal order before crediting.
 
+## Administrator-managed packages and custom quantities
+
+The Admin Centre includes a Wallet & coins section. Authorized administrators can create, edit, activate and deactivate fixed packages. Package rows are inactive by default and only active rows appear to customers. Every package change is recorded in the existing Tikora administrator audit log.
+
+Administrators can also configure custom coin pricing with a currency, a price-per-coin rate, and minimum/maximum quantities. Custom purchases remain disabled until an administrator enters an approved rate and explicitly enables the option. The customer submits only a coin quantity; the PayPal Edge Function reads the current settings and calculates the payable amount server-side. Client-supplied prices are never trusted. Custom order rows store the verified coin and fiat amount snapshot and do not require a fixed package ID.
+
+Do not enable custom purchases or activate packages until the approved commercial pricing and PayPal merchant setup have been verified.
+
 ## Recharge history
 
 The wallet displays the ten most recent top-up orders for the signed-in account, newest first. The query is scoped to the authenticated user and is also constrained by the `wallet_topup_orders` row-level security policy. It shows the package coin quantity, fiat amount, creation time and order state (pending, completed, failed or cancelled); it never displays or stores card details.
