@@ -4,7 +4,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './rankings.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 
-type RankingTab = 'Daily' | 'League' | 'Popular LIVE' | 'History'
+type RankingTab = 'Daily' | 'League' | 'Popular' | 'History'
 type LeagueTierId = (typeof leagueTiers)[number]['id']
 
 type DailyRankingRow = {
@@ -269,7 +269,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       )}
 
       <nav className="ranking-tabs" aria-label="Ranking sections">
-        {(['Daily', 'League', 'Popular LIVE', 'History'] as const).map((item) => (
+        {(['Daily', 'League', 'Popular', 'History'] as const).map((item) => (
           <button key={item} type="button" className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>
             {item}
           </button>
@@ -361,10 +361,10 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
         </div>
       )}
 
-      {tab === 'Popular LIVE' && (
+      {tab === 'Popular' && (
         <section className="panel-card ranking-panel">
           <div className="section-heading-row compact">
-            <div><div className="eyebrow">LIVE RIGHT NOW</div><h2>Popular LIVE</h2></div>
+            <div><div className="eyebrow">LIVE RIGHT NOW</div><h2>Popular</h2></div>
             <span className="period-chip">{popularLiveRows.length} public rooms</span>
           </div>
           <p className="ranking-explainer">Public rooms are ordered by recent viewer heartbeats, with gift activity as a tie-break. Private and follower-only rooms are not listed here.</p>
