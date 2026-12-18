@@ -38,9 +38,25 @@ export default function LiveKitControlCentre() {
   const refresh = useCallback(async () => {
     setLoading(true)
     setError('')
-    const jobs = await Promise.allSettled([
-      call('list_rooms'), call('list_egress'), call('list_ingress'), call('health'),
-    ])
+    try {
+      const health = await call('health')
+      const state = health as { configured: boolean; connected: boolean }
+      setConnection(state)
+      if (!state.configured || !state.connected) {
+        setRooms([])
+        setParticipants([])
+        setEgresses([])
+        setIngresses([])
+        setLoading(false)
+        return
+      }
+    } catch (cause) {
+      setConnection({ configured: true, connected: false })
+      setError(cause instanceof Error ? cause.message : 'LiveKit connection health could not be checked.')
+      setLoading(false)
+      return
+    }
+    const jobs = await Promise.allSettled([call('list_rooms'), call('list_egress'), call('list_ingress')])
     const failures: string[] = []
     if (jobs[0].status === 'fulfilled') setRooms((jobs[0].value?.rooms || []) as LiveRoom[])
     else failures.push(jobs[0].reason instanceof Error ? jobs[0].reason.message : 'Rooms could not be loaded.')
@@ -48,8 +64,6 @@ export default function LiveKitControlCentre() {
     else failures.push(jobs[1].reason instanceof Error ? jobs[1].reason.message : 'Egress could not be loaded.')
     if (jobs[2].status === 'fulfilled') setIngresses((jobs[2].value?.items || []) as Ingress[])
     else failures.push(jobs[2].reason instanceof Error ? jobs[2].reason.message : 'Ingress could not be loaded.')
-    if (jobs[3].status === 'fulfilled') setConnection(jobs[3].value as { configured: boolean; connected: boolean })
-    else failures.push(jobs[3].reason instanceof Error ? jobs[3].reason.message : 'Connection health could not be checked.')
     setError(failures.join(' · '))
     setLoading(false)
   }, [call])
