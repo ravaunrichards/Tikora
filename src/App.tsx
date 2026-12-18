@@ -244,19 +244,10 @@ const creatorStickers = [
   { name: 'Heart Hands', category: 'Emoji', icon: '🫶' },
   { name: 'Party Balloons', category: 'Mood', icon: '🎈' },
 ]
-const studioNotificationSeed: NotificationItem[] = [
-  { id: 'n1', title: 'New co-host invitation', detail: 'Nia James invited you to join a LIVE room.', time: '2 min ago', kind: 'live', read: false },
-  { id: 'n2', title: 'Fan Club milestone', detail: 'Your community is close to its next supporter milestone.', time: '26 min ago', kind: 'reward', read: false },
-  { id: 'n3', title: 'New follower', detail: 'Marcus Reid started following your creator page.', time: '1 hr ago', kind: 'social', read: false },
-  { id: 'n4', title: 'LIVE recording ready', detail: 'Your latest preview recording is ready in Creator Studio.', time: 'Yesterday', kind: 'live', read: true },
-  { id: 'n5', title: 'Tikora creator update', detail: 'Review your LIVE settings and community guidelines.', time: 'Yesterday', kind: 'system', read: true },
-]
+const studioNotificationSeed: NotificationItem[] = []
 
-const liveComments = [
-  { name: 'niaonair', text: 'The energy is unreal ✨' },
-  { name: 'marcusmakes', text: 'Let’s gooo!' },
-  { name: 'keishabloom', text: 'Sending love from the island 💗' },
-]
+const liveComments: { name: string; text: string }[] = []
+
 
 function Avatar({
   initials,
