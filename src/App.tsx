@@ -5414,7 +5414,7 @@ function App() {
                   <span><strong>{event.senderName}</strong> sent {event.quantity > 1 ? event.quantity + ' × ' : ''}{event.giftName} to {event.recipientName}{event.comboCount > 1 ? <b> · {event.comboCount}× combo</b> : null}</span>
                 </div>)}
               </div>
-              <div className="cohost-arrangement-bar">
+              {activeRoom.mode !== 'Audio only' && <div className="cohost-arrangement-bar">
                 <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Co-host roles stay separate from Multi-Guest participants.</span></div>
                 <div className="cohost-arrangement-options">
                   {coHostArrangements.map((option) => (
@@ -5423,8 +5423,14 @@ function App() {
                     </button>
                   ))}
                 </div>
-              </div>
-              <div className={'room-stage stage-hosts ' + (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams')}>
+              </div>}
+              {activeRoom.mode === 'Audio only' ? (
+                <section className="audio-only-live-stage" aria-label="Audio-only LIVE broadcast">
+                  <div className="audio-only-live-orb" aria-hidden="true"><span>♫</span><i /><i /><i /><i /></div>
+                  <strong>Audio-only LIVE</strong>
+                  <span>Live audio broadcast · No video participants</span>
+                </section>
+              ) : <div className={'room-stage stage-hosts ' + (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams')}>
                 {(() => {
                   const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
                   const renderHostPlaceholder = (key: string) => (
@@ -5461,8 +5467,8 @@ function App() {
                     return participant ? renderHostTile(participant, index) : renderHostPlaceholder('host-' + index)
                   })
                 })()}
-              </div>
-              {participants.some((participant) => participant.role === 'Guest') && (
+              </div>}
+              {activeRoom.mode !== 'Audio only' && participants.some((participant) => participant.role === 'Guest') && (
                 <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-')}>
                   <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{participants.filter((participant) => participant.role === 'Guest').length} guests · {layout}</span></div>
                   <div className="multi-guest-stage-grid">
@@ -5476,7 +5482,7 @@ function App() {
                   </div>
                 </section>
               )}
-              <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>
+              {activeRoom.mode === 'Audio only' ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · Camera, host tiles and guest tiles are not displayed</div> : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
@@ -5488,9 +5494,11 @@ function App() {
                       <button className={landscapeModeActive ? 'room-control active' : 'room-control'} aria-pressed={landscapeModeActive} onClick={() => void toggleLiveLandscapeMode()}><span>▱</span><small>{landscapeModeActive ? 'Portrait' : 'Landscape'}</small></button>
                     </>
                     : null}
-                <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
-                <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
-                <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
+                {activeRoom.mode !== 'Audio only' && <>
+                  <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
+                  <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
+                  <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
+                </>}
                 {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
                 <button className="room-control" disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Gifts'}</small></button>
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
