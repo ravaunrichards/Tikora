@@ -2191,8 +2191,18 @@ function App() {
           .eq('room_id', liveRoomId).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoomId).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled, recording_active').eq('id', liveRoomId).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoomId).maybeSingle(),
       ])
+      if (cancelled) return
+      let recordingActive = false
+      if (liveRecordingConfigured) {
+        const { data: recordingState, error: recordingStateError } = await apiClient.from('live_rooms')
+          .select('recording_active')
+          .eq('id', liveRoomId)
+          .maybeSingle()
+        if (recordingStateError) notify('LIVE recording status could not be loaded: ' + recordingStateError.message)
+        else recordingActive = recordingState?.recording_active === true
+      }
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
       else if (roomConfig) {
@@ -2204,7 +2214,7 @@ function App() {
         setLiveCommentsEnabled(roomConfig.comments_enabled !== false)
         setLiveQuality(videoQualityFromDatabase(roomConfig.video_quality))
         setLiveReplayEnabled(roomConfig.replay_enabled !== false)
-        setActiveRoom((current) => current && current.id === liveRoomId ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false, commentsEnabled: roomConfig.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomConfig.video_quality), replayEnabled: roomConfig.replay_enabled !== false, recordingActive: roomConfig.recording_active === true } : current)
+        setActiveRoom((current) => current && current.id === liveRoomId ? { ...current, giftsEnabled: roomConfig.gifts_enabled !== false, commentsEnabled: roomConfig.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomConfig.video_quality), replayEnabled: roomConfig.replay_enabled !== false, recordingActive } : current)
       }
       if (goalError) notify('LIVE goal could not be loaded: ' + goalError.message)
       else if (goal) {
