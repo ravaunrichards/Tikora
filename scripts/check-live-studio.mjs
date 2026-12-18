@@ -15,7 +15,7 @@ for (const snippet of [
   "enableTikoraPublisherMedia(room, broadcastMode, liveQuality)",
   "function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode",
   "function audienceFromDatabase(value: string | null | undefined)",
-  "enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))",
+  "enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))",
   "activeRoom?.commentsEnabled",
   "activeRoom.commentsEnabled === false",
   "Comments are disabled by the host.",
