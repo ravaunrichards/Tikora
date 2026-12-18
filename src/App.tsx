@@ -709,7 +709,7 @@ function App() {
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
   const [feedTab, setFeedTab] = useState<'For you' | 'Following'>('For you')
-  const [friendsTab, setFriendsTab] = useState<'Friends' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
+  const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
   const [liveAudience, setLiveAudience] = useSavedState<'Public' | 'Followers' | 'Invite only'>('tikora.live.audience', 'Public')
@@ -1557,7 +1557,39 @@ function App() {
           notify('Creator directory could not load: ' + error.message)
           return
         }
-        const likeCountResult = await apiClient.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: (data ?? []).map((profile: { id: string }) => profile.id) })
+
+        // The discovery directory is intentionally limited for performance, but relationship
+        // lists must resolve every account ID from the real follows/blocks tables.
+        const relationshipIds = [...new Set([...followedCreators, ...followerCreatorIds, ...blockedCreatorIds])]
+          .filter((id) => id !== account.user.id)
+        const relationshipProfiles: Array<{
+          id: string
+          username: string
+          display_name: string
+          bio?: string
+          avatar_url?: string | null
+          avatar_path?: string | null
+          cover_url?: string | null
+          cover_path?: string | null
+        }> = []
+        for (let index = 0; index < relationshipIds.length; index += 100) {
+          const batch = relationshipIds.slice(index, index + 100)
+          const { data: batchProfiles, error: relationshipProfilesError } = await apiClient.from('profiles')
+            .select('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path')
+            .in('id', batch)
+          if (cancelled) return
+          if (relationshipProfilesError) {
+            setNetworkCreators([])
+            notify('Your friends and follow lists could not be loaded: ' + relationshipProfilesError.message)
+            return
+          }
+          relationshipProfiles.push(...(batchProfiles ?? []))
+        }
+
+        const uniqueProfiles = Array.from(new Map(
+          [...(data ?? []), ...relationshipProfiles].map((profile) => [profile.id, profile] as const),
+        ).values())
+        const likeCountResult = await apiClient.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: uniqueProfiles.map((profile) => profile.id) })
         const creatorLikeCounts = new Map<string, number>((likeCountResult.data ?? []).map((row: { profile_id: string; likes_count: number }) => [row.profile_id, Number(row.likes_count)] as const))
         const colors = [
           'linear-gradient(135deg,#f7a1c4,#7541a8)',
@@ -1565,7 +1597,7 @@ function App() {
           'linear-gradient(135deg,#fbbf24,#fb7185)',
           'linear-gradient(135deg,#7dd3fc,#8b5cf6)',
         ]
-        const mappedCreators = await Promise.all((data ?? []).map(async (profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null; avatar_path?: string | null; cover_url?: string | null; cover_path?: string | null }, index: number) => {
+        const mappedCreators = await Promise.all(uniqueProfiles.map(async (profile: { id: string; username: string; display_name: string; bio?: string; avatar_url?: string | null; avatar_path?: string | null; cover_url?: string | null; cover_path?: string | null }, index: number) => {
           let avatarUrl = profile.avatar_url ?? null
           let coverUrl = profile.cover_url ?? null
           if (profile.avatar_path) {
@@ -1601,7 +1633,7 @@ function App() {
     }
     void loadNetworkCreators()
     return () => { cancelled = true }
-  }, [session?.user.id])
+  }, [session?.user.id, followedCreators, followerCreatorIds, blockedCreatorIds])
 
   useEffect(() => {
     const client = supabase
@@ -4898,14 +4930,35 @@ function App() {
       if (friendsTab === 'Blocked') return isBlocked
       if (isBlocked) return false
       if (friendsTab === 'Friends') return followedCreators.includes(creator.id) && followerCreatorIds.includes(creator.id)
+      if (friendsTab === 'Followers') return followerCreatorIds.includes(creator.id)
       if (friendsTab === 'Following') return followedCreators.includes(creator.id)
       return !followedCreators.includes(creator.id)
     })
+    const listTitle = friendsTab === 'Friends' ? 'Your friends'
+      : friendsTab === 'Followers' ? 'Your followers'
+      : friendsTab === 'Following' ? 'People you follow'
+      : friendsTab === 'Blocked' ? 'Blocked accounts'
+      : 'Meet your next favourite'
+    const listEyebrow = friendsTab === 'Friends' ? 'MUTUAL CONNECTIONS'
+      : friendsTab === 'Followers' ? 'PEOPLE FOLLOWING YOU'
+      : friendsTab === 'Following' ? 'YOUR FOLLOWING LIST'
+      : friendsTab === 'Blocked' ? 'BLOCKED ACCOUNTS'
+      : 'PEOPLE TO CONNECT WITH'
+    const emptyTitle = friendsTab === 'Friends' ? 'No mutual friends yet'
+      : friendsTab === 'Followers' ? 'No followers yet'
+      : friendsTab === 'Following' ? 'Your following list is quiet'
+      : friendsTab === 'Blocked' ? 'No blocked accounts'
+      : 'No people found'
+    const emptyDescription = friendsTab === 'Friends' ? 'When someone you follow follows you back, they will appear here.'
+      : friendsTab === 'Followers' ? 'People who follow your Tikora profile will appear here.'
+      : friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.'
+      : friendsTab === 'Blocked' ? 'Accounts you block will be listed here so you can unblock them.'
+      : 'Try another search or category.'
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="See mutual friends, manage the people you follow and discover new creators." />
+        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="See your followers, mutual friends, manage who you follow and discover new creators." />
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
-          {(['Friends', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
+          {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
           ))}
         </div>
@@ -4916,12 +4969,10 @@ function App() {
           ))}
         </div>}
         <div className="section-heading-row">
-          <div><div className="eyebrow">{friendsTab === 'Friends' ? 'MUTUAL CONNECTIONS' : friendsTab === 'Following' ? 'YOUR FOLLOWING LIST' : friendsTab === 'Blocked' ? 'BLOCKED ACCOUNTS' : 'PEOPLE TO CONNECT WITH'}</div>
-            <h2>{friendsTab === 'Friends' ? 'Your friends' : friendsTab === 'Following' ? 'People you follow' : friendsTab === 'Blocked' ? 'Blocked accounts' : 'Meet your next favourite'}</h2>
-          </div>
+          <div><div className="eyebrow">{listEyebrow}</div><h2>{listTitle}</h2></div>
           <span className="muted-count">{friendsCreators.length} people</span>
         </div>
-        {friendsCreators.length > 0 ? <div className="creator-grid">
+        {networkProfilesLoading && !friendsCreators.length ? <div className="studio-empty">Loading your Tikora connections…</div> : friendsCreators.length > 0 ? <div className="creator-grid">
           {friendsCreators.map((creator, index) => {
             const isBlocked = blockedCreatorIds.includes(creator.id)
             return (
@@ -4950,7 +5001,7 @@ function App() {
               </article>
             )
           })}
-        </div> : <div className="empty-state"><span>♧</span><h3>{friendsTab === 'Friends' ? 'No mutual friends yet' : friendsTab === 'Following' ? 'Your following list is quiet' : friendsTab === 'Blocked' ? 'No blocked accounts' : 'No people found'}</h3><p>{friendsTab === 'Friends' ? 'When someone you follow follows you back, they will appear here.' : friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.' : friendsTab === 'Blocked' ? 'Accounts you block will be listed here so you can unblock them.' : 'Try another search or category.'}</p><button className="button button-primary" onClick={() => setFriendsTab('Discover people')}>Find people</button></div>}
+        </div> : <div className="empty-state"><span>♧</span><h3>{emptyTitle}</h3><p>{emptyDescription}</p><button className="button button-primary" onClick={() => setFriendsTab('Discover people')}>Find people</button></div>}
         {friendsTab === 'Discover people' && <div className="discover-banner">
           <div><div className="eyebrow">MAKE IT A MOMENT</div><h2>Your camera. Your story.</h2><p>Start a room and invite your people on screen with you.</p></div>
           <button className="button button-primary" onClick={openStudio}>Start a LIVE <span>→</span></button>
