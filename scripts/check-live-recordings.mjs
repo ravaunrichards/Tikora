@@ -27,6 +27,7 @@ for (const snippet of [
   "?? 'tikora-replays'",
   "new StartEgressRequest",
   "new TemplateSource",
+  "audioOnly: room.mode === 'Audio only'",
   "new Output",
   "forcePathStyle: true",
   "visibility: 'private'",
