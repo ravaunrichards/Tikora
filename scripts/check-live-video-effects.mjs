@@ -21,10 +21,12 @@ for (const snippet of [
 }
 
 assert.equal(
-  (app.match(/startTikoraLiveVideoEffects\(room/g) ?? []).length,
+  (app.match(/enableTikoraPublisherMedia\(room,/g) ?? []).length,
   3,
-  'Host, Co-Host and Multi-Guest camera publishers must all use the same outgoing effects pipeline',
+  'Host, Co-Host and Multi-Guest camera publisher entry points must retain shared media setup',
 )
+assert.ok(app.includes('startTikoraLiveVideoEffects(liveKitRoom, options)'), 'Every active local camera publisher must be eligible for the outgoing effects pipeline')
+assert.ok(app.includes("activeRoom.mode !== 'Camera' || cameraOff"), 'Audio-only and disabled-camera states must not start the video compositor')
 assert.ok(app.includes('liveVideoEffectsRef.current?.update'), 'LIVE effect changes must update the outgoing video compositor')
 assert.ok(app.includes('liveVideoEffectsRef.current?.stop()'), 'LIVE disconnect must restore and release the original camera track')
 assert.equal(packageJson.scripts['check:live-video-effects'], 'node scripts/check-live-video-effects.mjs')
