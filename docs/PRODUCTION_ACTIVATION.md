@@ -59,6 +59,8 @@ The repository now contains authenticated start/stop controls, a signed Egress w
 - Register or allow the per-egress webhook URL `https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/livekit-recording-webhook` in the LiveKit project. The webhook is signature-verified with the same LiveKit API key and secret.
 - Deploy `livekit-recording` with JWT verification enabled and `livekit-recording-webhook` with JWT verification disabled (LiveKit signs its webhook requests).
 - Apply migration `20261218090000_042_livekit_egress_recordings.sql` after reviewing the PR and confirm the `live_recordings` columns and indexes exist.
+- Deploy the merged Edge Functions and apply the migration before exposing the frontend controls.
+- Set the public Render/build variable `VITE_LIVEKIT_EGRESS_ENABLED=true` only after the migration, Edge Functions, S3 credentials and webhook have been verified. It defaults to `false` so a normal frontend deployment does not call an unavailable recording endpoint.
 - Test a private camera LIVE and an audio-only LIVE with a real host account. Confirm MP4 upload, webhook completion, private access, one-hour signed playback, host stop and failure handling. Do not test by creating fake user accounts or synthetic wallet activity.
 
 The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
