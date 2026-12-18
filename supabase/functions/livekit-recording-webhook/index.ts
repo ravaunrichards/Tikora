@@ -36,7 +36,7 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const isComplete = egressInfo.status === 3 || egressInfo.status === 'EGRESS_COMPLETE'
+  const isComplete = egressInfo.status === 3 || String(egressInfo.status) === 'EGRESS_COMPLETE'
   const isFailure = egressInfo.status === 4 || egressInfo.status === 5 ||
     egressInfo.status === 6 || ['EGRESS_FAILED', 'EGRESS_ABORTED', 'EGRESS_LIMIT_REACHED'].includes(String(egressInfo.status))
   if (!isComplete && !isFailure) return json({ received: true, pending: true })
