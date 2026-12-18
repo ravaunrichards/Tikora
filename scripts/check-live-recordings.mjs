@@ -35,6 +35,8 @@ for (const snippet of [
   "visibility: 'private'",
   "room.host_id !== userId",
   "room.status !== 'live'",
+  "if (active && !active.egress_id)",
+  "Recording is still starting. Retry the stop request shortly.",
   "recording_active: true",
   "createSignedUrl",
 ]) assert.ok(recording.includes(snippet), 'Secure recording control is missing: ' + snippet)
