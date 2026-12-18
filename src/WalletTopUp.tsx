@@ -139,7 +139,7 @@ export default function WalletTopUp({
           custom_enabled: Boolean(settingsResult.data.custom_enabled),
         };
         setTopUpSettings(settings);
-        if (rows.length === 0 && settings.custom_enabled) setPurchaseMode('custom');
+        if ((packageResult.data ?? []).length === 0 && settings.custom_enabled) setPurchaseMode('custom');
       } else setTopUpSettings(null);
       setLoadingPackages(false);
     }
