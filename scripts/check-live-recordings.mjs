@@ -41,9 +41,11 @@ for (const snippet of [
   "receiver.receive(rawBody, authorization)",
   "eq('egress_id', egressInfo.egressId)",
   "status: isComplete ? 'ready' : 'failed'",
+  "recording_active: false",
 ]) assert.ok(webhook.includes(snippet), 'Verified Egress webhook handling is missing: ' + snippet)
 
 for (const snippet of [
+  'add column if not exists recording_active boolean not null default false',
   'add column if not exists egress_id',
   "values ('tikora-replays', 'tikora-replays', false, 1073741824, array['video/mp4'])",
   'live_recordings_egress_id_uidx',
@@ -58,4 +60,6 @@ assert.ok(workflow.includes('supabase/functions/livekit-recording/index.ts'))
 assert.ok(docs.includes('LIVEKIT_EGRESS_S3_ACCESS_KEY'))
 assert.ok(docs.includes('webhook'))
 assert.ok(app.includes('VITE_LIVEKIT_EGRESS_ENABLED'))
+assert.ok(app.includes('recording-indicator'))
+assert.ok(app.includes('recordingActive: roomUpdate.recording_active === true'))
 console.log('LiveKit Egress recording controls, private playback, signed webhook lifecycle and CI wiring passed.')
