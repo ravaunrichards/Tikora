@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import './supabase-control-centre.css'
 
 type Section = 'overview' | 'authentication' | 'users' | 'email' | 'storage' | 'database' | 'realtime' | 'functions' | 'secrets' | 'security'
 type ControlResult = { ok?: boolean; code?: string; error?: string; data?: unknown }
-type SupabaseUser = { id: string; email: string | null; phone: string | null; created_at: string | null; confirmed_at: string | null; last_sign_in_at: string | null; banned_until: string | null; providers: string[]; is_anonymous: boolean }
+type SupabaseUser = { admin_role: string | null; id: string; email: string | null; phone: string | null; created_at: string | null; confirmed_at: string | null; last_sign_in_at: string | null; banned_until: string | null; providers: string[]; is_anonymous: boolean }
 type Bucket = { id: string; name: string; public: boolean; fileSizeLimit: number | null; allowedMimeTypes: string[] | null; createdAt: string | null }
 
 const projectRef = 'wqakxkumflxptmhwktoz'
@@ -148,7 +148,7 @@ export default function SupabaseControlCentre() {
     setProviderSecrets(current => ({ ...current, [provider]: '' }))
   }
 
-  async function saveEmail(event: React.FormEvent<HTMLFormElement>) {
+  async function saveEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const patch: Record<string, unknown> = {}
@@ -163,7 +163,7 @@ export default function SupabaseControlCentre() {
     setSmtpPass('')
   }
 
-  async function createBucket(event: React.FormEvent<HTMLFormElement>) {
+  async function createBucket(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     await run('create-bucket', 'create_storage_bucket', {
       id: bucketId.trim(), public: bucketPublic, allowedMimeTypes: bucketMimeTypes,
@@ -265,15 +265,15 @@ export default function SupabaseControlCentre() {
               <button type="submit" disabled={Boolean(busy)}>Send invitation</button>
             </form>
             <input className="scc-search" value={userSearch} onChange={event => setUserSearch(event.target.value)} placeholder="Filter loaded users by email or user ID" />
-            <div className="scc-table-scroll"><table className="scc-table"><thead><tr><th>User</th><th>Created</th><th>Last sign-in</th><th>Confirmed</th><th>Status</th><th>Providers</th><th>Actions</th></tr></thead><tbody>
+            <div className="scc-table-scroll"><table className="scc-table"><thead><tr><th>User</th><th>Created</th><th>Last sign-in</th><th>Confirmed</th><th>Status</th><th>Providers / Role</th><th>Actions</th></tr></thead><tbody>
               {filteredUsers.map(user => {
                 const banned = Boolean(user.banned_until && new Date(user.banned_until).getTime() > Date.now())
-                const protectedUser = false
-                return <tr key={user.id}><td><strong>{user.email || user.phone || 'Anonymous'}</strong><small>{user.id}</small></td><td>{date(user.created_at)}</td><td>{date(user.last_sign_in_at)}</td><td>{user.confirmed_at ? 'Yes' : 'No'}</td><td><span className={'scc-state ' + (banned ? 'danger' : 'good')}>{banned ? 'Banned' : 'Active'}</span></td><td>{user.providers?.join(', ') || (user.is_anonymous ? 'Anonymous' : '—')}</td><td className="scc-row-actions">
-                  {!user.confirmed_at && <button type="button" disabled={Boolean(busy)} onClick={() => void run(user.id, 'update_user', { userId: user.id, operation: 'confirm_email' }, 'Email marked as confirmed.')}>Confirm email</button>}
+                const protectedUser = Boolean(user.admin_role)
+                return <tr key={user.id}><td><strong>{user.email || user.phone || 'Anonymous'}</strong><small>{user.id}</small></td><td>{date(user.created_at)}</td><td>{date(user.last_sign_in_at)}</td><td>{user.confirmed_at ? 'Yes' : 'No'}</td><td><span className={'scc-state ' + (banned ? 'danger' : 'good')}>{banned ? 'Banned' : 'Active'}</span></td><td>{user.admin_role ? user.admin_role.replace('_', ' ') + ' · protected' : (user.providers?.join(', ') || (user.is_anonymous ? 'Anonymous' : '—'))}</td><td className="scc-row-actions">
+                  {!user.confirmed_at && !protectedUser && <button type="button" disabled={Boolean(busy)} onClick={() => void run(user.id, 'update_user', { userId: user.id, operation: 'confirm_email' }, 'Email marked as confirmed.')}>Confirm email</button>}
                   {!protectedUser && <button type="button" disabled={Boolean(busy)} onClick={() => {
                     const next = banned ? 'unban' : 'ban'
-                    if (window.confirm((banned ? 'Restore' : 'Suspend') + ' ' + (user.email || user.id) + '?')) void run(user.id, 'update_user', { userId: user.id, operation: next }, banned ? 'User restored.' : 'User suspended.')
+                    if (banned) { if (window.confirm('Restore ' + (user.email || user.id) + '?')) void run(user.id, 'update_user', { userId: user.id, operation: next }, 'User restored.') } else { const reason = window.prompt('Enter a moderation reason for suspending ' + (user.email || user.id) + ':')?.trim() || ''; if (reason && window.confirm('Suspend this account?')) void run(user.id, 'update_user', { userId: user.id, operation: next, reason }, 'User suspended.') }
                   }}>{banned ? 'Restore' : 'Suspend'}</button>}
                 </td></tr>
               })}
