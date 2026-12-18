@@ -131,13 +131,15 @@ export default function WalletTopUp({
         setSelectedPackageId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? '');
       }
       if (!settingsResult.error && settingsResult.data) {
-        setTopUpSettings({
+        const settings = {
           currency_code: String(settingsResult.data.currency_code).toUpperCase(),
           price_per_coin: settingsResult.data.price_per_coin == null ? null : Number(settingsResult.data.price_per_coin),
           min_custom_coins: Number(settingsResult.data.min_custom_coins),
           max_custom_coins: Number(settingsResult.data.max_custom_coins),
           custom_enabled: Boolean(settingsResult.data.custom_enabled),
-        });
+        };
+        setTopUpSettings(settings);
+        if (rows.length === 0 && settings.custom_enabled) setPurchaseMode('custom');
       } else setTopUpSettings(null);
       setLoadingPackages(false);
     }
