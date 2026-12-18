@@ -2880,7 +2880,7 @@ function App() {
     }
     setRecordingsLoading(true)
     const { data, error } = await supabase.from('live_recordings')
-      .select('id, title, storage_path, duration_seconds, status, created_at, file_size_bytes')
+      .select('id, title, storage_path, duration_seconds, status, created_at')
       .eq('host_id', session.user.id)
       .order('created_at', { ascending: false })
       .limit(30)
@@ -5752,7 +5752,7 @@ function App() {
           subtitle="Manage the tools, community features and creative workflows around your Tikora channel."
         />
         <div className="studio-tab-bar">
-          {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => { setStudioTab(tab); if (tab === 'Replays') void loadLiveRecordings() }}>{tab}</button>)}
+          {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => setStudioTab(tab)}>{tab}</button>)}
         </div>
 
         {studioTab === 'Overview' && (
