@@ -14,7 +14,7 @@ for (const snippet of [
   "from('live_recordings')",
   "createSignedUrl",
   "livekit-recording-webhook",
-  "LIVE Egress",
+  "Record LIVE",
 ]) {
   assert.ok(app.includes(snippet) || recording.includes(snippet), 'Recording integration is missing: ' + snippet)
 }
