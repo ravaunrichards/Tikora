@@ -134,11 +134,24 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
-      - name: Configure production Supabase environment
-        run: cp .env.example .env.local
+      - name: Configure Supabase environment for CI build
+        id: supabase-env
+        run: |
+          if [ -n "${VITE_SUPABASE_URL:-}" ] && [ -n "${VITE_SUPABASE_ANON_KEY:-}" ]; then
+            printf 'VITE_SUPABASE_URL=%s\\nVITE_SUPABASE_ANON_KEY=%s\\nVITE_TIKORA_DEMO_MODE=false\\n' "$VITE_SUPABASE_URL" "$VITE_SUPABASE_ANON_KEY" > .env.local
+            echo "production_supabase_configured=true" >> "$GITHUB_OUTPUT"
+          else
+            cp .env.example .env.local
+            echo "production_supabase_configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Supabase Actions variables are not configured; running compile/type checks without claiming production integration verification."
+          fi
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Build production bundle
+      - name: Build application bundle
         run: npm run build
 
       - name: Verify production Supabase configuration in the bundle
+        if: steps.supabase-env.outputs.production_supabase_configured == 'true'
         run: npm run check:production-build
