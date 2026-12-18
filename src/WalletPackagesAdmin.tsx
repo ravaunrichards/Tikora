@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { supabase } from './lib/supabase'
+
+type PackageRow = {
+  id: string; label: string; coins: number; amount: number; currency_code: string;
+  display_order: number; active: boolean
+}
+type Pricing = {
+  currency_code: string; price_per_coin: number | null; min_custom_coins: number;
+  max_custom_coins: number; custom_enabled: boolean
+}
+const emptyPricing: Pricing = { currency_code: 'USD', price_per_coin: null, min_custom_coins: 100, max_custom_coins: 100000, custom_enabled: false }
+const emptyPackage = { label: '', coins: '1000', amount: '', currency_code: 'USD', display_order: '0', active: false }
+
+export default function WalletPackagesAdmin() {
+  const [rows,setRows] = useState<PackageRow[]>([])
+  const [pricing,setPricing] = useState<Pricing>(emptyPricing)
+  const [draft,setDraft] = useState(emptyPackage)
+  const [editingId,setEditingId] = useState<string | null>(null)
+  const [loading,setLoading] = useState(true)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  const [notice,setNotice] = useState('')
+
+  const load = useCallback(async () => {
+    if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
+    setLoading(true); setError('')
+    const [packages,settings] = await Promise.all([
+      supabase.rpc('admin_list_wallet_topup_packages'),
+      supabase.from('wallet_topup_settings').select('currency_code,price_per_coin,min_custom_coins,max_custom_coins,custom_enabled').eq('id',true).maybeSingle(),
+    ])
+    if (packages.error) setError(packages.error.message)
+    else setRows((packages.data ?? []) as PackageRow[])
+    if (settings.data) setPricing({
+      currency_code: settings.data.currency_code,
+      price_per_coin: settings.data.price_per_coin == null ? null : Number(settings.data.price_per_coin),
+      min_custom_coins: Number(settings.data.min_custom_coins),
+      max_custom_coins: Number(settings.data.max_custom_coins),
+      custom_enabled: Boolean(settings.data.custom_enabled),
+    })
+    if (settings.error) setError((current) => current || settings.error.message)
+    setLoading(false)
+  },[])
+  useEffect(() => { void load() },[load])
+
+  async function savePackage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true); setError(''); setNotice('')
+    const result = await supabase.rpc('admin_save_wallet_topup_package',{
+      p_id: editingId,
+      p_label: draft.label.trim(),
+      p_coins: Number(draft.coins),
+      p_amount: Number(draft.amount),
+      p_currency_code: draft.currency_code.toUpperCase(),
+      p_display_order: Number(draft.display_order),
+      p_active: draft.active,
+    })
+    if (result.error) setError(result.error.message)
+    else { setNotice('Coin package saved.'); setDraft(emptyPackage); setEditingId(null); await load() }
+    setBusy(false)
+  }
+
+  function editPackage(row: PackageRow) {
+    setEditingId(row.id)
+    setDraft({ label: row.label, coins: String(row.coins), amount: String(row.amount), currency_code: row.currency_code, display_order: String(row.display_order), active: row.active })
+  }
+
+  async function togglePackage(row: PackageRow) {
+    if (!supabase) return
+    setBusy(true); setError(''); setNotice('')
+    const result = await supabase.rpc('admin_save_wallet_topup_package',{
+      p_id: row.id,p_label: row.label,p_coins: row.coins,p_amount: row.amount,
+      p_currency_code: row.currency_code,p_display_order: row.display_order,p_active: !row.active,
+    })
+    if (result.error) setError(result.error.message)
+    else { setNotice(row.active ? 'Package deactivated.' : 'Package activated.'); await load() }
+    setBusy(false)
+  }
+
+  async function savePricing(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true); setError(''); setNotice('')
+    const result = await supabase.rpc('admin_save_wallet_topup_settings',{
+      p_currency_code: pricing.currency_code.toUpperCase(),
+      p_price_per_coin: pricing.price_per_coin,
+      p_min_custom_coins: pricing.min_custom_coins,
+      p_max_custom_coins: pricing.max_custom_coins,
+      p_custom_enabled: pricing.custom_enabled,
+    })
+    if (result.error) setError(result.error.message)
+    else { setNotice('Custom coin pricing saved.'); await load() }
+    setBusy(false)
+  }
+
+  return <div className="admin-content wallet-admin">
+    <div className="admin-section-title"><div><h2>Coin packages &amp; custom pricing</h2><p>Manage what customers see in Recharge / Get Coins. New packages are inactive until you activate them.</p></div></div>
+    {error && <div className="admin-alert error" role="alert">{error}</div>}
+    {notice && <div className="admin-alert success" role="status">{notice}</div>}
+    <section className="admin-note"><strong>Payment activation safety</strong><span>Package settings control catalogue visibility and checkout quotes. Customers can only pay when PayPal credentials and webhook verification are configured. Never enter payment secrets here.</span></section>
+    <section className="wallet-admin-panel">
+      <h3>{editingId ? 'Edit coin package' : 'Create a coin package'}</h3>
+      <form className="wallet-admin-form" onSubmit={savePackage}>
+        <label>Package name<input required maxLength={80} value={draft.label} onChange={e=>setDraft({...draft,label:e.target.value})} placeholder="Starter coins" /></label>
+        <label>Coin quantity<input required type="number" min="1" step="1" value={draft.coins} onChange={e=>setDraft({...draft,coins:e.target.value})} /></label>
+        <label>Price<input required type="number" min="0.01" step="0.01" value={draft.amount} onChange={e=>setDraft({...draft,amount:e.target.value})} placeholder="Enter approved price" /></label>
+        <label>Currency (ISO 4217)<input required minLength={3} maxLength={3} value={draft.currency_code} onChange={e=>setDraft({...draft,currency_code:e.target.value.toUpperCase()})} /></label>
+        <label>Display order<input required type="number" step="1" value={draft.display_order} onChange={e=>setDraft({...draft,display_order:e.target.value})} /></label>
+        <label className="wallet-admin-check"><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})} /> Activate immediately</label>
+        <div className="wallet-admin-actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save package' : 'Create package'}</button>{editingId && <button type="button" className="secondary" onClick={()=>{setEditingId(null);setDraft(emptyPackage)}}>Cancel edit</button>}</div>
+      </form>
+    </section>
+    <section className="wallet-admin-panel">
+      <h3>Existing packages</h3>
+      {loading ? <div className="admin-loading">Loading packages…</div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Package</th><th>Coins</th><th>Price</th><th>Display order</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {rows.map(row=><tr key={row.id}><td><strong>{row.label}</strong></td><td>{row.coins.toLocaleString()}</td><td>{row.currency_code} {Number(row.amount).toFixed(2)}</td><td>{row.display_order}</td><td><span className={'admin-status '+(row.active?'active':'')}>{row.active?'Active':'Inactive'}</span></td><td><div className="wallet-admin-actions"><button type="button" onClick={()=>editPackage(row)} disabled={busy}>Edit</button><button type="button" className="secondary" onClick={()=>void togglePackage(row)} disabled={busy}>{row.active?'Deactivate':'Activate'}</button></div></td></tr>)}
+      </tbody></table></div> : <div className="admin-empty">No coin packages have been created yet.</div>}
+    </section>
+    <section className="wallet-admin-panel">
+      <h3>Custom coin purchases</h3>
+      <p>Set one server-calculated price per coin and allowed quantity range. The customer cannot submit or override the checkout price.</p>
+      <form className="wallet-admin-form" onSubmit={savePricing}>
+        <label>Currency (ISO 4217)<input required minLength={3} maxLength={3} value={pricing.currency_code} onChange={e=>setPricing({...pricing,currency_code:e.target.value.toUpperCase()})} /></label>
+        <label>Price per coin<input type="number" min="0.000001" step="0.000001" value={pricing.price_per_coin ?? ''} onChange={e=>setPricing({...pricing,price_per_coin:e.target.value===''?null:Number(e.target.value)})} placeholder="Set approved rate" /></label>
+        <label>Minimum coins<input required type="number" min="1" step="1" value={pricing.min_custom_coins} onChange={e=>setPricing({...pricing,min_custom_coins:Number(e.target.value)})} /></label>
+        <label>Maximum coins<input required type="number" min="1" step="1" value={pricing.max_custom_coins} onChange={e=>setPricing({...pricing,max_custom_coins:Number(e.target.value)})} /></label>
+        <label className="wallet-admin-check"><input type="checkbox" checked={pricing.custom_enabled} onChange={e=>setPricing({...pricing,custom_enabled:e.target.checked})} /> Enable custom purchases</label>
+        <div className="wallet-admin-actions"><button type="submit" disabled={busy}>Save custom pricing</button></div>
+      </form>
+    </section>
+  </div>
+}
