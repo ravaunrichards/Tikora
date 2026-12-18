@@ -27,11 +27,11 @@ assert.equal(
 )
 assert.ok(app.includes('startTikoraLiveVideoEffects(liveKitRoom, options)'), 'Every active local camera publisher must be eligible for the outgoing effects pipeline')
 assert.ok(app.includes("activeRoom.mode !== 'Camera' || cameraOff"), 'Audio-only and disabled-camera states must not start the video compositor')
-assert.ok(app.includes('liveVideoEffectsRef.current?.update'), 'LIVE effect changes must update the outgoing video compositor')
+assert.ok(app.includes('liveVideoEffectsRef.current.update(options)'), 'LIVE effect changes must update the outgoing video compositor')
 assert.ok(app.includes('liveVideoEffectsRef.current?.stop()'), 'LIVE disconnect must restore and release the original camera track')
 assert.equal(packageJson.scripts['check:live-video-effects'], 'node scripts/check-live-video-effects.mjs')
 assert.ok(workflow.includes('npm run check:live-video-effects'), 'CI must run outgoing LIVE video effects regression checks')
 assert.ok(docs.includes('outgoing LiveKit camera track'), 'LIVE Studio documentation must describe outgoing effects')
-assert.ok(docs.includes('Co-Host and Multi-Guest'), 'LIVE Studio documentation must preserve both publisher paths')
+assert.ok(docs.includes('Co-Host or Multi-Guest'), 'LIVE Studio documentation must preserve the distinct publisher paths')
 
 console.log('Outgoing LiveKit camera effects, overlays, publisher coverage and cleanup checks passed.')
