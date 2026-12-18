@@ -2252,7 +2252,7 @@ function App() {
         setActiveRoom((current) => current && current.id === liveRoomId
           ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false, commentsEnabled: roomUpdate.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomUpdate.video_quality), replayEnabled: roomUpdate.replay_enabled !== false, recordingActive: roomUpdate.recording_active === true }
           : current)
-        if (room.isMine && typeof roomUpdate.recording_active === 'boolean') {
+        if (room?.isMine && typeof roomUpdate.recording_active === 'boolean') {
           setLiveRecordingStatus(roomUpdate.recording_active ? 'recording' : 'idle')
         }
       })
