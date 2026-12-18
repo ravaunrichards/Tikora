@@ -38,8 +38,8 @@ assert.ok(!backend.includes('payload.path'), 'Do not expose a generic Management
 assert.ok(ui.includes("functions.invoke('tikora-supabase-control'"))
 assert.ok(ui.includes('Authentication email templates'))
 assert.ok(ui.includes('toggleStorageFeature'))
-// The token's environment-variable NAME is intentionally shown in setup instructions.
-// No token VALUE, privileged key, or Management API endpoint may be shipped to the browser.
+assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|service_role|api\.supabase\.com/i.test(ui), 'Private key material and Management API endpoints must not ship to the browser.')
+assert.ok(config.includes('[functions.tikora-supabase-control]\nverify_jwt = true'))
 assert.ok(ui.includes('SUPABASE_MANAGEMENT_API_TOKEN'), 'The setup instructions must name the server-only secret.')
 assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|service_role|api\\.supabase\\.com/i.test(ui), 'Private key material and Management API endpoints must not ship to the browser.')
 assert.ok(config.includes('[functions.tikora-supabase-control]\\nverify_jwt = true'))
