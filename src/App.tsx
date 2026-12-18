@@ -40,6 +40,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import './public-profile.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -139,15 +140,15 @@ type LiveRoom = {
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
-  { id: 'home', icon: '⌂', label: 'Home' },
-  { id: 'discover', icon: '♧', label: 'Friends' },
-  { id: 'live', icon: '◉', label: 'Popular LIVE' },
-  { id: 'league', icon: '🏆', label: 'Rankings' },
-  { id: 'gifts', icon: '🎁', label: 'Send gifts' },
-  { id: 'fan-club', icon: '♡', label: 'Fan Club' },
-  { id: 'inbox', icon: '▤', label: 'Inbox' },
-  { id: 'profile', icon: '◎', label: 'Profile' },
-  { id: 'more', icon: '•••', label: 'More' },
+  { id: 'home', icon: 'home', label: 'Home' },
+  { id: 'discover', icon: 'friends', label: 'Friends' },
+  { id: 'live', icon: 'live', label: 'Popular LIVE' },
+  { id: 'league', icon: 'rankings', label: 'Rankings' },
+  { id: 'gifts', icon: 'gift', label: 'Send gifts' },
+  { id: 'fan-club', icon: 'fan-club', label: 'Fan Club' },
+  { id: 'inbox', icon: 'inbox', label: 'Inbox' },
+  { id: 'profile', icon: 'profile', label: 'Profile' },
+  { id: 'more', icon: 'more', label: 'More' },
 ]
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
@@ -5989,9 +5990,9 @@ function App() {
         <Brand />
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
-          {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: '◆', label: 'Admin Centre' }] : [])].map((item) => (
+          {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-              <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
+              <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} label={item.label} /></span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
           ))}
@@ -6115,12 +6116,12 @@ function App() {
             <div className="field-label">Choose your format</div>
             <div className="mode-options">
               {([
-                { name: 'Camera', label: 'Video + Audio', icon: '◉', detail: 'Your camera and microphone' },
-                { name: 'Audio only', label: 'Audio only', icon: '♫', detail: 'Voice-first room with no camera' },
-                { name: 'Mobile gaming', label: 'Game livestream', icon: '▣', detail: 'Share gameplay and microphone; game audio where supported' },
+                { name: 'Camera', label: 'Video + Audio', icon: 'camera', detail: 'Your camera and microphone' },
+                { name: 'Audio only', label: 'Audio only', icon: 'microphone', detail: 'Voice-first room with no camera' },
+                { name: 'Mobile gaming', label: 'Game livestream', icon: 'gaming', detail: 'Share gameplay and microphone; game audio where supported' },
               ] as const).map((mode) => (
                 <button type="button" key={mode.name} className={liveMode === mode.name ? 'mode-option selected' : 'mode-option'} onClick={() => setLiveMode(mode.name)}>
-                  <span className="mode-icon">{mode.icon}</span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
+                  <span className="mode-icon"><TikoraIcon3D name={mode.icon} size={32} label={mode.label} /></span><strong>{mode.label}</strong><small>{mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
                 </button>
               ))}
             </div>
