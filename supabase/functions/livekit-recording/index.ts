@@ -193,7 +193,7 @@ Deno.serve(async (request: Request) => {
       })
       const request = new StartEgressRequest({
         roomName: room.room_name,
-        source: { case: 'template', value: new TemplateSource({ layout: 'grid', audioOnly: room.mode === 'Audio only' }) },
+        source: { case: 'template', value: new TemplateSource({ layout: 'grid', audioOnly: room.mode === 'audio_only' }) },
         outputs: [output],
         webhooks: [new WebhookConfig({ url: webhookUrl })],
       })
