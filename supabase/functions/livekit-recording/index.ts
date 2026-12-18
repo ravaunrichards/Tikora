@@ -142,7 +142,7 @@ Deno.serve(async (request: Request) => {
     if (existing?.egress_id) return json({ started: true, recordingId: existing.id, egressId: existing.egress_id, alreadyRunning: true })
     if (existing) return json({ error: 'A recording is already being started for this LIVE room. Try again shortly.' }, 409)
 
-    let storage
+    let storage: ReturnType<typeof getStorageConfig>
     try {
       storage = getStorageConfig()
     } catch (error) {
