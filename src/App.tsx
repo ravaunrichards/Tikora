@@ -22,7 +22,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -724,6 +724,7 @@ function App() {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
+  const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
@@ -983,6 +984,37 @@ function App() {
   const [overlayText, setOverlayText] = useSavedState('tikora.editor.overlayText', '')
   const [overlayColor, setOverlayColor] = useSavedState('tikora.editor.overlayColor', '#ffffff')
   const [overlayStyle, setOverlayStyle] = useSavedState<'Bold' | 'Outline' | 'Italic'>('tikora.editor.overlayStyle', 'Bold')
+  useEffect(() => {
+    const stickers = selectedStickers
+      .map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '')
+      .filter(Boolean)
+    const options = {
+      effectName: selectedEffects[selectedEffects.length - 1] ?? '',
+      overlayText,
+      overlayColor,
+      overlayStyle,
+      stickers,
+    }
+    if (liveVideoEffectsRef.current) {
+      liveVideoEffectsRef.current.update(options)
+      return
+    }
+    if (!liveKitRoom || !activeRoom?.canPublish || activeRoom.mode !== 'Camera' || cameraOff) return
+    if (!options.effectName && !options.overlayText.trim() && !options.stickers.length) return
+
+    let cancelled = false
+    void startTikoraLiveVideoEffects(liveKitRoom, options).then((effects) => {
+      if (cancelled) {
+        void effects.stop()
+        return
+      }
+      liveVideoEffectsRef.current = effects
+    }).catch((error) => {
+      if (!cancelled) notify(error instanceof Error ? error.message : 'LIVE effects could not be applied to the outgoing camera track.')
+    })
+    return () => { cancelled = true }
+  }, [liveKitRoom, activeRoom?.canPublish, activeRoom?.mode, cameraOff, selectedEffects, selectedStickers, overlayText, overlayColor, overlayStyle])
+
   const [clipStart, setClipStart] = useState(0)
   const [clipEnd, setClipEnd] = useState(100)
   const [selectedSoundtrack, setSelectedSoundtrack] = useState('No soundtrack')
@@ -2907,6 +2939,8 @@ function App() {
       setStudioOpen(false)
       notify('You are live. Your room is connected to LiveKit.')
     } catch (error) {
+      await liveVideoEffectsRef.current?.stop().catch(() => undefined)
+      liveVideoEffectsRef.current = null
       if (connectedRoom) await connectedRoom.disconnect().catch(() => undefined)
       setScreenShareActive(false)
       if (createdRoomId) {
@@ -2922,6 +2956,8 @@ function App() {
     await setTikoraLandscapeMode(false).catch(() => false)
     setLandscapeModeActive(false)
     if (liveKitRoom) {
+      await liveVideoEffectsRef.current?.stop().catch(() => undefined)
+      liveVideoEffectsRef.current = null
       await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
       await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
       await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
@@ -2984,10 +3020,21 @@ function App() {
 
   async function toggleLiveCamera() {
     const nextCameraOff = !cameraOff
-    setCameraOff(nextCameraOff)
     if (liveKitRoom && activeRoom?.canPublish && activeRoom.mode === 'Camera') {
-      try { await liveKitRoom.localParticipant.setCameraEnabled(!nextCameraOff) }
-      catch (error) { notify(error instanceof Error ? error.message : 'Could not change camera state') }
+      try {
+        if (nextCameraOff) {
+          await liveVideoEffectsRef.current?.stop()
+          liveVideoEffectsRef.current = null
+          await liveKitRoom.localParticipant.setCameraEnabled(false)
+        } else {
+          await liveKitRoom.localParticipant.setCameraEnabled(true)
+        }
+        setCameraOff(nextCameraOff)
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Could not change camera state')
+      }
+    } else {
+      setCameraOff(nextCameraOff)
     }
   }
 
@@ -3107,7 +3154,8 @@ function App() {
         } else {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-            await enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))
+            const invitedMode = liveModeFromDatabase(roomRecord.mode)
+            await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
             setMuted(false)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
@@ -3281,7 +3329,8 @@ function App() {
         .single()
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
-      await enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))
+      const invitedMode = liveModeFromDatabase(roomRecord.mode)
+      await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
@@ -5522,10 +5571,10 @@ function App() {
             <div className="search-box"><span>⌕</span><input value={effectSearch} onChange={(event) => setEffectSearch(event.target.value)} placeholder="Search effects" /></div>
             <div className="studio-filter-row">{['Trending','Intro & Outro','Basic','Vibe','Dynamic','Light','Fancy','Glitch','Distortion','All'].map((category) => <button key={category} className={effectCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setEffectCategory(category)}>{category}</button>)}</div>
             <div className="effect-grid">
-              {visibleEffects.map((effect) => <button key={effect.name} disabled={!demoMode} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{demoMode ? (selectedEffects.includes(effect.name) ? '✓ Selected' : '＋ Add effect') : 'Preview only'}</i></button>)}
+              {visibleEffects.map((effect) => <button key={effect.name} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{selectedEffects.includes(effect.name) ? '✓ Selected for LIVE' : '＋ Add to LIVE'}</i></button>)}
             </div>
             {!visibleEffects.length && <div className="studio-empty">No effects match that search. Try another name or category.</div>}
-            <div className="studio-note">Effects in this picker are saved preview choices only. They are not applied to the outgoing LiveKit video track; viewer-visible effects require a dedicated media-processing pipeline.</div>
+            <div className="studio-note">Selected supported filters are composited into the outgoing LiveKit camera track for the host, Co-Hosts and Multi-Guest camera publishers. Unmapped catalogue filters remain selectable but currently have no visual treatment.</div>
           </section>
         )}
 
@@ -5535,7 +5584,7 @@ function App() {
             <div className="search-box"><span>⌕</span><input value={stickerSearch} onChange={(event) => setStickerSearch(event.target.value)} placeholder="Search stickers, GIFs and emoji" /></div>
             <div className="studio-filter-row">{stickerCategories.map((category) => <button key={category} className={stickerCategory === category ? 'studio-filter active' : 'studio-filter'} onClick={() => setStickerCategory(category)}>{category}</button>)}</div>
             <div className="sticker-grid">
-              {visibleStickers.map((sticker) => <button key={sticker.name} disabled={!demoMode} className={selectedStickers.includes(sticker.name) ? 'sticker-card selected' : 'sticker-card'} onClick={() => { setSelectedStickers((current) => current.includes(sticker.name) ? current.filter((name) => name !== sticker.name) : [...current, sticker.name]); notify(sticker.name + ' added to your sticker tray') }}><span>{sticker.icon}</span><strong>{sticker.name}</strong><small>{sticker.category}</small></button>)}
+              {visibleStickers.map((sticker) => <button key={sticker.name} className={selectedStickers.includes(sticker.name) ? 'sticker-card selected' : 'sticker-card'} onClick={() => { setSelectedStickers((current) => current.includes(sticker.name) ? current.filter((name) => name !== sticker.name) : [...current, sticker.name]); notify(sticker.name + ' selected for your next camera LIVE') }}><span>{sticker.icon}</span><strong>{sticker.name}</strong><small>{sticker.category}</small></button>)}
             </div>
             <div className="text-overlay-editor">
               <div className="eyebrow">TEXT OVERLAY EDITOR</div>
@@ -5545,9 +5594,9 @@ function App() {
                 <label className="text-color-picker"><span>Text colour</span><input type="color" value={overlayColor} onChange={(event) => setOverlayColor(event.target.value)} /></label>
               </div>
               <div className={'overlay-text-preview overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText || 'Your text preview'}</div>
-              <div className="editor-overlay-actions"><button className="button button-outline" type="button" onClick={() => setOverlayText('')}>Clear text</button><button className="button button-primary" type="button" disabled={!overlayText.trim()} onClick={() => { setSelectedStickers((current) => current.includes('Text overlay') ? current : [...current, 'Text overlay']); notify('Text overlay saved to your creator draft') }}>Apply overlay</button></div>
+              <div className="editor-overlay-actions"><button className="button button-outline" type="button" onClick={() => setOverlayText('')}>Clear text</button><button className="button button-primary" type="button" disabled={!overlayText.trim()} onClick={() => { setSelectedStickers((current) => current.includes('Text overlay') ? current : [...current, 'Text overlay']); notify('Text overlay saved. It will be composited into your outgoing camera LIVE when supported.') }}>Apply overlay</button></div>
             </div>
-            <div className="studio-note">The text, sticker and filter selections are preview-only overlays. They do not alter the outgoing LiveKit broadcast track; a published media-processing pipeline is still required for viewer-visible effects.</div>
+            <div className="studio-note">Selected filters, sticker icons and text are composited into the actual outgoing LiveKit camera track for the host, Co-Hosts and Multi-Guest camera publishers. If the browser cannot create a canvas video track, Tikora keeps the original camera track and reports that the effect could not be applied. Audio-only broadcasts and gameplay screen shares are not modified.</div>
           </section>
         )}
 

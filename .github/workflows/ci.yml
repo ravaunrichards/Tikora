@@ -71,6 +71,9 @@ jobs:
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 
+      - name: Validate outgoing LIVE camera effects and overlays
+        run: npm run check:live-video-effects
+
       - name: Validate Multi-Guest layouts, settings and host authorization
         run: npm run check:guest-layouts
 

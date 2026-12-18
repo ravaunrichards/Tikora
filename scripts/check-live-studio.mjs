@@ -15,7 +15,7 @@ for (const snippet of [
   "enableTikoraPublisherMedia(room, broadcastMode, liveQuality)",
   "function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode",
   "function audienceFromDatabase(value: string | null | undefined)",
-  "enableTikoraPublisherMedia(room, liveModeFromDatabase(roomRecord.mode), videoQualityFromDatabase(roomRecord.video_quality))",
+  "enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))",
   "activeRoom?.commentsEnabled",
   "activeRoom.commentsEnabled === false",
   "Comments are disabled by the host.",
@@ -52,6 +52,6 @@ for (const snippet of [
 assert.equal(packageJson.scripts['check:live-studio'], 'node scripts/check-live-studio.mjs')
 assert.ok(workflow.includes('npm run check:live-studio'), 'CI must run Live Studio regression checks')
 assert.ok(docs.includes('does not start a recording'), 'Replay documentation must not imply Egress is configured')
-assert.ok(docs.includes('preview only'), 'Effects documentation must distinguish preview effects from published video')
+assert.ok(docs.includes('outgoing LiveKit camera track') || docs.includes('canvas-captured video track'), 'Effects documentation must describe the published camera track')
 
 console.log('Live Studio room preferences, database comment enforcement, and LiveKit camera-quality checks passed.')
