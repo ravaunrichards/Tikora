@@ -84,7 +84,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     setRole(grant.role as AdminRole)
     const [overview, userRows, reportRows, auditRows] = await Promise.all([
       supabase.rpc('admin_get_dashboard'),
-      supabase.rpc('admin_list_accounts', { p_search: search.trim() || null }),
+      supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
       supabase.rpc('admin_list_reports'),
       supabase.rpc('admin_list_audit_log'),
     ])
@@ -125,7 +125,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     } else if (!window.confirm('Restore this account to its previous active/deactivated state?')) return
     await runAction(
       () => supabase!.rpc('admin_set_account_status', {
-        p_user_id: account.user_id, p_status: banning ? 'banned' : 'active', p_reason: reason,
+        p_user_id: account.user_id, p_status: banning ? 'banned' : 'active', p_reason: reason ?? undefined,
       }),
       banning ? 'Account banned. The restriction is enforced by Tikora account-lifecycle checks.' : 'Account restriction lifted.',
     )
