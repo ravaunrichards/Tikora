@@ -105,7 +105,7 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
   return { data: rows, error: new Error('Gift catalogue exceeded the configured paging safety limit.') }
 }
 
-type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; likes: number; likedByMe: boolean }
+type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
 type Participant = {
   id: string
@@ -745,6 +745,9 @@ function App() {
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null)
   const [commentImageUrl, setCommentImageUrl] = useState('')
   const [commentImageName, setCommentImageName] = useState('')
+  const [voiceCommentRecording, setVoiceCommentRecording] = useState(false)
+  const [voiceCommentBusy, setVoiceCommentBusy] = useState(false)
+  const voiceCommentRecorderRef = useRef<MediaRecorder | null>(null)
   const [commentEmojiOpen, setCommentEmojiOpen] = useState(false)
   const [commentMentionOpen, setCommentMentionOpen] = useState(false)
   const [bookmarkedPosts, setBookmarkedPosts] = useState<string[]>([])
@@ -1804,7 +1807,11 @@ function App() {
             time: new Date(row.created_at).toLocaleString(),
             likes: commentLikeRows.filter((item: { comment_id: string }) => item.comment_id === row.id).length,
             likedByMe: commentLikeRows.some((item: { comment_id: string; user_id: string }) => item.comment_id === row.id && item.user_id === userSession.user.id),
-            ...(row.media_path && signedUrls.has(row.media_path) ? { imageUrl: signedUrls.get(row.media_path) } : {}),
+            ...(row.media_path && signedUrls.has(row.media_path)
+              ? (/\\.(mp3|m4a|aac|wav|ogg|webm)$/i.test(row.media_path)
+                ? { audioUrl: signedUrls.get(row.media_path) }
+                : { imageUrl: signedUrls.get(row.media_path) })
+              : {}),
           }
           groupedComments[row.post_id] = [...(groupedComments[row.post_id] ?? []), comment]
         }
@@ -3526,6 +3533,91 @@ function App() {
       notify(error instanceof Error ? error.message : 'Comment reaction could not be saved')
     } finally {
       setCommentReactionBusy((current) => current.filter((id) => id !== commentId))
+    }
+  }
+
+  async function publishVoiceComment(blob: Blob, postId: string, stream: MediaStream) {
+    let mediaPath: string | undefined
+    setVoiceCommentBusy(true)
+    try {
+      if (!supabase || !session) throw new Error('Sign in to publish a voice comment.')
+      if (!blob.size) throw new Error('The voice recording was empty. Please try again.')
+      if (blob.size > 10 * 1024 * 1024) throw new Error('Voice comments must be 10 MB or smaller.')
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read the voice recording.'))
+        reader.onerror = () => reject(new Error('Could not read the voice recording.'))
+        reader.readAsDataURL(blob)
+      })
+      mediaPath = await uploadTikoraDataUrl(supabase, session.user.id, 'comments', dataUrl)
+      const { data, error } = await supabase.from('comments').insert({
+        post_id: postId,
+        author_id: session.user.id,
+        body: 'Voice comment',
+        media_path: mediaPath,
+      }).select('id, created_at').single()
+      if (error) throw error
+      const audioUrl = await getTikoraSignedMediaUrl(supabase, mediaPath)
+      const comment: PostComment = {
+        id: data.id,
+        author: '@' + profileUsername,
+        text: 'Voice comment',
+        time: 'Just now',
+        audioUrl,
+        likes: 0,
+        likedByMe: false,
+      }
+      setCommentsByPost((current) => ({ ...current, [postId]: [...(current[postId] ?? []), comment] }))
+      setPosts((current) => current.map((post) => post.id === postId ? { ...post, comments: post.comments + 1 } : post))
+      notify('Voice comment published')
+    } catch (error) {
+      if (mediaPath && supabase) await supabase.storage.from('tikora-media').remove([mediaPath]).catch(() => undefined)
+      notify(error instanceof Error ? error.message : 'Voice comment could not be published')
+    } finally {
+      stream.getTracks().forEach((track) => track.stop())
+      setVoiceCommentBusy(false)
+    }
+  }
+
+  async function toggleVoiceCommentRecording() {
+    const activeRecorder = voiceCommentRecorderRef.current
+    if (activeRecorder?.state === 'recording') {
+      activeRecorder.stop()
+      return
+    }
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeCommentPostId ?? '')) {
+      notify('Sign in and open a published post before recording a voice comment.')
+      return
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      notify('Voice recording is not supported by this browser or device.')
+      return
+    }
+    if (voiceCommentBusy) return
+    try {
+      const postId = activeCommentPostId as string
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const preferredType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, preferredType ? { mimeType: preferredType } : undefined)
+      const chunks: Blob[] = []
+      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data) }
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        voiceCommentRecorderRef.current = null
+        setVoiceCommentRecording(false)
+        notify('Voice recording failed. Check microphone permission and try again.')
+      }
+      recorder.onstop = () => {
+        voiceCommentRecorderRef.current = null
+        setVoiceCommentRecording(false)
+        void publishVoiceComment(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }), postId, stream)
+      }
+      voiceCommentRecorderRef.current = recorder
+      recorder.start()
+      setVoiceCommentRecording(true)
+      notify('Recording voice comment. Tap the microphone again to publish it.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Microphone permission was denied.')
     }
   }
 
@@ -5627,7 +5719,7 @@ function App() {
       {commentsOpen && <div className="modal-backdrop comment-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card comment-sheet">
         <div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>{activeCommentPostId ? (commentsByPost[activeCommentPostId] ?? []).length + ' comments' : 'Keep the conversation thoughtful.'}</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div>
         <div className="comment-list-scroll">
-          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
+          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}{comment.audioUrl && <audio className="comment-audio-player" controls preload="none" src={comment.audioUrl}>Your browser does not support audio playback.</audio>}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
           {!activeCommentPostId && <div className="studio-empty">Select a post to view its comments.</div>}
           {activeCommentPostId && !(commentsByPost[activeCommentPostId] ?? []).length && <div className="studio-empty">No comments yet. Start the conversation.</div>}
         </div>
@@ -5640,7 +5732,7 @@ function App() {
             <label className="comment-tool" title="Attach a photo">▧<input type="file" accept="image/*" onChange={(event) => { const selected = event.currentTarget.files?.[0]; if (!selected) return; const reader = new FileReader(); reader.onload = () => { setCommentImageUrl(String(reader.result ?? '')); setCommentImageName(selected.name) }; reader.readAsDataURL(selected) }} /></label>
             <button type="button" className="comment-tool" title="Emoji and stickers" onClick={() => setCommentEmojiOpen((value) => !value)}>☻</button>
             <button type="button" className="comment-tool" title="Mention a creator" onClick={() => setCommentMentionOpen((value) => !value)}>@</button>
-            <button type="button" className="comment-tool" title="Voice comment preview" onClick={() => notify('Voice comments require microphone permission and an audio upload service')}>🎙</button>
+            <button type="button" className={voiceCommentRecording ? 'comment-tool recording' : 'comment-tool'} title={voiceCommentRecording ? 'Stop and publish voice comment' : 'Record voice comment'} disabled={voiceCommentBusy} aria-pressed={voiceCommentRecording} onClick={() => void toggleVoiceCommentRecording()}>{voiceCommentBusy ? 'Uploading…' : voiceCommentRecording ? '■' : '🎙'}</button>
             <button type="button" className="comment-tool" title="Gift the creator" onClick={() => { setCommentsOpen(false); if (activeRoom) setGiftOpen(true); else { setWalletOpen(true); notify('Open a LIVE room to send a gift') } }}>🎁</button>
             <button type="submit" className="comment-submit" disabled={!postCommentDraft.trim() && !commentImageUrl}>➤</button>
           </div>
