@@ -27,7 +27,7 @@ These are the same server-side credentials used by Tikora's existing LIVE token,
 
 LiveKit is Tikora's real-time media infrastructure. It does not manage Tikora sign-in providers, Supabase Auth users, SMTP/email templates, Postgres, or Supabase Storage buckets. Those controls remain in the separate Supabase Control Centre.
 
-The standard LiveKit server API does not expose all LiveKit Cloud organization/billing/project settings or API-key lifecycle operations. API-key creation/rotation, organization access, billing and plan changes remain in the LiveKit Cloud dashboard unless a separate LiveKit Cloud Management API integration is provisioned and authorized. No unsupported controls are represented as working switches.
+The standard LiveKit server API does not expose LiveKit Cloud project settings, API-key lifecycle, webhooks, project members, agent deployment or session observability. Those are available through the separate LiveKit Cloud API, which uses a user-authenticated session token and a LiveKit Cloud project ID, not the server API key/secret. Session tokens expire periodically (about 30 days) and require renewal. Organization billing and plan changes remain owner-level Cloud dashboard actions. This PR does not pretend those Cloud API controls are active without that separate authorization.
 
 ## Deployment and activation
 
