@@ -40,7 +40,7 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import './public-profile.css'
 
-type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'references' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
+type Screen = 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -59,10 +59,6 @@ type NotificationItem = { id: string; title: string; detail: string; time: strin
 type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { followers: number | null; following: number | null; posts: number | null; likes: number | null }
-type ReferenceAsset = { source: string; permanentRepository: string; permanentPath: string; path: string; category: string; collection: string; name: string; extension: string; kind: 'image' | 'document' | 'source' | 'file'; bytes: number; rawUrl: string; htmlUrl: string; repositoryUrl: string; availability: 'available' }
-type ReferenceCollection = { id: string; name: string; description: string; folder: string; assetCount: number; status: 'available' | 'needs-assets' }
-type ReferenceRepository = { id: string; name: string; category: string; description: string; url: string; readmeUrl: string; indexUrl: string; treeUrl: string; assetCount: number; imageCount: number; documentCount: number; sourceCount: number; treeSha: string }
-type ReferenceManifest = { version: number; generatedAt: string; policy: string; generatedFrom: string[]; repositories: ReferenceRepository[]; totals: { permanent: number; temporary: number; migrated: number; total: number; bytes: number; images: number; documents: number; sourceFiles: number; repositories: number; legacyUnavailable: number }; categoryTotals: Record<string, number>; collectionTotals: Record<string, number>; collections: ReferenceCollection[]; assets: ReferenceAsset[] }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
 type FeatureCountdownDefinition = { key: CountdownFeatureKey; title: string; description: string; accent: string }
 type FeatureCountdownSchedule = { feature_key: CountdownFeatureKey; title: string; description: string; starts_at: string | null; ends_at: string | null }
@@ -148,7 +144,6 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'fan-club', icon: '♡', label: 'Fan Club' },
   { id: 'inbox', icon: '▤', label: 'Inbox' },
   { id: 'profile', icon: '◎', label: 'Profile' },
-  { id: 'references', icon: '▧', label: 'References' },
   { id: 'more', icon: '•••', label: 'More' },
 ]
 
@@ -809,15 +804,6 @@ function App() {
   const [profileWallpaper, setProfileWallpaper] = useState<'aurora' | 'coast' | 'gradient' | 'minimal'>('aurora')
   const [notifications, setNotifications] = useState<NotificationItem[]>(demoMode ? studioNotificationSeed : [])
 
-  const [referenceManifest, setReferenceManifest] = useState<ReferenceManifest | null>(null)
-  const [referenceLoading, setReferenceLoading] = useState(false)
-  const [referenceError, setReferenceError] = useState('')
-  const [referenceQuery, setReferenceQuery] = useState('')
-  const [referenceSource, setReferenceSource] = useState('All')
-  const [referenceCategory, setReferenceCategory] = useState('All collections')
-  const [referenceCollection, setReferenceCollection] = useState('All collections')
-  const [referenceFolder, setReferenceFolder] = useState('All folders')
-  const [referenceLimit, setReferenceLimit] = useState(36)
   const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
   const [cohostSearch, setCohostSearch] = useState('')
   const [cohostRegion, setCohostRegion] = useSavedState('tikora.cohost.region', 'All regions')
@@ -2394,71 +2380,6 @@ function App() {
     return () => { cancelled = true; void apiClient.removeChannel(channel) }
   }, [session?.user.id, activeRoom?.id, activeRoom?.commentsEnabled, liveCommentsEnabled])
 
-  useEffect(() => {
-    if (screen !== 'references' || referenceManifest) return
-    let cancelled = false
-    setReferenceLoading(true)
-    fetch('/reference-manifest.json', { cache: 'no-store' })
-      .then((response) => {
-        if (!response.ok) throw new Error('Permanent Tikora reference catalogue could not be loaded.')
-        return response.json() as Promise<ReferenceManifest>
-      })
-      .then((manifest) => {
-        const repositoryNames = new Set(manifest.repositories?.map((repository) => repository.name) ?? [])
-        if (manifest.version !== 2 || repositoryNames.size !== 11 || manifest.assets?.length !== manifest.totals?.total) {
-          throw new Error('The permanent reference catalogue is incomplete or out of date. Refresh after the latest Render deployment.')
-        }
-        const brokenSource = manifest.assets.find((asset) =>
-          !repositoryNames.has(asset.source) ||
-          asset.permanentRepository !== asset.source ||
-          new URL(asset.rawUrl).hostname !== 'raw.githubusercontent.com' ||
-          new URL(asset.htmlUrl).hostname !== 'github.com'
-        )
-        if (brokenSource) throw new Error('A reference entry does not resolve to its permanent Tikora repository.')
-        if (cancelled) return
-        setReferenceManifest(manifest)
-        setReferenceError('')
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setReferenceError(error instanceof Error ? error.message : 'Permanent reference catalogue could not be loaded.')
-      })
-      .finally(() => {
-        if (!cancelled) setReferenceLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [screen, referenceManifest])
-
-  const filteredReferenceAssets = useMemo(() => {
-    const assets = referenceManifest?.assets ?? []
-    const term = referenceQuery.trim().toLowerCase()
-    return assets.filter((asset) => {
-      const sourceMatch = referenceSource === 'All' || asset.source === referenceSource
-      const categoryMatch = referenceCategory === 'All collections' || asset.category === referenceCategory
-      const collectionMatch = referenceCollection === 'All collections' || asset.collection === referenceCollection
-      const folderMatch =
-        referenceFolder === 'All folders' ||
-        (referenceFolder === '__root__' ? !asset.path.includes('/') : asset.path.startsWith(referenceFolder + '/'))
-      const searchMatch = !term || [asset.name, asset.path, asset.category, asset.source, asset.permanentRepository, asset.repositoryUrl].some((value) => String(value ?? '').toLowerCase().includes(term))
-      return sourceMatch && categoryMatch && collectionMatch && folderMatch && searchMatch
-    })
-  }, [referenceManifest, referenceQuery, referenceSource, referenceCategory, referenceCollection, referenceFolder])
-
-  const referenceSources = useMemo(() => [...(referenceManifest?.repositories ?? [])].map((repository) => repository.name).sort(), [referenceManifest])
-
-  const referenceCategories = useMemo(() => {
-    return [...new Set((referenceManifest?.assets ?? []).map((asset) => asset.category))].sort()
-  }, [referenceManifest])
-
-  const referenceFolders = useMemo(() => {
-    const folders = new Set<string>()
-    for (const asset of referenceManifest?.assets ?? []) {
-      const segments = asset.path.split('/')
-      for (let depth = 1; depth < segments.length; depth += 1) {
-        folders.add(segments.slice(0, depth).join('/'))
-      }
-    }
-    return [...folders].sort((left, right) => left.localeCompare(right))
-  }, [referenceManifest])
 
   const filteredCohostCreators = useMemo(() => {
     const term = cohostSearch.trim().toLowerCase()
@@ -5521,7 +5442,6 @@ function App() {
           eyebrow="CREATOR CONTROL ROOM"
           title="Creator Studio"
           subtitle="Manage the tools, community features and creative workflows around your Tikora channel."
-          action={<button className="button button-outline" onClick={() => { setScreen('references'); setReferenceLimit(36) }}>Open Reference Vault <span>↗</span></button>}
         />
         <div className="studio-tab-bar">
           {tabItems.map((tab) => <button key={tab} className={studioTab === tab ? 'studio-tab active' : 'studio-tab'} onClick={() => setStudioTab(tab)}>{tab}</button>)}
@@ -5720,81 +5640,7 @@ function App() {
     )
   }
 
-  function renderReferenceVault() {
-    const visibleAssets = filteredReferenceAssets.slice(0, referenceLimit)
-    const repositories = referenceManifest?.repositories ?? []
-    return (
-      <div className="page-stack">
-        <PageHeading eyebrow="PERMANENT PROJECT REFERENCE LIBRARY" title="Reference Vault" subtitle="Browse Tikora's permanent master archive and all ten permanent feature reference repositories. Every file opens from its permanent GitHub home." action={<button className="button button-outline" onClick={() => setScreen('studio')}>← Creator Studio</button>} />
-        {referenceManifest && <section className="reference-repositories" aria-label="Permanent Tikora reference repositories">
-          <div className="section-heading"><div><h2>Connected permanent repositories</h2><p>These repositories are the runtime source of truth. Temporary intake archives are not loaded by Tikora.</p></div></div>
-          <div className="reference-repository-grid">
-            {repositories.map((repository) => <div className="reference-repository-card" key={repository.id}>
-              <span>PERMANENT REPOSITORY</span>
-              <strong><a href={repository.url} target="_blank" rel="noreferrer">{repository.name}</a></strong>
-              <small>{repository.description}</small>
-              <em>{repository.assetCount.toLocaleString()} indexed files · {repository.imageCount.toLocaleString()} images</em>
-              {repository.assetCount === 0 && <em>No standalone reference files are currently published in this category.</em>}
-              <span className="reference-repository-links"><a href={repository.indexUrl} target="_blank" rel="noreferrer">Index</a><a href={repository.readmeUrl} target="_blank" rel="noreferrer">README</a></span>
-            </div>)}
-          </div>
-        </section>}
-        {referenceManifest && <div className="reference-stats">
-          <div><strong>{referenceManifest.totals.total.toLocaleString()}</strong><span>Permanent indexed files</span></div>
-          <div><strong>{referenceManifest.totals.images.toLocaleString()}</strong><span>Image references</span></div>
-          <div><strong>{(referenceManifest.totals.documents + referenceManifest.totals.sourceFiles).toLocaleString()}</strong><span>Documents and source files</span></div>
-          <div><strong>{referenceManifest.totals.repositories.toLocaleString()}</strong><span>Permanent repositories</span></div>
-        </div>}
-        {referenceManifest && <section className="reference-collections" aria-label="Permanent reference collections">
-          <div className="section-heading"><div><h2>Browse by permanent collection</h2><p>Co-Host and Multi-Guest remain separate collections.</p></div></div>
-          <div className="studio-filter-row reference-collection-list">
-            <button className={referenceCollection === 'All collections' ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection('All collections'); setReferenceLimit(36) }}>All permanent files ({referenceManifest.totals.total.toLocaleString()})</button>
-            {referenceManifest.collections.map((collection) => <button key={collection.id} className={referenceCollection === collection.id ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceCollection(collection.id); setReferenceLimit(36) }} title={collection.description}>{collection.name} ({collection.assetCount}){collection.status === 'needs-assets' ? ' · no files published' : ''}</button>)}
-          </div>
-        </section>}
-        <div className="reference-filter-panel panel-card">
-          <div className="search-box"><span>⌕</span><input value={referenceQuery} onChange={(event) => { setReferenceQuery(event.target.value); setReferenceLimit(36) }} placeholder="Search permanent filenames, features or repositories" /></div>
-          <div className="reference-filter-row">
-            <div className="studio-filter-row">{['All', ...referenceSources].map((source) => <button key={source} className={referenceSource === source ? 'studio-filter active' : 'studio-filter'} onClick={() => { setReferenceSource(source); setReferenceLimit(36) }}>{source === 'All' ? 'All permanent repositories' : source}</button>)}</div>
-            <div className="reference-path-filters">
-              <select aria-label="Filter by permanent repository folder" value={referenceFolder} onChange={(event) => { setReferenceFolder(event.target.value); setReferenceLimit(36) }}>
-                <option value="All folders">All folders</option>
-                <option value="__root__">Root-level files</option>
-                {referenceFolders.map((folder) => <option key={folder} value={folder}>{folder}</option>)}
-              </select>
-              <select aria-label="Filter by reference category" value={referenceCategory} onChange={(event) => { setReferenceCategory(event.target.value); setReferenceLimit(36) }}>
-                <option>All collections</option>
-                {referenceCategories.map((category) => <option key={category}>{category}</option>)}
-              </select>
-            </div>
-          </div>
-          {referenceManifest && <div className="reference-results-count">Showing {visibleAssets.length.toLocaleString()} of {filteredReferenceAssets.length.toLocaleString()} matching permanent files.</div>}
-        </div>
-        {referenceLoading && <div className="studio-empty">Loading permanent reference catalogue…</div>}
-        {referenceError && <div className="studio-empty">{referenceError} Refresh the page after the Render deployment completes.</div>}
-        {referenceManifest && visibleAssets.length > 0 && <div className="reference-grid">
-          {visibleAssets.map((asset) => <article className="reference-asset-card" key={asset.source + ':' + asset.path}>
-            <a href={asset.htmlUrl} target="_blank" rel="noreferrer" className="reference-asset-preview" title="Open file in its permanent GitHub repository">
-              {asset.kind === 'image' ? <img
-                src={asset.rawUrl}
-                loading="lazy"
-                alt={asset.name}
-                onError={(event) => {
-                  event.currentTarget.hidden = true
-                  event.currentTarget.parentElement?.querySelector('.reference-image-fallback')?.removeAttribute('hidden')
-                }}
-              /> : <span className="reference-file-icon"><strong>{asset.extension.toUpperCase() || 'FILE'}</strong><small>{asset.kind === 'source' ? 'SOURCE REFERENCE' : 'DOCUMENT REFERENCE'}</small></span>}
-              {asset.kind === 'image' && <span className="reference-image-fallback" hidden>Image could not be loaded from the permanent source path.</span>}
-            </a>
-            <div className="reference-asset-meta"><span>{asset.permanentRepository.toUpperCase()}</span><strong>{asset.name}</strong><small>{asset.category} · {asset.kind}</small><small className="reference-asset-path" title={asset.path}>{asset.path}</small><a href={asset.htmlUrl} target="_blank" rel="noreferrer">Open permanent file</a></div>
-          </article>)}
-        </div>}
-        {referenceManifest && !filteredReferenceAssets.length && <div className="studio-empty">{referenceCollection !== 'All collections' ? (referenceManifest.collections.find((item) => item.id === referenceCollection)?.description ?? 'No permanent source files are assigned to this collection.') : 'No permanent source files match your filters.'}</div>}
-        {referenceManifest && visibleAssets.length < filteredReferenceAssets.length && <button className="button button-outline full-button" onClick={() => setReferenceLimit((limit) => limit + 36)}>Load 36 more files</button>}
-        {referenceManifest && referenceManifest.totals.legacyUnavailable > 0 && <div className="studio-note">{referenceManifest.totals.legacyUnavailable.toLocaleString()} legacy files from the unavailable original Reference upstream are not presented as working links. Their source repository returns GitHub 404 and the missing binaries must be restored before those specific files can load. All displayed files above are present in permanent Tikora repositories. Temporary intake archives are not runtime dependencies.</div>}
-      </div>
-    )
-  }
+
 
   return (
     <div className="app-frame">
@@ -5856,7 +5702,6 @@ function App() {
           {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
           {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
-          {screen === 'references' && renderReferenceVault()}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
