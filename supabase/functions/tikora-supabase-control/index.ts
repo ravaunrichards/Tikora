@@ -29,13 +29,18 @@ function fail(status: number, code: string, message: string) {
 function asObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
-function redactObject(value: unknown): Record<string, unknown> {
+function redactValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactValue)
+  if (!value || typeof value !== "object") return value
   const safe: Record<string, unknown> = {}
-  for (const [key, entry] of Object.entries(asObject(value))) {
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
     if (secretLike.test(key)) safe[key + "_configured"] = typeof entry === "string" ? entry.length > 0 : Boolean(entry)
-    else safe[key] = entry
+    else safe[key] = redactValue(entry)
   }
   return safe
+}
+function redactObject(value: unknown): Record<string, unknown> {
+  return asObject(redactValue(value))
 }
 function safeUser(user: Record<string, unknown>) {
   const meta = asObject(user.app_metadata)
@@ -202,6 +207,29 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
       if (error) throw error
       await audit(actorId, "storage_bucket_deleted", { bucket_id: id })
       return { deleted: id }
+    }
+    case "update_storage_config": {
+      const patch = asObject(payload.patch)
+      const clean: Record<string, unknown> = {}
+      if (patch.fileSizeLimit !== undefined) {
+        const size = Number(patch.fileSizeLimit)
+        if (!Number.isInteger(size) || size < 1 || size > 5368709120) throw new Error("The global upload limit must be between 1 byte and 5 GiB.")
+        clean.fileSizeLimit = size
+      }
+      const requestedFeatures = asObject(patch.features)
+      const features: Record<string, { enabled: boolean }> = {}
+      for (const feature of ["imageTransformation", "s3Protocol", "purgeCache", "vectorBuckets"]) {
+        if (requestedFeatures[feature] !== undefined) {
+          const setting = asObject(requestedFeatures[feature])
+          if (typeof setting.enabled !== "boolean") throw new Error("Storage feature toggles must be boolean.")
+          features[feature] = { enabled: setting.enabled }
+        }
+      }
+      if (Object.keys(features).length) clean.features = features
+      if (!Object.keys(clean).length) throw new Error("Choose a supported Storage setting to update.")
+      await management("/config/storage", "PATCH", clean)
+      await audit(actorId, "storage_config_updated", { changed_fields: Object.keys(clean), features: Object.keys(features) })
+      return { updated: Object.keys(clean) }
     }
     case "get_storage_config": return redactObject(await management("/config/storage"))
     case "get_database_config": return redactObject(await management("/config/database/postgres"))
