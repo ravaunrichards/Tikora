@@ -185,7 +185,7 @@ export default function GiftGallery({
                   <small>{gift.category || gift.tier}</small>
                 </button>
                 <button type="button" className={favorites.includes(gift.id) ? 'gift-gallery-favorite active' : 'gift-gallery-favorite'} onClick={() => onToggleFavorite(gift.id)} aria-label={favorites.includes(gift.id) ? `Remove ${gift.name} from favorites` : `Save ${gift.name} to favorites`} aria-pressed={favorites.includes(gift.id)}>
-                  {favorites.includes(gift.id) ? '★' : '☆'}
+                  <TikoraIcon3D name="star" size={18} />
                 </button>
               </article>
             ))}
