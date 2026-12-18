@@ -50,7 +50,7 @@ for (const snippet of [
 for (const snippet of [
   'add column if not exists recording_active boolean not null default false',
   'add column if not exists egress_id',
-  "values ('tikora-replays', 'tikora-replays', false, 1073741824, array['video/mp4'])",
+  "values ('tikora-replays', 'tikora-replays', false, 52428800, array['video/mp4'])",
   'live_recordings_egress_id_uidx',
   'live_recordings_one_processing_per_room_uidx',
   'file_size_bytes',
