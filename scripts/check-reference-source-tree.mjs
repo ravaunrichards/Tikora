@@ -25,8 +25,6 @@ assert.deepEqual(manifest.repositories.map((repo) => repo.name).sort(), [...expe
 assert.equal(manifest.totals.temporary, 0)
 assert.ok(!existsSync(fileURLToPath(new URL('../public/reference-intake-manifest.json', import.meta.url))),
   'The temporary intake manifest must not be shipped in the Tikora runtime.')
-assert.ok(!existsSync(fileURLToPath(new URL('../public/reference-intake-manifest.json', import.meta.url))),
-  'The temporary intake manifest must not be shipped in the Tikora runtime.')
 assert.ok(!app.includes('reference-intake-manifest.json'), 'The app must not load the temporary intake manifest.')
 assert.ok(!app.includes("fetch('/reference-manifest.json', { cache: 'no-store' })"),
   'The frontend must not load or expose the permanent reference catalogue.')
