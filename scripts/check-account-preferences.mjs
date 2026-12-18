@@ -7,7 +7,7 @@ const [app, migration, rlsMigration] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261218074420_038_restore_account_status_rls_helper.sql', import.meta.url), 'utf8'),
 ])
 
-assert.match(app, /from\('account_preferences'\)\.select\('profile_private, activity_status_visible, personalized_content, push_notifications_enabled, direct_message_policy'\)/, 'Signed-in users must load account preferences from Supabase')
+assert.match(app, /from\('account_preferences'\)\s*\.select\('profile_private, activity_status_visible, personalized_content, push_notifications_enabled, direct_message_policy'\)/, 'Signed-in users must load account preferences from Supabase')
 assert.match(app, /from\('account_preferences'\)\.upsert\(/, 'Preference changes must be persisted to Supabase')
 assert.match(app, /saveAccountPreferences\(\{ profile_private: !profilePrivate \}\)/, 'Private profile preference must persist')
 assert.match(app, /saveAccountPreferences\(\{ activity_status_visible: !activityStatusVisible \}\)/, 'Activity status preference must persist')
