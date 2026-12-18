@@ -16,7 +16,6 @@ type GiftGalleryProps = {
 type SortMode = 'featured' | 'price-low' | 'price-high' | 'name'
 
 const quantityOptions = [1, 5, 10, 20, 99]
-const giftsReferenceArtwork = 'https://raw.githubusercontent.com/ravaunrichards/Temporary-Reference/main/Video%20Gifts/Video%20Gifts.jpg'
 
 function formatCoins(value: number) {
   return value.toLocaleString()
@@ -107,7 +106,6 @@ export default function GiftGallery({
             <span><strong>{favorites.length.toLocaleString()}</strong> saved favourites</span>
           </div>
         </div>
-        <img className="gift-gallery-reference-art" src={giftsReferenceArtwork} alt="Tikora's supplied Video Gifts reference collection" loading="lazy" />
       </div>
 
       {signatureGifts.length > 0 && <section className="gift-gallery-signature">

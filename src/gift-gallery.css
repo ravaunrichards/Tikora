@@ -1,4 +1,4 @@
-/* Tikora Gift Gallery — uses the existing app palette and the supplied Video Gifts reference artwork. */
+/* Tikora Gift Gallery — uses the existing app palette. */
 .gift-gallery-page { display:grid; gap:18px; padding-bottom:28px; }
 .gift-gallery-hero { display:flex; align-items:center; justify-content:space-between; gap:22px; min-height:190px; padding:24px; border:1px solid rgba(190,203,255,.12); border-radius:20px; overflow:hidden; background:radial-gradient(circle at 85% 10%,rgba(255,77,134,.16),transparent 34%),linear-gradient(115deg,#1d203b,#11182c 72%); }
 .gift-gallery-hero-copy { min-width:0; max-width:600px; }
@@ -7,7 +7,6 @@
 .gift-gallery-hero p { max-width:520px; margin:0; color:#aab4cf; font-size:12px; line-height:1.7; }
 .gift-gallery-hero-stats { display:flex; flex-wrap:wrap; gap:17px; margin-top:18px; color:#9da9c6; font-size:9px; }
 .gift-gallery-hero-stats strong { color:#fff; font-size:13px; }
-.gift-gallery-reference-art { display:block; width:min(34%,270px); max-height:145px; object-fit:contain; border-radius:12px; }
 .gift-gallery-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .gift-gallery-tabs { display:flex; gap:5px; padding:4px; border:1px solid rgba(190,203,255,.1); border-radius:12px; background:rgba(255,255,255,.025); }
 .gift-gallery-tabs button { padding:9px 13px; border:0; border-radius:8px; color:#8e9ab8; background:transparent; font:inherit; font-size:10px; font-weight:800; cursor:pointer; }
@@ -59,7 +58,6 @@
 @media (max-width:760px) {
   .gift-gallery-page { gap:13px; }
   .gift-gallery-hero { min-height:155px; padding:17px; }
-  .gift-gallery-reference-art { width:30%; max-height:105px; }
   .gift-gallery-hero p { font-size:10px; }
   .gift-gallery-hero-stats { gap:9px; font-size:8px; }
   .gift-gallery-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
@@ -72,7 +70,6 @@
 }
 @media (max-width:420px) {
   .gift-gallery-hero { align-items:flex-start; }
-  .gift-gallery-reference-art { width:26%; max-height:82px; }
   .gift-gallery-hero-stats { display:grid; grid-template-columns:repeat(2,max-content); }
   .gift-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .gift-gallery-filters label { flex:1 1 130px; }
