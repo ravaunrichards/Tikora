@@ -5426,9 +5426,7 @@ function App() {
               </div>}
               {activeRoom.mode === 'Audio only' ? (
                 <section className="audio-only-live-stage" aria-label="Audio-only LIVE broadcast">
-                  <div className="audio-only-live-orb" aria-hidden="true"><span>♫</span><i /><i /><i /><i /></div>
-                  <strong>Audio-only LIVE</strong>
-                  <span>Live audio broadcast · No video participants</span>
+                  <img className="audio-only-seat-reference" src={audioOnlyReference} alt="Empty audio-only LIVE participant seats" />
                 </section>
               ) : <div className={'room-stage stage-hosts ' + (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams')}>
                 {(() => {
