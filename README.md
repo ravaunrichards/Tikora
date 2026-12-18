@@ -26,7 +26,7 @@ See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_
 - Three independent event countdowns for Noticeboard, Guest Showdown and LIVE Show, driven by shared Supabase schedules and Realtime updates.
 - Database-backed 1,687-entry active gift catalogue with six price bands, search, source artwork links and favourites; server-side coin spending, LIVE gift combos, in-app sound cues, gift celebrations, realtime top-gifter feed, creator gross gift-coin ledger and server-enforced gifting controls. PayPal top-ups remain disabled until approved packages, merchant secrets and webhook deployment are configured.
 - Production Supabase is synchronized to all 41 timestamped migrations; all eight repository Edge Functions are deployed and active. Local demo fixtures are disabled in production; see [Production activation requirements](docs/PRODUCTION_ACTIVATION.md) for the remaining provider setup.
-- Searchable Reference Vault covering every original image in both reference repositories.
+- Permanent Tikora reference repositories remain development-only inputs for maintainers and build agents; reference browsing is not exposed in the product frontend.
 - More → Assets → Balance using the existing wallet; Personal Tools with the shared Activity Center, IndexedDB Offline Videos and downloadable profile QR; Business Center profile draft, existing Studio shortcut, Business Suite metrics and a safe local Promote planner.
 - Settings and Privacy device preferences for profile visibility, activity status, content personalization, direct messages and notifications, plus server-backed LIVE gift receipt controls for account-level opt-out and Everyone/Followers-only sender policy.
 
