@@ -4,13 +4,7 @@ A mobile-first social video and LIVE community built using the unified permanent
 
 ## Permanent reference coverage
 
-Tikora's Reference Vault reads one unified `public/reference-manifest.json` generated from the eleven permanent Tikora reference repositories: the `Tikora-References` master archive and ten feature-specific category repositories. The current catalogue indexes **1,628 files** hosted at permanent repository paths, including **1,495 images** and **133 documents/source files**. Co-Host and Multi-Guest remain separate reference collections.
-
-Temporary intake repositories are not runtime sources, asset hosts, Git submodules or deployment dependencies. Their historical source hashes and migration provenance remain in the permanent master archive. Render serves the single permanent manifest with the Vite production build; the Reference Vault no longer requests a temporary intake manifest.
-
-The legacy `Reference` upstream currently returns GitHub 404. Of its 519 historical image records, 438 verified copies load from the permanent UI/UX repository. The other 81 exact files are not available in the accessible permanent trees and are not presented as working links until the original files are restored. See [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md) for the complete permanent source directory and recovery boundary.
-
-See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
+Permanent Tikora reference repositories are internal-only development inputs. They are not browsable from the user-facing frontend. See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
 
 ## Product surfaces
 
