@@ -21,7 +21,7 @@ Deno.serve(async (request: Request) => {
   }
   if (!authorization) return json({ error: 'Missing LiveKit webhook signature.' }, 401)
 
-  let event
+  let event: Awaited<ReturnType<WebhookReceiver['receive']>>
   try {
     const rawBody = await request.text()
     const receiver = new WebhookReceiver(apiKey, apiSecret)
