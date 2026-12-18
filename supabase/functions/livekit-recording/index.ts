@@ -174,6 +174,7 @@ Deno.serve(async (request: Request) => {
           value: new FileOutput({
             filepath: storagePath,
             fileType: EncodedFileType.MP4,
+            disableManifest: true,
           }),
         },
         storage: new StorageConfig({
