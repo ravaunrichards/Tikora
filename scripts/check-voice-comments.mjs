@@ -4,7 +4,7 @@ const source = readFileSync('src/App.tsx', 'utf8')
 const checks = [
   ['microphone capture', /navigator\.mediaDevices\?\.getUserMedia\(\{ audio: true \}\)/],
   ['MediaRecorder integration', /new MediaRecorder\(stream/],
-  ['MediaRecorder MIME normalization', /blob\.type\.split\('; '\)/],
+  ['MediaRecorder MIME normalization', /blob\.type\.split\(';'\)/],
   ['private comment media upload', /uploadTikoraDataUrl\(supabase, session\.user\.id, 'comments', dataUrl\)/],
   ['persistent comment insert', /from\('comments'\)\.insert\([\s\S]*?media_path: mediaPath/],
   ['signed audio playback URL', /getTikoraSignedMediaUrl\(supabase, mediaPath\)/],
