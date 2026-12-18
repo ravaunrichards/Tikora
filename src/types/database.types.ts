@@ -2236,9 +2236,7 @@ export type Database = {
         Row: { created_at: string; created_by: string | null; role: string; user_id: string }
         Insert: { created_at?: string; created_by?: string | null; role?: string; user_id: string }
         Update: { created_at?: string; created_by?: string | null; role?: string; user_id?: string }
-        Relationships: [
-          { foreignKeyName: "tikora_admins_user_id_fkey"; columns: ["user_id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] }
-        ]
+        Relationships: []
       }
       tikora_admin_audit_log: {
         Row: { action: string; actor_user_id: string | null; created_at: string; details: Json; id: number; target_record_id: string | null; target_user_id: string | null }
