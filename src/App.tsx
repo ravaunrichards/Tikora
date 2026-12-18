@@ -3015,8 +3015,8 @@ function App() {
       })
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
-      if (liveReplayEnabled) await startLiveRecording(roomRecord.id)
       notify('You are live. Your room is connected to LiveKit.')
+      if (liveReplayEnabled) await startLiveRecording(roomRecord.id)
     } catch (error) {
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
       liveVideoEffectsRef.current = null
@@ -5873,7 +5873,7 @@ function App() {
         {studioTab === 'Recordings' && (
           <section className="panel-card recording-manager">
             <div className="section-heading-row compact"><div><div className="eyebrow">YOUR CONTENT ARCHIVE</div><h2>LIVE recordings</h2></div><button className="button button-outline" disabled title="LiveKit Egress is not configured">⚙ Recording service not connected</button></div>
-            <div className="recording-tabs">{(['Highlights','Replays','Clips'] as const).map((tab) => <button key={tab} className={recordingTab === tab ? 'active' : ''} onClick={() => setRecordingTab(tab)}>{tab}</button>)}</div>
+            <div className="recording-tabs">{(['Highlights','Replays','Clips'] as const).map((tab) => <button key={tab} className={recordingTab === tab ? 'active' : ''} onClick={() => { setRecordingTab(tab); if (tab === 'Replays') void loadLiveRecordings() }}>{tab}</button>)}</div>
             {recordingTab === 'Highlights' && <div className="recording-empty"><span>▣</span><h3>No highlights yet</h3><p>Highlights are automatically generated from your LIVE streams when recording and highlight processing are enabled.</p><button className="button button-outline" onClick={() => notify('Automatic highlights require a configured recording pipeline')}>Review highlight settings</button></div>}
             {recordingTab === 'Replays' && (
               <div className="recording-replay-list">
