@@ -160,7 +160,7 @@ Deno.serve(async (request: Request) => {
       visibility: 'private',
       status: 'processing',
     })
-    if (insertError) return json({ error: 'Could not create the recording record.' }, 500)
+    if (insertError) return json({ error: insertError.code === '23505' ? 'A recording is already active for this LIVE room.' : 'Could not create the recording record.' }, insertError.code === '23505' ? 409 : 500)
 
     let api: LiveKitAPI | null = null
     let startedEgressId: string | null = null
