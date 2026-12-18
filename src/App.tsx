@@ -2203,6 +2203,7 @@ function App() {
         if (recordingStateError) notify('LIVE recording status could not be loaded: ' + recordingStateError.message)
         else recordingActive = recordingState?.recording_active === true
       }
+      if (room.isMine) setLiveRecordingStatus(recordingActive ? 'recording' : 'idle')
       if (cancelled) return
       if (roomConfigError) notify('Multi-Guest settings could not be loaded: ' + roomConfigError.message)
       else if (roomConfig) {
@@ -2251,6 +2252,9 @@ function App() {
         setActiveRoom((current) => current && current.id === liveRoomId
           ? { ...current, giftsEnabled: roomUpdate.gifts_enabled !== false, commentsEnabled: roomUpdate.comments_enabled !== false, videoQuality: videoQualityFromDatabase(roomUpdate.video_quality), replayEnabled: roomUpdate.replay_enabled !== false, recordingActive: roomUpdate.recording_active === true }
           : current)
+        if (room.isMine && typeof roomUpdate.recording_active === 'boolean') {
+          setLiveRecordingStatus(roomUpdate.recording_active ? 'recording' : 'idle')
+        }
       })
       .subscribe()
 
