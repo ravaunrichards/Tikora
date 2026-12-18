@@ -99,7 +99,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
 
   useEffect(() => { void load() }, [load])
 
-  async function runAction(action: () => Promise<{ error: { message: string } | null }>, success: string) {
+  async function runAction(action: () => PromiseLike<{ error: { message: string } | null }>, success: string) {
     setBusy(true)
     setError('')
     setNotice('')
