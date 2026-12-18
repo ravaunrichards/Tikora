@@ -988,14 +988,32 @@ function App() {
     const stickers = selectedStickers
       .map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '')
       .filter(Boolean)
-    liveVideoEffectsRef.current?.update({
+    const options = {
       effectName: selectedEffects[selectedEffects.length - 1] ?? '',
       overlayText,
       overlayColor,
       overlayStyle,
       stickers,
+    }
+    if (liveVideoEffectsRef.current) {
+      liveVideoEffectsRef.current.update(options)
+      return
+    }
+    if (!liveKitRoom || !activeRoom?.canPublish || activeRoom.mode !== 'Camera') return
+    if (!options.effectName && !options.overlayText.trim() && !options.stickers.length) return
+
+    let cancelled = false
+    void startTikoraLiveVideoEffects(liveKitRoom, options).then((effects) => {
+      if (cancelled) {
+        void effects.stop()
+        return
+      }
+      liveVideoEffectsRef.current = effects
+    }).catch((error) => {
+      if (!cancelled) notify(error instanceof Error ? error.message : 'LIVE effects could not be applied to the outgoing camera track.')
     })
-  }, [selectedEffects, selectedStickers, overlayText, overlayColor, overlayStyle])
+    return () => { cancelled = true }
+  }, [liveKitRoom, activeRoom?.canPublish, activeRoom?.mode, selectedEffects, selectedStickers, overlayText, overlayColor, overlayStyle])
 
   const [clipStart, setClipStart] = useState(0)
   const [clipEnd, setClipEnd] = useState(100)
@@ -2894,18 +2912,6 @@ function App() {
       connectedRoom = room
       const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
       await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
-      if (broadcastMode === 'camera') {
-        const stickers = selectedStickers
-          .map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '')
-          .filter(Boolean)
-        liveVideoEffectsRef.current = await startTikoraLiveVideoEffects(room, {
-          effectName: selectedEffects[selectedEffects.length - 1] ?? '',
-          overlayText,
-          overlayColor,
-          overlayStyle,
-          stickers,
-        })
-      }
       setMuted(false)
       setCameraOff(liveMode !== 'Camera')
       setScreenShareActive(false)
@@ -3139,10 +3145,6 @@ function App() {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
             const invitedMode = liveModeFromDatabase(roomRecord.mode)
             await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
-            if (invitedMode === 'camera') {
-              const stickers = selectedStickers.map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '').filter(Boolean)
-              liveVideoEffectsRef.current = await startTikoraLiveVideoEffects(room, { effectName: selectedEffects[selectedEffects.length - 1] ?? '', overlayText, overlayColor, overlayStyle, stickers })
-            }
             setMuted(false)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
@@ -3318,10 +3320,6 @@ function App() {
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       const invitedMode = liveModeFromDatabase(roomRecord.mode)
       await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
-      if (invitedMode === 'camera') {
-        const stickers = selectedStickers.map((name) => creatorStickers.find((sticker) => sticker.name === name)?.icon ?? '').filter(Boolean)
-        liveVideoEffectsRef.current = await startTikoraLiveVideoEffects(room, { effectName: selectedEffects[selectedEffects.length - 1] ?? '', overlayText, overlayColor, overlayStyle, stickers })
-      }
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
