@@ -10,10 +10,11 @@ The endpoint is bound to Tikora project reference `wqakxkumflxptmhwktoz`. The br
 
 Several project configuration APIs require a Supabase Management API personal access token. The connector used to implement this change cannot create or set Edge Function secrets, so this one-time secret must be added by a project owner:
 
-1. In the Supabase account, create a **project-scoped** personal access token for the Tikora project. Grant only the permissions needed for the controls to be used. Typical areas include Auth configuration, Storage/Realtime/Postgres configuration, database read queries, Edge Function metadata, secret metadata, API-key metadata, and project advisors.
-2. Open the Tikora project dashboard → **Project Settings → Edge Functions → Secrets**.
-3. Add the name `SUPABASE_MANAGEMENT_API_TOKEN` and paste the token as the value.
-4. Return to Tikora → Admin Centre → Supabase Control Centre and select **Refresh**.
+1. Open [Supabase Access Tokens](https://supabase.com/dashboard/account/tokens). Create a scoped token restricted to the Tikora project and grant only the required permissions for Auth configuration, Storage/Realtime/Postgres configuration, database read queries, Edge Function metadata, secret metadata, API-key metadata, and project advisors, when scoped tokens are available to your account.
+2. Scoped personal access tokens are rolling out gradually. A classic personal access token carries broad account-wide access across organizations and projects. Do not use a classic token unless the project owner explicitly accepts that broader scope.
+3. Open the Tikora project dashboard → **Project Settings → Edge Functions → Secrets**.
+4. Add the name `SUPABASE_MANAGEMENT_API_TOKEN` and paste the token as the value.
+5. Return to Tikora → Admin Centre → Supabase Control Centre and select **Refresh**.
 
 Do not put this token in a `VITE_*` variable, a client-side setting, application source, a GitHub commit, an issue, or chat. Rotate or revoke it in Supabase if it is ever exposed. The app does not read the token back.
 
