@@ -37,12 +37,13 @@ assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
 
 for (const [name, expected] of Object.entries(expectedJwt)) {
-  const section = config.split(/(?=^\\[functions\\.)/m).find((item) => item.startsWith('[functions.' + name + ']'))
+  const section = config.split('\n[').map((item) => item.startsWith('functions.') ? '[' + item : item)
+    .find((item) => item.startsWith('[functions.' + name + ']'))
   assert.ok(section, 'Missing explicit Supabase function configuration for ' + name)
-  const setting = section.match(/^verify_jwt\\s*=\\s*(true|false)\\s*$/m)
+  const setting = section.split('\n').find((line) => line.trim().startsWith('verify_jwt'))
   assert.ok(setting, 'Missing explicit verify_jwt setting for ' + name)
-  assert.equal(setting[1] === 'true', expected,
+  assert.equal(setting.split('=')[1].trim() === 'true', expected,
     'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
 }
 
-console.log(`Verified CI type-check coverage and explicit JWT policy for all ${functionDirectories.length} Supabase Edge Functions and shared PayPal code.`)
+console.log('Verified CI type-check coverage and explicit JWT policy for all ' + functionDirectories.length + ' Supabase Edge Functions and shared PayPal code.')
