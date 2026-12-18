@@ -1,7 +1,8 @@
--- Use a dedicated private bucket for large replay files. The existing tikora-media
--- bucket is intentionally capped at 25 MB for ordinary user uploads.
+-- Use a dedicated private bucket for replay files. The production Supabase project
+-- is currently on Free, whose global upload cap is 50 MB. Raise this bucket and the
+-- global cap together after upgrading the project before enabling long-form recordings.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('tikora-replays', 'tikora-replays', false, 1073741824, array['video/mp4'])
+values ('tikora-replays', 'tikora-replays', false, 52428800, array['video/mp4'])
 on conflict (id) do update
 set name = excluded.name,
     public = false,
