@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 export type OfflineVideoCandidate = {
   id: string
@@ -185,7 +186,7 @@ export default function OfflineVideos({
         <div className="section-heading-row compact"><div><div className="eyebrow">AVAILABLE FROM YOUR POSTS</div><h2>Save a video</h2></div><span className="period-chip">{availableVideos.length} available</span></div>
         {availableVideos.length ? <div className="offline-candidate-list">
           {availableVideos.map((video) => <div className="offline-candidate-row" key={video.id}>
-            <span className="offline-candidate-icon">▶</span><div><strong>{video.title || 'Tikora video'}</strong><small>Download a device-only copy for offline playback.</small></div>
+            <span className="offline-candidate-icon"><TikoraIcon3D name="video" size={22} /></span><div><strong>{video.title || 'Tikora video'}</strong><small>Download a device-only copy for offline playback.</small></div>
             <button className="button button-primary" disabled={Boolean(busyId)} onClick={() => void saveVideo(video)}>{busyId === video.id ? 'Saving…' : 'Save offline'}</button>
           </div>)}
         </div> : <div className="studio-empty">No downloadable video posts are available. Videos must have a public HTTPS media URL and allow browser downloads.</div>}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type WalletPackage = {
   id: string;
@@ -262,14 +263,14 @@ export default function WalletTopUp({
         </div>
 
         <div className="wallet-balance-panel">
-          <span>◈</span>
+          <span><TikoraIcon3D name="wallet" size={23} /></span>
           <div><small>AVAILABLE BALANCE</small><strong>{coinBalance.toLocaleString()} <em>coins</em></strong></div>
         </div>
 
         {session ? (
           <div className="wallet-checkout">
             <div className="wallet-secure-heading">
-              <span className="wallet-secure-icon">⌑</span>
+              <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
               <div><strong>Get Tikora coins</strong><small>Secure payment hosted by PayPal</small></div>
             </div>
 
@@ -302,7 +303,7 @@ export default function WalletTopUp({
                 </div>
 
                 <div className="wallet-payment-method">
-                  <span className="wallet-card-symbol">▰</span>
+                  <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
                   <div><strong>Debit / credit card</strong><small>Enter card details only on PayPal’s secure checkout page.</small></div>
                   <span className="wallet-redirect-mark">↗</span>
                 </div>

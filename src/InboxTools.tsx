@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 export type InboxPreferences = {
   mutedMessages: boolean
@@ -85,8 +86,8 @@ export default function InboxTools({
         <button type="button" className={preferences.mutedMessages ? 'inbox-tool active' : 'inbox-tool'} aria-pressed={preferences.mutedMessages} onClick={() => onChange({ ...preferences, mutedMessages: !preferences.mutedMessages })}>{preferences.mutedMessages ? '🔕 Messages muted' : '🔔 Mute messages'}</button>
         <button type="button" className={preferences.mutedCalls ? 'inbox-tool active' : 'inbox-tool'} aria-pressed={preferences.mutedCalls} onClick={() => onChange({ ...preferences, mutedCalls: !preferences.mutedCalls })}>{preferences.mutedCalls ? '📵 Calls muted' : '📞 Mute calls'}</button>
         <button type="button" className="inbox-tool" onClick={() => setEmotesOpen((value) => !value)} aria-expanded={emotesOpen}>😊 Emotes</button>
-        <button type="button" className="inbox-tool" onClick={onOpenCommunityGifts}>🎁 Community gifts</button>
-        <button type="button" className="inbox-tool report" onClick={() => setReportOpen(true)}>⚑ Report</button>
+        <button type="button" className="inbox-tool" onClick={onOpenCommunityGifts}><TikoraIcon3D name="gift" size={18} /> Community gifts</button>
+        <button type="button" className="inbox-tool report" onClick={() => setReportOpen(true)}><TikoraIcon3D name="flag" size={18} /> Report</button>
       </div>
       <div className="inbox-tool-settings">
         <label>Chat bubble

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './admin-centre.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -147,7 +148,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   }
 
   if (loading && !role) return <section className="admin-centre"><div className="admin-loading">Checking administrator authorization…</div></section>
-  if (!role) return <section className="admin-centre"><div className="admin-denied"><span>🔒</span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
+  if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Overview' }, { id: 'accounts', label: 'Accounts' },
@@ -158,7 +159,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   return <section className="admin-centre">
     <header className="admin-header">
       <div><div className="admin-eyebrow">TIKORA PLATFORM CONTROL</div><h1>Admin Centre</h1><p>Secure platform operations, account safety and administrator access.</p></div>
-      <div className="admin-identity"><span className="admin-shield">◆</span><span><strong>{role === 'super_admin' ? 'Super Admin' : 'Administrator'}</strong><small>{session?.user.email}</small></span></div>
+      <div className="admin-identity"><span className="admin-shield"><TikoraIcon3D name="admin" size={23} /></span><span><strong>{role === 'super_admin' ? 'Super Admin' : 'Administrator'}</strong><small>{session?.user.email}</small></span></div>
     </header>
     <nav className="admin-tabs" aria-label="Admin Centre sections">
       {tabs.map(item => <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}

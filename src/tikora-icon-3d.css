@@ -17,3 +17,6 @@ button:hover .tikora-3d-icon,
 @media (prefers-reduced-motion: reduce) {
   .tikora-3d-icon { transition: none; }
 }
+
+.tikora-3d-icon { transform-origin: center; backface-visibility: hidden; }
+.nav-item:focus-visible .tikora-3d-icon, button:focus-visible .tikora-3d-icon { filter: drop-shadow(0 0 7px rgba(124, 205, 255, .55)); }

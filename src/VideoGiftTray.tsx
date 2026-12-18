@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import type { Gift } from './data'
 import { supabase } from './lib/supabase'
 import './account-center.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type Props = {
   postId: string
@@ -71,7 +72,7 @@ export default function VideoGiftTray({ postId, gifts, session, onBalanceUpdated
   return (
     <>
       <button type="button" className="video-gift-trigger" onClick={openTray} disabled={!canUsePost} aria-label="Send a gift to this video">
-        <span aria-hidden="true">🎁</span> Video gift
+        <span aria-hidden="true"><TikoraIcon3D name="gift" size={18} /></span> Video gift
       </button>
       {open && <div className="video-gift-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setOpen(false) }}>
         <section className="video-gift-panel" role="dialog" aria-modal="true" aria-labelledby="video-gift-title">
@@ -83,7 +84,7 @@ export default function VideoGiftTray({ postId, gifts, session, onBalanceUpdated
           <div className="video-gift-grid">
             {filteredGifts.map((gift) => <button type="button" key={gift.id} className={selectedGift?.id === gift.id ? 'video-gift-card selected' : 'video-gift-card'} onClick={() => setSelectedGift(gift)}>
               <span className="video-gift-art">{gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" /> : gift.emoji || '🎁'}</span>
-              <strong>{gift.name}</strong><small>◈ {gift.coins.toLocaleString()} coins</small>
+              <strong>{gift.name}</strong><small><TikoraIcon3D name="wallet" size={14} /> {gift.coins.toLocaleString()} coins</small>
             </button>)}
             {!filteredGifts.length && <p className="studio-empty">No gifts match this search.</p>}
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type FanClubScreenProps = {
   session: Session | null
@@ -563,7 +564,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
       {error && <div className="fanclub-notice" role="status">{error}</div>}
 
       <section className="fanclub-spotlight">
-        <div className="fanclub-spotlight-mark">♥</div>
+        <div className="fanclub-spotlight-mark"><TikoraIcon3D name="fan-club" size={31} /></div>
         <div>
           <span>HEART ME · MADE TOGETHER</span>
           <h2>A shared symbol for your fan community.</h2>
@@ -578,7 +579,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
             <span className="period-chip">{clubs.length}</span>
           </div>
           <label className="fanclub-search">
-            <span>⌕</span>
+            <TikoraIcon3D name="search" size={19} />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search clubs or creators" />
           </label>
           {loading ? <div className="studio-empty">Loading Fan Clubs…</div> : filteredClubs.length ? (
@@ -606,7 +607,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
         <section className="fanclub-detail">
           {!selectedClub ? (
             <div className="panel-card fanclub-empty-state">
-              <span>♡</span><h2>Start a Fan Club</h2>
+              <TikoraIcon3D name="fan-club" size={26} /><h2>Start a Fan Club</h2>
               <p>Create a home for your supporters, publish exclusive updates and invite your community to create a Heart Me together.</p>
               <button className="button button-primary" onClick={() => void createClub()} disabled={busy || !session}>Create Fan Club</button>
               {!session && <button className="button button-outline" onClick={onAuthRequired}>Sign in to create or join</button>}

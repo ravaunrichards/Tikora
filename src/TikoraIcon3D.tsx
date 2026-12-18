@@ -5,6 +5,9 @@ export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
   | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'sparkles'
+  | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
+  | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
+  | 'wallet' | 'studio' | 'create' | 'business' | 'star'
 
 type Props = { name: TikoraIconName | string; size?: number; label?: string; className?: string }
 
@@ -27,11 +30,30 @@ const paths: Record<string, ReactNode> = {
   shield: <><path d="m20 4 14 7v10c0 8-5.7 13-14 15C11.7 34 6 29 6 21V11z" fill="var(--icon-front)"/><path d="m13 20 5 5 10-11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></>,
   video: <><rect x="4" y="9" width="25" height="23" rx="5" fill="var(--icon-front)"/><path d="m29 16 8-5v19l-8-5z" fill="var(--icon-shine)"/><path d="m14 15 8 5.5-8 5.5z" fill="#fff"/></>,
   sparkles: <><path d="m20 4 3.8 11.2L35 19l-11.2 3.8L20 34l-3.8-11.2L5 19l11.2-3.8z" fill="var(--icon-shine)"/><path d="m32 4 1.8 4.2L38 10l-4.2 1.8L32 16l-1.8-4.2L26 10l4.2-1.8z" fill="var(--icon-gold)"/></>,
+
+  phone: <><path d="M10 5c2-1 6 4 6 6l-3 3c2.1 4.3 5 7.2 9.3 9.3l3-3c2-1 7 3 7 5l-2 7c-.5 1.8-2.3 2.7-4.2 2.1C14.4 31.6 6.4 23.6 3.6 11.9 3.1 10 4 8.2 5.8 7.7z" fill="var(--icon-front)"/><path d="M8 9c1.1 3.7 3.1 6.8 5.8 9.4" stroke="#fff" strokeOpacity=".72" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
+  chat: <><path d="M6 9c0-3 2-5 5-5h18c3 0 5 2 5 5v14c0 3-2 5-5 5H17l-9 7v-8c-1.4-.8-2-2.1-2-4z" fill="var(--icon-front)"/><circle cx="14" cy="17" r="2" fill="#fff"/><circle cx="20" cy="17" r="2" fill="#fff"/><circle cx="26" cy="17" r="2" fill="#fff"/><path d="M11 8h16" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" strokeLinecap="round"/></>,
+  share: <><path d="m12 20 16-9M12 20l16 9" stroke="#9cecf6" strokeWidth="4" strokeLinecap="round"/><circle cx="10" cy="20" r="6" fill="var(--icon-front)"/><circle cx="30" cy="9" r="6" fill="var(--icon-shine)"/><circle cx="30" cy="31" r="6" fill="var(--icon-gold)"/><circle cx="8.5" cy="18.5" r="1.7" fill="#fff" opacity=".8"/></>,
+  repost: <><path d="M8 12h20l-4-4m4 4-4 4M32 28H12l4 4m-4-4 4-4" fill="none" stroke="var(--icon-front)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 12h6M32 28h-6" stroke="#fff" strokeOpacity=".7" strokeWidth="1.7" strokeLinecap="round"/></>,
+  bookmark: <><path d="M10 5h20v30l-10-6-10 6z" fill="var(--icon-front)"/><path d="M14 9h12" stroke="#fff" strokeOpacity=".75" strokeWidth="2" strokeLinecap="round"/><path d="m20 14 1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z" fill="var(--icon-gold)"/></>,
+  audio: <><path d="M7 22v-4a13 13 0 0 1 26 0v4" fill="none" stroke="var(--icon-front)" strokeWidth="5" strokeLinecap="round"/><rect x="5" y="20" width="8" height="12" rx="4" fill="var(--icon-shine)"/><rect x="27" y="20" width="8" height="12" rx="4" fill="var(--icon-gold)"/><path d="M10 22v5m20-5v5" stroke="#fff" strokeOpacity=".7" strokeWidth="1.5" strokeLinecap="round"/></>,
+  calendar: <><rect x="5" y="8" width="30" height="27" rx="5" fill="var(--icon-front)"/><path d="M5 13c0-3 2-5 5-5h20c3 0 5 2 5 5v5H5z" fill="var(--icon-shine)"/><path d="M12 5v7m16-7v7" stroke="#fff" strokeWidth="3" strokeLinecap="round"/><g fill="#e7faff"><rect x="10" y="22" width="4" height="4" rx="1"/><rect x="18" y="22" width="4" height="4" rx="1"/><rect x="26" y="22" width="4" height="4" rx="1"/><rect x="10" y="29" width="4" height="3" rx="1"/><rect x="18" y="29" width="4" height="3" rx="1"/></g></>,
+  flag: <><path d="M10 5v30" stroke="#a5b4e8" strokeWidth="3" strokeLinecap="round"/><path d="M12 7h20l-4 7 4 7H12z" fill="var(--icon-front)"/><path d="M14 9h14" stroke="#fff" strokeOpacity=".75" strokeWidth="2" strokeLinecap="round"/><path d="M12 21h16" stroke="#fff" strokeOpacity=".4" strokeWidth="1.3"/></>,
+  qr: <><rect x="5" y="5" width="12" height="12" rx="2" fill="var(--icon-front)"/><rect x="8" y="8" width="6" height="6" rx="1" fill="#14203f"/><rect x="23" y="5" width="12" height="12" rx="2" fill="var(--icon-shine)"/><rect x="26" y="8" width="6" height="6" rx="1" fill="#14203f"/><rect x="5" y="23" width="12" height="12" rx="2" fill="var(--icon-gold)"/><rect x="8" y="26" width="6" height="6" rx="1" fill="#14203f"/><path d="M23 23h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm8 0h4v5h-4z" fill="#b7ecff"/></>,
+  analytics: <><path d="M6 34V20h7v14zm11 0V12h7v22zm11 0V5h7v29z" fill="var(--icon-front)"/><path d="m7 16 8-6 7 3 10-8" fill="none" stroke="var(--icon-gold)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M27 5h5v5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>,
+  image: <><rect x="4" y="7" width="32" height="26" rx="4" fill="var(--icon-front)"/><rect x="7" y="10" width="26" height="20" rx="2" fill="#16213f"/><circle cx="25" cy="16" r="3.2" fill="var(--icon-gold)"/><path d="m8 28 8-9 6 6 4-4 7 7v2H8z" fill="var(--icon-shine)"/><path d="M8 11h12" stroke="#fff" strokeOpacity=".75" strokeWidth="1.5" strokeLinecap="round"/></>,
+  notifications: <><path d="M10 28V17a10 10 0 0 1 20 0v11l4 4H6z" fill="var(--icon-gold)"/><path d="M14 14c1.5-3 4-4 7-4" stroke="#fff8d9" strokeWidth="2" strokeLinecap="round" fill="none"/><path d="M16 33c1 4 7 4 8 0" fill="none" stroke="#f3c16a" strokeWidth="3" strokeLinecap="round"/><circle cx="30" cy="9" r="4" fill="#ff5a8d" stroke="#ffd8e5" strokeWidth="1.2"/></>,
+  help: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="#17213f" stroke="#eac0ff" strokeWidth="1.5"/><text x="20" y="27" fill="#fff" fontSize="21" fontWeight="800" textAnchor="middle">?</text><circle cx="31" cy="9" r="3" fill="var(--icon-gold)"/></>,
+  wallet: <><rect x="5" y="10" width="30" height="23" rx="5" fill="var(--icon-front)"/><path d="M7 13h24v5H7z" fill="var(--icon-shine)"/><path d="M24 19h12v9H24a4.5 4.5 0 0 1 0-9Z" fill="var(--icon-gold)"/><circle cx="28" cy="23.5" r="1.7" fill="#fff"/><path d="M11 27h8" stroke="#fff" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round"/></>,
+  studio: <><path d="M5 14 31 7l4 7-26 7z" fill="var(--icon-shine)"/><rect x="5" y="15" width="30" height="19" rx="3" fill="var(--icon-front)"/><path d="M12 20h5v8h-5zm11 0h5v8h-5z" fill="#18213e"/><path d="m20 18 7-12 5 3-7 12" fill="none" stroke="#d4efff" strokeWidth="2" strokeLinecap="round"/></>,
+  create: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="var(--icon-front)"/><path d="M20 12v16m-8-8h16" stroke="#fff" strokeWidth="4" strokeLinecap="round"/><path d="M12 9c2-2 4-3 7-3" stroke="#fff" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"/></>,
+  business: <><path d="M6 34V12l14-7 14 7v22z" fill="var(--icon-front)"/><path d="M6 12h28v6H6z" fill="var(--icon-shine)"/><path d="M12 22h5v5h-5zm11 0h5v5h-5z" fill="#17213f"/><path d="M17 34v-7h6v7" fill="var(--icon-gold)"/></>,
+  star: <><path d="m20 4 5 10 11 1.5-8 7.7 1.9 11L20 29l-9.9 5.2 1.9-11-8-7.7L15 14z" fill="var(--icon-gold)"/><path d="m20 9 3.2 6.4 7 .9-5.1 4.9 1.2 6.8-6.3-3.4-6.3 3.4 1.2-6.8-5.1-4.9 7-.9z" fill="#fff2c5" opacity=".55"/></>,
 }
 
 export function TikoraIcon3D({ name, size = 26, label, className = '' }: Props) {
   const id = useId().replace(/:/g, '')
-  const icon = paths[name] ?? paths.more
+  const icon = paths[name] ?? paths.sparkles
   return (
     <svg
       className={`tikora-3d-icon ${className}`}
