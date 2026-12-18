@@ -227,7 +227,8 @@ export default function SupabaseControlCentre() {
       <strong>Project-management connection needs a one-time setup</strong>
       <p>User and bucket operations use Tikora’s protected server connection. Auth providers, project configuration, advisors, database inventory, functions and secret metadata require a scoped Supabase Management API token.</p>
       <ol>
-        <li>Create a project-scoped personal access token in Supabase with only the required read/write scopes for Auth configuration, project configuration, database query, Storage settings, Functions, secrets metadata, API-key metadata and advisors.</li>
+        <li><a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noreferrer">Open Supabase access tokens</a>. Create a scoped token restricted to this project and only the required read/write scopes, when scoped tokens are available to your account.</li>
+        <li>Scoped tokens are rolling out gradually. A classic personal access token has broad account-wide access across organizations and projects; do not use one unless the project owner explicitly accepts that larger access scope.</li>
         <li>In Supabase Dashboard, open Project Settings → Edge Functions → Secrets.</li>
         <li>Add <code>SUPABASE_MANAGEMENT_API_TOKEN</code> with that token as its value. Never put it in a <code>VITE_</code> variable, GitHub source file or browser storage.</li>
         <li>Return to this panel and press Refresh.</li>
