@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync('src/App.tsx', 'utf8')
 const checks = [
-  ['microphone capture', /navigator\.mediaDevices\?\.getUserMedia\(\{ audio: true \}\)/],
+  ['microphone capture', /(?=[\s\S]*navigator\.mediaDevices\?\.getUserMedia)(?=[\s\S]*navigator\.mediaDevices\.getUserMedia\(\{ audio: true \}\))/],
   ['MediaRecorder integration', /new MediaRecorder\(stream/],
   ['MediaRecorder MIME normalization', /blob\.type\.split\(';'\)/],
   ['private comment media upload', /uploadTikoraDataUrl\(supabase, session\.user\.id, 'comments', dataUrl\)/],
