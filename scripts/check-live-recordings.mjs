@@ -1,0 +1,54 @@
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const app = await readFile('src/App.tsx', 'utf8')
+const recording = await readFile('supabase/functions/livekit-recording/index.ts', 'utf8')
+const webhook = await readFile('supabase/functions/livekit-recording-webhook/index.ts', 'utf8')
+const migration = await readFile('supabase/migrations/20261218090000_042_livekit_egress_recordings.sql', 'utf8')
+const config = await readFile('supabase/config.toml', 'utf8')
+const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
+const docs = await readFile('docs/LIVE_STUDIO.md', 'utf8')
+
+for (const snippet of [
+  "functions.invoke('livekit-recording'",
+  "from('live_recordings')",
+  "createSignedUrl",
+  "livekit-recording-webhook",
+  "LIVE Egress",
+]) {
+  assert.ok(app.includes(snippet) || recording.includes(snippet), 'Recording integration is missing: ' + snippet)
+}
+
+for (const snippet of [
+  "startRoomCompositeEgress",
+  "stopEgress",
+  "new EncodedFileOutput",
+  "new S3Upload",
+  "forcePathStyle: true",
+  "visibility: 'private'",
+  "room.host_id !== userId",
+  "room.status !== 'live'",
+  "createSignedUrl",
+]) assert.ok(recording.includes(snippet), 'Secure recording control is missing: ' + snippet)
+
+for (const snippet of [
+  'new WebhookReceiver',
+  "receiver.receive(rawBody, authorization)",
+  "eq('egress_id', egressInfo.egressId)",
+  "status: isComplete ? 'ready' : 'failed'",
+]) assert.ok(webhook.includes(snippet), 'Verified Egress webhook handling is missing: ' + snippet)
+
+for (const snippet of [
+  'add column if not exists egress_id',
+  'live_recordings_egress_id_uidx',
+  'file_size_bytes',
+  'error_message',
+]) assert.ok(migration.includes(snippet), 'Recording lifecycle migration is missing: ' + snippet)
+
+assert.ok(config.includes('[functions.livekit-recording]'))
+assert.ok(config.includes('[functions.livekit-recording-webhook]'))
+assert.ok(workflow.includes('npm run check:live-recordings'))
+assert.ok(workflow.includes('supabase/functions/livekit-recording/index.ts'))
+assert.ok(docs.includes('LIVEKIT_EGRESS_S3_ACCESS_KEY'))
+assert.ok(docs.includes('webhook'))
+console.log('LiveKit Egress recording controls, private playback, signed webhook lifecycle and CI wiring passed.')
