@@ -102,7 +102,7 @@ Deno.serve(async (request: Request) => {
       .maybeSingle()
     if (error || !recording) return json({ error: 'Recording is unavailable or you do not have permission to view it.' }, 404)
 
-    const bucket = Deno.env.get('LIVEKIT_EGRESS_S3_BUCKET') ?? 'tikora-media'
+    const bucket = Deno.env.get('LIVEKIT_EGRESS_S3_BUCKET') ?? 'tikora-replays'
     const { data: signed, error: signError } = await admin.storage
       .from(bucket)
       .createSignedUrl(recording.storage_path, 60 * 60)
