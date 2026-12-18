@@ -12,7 +12,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 ## Configure the merchant
 
-1. Confirm the hosted Tikora project and repository both record all 41 migrations. Use `supabase migration list --remote` and `supabase db push --dry-run` only to inspect drift. Do not reset the hosted project or reapply migrations; the wallet schema and payment functions are already deployed.
+1. Confirm the hosted Tikora project and repository have matching migration histories. Use `supabase migration list --remote` and `supabase db push --dry-run` only to inspect drift. Do not reset the hosted project or reapply migrations; the wallet schema and payment functions are already deployed.
 
 2. Create the PayPal REST app for the environment you intend to activate. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
 
@@ -52,6 +52,14 @@ Migration 021 deliberately inserts **no** packages and sets `active = false` by 
 A trusted administrator must define the package policy and add rows to `public.wallet_topup_packages` using the Supabase Dashboard or another privileged server-side process. Set a positive `coins` quantity, a positive two-decimal `amount`, a three-letter ISO `currency_code`, an ordering value and `active = true` only after approval. The browser role has read access to active packages only and cannot insert or alter packages. Do not grant client-side write policies to this table.
 
 The backend snapshots the selected package's coin quantity, amount and currency into the order. Client-submitted prices and coin quantities are ignored. The PayPal purchase-unit custom reference is matched to the internal order before crediting.
+
+## Administrator-managed packages and custom quantities
+
+The Admin Centre includes a Wallet & coins section. Authorized administrators can create, edit, activate and deactivate fixed packages. Package rows are inactive by default and only active rows appear to customers. Every package change is recorded in the existing Tikora administrator audit log.
+
+Administrators can also configure custom coin pricing with a currency, a price-per-coin rate, and minimum/maximum quantities. Custom purchases remain disabled until an administrator enters an approved rate and explicitly enables the option. The customer submits only a coin quantity; the PayPal Edge Function reads the current settings and calculates the payable amount server-side. Client-supplied prices are never trusted. Custom order rows store the verified coin and fiat amount snapshot and do not require a fixed package ID.
+
+Do not enable custom purchases or activate packages until the approved commercial pricing and PayPal merchant setup have been verified.
 
 ## Recharge history
 

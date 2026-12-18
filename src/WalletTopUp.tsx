@@ -12,6 +12,7 @@ type WalletPackage = {
 };
 
 type WalletTopUpStatus = 'created' | 'completed' | 'failed' | 'cancelled';
+type WalletTopUpSettings = { currency_code: string; price_per_coin: number | null; min_custom_coins: number; max_custom_coins: number; custom_enabled: boolean };
 
 type WalletTopUpOrder = {
   id: string;
@@ -79,6 +80,9 @@ export default function WalletTopUp({
   onPaymentReturn,
 }: Props) {
   const [packages, setPackages] = useState<WalletPackage[]>([]);
+  const [topUpSettings, setTopUpSettings] = useState<WalletTopUpSettings | null>(null);
+  const [purchaseMode, setPurchaseMode] = useState<'package' | 'custom'>('package');
+  const [customCoins, setCustomCoins] = useState('');
   const [selectedPackageId, setSelectedPackageId] = useState('');
   const [loadingPackages, setLoadingPackages] = useState(false);
   const [packageError, setPackageError] = useState('');
@@ -94,6 +98,11 @@ export default function WalletTopUp({
     () => packages.find((item) => item.id === selectedPackageId) ?? packages[0] ?? null,
     [packages, selectedPackageId],
   );
+  const customCoinQuantity = Number(customCoins);
+  const customAmount = topUpSettings?.price_per_coin
+    ? Math.round(customCoinQuantity * Number(topUpSettings.price_per_coin) * 100) / 100 : 0;
+  const customPurchaseValid = Boolean(topUpSettings?.custom_enabled && Number.isSafeInteger(customCoinQuantity) &&
+    customCoinQuantity >= topUpSettings.min_custom_coins && customCoinQuantity <= topUpSettings.max_custom_coins && customAmount > 0);
 
   useEffect(() => {
     if (!open || !session || !supabase) return;
@@ -102,27 +111,36 @@ export default function WalletTopUp({
     setPackageError('');
 
     async function loadPackages() {
-      const { data, error } = await supabase!
-        .from('wallet_topup_packages')
-        .select('id, label, coins, amount, currency_code')
-        .eq('active', true)
-        .order('display_order', { ascending: true });
+      const [packageResult, settingsResult] = await Promise.all([
+        supabase!.from('wallet_topup_packages').select('id, label, coins, amount, currency_code')
+          .eq('active', true).order('display_order', { ascending: true }),
+        supabase!.from('wallet_topup_settings').select('currency_code, price_per_coin, min_custom_coins, max_custom_coins, custom_enabled')
+          .eq('id', true).maybeSingle(),
+      ]);
       if (cancelled) return;
-      if (error) {
+      if (packageResult.error) {
         setPackages([]);
         setPackageError('Coin packages could not be loaded. Please try again later.');
       } else {
-        const rows = (data ?? []).map((row) => ({
-          id: row.id,
-          label: row.label,
-          coins: Number(row.coins),
-          amount: Number(row.amount),
+        const rows = (packageResult.data ?? []).map((row) => ({
+          id: row.id, label: row.label, coins: Number(row.coins), amount: Number(row.amount),
           currency_code: String(row.currency_code).toUpperCase(),
         })).filter((row) => Number.isFinite(row.coins) && row.coins > 0 &&
           Number.isFinite(row.amount) && row.amount > 0 && /^[A-Z]{3}$/.test(row.currency_code));
         setPackages(rows);
         setSelectedPackageId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? '');
       }
+      if (!settingsResult.error && settingsResult.data) {
+        const settings = {
+          currency_code: String(settingsResult.data.currency_code).toUpperCase(),
+          price_per_coin: settingsResult.data.price_per_coin == null ? null : Number(settingsResult.data.price_per_coin),
+          min_custom_coins: Number(settingsResult.data.min_custom_coins),
+          max_custom_coins: Number(settingsResult.data.max_custom_coins),
+          custom_enabled: Boolean(settingsResult.data.custom_enabled),
+        };
+        setTopUpSettings(settings);
+        if ((packageResult.data ?? []).length === 0 && settings.custom_enabled) setPurchaseMode('custom');
+      } else setTopUpSettings(null);
       setLoadingPackages(false);
     }
 
@@ -219,14 +237,14 @@ export default function WalletTopUp({
   }, [session?.user.id]);
 
   async function startCheckout() {
-    if (!session || !supabase || !selectedPackage || !walletSynced || checkoutBusy) return;
+    if (!session || !supabase || (purchaseMode === 'package' && !selectedPackage) || (purchaseMode === 'custom' && !customPurchaseValid) || !walletSynced || checkoutBusy) return;
     setCheckoutBusy(true);
     setCheckoutMessage('Creating your secure checkout…');
     setCheckoutError(false);
     try {
       const { data, error } = await supabase.functions.invoke('paypal-create-order', {
         body: {
-          packageId: selectedPackage.id,
+          ...(purchaseMode === 'custom' ? { customCoins: customCoinQuantity } : { packageId: selectedPackage!.id }),
           requestId: crypto.randomUUID(),
         },
       });
@@ -278,14 +296,19 @@ export default function WalletTopUp({
             {loadingPackages && <p className="wallet-payment-status" role="status">Loading available coin packages…</p>}
             {packageError && <p className="wallet-payment-error" role="alert">{packageError}</p>}
 
-            {!loadingPackages && !packageError && packages.length === 0 && (
+            {!loadingPackages && !packageError && packages.length === 0 && !topUpSettings?.custom_enabled && (
               <p className="wallet-demo-note">
                 Coin purchases are not available yet. Tikora must configure and activate its coin packages and PayPal merchant checkout before accepting payments.
               </p>
             )}
 
-            {packages.length > 0 && (
+            {(packages.length > 0 || topUpSettings?.custom_enabled) && (
               <>
+                {topUpSettings?.custom_enabled && <div className="wallet-purchase-modes" role="tablist" aria-label="Coin purchase type">
+                  <button type="button" className={purchaseMode === 'package' ? 'active' : ''} onClick={() => setPurchaseMode('package')}>Coin packages</button>
+                  <button type="button" className={purchaseMode === 'custom' ? 'active' : ''} onClick={() => setPurchaseMode('custom')}>Custom amount</button>
+                </div>}
+                {purchaseMode === 'package' && packages.length > 0 && <>
                 <div className="wallet-package-list" role="radiogroup" aria-label="Choose a Tikora coin package">
                   {packages.map((item) => (
                     <label className={selectedPackage?.id === item.id ? 'wallet-package selected' : 'wallet-package'} key={item.id}>
@@ -327,6 +350,17 @@ export default function WalletTopUp({
                 >
                   {checkoutBusy ? 'Please wait…' : 'Recharge securely →'}
                 </button>
+                </>}
+                {purchaseMode === 'custom' && topUpSettings?.custom_enabled && <div className="wallet-custom-purchase">
+                  <label htmlFor="wallet-custom-coins">Enter coin quantity</label>
+                  <input id="wallet-custom-coins" type="number" min={topUpSettings.min_custom_coins} max={topUpSettings.max_custom_coins} step="1" inputMode="numeric" value={customCoins} onChange={(event) => setCustomCoins(event.target.value)} placeholder={`Between ${topUpSettings.min_custom_coins.toLocaleString()} and ${topUpSettings.max_custom_coins.toLocaleString()}`} />
+                  <small>Minimum {topUpSettings.min_custom_coins.toLocaleString()} · Maximum {topUpSettings.max_custom_coins.toLocaleString()} coins</small>
+                  <div className="wallet-total"><span>Estimated total</span><strong>{customPurchaseValid ? formatMoney(customAmount, topUpSettings.currency_code) : '—'}</strong></div>
+                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!customPurchaseValid || !walletSynced || checkoutBusy || !isSupabaseConfigured}>
+                    {checkoutBusy ? 'Please wait…' : 'Buy custom coins securely →'}
+                  </button>
+                  {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
+                </div>}
               </>
             )}
 

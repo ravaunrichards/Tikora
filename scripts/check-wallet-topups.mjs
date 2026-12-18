@@ -13,6 +13,8 @@ const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
 const paypalShared = read('supabase/functions/_shared/paypal.ts');
 const packageJson = JSON.parse(read('package.json'));
+const adminPanel = read('src/WalletPackagesAdmin.tsx');
+const adminMigration = read('supabase/migrations/20261218195000_043_wallet_package_management.sql');
 const workflow = read('.github/workflows/ci.yml');
 const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql'));
 
@@ -21,7 +23,7 @@ const checks = [
   ['wallet cannot mint offline demo coins or show a preview balance', mainApp.includes("const [coinBalance, setCoinBalance] = useState<number>(0)") && !/addDemoCoins|Add 1,000 preview coins|Not enough preview coins/.test(mainApp) && !/onAddPreviewCoins|Add 1,000 preview coins|Offline preview wallet/.test(app)],
   ['gift sending requires a real authenticated Supabase wallet', mainApp.includes('if (supabase && session)') && mainApp.includes('Offline gifts and preview coin balances are disabled')],
   ['only active, positive-value server packages can be selected', /\.eq\('active', true\)/.test(app) && /Number\.isFinite\(row\.coins\) && row\.coins > 0/.test(app) && /Number\.isFinite\(row\.amount\) && row\.amount > 0/.test(app)],
-  ['the browser sends only a package ID and idempotency request ID', /packageId: selectedPackage\.id[\s\S]*requestId: crypto\.randomUUID\(\)/.test(app) && !/body:\s*\{[^}]*\b(amount|coins|currency_code)\s*:/.test(app)],
+  ['the browser sends only a package ID or custom coin quantity plus an idempotency request ID', /packageId: selectedPackage!\.id/.test(app) && /customCoins: customCoinQuantity/.test(app) && /requestId: crypto\.randomUUID\(\)/.test(app) && !/body:\s*\{[^}]*\b(amount|currency_code)\s*:/.test(app)],
   ['recent order history is restricted to the signed-in user and latest ten', /from\('wallet_topup_orders'\)[\s\S]*?\.eq\('user_id', session!\.user\.id\)[\s\S]*?\.order\('created_at', \{ ascending: false \}\)[\s\S]*?\.limit\(10\)/.test(app)],
   ['history shows coin quantity, amount, creation date and order state', /order\.coins\.toLocaleString\(\)[\s\S]*?formatHistoryDate\(order\.created_at\)[\s\S]*?formatMoney\(order\.amount, order\.currency_code\)[\s\S]*?topUpStatusLabel\(order\.status\)/.test(app)],
   ['history distinguishes pending, completed, failed and cancelled orders', /case 'created': return 'Pending'/i.test(app) && /case 'completed': return 'Completed'/i.test(app) && /case 'failed': return 'Failed'/i.test(app) && /case 'cancelled': return 'Cancelled'/i.test(app)],
@@ -35,6 +37,10 @@ const checks = [
   ['PayPal webhook verification checks the provider verification result', /verification_status === 'SUCCESS'/.test(paypalShared)],
   ['wallet credit is atomic and idempotent under an order row lock', /where id = p_order_id\s+for update/i.test(migration) && /if v_order\.status = 'completed'/i.test(migration) && /insert into public\.wallet_transactions/i.test(migration)],
   ['only the trusted service role can execute wallet credit', /revoke all on function public\.credit_tikora_wallet_topup\(uuid, text\) from public, anon, authenticated/i.test(migration) && /grant execute on function public\.credit_tikora_wallet_topup\(uuid, text\) to service_role/i.test(migration)],
+  ['administrator package manager is connected to protected package RPCs', /admin_list_wallet_topup_packages/.test(adminPanel) && /admin_save_wallet_topup_package/.test(adminPanel) && /require_tikora_admin/.test(adminMigration)],
+  ['custom pricing can only be changed through administrator RPC and is audited', /admin_save_wallet_topup_settings/.test(adminPanel) && /wallet_custom_pricing_updated/.test(adminMigration)],
+  ['custom checkout price is calculated server-side from the configured rate and limits', /body\.customCoins/.test(createOrder) && /price_per_coin/.test(createOrder) && /min_custom_coins/.test(createOrder) && /max_custom_coins/.test(createOrder) && /Math\.round\(coins \* Number\(settings\.price_per_coin\) \* 100\)/.test(createOrder)],
+  ['custom orders snapshot amount and may omit the fixed package reference', /alter column package_id drop not null/i.test(adminMigration) && /package_id: selectedPackage\.id/.test(createOrder)],
   ['Recharge regression test is wired into npm scripts and pull-request CI', packageJson.scripts['check:wallet-topups'] === 'node scripts/check-wallet-topups.mjs' && workflow.includes('npm run check:wallet-topups')],
   ['there is only one wallet top-up migration and no duplicate wallet ledger', migrationFiles.filter((name) => /wallet_topups/i.test(name)).length === 1 && !/create table if not exists public\.(wallets|wallet_transactions|gift_events)/i.test(migration)],
 ];
