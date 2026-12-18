@@ -18,7 +18,7 @@ This browser-side compositor applies to the local host, Co-Host or Multi-Guest c
 
 ## Replay and recordings
 
-The replay preference remains stored in `live_rooms.replay_enabled`. When enabled, Tikora starts a room-composite LiveKit Egress recording after the host successfully connects. Hosts can also start a recording manually from the LIVE room controls. Ending the LIVE asks Egress to stop before the room is closed.
+The replay preference remains stored in `live_rooms.replay_enabled`. When enabled, Tikora starts a room-composite LiveKit Egress recording after the host successfully connects. Hosts can also start a recording manually from the LIVE room controls. Ending the LIVE asks Egress to stop before the room is closed. Until the provider setup is complete and `VITE_LIVEKIT_EGRESS_ENABLED=true`, the replay toggle does not start a recording; this activation gate defaults to off.
 
 The authenticated `livekit-recording` Edge Function checks the caller's Supabase session, room ownership and active room status before starting or stopping Egress. It writes MP4 files to the private `tikora-media` bucket under `live-recordings/<host-id>/<recording-id>.mp4`. Recordings are private by default. Playback first checks the caller's existing `live_recordings` row-level security visibility and then issues a one-hour signed Storage URL. Raw S3 credentials and LiveKit API secrets remain server-side.
 
