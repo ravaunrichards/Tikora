@@ -232,7 +232,10 @@ Deno.serve(async (request: Request) => {
     .eq('status', 'processing')
     .maybeSingle()
   if (activeError) return json({ error: 'Could not load the active recording.' }, 500)
-  if (!active?.egress_id) {
+  if (active && !active.egress_id) {
+    return json({ error: 'Recording is still starting. Retry the stop request shortly.' }, 409)
+  }
+  if (!active) {
     await admin.from('live_rooms').update({ recording_active: false }).eq('id', room.id)
     return json({ stopped: true, alreadyStopped: true })
   }
