@@ -32,12 +32,25 @@ const providers = [
   { id: 'twitter', label: 'X / Twitter' },
 ]
 const authSwitches = [
-  { key: 'disable_signup', label: 'Disable new registrations', inverse: false, hint: 'Stops new account sign-ups across the project.' },
-  { key: 'external_email_enabled', label: 'Email and password sign-in', inverse: false, hint: 'Controls the built-in email identity provider.' },
-  { key: 'external_phone_enabled', label: 'Phone sign-in', inverse: false, hint: 'Controls phone-based authentication.' },
-  { key: 'external_anonymous_users_enabled', label: 'Anonymous sign-in', inverse: false, hint: 'Allows sessions without a registered identity.' },
-  { key: 'mailer_autoconfirm', label: 'Auto-confirm email addresses', inverse: false, hint: 'Skips email confirmation. Disabling is safer for public registration.' },
-  { key: 'sms_autoconfirm', label: 'Auto-confirm phone numbers', inverse: false, hint: 'Skips SMS confirmation when phone auth is used.' },
+  { key: 'disable_signup', label: 'Disable new registrations', hint: 'Stops new account sign-ups across the project.' },
+  { key: 'external_email_enabled', label: 'Email and password sign-in', hint: 'Controls the built-in email identity provider.' },
+  { key: 'external_phone_enabled', label: 'Phone sign-in', hint: 'Controls phone-based authentication.' },
+  { key: 'external_anonymous_users_enabled', label: 'Anonymous sign-in', hint: 'Allows sessions without a registered identity.' },
+  { key: 'mailer_autoconfirm', label: 'Auto-confirm email addresses', hint: 'Skips email confirmation. Disabling is safer for public registration.' },
+  { key: 'sms_autoconfirm', label: 'Auto-confirm phone numbers', hint: 'Skips SMS confirmation when phone auth is used.' },
+]
+const securitySwitches = [
+  { key: 'security_update_password_require_reauthentication', label: 'Require recent sign-in to change password', hint: 'Requires users to have authenticated recently before password changes.' },
+  { key: 'security_manual_linking_enabled', label: 'Allow manual identity linking', hint: 'Allows users to link identities manually after authentication.' },
+  { key: 'security_captcha_enabled', label: 'Enable CAPTCHA protection', hint: 'Applies CAPTCHA checks where the project has a supported CAPTCHA provider configured.' },
+]
+const emailTemplates = [
+  { label: 'Confirm signup', subject: 'mailer_subjects_confirmation', content: 'mailer_templates_confirmation_content' },
+  { label: 'Invite user', subject: 'mailer_subjects_invite', content: 'mailer_templates_invite_content' },
+  { label: 'Password recovery', subject: 'mailer_subjects_recovery', content: 'mailer_templates_recovery_content' },
+  { label: 'Magic link', subject: 'mailer_subjects_magic_link', content: 'mailer_templates_magic_link_content' },
+  { label: 'Email change', subject: 'mailer_subjects_email_change', content: 'mailer_templates_email_change_content' },
+  { label: 'Reauthentication', subject: 'mailer_subjects_reauthentication', content: 'mailer_templates_reauthentication_content' },
 ]
 function readable(value: unknown) {
   if (value === null || value === undefined || value === '') return 'Not configured'
@@ -49,7 +62,7 @@ function date(value: string | null | undefined) {
   return value ? new Date(value).toLocaleString() : '—'
 }
 function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: () => void; label: string }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={'scc-switch' + (checked ? ' on' : '')} disabled={disabled} onClick={onChange}><span /></button>
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={'scc-switch' + (checked ? ' on' : '')} disabled={disabled} onClick={event => { event.preventDefault(); event.stopPropagation(); onChange() }}><span /></button>
 }
 
 export default function SupabaseControlCentre() {
@@ -124,6 +137,8 @@ export default function SupabaseControlCentre() {
   }
 
   const auth = (data.auth && typeof data.auth === 'object' ? data.auth : {}) as Record<string, unknown>
+  const storageConfig = (data.storageConfig && typeof data.storageConfig === 'object' ? data.storageConfig : {}) as Record<string, unknown>
+  const storageFeatures = (storageConfig.features && typeof storageConfig.features === 'object' ? storageConfig.features : {}) as Record<string, unknown>
   const users = (Array.isArray(data.users) ? data.users : []) as SupabaseUser[]
   const buckets = (Array.isArray(data.buckets) ? data.buckets : []) as Bucket[]
   const functions = Array.isArray(data.functions) ? data.functions as Record<string, unknown>[] : []
@@ -161,6 +176,31 @@ export default function SupabaseControlCentre() {
     if (smtpPass) patch.smtp_pass = smtpPass
     await run('smtp', 'update_auth', { patch }, 'SMTP settings saved. The password is not displayed again.')
     setSmtpPass('')
+  }
+
+  async function saveStorageLimit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    await run('storage-limit', 'update_storage_config', { patch: { fileSizeLimit: Number(form.get('fileSizeLimit')) } }, 'Global Storage upload limit updated.')
+  }
+
+  async function toggleStorageFeature(key: string, enabled: boolean) {
+    await run('storage-feature-' + key, 'update_storage_config', {
+      patch: { features: { [key]: { enabled: !enabled } } },
+    }, 'Storage feature setting updated.')
+  }
+
+  async function saveEmailTemplates(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const patch: Record<string, unknown> = {}
+    for (const item of emailTemplates) {
+      const subject = String(form.get(item.subject) || '').trim()
+      const content = String(form.get(item.content) || '').trim()
+      if (subject) patch[item.subject] = subject
+      if (content) patch[item.content] = content
+    }
+    await run('email-templates', 'update_auth', { patch }, 'Email templates saved.')
   }
 
   async function createBucket(event: FormEvent<HTMLFormElement>) {
@@ -239,14 +279,33 @@ export default function SupabaseControlCentre() {
             })}
           </div>
           <div className="scc-card">
+            <h4>Authentication security</h4>
+            {securitySwitches.map(item => {
+              const checked = auth[item.key] === true
+              return <div className="scc-setting-row" key={item.key}>
+                <div><strong>{item.label}</strong><small>{item.hint}</small></div>
+                <div className="scc-setting-control"><span>{checked ? 'Enabled' : 'Disabled'}</span><Switch checked={checked} disabled={Boolean(busy)} label={item.label} onChange={() => void toggleAuth(item.key, checked)} /></div>
+              </div>
+            })}
+            <form className="scc-inline-form" onSubmit={event => {
+              event.preventDefault()
+              const length = Number(new FormData(event.currentTarget).get('password_min_length'))
+              void run('password-min-length', 'update_auth', { patch: { password_min_length: length } }, 'Minimum password length updated.')
+            }}>
+              <label className="scc-min-password">Minimum password length<input name="password_min_length" type="number" min="8" max="72" defaultValue={String(auth.password_min_length || 8)} /></label>
+              <button type="submit" disabled={Boolean(busy)}>Save password policy</button>
+            </form>
+            <p className="scc-muted">Supabase reports leaked-password protection as disabled for this project. That option is not changed here; enable it from the official Auth password-security settings after reviewing plan availability and impact.</p>
+          </div>
+          <div className="scc-card">
             <h4>External identity providers</h4>
             <p className="scc-muted">Enable only providers that have been registered with their identity provider. A blank credential field keeps the existing credential unchanged.</p>
             <div className="scc-provider-grid">
               {providers.map(provider => {
                 const enabled = auth['external_' + provider.id + '_enabled'] === true
                 return <details className="scc-provider" key={provider.id}>
-                  <summary><span><strong>{provider.label}</strong><small>{enabled ? 'Enabled' : 'Disabled'}</small></span><Switch checked={enabled} disabled={Boolean(busy)} label={provider.label + ' enabled'} onChange={() => void saveProvider(provider.id, !enabled)} /></summary>
-                  <label>Client ID<input value={providerIds[provider.id] || ''} onChange={event => setProviderIds(current => ({ ...current, [provider.id]: event.target.value }))} placeholder="Optional · enter to update" /></label>
+                  <summary><span><strong>{provider.label}</strong><small>{enabled ? 'Enabled' : 'Disabled'} · {auth['external_' + provider.id + '_secret_configured'] ? 'Credential set' : 'No saved secret detected'}</small></span><Switch checked={enabled} disabled={Boolean(busy)} label={provider.label + ' enabled'} onChange={() => void saveProvider(provider.id, !enabled)} /></summary>
+                  <label>Client ID<input value={providerIds[provider.id] ?? String(auth['external_' + provider.id + '_client_id'] || '')} onChange={event => setProviderIds(current => ({ ...current, [provider.id]: event.target.value }))} placeholder="Optional · enter to update" /></label>
                   <label>Client secret<input type="password" autoComplete="new-password" value={providerSecrets[provider.id] || ''} onChange={event => setProviderSecrets(current => ({ ...current, [provider.id]: event.target.value }))} placeholder="Leave blank to keep current credential" /></label>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void saveProvider(provider.id, enabled)}>Save {provider.label}</button>
                 </details>
@@ -285,7 +344,7 @@ export default function SupabaseControlCentre() {
 
         {section === 'email' && <div className="scc-content">
           {errors.auth && <div className="scc-alert warning">{errors.auth}</div>}
-          <form className="scc-card scc-form" onSubmit={saveEmail}>
+          <form key={String(auth.smtp_host || '') + '|' + String(auth.smtp_admin_email || '') + '|' + String(auth.smtp_user || '')} className="scc-card scc-form" onSubmit={saveEmail}>
             <h4>Custom SMTP configuration</h4>
             <p className="scc-muted">Use a trusted email service. Changing SMTP settings affects authentication and transactional emails for this Supabase project.</p>
             <label>Sender email<input name="smtp_admin_email" type="email" defaultValue={String(auth.smtp_admin_email || '')} placeholder="no-reply@your-domain.com" /></label>
@@ -299,7 +358,16 @@ export default function SupabaseControlCentre() {
             <div><strong>Email confirmation</strong><small>Enable or disable automatic email confirmation for new sign-ins.</small></div>
             <div className="scc-setting-control"><span>{auth.mailer_autoconfirm ? 'Auto-confirm on' : 'Confirm by email'}</span><Switch checked={auth.mailer_autoconfirm === true} disabled={Boolean(busy)} label="Automatic email confirmation" onChange={() => void toggleAuth('mailer_autoconfirm', auth.mailer_autoconfirm === true)} /></div>
           </div>
-          <div className="scc-note">Email templates, sender-domain verification, deliverability logs and provider-specific quotas are available from the Supabase Auth dashboard. Use the dashboard links for template editing until a versioned template editor is added here.</div>
+          <form key={emailTemplates.map(item => String(auth[item.subject] || '')).join('|')} className="scc-card scc-form" onSubmit={saveEmailTemplates}>
+            <h4>Authentication email templates</h4>
+            <p className="scc-muted">Edit the subjects and HTML bodies Supabase sends for standard Auth emails. Use the Supabase dashboard for provider-level delivery logs and sender-domain verification.</p>
+            {emailTemplates.map(item => <details key={item.label} className="scc-template">
+              <summary>{item.label}</summary>
+              <label>Email subject<input name={item.subject} defaultValue={String(auth[item.subject] || '')} /></label>
+              <label>HTML email body<textarea name={item.content} rows={7} defaultValue={String(auth[item.content] || '')} /></label>
+            </details>)}
+            <button type="submit" disabled={Boolean(busy)}>Save email templates</button>
+          </form>
           <a className="scc-text-link" href={dashboardUrl + '/auth/templates'} target="_blank" rel="noreferrer">Open Auth email templates ↗</a>
         </div>}
 
@@ -309,11 +377,28 @@ export default function SupabaseControlCentre() {
           <div className="scc-card">
             <h4>Storage configuration</h4>
             <div className="scc-kv-grid">
-              <div><span>Global file size limit</span><strong>{readable((data.storageConfig as Record<string, unknown> | undefined)?.fileSizeLimit)}</strong></div>
-              <div><span>Image transformation</span><strong>{readable(((data.storageConfig as Record<string, unknown> | undefined)?.features as Record<string, unknown> | undefined)?.imageTransformation)}</strong></div>
-              <div><span>S3 protocol</span><strong>{readable(((data.storageConfig as Record<string, unknown> | undefined)?.features as Record<string, unknown> | undefined)?.s3Protocol)}</strong></div>
-              <div><span>Vector buckets</span><strong>{readable(((data.storageConfig as Record<string, unknown> | undefined)?.features as Record<string, unknown> | undefined)?.vectorBuckets)}</strong></div>
+              <div><span>Global file size limit</span><strong>{readable(storageConfig.fileSizeLimit)} bytes</strong></div>
+              <div><span>Image transformation</span><strong>{readable((storageFeatures.imageTransformation as Record<string, unknown> | undefined)?.enabled)}</strong></div>
+              <div><span>S3 protocol</span><strong>{readable((storageFeatures.s3Protocol as Record<string, unknown> | undefined)?.enabled)}</strong></div>
+              <div><span>Purge cache</span><strong>{readable((storageFeatures.purgeCache as Record<string, unknown> | undefined)?.enabled)}</strong></div>
             </div>
+            <form className="scc-inline-form scc-storage-limit" onSubmit={saveStorageLimit}>
+              <label>Global maximum file size (bytes)<input name="fileSizeLimit" type="number" min="1" max="5368709120" defaultValue={String(storageConfig.fileSizeLimit || '')} key={String(storageConfig.fileSizeLimit || '')} required /></label>
+              <button type="submit" disabled={Boolean(busy)}>Save limit</button>
+            </form>
+            {(['imageTransformation', 's3Protocol', 'purgeCache'] as const).map(key => {
+              const config = storageFeatures[key] as Record<string, unknown> | undefined
+              const enabled = config?.enabled === true
+              const label = key === 'imageTransformation' ? 'Image transformations' : key === 's3Protocol' ? 'S3 protocol support' : 'Storage cache purge'
+              return <div className="scc-setting-row" key={key}>
+                <div><strong>{label}</strong><small>Project-wide Storage feature toggle.</small></div>
+                <div className="scc-setting-control"><span>{enabled ? 'Enabled' : 'Disabled'}</span><Switch checked={enabled} disabled={Boolean(busy)} label={label} onChange={() => {
+                  if (key === 's3Protocol' && enabled && !window.confirm('Disabling S3 protocol support may interrupt external S3-compatible clients. Continue?')) return
+                  void toggleStorageFeature(key, enabled)
+                }} /></div>
+              </div>
+            })}
+            <p className="scc-muted">Changing the global file limit or project-wide Storage features affects every bucket. Image transformations may be plan-limited. Test integrations before disabling S3 support.</p>
           </div>
           <div className="scc-card">
             <div className="scc-card-heading"><div><h4>Storage buckets</h4><p>Manage bucket visibility and upload MIME-type restrictions.</p></div><span>{buckets.length} buckets</span></div>
@@ -325,7 +410,10 @@ export default function SupabaseControlCentre() {
             </form>
             <div className="scc-table-scroll"><table className="scc-table"><thead><tr><th>Bucket</th><th>Visibility</th><th>Max file size</th><th>Allowed MIME types</th><th>Actions</th></tr></thead><tbody>
               {buckets.map(bucket => <tr key={bucket.id}><td><strong>{bucket.name}</strong><small>{bucket.id}</small></td><td><span className={'scc-state ' + (bucket.public ? 'warning' : 'good')}>{bucket.public ? 'Public' : 'Private'}</span></td><td>{bucket.fileSizeLimit ? bucket.fileSizeLimit.toLocaleString() + ' bytes' : 'Project default'}</td><td>{bucket.allowedMimeTypes?.join(', ') || 'Any (subject to other rules)'}</td><td className="scc-row-actions">
-                <button type="button" disabled={Boolean(busy)} onClick={() => void run(bucket.id, 'update_storage_bucket', { id: bucket.id, public: !bucket.public }, 'Bucket visibility updated.')}>{bucket.public ? 'Make private' : 'Make public'}</button>
+                <button type="button" disabled={Boolean(busy)} onClick={() => {
+                  if (!bucket.public && !window.confirm('Make bucket ' + bucket.id + ' public? Anyone who has an object URL may access its contents.')) return
+                  void run(bucket.id, 'update_storage_bucket', { id: bucket.id, public: !bucket.public }, 'Bucket visibility updated.')
+                }}>{bucket.public ? 'Make private' : 'Make public'}</button>
                 <button type="button" className="danger" disabled={Boolean(busy)} onClick={() => {
                   const typed = window.prompt('To delete this bucket, type its exact ID. A non-empty bucket will be rejected.')
                   if (typed === bucket.id) void run(bucket.id, 'delete_storage_bucket', { id: bucket.id, confirmId: typed }, 'Bucket deleted.')
