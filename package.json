@@ -31,6 +31,7 @@
     "check:inbox-tools": "node scripts/check-inbox-tools.mjs",
     "check:direct-calls": "node scripts/check-direct-calls.mjs",
     "check:edge-functions": "node scripts/check-edge-function-coverage.mjs",
+    "check:supabase-control-centre": "node scripts/check-supabase-control-centre.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
     "prebuild": "node scripts/extract-required-reference-assets.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
