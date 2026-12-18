@@ -125,6 +125,9 @@ jobs:
       - name: Validate every Supabase Edge Function is covered by Deno checks
         run: npm run check:edge-functions
 
+      - name: Validate Supabase Admin Centre security boundaries
+        run: npm run check:supabase-control-centre
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -144,6 +147,7 @@ jobs:
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
           supabase/functions/tikora-provider-health/index.ts
+          supabase/functions/tikora-supabase-control/index.ts
 
       - name: Type-check
         run: npm run typecheck
