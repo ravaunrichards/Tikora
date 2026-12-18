@@ -5574,7 +5574,7 @@ function App() {
               {visibleEffects.map((effect) => <button key={effect.name} className={selectedEffects.includes(effect.name) ? 'effect-card selected' : 'effect-card'} onClick={() => { setSelectedEffects((current) => current.includes(effect.name) ? current.filter((name) => name !== effect.name) : [...current, effect.name]); notify(effect.name + ' added to your selected effects') }}><span>{effect.icon}</span><strong>{effect.name}</strong><small>{effect.detail}</small><i>{selectedEffects.includes(effect.name) ? '✓ Selected for LIVE' : '＋ Add to LIVE'}</i></button>)}
             </div>
             {!visibleEffects.length && <div className="studio-empty">No effects match that search. Try another name or category.</div>}
-            <div className="studio-note">Effects in this picker are saved preview choices only. They are not applied to the outgoing LiveKit video track; viewer-visible effects require a dedicated media-processing pipeline.</div>
+            <div className="studio-note">Selected supported filters are composited into the outgoing LiveKit camera track for the host, Co-Hosts and Multi-Guest camera publishers. Unmapped catalogue filters remain selectable but currently have no visual treatment.</div>
           </section>
         )}
 
