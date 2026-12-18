@@ -98,6 +98,9 @@ jobs:
       - name: Validate direct audio and video calling
         run: npm run check:direct-calls
 
+      - name: Validate recorded voice comment capture, storage and playback
+        run: npm run check:voice-comments
+
       - name: Validate account and LIVE gifting controls
         run: npm run check:gifting-controls
 
