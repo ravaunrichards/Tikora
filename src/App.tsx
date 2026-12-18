@@ -840,6 +840,7 @@ function App() {
   const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ followers: null, following: null, posts: null, likes: null })
   const [publicCreatorLoading, setPublicCreatorLoading] = useState(false)
   const [publicCreatorFollowBusy, setPublicCreatorFollowBusy] = useState(false)
+  const [relationshipList, setRelationshipList] = useState<{ title: string; profiles: Array<{ id: string; username: string; display_name: string; avatar_url?: string | null }>; loading: boolean; error: string }>({ title: '', profiles: [], loading: false, error: '' })
   const publicProfileRequest = useRef(0)
   const [profilePrivate, setProfilePrivate] = useSavedState('tikora.privacy.profilePrivate', false)
   const [activityStatusVisible, setActivityStatusVisible] = useSavedState('tikora.privacy.activityStatus', true)
@@ -5426,6 +5427,66 @@ function App() {
     )
   }
 
+  async function openRelationshipList(profileId: string, listType: 'Followers' | 'Following', profileName: string) {
+    const client = supabase
+    if (!client) {
+      notify('Connect to Tikora to view registered followers and following lists.')
+      return
+    }
+    setRelationshipList({ title: listType + ' · ' + profileName, profiles: [], loading: true, error: '' })
+    try {
+      const idColumn = listType === 'Followers' ? 'follower_id' : 'followed_id'
+      const ownerColumn = listType === 'Followers' ? 'followed_id' : 'follower_id'
+      const relationshipIds: string[] = []
+      for (let from = 0; ; from += 500) {
+        const page = await client.from('follows').select(idColumn).eq(ownerColumn, profileId).range(from, from + 499)
+        if (page.error) throw page.error
+        const rows = (page.data ?? []) as Array<Record<string, string>>
+        relationshipIds.push(...rows.map((row) => row[idColumn]).filter((id): id is string => Boolean(id)))
+        if (rows.length < 500) break
+      }
+      const uniqueIds = [...new Set(relationshipIds)].filter((id) => id !== profileId && !blockedCreatorIds.includes(id))
+      const profiles: Array<{ id: string; username: string; display_name: string; avatar_url?: string | null; avatar_path?: string | null }> = []
+      for (let index = 0; index < uniqueIds.length; index += 100) {
+        const batch = uniqueIds.slice(index, index + 100)
+        const result = await client.from('profiles').select('id, username, display_name, avatar_url, avatar_path').in('id', batch)
+        if (result.error) throw result.error
+        profiles.push(...((result.data ?? []) as typeof profiles))
+      }
+      const visibleProfiles = await Promise.all(profiles.map(async (profile) => {
+        let avatarUrl = profile.avatar_url ?? ''
+        if (profile.avatar_path) {
+          try { avatarUrl = await getTikoraSignedMediaUrl(client, profile.avatar_path) }
+          catch { /* Keep the account visible if its optional avatar cannot be signed. */ }
+        }
+        return { id: profile.id, username: profile.username, display_name: profile.display_name || profile.username, avatar_url: avatarUrl }
+      }))
+      setRelationshipList((current) => ({ ...current, profiles: visibleProfiles, loading: false }))
+    } catch (error) {
+      setRelationshipList((current) => ({ ...current, loading: false, error: error instanceof Error ? error.message : 'This relationship list could not be loaded.' }))
+    }
+  }
+
+  function renderRelationshipListDialog() {
+    if (!relationshipList.title) return null
+    return (
+      <div className="relationship-list-backdrop" role="presentation" onClick={() => setRelationshipList({ title: '', profiles: [], loading: false, error: '' })}>
+        <section className="relationship-list-dialog" role="dialog" aria-modal="true" aria-label={relationshipList.title} onClick={(event) => event.stopPropagation()}>
+          <header><div><div className="eyebrow">TIKORA COMMUNITY</div><h2>{relationshipList.title}</h2></div><button type="button" className="button button-soft" aria-label="Close list" onClick={() => setRelationshipList({ title: '', profiles: [], loading: false, error: '' })}>✕</button></header>
+          {relationshipList.loading ? <div className="studio-empty" role="status">Loading accounts…</div>
+            : relationshipList.error ? <div className="studio-empty" role="alert">{relationshipList.error}</div>
+            : relationshipList.profiles.length ? <div className="relationship-list-items">{relationshipList.profiles.map((profile) => (
+              <button type="button" className="relationship-list-person" key={profile.id} onClick={() => { setRelationshipList({ title: '', profiles: [], loading: false, error: '' }); void openCreatorProfile(profile.id) }}>
+                {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : <span className="relationship-list-avatar">{(profile.display_name || profile.username).slice(0, 1).toUpperCase()}</span>}
+                <span><strong>{profile.display_name}</strong><small>@{profile.username}</small></span><span className="relationship-list-arrow">View profile →</span>
+              </button>
+            ))}</div>
+            : <div className="studio-empty">No {relationshipList.title.split(' · ')[0].toLowerCase()} to show yet.</div>}
+        </section>
+      </div>
+    )
+  }
+
   function renderPublicCreatorProfile() {
     const profile = publicCreatorProfile
     if (!profile) return null
@@ -5455,8 +5516,8 @@ function App() {
               <p className="public-profile-handle">@{profile.username}</p>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
               <div className="public-profile-stats">
-                <div><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></div>
-                <div><strong>{publicCreatorCounts.following === null ? '—' : publicCreatorCounts.following.toLocaleString()}</strong><span>Following</span></div>
+                <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Followers', profile.displayName)}><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></button>
+                <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Following', profile.displayName)}><strong>{publicCreatorCounts.following === null ? '—' : publicCreatorCounts.following.toLocaleString()}</strong><span>Following</span></button>
                 <div><strong>{publicCreatorCounts.posts === null ? '—' : publicCreatorCounts.posts.toLocaleString()}</strong><span>Public posts</span></div>
                 <div><strong>{publicCreatorCounts.likes === null ? '—' : publicCreatorCounts.likes.toLocaleString()}</strong><span>Likes</span></div>
               </div>
@@ -5477,6 +5538,7 @@ function App() {
             </div>
           </div>
         </section>
+        {renderRelationshipListDialog()}
         <section className="public-profile-posts">
           <div className="section-heading-row">
             <div><div className="eyebrow">PUBLIC MOMENTS</div><h2>Posts by {profile.displayName}</h2></div>
@@ -5543,9 +5605,10 @@ function App() {
           <div className="profile-main">
             <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /></div>
             <div className="profile-name"><h2>{profileDisplayName} <VerifiedCreatorMark userId={session?.user.id ?? null} /></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
-            <div className="profile-stats"><div><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></div><div><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></div><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
+            <div className="profile-stats"><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Followers', profileDisplayName)}><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></button><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Following', profileDisplayName)}><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></button><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
           </div>
         </section>
+        {renderRelationshipListDialog()}
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
             <div className="eyebrow">GIFTER PROGRESSION</div>
