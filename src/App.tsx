@@ -2918,6 +2918,7 @@ function App() {
       return
     }
     setLiveRecordingStatus('recording')
+    setActiveRoom((current) => current && current.id === roomId ? { ...current, recordingActive: true } : current)
     notify(data.alreadyRunning ? 'LIVE recording is already active.' : 'LIVE recording started.')
   }
 
@@ -2928,6 +2929,7 @@ function App() {
       body: { action: 'stop', roomId },
     })
     setLiveRecordingStatus('idle')
+    setActiveRoom((current) => current && current.id === roomId ? { ...current, recordingActive: false } : current)
     if (error || data?.stopped !== true) {
       notify('LIVE ended, but the recording service could not confirm a clean stop: ' + (error?.message ?? data?.error ?? 'Unknown Egress state'))
     } else {
