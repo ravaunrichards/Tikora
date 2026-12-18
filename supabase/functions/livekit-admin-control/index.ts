@@ -60,17 +60,18 @@ Deno.serve(async (request: Request) => {
   const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {}
 
   try {
+    if (action === 'health') {
+      const configured = Boolean(Deno.env.get('LIVEKIT_URL') && Deno.env.get('LIVEKIT_API_KEY') && Deno.env.get('LIVEKIT_API_SECRET'))
+      if (!configured) return json({ ok: true, data: { configured: false, connected: false } })
+      await createApi().room.listRooms()
+      return json({ ok: true, data: { configured: true, connected: true } })
+    }
     const api = createApi()
     let data: unknown
     let mutation = false
     let auditDetails: Record<string, unknown> = {}
 
     switch (action) {
-      case 'health': {
-        await api.room.listRooms()
-        data = { configured: true, connected: true }
-        break
-      }
       case 'list_rooms': {
         const result = await api.room.listRooms()
         data = { rooms: result || [] }
