@@ -1548,7 +1548,7 @@ function App() {
         }
 
         const uniqueProfiles = Array.from(new Map(
-          [...(data ?? []), ...relationshipProfiles].map((profile) => [profile.id, profile]),
+          [...(data ?? []), ...relationshipProfiles].map((profile) => [profile.id, profile] as const),
         ).values())
         const likeCountResult = await apiClient.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: uniqueProfiles.map((profile) => profile.id) })
         const creatorLikeCounts = new Map<string, number>((likeCountResult.data ?? []).map((row: { profile_id: string; likes_count: number }) => [row.profile_id, Number(row.likes_count)] as const))
