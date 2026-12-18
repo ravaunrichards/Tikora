@@ -42,7 +42,22 @@ jobs:
         run: npm install
 
       - name: Configure production Supabase environment
-        run: cp .env.example .env.local
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_LIVEKIT_URL: ${{ vars.VITE_LIVEKIT_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${VITE_SUPABASE_URL:-}" || -z "${VITE_SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Configure repository Actions variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Do not put credentials in .env.example."
+            exit 1
+          fi
+          {
+            printf 'VITE_SUPABASE_URL=%s\n' "$VITE_SUPABASE_URL"
+            printf 'VITE_SUPABASE_ANON_KEY=%s\n' "$VITE_SUPABASE_ANON_KEY"
+            printf 'VITE_LIVEKIT_URL=%s\n' "${VITE_LIVEKIT_URL:-}"
+            printf 'VITE_TIKORA_DEMO_MODE=false\n'
+          } > .env.local
 
       - name: Build responsive Tikora website
         run: npm run build
