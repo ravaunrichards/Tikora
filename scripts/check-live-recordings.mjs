@@ -20,10 +20,13 @@ for (const snippet of [
 }
 
 for (const snippet of [
-  "startRoomCompositeEgress",
+  "startEgress",
   "stopEgress",
-  "new EncodedFileOutput",
+  "new FileOutput",
   "new S3Upload",
+  "new StartEgressRequest",
+  "new TemplateSource",
+  "new Output",
   "forcePathStyle: true",
   "visibility: 'private'",
   "room.host_id !== userId",
