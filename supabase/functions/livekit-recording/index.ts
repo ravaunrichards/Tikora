@@ -45,7 +45,7 @@ function createLiveKitApi() {
 function getStorageConfig() {
   const endpoint = Deno.env.get('LIVEKIT_EGRESS_S3_ENDPOINT') ?? ''
   const region = Deno.env.get('LIVEKIT_EGRESS_S3_REGION') ?? ''
-  const bucket = Deno.env.get('LIVEKIT_EGRESS_S3_BUCKET') ?? 'tikora-media'
+  const bucket = Deno.env.get('LIVEKIT_EGRESS_S3_BUCKET') ?? 'tikora-replays'
   const accessKey = Deno.env.get('LIVEKIT_EGRESS_S3_ACCESS_KEY') ?? ''
   const secret = Deno.env.get('LIVEKIT_EGRESS_S3_SECRET') ?? ''
   if (!endpoint || !region || !accessKey || !secret) {
