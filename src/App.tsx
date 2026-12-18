@@ -5892,7 +5892,7 @@ function App() {
               </div>
             )}
             {recordingTab === 'Clips' && <div className="recording-empty"><span>✂</span><h3>No clips created</h3><p>Make clips from saved LIVE recordings, trim them and share the best moments to your profile.</p><button className="button button-primary" disabled={!demoMode} onClick={() => setStudioTab('Camera & media')}>Create a clip <span>→</span></button></div>}
-            <div className="studio-note">Highlights, replays and clips are archive surfaces only. The replay toggle stores a creator preference but does not start a recording. LiveKit Egress, durable storage, retention, playback and highlight processing must be configured before these workflows can be marked active.</div>
+            <div className="studio-note">Highlights, replays and clips are archive surfaces only. LiveKit Egress replays are captured and playable when the provider setup is complete. Automatic highlights, editable clips and recording retention/deletion policies are separate follow-up workflows.</div>
           </section>
         )}
 
