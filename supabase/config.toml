@@ -23,3 +23,9 @@ verify_jwt = true
 
 [functions.tikora-provider-health]
 verify_jwt = false
+
+[functions.livekit-recording]
+verify_jwt = true
+
+[functions.livekit-recording-webhook]
+verify_jwt = false

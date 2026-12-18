@@ -1634,6 +1634,11 @@ export type Database = {
       live_recordings: {
         Row: {
           created_at: string
+          egress_id: string | null
+          ended_at: string | null
+          error_message: string | null
+          file_size_bytes: number | null
+          updated_at: string
           duration_seconds: number | null
           host_id: string
           id: string
@@ -1646,6 +1651,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          egress_id?: string | null
+          ended_at?: string | null
+          error_message?: string | null
+          file_size_bytes?: number | null
+          updated_at?: string
           duration_seconds?: number | null
           host_id: string
           id?: string
@@ -1657,6 +1667,11 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          egress_id?: string | null
+          ended_at?: string | null
+          error_message?: string | null
+          file_size_bytes?: number | null
+          updated_at?: string
           duration_seconds?: number | null
           host_id?: string
           id?: string
@@ -1782,6 +1797,7 @@ export type Database = {
           multi_guest_enabled: boolean
           multi_guest_layout: string
           multi_guest_limit: number
+          recording_active: boolean
           replay_enabled: boolean
           room_name: string
           started_at: string | null
@@ -1808,6 +1824,7 @@ export type Database = {
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
           multi_guest_limit?: number
+          recording_active?: boolean
           replay_enabled?: boolean
           room_name: string
           started_at?: string | null
@@ -1833,6 +1850,7 @@ export type Database = {
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
           multi_guest_limit?: number
+          recording_active?: boolean
           replay_enabled?: boolean
           room_name?: string
           started_at?: string | null

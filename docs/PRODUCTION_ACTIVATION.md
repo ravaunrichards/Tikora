@@ -7,7 +7,7 @@ This checklist records the live production state and the remaining provider-owne
 - Supabase project: `wqakxkumflxptmhwktoz`.
 - The production database records 41 timestamped migrations; the repository contains the exact same 41 version/name pairs.
 - The canonical application schema is `public`; all 63 public tables have RLS enabled.
-- The private `tikora-media` bucket exists.
+- The private `tikora-media` bucket exists and is capped at 25 MB. The Supabase organization/project is currently on the Free plan, whose global file upload maximum is 50 MB. Migration 042 creates a separate private `tikora-replays` bucket with a matching 50 MB per-file cap; this does not support long-form replay files.
 - All eight Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
@@ -43,6 +43,29 @@ After credentials are configured, test authenticated token issuance, two-host/co
 
 The public browser variable `VITE_LIVEKIT_URL` should be set to the matching LiveKit URL on the Render static site after the provider URL is known. Never put the API key or API secret in a browser variable.
 
+## LiveKit Egress recordings — provider setup required
+
+The repository now contains authenticated start/stop controls, a signed Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
+
+- The project is currently on Supabase Free. Its global file upload maximum is 50 MB, and the Free plan cannot raise it. Migration 042 therefore creates the private `tikora-replays` bucket with a 50 MB per-file cap. This is only suitable for short test recordings, not full-length broadcasts.
+- For full-length recordings, the project must be upgraded to Pro or higher before activation. Supabase documents a maximum configurable global file limit of 500 GB on Pro and above. After the upgrade, raise the global upload maximum and the `tikora-replays` bucket limit together (for example, to 1 GiB) in Storage settings. The existing `tikora-media` bucket remains capped at 25 MB for ordinary uploads.
+- Create a server-only S3 access key and secret in Supabase Storage settings. These keys bypass Storage RLS; never expose them to the browser or commit them.
+- Set Edge Function secrets:
+  - `LIVEKIT_EGRESS_S3_ENDPOINT` — the HTTPS project Storage S3 endpoint ending in `/storage/v1/s3`.
+  - `LIVEKIT_EGRESS_S3_REGION` — the project's Storage region (currently `ca-central-1`).
+  - `LIVEKIT_EGRESS_S3_BUCKET` — `tikora-replays`.
+  - `LIVEKIT_EGRESS_S3_ACCESS_KEY` and `LIVEKIT_EGRESS_S3_SECRET` — the generated Supabase Storage S3 credentials.
+  - `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and `LIVEKIT_URL` — the existing LiveKit server credentials.
+- Ensure the LiveKit project has Egress enabled. LiveKit Cloud includes Egress for eligible projects; self-hosted deployments must separately deploy and size Egress workers.
+- Register or allow the per-egress webhook URL `https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/livekit-recording-webhook` in the LiveKit project. The webhook is signature-verified with the same LiveKit API key and secret.
+- Deploy `livekit-recording` with JWT verification enabled and `livekit-recording-webhook` with JWT verification disabled (LiveKit signs its webhook requests).
+- Apply migration `20261218090000_042_livekit_egress_recordings.sql` after reviewing the PR and confirm the `live_recordings` columns and indexes exist.
+- Deploy the merged Edge Functions and apply the migration before exposing the frontend controls.
+- Set the public Render/build variable `VITE_LIVEKIT_EGRESS_ENABLED=true` only after the migration, Edge Functions, S3 credentials and webhook have been verified. It defaults to `false` so a normal frontend deployment does not call an unavailable recording endpoint.
+- Test a private camera LIVE and an audio-only LIVE with a real host account. Confirm MP4 upload, webhook completion, private access, one-hour signed playback, host stop and failure handling. Do not test by creating fake user accounts or synthetic wallet activity.
+
+The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. The Free plan includes only 1 GB of total Storage, so full-length recordings also require a storage-quota and retention budget. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
+ 
 ## PayPal — merchant credentials and package policy still required
 
 Required Supabase Edge Function secrets:

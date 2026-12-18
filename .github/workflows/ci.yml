@@ -71,6 +71,9 @@ jobs:
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 
+      - name: Validate LiveKit Egress recordings, private playback and webhook lifecycle
+        run: npm run check:live-recordings
+
       - name: Validate outgoing LIVE camera effects and overlays
         run: npm run check:live-video-effects
 
@@ -134,6 +137,8 @@ jobs:
           supabase/functions/cleanup-expired-stories/index.ts
           supabase/functions/delete-tikora-account/index.ts
           supabase/functions/livekit-token/index.ts
+          supabase/functions/livekit-recording/index.ts
+          supabase/functions/livekit-recording-webhook/index.ts
           supabase/functions/manage-live-participant/index.ts
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
