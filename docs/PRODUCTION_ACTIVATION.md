@@ -43,6 +43,26 @@ After credentials are configured, test authenticated token issuance, two-host/co
 
 The public browser variable `VITE_LIVEKIT_URL` should be set to the matching LiveKit URL on the Render static site after the provider URL is known. Never put the API key or API secret in a browser variable.
 
+## LiveKit Egress recordings — provider setup required
+
+The repository now contains authenticated start/stop controls, a signed Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
+
+- Enable the Supabase Storage S3 protocol for project `wqakxkumflxptmhwktoz`.
+- Create a server-only S3 access key and secret in Supabase Storage settings. These keys bypass Storage RLS; never expose them to the browser or commit them.
+- Set Edge Function secrets:
+  - `LIVEKIT_EGRESS_S3_ENDPOINT` — the HTTPS project Storage S3 endpoint ending in `/storage/v1/s3`.
+  - `LIVEKIT_EGRESS_S3_REGION` — the project's Storage region (currently `ca-central-1`).
+  - `LIVEKIT_EGRESS_S3_BUCKET` — `tikora-media`.
+  - `LIVEKIT_EGRESS_S3_ACCESS_KEY` and `LIVEKIT_EGRESS_S3_SECRET` — the generated Supabase Storage S3 credentials.
+  - `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and `LIVEKIT_URL` — the existing LiveKit server credentials.
+- Ensure the LiveKit project has Egress enabled. LiveKit Cloud includes Egress for eligible projects; self-hosted deployments must separately deploy and size Egress workers.
+- Register or allow the per-egress webhook URL `https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/livekit-recording-webhook` in the LiveKit project. The webhook is signature-verified with the same LiveKit API key and secret.
+- Deploy `livekit-recording` with JWT verification enabled and `livekit-recording-webhook` with JWT verification disabled (LiveKit signs its webhook requests).
+- Apply migration `20261218090000_042_livekit_egress_recordings.sql` after reviewing the PR and confirm the `live_recordings` columns and indexes exist.
+- Test a private camera LIVE and an audio-only LIVE with a real host account. Confirm MP4 upload, webhook completion, private access, one-hour signed playback, host stop and failure handling. Do not test by creating fake user accounts or synthetic wallet activity.
+
+The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
+ 
 ## PayPal — merchant credentials and package policy still required
 
 Required Supabase Edge Function secrets:
