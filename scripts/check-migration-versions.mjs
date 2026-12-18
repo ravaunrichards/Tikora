@@ -51,6 +51,7 @@ const expected = [
   "20261218071500_tikora_admin_centre.sql",
   "20261218074029_036_social_graph_and_profile_appearance.sql",
   "20261218074125_037_account_preferences.sql",
+  "20261218074420_038_restore_account_status_rls_helper.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the current migrations plus the social graph and profile appearance migration')
