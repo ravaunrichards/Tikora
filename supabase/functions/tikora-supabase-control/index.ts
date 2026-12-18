@@ -81,7 +81,7 @@ async function audit(actorId: string, action: string, details: Record<string, un
   if (error) throw new Error("The action completed, but its Tikora audit entry could not be saved. Contact a platform owner.")
 }
 
-async function handle(action: string, payload: Record<string, unknown>, actorId: string) {
+async function handle(action: string, payload: Record<string, unknown>, actorId: string, userClient: ReturnType<typeof createClient>) {
   if (!admin) throw new Error("Supabase server administration is not configured.")
   switch (action) {
     case "get_auth":
@@ -116,7 +116,9 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
       const perPage = Math.max(1, Math.min(100, Number(payload.perPage) || 50))
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage })
       if (error) throw error
-      return { users: (data.users ?? []).map(user => safeUser(user as unknown as Record<string, unknown>)), page, perPage }
+      const { data: grants } = await admin.from("tikora_admins").select("user_id,role")
+      const roleByUser = new Map((grants ?? []).map(grant => [grant.user_id, grant.role]))
+      return { users: (data.users ?? []).map(user => ({ ...safeUser(user as unknown as Record<string, unknown>), admin_role: roleByUser.get(user.id) ?? null })), page, perPage }
     }
     case "invite_user": {
       const email = String(payload.email ?? "").trim().toLowerCase()
@@ -134,10 +136,20 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
       const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId)
       if (targetError || !target.user) throw new Error("The selected user could not be found.")
       const { data: protectedGrant } = await admin.from("tikora_admins").select("role").eq("user_id", userId).maybeSingle()
-      if (protectedGrant?.role === "super_admin") throw new Error("Super Admin accounts are protected from user-management actions.")
+      if (protectedGrant) throw new Error("Tikora administrator accounts are protected from Auth user-management actions.")
       if (operation === "ban" || operation === "unban") {
+        const reason = String(payload.reason ?? "").trim()
+        if (operation === "ban" && !reason) throw new Error("A moderation reason is required before suspending an account.")
+        if (operation === "ban" && reason.length > 500) throw new Error("The moderation reason must be 500 characters or fewer.")
+        const lifecycle = await userClient.rpc("admin_set_account_status", {
+          p_user_id: userId, p_status: operation === "ban" ? "banned" : "active", p_reason: operation === "ban" ? reason : undefined,
+        })
+        if (lifecycle.error) throw lifecycle.error
         const { error } = await admin.auth.admin.updateUserById(userId, { ban_duration: operation === "ban" ? "876000h" : "none" })
-        if (error) throw error
+        if (error) {
+          if (operation === "ban") await userClient.rpc("admin_set_account_status", { p_user_id: userId, p_status: "active" })
+          throw error
+        }
       } else if (operation === "confirm_email") {
         const { error } = await admin.auth.admin.updateUserById(userId, { email_confirm: true })
         if (error) throw error
@@ -258,7 +270,7 @@ Deno.serve(async (request: Request) => {
   let body: Record<string, unknown>
   try { body = asObject(await request.json()) } catch { return fail(400, "invalid_json", "The request body must be valid JSON.") }
   try {
-    const data = await handle(String(body.action ?? ""), asObject(body.payload), authData.user.id)
+    const data = await handle(String(body.action ?? ""), asObject(body.payload), authData.user.id, userClient)
     return json(200, { ok: true, data })
   } catch (error) {
     const cause = error as Error & { code?: string }
