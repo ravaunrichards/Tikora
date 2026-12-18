@@ -92,6 +92,9 @@ jobs:
       - name: Validate reference-matched profile layout uses each Tikora account identity
         run: npm run check:profile-identity
 
+      - name: Validate profile and account preference persistence
+        run: npm run check:account-preferences
+
       - name: Validate creator camera capture and post sound
         run: npm run check:creator-media
 

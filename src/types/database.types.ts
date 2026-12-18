@@ -90,6 +90,45 @@ export type Database = {
           },
         ]
       }
+      account_preferences: {
+        Row: {
+          activity_status_visible: boolean
+          direct_message_policy: string
+          personalized_content: boolean
+          profile_private: boolean
+          push_notifications_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_status_visible?: boolean
+          direct_message_policy?: string
+          personalized_content?: boolean
+          profile_private?: boolean
+          push_notifications_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_status_visible?: boolean
+          direct_message_policy?: string
+          personalized_content?: boolean
+          profile_private?: boolean
+          push_notifications_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       badges: {
         Row: {
           badge_type: string
@@ -114,6 +153,40 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cohost_preferences: {
         Row: {
@@ -151,6 +224,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment_id: string
           created_at?: string
@@ -680,15 +754,6 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
-        ]
-      }
-      blocks: {
-        Row: { blocked_id: string; blocker_id: string; created_at: string }
-        Insert: { blocked_id: string; blocker_id: string; created_at?: string }
-        Update: { blocked_id?: string; blocker_id?: string; created_at?: string }
-        Relationships: [
-          { foreignKeyName: "blocks_blocked_id_fkey"; columns: ["blocked_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
-          { foreignKeyName: "blocks_blocker_id_fkey"; columns: ["blocker_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
       follows: {
@@ -2067,6 +2132,59 @@ export type Database = {
         }
         Relationships: []
       }
+      tikora_admin_audit_log: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          target_record_id: string | null
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          target_record_id?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          target_record_id?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      tikora_admins: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tikora_calls: {
         Row: {
           answered_at: string | null
@@ -2231,18 +2349,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      tikora_admins: {
-        Row: { created_at: string; created_by: string | null; role: string; user_id: string }
-        Insert: { created_at?: string; created_by?: string | null; role?: string; user_id: string }
-        Update: { created_at?: string; created_by?: string | null; role?: string; user_id?: string }
-        Relationships: []
-      }
-      tikora_admin_audit_log: {
-        Row: { action: string; actor_user_id: string | null; created_at: string; details: Json; id: number; target_record_id: string | null; target_user_id: string | null }
-        Insert: { action: string; actor_user_id?: string | null; created_at?: string; details?: Json; id?: number; target_record_id?: string | null; target_user_id?: string | null }
-        Update: { action?: string; actor_user_id?: string | null; created_at?: string; details?: Json; id?: number; target_record_id?: string | null; target_user_id?: string | null }
-        Relationships: []
       }
       tikora_user_reports: {
         Row: {
@@ -2772,24 +2878,61 @@ export type Database = {
     Functions: {
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_accounts: {
-        Args: { p_search?: string | null }
-        Returns: { user_id: string; email: string; display_name: string | null; username: string | null; created_at: string; account_status: string; admin_role: string | null; wallet_coins: number }[]
-      }
-      admin_list_reports: {
-        Args: Record<PropertyKey, never>
-        Returns: { report_id: string; reporter_id: string; reporter_name: string; reported_user_id: string; reported_name: string; reason: string; details: string | null; source: string; status: string; created_at: string }[]
+        Args: { p_search?: string }
+        Returns: {
+          account_status: string
+          admin_role: string
+          created_at: string
+          display_name: string
+          email: string
+          user_id: string
+          username: string
+          wallet_coins: number
+        }[]
       }
       admin_list_audit_log: {
         Args: Record<PropertyKey, never>
-        Returns: { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Json; created_at: string }[]
+        Returns: {
+          action: string
+          actor_email: string
+          created_at: string
+          details: Json
+          id: number
+          target_user_id: string
+        }[]
       }
-      admin_set_account_status: { Args: { p_user_id: string; p_status: string; p_reason?: string | null }; Returns: boolean }
-      admin_update_report: { Args: { p_report_id: string; p_status: string }; Returns: boolean }
-      admin_set_role: { Args: { p_email: string; p_role: string }; Returns: boolean }
+      admin_list_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          details: string
+          reason: string
+          report_id: string
+          reported_name: string
+          reported_user_id: string
+          reporter_id: string
+          reporter_name: string
+          source: string
+          status: string
+        }[]
+      }
+      admin_set_account_status: {
+        Args: { p_reason?: string; p_status: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_set_role: {
+        Args: { p_email: string; p_role: string }
+        Returns: boolean
+      }
+      admin_update_report: {
+        Args: { p_report_id: string; p_status: string }
+        Returns: boolean
+      }
       advance_tikora_live_goal: {
         Args: { p_goal_type: string; p_increment: number; p_room_id: string }
         Returns: undefined
       }
+      block_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
       can_view_tikora_live_room: {
         Args: { p_room_id: string }
         Returns: boolean
@@ -2807,6 +2950,7 @@ export type Database = {
       }
       end_tikora_call: { Args: { p_call_id: string }; Returns: boolean }
       end_tikora_live_battle: { Args: { p_battle_id: string }; Returns: Json }
+      get_tikora_app_url: { Args: Record<PropertyKey, never>; Returns: string }
       get_tikora_creator_gift_summary: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2921,6 +3065,13 @@ export type Database = {
           viewer_count: number
         }[]
       }
+      get_tikora_public_creator_like_counts: {
+        Args: { p_profile_ids: string[] }
+        Returns: {
+          likes_count: number
+          profile_id: string
+        }[]
+      }
       get_tikora_video_gift_summary: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2940,13 +3091,11 @@ export type Database = {
           username: string
         }[]
       }
-      block_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
-      get_tikora_public_creator_like_counts: { Args: { p_profile_ids: string[] }; Returns: { profile_id: string; likes_count: number }[] }
-      is_tikora_user_blocked: { Args: { p_peer_id: string }; Returns: boolean }
       is_tikora_account_active: {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      is_tikora_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_tikora_fan_club_member: {
         Args: { p_fan_club_id: string }
         Returns: boolean
@@ -2955,6 +3104,7 @@ export type Database = {
         Args: { p_room_id: string }
         Returns: boolean
       }
+      is_tikora_user_blocked: { Args: { p_peer_id: string }; Returns: boolean }
       leave_tikora_multi_guest_room: {
         Args: { p_room_id: string }
         Returns: boolean
@@ -2974,6 +3124,10 @@ export type Database = {
       remove_tikora_live_guest: {
         Args: { p_guest_user: string; p_room_id: string }
         Returns: boolean
+      }
+      require_tikora_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       respond_tikora_call: {
         Args: { p_action: string; p_call_id: string }
@@ -3064,7 +3218,6 @@ export type Database = {
         Args: { p_call_type?: string; p_callee_id: string }
         Returns: string
       }
-      unblock_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
       start_tikora_live_battle: { Args: { p_room_id: string }; Returns: string }
       submit_tikora_user_report: {
         Args: {
@@ -3078,6 +3231,11 @@ export type Database = {
       submit_tikora_verification_request: {
         Args: { p_evidence_url: string; p_statement?: string }
         Returns: string
+      }
+      unblock_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
+      verify_tikora_stories_cleanup_secret: {
+        Args: { p_secret: string }
+        Returns: boolean
       }
     }
     Enums: {
