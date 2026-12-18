@@ -90,7 +90,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     ])
     const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error
     if (firstError) setError(firstError.message)
-    if (!overview.error) setDashboard(overview.data as Dashboard)
+    if (!overview.error) setDashboard(overview.data as unknown as Dashboard)
     if (!userRows.error) setAccounts((userRows.data ?? []) as Account[])
     if (!reportRows.error) setReports((reportRows.data ?? []) as Report[])
     if (!auditRows.error) setAudit((auditRows.data ?? []) as AuditEntry[])
