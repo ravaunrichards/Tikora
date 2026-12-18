@@ -222,7 +222,7 @@ export async function startTikoraLiveVideoEffects(
       const stickers = (options.stickers ?? []).filter(Boolean).slice(0, 8)
       if (stickers.length) {
         context.save()
-        context.font = `${style === 'Italic' ? 'italic ' : ''}bold 42px sans-serif`
+        context.font = '48px sans-serif'
         context.textAlign = 'right'
         stickers.forEach((sticker, index) => context.fillText(sticker, width - 28, 64 + index * 58))
         context.restore()
