@@ -73,7 +73,7 @@ const expected = [
   "20261219093003_cohost_invitation_realtime_publication.sql",
   "20261219093056_drop_redundant_live_rooms_select_policy.sql",
   "20261219093239_index_admin_foreign_key_columns.sql",
-  "20261219190000_correct_roundtable_one_guest_seat_capacity.sql",
+  "20261219093848_correct_roundtable_one_guest_seat_capacity.sql",
   "20261219211500_tikora_admin_verification_workflow.sql",
   "20261219240000_admin_verification_account_directory.sql",
 ]
