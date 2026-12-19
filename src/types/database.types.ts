@@ -2599,6 +2599,39 @@ export type Database = {
           },
         ]
       }
+      live_pro_accounts: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_pro_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_pro_accounts_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_drafts: {
         Row: {
           cover_storage_path: string | null
@@ -3005,6 +3038,10 @@ export type Database = {
           source: string
           status: string
         }[]
+      }
+      admin_set_live_pro: {
+        Args: { p_enabled: boolean; p_user_id: string }
+        Returns: boolean
       }
       admin_set_account_status: {
         Args: { p_reason?: string; p_status: string; p_user_id: string }
