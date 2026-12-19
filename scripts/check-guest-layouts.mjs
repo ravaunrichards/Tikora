@@ -11,8 +11,8 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
-  readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
-  readFile('supabase/migrations/20261219203000_unify_guest_stage_host_seats.sql', 'utf8'),
+  readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219080152_unify_guest_stage_host_seats.sql', 'utf8'),
 ])
 
 const layouts = [
