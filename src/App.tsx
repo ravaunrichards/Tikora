@@ -5156,7 +5156,7 @@ function App() {
             {homeSuggestedCreators.map((creator) => (
               <div className="suggested-creator" key={creator.id}>
                 <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
-                <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.followers} followers</span></button>
+                <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></button>
                 <button className={followedCreators.includes(creator.id) ? 'follow-small following' : 'follow-small'} onClick={() => toggleFollow(creator.id)}>
                   {followedCreators.includes(creator.id) ? '✓' : '+'}
                 </button>
