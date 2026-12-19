@@ -15,6 +15,7 @@ const expected = [
   'idx_tikora_admin_audit_log_target_user_id',
   'idx_tikora_admins_created_by',
   'idx_wallet_topup_settings_updated_by',
+  'idx_wallet_sandbox_transactions_user_id',
 ]
 for (const name of expected) {
   assert.match(migration, new RegExp('create index if not exists ' + name + '\\b', 'i'), 'Missing foreign-key index: ' + name)
