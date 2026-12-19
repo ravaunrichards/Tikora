@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration, correctionMigration] = await Promise.all([
+const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration, correctionMigration, unifiedStageMigration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
@@ -12,6 +12,7 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
   readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219203000_unify_guest_stage_host_seats.sql', 'utf8'),
 ])
 
 const layouts = [
@@ -29,7 +30,7 @@ const layouts = [
 const referenceCapacities = new Map([
   ['Side by Side', 10], ['Fixed Grid', 9], ['Fluid Grid', 3],
   ['Fixed Panel', 4], ['Fluid Panel', 3], ['Full Screen', 1],
-  ['Roundtable 1', 9], ['Roundtable 2', 9], ['Spotlight', 9],
+  ['Roundtable 1', 8], ['Roundtable 2', 9], ['Spotlight', 9],
 ])
 
 for (const layout of layouts) {
@@ -68,14 +69,13 @@ for (const snippet of [
   'chooseMultiGuestLayout(option.name)',
   'set_tikora_multi_guest_layout_settings',
   'guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)',
-  'multi-guest-audio-stage',
   'circularAudioSeats',
   "supabase.rpc('set_tikora_multi_guest_layout'",
   ".eq('host_id', session.user.id)",
   "setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))",
   'LiveKitParticipantVideo room={liveKitRoom} identity={participant.id}',
   'SEPARATE GUEST PARTICIPATION',
-  'Guest capacity',
+  'Total seat capacity (host included)',
   'saveMultiGuestSettings(!multiGuestEnabled)',
   "p_room_id: activeRoom.id",
   'p_enabled: enabled',
@@ -111,13 +111,20 @@ for (const snippet of [
   'selected Multi-Guest layout has reached its guest-seat capacity',
 ]) assert.ok(layoutSettingsMigration.includes(snippet), 'Missing per-layout server enforcement: ' + snippet)
 for (const [layout, maximum] of referenceCapacities) {
-  assert.ok(referenceCapacityMigration.includes("when '" + layout + "' then " + maximum), 'Database layout maximum differs from reference: ' + layout)
+  assert.ok(referenceCapacityMigration.includes("when '" + layout + "' then " + (layout === 'Roundtable 1' ? 9 : maximum)), 'Historical capacity migration must remain immutable: ' + layout)
 }
 assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide guest capacity must permit ten guests')
 assert.ok(referenceCapacityMigration.includes('multi_guest_limit between 1 and 10'), 'Room-wide database constraint must permit ten guests')
 assert.ok(referenceCapacityMigration.includes('least(v_global_limit,v_max,coalesce'), 'Saved layout settings must never exceed the current layout maximum')
 assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Existing databases must receive the nine-seat Roundtable 1 correction across all server capacity paths')
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'The same layout/global-capacity calculation must power seat counts, previews and invitations')
-assert.ok(app.includes('Up to {option.slots} guest seats'), 'Layout chooser must display the correct reference maximum')
-assert.ok(app.includes('<option value={10}>10 guests</option>'), 'Global capacity selector must offer ten guests')
-console.log('Reference-matched Multi-Guest seat counts, nine layouts, seat settings, grid previews, circular audio seats and server enforcement passed.')
+assert.ok(app.includes('Up to {option.slots} total seats, including the host'), 'Layout chooser must show host-inclusive reference maxima')
+assert.ok(app.includes('Total seat capacity (host included)'), 'Global capacity control must clarify that the host occupies a seat')
+assert.ok(app.includes('Array.from({ length: 10 }'), 'Global capacity selector must support one through ten total seats')
+assert.ok(app.includes("!multiGuestEnabled && (activeRoom.mode === 'Audio only' ?"), 'The separate host/audio panel must be hidden while the unified stage is active')
+assert.ok(app.includes('...coHosts,') && app.includes('...guests,'), 'Co-hosts and guests must occupy seats in the same shared grid')
+assert.ok(styles.includes('.multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:nth-child(-n+2)'), 'Side by Side must reserve two wide top seats')
+assert.ok(unifiedStageMigration.includes("when 'Roundtable 1' then 8"), 'Forward migration must correct Roundtable 1 to eight total seats')
+assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Server seat enforcement must reserve the host position')
+assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must reserve seats in the shared layout')
+console.log('Reference-matched unified LIVE seats, host-inclusive capacity, nine layout geometries and server enforcement passed.')
