@@ -7,6 +7,14 @@ const [app, data, migration, css] = await Promise.all([
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql','utf8'),
   readFile('src/styles.css','utf8'),
 ])
+assert.ok(app.includes('multiGuestEnabled && ('), 'The Multi-Guest stage must show configured seats before the first guest joins')
+assert.ok(app.includes('Array.from({ length: guestLayoutSettings[layout].seatCapacity }'), 'Render one visible seat for every configured capacity slot')
+assert.ok(app.includes('guest-seat-empty'), 'Unoccupied guest seats must remain visible and inviteable')
+assert.ok(css.includes('.guest-seat-empty'), 'Empty guest seats need a dedicated non-overlapping visual treatment')
+for (const layout of ['fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
+  assert.ok(css.includes('.multi-guest-layout-' + layout + ' .multi-guest-stage-grid'), 'Missing independent seat geometry for ' + layout)
+}
+
 for (const name of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(data.includes("name: '"+name+"'"), 'Layout catalogue must retain: '+name)
   assert.ok(migration.includes(name), 'Server must validate layout: '+name)
