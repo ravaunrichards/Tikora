@@ -46,7 +46,8 @@
     "check:live-recordings": "node scripts/check-live-recordings.mjs",
     "check:livekit-admin-centre": "node scripts/check-livekit-admin-centre.mjs",
     "check:guest-layout-settings": "node scripts/check-guest-layout-settings.mjs",
-    "check:render-admin-centre": "node scripts/check-render-admin-centre.mjs"
+    "check:render-admin-centre": "node scripts/check-render-admin-centre.mjs",
+    "check:live-pro-badges": "node scripts/check-live-pro-badges.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

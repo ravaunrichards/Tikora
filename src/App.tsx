@@ -88,7 +88,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { followers: number | null; following: number | null; posts: number | null; likes: number | null }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
@@ -2657,7 +2657,7 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult] = await Promise.all([
+      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult] = await Promise.all([
         client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
         client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
         client.from('posts')
@@ -2668,6 +2668,7 @@ function App() {
           .limit(24),
         client.from('verified_creator_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
         client.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: [profile.id] }),
+        client.from('live_pro_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -2714,6 +2715,7 @@ function App() {
         profileTheme: (profile.profile_theme ?? 'ocean') as PublicCreatorProfile['profileTheme'],
         profileWallpaper: (profile.profile_wallpaper ?? 'aurora') as PublicCreatorProfile['profileWallpaper'],
         verified: Boolean(verificationResult.data),
+        livePro: Boolean(liveProResult.data),
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorCounts({
@@ -5690,7 +5692,7 @@ function App() {
                 : <span>{initials}</span>}
             </div>
             <div className="public-profile-identity">
-              <h2>{profile.displayName} {profile.verified && <span className="public-profile-verified" aria-label="Tikora verified creator" title="Tikora verified creator">✓</span>}</h2>
+              <h2>{profile.displayName} {profile.verified && <span className="public-profile-verified" aria-label="Tikora verified creator" title="Tikora verified creator">✓</span>} {profile.livePro && <span className="public-profile-live-pro" aria-label="Tikora Live Pro creator" title="Tikora Live Pro">LIVE PRO</span>}</h2>
               <p className="public-profile-handle">@{profile.username}</p>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
               <div className="public-profile-stats">
