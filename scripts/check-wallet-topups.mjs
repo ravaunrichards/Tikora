@@ -44,6 +44,9 @@ const checks = [
   ['Recharge regression test is wired into npm scripts and pull-request CI', packageJson.scripts['check:wallet-topups'] === 'node scripts/check-wallet-topups.mjs' && workflow.includes('npm run check:wallet-topups')],
   ['there is only one wallet top-up migration and no duplicate wallet ledger', migrationFiles.filter((name) => /wallet_topups/i.test(name)).length === 1 && !/create table if not exists public\.(wallets|wallet_transactions|gift_events)/i.test(migration)],
   ['custom recharge offers suggested quantities only within the administrator-configured range', /customQuickAmounts = \[100, 500, 1000, 5000, 10000, 25000\]/.test(app) && /customQuickAmounts\.map\(\(amount\)/.test(app) && /setCustomCoins\(String\(amount\)\)/.test(app)],
+  ['web recharge renders real hosted card fields for cardholder name, number, expiry and security code', /CardFields\(/.test(app) && /NameField\(\)/.test(app) && /NumberField\(\)/.test(app) && /ExpiryField\(\)/.test(app) && /CVVField\(\)/.test(app)],
+  ['web card checkout creates orders in card mode and captures them through the verified server endpoint', /checkoutMode: 'card'/.test(app) && /paypal-capture-order/.test(app) && /providerOrderId: data\.orderID/.test(app)],
+  ['PayPal public client configuration is authenticated and never exposes merchant secrets', /paypal-public-config/.test(app) && /auth\.getUser\(\)/.test(read('supabase/functions/paypal-public-config/index.ts')) && /PAYPAL_CLIENT_ID/.test(read('supabase/functions/paypal-public-config/index.ts')) && !/PAYPAL_CLIENT_SECRET/.test(read('supabase/functions/paypal-public-config/index.ts'))],
   ['native app checkout never redirects virtual-currency purchases to PayPal', /Capacitor\.isNativePlatform\(\)/.test(app) && /nativeStoreBillingRequired \|\| !session/.test(app) && /No payment will be redirected to PayPal from this app/.test(app) && /In-app purchases not enabled yet/.test(app)],
 
 ];
