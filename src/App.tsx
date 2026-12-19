@@ -2102,6 +2102,7 @@ function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => { void loadPersistentFeed() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, () => { void loadPersistentFeed() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { void loadPersistentFeed() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comment_likes' }, () => { void loadPersistentFeed() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reposts' }, () => { void loadPersistentFeed() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_bookmarks' }, () => { void loadPersistentFeed() })
       .subscribe()
