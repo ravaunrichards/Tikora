@@ -32,7 +32,7 @@ Deno.serve(async (request: Request) => {
   });
 
   try {
-    const config = getPayPalConfig(true);
+    const config = getPayPalConfig('live', true);
     const accessToken = await getPayPalAccessToken(config);
     const verified = await verifyPayPalWebhook(config, accessToken, request, event, rawEventBody);
     if (!verified) return jsonResponse({ error: 'Webhook signature verification failed' }, 401);
@@ -55,7 +55,7 @@ Deno.serve(async (request: Request) => {
       : query.eq('id', customOrderId);
     const { data: order, error: orderError } = await query.maybeSingle();
     if (orderError) return jsonResponse({ error: 'Top-up order lookup failed' }, 500);
-    if (!order || (customOrderId && customOrderId !== order.id) ||
+    if (!order || (order.payment_environment ?? 'live') !== 'live' || (customOrderId && customOrderId !== order.id) ||
         (providerOrderId && providerOrderId !== order.provider_order_id)) {
       return jsonResponse({ error: 'Payment event does not match a Tikora order' }, 404);
     }
