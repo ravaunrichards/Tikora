@@ -14,6 +14,8 @@ assert.match(
   'Future public-schema functions must not automatically be executable by anon or authenticated.',
 )
 assert.match(migration, /Existing function grants are intentionally unchanged/)
+assert.ok(migration.includes('aclexplode(function_acl)'), 'The migration must verify the resulting default ACL.')
+assert.ok(migration.includes('RAISE EXCEPTION'), 'The migration must fail if client EXECUTE defaults remain.')
 assert.match(migration, /explicitly GRANT EXECUTE/)
 assert.doesNotMatch(
   migration,
