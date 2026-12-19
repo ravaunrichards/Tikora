@@ -57,7 +57,8 @@ Deno.serve(async (request: Request) => {
   if (order.status !== 'created') return jsonResponse({ error: 'This checkout is no longer payable' }, 409);
 
   try {
-    const config = getPayPalConfig();
+    const environment = order.payment_environment === 'sandbox' ? 'sandbox' : 'live';
+    const config = getPayPalConfig(environment);
     const accessToken = await getPayPalAccessToken(config);
     const response = await fetch(config.apiBase + '/v2/checkout/orders/' + encodeURIComponent(providerOrderId) + '/capture', {
       method: 'POST',
