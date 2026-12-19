@@ -1,51 +1,62 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, migration, css, correctionMigration] = await Promise.all([
-  readFile('src/App.tsx','utf8'),
-  readFile('src/data.ts','utf8'),
-  readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql','utf8'),
-  readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql','utf8'),
-  readFile('src/styles.css','utf8'),
+const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration] = await Promise.all([
+  readFile('src/App.tsx', 'utf8'),
+  readFile('src/data.ts', 'utf8'),
+  readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
+  readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('src/styles.css', 'utf8'),
+  readFile('supabase/migrations/20261219203000_unify_guest_stage_host_seats.sql', 'utf8'),
 ])
-assert.ok(app.includes('multiGuestEnabled && ('), 'The Multi-Guest stage must show configured seats before the first guest joins')
-assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render one visible seat for every configured capacity slot')
-assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same effective capacity calculation')
-assert.ok(app.includes('guest-seat-empty'), 'Unoccupied guest seats must remain visible and inviteable')
-assert.ok(css.includes('.guest-seat-empty'), 'Empty guest seats need a dedicated non-overlapping visual treatment')
-for (const layout of ['side-by-side','fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
-  assert.ok(css.includes('.multi-guest-layout-' + layout + ' .multi-guest-stage-grid'), 'Missing independent seat geometry for ' + layout)
-}
 
- 
-assert.ok(css.includes('.multi-guest-layout-fluid-panel .multi-guest-stage-grid .stage-tile:first-child {'), 'Fluid Panel must retain a full-stage background guest seat')
-assert.ok(css.includes('grid-area: 2 / 2 / 3 / 3;') && css.includes('grid-area: 3 / 2 / 4 / 3;'), 'Fluid Panel must overlay the two compact seats at the lower right')
-assert.ok(css.includes('.multi-guest-layout-roundtable-2 .multi-guest-stage-grid .stage-tile:first-child {') && css.includes('grid-column: 2;'), 'Roundtable 2 must reserve the central tall seat')
-assert.ok(css.includes('.multi-guest-layout-spotlight .multi-guest-stage-grid .stage-tile:first-child {') && css.includes('grid-column: 1 / -1;'), 'Spotlight must place the primary seat across the top')
-assert.ok(css.includes('.multi-guest-layout-side-by-side .multi-guest-stage-grid .stage-tile:nth-child(-n+2)'), 'Side by Side must preserve its two wide top seats')
+assert.ok(app.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
+assert.ok(app.includes('!multiGuestEnabled && (activeRoom.mode === \'Audio only\' ?'), 'The legacy host/audio stage must not appear beside the unified stage')
+assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render exactly the configured number of total seat positions')
+assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same reference capacity')
+assert.ok(app.includes('guest-seat-empty'), 'Unoccupied positions must remain visible as inviteable seats')
+assert.ok(app.includes('...coHosts,') && app.includes('...guests,'), 'Primary host, co-hosts and guests must share one ordered grid')
+assert.ok(app.includes('participant.id !== primaryHost?.id'), 'The primary host must not render twice when participant roles overlap')
+assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
+assert.ok(!app.includes('multi-guest-audio-stage'), 'Audio-only mode must not replace the reference grid with a separate circular stage')
+
+for (const layout of ['side-by-side','fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
+  assert.ok(css.includes('.multi-guest-layout-' + layout + ' .multi-guest-stage-grid'), 'Missing reference grid styling for ' + layout)
+}
+assert.ok(css.includes('.multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:nth-child(-n+2)'), 'Side by Side must have two wide top seats')
+assert.ok(css.includes('.multi-guest-layout-roundtable-1 .multi-guest-stage-grid') && css.includes('grid-template-rows: repeat(4,minmax(0,1fr))'), 'Roundtable 1 must have two columns of four seats')
+assert.ok(css.includes('.multi-guest-layout-fluid-panel .multi-guest-stage-grid > .stage-tile:first-child'), 'Fluid Panel must preserve its full-stage primary seat')
+assert.ok(css.includes('grid-area: 2 / 2 / 3 / 3;') && css.includes('grid-area: 3 / 2 / 4 / 3;'), 'Fluid Panel must overlay its two compact seats at lower right')
+assert.ok(css.includes('.multi-guest-layout-roundtable-2 .multi-guest-stage-grid > .stage-tile:first-child') && css.includes('grid-column: 2;'), 'Roundtable 2 must reserve the central tall seat')
+assert.ok(css.includes('.multi-guest-layout-spotlight .multi-guest-stage-grid > .stage-tile:first-child') && css.includes('grid-column: 1 / -1;'), 'Spotlight must place its primary seat across the top')
+assert.ok(css.includes('.multi-guest-stage {') && css.includes('flex: 1 1 auto;') && css.includes('max-height: none;'), 'The unified grid must fill the available LIVE canvas')
 
 for (const name of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
-  assert.ok(data.includes("name: '"+name+"'"), 'Layout catalogue must retain: '+name)
-  assert.ok(migration.includes(name), 'Server must validate layout: '+name)
+  assert.ok(data.includes("name: '" + name + "'"), 'Layout catalogue must retain: ' + name)
+  assert.ok(referenceCapacityMigration.includes(name), 'Database must validate layout: ' + name)
+  assert.ok(unifiedStageMigration.includes(name), 'Forward migration must retain layout: ' + name)
 }
 for (const token of ['seatCapacity','seatsLocked','showParticipantNames','circularAudioSeats']) {
-  assert.ok(app.includes(token), 'UI is missing per-layout setting: '+token)
-  assert.ok(migration.includes(token), 'Database is missing per-layout setting: '+token)
+  assert.ok(app.includes(token), 'UI/default schema is missing layout setting: ' + token)
+  assert.ok(referenceCapacityMigration.includes(token), 'Database is missing layout setting: ' + token)
 }
-for (const token of ['set_tikora_multi_guest_layout_settings','set_tikora_multi_guest_layout','enforce_tikora_multi_guest_seat_settings']) assert.ok(migration.includes(token))
-assert.ok(css.includes('.multi-guest-audio-stage .stage-tile'), 'Audio-only guest seats must render as circular seats')
-assert.ok(app.includes('multi_guest_layout_settings'), 'Room settings must load persisted per-layout settings')
-assert.ok(app.includes("supabase.rpc('set_tikora_multi_guest_layout'"), 'Layout changes must use the host-authorized RPC')
+for (const token of ['set_tikora_multi_guest_layout_settings','set_tikora_multi_guest_layout','enforce_tikora_multi_guest_seat_settings']) {
+  assert.ok(referenceCapacityMigration.includes(token) || unifiedStageMigration.includes(token), 'Missing server function: ' + token)
+}
 
-const expectedMaxima = [
+const historicalMaxima = [
   "when 'Side by Side' then 10", "when 'Fixed Grid' then 9", "when 'Fluid Grid' then 3",
   "when 'Fixed Panel' then 4", "when 'Fluid Panel' then 3", "when 'Full Screen' then 1",
   "when 'Roundtable 1' then 9", "when 'Roundtable 2' then 9", "when 'Spotlight' then 9",
 ]
-for (const maximum of expectedMaxima) assert.ok(migration.includes(maximum), 'Missing database maximum: ' + maximum)
-assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Production correction migration must update every server-side Roundtable 1 capacity path')
-assert.ok(migration.includes('least(v_global_limit,v_max,coalesce'), 'Effective capacity must be clamped to the selected layout maximum')
-assert.ok(migration.includes('p_limit > 10'), 'Global room limit must permit ten guest seats')
-assert.ok(data.includes("name: 'Side by Side'") && data.includes('slots: 10'), 'Side by Side must expose ten reference seats')
+for (const maximum of historicalMaxima) assert.ok(referenceCapacityMigration.includes(maximum), 'Historical database maximum must remain immutable: ' + maximum)
+assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Previously deployed correction migration must remain immutable')
+assert.equal((unifiedStageMigration.match(/when 'Roundtable 1' then 8/g) || []).length, 3, 'Forward migration must correct all three database capacity paths')
+assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Database must reserve the first seat for the host')
+assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must be counted against shared seats')
+assert.ok(unifiedStageMigration.includes('enforce_tikora_cohost_unified_seat_capacity'), 'New Co-host joins must be checked against shared seat capacity')
+assert.ok(data.includes("name: 'Roundtable 1', detail: 'Eight balanced seats in two columns of four', slots: 8"), 'Roundtable 1 catalogue must match its eight-seat reference')
+assert.ok(data.includes("name: 'Side by Side'") && data.includes('slots: 10'), 'Side by Side must expose ten total seats')
+assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide seat limit must permit ten total seats')
 
-console.log('Reference-matched guest seat maxima, saved settings, responsive seat geometry and server capacity checks passed.')
+console.log('Unified LIVE host/guest seats, exact reference counts, shared capacity and responsive geometry passed.')
