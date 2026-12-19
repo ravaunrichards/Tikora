@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 const [app, data, migration, css] = await Promise.all([
   readFile('src/App.tsx','utf8'),
   readFile('src/data.ts','utf8'),
-  readFile('supabase/migrations/20261219070000_multi_guest_reference_layout_capacities.sql','utf8'),
+  readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql','utf8'),
   readFile('src/styles.css','utf8'),
 ])
 assert.ok(app.includes('multiGuestEnabled && ('), 'The Multi-Guest stage must show configured seats before the first guest joins')
@@ -39,7 +39,7 @@ assert.ok(app.includes("supabase.rpc('set_tikora_multi_guest_layout'"), 'Layout 
 const expectedMaxima = [
   "when 'Side by Side' then 10", "when 'Fixed Grid' then 9", "when 'Fluid Grid' then 3",
   "when 'Fixed Panel' then 4", "when 'Fluid Panel' then 3", "when 'Full Screen' then 1",
-  "when 'Roundtable 1' then 8", "when 'Roundtable 2' then 9", "when 'Spotlight' then 9",
+  "when 'Roundtable 1' then 9", "when 'Roundtable 2' then 9", "when 'Spotlight' then 9",
 ]
 for (const maximum of expectedMaxima) assert.ok(migration.includes(maximum), 'Missing database maximum: ' + maximum)
 assert.ok(migration.includes('least(v_global_limit,v_max,coalesce'), 'Effective capacity must be clamped to the selected layout maximum')
