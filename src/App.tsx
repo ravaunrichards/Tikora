@@ -1805,7 +1805,20 @@ function App() {
       }
     }
     void loadInvitations()
-    return () => { cancelled = true }
+    // Keep incoming Co-Host invitations live without requiring an app refresh.
+    const channel = apiClient.channel('tikora-cohost-inbox-' + account.user.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_invitations',
+        filter: 'invited_user=eq.' + account.user.id,
+      }, () => { void loadInvitations() })
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(channel)
+    }
   }, [session?.user.id])
 
   useEffect(() => {
@@ -2387,6 +2400,45 @@ function App() {
       .subscribe()
     return () => { void client.removeChannel(channel) }
   }, [backendBattleId])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    const roomId = activeRoom?.id
+    if (!client || !account || !roomId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(roomId)) return
+    const apiClient = client as NonNullable<typeof client>
+    let refreshQueued = false
+    const refresh = () => {
+      if (refreshQueued) return
+      refreshQueued = true
+      // Coalesce the paired INSERT/UPDATE notifications into one roster read.
+      queueMicrotask(() => {
+        refreshQueued = false
+        void refreshLiveParticipants(roomId)
+      })
+    }
+    const cohostChannel = apiClient.channel('tikora-live-cohost-roster-' + roomId)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_participants',
+        filter: 'room_id=eq.' + roomId,
+      }, refresh)
+      .subscribe()
+    const guestChannel = apiClient.channel('tikora-live-guest-roster-' + roomId)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_guest_participants',
+        filter: 'room_id=eq.' + roomId,
+      }, refresh)
+      .subscribe()
+    void refreshLiveParticipants(roomId)
+    return () => {
+      void apiClient.removeChannel(cohostChannel)
+      void apiClient.removeChannel(guestChannel)
+    }
+  }, [activeRoom?.id, session?.user.id])
 
   useEffect(() => {
     const client = supabase
