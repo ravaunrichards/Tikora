@@ -3,6 +3,7 @@ import './creation-menu.css'
 type CreationMenuProps = {
   open: boolean
   onClose: () => void
+  onTextPost: () => void
   onPhotoPost: () => void
   onVideoPost: () => void
   onGoLive: () => void
@@ -12,6 +13,7 @@ type CreationMenuProps = {
 export default function CreationMenu({
   open,
   onClose,
+  onTextPost,
   onPhotoPost,
   onVideoPost,
   onGoLive,
@@ -35,6 +37,11 @@ export default function CreationMenu({
             <span className="creation-menu-icon photo">▧</span>
             <strong>Photo post</strong>
             <small>Take a photo or upload an image.</small>
+          </button>
+          <button type="button" className="creation-menu-option" onClick={onTextPost}>
+            <span className="creation-menu-icon text">✎</span>
+            <strong>Text post</strong>
+            <small>Share an update with optional media.</small>
           </button>
           <button type="button" className="creation-menu-option" onClick={onVideoPost}>
             <span className="creation-menu-icon video">▶</span>

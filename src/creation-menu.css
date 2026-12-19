@@ -71,3 +71,5 @@
   .creation-menu-dialog { padding: 20px; border-radius: 20px; }
   .creation-menu-option { min-height: 132px; padding: 14px; }
 }
+
+.creation-menu-icon.text { color: #9ce8d5; }

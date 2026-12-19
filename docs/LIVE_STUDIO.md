@@ -2,7 +2,7 @@
 
 ## Working room setup
 
-The main create menu exposes separate Photo post, Video post, Go LIVE and Creator Studio entries. Photo and video posts use the existing authenticated post composer and private `tikora-media` storage path. The Activity Center is directly available from navigation and the top-bar activity control. The home feed begins with the For You / Following feed selector while retaining the existing LIVE rail, Stories, event schedules and creator discovery sections.
+The main create menu exposes separate Text post, Photo post, Video post, Go LIVE and Creator Studio entries. Photo and video posts use the existing authenticated post composer and private `tikora-media` storage path. The Activity Center is directly available from navigation and the top-bar activity control. The home feed begins with the For You / Following feed selector while retaining the existing LIVE rail, Stories, event schedules and creator discovery sections.
 
 The LIVE Studio setup modal supports Camera, Audio only and Mobile gaming formats; Public, Followers and Invite only audiences; Auto, Standard and High camera quality; comments availability; Co-Host invitations; and a replay preference.
 

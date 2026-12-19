@@ -21,7 +21,7 @@ assert.ok(app.indexOf('<section className="feed-section">') < app.indexOf('<sect
 assert.ok(app.includes("{ id: 'activity-center', icon: 'notifications', label: 'Activity' }"), 'Activity Center must be directly accessible from primary navigation')
 assert.ok(app.includes("setScreen('activity-center')"), 'Top-bar activity control must open Activity Center')
 assert.ok(app.includes('setPostMediaMode(mode)'), 'Composer must persist the selected post mode')
-assert.ok(app.includes("accept={postMediaMode === 'photo' ? 'image/*' : 'video/*'}"), 'Composer must expose mutually exclusive image/video capture inputs')
+assert.ok(app.includes("accept={postMediaMode === 'text' ? 'image/*,video/*' : postMediaMode === 'photo' ? 'image/*' : 'video/*'}"), 'Composer must expose text-mode media and mutually exclusive photo/video capture inputs')
 assert.ok(app.includes('selected.size > 25 * 1024 * 1024'), 'Composer must align its media cap with private Tikora Storage')
 assert.ok(menu.includes('Photo post') && menu.includes('Video post') && menu.includes('Go LIVE') && menu.includes('Creator Studio'), 'Create menu must expose each requested entry')
 assert.ok(menuCss.includes('.creation-menu-grid'), 'Create menu must include its responsive option layout')

@@ -762,7 +762,7 @@ function App() {
   const [postMediaUrl, setPostMediaUrl] = useState('')
   const [postMediaName, setPostMediaName] = useState('')
   const [postMediaType, setPostMediaType] = useState<'image' | 'video' | ''>('')
-  const [postMediaMode, setPostMediaMode] = useState<'photo' | 'video'>('photo')
+  const [postMediaMode, setPostMediaMode] = useState<'text' | 'photo' | 'video'>('photo')
   const [postSoundtrackUrl, setPostSoundtrackUrl] = useState('')
   const [postSoundtrackName, setPostSoundtrackName] = useState('')
   const [commentDraft, setCommentDraft] = useState('')
@@ -3911,7 +3911,7 @@ function App() {
     setParticipants((current) => current.map((participant) => participant.id === session?.user.id ? { ...participant, team } : participant))
   }
 
-  function openPostComposer(mode: 'photo' | 'video') {
+  function openPostComposer(mode: 'text' | 'photo' | 'video') {
     setCreateMenuOpen(false)
     setPostMediaMode(mode)
     setPostCaption('')
@@ -6240,12 +6240,12 @@ function App() {
       {createOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false) }}>
           <form className="modal-card create-moment-modal" onSubmit={createPost}>
-            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>{postMediaMode === 'photo' ? 'Create a photo post.' : 'Create a video post.'}</h2><p>{postMediaMode === 'photo' ? 'Share a photo with a caption and your community.' : 'Upload or record a video and share it with your community.'}</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
+            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>{postMediaMode === 'photo' ? 'Create a photo post.' : postMediaMode === 'video' ? 'Create a video post.' : 'Create a text post.'}</h2><p>{postMediaMode === 'photo' ? 'Share a photo with a caption and your community.' : postMediaMode === 'video' ? 'Upload or record a video and share it with your community.' : 'Share an update with your community, with optional photo, video or sound.'}</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
             <textarea className="text-area" value={postCaption} onChange={(event) => setPostCaption(event.target.value)} placeholder="What's happening in your world?" rows={4} maxLength={280} />
             {postMediaUrl && <div className="create-media-preview">{postMediaType === 'video' ? <video src={postMediaUrl} controls playsInline /> : <img src={postMediaUrl} alt="Post media preview" />}<div><strong>{postMediaName}</strong><button type="button" onClick={() => { setPostMediaUrl(''); setPostMediaName(''); setPostMediaType('') }}>Remove media</button></div></div>}
             <div className="create-media-actions">
-              <label className="create-post-upload"><TikoraIcon3D name="camera" size={18} /> {postMediaMode === 'photo' ? 'Take photo' : 'Record video'}<input type="file" accept={postMediaMode === 'photo' ? 'image/*' : 'video/*'} capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
-              <label className="create-post-upload"><TikoraIcon3D name="image" size={18} /> {postMediaMode === 'photo' ? 'Choose photo' : 'Choose video'}<input type="file" accept={postMediaMode === 'photo' ? 'image/*' : 'video/*'} onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="camera" size={18} /> {postMediaMode === 'text' ? 'Camera' : postMediaMode === 'photo' ? 'Take photo' : 'Record video'}<input type="file" accept={postMediaMode === 'text' ? 'image/*,video/*' : postMediaMode === 'photo' ? 'image/*' : 'video/*'} capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="image" size={18} /> {postMediaMode === 'text' ? 'Photo / Video' : postMediaMode === 'photo' ? 'Choose photo' : 'Choose video'}<input type="file" accept={postMediaMode === 'text' ? 'image/*,video/*' : postMediaMode === 'photo' ? 'image/*' : 'video/*'} onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
               <label className="create-post-upload"><TikoraIcon3D name="audio" size={18} /> Add sound<input type="file" accept="audio/*" onChange={(event) => selectPostSoundtrack(event.currentTarget.files?.[0])} /></label>
             </div>
             {postSoundtrackUrl && <div className="create-sound-preview"><div><strong><TikoraIcon3D name="audio" size={16} /> {postSoundtrackName}</strong><button type="button" onClick={() => { setPostSoundtrackUrl(''); setPostSoundtrackName('') }}>Remove sound</button></div><audio src={postSoundtrackUrl} controls preload="none" aria-label="Preview attached sound" /></div>}
@@ -6262,6 +6262,7 @@ function App() {
       <CreationMenu
         open={createMenuOpen}
         onClose={() => setCreateMenuOpen(false)}
+        onTextPost={() => openPostComposer('text')}
         onPhotoPost={() => openPostComposer('photo')}
         onVideoPost={() => openPostComposer('video')}
         onGoLive={() => { setCreateMenuOpen(false); openStudio() }}
