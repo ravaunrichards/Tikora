@@ -739,7 +739,7 @@ function App() {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
-  const [feedTab, setFeedTab] = useState<'Latest' | 'Following'>('Latest')
+  const [feedTab, setFeedTab] = useState<'For You' | 'Following'>('For You')
   const [forYouTab, setForYouTab] = useState<'All' | 'Videos'>('All')
   const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
@@ -2024,7 +2024,19 @@ function App() {
       }
     }
     void loadPersistentFeed()
-    return () => { cancelled = true }
+    const channel = apiClient.channel('tikora-home-feed-' + userSession.user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => { void loadPersistentFeed() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, () => { void loadPersistentFeed() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { void loadPersistentFeed() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reposts' }, () => { void loadPersistentFeed() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_bookmarks' }, () => { void loadPersistentFeed() })
+      .subscribe()
+    const refreshTimer = window.setInterval(() => { void loadPersistentFeed() }, 45_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(refreshTimer)
+      void apiClient.removeChannel(channel)
+    }
   }, [session?.user.id])
 
   useEffect(() => {
@@ -2606,11 +2618,6 @@ function App() {
     )
   }, [search, networkCreators, demoMode])
 
-  const displayPosts = useMemo(() => {
-    if (feedTab === 'Latest') return posts
-    return posts.filter((post) => followedCreators.includes(post.creatorId))
-  }, [feedTab, followedCreators, posts])
-
   const recommendedPosts = useMemo(() => {
     const engagedIds = new Set([...likedPosts, ...bookmarkedPosts, ...repostedPosts])
     const topicAffinity = new Map<string, number>()
@@ -2628,6 +2635,16 @@ function App() {
       .sort((a, b) => b.score - a.score)
       .map(({ post }) => post)
   }, [posts, likedPosts, bookmarkedPosts, repostedPosts, followedCreators])
+
+  const displayPosts = useMemo(() => {
+    if (feedTab === 'For You') return recommendedPosts
+    return posts.filter((post) => followedCreators.includes(post.creatorId))
+  }, [feedTab, followedCreators, posts, recommendedPosts])
+
+  const homeSuggestedCreators = useMemo(
+    () => networkCreators.filter((creator) => !followedCreators.includes(creator.id) && !blockedCreatorIds.includes(creator.id)).slice(0, 4),
+    [networkCreators, followedCreators, blockedCreatorIds],
+  )
 
   function notify(message: string) {
     setToast(message)
@@ -5043,13 +5060,13 @@ function App() {
             <div className="section-heading-row feed-heading">
               <div><div className="eyebrow">YOUR COMMUNITY</div><h2>Home</h2></div>
               <div className="segmented">
-                {(['Latest', 'Following'] as const).map((tab) => (
+                {(['For You', 'Following'] as const).map((tab) => (
                   <button key={tab} className={feedTab === tab ? 'selected' : ''} onClick={() => setFeedTab(tab)}>{tab}</button>
                 ))}
               </div>
             </div>
             {displayPosts.length ? displayPosts.map(renderPost) : (
-              <div className="empty-state"><span>✦</span><h3>Your circle is quiet</h3><p>Follow a few creators and their latest moments will show up here.</p><button className="button button-primary" onClick={() => setScreen('discover')}>Find creators</button></div>
+              <div className="empty-state"><span>✦</span><h3>{feedTab === 'Following' ? 'Your following feed is quiet' : 'Your For You feed is getting ready'}</h3><p>{feedTab === 'Following' ? 'Follow creators to see their latest moments here.' : 'As creators share public moments, Tikora will recommend posts based on activity and the topics you engage with.'}</p><button className="button button-primary" onClick={() => setScreen('discover')}>Discover creators</button></div>
             )}
           </section>
 
@@ -5136,15 +5153,16 @@ function App() {
 
           <div className="side-card creator-card">
             <div className="section-heading-row compact"><div><div className="eyebrow">PEOPLE TO KNOW</div><h3>Creators to follow</h3></div></div>
-            {creators.slice(0, 4).map((creator) => (
+            {homeSuggestedCreators.map((creator) => (
               <div className="suggested-creator" key={creator.id}>
                 <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
-                <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.followers} followers</span></button>
+                <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></button>
                 <button className={followedCreators.includes(creator.id) ? 'follow-small following' : 'follow-small'} onClick={() => toggleFollow(creator.id)}>
                   {followedCreators.includes(creator.id) ? '✓' : '+'}
                 </button>
               </div>
             ))}
+            {!homeSuggestedCreators.length && <p className="home-suggestions-empty">{networkProfilesLoading ? 'Finding creators to recommend…' : 'You are all caught up with the creators currently available.'}</p>}
             <button className="text-button full-link" onClick={() => setScreen('discover')}>Discover more creators <span>→</span></button>
           </div>
 

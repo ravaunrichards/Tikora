@@ -2882,3 +2882,5 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   white-space: nowrap;
   padding-inline: 18px;
 }
+
+.home-suggestions-empty { margin: 12px 0 4px; color: #8791ae; font-size: 10px; line-height: 1.5; }
