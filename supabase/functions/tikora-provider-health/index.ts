@@ -7,6 +7,18 @@ function json(body: Record<string, unknown>, status = 200) {
     headers: { 'Content-Type': 'application/json' },
   })
 }
+function liveKitHttpUrl(value: string): string {
+  let endpoint: URL
+  try { endpoint = new URL(value.trim()) }
+  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
+  if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
+  else if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
+  if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
+    throw new Error('LIVEKIT_URL must use a secure wss:// or https:// endpoint.')
+  }
+  return endpoint.toString().replace(/\/$/, '')
+}
+
 
 async function checkLiveKit() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
@@ -16,7 +28,7 @@ async function checkLiveKit() {
   if (!configured) return { configured, connected: false }
 
   try {
-    const service = new RoomServiceClient(url, apiKey, apiSecret)
+    const service = new RoomServiceClient(liveKitHttpUrl(url), apiKey, apiSecret)
     await service.listRooms()
     return { configured: true, connected: true }
   } catch {
