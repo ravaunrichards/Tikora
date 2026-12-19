@@ -89,18 +89,18 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       return
     }
     setRole(grant.role as AdminRole)
-    const [overview, userRows, reportRows, auditRows, liveProRows] = await Promise.all([
+    const [overview, userRows, reportRows, auditRows] = await Promise.all([
       supabase.rpc('admin_get_dashboard'),
       supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
       supabase.rpc('admin_list_reports'),
       supabase.rpc('admin_list_audit_log'),
-      supabase.from('live_pro_accounts').select('user_id'),
     ])
-    const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error ?? liveProRows.error
+    const { data: liveProRowsData, error: liveProRowsError } = await supabase.from('live_pro_accounts').select('user_id')
+    const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error ?? liveProRowsError
     if (firstError) setError(firstError.message)
     if (!overview.error) setDashboard(overview.data as unknown as Dashboard)
-    if (!userRows.error && !liveProRows.error) {
-      const liveProIds = new Set((liveProRows.data ?? []).map((row: { user_id: string }) => row.user_id))
+    if (!userRows.error && !liveProRowsError) {
+      const liveProIds = new Set((liveProRowsData ?? []).map((row: { user_id: string }) => row.user_id))
       setAccounts(((userRows.data ?? []) as Omit<Account, 'live_pro'>[]).map(account => ({ ...account, live_pro: liveProIds.has(account.user_id) })))
     }
     if (!reportRows.error) setReports((reportRows.data ?? []) as Report[])
