@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, migration, css] = await Promise.all([
+const [app, data, migration, css] = await Promise.all([
   readFile('src/App.tsx','utf8'),
+  readFile('src/data.ts','utf8'),
   readFile('supabase/migrations/20261219040000_independent_multi_guest_layout_seat_settings.sql','utf8'),
   readFile('src/styles.css','utf8'),
 ])
 for (const name of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
-  assert.ok(app.includes(name), 'App must retain layout: '+name)
+  assert.ok(data.includes("name: '"+name+"'"), 'Layout catalogue must retain: '+name)
   assert.ok(migration.includes(name), 'Server must validate layout: '+name)
 }
 for (const token of ['seatCapacity','seatsLocked','showParticipantNames','circularAudioSeats']) {
