@@ -44,7 +44,7 @@ import './public-profile.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -171,7 +171,9 @@ type LiveRoom = {
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
-  { id: 'home', icon: 'home', label: 'For You' },
+  { id: 'home', icon: 'home', label: 'Home' },
+  { id: 'for-you', icon: 'sparkles', label: 'For You' },
+
   { id: 'discover', icon: 'friends', label: 'Friends' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
@@ -737,7 +739,8 @@ function App() {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
-  const [feedTab, setFeedTab] = useState<'For you' | 'Following'>('For you')
+  const [feedTab, setFeedTab] = useState<'Latest' | 'Following'>('Latest')
+  const [forYouTab, setForYouTab] = useState<'All' | 'Videos'>('All')
   const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
@@ -2604,9 +2607,27 @@ function App() {
   }, [search, networkCreators, demoMode])
 
   const displayPosts = useMemo(() => {
-    if (feedTab === 'For you') return posts
+    if (feedTab === 'Latest') return posts
     return posts.filter((post) => followedCreators.includes(post.creatorId))
   }, [feedTab, followedCreators, posts])
+
+  const recommendedPosts = useMemo(() => {
+    const engagedIds = new Set([...likedPosts, ...bookmarkedPosts, ...repostedPosts])
+    const topicAffinity = new Map<string, number>()
+    for (const post of posts) {
+      if (engagedIds.has(post.id)) topicAffinity.set(post.topic, (topicAffinity.get(post.topic) ?? 0) + 1)
+    }
+    return posts
+      .map((post, index) => {
+        const discoveryBoost = followedCreators.includes(post.creatorId) ? -3 : 4
+        const engagement = Math.log1p(Math.max(0, post.likes)) + Math.log1p(Math.max(0, post.comments)) * 0.7
+        const interest = (topicAffinity.get(post.topic) ?? 0) * 5
+        const videoBoost = post.mediaType === 'video' ? 2 : 0
+        return { post, score: discoveryBoost + engagement + interest + videoBoost - index * 0.015 }
+      })
+      .sort((a, b) => b.score - a.score)
+      .map(({ post }) => post)
+  }, [posts, likedPosts, bookmarkedPosts, repostedPosts, followedCreators])
 
   function notify(message: string) {
     setToast(message)
@@ -5020,9 +5041,9 @@ function App() {
         <div className="feed-column">
           <section className="feed-section">
             <div className="section-heading-row feed-heading">
-              <div><div className="eyebrow">THE COMMUNITY FEED</div><h2>For you</h2></div>
+              <div><div className="eyebrow">YOUR COMMUNITY</div><h2>Home</h2></div>
               <div className="segmented">
-                {(['For you', 'Following'] as const).map((tab) => (
+                {(['Latest', 'Following'] as const).map((tab) => (
                   <button key={tab} className={feedTab === tab ? 'selected' : ''} onClick={() => setFeedTab(tab)}>{tab}</button>
                 ))}
               </div>
@@ -5137,6 +5158,27 @@ function App() {
             <button className="text-button" onClick={openOwnProfile}>View your badges <span>→</span></button>
           </div>
         </aside>
+      </div>
+    )
+  }
+
+  function renderForYou() {
+    const visibleRecommendations = forYouTab === 'Videos'
+      ? recommendedPosts.filter((post) => post.mediaType === 'video')
+      : recommendedPosts
+    return (
+      <div className="for-you-layout">
+        <section className="for-you-feed">
+          <div className="for-you-intro">
+            <div><div className="eyebrow">MADE FOR YOUR INTERESTS</div><h1>For You</h1><p>Discover creators and videos beyond the accounts you already follow.</p></div>
+            <div className="segmented" role="tablist" aria-label="For You content filter">
+              {(['All', 'Videos'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={forYouTab === tab} className={forYouTab === tab ? 'selected' : ''} onClick={() => setForYouTab(tab)}>{tab}</button>)}
+            </div>
+          </div>
+          {visibleRecommendations.length ? visibleRecommendations.map((post) => <div className="for-you-recommendation" key={post.id}><div className="recommendation-label"><TikoraIcon3D name="sparkles" size={14} /> Recommended for you</div>{renderPost(post)}</div>) : (
+            <div className="empty-state"><span>✦</span><h3>{forYouTab === 'Videos' ? 'More videos are on the way' : 'Your recommendations are getting ready'}</h3><p>As creators publish public posts, Tikora will surface discoveries here. Like, save and repost moments you enjoy to shape your recommendations.</p><button className="button button-primary" onClick={() => setScreen('discover')}>Discover creators</button></div>
+          )}
+        </section>
       </div>
     )
   }
@@ -6201,6 +6243,7 @@ function App() {
         <main className="main-content">
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'home' && renderHome()}
+          {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}
           {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
@@ -6240,7 +6283,10 @@ function App() {
       />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
-          <span className="mobile-nav-icon"><TikoraIcon3D name="home" size={23} /></span><small>For You</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="home" size={23} /></span><small>Home</small>
+        </button>
+        <button className={screen === 'for-you' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('for-you')} aria-current={screen === 'for-you' ? 'page' : undefined}>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="sparkles" size={23} /></span><small>For You</small>
         </button>
         <button className={screen === 'discover' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => { setFriendsTab('Following'); setScreen('discover') }} aria-current={screen === 'discover' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="friends" size={23} /></span><small>Friends</small>
