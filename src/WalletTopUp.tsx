@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { TikoraIcon3D } from './TikoraIcon3D'
@@ -93,6 +94,9 @@ export default function WalletTopUp({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const nativeStoreBillingRequired = Capacitor.isNativePlatform();
+  const customQuickAmounts = [100, 500, 1000, 5000, 10000, 25000]
+    .filter((coins) => coins >= (topUpSettings?.min_custom_coins ?? 0) && coins <= (topUpSettings?.max_custom_coins ?? -1));
 
   const selectedPackage = useMemo(
     () => packages.find((item) => item.id === selectedPackageId) ?? packages[0] ?? null,
@@ -237,7 +241,7 @@ export default function WalletTopUp({
   }, [session?.user.id]);
 
   async function startCheckout() {
-    if (!session || !supabase || (purchaseMode === 'package' && !selectedPackage) || (purchaseMode === 'custom' && !customPurchaseValid) || !walletSynced || checkoutBusy) return;
+    if (nativeStoreBillingRequired || !session || !supabase || (purchaseMode === 'package' && !selectedPackage) || (purchaseMode === 'custom' && !customPurchaseValid) || !walletSynced || checkoutBusy) return;
     setCheckoutBusy(true);
     setCheckoutMessage('Creating your secure checkout…');
     setCheckoutError(false);
@@ -289,10 +293,11 @@ export default function WalletTopUp({
           <div className="wallet-checkout">
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
-              <div><strong>Get Tikora coins</strong><small>Secure payment hosted by PayPal</small></div>
+              <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
             </div>
 
             {!walletSynced && <p className="wallet-demo-note" role="status">Your wallet is still synchronizing. Checkout will be available when your balance is verified.</p>}
+            {nativeStoreBillingRequired && <p className="wallet-store-billing-note" role="status">Coin purchases are temporarily unavailable in this installed app. Tikora must enable the platform's in-app billing before purchases can be offered here. No payment will be redirected to PayPal from this app.</p>}
             {loadingPackages && <p className="wallet-payment-status" role="status">Loading available coin packages…</p>}
             {packageError && <p className="wallet-payment-error" role="alert">{packageError}</p>}
 
@@ -325,17 +330,19 @@ export default function WalletTopUp({
                   ))}
                 </div>
 
-                <div className="wallet-payment-method">
-                  <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
-                  <div><strong>Debit / credit card</strong><small>Enter card details only on PayPal’s secure checkout page.</small></div>
-                  <span className="wallet-redirect-mark">↗</span>
-                </div>
+                {!nativeStoreBillingRequired && <>
+                  <div className="wallet-payment-method">
+                    <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
+                    <div><strong>Debit / credit card</strong><small>Enter card details only on PayPal’s secure checkout page.</small></div>
+                    <span className="wallet-redirect-mark">↗</span>
+                  </div>
 
-                <label className="wallet-save-card" aria-disabled="true">
-                  <input type="checkbox" disabled />
-                  <span>Save this card for next time</span>
-                  <small>Not available in this hosted checkout.</small>
-                </label>
+                  <label className="wallet-save-card" aria-disabled="true">
+                    <input type="checkbox" disabled />
+                    <span>Save this card for next time</span>
+                    <small>Not available in this hosted checkout.</small>
+                  </label>
+                </>}
 
                 <div className="wallet-total">
                   <span>Total</span>
@@ -346,27 +353,30 @@ export default function WalletTopUp({
                   className="button button-primary full-button wallet-pay-button"
                   type="button"
                   onClick={() => void startCheckout()}
-                  disabled={!selectedPackage || !walletSynced || checkoutBusy || !isSupabaseConfigured}
+                  disabled={nativeStoreBillingRequired || !selectedPackage || !walletSynced || checkoutBusy || !isSupabaseConfigured}
                 >
-                  {checkoutBusy ? 'Please wait…' : 'Recharge securely →'}
+                  {nativeStoreBillingRequired ? 'In-app purchases not enabled yet' : checkoutBusy ? 'Please wait…' : 'Recharge securely →'}
                 </button>
                 </>}
                 {purchaseMode === 'custom' && topUpSettings?.custom_enabled && <div className="wallet-custom-purchase">
                   <label htmlFor="wallet-custom-coins">Enter coin quantity</label>
                   <input id="wallet-custom-coins" type="number" min={topUpSettings.min_custom_coins} max={topUpSettings.max_custom_coins} step="1" inputMode="numeric" value={customCoins} onChange={(event) => setCustomCoins(event.target.value)} placeholder={`Between ${topUpSettings.min_custom_coins.toLocaleString()} and ${topUpSettings.max_custom_coins.toLocaleString()}`} />
                   <small>Minimum {topUpSettings.min_custom_coins.toLocaleString()} · Maximum {topUpSettings.max_custom_coins.toLocaleString()} coins</small>
+                  {customQuickAmounts.length > 0 && <div className="wallet-custom-quick-picks" aria-label="Suggested custom coin quantities">
+                    {customQuickAmounts.map((amount) => <button key={amount} type="button" className={customCoinQuantity === amount ? 'selected' : ''} aria-pressed={customCoinQuantity === amount} onClick={() => setCustomCoins(String(amount))}>{amount.toLocaleString()}</button>)}
+                  </div>}
                   <div className="wallet-total"><span>Estimated total</span><strong>{customPurchaseValid ? formatMoney(customAmount, topUpSettings.currency_code) : '—'}</strong></div>
-                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!customPurchaseValid || !walletSynced || checkoutBusy || !isSupabaseConfigured}>
-                    {checkoutBusy ? 'Please wait…' : 'Buy custom coins securely →'}
+                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={nativeStoreBillingRequired || !customPurchaseValid || !walletSynced || checkoutBusy || !isSupabaseConfigured}>
+                    {nativeStoreBillingRequired ? 'In-app purchases not enabled yet' : checkoutBusy ? 'Please wait…' : 'Buy custom coins securely →'}
                   </button>
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
                 </div>}
               </>
             )}
 
-            <p className="wallet-card-safety">
+            {!nativeStoreBillingRequired && <p className="wallet-card-safety">
               Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page. Card checkout availability depends on PayPal eligibility for the merchant and buyer accounts.
-            </p>
+            </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
 
             <section className="wallet-history" aria-labelledby="wallet-history-title">

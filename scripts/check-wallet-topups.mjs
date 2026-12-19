@@ -43,6 +43,9 @@ const checks = [
   ['custom orders snapshot amount and may omit the fixed package reference', /alter column package_id drop not null/i.test(adminMigration) && /package_id: selectedPackage\.id/.test(createOrder)],
   ['Recharge regression test is wired into npm scripts and pull-request CI', packageJson.scripts['check:wallet-topups'] === 'node scripts/check-wallet-topups.mjs' && workflow.includes('npm run check:wallet-topups')],
   ['there is only one wallet top-up migration and no duplicate wallet ledger', migrationFiles.filter((name) => /wallet_topups/i.test(name)).length === 1 && !/create table if not exists public\.(wallets|wallet_transactions|gift_events)/i.test(migration)],
+  ['custom recharge offers suggested quantities only within the administrator-configured range', /customQuickAmounts = \[100, 500, 1000, 5000, 10000, 25000\]/.test(app) && /customQuickAmounts\.map\(\(amount\)/.test(app) && /setCustomCoins\(String\(amount\)\)/.test(app)],
+  ['native app checkout never redirects virtual-currency purchases to PayPal', /Capacitor\.isNativePlatform\(\)/.test(app) && /nativeStoreBillingRequired \|\| !session/.test(app) && /No payment will be redirected to PayPal from this app/.test(app) && /In-app purchases not enabled yet/.test(app)],
+
 ];
 
 let failed = false;
