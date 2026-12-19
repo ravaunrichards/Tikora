@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration] = await Promise.all([
+const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
@@ -10,6 +10,7 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
+  readFile('supabase/migrations/20261219070000_multi_guest_reference_layout_capacities.sql', 'utf8'),
 ])
 
 const layouts = [
@@ -24,8 +25,17 @@ const layouts = [
   'Spotlight',
 ]
 
+const referenceCapacities = new Map([
+  ['Side by Side', 10], ['Fixed Grid', 9], ['Fluid Grid', 3],
+  ['Fixed Panel', 4], ['Fluid Panel', 3], ['Full Screen', 1],
+  ['Roundtable 1', 8], ['Roundtable 2', 9], ['Spotlight', 9],
+])
+
 for (const layout of layouts) {
   assert.ok(data.includes("name: '" + layout + "'"), 'Missing Multi-Guest layout definition: ' + layout)
+  const layoutDefinition = data.match(new RegExp("name: '" + layout.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\for (const layout of layouts) {
+  assert.ok(data.includes("name: '" + layout + "'"), 'Missing Multi-Guest layout definition: ' + layout)') + "'[^\\n]*"))?.[0]
+  assert.ok(layoutDefinition?.includes('slots: ' + referenceCapacities.get(layout)), 'Wrong reference maximum for ' + layout)
   assert.ok(data.includes('referenceImage:'), 'Original JPG references must remain available')
   const className = 'multi-guest-layout-' + layout.toLowerCase().replaceAll(' ', '-')
   assert.ok(styles.includes('.' + className), 'Missing responsive stage styling: ' + className)
@@ -100,4 +110,13 @@ for (const snippet of [
   'Guest seats are locked for the selected layout',
   'selected Multi-Guest layout has reached its guest-seat capacity',
 ]) assert.ok(layoutSettingsMigration.includes(snippet), 'Missing per-layout server enforcement: ' + snippet)
-console.log('Multi-Guest reference layouts, independent per-layout seat settings, circular audio seats, capacity and seat-lock enforcement passed.')
+for (const [layout, maximum] of referenceCapacities) {
+  assert.ok(referenceCapacityMigration.includes("when '" + layout + "' then " + maximum), 'Database layout maximum differs from reference: ' + layout)
+}
+assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide guest capacity must permit ten guests')
+assert.ok(referenceCapacityMigration.includes('multi_guest_limit between 1 and 10'), 'Room-wide database constraint must permit ten guests')
+assert.ok(referenceCapacityMigration.includes('least(v_global_limit,v_max,coalesce'), 'Saved layout settings must never exceed the current layout maximum')
+assert.ok(app.includes('guestSeatCapacityForLayout'), 'The same layout/global-capacity calculation must power seat counts, previews and invitations')
+assert.ok(app.includes('Up to {option.slots} guest seats'), 'Layout chooser must display the correct reference maximum')
+assert.ok(app.includes('<option value={10}>10 guests</option>'), 'Global capacity selector must offer ten guests')
+console.log('Reference-matched Multi-Guest seat counts, nine layouts, seat settings, grid previews, circular audio seats and server enforcement passed.')
