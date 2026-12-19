@@ -23,6 +23,7 @@ type WalletTopUpOrder = {
   status: WalletTopUpStatus;
   created_at: string;
   credited_at: string | null;
+  payment_environment: 'live' | 'sandbox';
 };
 
 declare global {
@@ -195,7 +196,7 @@ export default function WalletTopUp({
     async function loadTopUpHistory() {
       const { data, error } = await supabase!
         .from('wallet_topup_orders')
-        .select('id, coins, amount, currency_code, status, created_at, credited_at')
+        .select('id, coins, amount, currency_code, status, created_at, credited_at, payment_environment')
         .eq('user_id', session!.user.id)
         .order('created_at', { ascending: false })
         .limit(10);
@@ -212,6 +213,7 @@ export default function WalletTopUp({
           status: row.status as WalletTopUpStatus,
           created_at: row.created_at,
           credited_at: row.credited_at,
+          payment_environment: row.payment_environment === 'sandbox' ? 'sandbox' : 'live',
         })));
       }
       setHistoryLoading(false);
@@ -531,7 +533,7 @@ export default function WalletTopUp({
                     <article className="wallet-history-row" key={order.id}>
                       <div className="wallet-history-details">
                         <strong>{order.coins.toLocaleString()} coins</strong>
-                        <small>{formatHistoryDate(order.created_at)}</small>
+                        <small>{formatHistoryDate(order.created_at)}{order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
                       </div>
                       <div className="wallet-history-payment">
                         <strong>{formatMoney(order.amount, order.currency_code)}</strong>
