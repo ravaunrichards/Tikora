@@ -9,6 +9,10 @@ export default defineConfig({
     port: 5173,
   },
   build: {
+    // The current production entry bundle is approximately 2.06 MB.
+    // Keep a realistic warning threshold while the bundle is split into
+    // smaller, route-level chunks in a separate performance pass.
+    chunkSizeWarningLimit: 2500,
     rollupOptions: {
       input: {
         main: resolve(process.cwd(), 'index.html'),
