@@ -111,7 +111,14 @@ Deno.serve(async (request: Request) => {
       }
       if (existing.status !== 'created') return jsonResponse({ error: 'This checkout request has already been used' }, 409);
       order = existing;
-    } else {
+    }
+
+    // Validate PayPal configuration and authenticate before creating a local order.
+    // This prevents failed configuration checks from leaving orphaned pending orders.
+    const config = getPayPalConfig();
+    const accessToken = await getPayPalAccessToken(config);
+
+    if (!order) {
       const { data: inserted, error: insertError } = await admin
         .from('wallet_topup_orders')
         .insert({
@@ -130,9 +137,6 @@ Deno.serve(async (request: Request) => {
     }
 
     if (!order) return jsonResponse({ error: 'Checkout order could not be prepared' }, 500);
-
-    const config = getPayPalConfig();
-    const accessToken = await getPayPalAccessToken(config);
     const amount = Number(order.amount).toFixed(2);
     const providerResponse = await fetch(config.apiBase + '/v2/checkout/orders', {
       method: 'POST',
@@ -195,7 +199,13 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ providerOrderId: providerOrder.id, ...(typeof approval?.href === 'string' ? { approvalUrl: approval.href } : {}) });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Checkout setup failed';
-    const status = message.includes('not fully configured') ? 503 : 500;
-    return jsonResponse({ error: status === 503 ? 'PayPal checkout is not configured' : 'Secure checkout could not be started' }, status);
+    if (message.startsWith('PayPal is not fully configured:')) {
+      return jsonResponse({ error: message }, 503);
+    }
+    if (message === 'PayPal authentication failed') {
+      return jsonResponse({ error: 'PayPal could not authenticate. Verify the configured PayPal credentials and environment.' }, 502);
+    }
+    console.error('PayPal create-order failed:', message);
+    return jsonResponse({ error: 'Secure checkout could not be started. Please contact Tikora support.' }, 500);
   }
 });
