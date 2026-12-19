@@ -124,7 +124,7 @@ assert.ok(app.includes('Array.from({ length: 10 }'), 'Global capacity selector m
 assert.ok(app.includes("!multiGuestEnabled && (activeRoom.mode === 'Audio only' ?"), 'The separate host/audio panel must be hidden while the unified stage is active')
 assert.ok(app.includes('...coHosts,') && app.includes('...guests,'), 'Co-hosts and guests must occupy seats in the same shared grid')
 assert.ok(styles.includes('.multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:nth-child(-n+2)'), 'Side by Side must reserve two wide top seats')
-assert.ok(unifiedStageMigration.includes("when 'Roundtable 1' then 8"), 'Forward migration must correct Roundtable 1 to eight total seats')
+assert.ok(unifiedStageMigration.includes("when ''Roundtable 1'' then 8"), 'Forward migration must correct Roundtable 1 to eight total seats')
 assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Server seat enforcement must reserve the host position')
 assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must reserve seats in the shared layout')
 assert.ok(unifiedStageMigration.includes('v_pending_cohosts'), 'Pending Co-host invitations must reserve shared seats')
