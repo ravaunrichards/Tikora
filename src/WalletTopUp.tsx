@@ -89,6 +89,7 @@ export default function WalletTopUp({
   const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
   const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
   const [paymentEnvironment, setPaymentEnvironment] = useState<'live' | 'sandbox'>('live');
+  const effectivePaymentEnvironment = isTikoraAdmin ? paymentEnvironment : 'live';
   const [topUpSettings, setTopUpSettings] = useState<WalletTopUpSettings | null>(null);
   const [purchaseMode, setPurchaseMode] = useState<'package' | 'custom'>('package');
   const [customCoins, setCustomCoins] = useState('');
@@ -226,12 +227,12 @@ export default function WalletTopUp({
 
 
   useEffect(() => {
-    if (!open || !session || !supabase || nativeStoreBillingRequired || paymentEnvironment !== 'live') {
+    if (!open || !session || !supabase || nativeStoreBillingRequired || effectivePaymentEnvironment !== 'live') {
       cardFieldsRef.current = null; setPaypalSdkReady(false); setCardFieldsReady(false); return;
     }
     let cancelled = false;
     async function loadPayPalCardSdk() {
-      const { data, error } = await supabase!.functions.invoke('paypal-public-config', { body: { paymentEnvironment } });
+      const { data, error } = await supabase!.functions.invoke('paypal-public-config', { body: { paymentEnvironment: effectivePaymentEnvironment } });
       if (cancelled) return;
       if (error || !data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
         setCardFieldsError(data?.error ?? error?.message ?? 'Card checkout is not configured yet.'); return;
@@ -258,13 +259,13 @@ export default function WalletTopUp({
 
   useEffect(() => {
     if (!open) { cardFieldsRef.current = null; setCardFieldsReady(false); return; }
-    if (paymentEnvironment !== 'live' || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
+    if (effectivePaymentEnvironment !== 'live' || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
     const fields = window.paypal.CardFields({
       createOrder: async () => {
         const selection = checkoutSelectionRef.current;
         if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
         const { data, error } = await supabase!.functions.invoke('paypal-create-order', {
-          body: { ...selection, checkoutMode: 'card', paymentEnvironment, requestId: crypto.randomUUID() },
+          body: { ...selection, checkoutMode: 'card', paymentEnvironment: effectivePaymentEnvironment, requestId: crypto.randomUUID() },
         });
         if (error || !data?.providerOrderId) throw new Error(data?.error ?? error?.message ?? 'Could not create the card payment.');
         return data.providerOrderId;
@@ -364,7 +365,7 @@ export default function WalletTopUp({
       const { data, error } = await supabase.functions.invoke('paypal-create-order', {
         body: {
           ...(purchaseMode === 'custom' ? { customCoins: customCoinQuantity } : { packageId: selectedPackage!.id }),
-          paymentEnvironment,
+          paymentEnvironment: effectivePaymentEnvironment,
           requestId: crypto.randomUUID(),
         },
       });
@@ -408,7 +409,7 @@ export default function WalletTopUp({
         {session ? (
           <div className="wallet-checkout">
             {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
-            {paymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="wallet" size={23} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
+            {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="wallet" size={23} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
               <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
@@ -471,7 +472,7 @@ export default function WalletTopUp({
                     {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
                   </button>
                 </section>}
-                {!nativeStoreBillingRequired && paymentEnvironment === 'live' && <div className="wallet-card-entry">
+                {!nativeStoreBillingRequired && effectivePaymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
                   <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
                   <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
@@ -494,7 +495,7 @@ export default function WalletTopUp({
               </>
             )}
 
-            {!nativeStoreBillingRequired && paymentEnvironment === 'live' && <p className="wallet-card-safety">
+            {!nativeStoreBillingRequired && effectivePaymentEnvironment === 'live' && <p className="wallet-card-safety">
               Card details are entered into PayPal-hosted secure fields and are not stored by Tikora. Direct card availability depends on PayPal merchant eligibility. PayPal-account checkout remains a separate option above.
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
@@ -515,7 +516,7 @@ export default function WalletTopUp({
                     <article className="wallet-history-row" key={order.id}>
                       <div className="wallet-history-details">
                         <strong>{order.coins.toLocaleString()} coins</strong>
-                        <small>{formatHistoryDate(order.created_at)}{order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
+                        <small>{formatHistoryDate(order.created_at)}{isTikoraAdmin && order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
                       </div>
                       <div className="wallet-history-payment">
                         <strong>{formatMoney(order.amount, order.currency_code)}</strong>

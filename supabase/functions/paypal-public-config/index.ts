@@ -34,10 +34,10 @@ Deno.serve(async (request: Request) => {
   try {
     const body = await request.json().catch(() => ({}));
     environment = body?.paymentEnvironment ?? 'live';
-    if (environment !== 'live' && environment !== 'sandbox') return jsonResponse({ error: 'Invalid payment environment' }, 400);
+    if (environment !== 'live' && environment !== 'sandbox') return jsonResponse({ error: 'This payment option is unavailable.' }, 400);
     if (environment === 'sandbox') {
       const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
-      if (adminError || isAdmin !== true) return jsonResponse({ error: 'Sandbox checkout is restricted to Tikora administrators' }, 403);
+      if (adminError || isAdmin !== true) return jsonResponse({ error: 'This payment option is unavailable.' }, 403);
     }
     const config = getPayPalConfig(environment);
     const accessToken = await getPayPalAccessToken(config);
@@ -62,11 +62,7 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : '';
     return jsonResponse({
       available: false,
-      error: message.includes('is not fully configured:')
-        ? message
-        : message === 'PayPal authentication failed'
-          ? 'PayPal could not authenticate. Verify the configured merchant credentials and environment.'
-          : 'PayPal card checkout is currently unavailable. Use the secure PayPal checkout option.',
+      error: 'Secure card checkout is currently unavailable. Please use PayPal checkout or contact Tikora support.',
     });
   }
 });
