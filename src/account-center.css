@@ -28,3 +28,5 @@
 .account-center-status-grid>span{display:grid;gap:4px;padding:11px;border:1px solid rgba(190,203,255,.1);border-radius:9px}
 .account-center-status-grid strong{font-size:10px;color:#f2f4ff}.account-center-status-grid small{font-size:9px;color:#9aa6c0}
 @media(max-width:620px){.video-gift-panel{padding:14px}.video-gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.account-center-metrics,.account-center-status-grid{grid-template-columns:1fr}.video-gift-footer .button{width:100%}}
+
+.live-pro-profile-mark{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:3px 7px;border:1px solid rgba(56,189,248,.42);border-radius:999px;color:#7dd3fc;background:rgba(14,165,233,.12);font-size:8px;font-weight:900;letter-spacing:.08em;line-height:1.2}
