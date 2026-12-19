@@ -2111,3 +2111,73 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 
 .wallet-purchase-modes{display:flex;gap:8px;margin:14px 0}.wallet-purchase-modes button{flex:1;border:1px solid var(--border,rgba(255,255,255,.15));background:transparent;color:inherit;border-radius:10px;padding:11px;font-weight:700;cursor:pointer}.wallet-purchase-modes button.active{background:#7654d8;border-color:#7654d8;color:#fff}
 .wallet-custom-purchase{display:grid;gap:9px;margin:14px 0}.wallet-custom-purchase label{font-weight:700}.wallet-custom-purchase input{width:100%;border:1px solid var(--border,rgba(255,255,255,.18));border-radius:11px;background:var(--surface,#171923);color:inherit;padding:13px;font:inherit}.wallet-custom-purchase small{color:var(--muted,#a5a9b8);font-size:12px}
+
+
+/* Android responsive navigation refinements.
+   Keep one navigation system visible per window size and preserve 48px touch areas. */
+@media (min-width: 681px) and (max-width: 900px) {
+  .mobile-nav {
+    display: none;
+  }
+
+  .topbar {
+    gap: 8px;
+    padding-inline: 18px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .topbar-icon {
+    width: 30px;
+  }
+
+  .topbar-live {
+    min-height: 36px;
+    padding-inline: 9px;
+    font-size: 9px;
+  }
+
+  .wallet-pill {
+    gap: 5px;
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (min-width: 681px) and (max-width: 760px) {
+  .topbar-search {
+    display: none;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .topbar-search {
+    width: min(180px, 22vw);
+  }
+}
+
+@media (max-width: 680px) {
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+    gap: 0;
+  }
+
+  .mobile-nav-item {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 2px;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+
+  .mobile-nav-item small {
+    font-size: 9px;
+    line-height: 1.2;
+  }
+}
