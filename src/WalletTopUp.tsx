@@ -237,7 +237,8 @@ export default function WalletTopUp({
   }, [open, session?.user.id, nativeStoreBillingRequired]);
 
   useEffect(() => {
-    if (!open || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
+    if (!open) { cardFieldsRef.current = null; setCardFieldsReady(false); return; }
+    if (!paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
     const fields = window.paypal.CardFields({
       createOrder: async () => {
         const selection = checkoutSelectionRef.current;
