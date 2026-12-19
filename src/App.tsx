@@ -42,7 +42,7 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import './public-profile.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
-import WallpaperHomeScreen from './WallpaperHomeScreen'
+import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
 type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
@@ -638,6 +638,8 @@ function App() {
   const demoMode = import.meta.env.DEV && import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
   const liveRecordingConfigured = import.meta.env.VITE_LIVEKIT_EGRESS_ENABLED === 'true'
   const [screen, setScreen] = useState<Screen>('home')
+
+  useEffect(() => { applyTikoraSavedAppearance() }, [])
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
