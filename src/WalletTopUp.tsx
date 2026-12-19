@@ -125,7 +125,8 @@ export default function WalletTopUp({
     : (selectedPackage ? { packageId: selectedPackage.id } : {});
 
   useEffect(() => {
-    if (!open || !session || !supabase) { setIsTikoraAdmin(false); setPaymentEnvironment('live'); return; }
+    if (!open || !session || !supabase) { setIsTikoraAdmin(false); setPaymentEnvironment('live'); setSandboxCoinBalance(0); return; }
+    setSandboxCoinBalance(0);
     let cancelled = false;
     void supabase.rpc('is_tikora_admin').then(async ({ data, error }) => {
       if (cancelled) return;
