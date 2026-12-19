@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts', 'utf8')
+const migration = readFileSync('supabase/migrations/20261219160000_live_room_automatic_cleanup.sql', 'utf8')
+
+assert.match(edge, /HOST_ABSENCE_GRACE_MS = 5 \* 60 \* 1000/)
+assert.match(edge, /verify_tikora_live_room_cleanup_secret/)
+assert.match(edge, /livekit\.listRooms\(\)/)
+assert.match(edge, /livekit\.listParticipants\(room\.room_name\)/)
+assert.match(edge, /livekit\.deleteRoom\(room\.room_name\)/)
+assert.match(edge, /status: 'ended', ended_at:/)
+assert.match(edge, /Do not end a database room on an uncertain provider response/)
+assert.match(migration, /last_host_seen_at/)
+assert.match(migration, /tikora-cleanup-stale-live-rooms/)
+assert.match(migration, /\* \* \* \* \*/)
+console.log('Automatic stale LIVE room cleanup checks passed.')
