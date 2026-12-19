@@ -32,6 +32,9 @@ export default function VerificationAdmin() {
   const [requests, setRequests] = useState<VerificationRequest[]>([])
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending')
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const pageSize = 50
   const [accounts, setAccounts] = useState<AccountResult[]>([])
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [publicNote, setPublicNote] = useState('')
@@ -50,7 +53,7 @@ export default function VerificationAdmin() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); void searchAccounts(new Event('submit') as unknown as FormEvent<HTMLFormElement>) }, [load])
 
   async function review(request: VerificationRequest, status: 'approved' | 'rejected') {
     if (!supabase || busyId) return
@@ -72,12 +75,12 @@ export default function VerificationAdmin() {
 
   async function searchAccounts(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || query.trim().length < 2) return
+    if (!supabase || query.trim().length === 1) { setError('Enter at least two characters or clear search to browse all accounts.'); return }
     setBusyId('search')
     setError('')
-    const { data, error: searchError } = await supabase.rpc('admin_search_verification_accounts', { p_search: query.trim() })
+    const { data, error: searchError } = await supabase.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: page * pageSize })
     if (searchError) setError(searchError.message)
-    else setAccounts((data ?? []) as AccountResult[])
+    else { const rows = (data ?? []) as AccountResult[]; setAccounts(rows); setHasMore(rows.length === pageSize) }
     setBusyId('')
   }
 
@@ -139,10 +142,10 @@ export default function VerificationAdmin() {
         </article>)}</div>}
     </section>
     <section className="vadmin-panel">
-      <div className="vadmin-panel-heading"><div><h3>Manual account verification</h3><p>Find an existing Tikora account and grant or revoke its verified checkmark.</p></div></div>
+      <div className="vadmin-panel-heading"><div><h3>All Tikora accounts</h3><p>Browse all registered accounts, 50 per page. Search by email, display name or username.</p></div></div>
       <form className="vadmin-search" onSubmit={searchAccounts}>
-        <input value={query} onChange={event => setQuery(event.target.value)} minLength={2} placeholder="Search email, display name or username" aria-label="Search accounts" />
-        <button type="submit" disabled={busyId === 'search' || query.trim().length < 2}>{busyId === 'search' ? 'Searching…' : 'Search accounts'}</button>
+        <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search email, display name or username — blank shows all" aria-label="Search accounts" />
+        <button type="submit" disabled={busyId === 'search'}>{busyId === 'search' ? 'Searching…' : 'Search accounts'}</button>
       </form>
       <label className="vadmin-public-note">Optional public verification note (max 240 characters)<input maxLength={240} value={publicNote} onChange={event => setPublicNote(event.target.value)} placeholder="Official creator / public figure" /></label>
       <div className="vadmin-list">{accounts.map(account => <article className="vadmin-account" key={account.user_id}>
