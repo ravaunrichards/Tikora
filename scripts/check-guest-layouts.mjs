@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration] = await Promise.all([
+const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration, correctionMigration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
@@ -11,6 +11,7 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
+  readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
 ])
 
 const layouts = [
@@ -115,6 +116,7 @@ for (const [layout, maximum] of referenceCapacities) {
 assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide guest capacity must permit ten guests')
 assert.ok(referenceCapacityMigration.includes('multi_guest_limit between 1 and 10'), 'Room-wide database constraint must permit ten guests')
 assert.ok(referenceCapacityMigration.includes('least(v_global_limit,v_max,coalesce'), 'Saved layout settings must never exceed the current layout maximum')
+assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Existing databases must receive the nine-seat Roundtable 1 correction across all server capacity paths')
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'The same layout/global-capacity calculation must power seat counts, previews and invitations')
 assert.ok(app.includes('Up to {option.slots} guest seats'), 'Layout chooser must display the correct reference maximum')
 assert.ok(app.includes('<option value={10}>10 guests</option>'), 'Global capacity selector must offer ten guests')
