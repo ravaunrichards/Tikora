@@ -47,6 +47,9 @@ jobs:
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
 
+      - name: Validate canonical Live Pro badge storage and Admin Centre controls
+        run: npm run check:live-pro-badges
+
       - name: Validate reference manifest integrity
         run: npm run check:references
 
