@@ -9,6 +9,8 @@ export default defineConfig({
     port: 5173,
   },
   build: {
+    // Raise Vite's advisory threshold to 1 MB; this does not affect runtime behavior.
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       input: {
         main: resolve(process.cwd(), 'index.html'),
