@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -74,6 +74,30 @@ jobs:
         env:
           TIKORA_ANDROID_KEYSTORE_BASE64: ${{ secrets.TIKORA_ANDROID_KEYSTORE_BASE64 }}
 
+      - name: Set monotonically increasing Android version
+        working-directory: android
+        env:
+          ANDROID_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises'
+          const file = 'app/build.gradle'
+          let gradle = await readFile(file, 'utf8')
+          const code = Number(process.env.ANDROID_BUILD_NUMBER)
+          if (!Number.isSafeInteger(code) || code < 1) throw new Error('Invalid Android build number')
+          const codePattern = /versionCode\\s+\\d+/
+          const namePattern = /versionName\\s+['"][^'"]+['"]/
+          if (!codePattern.test(gradle) || !namePattern.test(gradle)) {
+            throw new Error('Could not find Android versionCode/versionName in generated Gradle file')
+          }
+          const pkg = JSON.parse(await readFile('../package.json', 'utf8'))
+          gradle = gradle.replace(codePattern, `versionCode ${code}`)
+          gradle = gradle.replace(namePattern, `versionName "${pkg.version}+${code}"`)
+          await writeFile(file, gradle)
+          console.log(`Android version set to ${pkg.version}+${code} (versionCode ${code})`)
+          NODE
+
       - name: Build installable debug APK and release variant
         working-directory: android
         run: |
@@ -127,4 +151,29 @@ jobs:
             delivery/*
             dist/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+
+      - name: Publish or refresh the stable latest Android release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Tikora Android — Latest main build
+          target_commitish: ${{ github.sha }}
+          body: |
+            Automatically refreshed from the latest successful push to main.
+
+            Commit: ${{ github.sha }}
+            Build: ${{ github.run_number }}
+
+            Download Tikora.apk for direct Android testing. The release APK and Play Store AAB are signed only when the repository's private Android signing secrets are configured.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            delivery/Tikora.apk
+            delivery/Tikora-release.apk
+            delivery/Tikora-release-unsigned.apk
+            delivery/Tikora-release.aab
+            delivery/Tikora-release-unsigned.aab
+            delivery/Tikora-Android-Source.zip
