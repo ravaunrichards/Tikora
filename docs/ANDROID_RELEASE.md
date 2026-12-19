@@ -59,7 +59,7 @@ npm run build
 
 ## Automated APK and source delivery
 
-The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual workflow dispatch. It builds the website, generates the Capacitor Android project, compiles the debug/release APKs and the release Android App Bundle (AAB), and uploads a 30-day GitHub Actions artifact containing:
+The workflow `.github/workflows/android.yml` runs on pushes to `main`, pull requests and manual workflow dispatch. Every successful push to `main` builds the website, generates the Capacitor Android project, compiles the debug/release APKs and the release Android App Bundle (AAB), uploads a 90-day GitHub Actions artifact, and refreshes the stable GitHub prerelease tagged `android-latest`. The stable release keeps the latest APK/AAB download links current. Each workflow run sets Android `versionCode` from the monotonically increasing GitHub Actions run number and sets `versionName` to the package version plus that run number, so later signed builds can be installed as upgrades rather than rejected as older versions. Pull-request builds create test artifacts but do not overwrite the stable public release. The artifact contains:
 
 - `Tikora.apk` — debug-signed and installable on Android for testing.
 - `Tikora-release-unsigned.apk` — release variant when no signing keystore is configured.
@@ -71,7 +71,7 @@ The workflow `.github/workflows/android.yml` runs on pushes to `main` and manual
 
 The 2026-12-16 main-branch run [49736882109](https://github.com/ravaunrichards/Tikora/actions/runs/49736882109) completed successfully. Its artifact contains `Tikora.apk`, `Tikora-release-unsigned.apk` and `Tikora-release-unsigned.aab`. The AAB build is verified, but it is unsigned and cannot be uploaded to Google Play until the owner configures the release keystore secrets below.
 
-Open the latest successful **Tikora Android and website delivery** run in the repository Actions tab and download the `Tikora-Android-and-Website` artifact.
+Download the latest build from the stable [Tikora Android latest release](https://github.com/ravaunrichards/Tikora/releases/tag/android-latest), or open the latest successful **Tikora Android and website delivery** run in the repository Actions tab and download its `Tikora-Android-and-Website` artifact.
 
 ## Production release signing
 
@@ -82,7 +82,7 @@ Do not commit a keystore or its passwords to GitHub. To produce a signed release
 - `TIKORA_ANDROID_KEY_ALIAS` — signing key alias.
 - `TIKORA_ANDROID_KEY_PASSWORD` — signing key password.
 
-The Android workflow supplies these secrets to the release-signing configuration. Without them, it deliberately produces an unsigned release variant and a debug-signed installable APK. Keep the keystore and its recovery copy secure; losing the signing key can prevent updates to an already-published application.
+The Android workflow supplies these secrets to the release-signing configuration. Keep the same private keystore for every production update: Android only accepts an in-place APK update when the package ID and signing certificate match and the new versionCode is higher. Without these secrets, it deliberately produces an unsigned release variant and a debug-signed installable APK for testing; those debug builds are not a production update channel. Keep the keystore and its recovery copy secure; losing the signing key can prevent updates to an already-published application.
 
 ## Backend and payment boundary
 
