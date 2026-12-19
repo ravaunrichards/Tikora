@@ -5646,8 +5646,8 @@ function App() {
               <span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span>
               {session && supabase && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id) && (
                 <div className="conversation-call-actions" aria-label={'Call ' + selected.name}>
-                  <button type="button" className="icon-button" aria-label={'Start voice call with ' + selected.name} title="Voice call" disabled={Boolean(callRequest)} onClick={() => setCallRequest({ id: crypto.randomUUID(), peerId: selected.id, callType: 'audio' })}><TikoraIcon3D name="phone" size={19} /></button>
-                  <button type="button" className="icon-button" aria-label={'Start video call with ' + selected.name} title="Video call" disabled={Boolean(callRequest)} onClick={() => setCallRequest({ id: crypto.randomUUID(), peerId: selected.id, callType: 'video' })}><TikoraIcon3D name="video" size={19} /></button>
+                  <button type="button" className="icon-button" aria-label={'Start voice call with ' + selected.name} title="Voice call" disabled={Boolean(callRequest)} onClick={() => requestCreatorCall(selected.id, 'audio')}><TikoraIcon3D name="phone" size={19} /></button>
+                  <button type="button" className="icon-button" aria-label={'Start video call with ' + selected.name} title="Video call" disabled={Boolean(callRequest)} onClick={() => requestCreatorCall(selected.id, 'video')}><TikoraIcon3D name="video" size={19} /></button>
                 </div>
               )}
             </div>
