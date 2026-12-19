@@ -207,7 +207,7 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ providerOrderId: providerOrder.id, ...(typeof approval?.href === 'string' ? { approvalUrl: approval.href } : {}) });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Checkout setup failed';
-    if (message.startsWith('PayPal is not fully configured:')) {
+    if (message.includes('is not fully configured:')) {
       return jsonResponse({ error: message }, 503);
     }
     if (message === 'PayPal authentication failed') {
