@@ -117,6 +117,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          home_layout?: string
+          home_theme?: string
+          home_wallpaper_id?: string
           activity_status_visible?: boolean
           direct_message_policy?: string
           personalized_content?: boolean
