@@ -333,7 +333,7 @@ export default function WalletTopUp({
                 {!nativeStoreBillingRequired && <>
                   <div className="wallet-payment-method">
                     <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
-                    <div><strong>Debit / credit card</strong><small>Enter card details only on PayPal’s secure checkout page.</small></div>
+                    <div><strong>Debit / credit card</strong><small>Use the secure card form below or continue to PayPal checkout.</small></div>
                     <span className="wallet-redirect-mark">↗</span>
                   </div>
 
@@ -370,6 +370,26 @@ export default function WalletTopUp({
                     {nativeStoreBillingRequired ? 'In-app purchases not enabled yet' : checkoutBusy ? 'Please wait…' : 'Buy custom coins securely →'}
                   </button>
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
+                </div>}
+                {!nativeStoreBillingRequired && <div className="wallet-card-entry">
+                  <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Secure card entry powered by PayPal</small></div>
+                  <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
+                  <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
+                  <div className="wallet-card-field-row">
+                    <div><label htmlFor="tikora-card-expiry">Expiry date</label><div id="tikora-card-expiry" className="wallet-hosted-field" /></div>
+                    <div><label htmlFor="tikora-card-cvv">Security code</label><div id="tikora-card-cvv" className="wallet-hosted-field" /></div>
+                  </div>
+                  {cardFieldsError && <p className="wallet-payment-error" role="status">{cardFieldsError}</p>}
+                  {!cardFieldsReady && !cardFieldsError && <p className="wallet-payment-status" role="status">Loading secure card form…</p>}
+                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={async () => {
+                    if (!cardFieldsRef.current || !cardFieldsReady || checkoutBusy) return;
+                    setCheckoutBusy(true); setCheckoutMessage('Preparing secure card payment…'); setCheckoutError(false);
+                    try { await cardFieldsRef.current.submit(); }
+                    catch (error) { setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be started.'); setCheckoutError(true); setCheckoutBusy(false); }
+                  }} disabled={!cardFieldsReady || !walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
+                    {checkoutBusy ? 'Please wait…' : 'Pay by card securely'}
+                  </button>
+                  <button className="wallet-paypal-fallback" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured}>Continue to PayPal checkout instead</button>
                 </div>}
               </>
             )}
