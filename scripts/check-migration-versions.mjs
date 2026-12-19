@@ -56,6 +56,7 @@ const expected = [
   "20261218205921_043_wallet_package_management.sql",
   "20261219032738_private_account_status_rls_helper.sql",
   "20261219033020_live_room_host_returning_select_policy.sql",
+  "20261219034510_allow_active_users_to_start_live_rooms.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the current production migrations plus LiveKit Egress recordings')
