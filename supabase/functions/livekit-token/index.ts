@@ -20,8 +20,8 @@ function liveKitHttpUrl(value: string): string {
   catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
   if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
   else if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
-  if (endpoint.protocol !== 'https:' && endpoint.protocol !== 'http:') {
-    throw new Error('LIVEKIT_URL must use https:// (or http:// for local development).')
+  if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
+    throw new Error('LIVEKIT_URL must use a secure wss:// or https:// endpoint.')
   }
   return endpoint.toString().replace(/\/$/, '')
 }
