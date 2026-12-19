@@ -5640,7 +5640,17 @@ function App() {
             {!visibleChats.length && <div className="studio-empty">No conversations match your search.</div>}
           </section>
           {selected && <section className="panel-card conversation-panel">
-            <div className="conversation-header"><Avatar initials={selected.initials} color={selected.color} /><div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div><span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span></div>
+            <div className="conversation-header">
+              <Avatar initials={selected.initials} color={selected.color} />
+              <div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div>
+              <span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span>
+              {session && supabase && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id) && (
+                <div className="conversation-call-actions" aria-label={'Call ' + selected.name}>
+                  <button type="button" className="icon-button" aria-label={'Start voice call with ' + selected.name} title="Voice call" disabled={Boolean(callRequest)} onClick={() => setCallRequest({ id: crypto.randomUUID(), peerId: selected.id, callType: 'audio' })}><TikoraIcon3D name="phone" size={19} /></button>
+                  <button type="button" className="icon-button" aria-label={'Start video call with ' + selected.name} title="Video call" disabled={Boolean(callRequest)} onClick={() => setCallRequest({ id: crypto.randomUUID(), peerId: selected.id, callType: 'video' })}><TikoraIcon3D name="video" size={19} /></button>
+                </div>
+              )}
+            </div>
             <InboxTools
               key={selected.id}
               preferences={{ ...defaultInboxPreferences, ...chatPreferences[selected.id] }}
