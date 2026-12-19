@@ -130,7 +130,9 @@ export default function WalletTopUp({
       if (cancelled) return;
       const allowed = !error && data === true;
       setIsTikoraAdmin(allowed);
-      if (!allowed) setPaymentEnvironment('live');
+      if (!allowed) { setPaymentEnvironment('live'); setSandboxCoinBalance(0); return; }
+      const { data: sandboxWallet, error: sandboxWalletError } = await supabase!.functions.invoke('paypal-sandbox-wallet');
+      if (!cancelled && !sandboxWalletError && Number.isFinite(Number(sandboxWallet?.coins))) setSandboxCoinBalance(Number(sandboxWallet.coins));
     });
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
