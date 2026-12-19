@@ -85,6 +85,7 @@ const expected = [
   "20261219161000_restrict_anonymous_account_status_rpc.sql",
   "20261219230000_consolidate_live_room_select_policies.sql",
   "20261219230100_index_wallet_sandbox_transactions_user_id.sql",
+  "20261220000100_harden_public_function_default_privileges.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
