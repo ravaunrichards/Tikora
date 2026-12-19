@@ -66,6 +66,7 @@ const expected = [
   "20261219190000_correct_roundtable_one_guest_seat_capacity.sql",
   "20261219203000_unify_guest_stage_host_seats.sql",
   "20261219210000_admin_manage_live_pro_badges.sql",
+  "20261219220000_retire_legacy_live_pro_badge_storage.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the current production migrations plus LiveKit Egress recordings')
