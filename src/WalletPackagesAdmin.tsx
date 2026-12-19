@@ -23,13 +23,13 @@ export default function WalletPackagesAdmin() {
   const [notice,setNotice] = useState('')
 
   const referencePackages = [
-    { label: 'Starter', coins: 30, display_order: 1 },
-    { label: 'Small', coins: 350, display_order: 2 },
-    { label: 'Medium', coins: 700, display_order: 3 },
-    { label: 'Large', coins: 1400, display_order: 4 },
-    { label: 'Premium', coins: 3500, display_order: 5 },
-    { label: 'Super', coins: 7000, display_order: 6 },
-    { label: 'Ultimate', coins: 17500, display_order: 7 },
+    { label: 'Starter', coins: 30, amount: 0.31, display_order: 1 },
+    { label: 'Small', coins: 350, amount: 3.65, display_order: 2 },
+    { label: 'Medium', coins: 700, amount: 7.25, display_order: 3 },
+    { label: 'Large', coins: 1400, amount: 14.49, display_order: 4 },
+    { label: 'Premium', coins: 3500, amount: 36.20, display_order: 5 },
+    { label: 'Super', coins: 7000, amount: 72.39, display_order: 6 },
+    { label: 'Ultimate', coins: 17500, amount: 180.99, display_order: 7 },
   ]
 
   const load = useCallback(async () => {
@@ -111,9 +111,9 @@ export default function WalletPackagesAdmin() {
     <section className="admin-note"><strong>Payment activation safety</strong><span>Package settings control catalogue visibility and checkout quotes. Customers can only pay when PayPal credentials and webhook verification are configured. Never enter payment secrets here.</span></section>
     <section className="wallet-admin-panel">
       <h3>TikTok-style package quantity presets</h3>
-      <p>Choose a reference quantity to fill the package form. Enter Tikora's approved price before saving; presets never activate a package or invent a price.</p>
+      <p>Reference quantities and US web prices are prefilled. Review the regional pricing policy before activating packages; presets never activate a package automatically.</p>
       <div className="wallet-admin-actions">
-        {referencePackages.map(item => <button key={item.coins} type="button" className="secondary" disabled={busy} onClick={() => { setEditingId(null); setDraft({ label: item.label, coins: String(item.coins), amount: '', currency_code: pricing.currency_code || 'USD', display_order: String(item.display_order), active: false }); setError(''); setNotice('Preset loaded. Enter an approved price before saving.'); }}>
+        {referencePackages.map(item => <button key={item.coins} type="button" className="secondary" disabled={busy} onClick={() => { setEditingId(null); setDraft({ label: item.label, coins: String(item.coins), amount: String(item.amount), currency_code: pricing.currency_code || 'USD', display_order: String(item.display_order), active: false }); setError(''); setNotice('Preset loaded. Enter an approved price before saving.'); }}>
           {item.coins.toLocaleString()} coins
         </button>)}
       </div>
