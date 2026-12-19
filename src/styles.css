@@ -2827,3 +2827,10 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .wallet-package-list { grid-template-columns: 1fr; max-height: 300px; }
   .wallet-package { min-height: 68px; }
 }
+
+
+/* Recharge refinements: quick custom quantities and platform-safe billing state. */
+.wallet-custom-quick-picks { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+.wallet-custom-quick-picks button { min-height: 34px; padding: 6px 11px; border: 1px solid var(--panel-border, rgba(190,203,255,.16)); border-radius: 999px; color: #cbd3e8; background: rgba(255,255,255,.035); font-size: 11px; font-weight: 750; cursor: pointer; }
+.wallet-custom-quick-picks button.selected { border-color: rgba(255,77,134,.75); color: #fff; background: rgba(255,77,134,.16); }
+.wallet-store-billing-note { margin: 0; padding: 12px 14px; border: 1px solid rgba(246,200,106,.28); border-radius: 12px; color: #f4dca8; background: rgba(246,200,106,.07); font-size: 11px; line-height: 1.55; }
