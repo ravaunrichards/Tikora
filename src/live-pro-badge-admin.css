@@ -1,7 +1,0 @@
-.live-pro-admin .admin-section-title p{max-width:760px;line-height:1.6}
-.live-pro-status{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(148,163,184,.13);color:#aeb7ca;font-size:11px;font-weight:800}
-.live-pro-status.active{background:rgba(56,189,248,.13);color:#7dd3fc}
-.live-pro-grant,.live-pro-remove{padding:8px 11px;border:1px solid;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer}
-.live-pro-grant{border-color:rgba(56,189,248,.4);background:rgba(14,165,233,.12);color:#7dd3fc}
-.live-pro-remove{border-color:rgba(248,113,113,.4);background:rgba(239,68,68,.1);color:#fca5a5}
-.live-pro-grant:disabled,.live-pro-remove:disabled{opacity:.5;cursor:not-allowed}
