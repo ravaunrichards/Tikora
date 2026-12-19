@@ -92,6 +92,9 @@ export type Database = {
       }
       account_preferences: {
         Row: {
+          home_layout: string
+          home_theme: string
+          home_wallpaper_id: string
           activity_status_visible: boolean
           direct_message_policy: string
           personalized_content: boolean
@@ -102,6 +105,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          home_layout?: string
+          home_theme?: string
+          home_wallpaper_id?: string
           activity_status_visible?: boolean
           direct_message_policy?: string
           personalized_content?: boolean
