@@ -276,7 +276,7 @@ export default function WalletTopUp({
         if (error || !result?.success || !Number.isFinite(Number(result.coins))) {
           setCheckoutMessage(result?.error ?? error?.message ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
           setCheckoutError(true);
-        } else if (result.effectivePaymentEnvironment === 'sandbox') {
+        } else if (result.paymentEnvironment === 'sandbox') {
           const balance = Number(result.sandboxBalance ?? result.coins);
           setSandboxCoinBalance(balance);
           setCheckoutMessage((result.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
@@ -336,7 +336,7 @@ export default function WalletTopUp({
         setCheckoutMessage(data?.error ?? error?.message ??
           'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
         setCheckoutError(true);
-      } else if (data.effectivePaymentEnvironment === 'sandbox') {
+      } else if (data.paymentEnvironment === 'sandbox') {
         const balance = Number(data.sandboxBalance ?? data.coins);
         setSandboxCoinBalance(balance);
         setCheckoutMessage((data.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
