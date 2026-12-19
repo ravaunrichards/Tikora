@@ -8,6 +8,7 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/WalletTopUp.tsx');
 const mainApp = read('src/App.tsx');
 const migration = read('supabase/migrations/20261216051009_021_wallet_topups.sql');
+const dualMigration = read('supabase/migrations/20261219150000_044_paypal_dual_environment.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
@@ -56,6 +57,9 @@ const checks = [
   ['PayPal capture selects credentials from the stored order environment, never client input', /order\.payment_environment === 'sandbox'[\s\S]*?getPayPalConfig\(environment\)/.test(captureOrder)],
   ['LIVE and SANDBOX webhooks verify with their own webhook secrets and reject cross-environment orders', /getPayPalConfig\('live', true\)/.test(webhook) && /payment_environment \?\? 'live'\) !== 'live'/.test(webhook) && /getPayPalConfig\('sandbox', true\)/.test(read('supabase/functions/paypal-webhook-sandbox/index.ts')) && /payment_environment \?\? 'live'\) !== 'sandbox'/.test(read('supabase/functions/paypal-webhook-sandbox/index.ts'))],
   ['wallet exposes Sandbox selection only to admins and omits card entry in Sandbox', /supabase\.rpc\('is_tikora_admin'\)/.test(app) && /isTikoraAdmin &&/.test(app) && /paymentEnvironment === 'live' && <div className="wallet-card-entry">/.test(app) && /paymentEnvironment,/.test(app)],
+  ['Sandbox credits are isolated in a separate admin test wallet and never touch production wallet tables', /wallet_sandbox_balances/.test(dualMigration) && /wallet_sandbox_transactions/.test(dualMigration) && /if v_order\.payment_environment = 'sandbox' then[\s\S]*?insert into public\.wallet_sandbox_transactions[\s\S]*?else\s+update public\.wallets/i.test(dualMigration) && /wallet_sandbox_balances/.test(captureOrder)],
+  ['Sandbox wallet balance endpoint authenticates users and enforces Tikora admin access', /auth\.getUser\(\)/.test(read('supabase/functions/paypal-sandbox-wallet/index.ts')) && /rpc\('is_tikora_admin'\)/.test(read('supabase/functions/paypal-sandbox-wallet/index.ts')) && /wallet_sandbox_balances/.test(read('supabase/functions/paypal-sandbox-wallet/index.ts'))],
+  ['Sandbox success updates the separate test balance without changing the displayed LIVE wallet balance', /setSandboxCoinBalance/.test(app) && /Your LIVE wallet was not changed/.test(app) && /onBalanceUpdated\(Number\(result\.coins\)\)/.test(app)],
   ['native app checkout never redirects virtual-currency purchases to PayPal', /Capacitor\.isNativePlatform\(\)/.test(app) && /nativeStoreBillingRequired \|\| !session/.test(app) && /No payment will be redirected to PayPal from this app/.test(app) && /In-app purchases not enabled yet/.test(app)],
 
 ];
