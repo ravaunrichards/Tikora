@@ -6098,7 +6098,7 @@ function App() {
         <nav className="sidebar-nav">
           {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-              <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span><span>{item.label}</span>
+              {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
           ))}
@@ -6188,7 +6188,7 @@ function App() {
           <span className="mobile-nav-icon"><TikoraIcon3D name="profile" size={23} /></span><small>Profile</small>
         </button>
         <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
-          <span className="mobile-nav-icon"><TikoraIcon3D name="more" size={23} /></span><small>More</small>
+          <small>More</small>
         </button>
       </nav>
 
