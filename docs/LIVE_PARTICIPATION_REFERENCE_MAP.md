@@ -29,7 +29,7 @@ Each of the nine Multi-Guest layouts stores its own seat capacity, seat-lock sta
 
 - Co-host membership is created only after invitation acceptance and is checked server-side against host capacity.
 - Multi-Guest room-wide capacity (up to ten), the selected reference layout's maximum, each saved seat capacity and invitation status are checked server-side.
-- Apply `20261219070000_multi_guest_reference_layout_capacities.sql` after the independent per-layout settings migration to enable the ten-seat room ceiling and enforce every reference layout's exact maximum.
+- Apply `20261219071347_multi_guest_reference_layout_capacities.sql` after the independent per-layout settings migration to enable the ten-seat room ceiling and enforce every reference layout's exact maximum.
 - Remote participant video is mounted in its own tile; remote audio is mounted separately.
 - `manage-live-participant` authenticates the caller and uses a server-only service-role client. Hosts can remove participants, a participant can leave their own seat, and only the room owner can end the room.
 - Apply migration `019_live_participation_hardening.sql` after migrations 001–018, then deploy `manage-live-participant` with service-role and LiveKit credentials.
