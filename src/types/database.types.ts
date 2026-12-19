@@ -3059,6 +3059,41 @@ export type Database = {
         Args: { p_email: string; p_role: string }
         Returns: boolean
       }
+      admin_list_verification_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          request_id: string
+          user_id: string
+          email: string
+          display_name: string
+          username: string
+          evidence_url: string
+          statement: string
+          status: string
+          review_note: string
+          created_at: string
+          reviewed_at: string
+          verified_at: string
+        }[]
+      }
+      admin_review_verification_request: {
+        Args: { p_request_id: string; p_status: string; p_review_note?: string }
+        Returns: boolean
+      }
+      admin_search_verification_accounts: {
+        Args: { p_search: string }
+        Returns: {
+          user_id: string
+          email: string
+          display_name: string
+          username: string
+          verified_at: string
+        }[]
+      }
+      admin_set_verified_account: {
+        Args: { p_public_note?: string; p_user_id: string; p_verified: boolean }
+        Returns: boolean
+      }
       admin_update_report: {
         Args: { p_report_id: string; p_status: string }
         Returns: boolean
