@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { getPayPalAccessToken, getPayPalConfig } from '../_shared/paypal.ts';
+import { getPayPalAccessToken, getPayPalConfig, type PayPalEnvironment } from '../_shared/paypal.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -46,8 +46,14 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData.user) return jsonResponse({ error: 'Sign in to buy Tikora coins' }, 401);
 
-    let body: { packageId?: string; customCoins?: number; requestId?: string; checkoutMode?: 'redirect' | 'card' };
+    let body: { packageId?: string; customCoins?: number; requestId?: string; checkoutMode?: 'redirect' | 'card'; paymentEnvironment?: PayPalEnvironment };
     try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
+    const paymentEnvironment = body.paymentEnvironment ?? 'live';
+    if (paymentEnvironment !== 'live' && paymentEnvironment !== 'sandbox') return jsonResponse({ error: 'Invalid payment environment' }, 400);
+    if (paymentEnvironment === 'sandbox') {
+      const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
+      if (adminError || isAdmin !== true) return jsonResponse({ error: 'Sandbox checkout is restricted to Tikora administrators' }, 403);
+    }
     const hasPackage = typeof body.packageId === 'string';
     const hasCustomCoins = body.customCoins !== undefined;
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '') ||
@@ -103,6 +109,7 @@ Deno.serve(async (request: Request) => {
       .maybeSingle();
     if (existingError) return jsonResponse({ error: 'Checkout order could not be read' }, 500);
     if (existing) {
+      if ((existing.payment_environment ?? 'live') !== paymentEnvironment) return jsonResponse({ error: 'This checkout request belongs to a different payment environment' }, 409);
       if (existing.provider_order_id && existing.status === 'created' && (body.checkoutMode === 'card' || existing.approval_url)) {
         return jsonResponse({
           providerOrderId: existing.provider_order_id,
@@ -115,7 +122,7 @@ Deno.serve(async (request: Request) => {
 
     // Validate PayPal configuration and authenticate before creating a local order.
     // This prevents failed configuration checks from leaving orphaned pending orders.
-    const config = getPayPalConfig();
+    const config = getPayPalConfig(paymentEnvironment);
     const accessToken = await getPayPalAccessToken(config);
 
     if (!order) {
@@ -129,6 +136,7 @@ Deno.serve(async (request: Request) => {
           amount: selectedPackage.amount,
           currency_code: selectedPackage.currency_code,
           status: 'created',
+          payment_environment: paymentEnvironment,
         })
         .select('*')
         .single();
