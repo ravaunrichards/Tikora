@@ -35,3 +35,6 @@ verify_jwt = true
 
 [functions.livekit-admin-control]
 verify_jwt = true
+
+[functions.render-admin-control]
+verify_jwt = true
