@@ -47,6 +47,9 @@ jobs:
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
 
+      - name: Validate Supabase least-privilege function defaults
+        run: npm run check:supabase-security
+
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy
 

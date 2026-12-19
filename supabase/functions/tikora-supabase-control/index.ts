@@ -9,7 +9,7 @@ const corsHeaders = {
 const providerNames = new Set(["google","apple","github","azure","discord","facebook","gitlab","kakao","keycloak","linkedin_oidc","notion","slack","spotify","twitch","twitter"])
 const authFields = new Set([
   "disable_signup","external_email_enabled","external_phone_enabled","external_anonymous_users_enabled",
-  "mailer_autoconfirm","sms_autoconfirm","password_min_length","password_requirements",
+  "mailer_autoconfirm","sms_autoconfirm","password_min_length","password_requirements","password_hibp_enabled",
   "security_update_password_require_reauthentication","security_refresh_token_reuse_interval",
   "security_manual_linking_enabled","security_captcha_enabled","smtp_admin_email","smtp_host",
   "smtp_port","smtp_user","smtp_pass","smtp_sender_name","mailer_subjects_invite",
@@ -29,12 +29,15 @@ function fail(status: number, code: string, message: string) {
 function asObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
+const safePasswordSettings = new Set(["password_hibp_enabled", "password_min_length", "password_requirements"])
+
 function redactValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactValue)
   if (!value || typeof value !== "object") return value
   const safe: Record<string, unknown> = {}
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    if (secretLike.test(key)) safe[key + "_configured"] = typeof entry === "string" ? entry.length > 0 : Boolean(entry)
+    if (safePasswordSettings.has(key)) safe[key] = entry
+    else if (secretLike.test(key)) safe[key + "_configured"] = typeof entry === "string" ? entry.length > 0 : Boolean(entry)
     else safe[key] = redactValue(entry)
   }
   return safe

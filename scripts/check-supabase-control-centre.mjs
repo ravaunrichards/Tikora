@@ -21,6 +21,8 @@ assert.ok(backend.includes('tikora_admin_audit_log'), 'Control mutations must be
 assert.ok(backend.includes('const providerNames = new Set('), 'Identity provider names must be allowlisted.')
 assert.ok(backend.includes('const authFields = new Set('), 'Auth settings fields must be allowlisted.')
 assert.ok(backend.includes('/config/auth'))
+assert.ok(backend.includes('password_hibp_enabled'), 'The server allowlist must permit the leaked-password protection setting.')
+assert.ok(ui.includes("key: 'password_hibp_enabled'"), 'Super Admins must be able to view and toggle leaked-password protection.')
 assert.ok(backend.includes('/config/storage'))
 assert.ok(backend.includes('case "update_storage_config"'), 'Storage settings must use a validated configuration update action.')
 assert.ok(backend.includes('function redactValue('), 'Nested configuration secrets must be redacted recursively.')
