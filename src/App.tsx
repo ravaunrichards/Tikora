@@ -6349,7 +6349,7 @@ function App() {
                     )}
                   </div>
                 </section>
-              ) : {!multiGuestEnabled && <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
+              ) : (!multiGuestEnabled ? <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
                 {(() => {
                   const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
                   const renderHostPlaceholder = (key: string) => (
@@ -6392,7 +6392,7 @@ function App() {
                     return participant ? renderHostTile(participant, index) : renderHostPlaceholder('host-' + index)
                   })
                 })()}
-              </div>}
+              </div> : null)}
               {multiGuestEnabled && (
                 <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')} aria-label={layout + ' Multi-Guest seats'}>
                   <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length + participants.filter((participant) => participant.role === 'Guest').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} seats · {layout} · max {multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1}</span></div>
