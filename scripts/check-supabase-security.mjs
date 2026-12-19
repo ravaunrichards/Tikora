@@ -25,5 +25,6 @@ assert.doesNotMatch(
 assert.ok(packageJson.scripts['check:supabase-security'], 'The security regression check must be registered in package.json.')
 assert.ok(workflow.includes('npm run check:supabase-security'), 'CI must execute the Supabase security regression check.')
 assert.ok(backend.includes('password_hibp_enabled'), 'The server must allow the supported leaked-password protection setting.')
+assert.ok(backend.includes('safePasswordSettings'), 'Safe password policy values must remain readable while secrets are redacted.')
 assert.ok(ui.includes("key: 'password_hibp_enabled'"), 'The Super Admin UI must expose the setting.')
 console.log('Verified least-privilege defaults for future public RPCs without revoking existing Tikora function permissions.')
