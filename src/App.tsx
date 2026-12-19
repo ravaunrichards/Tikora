@@ -2669,7 +2669,7 @@ function App() {
           .limit(24),
         client.from('verified_creator_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
         client.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: [profile.id] }),
-        client.from('live_pro_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
+        client.from('user_badges').select('badge_id').eq('user_id', profile.id).eq('badge_id', 'live_pro').maybeSingle(),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
