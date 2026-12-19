@@ -35,3 +35,8 @@ Required Supabase Edge Function secrets are documented in [Production activation
 ## Deployment
 
 The verified Tikora Supabase project already records all 35 timestamped migrations in the canonical `public` schema. Do not create a second `tikora` schema, reset the hosted database, or replay the existing migration history. Keep the separate Minglora project untouched. Run `npm run check:live-studio`, the full CI workflow and the Android build after deployment.
+
+
+## Automatic recovery for abandoned LIVE rooms
+
+Tikora checks active room records every minute against the LiveKit provider. If a provider room has already disappeared, its database record is marked ended. If the room still exists but its host is no longer connected, Tikora gives the host a five-minute reconnect grace period, then deletes the LiveKit room (disconnecting remaining participants) and marks the room ended. A temporary LiveKit inventory or participant lookup failure never ends a room; the next scheduled pass retries. The scheduled Edge Function is protected by a random Vault-held bearer token whose SHA-256 verifier is service-role-only. The migration also initializes the host-seen timestamp for rooms already live when it is applied.
