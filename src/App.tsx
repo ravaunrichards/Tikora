@@ -6403,8 +6403,8 @@ function App() {
                     {(() => {
                       const seatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
                       const primaryHost = participants.find((participant) => participant.role === 'Host')
-                        ?? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest')
-                      const coHosts = participants.filter((participant) => participant.role === 'Co-host' && participant.initials !== '+')
+                        ?? (activeRoom.isMine ? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest') : undefined)
+                      const coHosts = participants.filter((participant) => participant.role === 'Co-host' && participant.initials !== '+' && participant.id !== primaryHost?.id)
                       const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
                       const orderedParticipants = [
                         ...(primaryHost ? [primaryHost] : []),
@@ -6568,7 +6568,6 @@ function App() {
               <label className="guest-layout-setting-row"><span>Total seats (host included)</span><select value={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatCapacity: Number(event.target.value) })}>{Array.from({ length: Math.min(multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1, multiGuestLimit) }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} {count === 1 ? 'seat' : 'seats'}</option>)}</select></label>
               <label className="guest-layout-toggle"><span><strong>Lock this layout's seats</strong><small>Prevent new guest invitations and seat joins.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].seatsLocked} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatsLocked: event.target.checked })} /></label>
               <label className="guest-layout-toggle"><span><strong>Show participant names</strong><small>Display guest names on this layout's seats.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].showParticipantNames} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], showParticipantNames: event.target.checked })} /></label>
-              <label className="guest-layout-toggle"><span><strong>Circular audio seats</strong><small>Use circular participant seats in Audio-only LIVE.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].circularAudioSeats} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], circularAudioSeats: event.target.checked })} /></label>
               {!activeRoom.isMine && <p className="demo-caption">Only the LIVE host can edit this layout's settings.</p>}
             </section>
             <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.initials !== '+').length} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} LIVE participants seated</span></div>
