@@ -6456,7 +6456,7 @@ function App() {
                 </section>
               )}
               {multiGuestEnabled
-                ? <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+').length} LIVE participants · one {layout} layout</div>
+                ? <div className="stage-caption"><span className="pulse-dot" /> {Math.min(participants.filter((participant) => participant.initials !== '+').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} LIVE participants · one {layout} layout</div>
                 : activeRoom.mode === 'Audio only'
                   ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · {participants.filter((participant) => participant.role === 'Guest').length} guest participants</div>
                   : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}
@@ -6555,7 +6555,7 @@ function App() {
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
-            <div className="modal-heading"><div><div className="eyebrow">SEPARATE GUEST PARTICIPATION</div><h2>Multi-Guest LIVE.</h2><p>Invite viewers onto the guest stage. Co-hosts remain a separate host system and retain their own host composition.</p></div><button className="modal-close" onClick={() => setMultiGuestOpen(false)}>×</button></div>
+            <div className="modal-heading"><div><div className="eyebrow">SEPARATE GUEST PARTICIPATION</div><h2>Multi-Guest LIVE.</h2><p>Invite Multi-Guest participants. The host, co-hosts and guests share the selected LIVE grid; invitation and publishing permissions remain separate.</p></div><button className="modal-close" onClick={() => setMultiGuestOpen(false)}>×</button></div>
             <div className="multi-guest-settings">
               <div><strong>Multi-Guest access</strong><span>{multiGuestEnabled ? 'Invitations are enabled for this LIVE.' : 'New guest invitations are paused.'}</span></div>
               <button className={multiGuestEnabled ? 'button button-follow' : 'button button-outline'} onClick={() => void saveMultiGuestSettings(!multiGuestEnabled)}>{multiGuestEnabled ? 'Enabled · Turn off' : 'Disabled · Turn on'}</button>
@@ -6611,7 +6611,7 @@ function App() {
               {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
               {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
             </div>
-            <p className="demo-caption">Co-Hosts are additional hosts in the selected Duo, Trio, Squad or Team 2v2 composition. Multi-Guest participants use a separate invitation, roster, capacity and publishing role.</p>
+            <p className="demo-caption">Co-Hosts keep their independent Duo, Trio, Squad or Team 2v2 host role. When Multi-Guest is enabled, every active host and guest occupies a seat in the same selected LIVE grid.</p>
           </div></div>}
         </div>
       )}
