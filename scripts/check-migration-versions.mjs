@@ -69,6 +69,7 @@ const expected = [
   "20261219211500_tikora_admin_verification_workflow.sql",
   "20261219220000_retire_legacy_live_pro_badge_storage.sql",
   "20261219230000_secure_live_pro_badge_table_grants.sql",
+  "20261219240000_admin_verification_account_directory.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
