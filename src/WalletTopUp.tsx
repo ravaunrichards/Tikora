@@ -221,7 +221,7 @@ export default function WalletTopUp({
 
   useEffect(() => {
     if (!open || !session || !supabase || nativeStoreBillingRequired || paymentEnvironment !== 'live') {
-      setPaypalSdkReady(false); setCardFieldsReady(false); return;
+      cardFieldsRef.current = null; setPaypalSdkReady(false); setCardFieldsReady(false); return;
     }
     let cancelled = false;
     async function loadPayPalCardSdk() {
@@ -391,7 +391,7 @@ export default function WalletTopUp({
 
         {session ? (
           <div className="wallet-checkout">
-            {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
+            {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
             {paymentEnvironment === 'sandbox' && <p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p>}
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
