@@ -50,6 +50,9 @@ jobs:
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy
 
+      - name: Validate safe provider example configuration
+        run: npm run check:provider-config
+
       - name: Validate canonical Live Pro badge storage and Admin Centre controls
         run: npm run check:live-pro-badges
 
