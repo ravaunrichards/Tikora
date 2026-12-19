@@ -60,7 +60,7 @@ for (const snippet of [
   'guestLayoutSettings[layout].seatCapacity',
   'multi-guest-audio-stage',
   'circularAudioSeats',
-  ".update({ multi_guest_layout: nextLayout })",
+  "supabase.rpc('set_tikora_multi_guest_layout'",
   ".eq('host_id', session.user.id)",
   "setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))",
   'LiveKitParticipantVideo room={liveKitRoom} identity={participant.id}',
