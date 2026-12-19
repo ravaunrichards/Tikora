@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts', 'utf8')
-const migration = readFileSync('supabase/migrations/20261219160000_live_room_automatic_cleanup.sql', 'utf8')
+const migration = readFileSync('supabase/migrations/20261219135912_live_room_automatic_cleanup.sql', 'utf8')
 
 assert.match(edge, /HOST_ABSENCE_GRACE_MS = 5 \* 60 \* 1000/)
 assert.match(edge, /verify_tikora_live_room_cleanup_secret/)

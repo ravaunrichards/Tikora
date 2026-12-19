@@ -15,6 +15,15 @@ for (const snippet of [
 ]) assert.ok(app.includes(snippet), 'Missing LIVE camera control: ' + snippet)
 
 for (const snippet of [
+  'room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)',
+  'room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)',
+  'element.autoplay = true',
+  'element.playsInline = true',
+  'void element.play().catch(() => undefined)',
+  'track.detach(element)',
+]) assert.ok(app.includes(snippet), 'Missing LIVE video preview lifecycle handling: ' + snippet)
+
+for (const snippet of [
   "device.kind === 'videoinput'",
   'Track.Source.Camera',
   "room.switchActiveDevice('videoinput', nextCamera.deviceId)",
