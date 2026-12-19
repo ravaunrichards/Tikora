@@ -85,6 +85,8 @@ export default function WalletTopUp({
   onPaymentReturn,
 }: Props) {
   const [packages, setPackages] = useState<WalletPackage[]>([]);
+  const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
+  const [paymentEnvironment, setPaymentEnvironment] = useState<'live' | 'sandbox'>('live');
   const [topUpSettings, setTopUpSettings] = useState<WalletTopUpSettings | null>(null);
   const [purchaseMode, setPurchaseMode] = useState<'package' | 'custom'>('package');
   const [customCoins, setCustomCoins] = useState('');
@@ -119,6 +121,18 @@ export default function WalletTopUp({
   checkoutSelectionRef.current = purchaseMode === 'custom'
     ? (customPurchaseValid ? { customCoins: customCoinQuantity } : {})
     : (selectedPackage ? { packageId: selectedPackage.id } : {});
+
+  useEffect(() => {
+    if (!open || !session || !supabase) { setIsTikoraAdmin(false); setPaymentEnvironment('live'); return; }
+    let cancelled = false;
+    void supabase.rpc('is_tikora_admin').then(({ data, error }) => {
+      if (cancelled) return;
+      const allowed = !error && data === true;
+      setIsTikoraAdmin(allowed);
+      if (!allowed) setPaymentEnvironment('live');
+    });
+    return () => { cancelled = true; };
+  }, [open, session?.user.id]);
 
   useEffect(() => {
     if (!open || !session || !supabase) return;
@@ -206,12 +220,12 @@ export default function WalletTopUp({
 
 
   useEffect(() => {
-    if (!open || !session || !supabase || nativeStoreBillingRequired) {
+    if (!open || !session || !supabase || nativeStoreBillingRequired || paymentEnvironment !== 'live') {
       setPaypalSdkReady(false); setCardFieldsReady(false); return;
     }
     let cancelled = false;
     async function loadPayPalCardSdk() {
-      const { data, error } = await supabase!.functions.invoke('paypal-public-config');
+      const { data, error } = await supabase!.functions.invoke('paypal-public-config', { body: { paymentEnvironment } });
       if (cancelled) return;
       if (error || !data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
         setCardFieldsError(data?.error ?? error?.message ?? 'Card checkout is not configured yet.'); return;
@@ -234,17 +248,17 @@ export default function WalletTopUp({
     }
     void loadPayPalCardSdk();
     return () => { cancelled = true; };
-  }, [open, session?.user.id, nativeStoreBillingRequired]);
+  }, [open, session?.user.id, nativeStoreBillingRequired, paymentEnvironment]);
 
   useEffect(() => {
     if (!open) { cardFieldsRef.current = null; setCardFieldsReady(false); return; }
-    if (!paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
+    if (paymentEnvironment !== 'live' || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
     const fields = window.paypal.CardFields({
       createOrder: async () => {
         const selection = checkoutSelectionRef.current;
         if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
         const { data, error } = await supabase!.functions.invoke('paypal-create-order', {
-          body: { ...selection, checkoutMode: 'card', requestId: crypto.randomUUID() },
+          body: { ...selection, checkoutMode: 'card', paymentEnvironment, requestId: crypto.randomUUID() },
         });
         if (error || !data?.providerOrderId) throw new Error(data?.error ?? error?.message ?? 'Could not create the card payment.');
         return data.providerOrderId;
@@ -275,7 +289,7 @@ export default function WalletTopUp({
     void fields.NumberField().render('#tikora-card-number');
     void fields.ExpiryField().render('#tikora-card-expiry');
     void fields.CVVField().render('#tikora-card-cvv');
-  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled]);
+  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled, paymentEnvironment]);
 
   // PayPal redirects back to the app after approval. Capture it only after the
   // Supabase session is restored, then remove the query token to prevent replay.
@@ -334,6 +348,7 @@ export default function WalletTopUp({
       const { data, error } = await supabase.functions.invoke('paypal-create-order', {
         body: {
           ...(purchaseMode === 'custom' ? { customCoins: customCoinQuantity } : { packageId: selectedPackage!.id }),
+          paymentEnvironment,
           requestId: crypto.randomUUID(),
         },
       });
@@ -376,6 +391,8 @@ export default function WalletTopUp({
 
         {session ? (
           <div className="wallet-checkout">
+            {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
+            {paymentEnvironment === 'sandbox' && <p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p>}
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
               <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
@@ -456,7 +473,7 @@ export default function WalletTopUp({
                   </button>
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
                 </div>}
-                {!nativeStoreBillingRequired && <div className="wallet-card-entry">
+                {!nativeStoreBillingRequired && paymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Secure card entry powered by PayPal</small></div>
                   <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
                   <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
@@ -480,7 +497,7 @@ export default function WalletTopUp({
               </>
             )}
 
-            {!nativeStoreBillingRequired && <p className="wallet-card-safety">
+            {!nativeStoreBillingRequired && paymentEnvironment === 'live' && <p className="wallet-card-safety">
               Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page. Card checkout availability depends on PayPal eligibility for the merchant and buyer accounts.
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
