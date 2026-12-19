@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import './gifter-badge-admin.css'
 
 type GifterAccount = {
   user_id: string
@@ -113,17 +114,13 @@ export default function GifterBadgeAdmin() {
                 {account.badge_levels.length ? account.badge_levels.map(badgeLevel => <span className="gifter-badge-chip" key={badgeLevel}>Lv {badgeLevel}<button type="button" title={'Revoke level ' + badgeLevel} aria-label={'Revoke gifter badge level ' + badgeLevel} disabled={busy || busyUser !== null} onClick={() => void perform(account, 'remove_badge', badgeLevel)}>×</button></span>) : <span className="admin-footnote">No earned badges</span>}
               </div></td>
               <td><div className="gifter-level-control"><select aria-label={'Set gifter level for ' + (account.username || account.user_id)} value={String(level)} onChange={event => setSelectedLevels(current => ({ ...current, [account.user_id]: event.target.value }))}>{levelOptions.map(option => <option key={option} value={option}>{option === 0 ? 'Level 0 — Reset' : 'Level ' + option}</option>)}</select><button type="button" disabled={busyUser !== null} onClick={() => void perform(account, 'set_level', level)}>Apply</button></div></td>
-              <td><div className="gifter-admin-actions"><button type="button" className="gifter-reset" disabled={busyUser !== null} onClick={() => void perform(account, 'reset_progress')}>Reset progress</button><button type="button" className="gifter-remove-all" disabled={busyUser !== null} onClick={() => void perform(account, 'remove_all_badges')}>Remove all badges</button></div></td>
+              <td><div className="gifter-admin-actions"><input aria-label={'Administrative reason for ' + (account.username || account.user_id)} value={reasons[account.user_id] ?? ''} onChange={event => setReasons(current => ({ ...current, [account.user_id]: event.target.value }))} placeholder="Reason (required)" maxLength={500} /><button type="button" className="gifter-reset" disabled={busyUser !== null} onClick={() => void perform(account, 'reset_progress')}>Reset progress</button><button type="button" className="gifter-remove-all" disabled={busyUser !== null} onClick={() => void perform(account, 'remove_all_badges')}>Remove all badges</button></div></td>
             </tr>
           })}
           {!loading && accounts.length === 0 && <tr><td colSpan={7}>No matching Tikora accounts found.</td></tr>}
           {loading && <tr><td colSpan={7}>Loading gifter accounts…</td></tr>}
         </tbody>
       </table>
-    </div>
-    <div className="gifter-admin-reason">
-      <label htmlFor="gifter-admin-reason">Administrative reason (required for every change)</label>
-      <p>Enter the reason in the account row's reason field before applying a change.</p>
     </div>
     <p className="admin-footnote">Gifter level changes update the existing progression XP and badge records. Revoked individual badges stay revoked during future gift progression until an administrator grants that level again. These controls never debit or credit wallets, edit gift events, alter creator earnings, or modify payment records.</p>
   </div>
