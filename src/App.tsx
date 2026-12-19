@@ -6209,7 +6209,7 @@ function App() {
         </button>
         <nav className="sidebar-nav">
           {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
-            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
+            <button key={item.id} className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
               {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
