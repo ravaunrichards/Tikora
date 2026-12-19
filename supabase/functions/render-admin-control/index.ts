@@ -315,11 +315,11 @@ Deno.serve(async (request: Request) => {
   try { body = asObject(await request.json()) } catch { return json({ ok: false, error: 'Invalid JSON body.' }, 400) }
   try {
     const data = await handle(String(body.action ?? ''), asObject(body.payload), authData.user.id)
-    return json(200, { ok: true, data })
+    return json({ ok: true, data })
   } catch (cause) {
     const error = cause as Error & { code?: string; status?: number }
     const code = error.code ?? 'render_operation_failed'
     const status = code === 'render_not_configured' || code === 'render_workspace_not_configured' ? 200 : error.status === 401 || error.status === 403 || error.status === 429 ? error.status : 400
-    return json(status, { ok: false, code, error: error.message || 'Render administration request failed.' })
+    return json({ ok: false, code, error: error.message || 'Render administration request failed.' }, status)
   }
 })
