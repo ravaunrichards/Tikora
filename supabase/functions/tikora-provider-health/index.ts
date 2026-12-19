@@ -7,6 +7,18 @@ function json(body: Record<string, unknown>, status = 200) {
     headers: { 'Content-Type': 'application/json' },
   })
 }
+function liveKitHttpUrl(value: string): string {
+  let endpoint: URL
+  try { endpoint = new URL(value.trim()) }
+  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
+  if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
+  else if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
+  if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
+    throw new Error('LIVEKIT_URL must use a secure wss:// or https:// endpoint.')
+  }
+  return endpoint.toString().replace(/\/$/, '')
+}
+
 
 async function checkLiveKit() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
@@ -16,16 +28,7 @@ async function checkLiveKit() {
   if (!configured) return { configured, connected: false }
 
   try {
-    // LiveKit browser clients use ws(s)://, but the server SDK requires an HTTP(S) API URL.
-    // Normalize the scheme without changing the configured host, port, or path.
-    const serverUrl = new URL(url)
-    if (serverUrl.protocol === 'wss:') serverUrl.protocol = 'https:'
-    else if (serverUrl.protocol === 'ws:') serverUrl.protocol = 'http:'
-    if (serverUrl.protocol !== 'https:' && serverUrl.protocol !== 'http:') {
-      return { configured: true, connected: false, reason: 'invalid_server_url_scheme' }
-    }
-    const normalizedUrl = serverUrl.toString()
-    const service = new RoomServiceClient(normalizedUrl.endsWith('/') ? normalizedUrl.slice(0, -1) : normalizedUrl, apiKey, apiSecret)
+    const service = new RoomServiceClient(liveKitHttpUrl(url), apiKey, apiSecret)
     await service.listRooms()
     return { configured: true, connected: true }
   } catch {
