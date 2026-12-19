@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:migrations": "node scripts/check-migration-versions.mjs",
     "check:live-room-policy": "node scripts/check-live-room-policy.mjs",
+    "check:provider-config": "node scripts/check-provider-config.mjs",
     "check:navigation-availability": "node scripts/check-navigation-availability.mjs",
     "check:references": "node scripts/check-reference-manifest.mjs",
     "check:gift-catalogue": "node scripts/check-gift-catalogue.mjs",
