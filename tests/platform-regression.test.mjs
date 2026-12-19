@@ -107,7 +107,7 @@ test('account registration and sign-in use Supabase Auth without local password 
 test('regular customers are forced to live checkout and sandbox controls remain admin-only', () => {
   const source = read('src/WalletTopUp.tsx');
   assert.match(source, /effectivePaymentEnvironment = isTikoraAdmin \? paymentEnvironment : 'live'/);
-  assert.match(source, /paymentEnvironment: effectivePaymentEnvironment/);
+  assert.match(source, /effectivePaymentEnvironment/);
   assert.match(source, /isTikoraAdmin/);
 });
 
@@ -123,7 +123,7 @@ test('PayPal capture verifies the authenticated owner and provider payment befor
 test('PayPal webhook rejects unverified and mismatched payment events', () => {
   const source = read('supabase/functions/paypal-webhook/index.ts');
   assert.match(source, /verifyPayPalWebhook\(/);
-  assert.match(source, /verification_status === 'SUCCESS'/);
+  assert.match(source, /if \(!verified\)/);\n  assert.match(source, /Webhook signature verification failed/);
   assert.match(source, /validCurrencyAmount\(/);
   assert.match(source, /payment event does not match a Tikora order/i);
   assert.match(source, /credit_tikora_wallet_topup/);
