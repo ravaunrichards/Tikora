@@ -9,7 +9,7 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
-  readFile('supabase/migrations/20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
+  readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
 ])
 
 const layouts = [
