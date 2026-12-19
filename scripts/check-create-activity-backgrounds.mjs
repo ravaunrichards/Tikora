@@ -28,6 +28,7 @@ assert.ok(menuCss.includes('.creation-menu-grid'), 'Create menu must include its
 assert.ok(livekit.includes('backgroundName?: string'), 'LiveKit compositor must accept a background selection')
 assert.ok(livekit.includes('drawTikoraLiveBackground(context, width, height, backgroundName)'), 'Background presets must be composited into the published video')
 assert.ok(livekit.includes("'Cute Hearts': 'saturate(1.12) brightness(1.04)'"), 'LIVE compositor must support Creator Studio catalog filters')
+assert.ok(docs.includes('filter approximations, not full animated particles'), 'LIVE Studio docs must distinguish catalog filter approximations from animated effects')
 assert.ok(livekit.indexOf('const frame = backgroundContext.getImageData') < livekit.indexOf('context.filter = liveVideoFilter(options.effectName ?? \'\')', livekit.indexOf('const frame = backgroundContext.getImageData')), 'Green screen must be keyed before color filters are applied')
 assert.ok(livekit.includes('greenDominance > 34'), 'Green-screen pixels must be removed by chroma key')
 assert.ok(livekit.includes('backgroundContext.putImageData(frame, 0, 0)'), 'Processed camera frame must be placed over the replacement background')
