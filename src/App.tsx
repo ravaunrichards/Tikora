@@ -45,6 +45,29 @@ type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'l
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
+type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
+const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
+  seatCapacity: Math.min(item.slots, 8), seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
+}])) as Record<RoomLayout, GuestLayoutSettings>
+function mergeGuestLayoutSettings(value: unknown): Record<RoomLayout, GuestLayoutSettings> {
+  const merged = { ...defaultGuestLayoutSettings }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return merged
+  const source = value as Record<string, unknown>
+  for (const item of multiGuestLayouts) {
+    const candidate = source[item.name]
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
+    const settings = candidate as Record<string, unknown>
+    const maxSeats = Math.min(item.slots, 8)
+    merged[item.name] = {
+      seatCapacity: typeof settings.seatCapacity === 'number' && Number.isInteger(settings.seatCapacity)
+        ? Math.max(1, Math.min(maxSeats, settings.seatCapacity)) : merged[item.name].seatCapacity,
+      seatsLocked: typeof settings.seatsLocked === 'boolean' ? settings.seatsLocked : merged[item.name].seatsLocked,
+      showParticipantNames: typeof settings.showParticipantNames === 'boolean' ? settings.showParticipantNames : merged[item.name].showParticipantNames,
+      circularAudioSeats: typeof settings.circularAudioSeats === 'boolean' ? settings.circularAudioSeats : merged[item.name].circularAudioSeats,
+    }
+  }
+  return merged
+}
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
@@ -697,6 +720,7 @@ function App() {
   const [guestInvites, setGuestInvites] = useState<GuestInvite[]>([])
   const [multiGuestEnabled, setMultiGuestEnabled] = useState(true)
   const [multiGuestLimit, setMultiGuestLimit] = useState(8)
+  const [guestLayoutSettings, setGuestLayoutSettings] = useState<Record<RoomLayout, GuestLayoutSettings>>(() => mergeGuestLayoutSettings(null))
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [search, setSearch] = useState('')
@@ -2180,7 +2204,7 @@ function App() {
           .eq('room_id', liveRoomId).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         apiClient.from('live_battles').select('id, team_a_score, team_b_score')
           .eq('room_id', liveRoomId).eq('status', 'active').maybeSingle(),
-        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoomId).maybeSingle(),
+        apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, multi_guest_layout_settings, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoomId).maybeSingle(),
       ])
       if (cancelled) return
       let recordingActive = false
@@ -2201,6 +2225,7 @@ function App() {
         setLiveCoHostsEnabled(roomConfig.cohost_enabled)
         setArrangement(arrangementFromDatabase(roomConfig.cohost_format))
         setLayout(layoutFromDatabase(roomConfig.multi_guest_layout))
+        setGuestLayoutSettings(mergeGuestLayoutSettings(roomConfig.multi_guest_layout_settings))
         setLiveCommentsEnabled(roomConfig.comments_enabled !== false)
         setLiveQuality(videoQualityFromDatabase(roomConfig.video_quality))
         setLiveReplayEnabled(roomConfig.replay_enabled !== false)
@@ -3523,16 +3548,34 @@ function App() {
     notify(enabled ? 'Multi-Guest is enabled for this LIVE.' : 'Multi-Guest is disabled for this LIVE.')
   }
 
+  async function saveGuestLayoutSettings(layoutName: RoomLayout, nextSettings: GuestLayoutSettings) {
+    if (!activeRoom?.isMine || !supabase || !session || !activeRoom.id) {
+      notify('Only the LIVE host can change guest-seat layout settings.')
+      return
+    }
+    const { error } = await supabase.rpc('set_tikora_multi_guest_layout_settings', {
+      p_room_id: activeRoom.id,
+      p_layout: layoutName,
+      p_settings: nextSettings,
+    })
+    if (error) {
+      notify('Guest-seat settings could not be saved: ' + error.message)
+      return
+    }
+    setGuestLayoutSettings((current) => ({ ...current, [layoutName]: nextSettings }))
+    notify(layoutName + ' guest-seat settings saved.')
+  }
+
   async function chooseMultiGuestLayout(nextLayout: RoomLayout) {
     if (!activeRoom?.isMine) {
       notify('Only the LIVE host can change the Multi-Guest stage layout.')
       return
     }
     if (supabase && session && activeRoom.id) {
-      const { error } = await supabase.from('live_rooms')
-        .update({ multi_guest_layout: nextLayout })
-        .eq('id', activeRoom.id)
-        .eq('host_id', session.user.id)
+      const { error } = await supabase.rpc('set_tikora_multi_guest_layout', {
+        p_room_id: activeRoom.id,
+        p_layout: nextLayout,
+      })
       if (error) {
         notify('Multi-Guest layout could not be saved: ' + error.message)
         return
@@ -6265,21 +6308,21 @@ function App() {
                   })
                 })()}
               </div>}
-              {activeRoom.mode !== 'Audio only' && participants.some((participant) => participant.role === 'Guest') && (
-                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-')}>
-                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{participants.filter((participant) => participant.role === 'Guest').length} guests · {layout}</span></div>
+              {participants.some((participant) => participant.role === 'Guest') && (
+                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')}>
+                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.role === 'Guest').length, guestLayoutSettings[layout].seatCapacity)} / {guestLayoutSettings[layout].seatCapacity} seats · {layout}</span></div>
                   <div className="multi-guest-stage-grid">
-                    {participants.filter((participant) => participant.role === 'Guest').map((participant, index) => (
+                    {participants.filter((participant) => participant.role === 'Guest').slice(0, guestLayoutSettings[layout].seatCapacity).map((participant, index) => (
                       <div className="stage-tile" key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
                         {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : participant.id === session?.user.id && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
-                        <div className="tile-name"><span>MULTI-GUEST</span><strong>{participant.name}</strong></div>
+                        {guestLayoutSettings[layout].showParticipantNames && <div className="tile-name"><span>MULTI-GUEST</span><strong>{participant.name}</strong></div>}
                         <span className="tile-mic">♫</span>
                       </div>
                     ))}
                   </div>
                 </section>
               )}
-              {activeRoom.mode === 'Audio only' ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · Camera, host tiles and guest tiles are not displayed</div> : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}
+              {activeRoom.mode === 'Audio only' ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · {participants.filter((participant) => participant.role === 'Guest').length} circular guest seats</div> : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
@@ -6383,6 +6426,16 @@ function App() {
               <button className={multiGuestEnabled ? 'button button-follow' : 'button button-outline'} onClick={() => void saveMultiGuestSettings(!multiGuestEnabled)}>{multiGuestEnabled ? 'Enabled · Turn off' : 'Disabled · Turn on'}</button>
               <label><span>Guest capacity</span><select value={multiGuestLimit} onChange={(event) => void saveMultiGuestSettings(multiGuestEnabled, Number(event.target.value))}><option value={2}>2 guests</option><option value={4}>4 guests</option><option value={6}>6 guests</option><option value={8}>8 guests</option></select></label>
             </div>
+            <section className="guest-layout-settings-panel">
+              <div className="guest-layout-settings-heading"><div><strong>Independent guest-seat layout settings</strong><span>Each layout keeps its own saved seat controls.</span></div><button type="button" className="button button-outline" onClick={() => setLayoutOpen(true)}>Browse layouts</button></div>
+              <label className="guest-layout-select"><span>Configure layout</span><select value={layout} onChange={(event) => void chooseMultiGuestLayout(event.target.value as RoomLayout)}>{multiGuestLayouts.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
+              <div className="guest-layout-active-name"><strong>{layout}</strong><span>{multiGuestLayouts.find((item) => item.name === layout)?.detail}</span></div>
+              <label className="guest-layout-setting-row"><span>Guest-seat capacity</span><select value={guestLayoutSettings[layout].seatCapacity} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatCapacity: Number(event.target.value) })}>{Array.from({ length: Math.min(multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 8, 8, multiGuestLimit) }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} {count === 1 ? 'seat' : 'seats'}</option>)}</select></label>
+              <label className="guest-layout-toggle"><span><strong>Lock this layout's seats</strong><small>Prevent new guest invitations and seat joins.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].seatsLocked} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatsLocked: event.target.checked })} /></label>
+              <label className="guest-layout-toggle"><span><strong>Show participant names</strong><small>Display guest names on this layout's seats.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].showParticipantNames} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], showParticipantNames: event.target.checked })} /></label>
+              <label className="guest-layout-toggle"><span><strong>Circular audio seats</strong><small>Use circular participant seats in Audio-only LIVE.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].circularAudioSeats} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], circularAudioSeats: event.target.checked })} /></label>
+              {!activeRoom.isMine && <p className="demo-caption">Only the LIVE host can edit this layout's settings.</p>}
+            </section>
             <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.role === 'Guest').length} / {multiGuestLimit} guests joined</span></div>
             <div className="multi-guest-roster">
               {participants.filter((item) => item.role === 'Guest').map((guest) => <div className="cohost-creator" key={guest.id}><Avatar initials={guest.initials} color={guest.color} /><div><strong>{guest.name}</strong><span>Multi-Guest participant · Joined LIVE</span></div><button className="pending-decline" onClick={() => void removeMultiGuest(guest.id)}>Remove</button></div>)}
