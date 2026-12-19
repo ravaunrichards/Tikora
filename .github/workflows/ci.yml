@@ -119,6 +119,9 @@ jobs:
       - name: Validate LIVE camera flip and landscape controls
         run: npm run check:live-camera-controls
 
+      - name: Validate LIVE full-screen viewport layout across device classes
+        run: npm run check:live-viewport
+
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
