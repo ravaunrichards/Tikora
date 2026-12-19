@@ -1,0 +1,75 @@
+.creation-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 10, 22, .72);
+  backdrop-filter: blur(12px);
+}
+.creation-menu-dialog {
+  width: min(100%, 620px);
+  padding: 26px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 24px;
+  background: var(--surface, #171827);
+  color: var(--text, #fff);
+  box-shadow: 0 28px 90px rgba(0,0,0,.4);
+}
+.creation-menu-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.creation-menu-heading h2 { margin: 7px 0 5px; font-size: clamp(1.25rem, 3vw, 1.7rem); }
+.creation-menu-heading p { margin: 0; color: var(--muted, #a7a8b8); }
+.creation-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.creation-menu-option {
+  display: flex;
+  min-height: 145px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 18px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 18px;
+  background: rgba(255,255,255,.035);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s ease, background .18s ease;
+}
+.creation-menu-option:hover, .creation-menu-option:focus-visible {
+  border-color: var(--accent, #dc4c91);
+  background: rgba(255,255,255,.075);
+  transform: translateY(-2px);
+  outline: none;
+}
+.creation-menu-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(255,255,255,.09);
+  font-size: 1.35rem;
+}
+.creation-menu-icon.photo { color: #ff9bcb; }
+.creation-menu-icon.video { color: #86c8ff; }
+.creation-menu-icon.live { color: #ff7777; }
+.creation-menu-icon.studio { color: #d5acff; }
+.creation-menu-option strong { font-size: 1rem; }
+.creation-menu-option small { color: var(--muted, #a7a8b8); line-height: 1.4; }
+@media (max-width: 520px) {
+  .creation-menu-dialog { padding: 20px; border-radius: 20px; }
+  .creation-menu-option { min-height: 132px; padding: 14px; }
+}
+
+.creation-menu-icon.text { color: #9ce8d5; }
