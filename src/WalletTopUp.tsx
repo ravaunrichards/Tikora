@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
@@ -24,6 +24,10 @@ type WalletTopUpOrder = {
   created_at: string;
   credited_at: string | null;
 };
+
+declare global {
+  interface Window { paypal?: any }
+}
 
 type Props = {
   open: boolean;
@@ -94,6 +98,11 @@ export default function WalletTopUp({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [paypalSdkReady, setPaypalSdkReady] = useState(false);
+  const [cardFieldsReady, setCardFieldsReady] = useState(false);
+  const [cardFieldsError, setCardFieldsError] = useState('');
+  const cardFieldsRef = useRef<any>(null);
+  const checkoutSelectionRef = useRef<{ packageId?: string; customCoins?: number }>({});
   const nativeStoreBillingRequired = Capacitor.isNativePlatform();
   const customQuickAmounts = [100, 500, 1000, 5000, 10000, 25000]
     .filter((coins) => coins >= (topUpSettings?.min_custom_coins ?? 0) && coins <= (topUpSettings?.max_custom_coins ?? -1));
@@ -107,6 +116,9 @@ export default function WalletTopUp({
     ? Math.round(customCoinQuantity * Number(topUpSettings.price_per_coin) * 100) / 100 : 0;
   const customPurchaseValid = Boolean(topUpSettings?.custom_enabled && Number.isSafeInteger(customCoinQuantity) &&
     customCoinQuantity >= topUpSettings.min_custom_coins && customCoinQuantity <= topUpSettings.max_custom_coins && customAmount > 0);
+  checkoutSelectionRef.current = purchaseMode === 'custom'
+    ? (customPurchaseValid ? { customCoins: customCoinQuantity } : {})
+    : (selectedPackage ? { packageId: selectedPackage.id } : {});
 
   useEffect(() => {
     if (!open || !session || !supabase) return;
@@ -191,6 +203,77 @@ export default function WalletTopUp({
     void loadTopUpHistory();
     return () => { cancelled = true; };
   }, [open, session?.user.id, historyRefreshKey]);
+
+
+  useEffect(() => {
+    if (!open || !session || !supabase || nativeStoreBillingRequired) {
+      setPaypalSdkReady(false); setCardFieldsReady(false); return;
+    }
+    let cancelled = false;
+    async function loadPayPalCardSdk() {
+      const { data, error } = await supabase!.functions.invoke('paypal-public-config');
+      if (cancelled) return;
+      if (error || !data?.clientId || typeof data.clientId !== 'string') {
+        setCardFieldsError(data?.error ?? error?.message ?? 'Card checkout is not configured yet.'); return;
+      }
+      const existing = document.querySelector<HTMLScriptElement>('script[data-tikora-paypal-card-sdk]');
+      if (window.paypal?.CardFields) { setPaypalSdkReady(true); return; }
+      if (existing) {
+        existing.addEventListener('load', () => { if (!cancelled) setPaypalSdkReady(true); }, { once: true });
+        existing.addEventListener('error', () => { if (!cancelled) setCardFieldsError('PayPal card checkout could not load.'); }, { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.dataset.tikoraPaypalCardSdk = 'true';
+      script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(data.clientId) + '&components=card-fields&currency=USD&intent=capture';
+      script.async = true;
+      script.onload = () => { if (!cancelled) setPaypalSdkReady(true); };
+      script.onerror = () => { if (!cancelled) setCardFieldsError('PayPal card checkout could not load. Please use the secure PayPal checkout option.'); };
+      document.head.appendChild(script);
+    }
+    void loadPayPalCardSdk();
+    return () => { cancelled = true; };
+  }, [open, session?.user.id, nativeStoreBillingRequired]);
+
+  useEffect(() => {
+    if (!open || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
+    const fields = window.paypal.CardFields({
+      createOrder: async () => {
+        const selection = checkoutSelectionRef.current;
+        if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
+        const { data, error } = await supabase!.functions.invoke('paypal-create-order', {
+          body: { ...selection, checkoutMode: 'card', requestId: crypto.randomUUID() },
+        });
+        if (error || !data?.providerOrderId) throw new Error(data?.error ?? error?.message ?? 'Could not create the card payment.');
+        return data.providerOrderId;
+      },
+      onApprove: async (data: { orderID: string }) => {
+        setCheckoutBusy(true); setCheckoutMessage('Confirming your card payment securely…');
+        const { data: result, error } = await supabase!.functions.invoke('paypal-capture-order', { body: { providerOrderId: data.orderID } });
+        if (error || !result?.success || !Number.isFinite(Number(result.coins))) {
+          setCheckoutMessage(result?.error ?? error?.message ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
+          setCheckoutError(true);
+        } else {
+          onBalanceUpdated(Number(result.coins));
+          setCheckoutMessage(result.alreadyCredited ? 'This payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
+          setCheckoutError(false);
+        }
+        setCheckoutBusy(false); setHistoryRefreshKey((current) => current + 1);
+      },
+      onError: (error: unknown) => {
+        setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be completed.');
+        setCheckoutError(true); setCheckoutBusy(false);
+      },
+    });
+    if (!fields.isEligible()) {
+      setCardFieldsError('Direct card entry is not enabled for this PayPal merchant account. You can still continue to PayPal checkout.'); return;
+    }
+    cardFieldsRef.current = fields; setCardFieldsError(''); setCardFieldsReady(true);
+    void fields.NameField().render('#tikora-card-name');
+    void fields.NumberField().render('#tikora-card-number');
+    void fields.ExpiryField().render('#tikora-card-expiry');
+    void fields.CVVField().render('#tikora-card-cvv');
+  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled]);
 
   // PayPal redirects back to the app after approval. Capture it only after the
   // Supabase session is restored, then remove the query token to prevent replay.
