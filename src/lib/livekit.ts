@@ -268,7 +268,6 @@ export async function startTikoraLiveVideoEffects(
         drawTikoraLiveBackground(context, width, height, backgroundName)
         backgroundContext.clearRect(0, 0, width, height)
         backgroundContext.save()
-        backgroundContext.filter = liveVideoFilter(options.effectName ?? '')
         backgroundContext.drawImage(video, 0, 0, width, height)
         backgroundContext.restore()
         const frame = backgroundContext.getImageData(0, 0, width, height)
@@ -286,7 +285,10 @@ export async function startTikoraLiveVideoEffects(
           }
         }
         backgroundContext.putImageData(frame, 0, 0)
+        context.save()
+        context.filter = liveVideoFilter(options.effectName ?? '')
         context.drawImage(backgroundCanvas, 0, 0, width, height)
+        context.restore()
       } else {
         context.save()
         context.filter = liveVideoFilter(options.effectName ?? '')
@@ -380,8 +382,35 @@ function liveVideoFilter(effectName: string): string {
     'High Contrast': 'contrast(1.35) saturate(1.15)',
     'Dreamy': 'brightness(1.12) saturate(1.2)',
     'Neon': 'contrast(1.25) saturate(1.8) hue-rotate(18deg)',
+    'Cute Hearts': 'saturate(1.12) brightness(1.04)',
+    'Pink Hearts': 'saturate(1.25) hue-rotate(-8deg)',
+    'Star Rain': 'contrast(1.06) brightness(1.12)',
+    'Snowburst': 'saturate(.72) brightness(1.16)',
+    'Club Lights': 'saturate(1.45) contrast(1.08)',
+    'Club Mood': 'hue-rotate(28deg) saturate(1.35)',
+    'Throb': 'contrast(1.18) saturate(1.2)',
+    'Trembling': 'contrast(1.08) saturate(1.08)',
+    'Iridescent': 'saturate(1.42) hue-rotate(12deg)',
+    'Blue Mosaic': 'hue-rotate(165deg) saturate(1.18)',
+    'Heart Rays': 'saturate(1.26) brightness(1.08)',
+    'Chroma Zoom': 'saturate(1.5) contrast(1.12)',
+    'Black Flash': 'brightness(.78) contrast(1.28)',
+    'Flicker': 'contrast(1.15) brightness(1.06)',
+    'Unreal II': 'saturate(1.6) contrast(1.08)',
+    'White Flash': 'brightness(1.22) contrast(.9)',
+    'Clean Portrait': 'contrast(1.04) saturate(1.03)',
+    'Warm Studio': 'sepia(.12) saturate(1.12)',
+    'Opening Spark': 'brightness(1.16) saturate(1.32) contrast(1.06)',
+    'Closing Glow': 'sepia(.16) brightness(1.13) saturate(1.22)',
+    'Golden Hour': 'sepia(.2) saturate(1.22) brightness(1.08)',
+    'Negative Split': 'invert(.7) contrast(1.15)',
+    'Negative Wave': 'invert(.45) hue-rotate(160deg)',
+    'Color Negative': 'invert(1) hue-rotate(180deg)',
+    'VHS Glitch': 'contrast(1.18) saturate(1.35) hue-rotate(-10deg)',
+    'Light Leaks': 'brightness(1.16) saturate(1.22)',
     'Comic Book': 'contrast(1.55) saturate(1.5)',
     'Surveillance': 'grayscale(1) contrast(1.2)',
+    'Quick Speed': 'contrast(1.12) saturate(1.14)',
   }
   return filters[effectName] ?? 'none'
 }
