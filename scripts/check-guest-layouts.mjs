@@ -66,7 +66,7 @@ for (const snippet of [
   'Multi-Guest stage layout',
   'chooseMultiGuestLayout(option.name)',
   'set_tikora_multi_guest_layout_settings',
-  'guestLayoutSettings[layout].seatCapacity',
+  'guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)',
   'multi-guest-audio-stage',
   'circularAudioSeats',
   "supabase.rpc('set_tikora_multi_guest_layout'",
