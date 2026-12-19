@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Run automated diagnostics and platform regression tests
+        run: npm test
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3.2.0
         with:
@@ -46,9 +49,6 @@ jobs:
 
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
-
-      - name: Validate Supabase least-privilege function defaults
-        run: npm run check:supabase-security
 
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy
@@ -118,9 +118,6 @@ jobs:
 
       - name: Validate LIVE camera flip and landscape controls
         run: npm run check:live-camera-controls
-
-      - name: Validate LIVE full-screen viewport layout across device classes
-        run: npm run check:live-viewport
 
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
@@ -233,3 +230,15 @@ jobs:
       - name: Verify production Supabase configuration in the bundle
         if: steps.supabase-env.outputs.production_supabase_configured == 'true'
         run: npm run check:production-build
+
+      - name: Run full Tikora diagnostics and generate JSON report
+        run: npm run diagnostics
+
+      - name: Upload Tikora diagnostics report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tikora-diagnostics-${{ github.run_number }}
+          path: artifacts/diagnostics/tikora-diagnostics.json
+          if-no-files-found: warn
+          retention-days: 14
