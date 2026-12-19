@@ -6203,21 +6203,12 @@ function App() {
                   <span><strong>{event.senderName}</strong> sent {event.quantity > 1 ? event.quantity + ' × ' : ''}{event.giftName} to {event.recipientName}{event.comboCount > 1 ? <b> · {event.comboCount}× combo</b> : null}</span>
                 </div>)}
               </div>
-              {activeRoom.mode !== 'Audio only' && <div className="cohost-arrangement-bar">
-                <div className="cohost-arrangement-copy"><strong>Host composition</strong><span>Co-host roles stay separate from Multi-Guest participants.</span></div>
-                <div className="cohost-arrangement-options">
-                  {coHostArrangements.map((option) => (
-                    <button key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} disabled={!activeRoom.isMine} onClick={() => chooseArrangement(option.id)}>
-                      <strong>{option.label}</strong><small>{option.description}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>}
+              
               {activeRoom.mode === 'Audio only' ? (
                 <section className="audio-only-live-stage" aria-label="Audio-only LIVE broadcast">
                   <img className="audio-only-seat-reference" src={audioOnlyReference} alt="Empty audio-only LIVE participant seats" />
                 </section>
-              ) : <div className={'room-stage stage-hosts ' + (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams')}>
+              ) : <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
                 {(() => {
                   const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
                   const renderHostPlaceholder = (key: string) => (
@@ -6232,6 +6223,12 @@ function App() {
                       <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
                     </div>
                   )
+
+                  const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
+                  if (!coHostSessionActive) {
+                    const regularHost = hostParticipants.find((participant) => participant.role === 'Host') ?? hostParticipants[0]
+                    return regularHost ? renderHostTile(regularHost, 0) : null
+                  }
 
                   if (arrangement === 'Team 2v2') {
                     return (['a', 'b'] as Team[]).map((team) => {
@@ -6282,7 +6279,7 @@ function App() {
                     </>
                     : null}
                 {activeRoom.mode !== 'Audio only' && <>
-                  <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Layout</small></button>
+                  <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Guest layout</small></button>
                   <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                   <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
                 </>}
@@ -6391,6 +6388,12 @@ function App() {
           </div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
+            <div className="cohost-arrangement-bar">
+              <div className="cohost-arrangement-copy"><strong>Co-host composition</strong><span>Choose the independent-host layout for this Co-host session.</span></div>
+              <div className="cohost-arrangement-options">
+                {coHostArrangements.map((option) => <button type="button" key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} disabled={!activeRoom.isMine} onClick={() => void chooseArrangement(option.id)}><strong>{option.label}</strong><small>{option.description}</small></button>)}
+              </div>
+            </div>
             <div className="cohost-filter-tabs">{(['Friends','Quick invites','People you may know','Suggested'] as const).map((tab) => <button key={tab} className={cohostTab === tab ? 'cohost-filter-tab active' : 'cohost-filter-tab'} onClick={() => setCohostTab(tab)}>{tab}</button>)}</div>
             <div className="search-box cohost-search"><TikoraIcon3D name="search" size={19} /><input value={cohostSearch} onChange={(event) => setCohostSearch(event.target.value)} placeholder="Search creators by name or username" /></div>
             <div className="cohost-preference-row">
