@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { RoomEvent, Track, type Room } from 'livekit-client'
@@ -6206,15 +6206,19 @@ function App() {
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
           {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
-            <button key={item.id} className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-              {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
-              {item.id === 'inbox' && <i className="nav-unread" />}
-            </button>
+            <Fragment key={item.id}>
+              {item.id === 'more' && (
+                <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
+                  <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
+                </button>
+              )}
+              <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
+                {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
+                {item.id === 'inbox' && <i className="nav-unread" />}
+              </button>
+            </Fragment>
           ))}
         </nav>
-        <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
-          <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
-        </button>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" />
           <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
