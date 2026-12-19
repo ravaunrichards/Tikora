@@ -78,9 +78,9 @@ export default function VerificationAdmin() {
     if (!supabase || query.trim().length === 1) { setError('Enter at least two characters or clear search to browse all accounts.'); return }
     setBusyId('search')
     setError('')
-    const { data, error: searchError } = await supabase.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: page * pageSize })
+    const { data, error: searchError } = await supabase.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: 0 })
     if (searchError) setError(searchError.message)
-    else { const rows = (data ?? []) as AccountResult[]; setAccounts(rows); setHasMore(rows.length === pageSize) }
+    else { const rows = (data ?? []) as AccountResult[]; setAccounts(rows); setHasMore(rows.length === pageSize); setPage(0) }
     setBusyId('')
   }
 
@@ -148,11 +148,15 @@ export default function VerificationAdmin() {
         <button type="submit" disabled={busyId === 'search'}>{busyId === 'search' ? 'Searching…' : 'Search accounts'}</button>
       </form>
       <label className="vadmin-public-note">Optional public verification note (max 240 characters)<input maxLength={240} value={publicNote} onChange={event => setPublicNote(event.target.value)} placeholder="Official creator / public figure" /></label>
-      <div className="vadmin-list">{accounts.map(account => <article className="vadmin-account" key={account.user_id}>
-        <div><strong>{account.display_name || account.username || 'Tikora member'}</strong><span>@{account.username || '—'} · {account.email}</span></div>
-        {account.verified_at ? <><span className="vadmin-status approved">✓ Verified</span><button className="secondary" type="button" disabled={Boolean(busyId)} onClick={() => void setManualVerification(account, false)}>Revoke</button></>
-          : <button type="button" disabled={Boolean(busyId)} onClick={() => void setManualVerification(account, true)}>Grant verification</button>}
-      </article>)}</div>
+      <div className="vadmin-table-wrap"><table className="vadmin-table"><thead><tr><th>Account</th><th>Email</th><th>Status</th><th>Verified since</th><th>Action</th></tr></thead><tbody>
+        {accounts.map(account => <tr key={account.user_id}><td><strong>{account.display_name || account.username || 'Tikora member'}</strong><small>@{account.username || '—'}</small></td><td>{account.email || '—'}</td><td><span className={'vadmin-status ' + (account.verified_at ? 'approved' : 'pending')}>{account.verified_at ? 'Verified' : 'Not verified'}</span></td><td>{dateLabel(account.verified_at)}</td><td>{account.verified_at ? <button className="secondary" type="button" disabled={Boolean(busyId)} onClick={() => void setManualVerification(account, false)}>Remove verification</button> : <button type="button" disabled={Boolean(busyId)} onClick={() => void setManualVerification(account, true)}>Add verification</button>}</td></tr>)}
+        {loadingAccounts && <tr><td colSpan={5}>Loading accounts…</td></tr>}
+        {!loadingAccounts && accounts.length === 0 && <tr><td colSpan={5}>No accounts found.</td></tr>}
+      </tbody></table></div>
+      <div className="vadmin-pagination"><span>Page {page + 1} · {accounts.length} accounts shown</span><div>
+        <button type="button" className="secondary" disabled={page === 0 || Boolean(busyId)} onClick={() => { const next = Math.max(0, page - 1); setPage(next); void supabase?.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: next * pageSize }).then(({ data }) => setAccounts((data ?? []) as AccountResult[])) }}>Previous</button>
+        <button type="button" disabled={!hasMore || Boolean(busyId)} onClick={() => { const next = page + 1; setPage(next); void supabase?.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: next * pageSize }).then(({ data }) => { const rows = (data ?? []) as AccountResult[]; setAccounts(rows); setHasMore(rows.length === pageSize) }) }}>Next</button>
+      </div></div>
     </section>
     <p className="vadmin-footnote">Verification is a platform identity designation, not an endorsement. Only authorized administrators can approve, grant or revoke the public checkmark. Every decision is recorded in the administrative audit log.</p>
   </section>
