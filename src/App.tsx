@@ -6309,17 +6309,37 @@ function App() {
                   })
                 })()}
               </div>}
-              {participants.some((participant) => participant.role === 'Guest') && (
-                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')}>
+              {multiGuestEnabled && (
+                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')} aria-label={layout + ' Multi-Guest seats'}>
                   <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.role === 'Guest').length, guestLayoutSettings[layout].seatCapacity)} / {guestLayoutSettings[layout].seatCapacity} seats · {layout}</span></div>
                   <div className="multi-guest-stage-grid">
-                    {participants.filter((participant) => participant.role === 'Guest').slice(0, guestLayoutSettings[layout].seatCapacity).map((participant, index) => (
-                      <div className="stage-tile" key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                        {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : participant.id === session?.user.id && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
-                        {guestLayoutSettings[layout].showParticipantNames && <div className="tile-name"><span>MULTI-GUEST</span><strong>{participant.name}</strong></div>}
-                        <span className="tile-mic">♫</span>
-                      </div>
-                    ))}
+                    {(() => {
+                      const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, guestLayoutSettings[layout].seatCapacity)
+                      return Array.from({ length: guestLayoutSettings[layout].seatCapacity }, (_, index) => {
+                        const participant = guestParticipants[index]
+                        if (!participant) return (
+                          <button
+                            type="button"
+                            className="stage-tile guest-seat-empty"
+                            key={'empty-' + layout + '-' + index}
+                            onClick={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
+                            disabled={!activeRoom.isMine}
+                            aria-label={'Guest seat ' + (index + 1) + ' available'}
+                          >
+                            <span className="guest-seat-empty-plus">＋</span>
+                            <strong>Guest seat {index + 1}</strong>
+                            <small>{activeRoom.isMine ? 'Invite a guest' : 'Available seat'}</small>
+                          </button>
+                        )
+                        return (
+                          <div className="stage-tile" key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
+                            {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : participant.id === session?.user.id && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
+                            {guestLayoutSettings[layout].showParticipantNames && <div className="tile-name"><span>MULTI-GUEST</span><strong>{participant.name}</strong></div>}
+                            <span className="tile-mic">♫</span>
+                          </div>
+                        )
+                      })
+                    })()}
                   </div>
                 </section>
               )}
