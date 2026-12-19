@@ -25,6 +25,8 @@ assert.ok(backend.includes("case 'set_env_var'") && backend.includes("case 'dele
 assert.ok(backend.includes("'/env-vars/'"), 'Per-variable endpoints must be used; full environment replacement is not allowed.')
 assert.ok(backend.includes("case 'suspend_service'") && backend.includes("case 'resume_service'"))
 assert.ok(backend.includes("case 'trigger_deploy'"))
+assert.ok(backend.includes("'/services/' + id + '/deploys'"), 'Render uses the plural deploys endpoint.')
+assert.ok(backend.includes("clearCache: payload.clearCache === true ? 'clear' : 'do_not_clear'"), 'Render clearCache must use its documented string enum.')
 assert.ok(backend.includes("case 'list_logs'") && backend.includes("case 'get_metrics'"))
 assert.ok(backend.includes("case 'list_postgres'") && backend.includes("case 'list_key_value'"))
 assert.ok(backend.includes("case 'list_env_groups'") && backend.includes("case 'list_blueprints'"))

@@ -138,7 +138,7 @@ async function handle(action: string, payload: Record<string, unknown>, actorId:
     }
     case 'trigger_deploy': {
       const id = renderId(payload.serviceId, 'Service ID')
-      const result = await renderApi('/services/' + id + '/deploy', 'POST', { clearCache: payload.clearCache === true })
+      const result = await renderApi('/services/' + id + '/deploys', 'POST', { clearCache: payload.clearCache === true ? 'clear' : 'do_not_clear' })
       await audit(actorId, 'deploy_triggered', { service_id: id, clear_cache: payload.clearCache === true })
       return redact(result)
     }
