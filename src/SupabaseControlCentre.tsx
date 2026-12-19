@@ -40,6 +40,7 @@ const authSwitches = [
   { key: 'sms_autoconfirm', label: 'Auto-confirm phone numbers', hint: 'Skips SMS confirmation when phone auth is used.' },
 ]
 const securitySwitches = [
+  { key: 'password_hibp_enabled', label: 'Prevent use of leaked passwords', hint: 'Rejects passwords found in known breach data. Requires Supabase Pro plan or above.' },
   { key: 'security_update_password_require_reauthentication', label: 'Require recent sign-in to change password', hint: 'Requires users to have authenticated recently before password changes.' },
   { key: 'security_manual_linking_enabled', label: 'Allow manual identity linking', hint: 'Allows users to link identities manually after authentication.' },
   { key: 'security_captcha_enabled', label: 'Enable CAPTCHA protection', hint: 'Applies CAPTCHA checks where the project has a supported CAPTCHA provider configured.' },
@@ -296,7 +297,7 @@ export default function SupabaseControlCentre() {
               <label className="scc-min-password">Minimum password length<input name="password_min_length" type="number" min="8" max="72" defaultValue={String(auth.password_min_length || 8)} /></label>
               <button type="submit" disabled={Boolean(busy)}>Save password policy</button>
             </form>
-            <p className="scc-muted">Supabase reports leaked-password protection as disabled for this project. That option is not changed here; enable it from the official Auth password-security settings after reviewing plan availability and impact.</p>
+            <p className="scc-muted">Supabase Auth can reject passwords found in known data breaches using HaveIBeenPwned. This feature requires the Supabase Pro plan or above.</p>
           </div>
           <div className="scc-card">
             <h4>External identity providers</h4>
