@@ -42,3 +42,9 @@ for (const snippet of [
 assert.equal(packageJson.scripts['check:live-camera-controls'], 'node scripts/check-live-camera-controls.mjs')
 assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must execute camera-control regression checks')
 console.log('LIVE camera controls and local/remote video playback regression checks passed.')
+
+assert.ok(app.includes("element.addEventListener('loadedmetadata', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryVideoPlayback)")
+assert.ok(app.includes("element.addEventListener('canplay', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('canplay', retryVideoPlayback)")
+assert.ok(app.includes("retryVideoPlayback?.()"), 'Missing host preview playback recovery: ' + "retryVideoPlayback?.()")
+assert.ok(app.includes("element.removeEventListener('loadedmetadata', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.removeEventListener('loadedmetadata', retryVideoPlayback)")
+assert.ok(app.includes("element.removeEventListener('canplay', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.removeEventListener('canplay', retryVideoPlayback)")
