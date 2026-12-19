@@ -1,6 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
-import { AccessToken } from 'npm:livekit-server-sdk@2.20.2'
-import { RoomServiceClient } from 'npm:livekit-server-sdk@2.20.2'
+import { AccessToken, RoomServiceClient } from 'npm:livekit-server-sdk@2.20.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -141,6 +140,21 @@ Deno.serve(async (request: Request) => {
   // authenticated viewers may subscribe, but only accepted room members publish.
   if (body.canPublish === true && !publishAuthorized) {
     return jsonResponse({ error: 'Accept a Co-host or Multi-Guest invitation before publishing' }, 403)
+  }
+
+  // Verify the server-side credential pair before issuing a publisher token.
+  // AccessToken.toJwt() can sign locally even when the provider will reject
+  // the API key/secret, which otherwise makes the endpoint appear healthy.
+  if (body.canPublish === true) {
+    try {
+      const livekitAdmin = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+      await livekitAdmin.listRooms()
+    } catch (error) {
+      console.error('[livekit-token] LiveKit provider authentication failed:', error instanceof Error ? error.message : 'Unknown provider error')
+      return jsonResponse({
+        error: 'LiveKit rejected the configured server credentials. Confirm LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET all belong to the same LiveKit Cloud project in Supabase Edge Function Secrets.',
+      }, 503)
+    }
   }
 
   const role = isHost ? 'host' : isCohost ? 'co_host' : isGuest ? 'guest' : 'viewer'
