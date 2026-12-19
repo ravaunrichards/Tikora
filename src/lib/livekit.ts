@@ -30,7 +30,14 @@ export async function connectToTikoraRoom({ roomName, canPublish = false }: Live
   const { data, error } = await supabase.functions.invoke('livekit-token', {
     body: { roomName, canPublish },
   })
-  if (error) throw new Error(error.message)
+  if (error) {
+    const response = (error as Error & { context?: Response }).context
+    if (response && typeof response.clone === 'function') {
+      const payload = await response.clone().json().catch(() => null) as { error?: string } | null
+      if (payload?.error) throw new Error(payload.error)
+    }
+    throw new Error(error.message)
+  }
   if (!data?.token || !data?.url) {
     throw new Error('Tikora could not obtain a LiveKit room token. Check the livekit-token Edge Function.')
   }
