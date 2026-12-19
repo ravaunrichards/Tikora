@@ -5492,7 +5492,7 @@ function App() {
           <div className="eyebrow">ASSETS</div>
           <div className="account-balance-entry">
             <div><div className="eyebrow">BALANCE</div><strong>{coinBalance.toLocaleString()} coins</strong><small>{walletSynced ? 'Wallet synchronized with Tikora' : 'Wallet is not synchronized yet'}</small></div>
-            <button type="button" className="button button-primary" onClick={() => setWalletOpen(true)}>Open Balance <span>→</span></button>
+            <button type="button" className="button button-primary" onClick={() => setWalletOpen(true)}><TikoraIcon3D name="wallet" size={18} /> Recharge coins <span>→</span></button>
           </div>
           <div className="account-tool-grid">
             <section className="account-tool-group">
@@ -6204,6 +6204,9 @@ function App() {
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
+        <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
+          <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
+        </button>
         <nav className="sidebar-nav">
           {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
