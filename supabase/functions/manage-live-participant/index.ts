@@ -13,6 +13,18 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 }
+function liveKitHttpUrl(value: string): string {
+  let endpoint: URL
+  try { endpoint = new URL(value.trim()) }
+  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
+  if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
+  else if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
+  if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
+    throw new Error('LIVEKIT_URL must use a secure wss:// or https:// endpoint.')
+  }
+  return endpoint.toString().replace(/\/$/, '')
+}
+
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -76,7 +88,7 @@ Deno.serve(async (request: Request) => {
     const { error: endError } = await admin.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', room.id).eq('host_id', actorId)
     if (endError) return jsonResponse({ error: 'LIVE room status could not be ended: ' + endError.message }, 400)
     try {
-      const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+      const roomService = new RoomServiceClient(liveKitHttpUrl(livekitUrl), livekitApiKey, livekitApiSecret)
       const connected = await roomService.listParticipants(roomName)
       const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000))
       const results = await Promise.allSettled(connected.map((participant) => roomService.removeParticipant(roomName, participant.identity, { revokeTokenTs })))
@@ -146,7 +158,7 @@ Deno.serve(async (request: Request) => {
 
   // Also disconnect an already-published participant from the LiveKit room.
   try {
-    const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+    const roomService = new RoomServiceClient(liveKitHttpUrl(livekitUrl), livekitApiKey, livekitApiSecret)
     const connected = await roomService.listParticipants(roomName)
     if (connected.some((participant) => participant.identity === participantIdentity)) {
       await roomService.removeParticipant(roomName, participantIdentity, { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)) })
