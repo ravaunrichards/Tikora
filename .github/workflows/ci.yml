@@ -134,6 +134,9 @@ jobs:
       - name: Validate every Supabase Edge Function is covered by Deno checks
         run: npm run check:edge-functions
 
+      - name: Validate Account Verification directory, search, pagination and admin controls
+        run: npm run check:account-verification-admin
+
       - name: Validate Supabase Admin Centre security boundaries
         run: npm run check:supabase-control-centre
 
