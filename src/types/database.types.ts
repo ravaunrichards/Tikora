@@ -2599,6 +2599,32 @@ export type Database = {
           },
         ]
       }
+      live_pro_accounts: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_pro_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_drafts: {
         Row: {
           cover_storage_path: string | null
@@ -3021,12 +3047,51 @@ export type Database = {
           status: string
         }[]
       }
+      admin_set_live_pro: {
+        Args: { p_enabled: boolean; p_user_id: string }
+        Returns: boolean
+      }
       admin_set_account_status: {
         Args: { p_reason?: string; p_status: string; p_user_id: string }
         Returns: boolean
       }
       admin_set_role: {
         Args: { p_email: string; p_role: string }
+        Returns: boolean
+      }
+      admin_list_verification_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          request_id: string
+          user_id: string
+          email: string
+          display_name: string
+          username: string
+          evidence_url: string
+          statement: string
+          status: string
+          review_note: string
+          created_at: string
+          reviewed_at: string
+          verified_at: string
+        }[]
+      }
+      admin_review_verification_request: {
+        Args: { p_request_id: string; p_status: string; p_review_note?: string }
+        Returns: boolean
+      }
+      admin_search_verification_accounts: {
+        Args: { p_search: string }
+        Returns: {
+          user_id: string
+          email: string
+          display_name: string
+          username: string
+          verified_at: string
+        }[]
+      }
+      admin_set_verified_account: {
+        Args: { p_public_note?: string; p_user_id: string; p_verified: boolean }
         Returns: boolean
       }
       admin_update_report: {
