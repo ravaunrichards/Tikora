@@ -86,6 +86,7 @@ export default function WalletTopUp({
 }: Props) {
   const [packages, setPackages] = useState<WalletPackage[]>([]);
   const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
+  const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
   const [paymentEnvironment, setPaymentEnvironment] = useState<'live' | 'sandbox'>('live');
   const [topUpSettings, setTopUpSettings] = useState<WalletTopUpSettings | null>(null);
   const [purchaseMode, setPurchaseMode] = useState<'package' | 'custom'>('package');
@@ -269,6 +270,11 @@ export default function WalletTopUp({
         if (error || !result?.success || !Number.isFinite(Number(result.coins))) {
           setCheckoutMessage(result?.error ?? error?.message ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
           setCheckoutError(true);
+        } else if (result.paymentEnvironment === 'sandbox') {
+          const balance = Number(result.sandboxBalance ?? result.coins);
+          setSandboxCoinBalance(balance);
+          setCheckoutMessage((result.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
+          setCheckoutError(false);
         } else {
           onBalanceUpdated(Number(result.coins));
           setCheckoutMessage(result.alreadyCredited ? 'This payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
@@ -324,6 +330,11 @@ export default function WalletTopUp({
         setCheckoutMessage(data?.error ?? error?.message ??
           'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
         setCheckoutError(true);
+      } else if (data.paymentEnvironment === 'sandbox') {
+        const balance = Number(data.sandboxBalance ?? data.coins);
+        setSandboxCoinBalance(balance);
+        setCheckoutMessage((data.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
+        setCheckoutError(false);
       } else {
         onBalanceUpdated(Number(data.coins));
         setCheckoutMessage(data.alreadyCredited
@@ -392,7 +403,7 @@ export default function WalletTopUp({
         {session ? (
           <div className="wallet-checkout">
             {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
-            {paymentEnvironment === 'sandbox' && <p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p>}
+            {paymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="wallet" size={23} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
               <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
