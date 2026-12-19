@@ -62,6 +62,9 @@ jobs:
       - name: Validate canonical Live Pro badge storage and Admin Centre controls
         run: npm run check:live-pro-badges
 
+      - name: Validate Admin Centre diagnostics and safe reporting
+        run: npm run check:diagnostics-centre
+
       - name: Validate reference manifest integrity
         run: npm run check:references
 
