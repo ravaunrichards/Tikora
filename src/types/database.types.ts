@@ -2980,6 +2980,21 @@ export type Database = {
           wallet_coins: number
         }[]
       }
+      admin_list_live_pro_accounts: {
+        Args: { p_search?: string }
+        Returns: {
+          user_id: string
+          email: string
+          display_name: string
+          username: string
+          created_at: string
+          has_live_pro: boolean
+        }[]
+      }
+      admin_set_live_pro_badge: {
+        Args: { p_user_id: string; p_grant: boolean; p_reason?: string }
+        Returns: boolean
+      }
       admin_list_audit_log: {
         Args: Record<PropertyKey, never>
         Returns: {
