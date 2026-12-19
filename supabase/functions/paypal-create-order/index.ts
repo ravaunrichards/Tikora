@@ -46,12 +46,12 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData.user) return jsonResponse({ error: 'Sign in to buy Tikora coins' }, 401);
 
-    let body: { packageId?: string; customCoins?: number; requestId?: string };
+    let body: { packageId?: string; customCoins?: number; requestId?: string; checkoutMode?: 'redirect' | 'card' };
     try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
     const hasPackage = typeof body.packageId === 'string';
     const hasCustomCoins = body.customCoins !== undefined;
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '') ||
-        hasPackage === hasCustomCoins) {
+        hasPackage === hasCustomCoins || !['redirect', 'card', undefined].includes(body.checkoutMode)) {
       return jsonResponse({ error: 'Select one valid coin package or custom coin quantity' }, 400);
     }
 
@@ -103,10 +103,10 @@ Deno.serve(async (request: Request) => {
       .maybeSingle();
     if (existingError) return jsonResponse({ error: 'Checkout order could not be read' }, 500);
     if (existing) {
-      if (existing.provider_order_id && existing.approval_url && existing.status === 'created') {
+      if (existing.provider_order_id && existing.status === 'created' && (body.checkoutMode === 'card' || existing.approval_url)) {
         return jsonResponse({
           providerOrderId: existing.provider_order_id,
-          approvalUrl: existing.approval_url,
+          ...(existing.approval_url ? { approvalUrl: existing.approval_url } : {}),
         });
       }
       if (existing.status !== 'created') return jsonResponse({ error: 'This checkout request has already been used' }, 409);
@@ -152,18 +152,20 @@ Deno.serve(async (request: Request) => {
             value: amount,
           },
         }],
-        payment_source: {
-          paypal: {
-            experience_context: {
-              brand_name: 'Tikora',
-              landing_page: 'GUEST_CHECKOUT',
-              user_action: 'PAY_NOW',
-              shipping_preference: 'NO_SHIPPING',
-              return_url: appUrl + '/?paypal=success',
-              cancel_url: appUrl + '/?paypal=cancel',
+        ...(body.checkoutMode === 'card' ? {} : {
+          payment_source: {
+            paypal: {
+              experience_context: {
+                brand_name: 'Tikora',
+                landing_page: 'GUEST_CHECKOUT',
+                user_action: 'PAY_NOW',
+                shipping_preference: 'NO_SHIPPING',
+                return_url: appUrl + '/?paypal=success',
+                cancel_url: appUrl + '/?paypal=cancel',
+              },
             },
           },
-        },
+        }),
       }),
     });
     const providerOrder = await providerResponse.json().catch(() => ({}));
@@ -175,7 +177,7 @@ Deno.serve(async (request: Request) => {
     const approval = Array.isArray(providerOrder.links)
       ? providerOrder.links.find((link: { rel?: string }) => link.rel === 'payer-action' || link.rel === 'approve')
       : null;
-    if (!approval?.href || typeof approval.href !== 'string' || !approval.href.startsWith('https://')) {
+    if (body.checkoutMode !== 'card' && (!approval?.href || typeof approval.href !== 'string' || !approval.href.startsWith('https://'))) {
       await admin.from('wallet_topup_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
       return jsonResponse({ error: 'PayPal did not return a secure approval link' }, 502);
     }
@@ -184,13 +186,13 @@ Deno.serve(async (request: Request) => {
       .from('wallet_topup_orders')
       .update({
         provider_order_id: providerOrder.id,
-        approval_url: approval.href,
+        approval_url: typeof approval?.href === 'string' ? approval.href : null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', order.id);
     if (updateError) return jsonResponse({ error: 'Checkout could not be finalized. Contact support before retrying.' }, 500);
 
-    return jsonResponse({ providerOrderId: providerOrder.id, approvalUrl: approval.href });
+    return jsonResponse({ providerOrderId: providerOrder.id, ...(typeof approval?.href === 'string' ? { approvalUrl: approval.href } : {}) });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Checkout setup failed';
     const status = message.includes('not fully configured') ? 503 : 500;
