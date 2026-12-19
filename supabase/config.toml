@@ -38,3 +38,9 @@ verify_jwt = true
 
 [functions.render-admin-control]
 verify_jwt = true
+
+[functions.paypal-webhook-sandbox]
+verify_jwt = false
+
+[functions.paypal-sandbox-wallet]
+verify_jwt = true
