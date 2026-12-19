@@ -119,7 +119,7 @@ begin
   if not exists (select 1 from public.profiles where id = p_user_id) then
     raise exception 'Tikora account not found';
   end if;
-  if p_action not in ('set_level', 'reset_progress', 'remove_badge', 'remove_all_badges') then
+  if p_action is null or p_action not in ('set_level', 'reset_progress', 'remove_badge', 'remove_all_badges') then
     raise exception 'Invalid gifter badge action';
   end if;
   if v_reason is null then raise exception 'An audit reason is required'; end if;
