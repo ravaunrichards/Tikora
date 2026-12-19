@@ -22,6 +22,16 @@ export default function WalletPackagesAdmin() {
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
 
+  const referencePackages = [
+    { label: 'Starter', coins: 30, display_order: 1 },
+    { label: 'Small', coins: 350, display_order: 2 },
+    { label: 'Medium', coins: 700, display_order: 3 },
+    { label: 'Large', coins: 1400, display_order: 4 },
+    { label: 'Premium', coins: 3500, display_order: 5 },
+    { label: 'Super', coins: 7000, display_order: 6 },
+    { label: 'Ultimate', coins: 17500, display_order: 7 },
+  ]
+
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
@@ -99,6 +109,15 @@ export default function WalletPackagesAdmin() {
     {error && <div className="admin-alert error" role="alert">{error}</div>}
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     <section className="admin-note"><strong>Payment activation safety</strong><span>Package settings control catalogue visibility and checkout quotes. Customers can only pay when PayPal credentials and webhook verification are configured. Never enter payment secrets here.</span></section>
+    <section className="wallet-admin-panel">
+      <h3>TikTok-style package quantity presets</h3>
+      <p>Choose a reference quantity to fill the package form. Enter Tikora's approved price before saving; presets never activate a package or invent a price.</p>
+      <div className="wallet-admin-actions">
+        {referencePackages.map(item => <button key={item.coins} type="button" className="secondary" disabled={busy} onClick={() => { setEditingId(null); setDraft({ label: item.label, coins: String(item.coins), amount: '', currency_code: pricing.currency_code || 'USD', display_order: String(item.display_order), active: false }); setError(''); setNotice('Preset loaded. Enter an approved price before saving.'); }}>
+          {item.coins.toLocaleString()} coins
+        </button>)}
+      </div>
+    </section>
     <section className="wallet-admin-panel">
       <h3>{editingId ? 'Edit coin package' : 'Create a coin package'}</h3>
       <form className="wallet-admin-form" onSubmit={savePackage}>
