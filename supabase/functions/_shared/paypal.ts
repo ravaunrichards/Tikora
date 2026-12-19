@@ -18,7 +18,7 @@ export function getPayPalConfig(
     Deno.env.get(prefix + '_' + suffix) ?? (legacy && legacyName ? Deno.env.get(legacyName) : undefined) ?? '';
   const clientId = read('CLIENT_ID', 'PAYPAL_CLIENT_ID');
   const clientSecret = read('CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET');
-  const apiBase = read('API_BASE', 'PAYPAL_API_BASE').replace(/\\/$/, '');
+  const apiBase = read('API_BASE', 'PAYPAL_API_BASE').replace(/\/$/, '');
   const webhookId = read('WEBHOOK_ID', 'PAYPAL_WEBHOOK_ID');
 
   const expectedApiBase = environment === 'sandbox'
