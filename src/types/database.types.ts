@@ -3047,10 +3047,6 @@ export type Database = {
           status: string
         }[]
       }
-      admin_set_live_pro: {
-        Args: { p_enabled: boolean; p_user_id: string }
-        Returns: boolean
-      }
       admin_set_account_status: {
         Args: { p_reason?: string; p_status: string; p_user_id: string }
         Returns: boolean
