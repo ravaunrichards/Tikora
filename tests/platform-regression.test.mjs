@@ -94,3 +94,37 @@ test('CI workflow retains a disposable Supabase migration reset and type checks'
   assert.match(workflow, /deno check/);
   assert.match(workflow, /npm run build/);
 });
+
+test('account registration and sign-in use Supabase Auth without local password persistence', () => {
+  const source = read('src/App.tsx');
+  assert.match(source, /supabase\.auth\.signInWithPassword\(\{ email: authEmail\.trim\(\), password: authPassword \}\)/);
+  assert.match(source, /supabase\.auth\.signUp\([\s\S]*?password: authPassword/);
+  assert.match(source, /setAuthPassword\(''\)/);
+  assert.match(source, /Authentication uses Supabase Auth/);
+  assert.doesNotMatch(source, /localStorage\.setItem\([^\n]*authPassword|localStorage\.setItem\([^\n]*password/i);
+});
+
+test('regular customers are forced to live checkout and sandbox controls remain admin-only', () => {
+  const source = read('src/WalletTopUp.tsx');
+  assert.match(source, /effectivePaymentEnvironment = isTikoraAdmin \? paymentEnvironment : 'live'/);
+  assert.match(source, /paymentEnvironment: effectivePaymentEnvironment/);
+  assert.match(source, /isTikoraAdmin/);
+});
+
+test('PayPal capture verifies the authenticated owner and provider payment before credit', () => {
+  const source = read('supabase/functions/paypal-capture-order/index.ts');
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /\.eq\('user_id', authData\.user\.id\)/);
+  assert.match(source, /validCurrencyAmount\(/);
+  assert.match(source, /credit_tikora_wallet_topup/);
+  assert.match(source, /payment_environment/);
+});
+
+test('PayPal webhook rejects unverified and mismatched payment events', () => {
+  const source = read('supabase/functions/paypal-webhook/index.ts');
+  assert.match(source, /verifyPayPalWebhook\(/);
+  assert.match(source, /verification_status === 'SUCCESS'/);
+  assert.match(source, /validCurrencyAmount\(/);
+  assert.match(source, /payment event does not match a Tikora order/i);
+  assert.match(source, /credit_tikora_wallet_topup/);
+});
