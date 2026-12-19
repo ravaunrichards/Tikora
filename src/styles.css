@@ -2884,3 +2884,34 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 
 .home-suggestions-empty { margin: 12px 0 4px; color: #8791ae; font-size: 10px; line-height: 1.5; }
+
+
+/* LiveKit remote participant tiles must fill their stage cells. Without these
+   rules, attached tracks keep the browser's intrinsic video dimensions and
+   can appear as a small/blank display instead of a full live tile. */
+.livekit-participant-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #070914;
+  pointer-events: none;
+}
+.livekit-participant-video video,
+.livekit-stage-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
+}
+.livekit-participant-video video {
+  position: absolute;
+  inset: 0;
+}

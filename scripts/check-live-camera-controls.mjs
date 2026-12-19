@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
 const livekit = await readFile('src/lib/livekit.ts', 'utf8')
+const styles = await readFile('src/styles.css', 'utf8')
 const packageJson = JSON.parse(await readFile('package.json', 'utf8'))
 const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
 
@@ -46,3 +47,12 @@ console.log('LIVE camera controls and local/remote video playback regression che
 assert.ok(app.includes("element.addEventListener('loadedmetadata', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryVideoPlayback)")
 assert.ok(app.includes("element.addEventListener('canplay', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('canplay', retryVideoPlayback)")
 assert.ok(app.includes("retryVideoPlayback?.()"), 'Missing host preview playback recovery: ' + "retryVideoPlayback?.()")
+
+for (const snippet of [
+  '.livekit-participant-video {',
+  'position: absolute;',
+  'inset: 0;',
+  '.livekit-participant-video video,',
+  '.livekit-stage-video {',
+  'object-fit: cover;',
+]) assert.ok(styles.includes(snippet), 'Missing full-size remote LIVE video display styling: ' + snippet)
