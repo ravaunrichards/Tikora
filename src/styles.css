@@ -2836,3 +2836,18 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .wallet-custom-quick-picks button { min-height: 34px; padding: 6px 11px; border: 1px solid var(--panel-border, rgba(190,203,255,.16)); border-radius: 999px; color: #cbd3e8; background: rgba(255,255,255,.035); font-size: 11px; font-weight: 750; cursor: pointer; }
 .wallet-custom-quick-picks button.selected { border-color: rgba(255,77,134,.75); color: #fff; background: rgba(255,77,134,.16); }
 .wallet-store-billing-note { margin: 0; padding: 12px 14px; border: 1px solid rgba(246,200,106,.28); border-radius: 12px; color: #f4dca8; background: rgba(246,200,106,.07); font-size: 11px; line-height: 1.55; }
+
+
+/* Hosted card fields: card data is collected directly by PayPal, never by Tikora. */
+.wallet-card-entry{display:grid;gap:9px;margin-top:14px;padding:15px;border:1px solid rgba(74,213,223,.22);border-radius:14px;background:rgba(74,213,223,.035)}
+.wallet-card-entry-heading{display:grid;gap:4px;margin-bottom:3px}
+.wallet-card-entry-heading strong{font-size:12px;color:#f1f3ff}
+.wallet-card-entry-heading small{font-size:10px;color:#8d9ab8}
+.wallet-card-entry>label,.wallet-card-field-row label{font-size:10px;font-weight:700;color:#c9d2e8}
+.wallet-hosted-field{min-height:44px;padding:11px;border:1px solid rgba(190,203,255,.2);border-radius:9px;background:#101426}
+.wallet-card-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wallet-card-field-row>div{display:grid;gap:8px}
+.wallet-paypal-fallback{width:100%;padding:10px;border:1px solid rgba(190,203,255,.18);border-radius:9px;background:transparent;color:#b8c4df;font-size:11px;font-weight:700}
+.wallet-paypal-fallback:disabled{opacity:.5}
+
+.wallet-card-privacy{margin:0;color:#8995b0;font-size:9px;line-height:1.55}.wallet-card-privacy a{color:#9ddfe4;text-decoration:underline}
