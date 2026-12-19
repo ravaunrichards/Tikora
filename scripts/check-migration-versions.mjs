@@ -64,6 +64,7 @@ const expected = [
   "20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql",
   "20261219071347_multi_guest_reference_layout_capacities.sql",
   "20261219085830_company_workforce_management.sql",
+  "20261219093056_drop_redundant_live_rooms_select_policy.sql",
   "20261219094500_admin_gifter_badge_management.sql",
   "20261219190000_correct_roundtable_one_guest_seat_capacity.sql",
   "20261219203000_unify_guest_stage_host_seats.sql",
@@ -73,7 +74,6 @@ const expected = [
   "20261219230000_secure_live_pro_badge_table_grants.sql",
   "20261219240000_admin_verification_account_directory.sql",
   "20261220000000_remove_obsolete_verification_search_rpc_overload.sql",
-  "20261219093056_drop_redundant_live_rooms_select_policy.sql",
   "20261220010000_cohost_invitation_realtime_publication.sql",
 ]
 
