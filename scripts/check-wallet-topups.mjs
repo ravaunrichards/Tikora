@@ -8,7 +8,7 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/WalletTopUp.tsx');
 const mainApp = read('src/App.tsx');
 const migration = read('supabase/migrations/20261216051009_021_wallet_topups.sql');
-const dualMigration = read('supabase/migrations/20261219150000_044_paypal_dual_environment.sql');
+const dualMigration = read('supabase/migrations/20261219150100_045_paypal_dual_environment.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
@@ -51,7 +51,7 @@ const checks = [
   ['web recharge renders real hosted card fields for cardholder name, number, expiry and security code', /CardFields\(/.test(app) && /NameField\(\)/.test(app) && /NumberField\(\)/.test(app) && /ExpiryField\(\)/.test(app) && /CVVField\(\)/.test(app)],
   ['web card checkout creates orders in card mode and captures them through the verified server endpoint', /checkoutMode: 'card'/.test(app) && /paypal-capture-order/.test(app) && /providerOrderId: data\.orderID/.test(app)],
   ['PayPal public client configuration is authenticated and never exposes merchant secrets', /paypal-public-config/.test(app) && /auth\.getUser\(\)/.test(read('supabase/functions/paypal-public-config/index.ts')) && /getPayPalConfig\(environment\)/.test(read('supabase/functions/paypal-public-config/index.ts')) && /clientToken/.test(read('supabase/functions/paypal-public-config/index.ts')) && !/PAYPAL_CLIENT_SECRET/.test(read('supabase/functions/paypal-public-config/index.ts'))],
-  ['wallet top-up orders persist a constrained LIVE or SANDBOX environment with legacy orders defaulting to LIVE', /payment_environment text not null default 'live'/i.test(read('supabase/migrations/20261219150000_044_paypal_dual_environment.sql')) && /check \(payment_environment in \('live', 'sandbox'\)\)/i.test(read('supabase/migrations/20261219150000_044_paypal_dual_environment.sql'))],
+  ['wallet top-up orders persist a constrained LIVE or SANDBOX environment with legacy orders defaulting to LIVE', /payment_environment text not null default 'live'/i.test(read('supabase/migrations/20261219150100_045_paypal_dual_environment.sql')) && /check \(payment_environment in \('live', 'sandbox'\)\)/i.test(read('supabase/migrations/20261219150100_045_paypal_dual_environment.sql'))],
   ['PayPal shared config isolates credentials and exact API hosts per environment', /environment === 'sandbox' \? 'PAYPAL_SANDBOX' : 'PAYPAL_LIVE'/.test(paypalShared) && /https:\/\/api-m\.sandbox\.paypal\.com/.test(paypalShared) && /https:\/\/api-m\.paypal\.com/.test(paypalShared)],
   ['Sandbox order creation is authorized server-side through the Tikora admin RPC', /paymentEnvironment === 'sandbox'[\s\S]*?rpc\('is_tikora_admin'\)[\s\S]*?403/.test(createOrder) && /payment_environment: paymentEnvironment/.test(createOrder)],
   ['PayPal capture selects credentials from the stored order environment, never client input', /order\.payment_environment === 'sandbox'[\s\S]*?getPayPalConfig\(environment\)/.test(captureOrder)],
