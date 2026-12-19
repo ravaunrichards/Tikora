@@ -330,17 +330,19 @@ export default function WalletTopUp({
                   ))}
                 </div>
 
-                <div className="wallet-payment-method">
-                  <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
-                  <div><strong>Debit / credit card</strong><small>Enter card details only on PayPal’s secure checkout page.</small></div>
-                  <span className="wallet-redirect-mark">↗</span>
-                </div>
+                {!nativeStoreBillingRequired && <>
+                  <div className="wallet-payment-method">
+                    <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
+                    <div><strong>Debit / credit card</strong><small>Enter card details only on PayPal’s secure checkout page.</small></div>
+                    <span className="wallet-redirect-mark">↗</span>
+                  </div>
 
-                <label className="wallet-save-card" aria-disabled="true">
-                  <input type="checkbox" disabled />
-                  <span>Save this card for next time</span>
-                  <small>Not available in this hosted checkout.</small>
-                </label>
+                  <label className="wallet-save-card" aria-disabled="true">
+                    <input type="checkbox" disabled />
+                    <span>Save this card for next time</span>
+                    <small>Not available in this hosted checkout.</small>
+                  </label>
+                </>}
 
                 <div className="wallet-total">
                   <span>Total</span>
@@ -372,9 +374,9 @@ export default function WalletTopUp({
               </>
             )}
 
-            <p className="wallet-card-safety">
+            {!nativeStoreBillingRequired && <p className="wallet-card-safety">
               Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page. Card checkout availability depends on PayPal eligibility for the merchant and buyer accounts.
-            </p>
+            </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
 
             <section className="wallet-history" aria-labelledby="wallet-history-title">
