@@ -5,6 +5,7 @@
 
 begin;
 
+drop policy if exists "hosts can read their own live rooms" on public.live_rooms;
 create policy "hosts can read their own live rooms"
 on public.live_rooms
 for select
