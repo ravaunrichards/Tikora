@@ -23,6 +23,9 @@ test('diagnostics command and CI test entry points are wired', () => {
   assert.equal(pkg.scripts.test, 'node --test tests/*.test.mjs');
   assert.equal(pkg.scripts.diagnostics, 'node scripts/diagnostics.mjs');
   assert.match(workflow, /name: Run automated diagnostics and platform regression tests\s+run: npm test/);
+  const buildStep = workflow.indexOf('name: Build application bundle');
+  const diagnosticsStep = workflow.indexOf('name: Run full Tikora diagnostics and generate JSON report');
+  assert.ok(buildStep >= 0 && diagnosticsStep > buildStep, 'production build must run before diagnostics that inspect dist assets');
 });
 
 test('LiveKit publisher tokens require an authenticated, active room member', () => {
