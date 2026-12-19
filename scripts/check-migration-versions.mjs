@@ -83,6 +83,7 @@ const expected = [
   "20261219150100_045_paypal_dual_environment.sql",
   "20261219160000_comment_likes_realtime.sql",
   "20261219161000_restrict_anonymous_account_status_rpc.sql",
+  "20261219230000_consolidate_live_room_select_policies.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
