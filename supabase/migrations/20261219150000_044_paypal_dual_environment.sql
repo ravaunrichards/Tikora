@@ -55,7 +55,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare
   v_order public.wallet_topup_orders%rowtype;
   v_balance bigint;
@@ -147,7 +147,7 @@ begin
 
   return query select v_balance, false;
 end;
-$;
+$$;
 
 revoke all on function public.credit_tikora_wallet_topup(uuid, text) from public, anon, authenticated;
 grant execute on function public.credit_tikora_wallet_topup(uuid, text) to service_role;
