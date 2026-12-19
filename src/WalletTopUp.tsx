@@ -23,6 +23,7 @@ type WalletTopUpOrder = {
   status: WalletTopUpStatus;
   created_at: string;
   credited_at: string | null;
+  payment_environment: 'live' | 'sandbox';
 };
 
 declare global {
@@ -85,6 +86,9 @@ export default function WalletTopUp({
   onPaymentReturn,
 }: Props) {
   const [packages, setPackages] = useState<WalletPackage[]>([]);
+  const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
+  const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
+  const [paymentEnvironment, setPaymentEnvironment] = useState<'live' | 'sandbox'>('live');
   const [topUpSettings, setTopUpSettings] = useState<WalletTopUpSettings | null>(null);
   const [purchaseMode, setPurchaseMode] = useState<'package' | 'custom'>('package');
   const [customCoins, setCustomCoins] = useState('');
@@ -119,6 +123,21 @@ export default function WalletTopUp({
   checkoutSelectionRef.current = purchaseMode === 'custom'
     ? (customPurchaseValid ? { customCoins: customCoinQuantity } : {})
     : (selectedPackage ? { packageId: selectedPackage.id } : {});
+
+  useEffect(() => {
+    if (!open || !session || !supabase) { setIsTikoraAdmin(false); setPaymentEnvironment('live'); setSandboxCoinBalance(0); return; }
+    setSandboxCoinBalance(0);
+    let cancelled = false;
+    void supabase.rpc('is_tikora_admin').then(async ({ data, error }) => {
+      if (cancelled) return;
+      const allowed = !error && data === true;
+      setIsTikoraAdmin(allowed);
+      if (!allowed) { setPaymentEnvironment('live'); setSandboxCoinBalance(0); return; }
+      const { data: sandboxWallet, error: sandboxWalletError } = await supabase!.functions.invoke('paypal-sandbox-wallet');
+      if (!cancelled && !sandboxWalletError && Number.isFinite(Number(sandboxWallet?.coins))) setSandboxCoinBalance(Number(sandboxWallet.coins));
+    });
+    return () => { cancelled = true; };
+  }, [open, session?.user.id]);
 
   useEffect(() => {
     if (!open || !session || !supabase) return;
@@ -178,7 +197,7 @@ export default function WalletTopUp({
     async function loadTopUpHistory() {
       const { data, error } = await supabase!
         .from('wallet_topup_orders')
-        .select('id, coins, amount, currency_code, status, created_at, credited_at')
+        .select('id, coins, amount, currency_code, status, created_at, credited_at, payment_environment')
         .eq('user_id', session!.user.id)
         .order('created_at', { ascending: false })
         .limit(10);
@@ -195,6 +214,7 @@ export default function WalletTopUp({
           status: row.status as WalletTopUpStatus,
           created_at: row.created_at,
           credited_at: row.credited_at,
+          payment_environment: row.payment_environment === 'sandbox' ? 'sandbox' : 'live',
         })));
       }
       setHistoryLoading(false);
@@ -206,12 +226,12 @@ export default function WalletTopUp({
 
 
   useEffect(() => {
-    if (!open || !session || !supabase || nativeStoreBillingRequired) {
-      setPaypalSdkReady(false); setCardFieldsReady(false); return;
+    if (!open || !session || !supabase || nativeStoreBillingRequired || paymentEnvironment !== 'live') {
+      cardFieldsRef.current = null; setPaypalSdkReady(false); setCardFieldsReady(false); return;
     }
     let cancelled = false;
     async function loadPayPalCardSdk() {
-      const { data, error } = await supabase!.functions.invoke('paypal-public-config');
+      const { data, error } = await supabase!.functions.invoke('paypal-public-config', { body: { paymentEnvironment } });
       if (cancelled) return;
       if (error || !data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
         setCardFieldsError(data?.error ?? error?.message ?? 'Card checkout is not configured yet.'); return;
@@ -234,17 +254,17 @@ export default function WalletTopUp({
     }
     void loadPayPalCardSdk();
     return () => { cancelled = true; };
-  }, [open, session?.user.id, nativeStoreBillingRequired]);
+  }, [open, session?.user.id, nativeStoreBillingRequired, paymentEnvironment]);
 
   useEffect(() => {
     if (!open) { cardFieldsRef.current = null; setCardFieldsReady(false); return; }
-    if (!paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
+    if (paymentEnvironment !== 'live' || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
     const fields = window.paypal.CardFields({
       createOrder: async () => {
         const selection = checkoutSelectionRef.current;
         if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
         const { data, error } = await supabase!.functions.invoke('paypal-create-order', {
-          body: { ...selection, checkoutMode: 'card', requestId: crypto.randomUUID() },
+          body: { ...selection, checkoutMode: 'card', paymentEnvironment, requestId: crypto.randomUUID() },
         });
         if (error || !data?.providerOrderId) throw new Error(data?.error ?? error?.message ?? 'Could not create the card payment.');
         return data.providerOrderId;
@@ -255,6 +275,11 @@ export default function WalletTopUp({
         if (error || !result?.success || !Number.isFinite(Number(result.coins))) {
           setCheckoutMessage(result?.error ?? error?.message ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
           setCheckoutError(true);
+        } else if (result.paymentEnvironment === 'sandbox') {
+          const balance = Number(result.sandboxBalance ?? result.coins);
+          setSandboxCoinBalance(balance);
+          setCheckoutMessage((result.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
+          setCheckoutError(false);
         } else {
           onBalanceUpdated(Number(result.coins));
           setCheckoutMessage(result.alreadyCredited ? 'This payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
@@ -275,7 +300,7 @@ export default function WalletTopUp({
     void fields.NumberField().render('#tikora-card-number');
     void fields.ExpiryField().render('#tikora-card-expiry');
     void fields.CVVField().render('#tikora-card-cvv');
-  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled]);
+  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled, paymentEnvironment]);
 
   // PayPal redirects back to the app after approval. Capture it only after the
   // Supabase session is restored, then remove the query token to prevent replay.
@@ -310,6 +335,11 @@ export default function WalletTopUp({
         setCheckoutMessage(data?.error ?? error?.message ??
           'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
         setCheckoutError(true);
+      } else if (data.paymentEnvironment === 'sandbox') {
+        const balance = Number(data.sandboxBalance ?? data.coins);
+        setSandboxCoinBalance(balance);
+        setCheckoutMessage((data.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
+        setCheckoutError(false);
       } else {
         onBalanceUpdated(Number(data.coins));
         setCheckoutMessage(data.alreadyCredited
@@ -334,6 +364,7 @@ export default function WalletTopUp({
       const { data, error } = await supabase.functions.invoke('paypal-create-order', {
         body: {
           ...(purchaseMode === 'custom' ? { customCoins: customCoinQuantity } : { packageId: selectedPackage!.id }),
+          paymentEnvironment,
           requestId: crypto.randomUUID(),
         },
       });
@@ -376,6 +407,8 @@ export default function WalletTopUp({
 
         {session ? (
           <div className="wallet-checkout">
+            {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
+            {paymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="wallet" size={23} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
               <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
@@ -438,7 +471,7 @@ export default function WalletTopUp({
                     {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
                   </button>
                 </section>}
-                {!nativeStoreBillingRequired && <div className="wallet-card-entry">
+                {!nativeStoreBillingRequired && paymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
                   <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
                   <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
@@ -461,7 +494,7 @@ export default function WalletTopUp({
               </>
             )}
 
-            {!nativeStoreBillingRequired && <p className="wallet-card-safety">
+            {!nativeStoreBillingRequired && paymentEnvironment === 'live' && <p className="wallet-card-safety">
               Card details are entered into PayPal-hosted secure fields and are not stored by Tikora. Direct card availability depends on PayPal merchant eligibility. PayPal-account checkout remains a separate option above.
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
@@ -482,7 +515,7 @@ export default function WalletTopUp({
                     <article className="wallet-history-row" key={order.id}>
                       <div className="wallet-history-details">
                         <strong>{order.coins.toLocaleString()} coins</strong>
-                        <small>{formatHistoryDate(order.created_at)}</small>
+                        <small>{formatHistoryDate(order.created_at)}{order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
                       </div>
                       <div className="wallet-history-payment">
                         <strong>{formatMoney(order.amount, order.currency_code)}</strong>
