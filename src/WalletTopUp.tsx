@@ -415,33 +415,12 @@ export default function WalletTopUp({
                   ))}
                 </div>
 
-                {!nativeStoreBillingRequired && <>
-                  <div className="wallet-payment-method">
-                    <span className="wallet-card-symbol"><TikoraIcon3D name="wallet" size={22} /></span>
-                    <div><strong>Debit / credit card</strong><small>Use the secure card form below or continue to PayPal checkout.</small></div>
-                    <span className="wallet-redirect-mark">↗</span>
-                  </div>
-
-                  <label className="wallet-save-card" aria-disabled="true">
-                    <input type="checkbox" disabled />
-                    <span>Save this card for next time</span>
-                    <small>Not available in this hosted checkout.</small>
-                  </label>
-                </>}
 
                 <div className="wallet-total">
                   <span>Total</span>
                   <strong>{selectedPackage ? formatMoney(selectedPackage.amount, selectedPackage.currency_code) : '—'}</strong>
                 </div>
 
-                <button
-                  className="button button-primary full-button wallet-pay-button"
-                  type="button"
-                  onClick={() => void startCheckout()}
-                  disabled={nativeStoreBillingRequired || !selectedPackage || !walletSynced || checkoutBusy || !isSupabaseConfigured}
-                >
-                  {nativeStoreBillingRequired ? 'In-app purchases not enabled yet' : checkoutBusy ? 'Please wait…' : 'Recharge securely →'}
-                </button>
                 </>}
                 {purchaseMode === 'custom' && topUpSettings?.custom_enabled && <div className="wallet-custom-purchase">
                   <label htmlFor="wallet-custom-coins">Enter coin quantity</label>
@@ -451,13 +430,16 @@ export default function WalletTopUp({
                     {customQuickAmounts.map((amount) => <button key={amount} type="button" className={customCoinQuantity === amount ? 'selected' : ''} aria-pressed={customCoinQuantity === amount} onClick={() => setCustomCoins(String(amount))}>{amount.toLocaleString()}</button>)}
                   </div>}
                   <div className="wallet-total"><span>Estimated total</span><strong>{customPurchaseValid ? formatMoney(customAmount, topUpSettings.currency_code) : '—'}</strong></div>
-                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={nativeStoreBillingRequired || !customPurchaseValid || !walletSynced || checkoutBusy || !isSupabaseConfigured}>
-                    {nativeStoreBillingRequired ? 'In-app purchases not enabled yet' : checkoutBusy ? 'Please wait…' : 'Buy custom coins securely →'}
-                  </button>
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
                 </div>}
+                {!nativeStoreBillingRequired && <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
+                  <div className="wallet-card-entry-heading"><strong>Pay with PayPal</strong><small>Continue to PayPal to sign in and approve your payment. Tikora will verify the payment when you return.</small></div>
+                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
+                    {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
+                  </button>
+                </section>}
                 {!nativeStoreBillingRequired && <div className="wallet-card-entry">
-                  <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Secure card entry powered by PayPal</small></div>
+                  <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
                   <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
                   <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
                   <div className="wallet-card-field-row">
@@ -475,13 +457,12 @@ export default function WalletTopUp({
                   }} disabled={!cardFieldsReady || !walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
                     {checkoutBusy ? 'Please wait…' : 'Pay by card securely'}
                   </button>
-                  <button className="wallet-paypal-fallback" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured}>Continue to PayPal checkout instead</button>
                 </div>}
               </>
             )}
 
             {!nativeStoreBillingRequired && <p className="wallet-card-safety">
-              Tikora never collects or stores your card number, expiration date or security code. PayPal handles card entry and payment authorization on its hosted page. Card checkout availability depends on PayPal eligibility for the merchant and buyer accounts.
+              Card details are entered into PayPal-hosted secure fields and are not stored by Tikora. Direct card availability depends on PayPal merchant eligibility. PayPal-account checkout remains a separate option above.
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
 
