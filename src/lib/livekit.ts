@@ -8,27 +8,44 @@ export type LiveJoinOptions = {
   canPublish?: boolean
 }
 
+export function normalizeTikoraLiveKitUrl(value: string): string {
+  let endpoint: URL
+  try {
+    endpoint = new URL(value.trim())
+  } catch {
+    throw new Error('Tikora received an invalid LiveKit server URL. Check LIVEKIT_URL in Supabase Edge Function secrets.')
+  }
+  if (endpoint.protocol === 'https:') endpoint.protocol = 'wss:'
+  else if (endpoint.protocol === 'http:') endpoint.protocol = 'ws:'
+  if (endpoint.protocol !== 'wss:' && endpoint.protocol !== 'ws:') {
+    throw new Error('LIVEKIT_URL must use wss:// (or ws:// for local development).')
+  }
+  return endpoint.toString().replace(/\/$/, '')
+}
+
 export async function connectToTikoraRoom({ roomName, canPublish = false }: LiveJoinOptions): Promise<Room> {
   if (!supabase) {
-    throw new Error('Connect Supabase in .env.local before joining a realtime room.')
+    throw new Error('Tikora Supabase connection is unavailable. LIVE cannot start until the production Supabase connection is configured.')
   }
-
   const { data, error } = await supabase.functions.invoke('livekit-token', {
     body: { roomName, canPublish },
   })
-
   if (error) throw new Error(error.message)
   if (!data?.token || !data?.url) {
-    throw new Error('The livekit-token function did not return a room token and server URL.')
+    throw new Error('Tikora could not obtain a LiveKit room token. Check the livekit-token Edge Function.')
   }
-
-  const room = new Room({
-    adaptiveStream: true,
-    dynacast: true,
-  })
-
-  await room.connect(data.url, data.token)
-  return room
+  const room = new Room({ adaptiveStream: true, dynacast: true })
+  try {
+    await room.connect(normalizeTikoraLiveKitUrl(data.url), data.token)
+    return room
+  } catch (error) {
+    await room.disconnect().catch(() => undefined)
+    const message = error instanceof Error ? error.message : 'Unknown LiveKit connection error.'
+    if (/invalid api key|unauthorized|401/i.test(message)) {
+      throw new Error('LiveKit rejected its API credentials. Confirm LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET all belong to the same LiveKit Cloud project in Supabase Edge Function Secrets.')
+    }
+    throw new Error('Tikora could not connect to the LiveKit room: ' + message)
+  }
 }
 
 export type TikoraLiveMode = 'camera' | 'audio_only' | 'mobile_gaming'
@@ -53,23 +70,39 @@ export async function enableTikoraPublisherMedia(
   mode: TikoraLiveMode,
   quality: TikoraVideoQuality = 'Auto',
   audioProcessing: TikoraAudioProcessingOptions = {},
-): Promise<void> {
-  // Ask the browser/OS capture stack to process the microphone before it is
-  // published. Unsupported constraints are ignored by the capture provider.
-  // Noise suppression is on by default; callers can explicitly disable it.
-  await room.localParticipant.setMicrophoneEnabled(true, {
+): Promise<boolean> {
+  const microphoneOptions = {
     noiseSuppression: audioProcessing.noiseSuppression ?? true,
     echoCancellation: audioProcessing.echoCancellation ?? true,
     autoGainControl: audioProcessing.autoGainControl ?? true,
-  })
+  }
+  // Microphone denial must not cancel a camera or gameplay LIVE.
   if (mode === 'camera') {
-    if (quality === 'Standard') {
-      await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h720.resolution })
-    } else if (quality === 'High') {
-      await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h1080.resolution })
-    } else {
-      await room.localParticipant.setCameraEnabled(true)
+    try {
+      if (quality === 'Standard') await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h720.resolution })
+      else if (quality === 'High') await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h1080.resolution })
+      else await room.localParticipant.setCameraEnabled(true)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Camera access failed.'
+      if (/notallowederror|permission|denied/i.test(message)) {
+        throw new Error('Tikora needs camera permission to start a video LIVE. Allow camera access in your browser or device settings, then try again.')
+      }
+      throw new Error('Tikora could not start your camera: ' + message)
     }
+  }
+  try {
+    await room.localParticipant.setMicrophoneEnabled(true, microphoneOptions)
+    return true
+  } catch (error) {
+    if (mode === 'audio_only') {
+      const message = error instanceof Error ? error.message : 'Microphone access failed.'
+      if (/notallowederror|permission|denied/i.test(message)) {
+        throw new Error('Tikora needs microphone permission to start an audio-only LIVE. Allow microphone access in your browser or device settings, then try again.')
+      }
+      throw new Error('Tikora could not start your microphone: ' + message)
+    }
+    // Continue video/gameplay LIVE without audio and reflect the real mic state.
+    return false
   }
 }
 
