@@ -68,10 +68,9 @@ Deno.serve(async (request: Request) => {
   const now = Date.now()
 
   for (const room of rooms ?? []) {
-    let shouldEnd = !providerRoomNames.has(room.room_name)
-    let reason = 'livekit_room_missing'
+    const providerRoomExists = providerRoomNames.has(room.room_name)
 
-    if (!shouldEnd) {
+    if (providerRoomExists) {
       let participants
       try {
         participants = await livekit.listParticipants(room.room_name)
@@ -92,21 +91,19 @@ Deno.serve(async (request: Request) => {
         if (error) failures.push(room.room_name)
         continue
       }
-
-      const lastSeen = room.last_host_seen_at ?? room.started_at ?? room.created_at
-      const absentForMs = now - new Date(lastSeen).getTime()
-      if (!Number.isFinite(absentForMs) || absentForMs < HOST_ABSENCE_GRACE_MS) {
-        hostGraceActive++
-        continue
-      }
-
-      shouldEnd = true
-      reason = 'host_absent_for_five_minutes'
     }
 
-    if (!shouldEnd) continue
+    // LiveKit may remove an empty room as soon as its last participant drops.
+    // Treat a missing provider room exactly like a temporarily absent host:
+    // allow the host's five-minute reconnect window before ending Tikora LIVE.
+    const lastSeen = room.last_host_seen_at ?? room.started_at ?? room.created_at
+    const absentForMs = now - new Date(lastSeen).getTime()
+    if (!Number.isFinite(absentForMs) || absentForMs < HOST_ABSENCE_GRACE_MS) {
+      hostGraceActive++
+      continue
+    }
 
-    if (providerRoomNames.has(room.room_name)) {
+    if (providerRoomExists) {
       try {
         await livekit.deleteRoom(room.room_name)
       } catch (error) {
@@ -127,7 +124,11 @@ Deno.serve(async (request: Request) => {
       continue
     }
     ended++
-    console.info('Automatically ended stale Tikora LIVE room:', room.room_name, reason)
+    console.info(
+      'Automatically ended stale Tikora LIVE room:',
+      room.room_name,
+      providerRoomExists ? 'host_absent_for_five_minutes' : 'livekit_room_missing_after_host_grace',
+    )
   }
 
   return json({
