@@ -2996,8 +2996,8 @@ function App() {
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       connectedRoom = room
       const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
-      await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
-      setMuted(false)
+      const microphoneEnabled = await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
+      setMuted(!microphoneEnabled)
       setCameraOff(liveMode !== 'Camera')
       setScreenShareActive(false)
       setLiveKitRoom(room)
@@ -3244,8 +3244,8 @@ function App() {
           try {
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
             const invitedMode = liveModeFromDatabase(roomRecord.mode)
-            await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
-            setMuted(false)
+            const microphoneEnabled = await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
+            setMuted(!microphoneEnabled)
             setCameraOff(roomRecord.mode !== 'camera')
             setScreenShareActive(false)
             setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
@@ -3419,12 +3419,12 @@ function App() {
       if (roomError) throw roomError
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       const invitedMode = liveModeFromDatabase(roomRecord.mode)
-      await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
+      const microphoneEnabled = await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
       setArrangement(arrangementFromDatabase(roomRecord.cohost_format))
       setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))
       setLiveCoHostsEnabled(roomRecord.cohost_enabled)
       setLiveKitRoom(room)
-      setMuted(false)
+      setMuted(!microphoneEnabled)
       setCameraOff(roomRecord.mode !== 'camera')
       setScreenShareActive(false)
       setActiveRoom({
