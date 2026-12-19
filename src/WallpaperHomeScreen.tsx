@@ -20,6 +20,19 @@ const wallpapers: Wallpaper[] = [
 const categories = ['All', 'Abstract', 'Nature', 'Minimal', 'My uploads']
 const fallback = { wallpaperId: 'aurora', customImage: '', theme: 'dark' as Theme, layout: 'comfortable' as Layout }
 
+export function applyTikoraSavedAppearance() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem('tikora.wallpaper-home.v1') || 'null') as typeof fallback | null
+    const current = stored ?? fallback
+    const wallpaper = wallpapers.find((item) => item.id === current.wallpaperId) ?? wallpapers[0]
+    document.documentElement.style.setProperty('--tikora-home-wallpaper', current.customImage ? `url("${current.customImage}")` : wallpaper.background)
+    document.documentElement.dataset.tikoraTheme = current.theme
+    document.documentElement.dataset.tikoraLayout = current.layout
+  } catch {
+    // A damaged local preference must never prevent Tikora from rendering.
+  }
+}
+
 export default function WallpaperHomeScreen({ session, onNotify }: { session: Session | null; onNotify: (message: string) => void }) {
   const [saved, setSaved] = useSavedState('tikora.wallpaper-home.v1', fallback)
   const [category, setCategory] = useState('All')
@@ -30,14 +43,7 @@ export default function WallpaperHomeScreen({ session, onNotify }: { session: Se
   const visibleWallpapers = useMemo(() => wallpapers.filter((item) => category === 'All' || item.category === category), [category])
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--tikora-home-wallpaper', activeBackground)
-    document.documentElement.dataset.tikoraTheme = saved.theme
-    document.documentElement.dataset.tikoraLayout = saved.layout
-    return () => {
-      document.documentElement.style.removeProperty('--tikora-home-wallpaper')
-      delete document.documentElement.dataset.tikoraTheme
-      delete document.documentElement.dataset.tikoraLayout
-    }
+    applyTikoraSavedAppearance()
   }, [activeBackground, saved.theme, saved.layout])
 
   useEffect(() => {
@@ -116,14 +122,14 @@ export default function WallpaperHomeScreen({ session, onNotify }: { session: Se
         <div className="wallpaper-preview-center"><span className="wallpaper-preview-time">09:41</span><strong>Your world.<br/>Your vibe.</strong><small>HOME SCREEN PREVIEW</small></div>
         <div className="wallpaper-preview-dock"><i>⌂</i><i>◉</i><i>✚</i><i>♡</i><i>◎</i></div>
       </div>
-      <div className="wallpaper-preview-footer"><div><strong>{saved.customImage ? 'Your custom wallpaper' : selected.name}</strong><span>Preview updates as you customize.</span></div><button className="button button-outline" onClick={() => { setSaved(fallback); onNotify('Home-screen appearance reset.') }}>Reset</button></div>
+      <div className="wallpaper-preview-footer"><div><strong>{saved.customImage ? 'Your custom wallpaper' : selected.name}</strong><span>Preview updates as you customize.</span></div><button className="button button-outline" onClick={() => { void savePreferences(fallback) }}>Reset</button></div>
     </section>
     <section className="panel-card">
       <div className="section-heading-row compact"><div><div className="eyebrow">WALLPAPER LIBRARY</div><h2>Choose your background</h2></div><span className="period-chip">{wallpapers.length} wallpapers</span></div>
       <div className="wallpaper-categories">{categories.filter((item) => item !== 'My uploads' || Boolean(saved.customImage)).map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>
       {category === 'My uploads' ? <div className="wallpaper-upload-empty">Your custom wallpaper is active on this device.</div> : <div className="wallpaper-grid">{visibleWallpapers.map((item) => <button key={item.id} className={'wallpaper-tile' + (!saved.customImage && saved.wallpaperId === item.id ? ' active' : '')} onClick={() => chooseWallpaper(item)}><span className="wallpaper-tile-art" style={{ background: item.preview }}><i>{!saved.customImage && saved.wallpaperId === item.id ? '✓' : '＋'}</i></span><strong>{item.name}</strong><small>{item.category}</small></button>)}</div>}
       <div className="wallpaper-upload-row"><div><strong>Use your own photo</strong><span>JPG, PNG or WebP · up to 2 MB · stored on this device</span></div><label className="button button-primary wallpaper-upload-button">Upload photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload}/></label></div>
-      {saved.customImage && <button className="text-button wallpaper-remove" onClick={() => setSaved((current) => ({ ...current, customImage: '' }))}>Remove custom photo</button>}
+      {saved.customImage && <button className="text-button wallpaper-remove" onClick={() => void savePreferences({ ...saved, customImage: '' })}>Remove custom photo</button>}
     </section>
     <section className="panel-card">
       <div className="section-heading-row compact"><div><div className="eyebrow">DISPLAY STYLE</div><h2>Theme & layout</h2></div></div>
