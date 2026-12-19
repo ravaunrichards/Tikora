@@ -6402,7 +6402,13 @@ function App() {
                       const hostParticipant = participants.find((participant) => participant.role === 'Host') ?? participants.find((participant) => participant.id === session?.user.id)
                       const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, seatCapacity)
                       return [
-                        ...(hostParticipant ? [renderHostTile(hostParticipant, 0)] : []),
+                        ...(hostParticipant ? [(
+                          <div className="stage-tile stage-host" key={hostParticipant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : hostParticipant.color }}>
+                            {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : hostParticipant.id === session?.user.id && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{hostParticipant.initials}</span></div>{liveKitRoom && hostParticipant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={hostParticipant.id} />}</>}
+                            <div className="tile-name"><span>HOST</span><strong>{hostParticipant.name}</strong></div>
+                            <span className="tile-mic">{muted ? '◌' : cameraOff ? '▣' : '♫'}</span>
+                          </div>
+                        )] : []),
                         ...Array.from({ length: seatCapacity }, (_, index) => {
                         const participant = guestParticipants[index]
                         if (!participant) return (
