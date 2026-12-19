@@ -12,6 +12,12 @@ const [app, cohostMigration, guestMigration, hardeningMigration, token, manager,
   readFile('supabase/migrations/20261220010000_cohost_invitation_realtime_publication.sql', 'utf8'),
 ])
 
+assert.ok(
+  invitationRealtimeMigration.includes("tablename = 'live_invitations'") &&
+  invitationRealtimeMigration.includes('alter publication supabase_realtime add table public.live_invitations'),
+  'Co-Host invitation changes must be included in Supabase Realtime publication',
+)
+
 // The UI must retain two separately named entry points, settings and invitation RPCs.
 for (const snippet of [
   "supabase.rpc('send_tikora_cohost_invitation'",
