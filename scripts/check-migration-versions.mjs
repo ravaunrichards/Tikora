@@ -61,7 +61,7 @@ const expected = [
   "20261219033020_live_room_host_returning_select_policy.sql",
   "20261219034510_allow_active_users_to_start_live_rooms.sql",
   "20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql",
-  "20261219070000_multi_guest_reference_layout_capacities.sql",
+  "20261219071347_multi_guest_reference_layout_capacities.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the current production migrations plus LiveKit Egress recordings')
