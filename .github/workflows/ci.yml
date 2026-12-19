@@ -181,6 +181,7 @@ jobs:
           supabase/functions/manage-live-participant/index.ts
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
+          supabase/functions/paypal-public-config/index.ts
           supabase/functions/paypal-webhook/index.ts
           supabase/functions/paypal-webhook-sandbox/index.ts
           supabase/functions/paypal-sandbox-wallet/index.ts
