@@ -56,6 +56,9 @@ jobs:
       - name: Validate administrative foreign-key indexes
         run: npm run check:admin-foreign-key-indexes
 
+      - name: Validate Roundtable 1 nine-seat capacity and Co-Host integration
+        run: npm run check:roundtable-capacity
+
       - name: Validate canonical Live Pro badge storage and Admin Centre controls
         run: npm run check:live-pro-badges
 
