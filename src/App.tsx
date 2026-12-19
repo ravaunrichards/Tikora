@@ -3086,7 +3086,7 @@ function App() {
     let connectedRoom: Room | null = null
     try {
       const roomName = 'tikora-' + session.user.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
-      const { error: insertError } = await supabase
+      const { data: roomRecord, error: insertError } = await supabase
         .from('live_rooms')
         .insert({
           host_id: session.user.id,
@@ -3103,20 +3103,10 @@ function App() {
           status: 'live',
           started_at: new Date().toISOString(),
         })
-
-      if (insertError) throw insertError
-
-      // Fetch the room in a separate request. PostgREST INSERT ... RETURNING
-      // evaluates LIVE read policies before the host-membership trigger is
-      // available to the returning query, causing a false RLS rejection.
-      const { data: roomRecord, error: roomFetchError } = await supabase
-        .from('live_rooms')
         .select('id, room_name')
-        .eq('room_name', roomName)
-        .eq('host_id', session.user.id)
         .single()
 
-      if (roomFetchError) throw roomFetchError
+      if (insertError) throw insertError
       createdRoomId = roomRecord.id
 
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
