@@ -7,6 +7,7 @@ import SupabaseControlCentre from './SupabaseControlCentre'
 import LiveKitControlCentre from './LiveKitControlCentre'
 import RenderControlCentre from './RenderControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
+import LiveProBadgeAdmin from './LiveProBadgeAdmin'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -46,7 +47,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet'
+type Tab = 'overview' | 'accounts' | 'livepro' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -169,7 +170,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'accounts', label: 'Accounts' },
+    { id: 'overview', label: 'Overview' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
@@ -217,6 +218,8 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       </tbody></table></div>
       <p className="admin-footnote">Account bans are recorded with a reason and enforced by Tikora’s existing account-lifecycle checks. Super Admin accounts cannot be banned from this screen.</p>
     </div>}
+
+    {tab === 'livepro' && <LiveProBadgeAdmin />}
 
     {tab === 'reports' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Reports & safety</h2><p>Review member reports and track their resolution.</p></div></div>
