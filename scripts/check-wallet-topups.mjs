@@ -20,7 +20,7 @@ const workflow = read('.github/workflows/ci.yml');
 const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql'));
 
 const checks = [
-  ['Recharge screen names the wallet purchase action clearly', /Recharge &amp; get coins/.test(app) && /Recharge securely/.test(app)],
+  ['Recharge screen names the wallet purchase action clearly', /Recharge &amp; get coins/.test(app) && /Get Tikora coins/.test(app) && /Pay with PayPal/.test(app)],
   ['wallet cannot mint offline demo coins or show a preview balance', mainApp.includes("const [coinBalance, setCoinBalance] = useState<number>(0)") && !/addDemoCoins|Add 1,000 preview coins|Not enough preview coins/.test(mainApp) && !/onAddPreviewCoins|Add 1,000 preview coins|Offline preview wallet/.test(app)],
   ['gift sending requires a real authenticated Supabase wallet', mainApp.includes('if (supabase && session)') && mainApp.includes('Offline gifts and preview coin balances are disabled')],
   ['only active, positive-value server packages can be selected', /\.eq\('active', true\)/.test(app) && /Number\.isFinite\(row\.coins\) && row\.coins > 0/.test(app) && /Number\.isFinite\(row\.amount\) && row\.amount > 0/.test(app)],
@@ -60,7 +60,7 @@ const checks = [
   ['Sandbox credits are isolated in a separate admin test wallet and never touch production wallet tables', /wallet_sandbox_balances/.test(dualMigration) && /wallet_sandbox_transactions/.test(dualMigration) && /if v_order\.payment_environment = 'sandbox' then[\s\S]*?insert into public\.wallet_sandbox_transactions[\s\S]*?else\s+update public\.wallets/i.test(dualMigration) && /wallet_sandbox_balances/.test(captureOrder)],
   ['Sandbox wallet balance endpoint authenticates users and enforces Tikora admin access', /auth\.getUser\(\)/.test(read('supabase/functions/paypal-sandbox-wallet/index.ts')) && /rpc\('is_tikora_admin'\)/.test(read('supabase/functions/paypal-sandbox-wallet/index.ts')) && /wallet_sandbox_balances/.test(read('supabase/functions/paypal-sandbox-wallet/index.ts'))],
   ['Sandbox success updates the separate test balance without changing the displayed LIVE wallet balance', /setSandboxCoinBalance/.test(app) && /Your LIVE wallet was not changed/.test(app) && /onBalanceUpdated\(Number\(result\.coins\)\)/.test(app)],
-  ['native app checkout never redirects virtual-currency purchases to PayPal', /Capacitor\.isNativePlatform\(\)/.test(app) && /nativeStoreBillingRequired \|\| !session/.test(app) && /No payment will be redirected to PayPal from this app/.test(app) && /In-app purchases not enabled yet/.test(app)],
+  ['native app checkout never redirects virtual-currency purchases to PayPal', /Capacitor\.isNativePlatform\(\)/.test(app) && /nativeStoreBillingRequired \|\| !session/.test(app) && /No payment will be redirected to PayPal from this app/.test(app) && /Coin purchases are temporarily unavailable in this installed app/.test(app)],
 
 ];
 
