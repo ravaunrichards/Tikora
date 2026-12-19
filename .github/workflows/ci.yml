@@ -182,6 +182,7 @@ jobs:
           supabase/functions/paypal-create-order/index.ts
           supabase/functions/paypal-capture-order/index.ts
           supabase/functions/paypal-webhook/index.ts
+          supabase/functions/paypal-webhook-sandbox/index.ts
           supabase/functions/tikora-provider-health/index.ts
           supabase/functions/tikora-supabase-control/index.ts
           supabase/functions/livekit-admin-control/index.ts
