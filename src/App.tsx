@@ -5364,8 +5364,8 @@ function App() {
 
   function renderMore() {
     const featureItems = [
-      ...navigation.filter((item) => item.id !== 'more'),
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
+      ...navigation.filter((item) => item.id !== 'more'),
     ]
 
     return (
@@ -6094,7 +6094,7 @@ function App() {
         <Brand />
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
-          {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])].map((item) => (
+          {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
             <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
               <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
