@@ -31,6 +31,7 @@ const expectedJwt = {
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-webhook': false,
+  'paypal-webhook-sandbox': false,
   'tikora-provider-health': false,
   'tikora-supabase-control': true,
   'livekit-admin-control': true,
