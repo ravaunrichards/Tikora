@@ -30,6 +30,7 @@ const expectedJwt = {
   'manage-live-participant': true,
   'paypal-capture-order': true,
   'paypal-create-order': true,
+  'paypal-public-config': true,
   'paypal-webhook': false,
   'paypal-webhook-sandbox': false,
   'paypal-sandbox-wallet': true,
