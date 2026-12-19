@@ -23,6 +23,7 @@ assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
 
 const expectedJwt = {
   'cleanup-expired-stories': false,
+  'cleanup-stale-live-rooms': false,
   'delete-tikora-account': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,

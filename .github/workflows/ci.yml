@@ -146,6 +146,9 @@ jobs:
       - name: Validate platform account moderation and ban visibility
         run: npm run check:account-moderation
 
+      - name: Validate abandoned LIVE room automatic cleanup
+        run: npm run check:stale-live-room-cleanup
+
       - name: Validate every Supabase Edge Function is covered by Deno checks
         run: npm run check:edge-functions
 
@@ -174,6 +177,7 @@ jobs:
           deno check
           supabase/functions/_shared/paypal.ts
           supabase/functions/cleanup-expired-stories/index.ts
+          supabase/functions/cleanup-stale-live-rooms/index.ts
           supabase/functions/delete-tikora-account/index.ts
           supabase/functions/livekit-token/index.ts
           supabase/functions/livekit-recording/index.ts
