@@ -11,4 +11,12 @@ assert.ok(restoreMigration.includes('create policy "hosts can read their own liv
 assert.ok(restoreMigration.includes('for select\nto authenticated\nusing (host_id = (select auth.uid()))'))
 assert.doesNotMatch(restoreMigration, /drop table|truncate|delete from|alter table/i)
 
-console.log('Verified authenticated hosts can read their own LIVE room during INSERT ... RETURNING without exposing other rooms.')
+const consolidatedMigration = read('supabase/migrations/20261219230000_consolidate_live_room_select_policies.sql')
+
+assert.ok(consolidatedMigration.includes('drop policy if exists "live rooms are visible to their audience and members" on public.live_rooms'))
+assert.ok(consolidatedMigration.includes('drop policy if exists "hosts can read their own live rooms" on public.live_rooms'))
+assert.match(consolidatedMigration, /for select\s+to anon\s+using \(public\.can_view_tikora_live_room\(id\)\)/)
+assert.match(consolidatedMigration, /for select\s+to authenticated\s+using \([\s\S]*host_id = \(select auth\.uid\(\)\)[\s\S]*or public\.can_view_tikora_live_room\(id\)[\s\S]*\)/)
+assert.doesNotMatch(consolidatedMigration, /drop table|truncate|delete from|alter table/i)
+
+console.log('Verified LIVE room SELECT policies preserve anon public visibility and authenticated host/member/follower visibility with one policy per role.')
