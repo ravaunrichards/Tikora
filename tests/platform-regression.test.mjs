@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const root = resolve(new URL('..', import.meta.url).pathname);
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+test('every registered check command points to a real check script', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const checks = Object.entries(pkg.scripts).filter(([name]) => name.startsWith('check:'));
+  assert.ok(checks.length >= 30, `Expected a broad feature-check suite, found ${checks.length}`);
+  for (const [name, command] of checks) {
+    assert.match(command, /^node scripts\/check-[\w-]+\.mjs$/, `${name} must call a dedicated check script`);
+    const scriptPath = command.replace(/^node /, '');
+    assert.ok(existsSync(resolve(root, scriptPath)), `${name} references missing ${scriptPath}`);
+  }
+});
+
+test('diagnostics command and CI test entry points are wired', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const workflow = read('.github/workflows/ci.yml');
+  assert.equal(pkg.scripts.test, 'node --test tests/*.test.mjs');
+  assert.equal(pkg.scripts.diagnostics, 'node scripts/diagnostics.mjs');
+  assert.match(workflow, /name: Run automated diagnostics unit tests\s+run: npm test/);
+});
+
+test('LiveKit publisher tokens require an authenticated, active room member', () => {
+  const source = read('supabase/functions/livekit-token/index.ts');
+  assert.match(source, /Authorization required/);
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /\.eq\('status', 'live'\)/);
+  assert.match(source, /publishAuthorized = isHost \|\| isCohost \|\| isGuest/);
+  assert.match(source, /body\.canPublish === true && !publishAuthorized/);
+  assert.match(source, /canPublish: body\.canPublish === true && publishAuthorized/);
+  assert.match(source, /livekitAdmin\.listRooms\(\)/);
+});
+
+test('participant removal is limited to host or self and revokes database membership first', () => {
+  const source = read('supabase/functions/manage-live-participant/index.ts');
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /if \(!isHost && !isSelfRemoval\)/);
+  assert.match(source, /Only the LIVE host can remove another participant/);
+  assert.match(source, /\.delete\(\)[\s\S]*?\.eq\('role', 'co_host'\)/);
+  assert.match(source, /Database access was revoked, but LiveKit could not disconnect/);
+});
+
+test('PayPal order creation validates identity, request idempotency and server-owned pricing', () => {
+  const source = read('supabase/functions/paypal-create-order/index.ts');
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /body\.requestId/);
+  assert.match(source, /\.eq\('user_id', authData\.user\.id\)[\s\S]*?\.eq\('idempotency_key', body\.requestId\)/);
+  assert.match(source, /\.eq\('active', true\)/);
+  assert.match(source, /Math\.round\(coins \* Number\(settings\.price_per_coin\) \* 100\)/);
+  assert.match(source, /getPayPalAccessToken\(config\)/);
+  assert.match(source, /paymentEnvironment = body\.paymentEnvironment \?\? 'live'/);
+  assert.match(source, /if \(paymentEnvironment === 'sandbox'\)[\s\S]*?is_tikora_admin/);
+});
+
+test('wallet credit requires a provider order and is protected against duplicate capture', () => {
+  const migration = read('supabase/migrations/20261216051009_021_wallet_topups.sql');
+  assert.match(migration, /where id = p_order_id\s+for update/i);
+  assert.match(migration, /if v_order\.status = 'completed'/i);
+  assert.match(migration, /v_order\.provider_capture_id <> p_capture_id/i);
+  assert.match(migration, /v_order\.provider_order_id is null/i);
+  assert.match(migration, /revoke all on function public\.credit_tikora_wallet_topup\(uuid, text\) from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.credit_tikora_wallet_topup\(uuid, text\) to service_role/i);
+});
+
+test('admin RPCs enforce administrator authorization and audit changes', () => {
+  const migration = read('supabase/migrations/20261218071451_tikora_admin_centre.sql');
+  assert.match(migration, /create or replace function public\.require_tikora_admin\(\)/i);
+  assert.match(migration, /a\.role in \('admin','super_admin'\)/i);
+  assert.match(migration, /perform public\.require_tikora_admin\(\)/i);
+  assert.match(migration, /insert into public\.tikora_admin_audit_log/i);
+  assert.match(migration, /Super Admin authorization required/i);
+});
+
+test('banned accounts are filtered from public surfaces', () => {
+  const moderation = read('supabase/migrations/20261216051037_031_platform_account_moderation.sql');
+  const lifecycle = read('supabase/migrations/20261216051025_025_video_gifts_verification_account_lifecycle.sql');
+  assert.match(moderation, /public\.is_tikora_account_active\(e\.recipient_id\)/);
+  assert.match(moderation, /public\.is_tikora_account_active\(s\.user_id\)/);
+  assert.match(moderation, /public\.is_tikora_account_active\(r\.host_id\)/);
+  assert.match(lifecycle, /on public\.profiles as restrictive for select/i);
+  assert.match(lifecycle, /on public\.live_rooms as restrictive for select/i);
+});
+
+test('CI workflow retains a disposable Supabase migration reset and type checks', () => {
+  const workflow = read('.github/workflows/ci.yml');
+  assert.match(workflow, /supabase start/);
+  assert.match(workflow, /supabase db reset/);
+  assert.match(workflow, /npm run typecheck/);
+  assert.match(workflow, /deno check/);
+  assert.match(workflow, /npm run build/);
+});
+
+test('account registration and sign-in use Supabase Auth without local password persistence', () => {
+  const source = read('src/App.tsx');
+  assert.match(source, /supabase\.auth\.signInWithPassword\(\{ email: authEmail\.trim\(\), password: authPassword \}\)/);
+  assert.match(source, /supabase\.auth\.signUp\([\s\S]*?password: authPassword/);
+  assert.match(source, /setAuthPassword\(''\)/);
+  assert.match(source, /Authentication uses Supabase Auth/);
+  assert.doesNotMatch(source, /localStorage\.setItem\([^\n]*authPassword|localStorage\.setItem\([^\n]*password/i);
+});
+
+test('regular customers are forced to live checkout and sandbox controls remain admin-only', () => {
+  const source = read('src/WalletTopUp.tsx');
+  assert.match(source, /effectivePaymentEnvironment = isTikoraAdmin \? paymentEnvironment : 'live'/);
+  assert.match(source, /effectivePaymentEnvironment/);
+  assert.match(source, /isTikoraAdmin/);
+});
+
+test('PayPal capture verifies the authenticated owner and provider payment before credit', () => {
+  const source = read('supabase/functions/paypal-capture-order/index.ts');
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /\.eq\('user_id', authData\.user\.id\)/);
+  assert.match(source, /validCurrencyAmount\(/);
+  assert.match(source, /credit_tikora_wallet_topup/);
+  assert.match(source, /payment_environment/);
+});
+
+test('PayPal webhook rejects unverified and mismatched payment events', () => {
+  const source = read('supabase/functions/paypal-webhook/index.ts');
+  assert.match(source, /verifyPayPalWebhook\(/);
+  assert.match(source, /if \(!verified\)/);
+  assert.match(source, /Webhook signature verification failed/);
+  assert.match(source, /validCurrencyAmount\(/);
+  assert.match(source, /payment event does not match a Tikora order/i);
+  assert.match(source, /credit_tikora_wallet_topup/);
+});
