@@ -11,11 +11,17 @@ export function getPayPalConfig(requireWebhook = false): PayPalConfig {
   const apiBase = (Deno.env.get('PAYPAL_API_BASE') ?? '').replace(/\/$/, '');
   const webhookId = Deno.env.get('PAYPAL_WEBHOOK_ID') ?? '';
 
-  if (!clientId || !clientSecret ||
-      (apiBase !== 'https://api-m.paypal.com' &&
-       apiBase !== 'https://api-m.sandbox.paypal.com') ||
-      (requireWebhook && !webhookId)) {
-    throw new Error('PayPal is not fully configured');
+  const missing: string[] = [];
+  if (!clientId) missing.push('PAYPAL_CLIENT_ID');
+  if (!clientSecret) missing.push('PAYPAL_CLIENT_SECRET');
+  if (apiBase !== 'https://api-m.paypal.com' &&
+      apiBase !== 'https://api-m.sandbox.paypal.com') {
+    missing.push('PAYPAL_API_BASE (must be exactly https://api-m.paypal.com or https://api-m.sandbox.paypal.com)');
+  }
+  if (requireWebhook && !webhookId) missing.push('PAYPAL_WEBHOOK_ID');
+
+  if (missing.length > 0) {
+    throw new Error('PayPal is not fully configured: set ' + missing.join(', ') + ' in Supabase Edge Function secrets.');
   }
   return { clientId, clientSecret, apiBase, webhookId };
 }
