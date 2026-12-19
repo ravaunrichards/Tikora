@@ -6349,7 +6349,7 @@ function App() {
                     )}
                   </div>
                 </section>
-              ) : <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
+              ) : {!multiGuestEnabled && <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
                 {(() => {
                   const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
                   const renderHostPlaceholder = (key: string) => (
@@ -6395,12 +6395,13 @@ function App() {
               </div>}
               {multiGuestEnabled && (
                 <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')} aria-label={layout + ' Multi-Guest seats'}>
-                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.role === 'Guest').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} seats · {layout} · max {multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1}</span></div>
+                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length + participants.filter((participant) => participant.role === 'Guest').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} seats · {layout} · max {multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1}</span></div>
                   <div className="multi-guest-stage-grid">
                     {(() => {
                       const seatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
                       const hostParticipant = participants.find((participant) => participant.role === 'Host') ?? participants.find((participant) => participant.id === session?.user.id)
-                      const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, seatCapacity)
+                      const guestSeatCount = Math.max(0, seatCapacity - (hostParticipant ? 1 : 0))
+                      const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, guestSeatCount)
                       return [
                         ...(hostParticipant ? [(
                           <div className="stage-tile stage-host" key={hostParticipant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : hostParticipant.color }}>
@@ -6409,7 +6410,7 @@ function App() {
                             <span className="tile-mic">{muted ? '◌' : cameraOff ? '▣' : '♫'}</span>
                           </div>
                         )] : []),
-                        ...Array.from({ length: seatCapacity }, (_, index) => {
+                        ...Array.from({ length: guestSeatCount }, (_, index) => {
                         const participant = guestParticipants[index]
                         if (!participant) return (
                           <button
@@ -6418,10 +6419,10 @@ function App() {
                             key={'empty-' + layout + '-' + index}
                             onClick={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
                             disabled={!activeRoom.isMine}
-                            aria-label={'Guest seat ' + (index + 1) + ' available'}
+                            aria-label={'Guest seat ' + (index + (hostParticipant ? 2 : 1)) + ' available'}
                           >
                             <span className="guest-seat-empty-plus">＋</span>
-                            <strong>Guest seat {index + 1}</strong>
+                            <strong>Guest seat {index + (hostParticipant ? 2 : 1)}</strong>
                             <small>{activeRoom.isMine ? 'Invite a guest' : 'Available seat'}</small>
                           </button>
                         )
