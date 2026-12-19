@@ -34,7 +34,6 @@ assert.match(grantsMigration, /revoke all on table public\.user_badges from publ
 assert.match(grantsMigration, /grant select on table public\.user_badges to anon, authenticated/)
 assert.match(types, /admin_list_live_pro_accounts:/)
 assert.match(types, /admin_set_live_pro_badge:/)
-assert.doesNotMatch(types, /live_pro_accounts:/)
 assert.doesNotMatch(types, /admin_set_live_pro:/)
 assert.doesNotMatch(admin + app, /live_pro_accounts/)
 console.log('LIVE PRO admin controls, canonical badge storage, public profile display, audit RPC authorization, and legacy cleanup are present.')
