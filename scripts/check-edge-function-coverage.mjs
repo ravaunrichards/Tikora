@@ -33,6 +33,7 @@ const expectedJwt = {
   'paypal-webhook': false,
   'tikora-provider-health': false,
   'tikora-supabase-control': true,
+  'livekit-admin-control': true,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')

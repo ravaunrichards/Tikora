@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import './admin-centre.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import SupabaseControlCentre from './SupabaseControlCentre'
+import LiveKitControlCentre from './LiveKitControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
 
 type AdminRole = 'super_admin' | 'admin'
@@ -43,7 +44,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'wallet'
+type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'wallet'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -158,6 +159,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
       { id: 'supabase' as const, label: 'Supabase Control' },
+      { id: 'livekit' as const, label: 'LiveKit Control' },
     ] : []),
     { id: 'wallet', label: 'Wallet & coins' },
   ]
@@ -230,6 +232,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       <div className="admin-note"><strong>High-privilege access</strong><span>Only a Super Admin can manage administrator roles. Only verified email accounts can receive access. Role changes are written to the audit log.</span></div>
     </div>}
     {tab === 'supabase' && role === 'super_admin' && <SupabaseControlCentre />}
+    {tab === 'livekit' && role === 'super_admin' && <LiveKitControlCentre />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
   </section>
 }

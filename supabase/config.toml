@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.tikora-supabase-control]
 verify_jwt = true
+
+[functions.livekit-admin-control]
+verify_jwt = true

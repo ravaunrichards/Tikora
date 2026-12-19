@@ -41,7 +41,8 @@
     "check:account-preferences": "node scripts/check-account-preferences.mjs",
     "check:voice-comments": "node scripts/check-voice-comments.mjs",
     "check:live-video-effects": "node scripts/check-live-video-effects.mjs",
-    "check:live-recordings": "node scripts/check-live-recordings.mjs"
+    "check:live-recordings": "node scripts/check-live-recordings.mjs",
+    "check:livekit-admin-centre": "node scripts/check-livekit-admin-centre.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
