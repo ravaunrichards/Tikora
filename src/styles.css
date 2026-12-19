@@ -2998,3 +2998,113 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .room-control-bar { gap: 4px; }
   .room-control { min-width: 40px; }
 }
+
+
+/* Cross-device LIVE viewport sizing. The room is an application surface, not
+   a page section: constrain it to the visual viewport on every device class. */
+.live-room-overlay {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.live-room-overlay *,
+.live-room-overlay *::before,
+.live-room-overlay *::after {
+  box-sizing: border-box;
+}
+
+.room-workspace {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.room-stage-area,
+.room-stage,
+.room-chat {
+  min-width: 0;
+  min-height: 0;
+}
+
+.room-stage {
+  width: 100%;
+  max-width: 100%;
+}
+
+.room-chat-messages {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+.livekit-participant-video,
+.livekit-participant-video video,
+.livekit-stage-video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Short landscape viewports (phones, tablets and compact laptop windows). */
+@media (max-height: 560px) {
+  .room-topbar { min-height: 46px; }
+  .room-stage-area { padding: 8px; }
+  .room-control-bar { gap: 5px; padding-top: 5px; }
+  .room-control { min-height: 42px; min-width: 48px; }
+  .room-chat-heading { padding: 8px 12px; }
+  .room-chat-compose { padding: 6px 9px; }
+}
+
+@media (max-width: 680px) {
+  .live-room-overlay {
+    height: 100vh;
+    height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .room-workspace {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .room-stage-area {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 8px;
+  }
+  .room-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    height: auto;
+  }
+  .room-control-bar {
+    flex: 0 0 auto;
+    padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  }
+  .room-chat {
+    flex: 0 0 clamp(112px, 19dvh, 156px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .room-chat-messages {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+  .room-chat-compose,
+  .room-chat-bottom { flex: 0 0 auto; }
+}
+
+@media (max-width: 390px) {
+  .room-stage-area { padding: 6px; }
+  .room-control-bar { gap: 4px; }
+  .room-control { min-width: 40px; }
+}
