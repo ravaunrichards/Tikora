@@ -42,8 +42,9 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import './public-profile.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import WallpaperHomeScreen from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy'
+type Screen = 'admin' | 'home' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -5421,6 +5422,7 @@ function App() {
     const featureItems = [
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
       ...navigation.filter((item) => item.id !== 'more'),
+      { id: 'wallpaper' as Screen, icon: 'sparkles', label: 'Wallpaper & Home Screen' },
     ]
 
     return (
@@ -6208,6 +6210,7 @@ function App() {
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
+          {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
         </main>
       </div>
