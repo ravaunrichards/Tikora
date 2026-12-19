@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const root = resolve(new URL('..', import.meta.url).pathname, '..');
+const root = resolve(new URL('..', import.meta.url).pathname);
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 test('every registered check command points to a real check script', () => {
