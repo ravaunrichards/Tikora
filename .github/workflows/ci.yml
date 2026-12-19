@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Run automated diagnostics and platform regression tests
+        run: npm test
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3.2.0
         with:
@@ -218,9 +221,21 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
+      - name: Run full Tikora diagnostics and generate JSON report
+        run: npm run diagnostics
+
       - name: Build application bundle
         run: npm run build
 
       - name: Verify production Supabase configuration in the bundle
         if: steps.supabase-env.outputs.production_supabase_configured == 'true'
         run: npm run check:production-build
+
+      - name: Upload Tikora diagnostics report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tikora-diagnostics-${{ github.run_number }}
+          path: artifacts/diagnostics/tikora-diagnostics.json
+          if-no-files-found: warn
+          retention-days: 14
