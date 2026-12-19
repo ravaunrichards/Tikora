@@ -5,6 +5,7 @@ import './admin-centre.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import SupabaseControlCentre from './SupabaseControlCentre'
 import LiveKitControlCentre from './LiveKitControlCentre'
+import RenderControlCentre from './RenderControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
 
 type AdminRole = 'super_admin' | 'admin'
@@ -44,7 +45,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'wallet'
+type Tab = 'overview' | 'accounts' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -160,6 +161,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'administrators' as const, label: 'Admin access' },
       { id: 'supabase' as const, label: 'Supabase Control' },
       { id: 'livekit' as const, label: 'LiveKit Control' },
+      { id: 'render' as const, label: 'Render Control' },
     ] : []),
     { id: 'wallet', label: 'Wallet & coins' },
   ]
@@ -233,6 +235,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     </div>}
     {tab === 'supabase' && role === 'super_admin' && <SupabaseControlCentre />}
     {tab === 'livekit' && role === 'super_admin' && <LiveKitControlCentre />}
+    {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
   </section>
 }
