@@ -68,9 +68,9 @@ begin
     u.created_at,
     coalesce(progress.xp, 0)::bigint,
     coalesce((
-      select max(c.level)::smallint
-      from public.gifter_level_catalog c
-      where c.xp_required <= coalesce(progress.xp, 0)
+      select max(b.level)::smallint
+      from public.user_gifter_level_badges b
+      where b.user_id = u.id
     ), 0)::smallint,
     coalesce(membership.enrolled, true),
     coalesce((
@@ -88,7 +88,7 @@ begin
      or coalesce(p.display_name, '') ilike '%' || trim(p_search) || '%'
      or coalesce(p.username, '') ilike '%' || trim(p_search) || '%'
   order by
-    coalesce((select max(c.level) from public.gifter_level_catalog c where c.xp_required <= coalesce(progress.xp, 0)), 0) desc,
+    coalesce((select max(b.level) from public.user_gifter_level_badges b where b.user_id = u.id), 0) desc,
     u.created_at desc
   limit 100;
 end;
@@ -146,6 +146,13 @@ begin
       insert into public.gifter_progress(user_id, xp, updated_at)
       values (p_user_id, v_target_xp, now())
       on conflict (user_id) do update set xp = excluded.xp, updated_at = now();
+      -- Explicitly grant the selected badge set even when the user has opted out
+      -- of automatic progression (the existing membership trigger still protects XP).
+      insert into public.user_gifter_level_badges(user_id, level)
+      select p_user_id, catalog.level
+      from public.gifter_level_catalog catalog
+      where catalog.level <= p_level
+      on conflict (user_id, level) do nothing;
     end if;
   elsif p_action = 'reset_progress' then
     delete from public.gifter_badge_admin_overrides where user_id = p_user_id;
