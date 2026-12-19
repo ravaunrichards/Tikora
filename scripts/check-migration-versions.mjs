@@ -68,14 +68,14 @@ const expected = [
   "20261219082140_secure_live_pro_badge_table_grants.sql",
   "20261219082440_retire_legacy_live_pro_badge_storage.sql",
   "20261219085830_company_workforce_management.sql",
+  "20261219090347_restore_admin_search_verification_accounts.sql",
+  "20261219091159_repair_tikora_admin_verification_workflow_contracts.sql",
   "20261219091209_remove_obsolete_verification_search_rpc_overload.sql",
   "20261219093001_admin_gifter_badge_management.sql",
   "20261219093003_cohost_invitation_realtime_publication.sql",
   "20261219093056_drop_redundant_live_rooms_select_policy.sql",
   "20261219093239_index_admin_foreign_key_columns.sql",
   "20261219093848_correct_roundtable_one_guest_seat_capacity.sql",
-  "20261219211500_tikora_admin_verification_workflow.sql",
-  "20261219240000_admin_verification_account_directory.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
