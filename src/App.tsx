@@ -6212,13 +6212,6 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-spacer" />
-        <div className="sidebar-live-card">
-          <strong>Your moment starts here.</strong>
-          <span>Bring your community together.</span>
-          <button className="button button-outline full-button" onClick={() => setScreen('studio')}>Creator Studio <span>→</span></button>
-          <button className="button button-primary full-button" onClick={openStudio}>Go LIVE <span>→</span></button>
-        </div>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" />
           <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
