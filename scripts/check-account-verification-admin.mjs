@@ -7,7 +7,7 @@ const verification = read('src/VerificationAdmin.tsx')
 const css = read('src/verification-admin.css')
 const migration = read('supabase/migrations/20261219240000_admin_verification_account_directory.sql')
 
-assert.match(admin, /id: 'verification', label: 'Account Verification/)
+assert.match(admin, /id: 'verification', label: 'Verification Accounts/)
 assert.match(admin, /tab === 'verification' && <VerificationAdmin/)
 assert.match(verification, /admin_list_verification_requests/)
 assert.match(verification, /admin_search_verification_accounts/)
