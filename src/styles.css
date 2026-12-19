@@ -50,7 +50,7 @@ input, textarea { color: var(--white); }
 .nav-icon { display: grid; place-items: center; width: 22px; height: 22px; font-size: 21px; color: #8994b5; }
 .nav-item.active .nav-icon { color: var(--pink-soft); }
 .nav-unread { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--pink); box-shadow: 0 0 12px var(--pink); }
-.sidebar-account { display: flex; align-items: center; gap: 10px; padding: 12px 3px 2px; border-top: 1px solid var(--panel-border); }
+.sidebar-account { display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 12px 3px 2px; border-top: 1px solid var(--panel-border); }
 .sidebar-account > div { min-width: 0; flex: 1; }
 .sidebar-account strong, .sidebar-account span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-account strong { font-size: 11px; }
