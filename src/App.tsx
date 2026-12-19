@@ -539,9 +539,19 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     if (!track || !container) return
     const element = track.attach()
     element.setAttribute('playsinline', 'true')
+    element.setAttribute('webkit-playsinline', 'true')
     element.classList.add('livekit-stage-video')
-    if (element instanceof HTMLVideoElement) element.muted = true
+    element.autoplay = true
+    if (element instanceof HTMLVideoElement) {
+      element.muted = true
+      element.playsInline = true
+    }
     container.replaceChildren(element)
+    // Android WebViews can attach a subscribed LiveKit video track without
+    // actually starting playback. Start it after it is mounted in the stage.
+    if (element instanceof HTMLVideoElement) {
+      void element.play().catch(() => undefined)
+    }
     return () => {
       track.detach(element)
       element.remove()
