@@ -10,7 +10,7 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
-  readFile('supabase/migrations/20261219070000_multi_guest_reference_layout_capacities.sql', 'utf8'),
+  readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
 ])
 
 const layouts = [
@@ -28,7 +28,7 @@ const layouts = [
 const referenceCapacities = new Map([
   ['Side by Side', 10], ['Fixed Grid', 9], ['Fluid Grid', 3],
   ['Fixed Panel', 4], ['Fluid Panel', 3], ['Full Screen', 1],
-  ['Roundtable 1', 8], ['Roundtable 2', 9], ['Spotlight', 9],
+  ['Roundtable 1', 9], ['Roundtable 2', 9], ['Spotlight', 9],
 ])
 
 for (const layout of layouts) {
