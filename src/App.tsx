@@ -174,7 +174,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'discover', icon: 'friends', label: 'Friends' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
-  { id: 'inbox', icon: 'inbox', label: 'Inbox' },
+  { id: 'inbox', icon: 'message-circle', label: 'Messages' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -5604,14 +5604,14 @@ function App() {
     const suggestedAccounts = session ? networkCreators.filter((creator) => !followedCreators.includes(creator.id)).slice(0, 3) : []
     if (!selected) return (
       <div className="page-stack">
-        <PageHeading eyebrow="STAY CONNECTED" title="Inbox" subtitle="Your conversations, invitations and creator connections." />
+        <PageHeading eyebrow="STAY CONNECTED" title="Messages" subtitle="Your conversations, invitations and creator connections." />
         <div className="panel-card studio-empty">No conversations yet. Direct messages will appear here when another registered Tikora account contacts you.</div>
       </div>
     )
     const thread = chatThreads[selected.id] ?? []
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="STAY CONNECTED" title="Inbox" subtitle="Your conversations, invitations and creator connections." />
+        <PageHeading eyebrow="STAY CONNECTED" title="Messages" subtitle="Your conversations, invitations and creator connections." />
         <div className="inbox-layout">
           <section className="panel-card chat-list">
             <div className="chat-search"><TikoraIcon3D name="search" size={19} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
@@ -6234,7 +6234,7 @@ function App() {
           <span className="mobile-nav-icon"><TikoraIcon3D name="create" size={25} /></span>
         </button>
         <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
-          <span className="mobile-nav-icon"><TikoraIcon3D name="inbox" size={23} /></span><small>Inbox</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="inbox" size={23} /></span><small>Messages</small>
         </button>
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={openOwnProfile} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="profile" size={23} /></span><small>Profile</small>
