@@ -37,8 +37,11 @@ if (!sidebarRule || !/overflow-y:\s*auto/.test(sidebarRule[1])) {
 if (!/\.sidebar-nav\s*\{[^}]*flex-shrink:\s*0/s.test(styles)) {
   fail('Primary menu rows must retain their natural height instead of being compressed out of view.')
 }
-if (!/\.sidebar-spacer\s*\{[^}]*flex:\s*0\s+0\s+18px/s.test(styles)) {
-  fail('The flexible spacer must not consume space needed by growing navigation lists.')
+if (/sidebar-spacer/.test(app) || /\.sidebar-spacer\s*\{/.test(styles)) {
+  fail('The removed promotional spacer must not return to the sidebar.')
+}
+if (!/\.sidebar-account\s*\{[^}]*flex-shrink:\s*0/s.test(styles)) {
+  fail('The account footer must retain its natural height while the navigation scrolls.')
 }
 
 console.log('Verified: existing primary destinations are preserved, new primary destinations flow into the mobile feature directory, Admin Centre remains role-gated, and the desktop sidebar can scroll without compressing menu rows.')
