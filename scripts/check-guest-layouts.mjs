@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, data, styles, migration, packageJson, workflow, docs] = await Promise.all([
+const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
@@ -9,6 +9,7 @@ const [app, data, styles, migration, packageJson, workflow, docs] = await Promis
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
+  readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
 ])
 
 const layouts = [
@@ -55,7 +56,11 @@ for (const [layout, slug] of [
 for (const snippet of [
   'Multi-Guest stage layout',
   'chooseMultiGuestLayout(option.name)',
-  ".update({ multi_guest_layout: nextLayout })",
+  'set_tikora_multi_guest_layout_settings',
+  'guestLayoutSettings[layout].seatCapacity',
+  'multi-guest-audio-stage',
+  'circularAudioSeats',
+  "supabase.rpc('set_tikora_multi_guest_layout'",
   ".eq('host_id', session.user.id)",
   "setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))",
   'LiveKitParticipantVideo room={liveKitRoom} identity={participant.id}',
@@ -87,4 +92,12 @@ for (const snippet of [
 assert.equal(packageJson.scripts['check:guest-layouts'], 'node scripts/check-guest-layouts.mjs')
 assert.ok(workflow.includes('npm run check:guest-layouts'), 'CI must execute guest layout/settings regression checks')
 assert.ok(docs.includes('| Guest Layouts |'), 'Feature completeness must document the nine layouts')
-console.log('Multi-Guest layout references, responsive stage styling, persisted settings, capacity rules and host authorization checks passed.')
+for (const snippet of [
+  'multi_guest_layout_settings',
+  'set_tikora_multi_guest_layout_settings',
+  'set_tikora_multi_guest_layout',
+  'enforce_tikora_multi_guest_seat_settings',
+  'Guest seats are locked for the selected layout',
+  'selected Multi-Guest layout has reached its guest-seat capacity',
+]) assert.ok(layoutSettingsMigration.includes(snippet), 'Missing per-layout server enforcement: ' + snippet)
+console.log('Multi-Guest reference layouts, independent per-layout seat settings, circular audio seats, capacity and seat-lock enforcement passed.')

@@ -1796,6 +1796,7 @@ export type Database = {
           mode: string
           multi_guest_enabled: boolean
           multi_guest_layout: string
+          multi_guest_layout_settings: Json
           multi_guest_limit: number
           recording_active: boolean
           replay_enabled: boolean
@@ -1823,6 +1824,7 @@ export type Database = {
           mode?: string
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
+          multi_guest_layout_settings?: Json
           multi_guest_limit?: number
           recording_active?: boolean
           replay_enabled?: boolean
@@ -1849,6 +1851,7 @@ export type Database = {
           mode?: string
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
+          multi_guest_layout_settings?: Json
           multi_guest_limit?: number
           recording_active?: boolean
           replay_enabled?: boolean
@@ -3296,6 +3299,14 @@ export type Database = {
       set_tikora_live_participant_team: {
         Args: { p_room_id: string; p_team: string }
         Returns: boolean
+      }
+      set_tikora_multi_guest_layout_settings: {
+        Args: { p_layout: string; p_room_id: string; p_settings: Json }
+        Returns: Json
+      }
+      set_tikora_multi_guest_layout: {
+        Args: { p_layout: string; p_room_id: string }
+        Returns: Json
       }
       set_tikora_multi_guest_settings: {
         Args: { p_enabled: boolean; p_limit: number; p_room_id: string }

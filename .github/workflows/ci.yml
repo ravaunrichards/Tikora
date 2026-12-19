@@ -80,6 +80,9 @@ jobs:
       - name: Validate Multi-Guest layouts, settings and host authorization
         run: npm run check:guest-layouts
 
+      - name: Validate independent per-layout guest-seat controls and database enforcement
+        run: npm run check:guest-layout-settings
+
       - name: Validate independent Co-host and Multi-Guest participation
         run: npm run check:live-participation
 

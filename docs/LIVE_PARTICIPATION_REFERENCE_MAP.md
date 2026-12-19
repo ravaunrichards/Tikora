@@ -23,6 +23,8 @@ The nine Multi-Guest layouts use the bundled production PNG assets under `public
 
 Multi-Guest has its own invitation, roster, capacity, layout setting and publishing authorization. Guests do not count toward Co-host capacity or Team 2v2 assignments. A user cannot hold both roles in the same LIVE.
 
+Each of the nine Multi-Guest layouts stores its own seat capacity, seat-lock state, participant-name visibility and circular Audio-only seat preference in `live_rooms.multi_guest_layout_settings`. Host-only database functions persist layout selection and each layout's settings; database triggers enforce the selected layout's effective seat capacity and lock state for invitations and accepted guest seats. Audio-only guest participants render as individual circular seats. Co-host compositions and controls remain unchanged.
+
 ## Security and deployment
 
 - Co-host membership is created only after invitation acceptance and is checked server-side against host capacity.
