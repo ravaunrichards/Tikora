@@ -39,10 +39,10 @@ Deno.serve(async (request: Request) => {
     let body: { packageId?: string; customCoins?: number; requestId?: string; checkoutMode?: 'redirect' | 'card'; paymentEnvironment?: PayPalEnvironment };
     try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
     const paymentEnvironment = body.paymentEnvironment ?? 'live';
-    if (paymentEnvironment !== 'live' && paymentEnvironment !== 'sandbox') return jsonResponse({ error: 'Invalid payment environment' }, 400);
+    if (paymentEnvironment !== 'live' && paymentEnvironment !== 'sandbox') return jsonResponse({ error: 'This payment option is unavailable.' }, 400);
     if (paymentEnvironment === 'sandbox') {
       const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
-      if (adminError || isAdmin !== true) return jsonResponse({ error: 'Sandbox checkout is restricted to Tikora administrators' }, 403);
+      if (adminError || isAdmin !== true) return jsonResponse({ error: 'This payment option is unavailable.' }, 403);
     }
     const hasPackage = typeof body.packageId === 'string';
     const hasCustomCoins = body.customCoins !== undefined;
@@ -213,10 +213,12 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Checkout setup failed';
     if (message.includes('is not fully configured:')) {
-      return jsonResponse({ error: message }, 503);
+      console.error('PayPal provider configuration is incomplete:', message);
+      return jsonResponse({ error: 'Secure checkout is temporarily unavailable. Please contact Tikora support.' }, 503);
     }
     if (message === 'PayPal authentication failed') {
-      return jsonResponse({ error: 'PayPal could not authenticate. Verify the configured PayPal credentials and environment.' }, 502);
+      console.error('PayPal provider authentication failed.');
+      return jsonResponse({ error: 'Secure checkout is temporarily unavailable. Please contact Tikora support.' }, 502);
     }
     console.error('PayPal create-order failed:', message);
     return jsonResponse({ error: 'Secure checkout could not be started. Please contact Tikora support.' }, 500);
