@@ -33,7 +33,7 @@ if (!/screen === 'more'/.test(app) || !/onClick=\{\(\) => setScreen\('more'\)\}/
 if (!app.includes('wallet-recharge-nav') || !app.includes('aria-label="Recharge coins"')) {
   fail('Recharge coins must have a dedicated, visible action in the desktop primary menu.')
 }
-if (!app.includes('>Recharge coins <span>→</span></button>')) {
+if (!/className="button button-primary"[^>]*>[\s\S]*?Recharge coins\s*<span>→<\/span><\/button>/.test(app)) {
   fail('Recharge coins must remain directly accessible from the mobile More feature directory.')
 }
 
