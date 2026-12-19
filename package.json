@@ -55,7 +55,8 @@
     "check:account-verification-admin": "node scripts/check-account-verification-admin.mjs",
     "check:gifter-badges": "node scripts/check-gifter-badges.mjs",
     "check:stale-live-room-cleanup": "node scripts/check-stale-live-room-cleanup.mjs",
-    "check:comment-reactions": "node scripts/check-comment-reactions.mjs"
+    "check:comment-reactions": "node scripts/check-comment-reactions.mjs",
+    "check:anonymous-account-status": "node scripts/check-anonymous-account-status-rpc.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
