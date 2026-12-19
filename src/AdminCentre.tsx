@@ -88,7 +88,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       return
     }
     setRole(grant.role as AdminRole)
-    const [overview, userRows, reportRows, auditRows] = await Promise.all([
+    const [overview, userRows, reportRows, auditRows, liveProRows] = await Promise.all([
       supabase.rpc('admin_get_dashboard'),
       supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
       supabase.rpc('admin_list_reports'),
