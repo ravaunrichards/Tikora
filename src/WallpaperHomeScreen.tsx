@@ -26,7 +26,7 @@ export default function WallpaperHomeScreen({ session, onNotify }: { session: Se
   const [saving, setSaving] = useState(false)
   const [remoteReady, setRemoteReady] = useState(false)
   const selected = wallpapers.find((item) => item.id === saved.wallpaperId) ?? wallpapers[0]
-  const activeBackground = saved.customImage ? `url("${saved.customImage}") center / cover fixed` : selected.background
+  const activeBackground = saved.customImage ? `url("${saved.customImage}")` : selected.background
   const visibleWallpapers = useMemo(() => wallpapers.filter((item) => category === 'All' || item.category === category), [category])
 
   useEffect(() => {
