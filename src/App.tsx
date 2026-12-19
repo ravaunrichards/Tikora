@@ -3210,6 +3210,25 @@ function App() {
         videoQuality: liveQuality,
         replayEnabled: liveReplayEnabled,
       })
+      if (liveAudience === 'Public') {
+        const directoryRoom: BackendLiveRoom = {
+          id: roomRecord.id,
+          roomName: roomRecord.room_name,
+          title: liveTitle.trim() || 'Live on Tikora',
+          mode: liveMode,
+          audience: 'public',
+          host: me,
+          startedAt: new Date().toISOString(),
+          multiGuestLayout: layout,
+          cohostFormat: arrangement,
+          cohostEnabled: liveCoHostsEnabled,
+          giftsEnabled: true,
+          commentsEnabled: liveCommentsEnabled,
+          videoQuality: liveQuality,
+          replayEnabled: liveReplayEnabled,
+        }
+        setBackendLiveRooms((current) => [directoryRoom, ...current.filter((item) => item.id !== directoryRoom.id)].slice(0, 40))
+      }
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
       notify('You are live. Your room is connected to LiveKit.')
@@ -3259,6 +3278,7 @@ function App() {
       const { error } = await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', currentRoom.id).eq('host_id', session.user.id)
       if (error) { notify('LIVE disconnected, but room status could not be updated: ' + error.message); return }
     }
+    setBackendLiveRooms((current) => current.filter((item) => item.id !== currentRoom.id))
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
