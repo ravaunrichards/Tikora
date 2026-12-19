@@ -24,6 +24,14 @@ for (const snippet of [
 ]) assert.ok(app.includes(snippet), 'Missing LIVE video preview lifecycle handling: ' + snippet)
 
 for (const snippet of [
+  "element.setAttribute('webkit-playsinline', 'true')",
+  'element.autoplay = true',
+  'element.playsInline = true',
+  'void element.play().catch(() => undefined)',
+  "element.classList.add('livekit-stage-video')",
+]) assert.ok(app.includes(snippet), 'Missing remote LIVE video playback handling: ' + snippet)
+
+for (const snippet of [
   "device.kind === 'videoinput'",
   'Track.Source.Camera',
   "room.switchActiveDevice('videoinput', nextCamera.deviceId)",
@@ -33,4 +41,4 @@ for (const snippet of [
 
 assert.equal(packageJson.scripts['check:live-camera-controls'], 'node scripts/check-live-camera-controls.mjs')
 assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must execute camera-control regression checks')
-console.log('LIVE camera flip and landscape-control regression checks passed.')
+console.log('LIVE camera controls and local/remote video playback regression checks passed.')
