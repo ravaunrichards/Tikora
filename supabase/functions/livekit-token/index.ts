@@ -14,6 +14,18 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   })
 }
 
+function liveKitHttpUrl(value: string): string {
+  let endpoint: URL
+  try { endpoint = new URL(value.trim()) }
+  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
+  if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
+  else if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
+  if (endpoint.protocol !== 'https:' && endpoint.protocol !== 'http:') {
+    throw new Error('LIVEKIT_URL must use https:// (or http:// for local development).')
+  }
+  return endpoint.toString().replace(/\/$/, '')
+}
+
 function liveKitWebSocketUrl(value: string): string {
   let endpoint: URL
   try { endpoint = new URL(value.trim()) }
@@ -147,7 +159,7 @@ Deno.serve(async (request: Request) => {
   // the API key/secret, which otherwise makes the endpoint appear healthy.
   if (body.canPublish === true) {
     try {
-      const livekitAdmin = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+      const livekitAdmin = new RoomServiceClient(liveKitHttpUrl(livekitUrlRaw), livekitApiKey, livekitApiSecret)
       await livekitAdmin.listRooms()
     } catch (error) {
       console.error('[livekit-token] LiveKit provider authentication failed:', error instanceof Error ? error.message : 'Unknown provider error')
