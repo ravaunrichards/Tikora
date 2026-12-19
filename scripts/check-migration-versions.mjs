@@ -77,6 +77,7 @@ const expected = [
   "20261219093239_index_admin_foreign_key_columns.sql",
   "20261219093848_correct_roundtable_one_guest_seat_capacity.sql",
   "20261219105217_tikora_home_screen_preferences.sql",
+  "20261219150000_044_seed_tiktok_style_coin_packages.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
