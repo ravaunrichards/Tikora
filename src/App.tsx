@@ -6204,9 +6204,6 @@ function App() {
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
-        <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
-          <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
-        </button>
         <nav className="sidebar-nav">
           {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
             <button key={item.id} className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
@@ -6215,6 +6212,9 @@ function App() {
             </button>
           ))}
         </nav>
+        <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
+          <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
+        </button>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" />
           <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
