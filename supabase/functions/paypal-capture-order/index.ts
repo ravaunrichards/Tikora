@@ -50,14 +50,16 @@ Deno.serve(async (request: Request) => {
   if (orderError) return jsonResponse({ error: 'Your checkout order could not be verified' }, 500);
   if (!order) return jsonResponse({ error: 'This checkout does not belong to your account' }, 404);
 
+  const environment = order.payment_environment === 'sandbox' ? 'sandbox' : 'live';
   if (order.status === 'completed') {
-    const { data: wallet } = await admin.from('wallets').select('coins').eq('user_id', authData.user.id).maybeSingle();
-    return jsonResponse({ success: true, coins: Number(wallet?.coins ?? 0), alreadyCredited: true });
+    const balanceTable = environment === 'sandbox' ? 'wallet_sandbox_balances' : 'wallets';
+    const { data: wallet } = await admin.from(balanceTable).select('coins').eq('user_id', authData.user.id).maybeSingle();
+    const balance = Number(wallet?.coins ?? 0);
+    return jsonResponse({ success: true, coins: balance, ...(environment === 'sandbox' ? { sandboxBalance: balance } : {}), paymentEnvironment: environment, alreadyCredited: true });
   }
   if (order.status !== 'created') return jsonResponse({ error: 'This checkout is no longer payable' }, 409);
 
   try {
-    const environment = order.payment_environment === 'sandbox' ? 'sandbox' : 'live';
     const config = getPayPalConfig(environment);
     const accessToken = await getPayPalAccessToken(config);
     const response = await fetch(config.apiBase + '/v2/checkout/orders/' + encodeURIComponent(providerOrderId) + '/capture', {
@@ -100,14 +102,16 @@ Deno.serve(async (request: Request) => {
     });
     if (creditError) return jsonResponse({ error: 'Payment was confirmed but the wallet credit needs reconciliation. Contact support; do not pay again.' }, 503);
 
+    const balanceTable = environment === 'sandbox' ? 'wallet_sandbox_balances' : 'wallets';
     const { data: wallet, error: walletError } = await admin
-      .from('wallets')
+      .from(balanceTable)
       .select('coins')
       .eq('user_id', authData.user.id)
       .single();
     if (walletError || !wallet) return jsonResponse({ error: 'Payment is recorded; wallet balance refresh is pending' }, 503);
 
-    return jsonResponse({ success: true, coins: Number(wallet.coins), alreadyCredited: false });
+    const balance = Number(wallet.coins);
+    return jsonResponse({ success: true, coins: balance, ...(environment === 'sandbox' ? { sandboxBalance: balance } : {}), paymentEnvironment: environment, alreadyCredited: false });
   } catch {
     return jsonResponse({ error: 'Secure payment capture could not be completed' }, 500);
   }
