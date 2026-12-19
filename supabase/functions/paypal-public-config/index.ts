@@ -62,7 +62,7 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : '';
     return jsonResponse({
       available: false,
-      error: message.startsWith('PayPal is not fully configured:')
+      error: message.includes('is not fully configured:')
         ? message
         : message === 'PayPal authentication failed'
           ? 'PayPal could not authenticate. Verify the configured merchant credentials and environment.'
