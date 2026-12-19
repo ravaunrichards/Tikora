@@ -29,12 +29,15 @@ function fail(status: number, code: string, message: string) {
 function asObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
+const safePasswordSettings = new Set(["password_hibp_enabled", "password_min_length", "password_requirements"])
+
 function redactValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactValue)
   if (!value || typeof value !== "object") return value
   const safe: Record<string, unknown> = {}
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    if (secretLike.test(key)) safe[key + "_configured"] = typeof entry === "string" ? entry.length > 0 : Boolean(entry)
+    if (safePasswordSettings.has(key)) safe[key] = entry
+    else if (secretLike.test(key)) safe[key + "_configured"] = typeof entry === "string" ? entry.length > 0 : Boolean(entry)
     else safe[key] = redactValue(entry)
   }
   return safe
