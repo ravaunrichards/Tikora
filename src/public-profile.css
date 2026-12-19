@@ -114,3 +114,5 @@
   .relationship-list-dialog { padding: 16px; }
   .relationship-list-arrow { display: none; }
 }
+
+.public-profile-live-pro{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;border:1px solid rgba(196,181,253,.55);border-radius:6px;background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(59,130,246,.2));color:#ddd6fe;font-size:9px;font-weight:900;letter-spacing:.08em;line-height:1.2;white-space:nowrap}
