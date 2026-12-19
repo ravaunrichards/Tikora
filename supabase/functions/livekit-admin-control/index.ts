@@ -90,7 +90,7 @@ Deno.serve(async (request: Request) => {
       }
       case 'list_ingress': {
         const result = await api.ingress.listIngress({})
-        data = { items: result.items || [] }
+        data = { items: result || [] }
         break
       }
       case 'remove_participant': {
