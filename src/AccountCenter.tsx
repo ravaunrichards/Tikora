@@ -8,15 +8,26 @@ type BaseProps = { session: Session | null; onNotify: (message: string) => void 
 
 export function VerifiedCreatorMark({ userId }: { userId: string | null }) {
   const [verified, setVerified] = useState(false)
+  const [livePro, setLivePro] = useState(false)
   useEffect(() => {
     let cancelled = false
     setVerified(false)
+    setLivePro(false)
     if (!userId || !supabase) return
-    void supabase.from('verified_creator_accounts').select('user_id').eq('user_id', userId).maybeSingle()
-      .then(({ data, error }) => { if (!cancelled && !error) setVerified(Boolean(data)) })
+    void Promise.all([
+      supabase.from('verified_creator_accounts').select('user_id').eq('user_id', userId).maybeSingle(),
+      supabase.from('user_badges').select('badge_id').eq('user_id', userId).eq('badge_id', 'live_pro').maybeSingle(),
+    ]).then(([verifiedResult, liveProResult]) => {
+      if (cancelled) return
+      if (!verifiedResult.error) setVerified(Boolean(verifiedResult.data))
+      if (!liveProResult.error) setLivePro(Boolean(liveProResult.data))
+    })
     return () => { cancelled = true }
   }, [userId])
-  return verified ? <span className="verified" title="Tikora verified creator" aria-label="Tikora verified creator"><TikoraIcon3D name="admin" size={15} /></span> : null
+  return <>
+    {verified && <span className="verified" title="Tikora verified creator" aria-label="Tikora verified creator"><TikoraIcon3D name="admin" size={15} /></span>}
+    {livePro && <span className="live-pro-profile-mark" title="Tikora Live Pro creator" aria-label="Tikora Live Pro creator">LIVE PRO</span>}
+  </>
 }
 
 export function VerificationCenter({ session, onNotify }: BaseProps) {
