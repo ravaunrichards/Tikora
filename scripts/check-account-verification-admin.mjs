@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const admin = read('src/AdminCentre.tsx')
+const verification = read('src/VerificationAdmin.tsx')
+const css = read('src/verification-admin.css')
+const migration = read('supabase/migrations/20261219240000_admin_verification_account_directory.sql')
+
+assert.match(admin, /id: 'verification', label: 'Account Verification/)
+assert.match(admin, /tab === 'verification' && <VerificationAdmin/)
+assert.match(verification, /admin_list_verification_requests/)
+assert.match(verification, /admin_search_verification_accounts/)
+assert.match(verification, /p_limit: pageSize/)
+assert.match(verification, /p_offset:/)
+assert.match(verification, /All Tikora accounts/)
+assert.match(verification, /Remove verification/)
+assert.match(verification, /Add verification/)
+assert.match(verification, /admin_set_verified_account/)
+assert.match(verification, /admin_review_verification_request/)
+assert.match(verification, /vadmin-table/)
+assert.match(migration, /perform public\.require_tikora_admin\(\)/)
+assert.match(migration, /limit v_limit offset v_offset/)
+assert.match(migration, /v_search = ''/)
+assert.match(migration, /grant execute on function public\.admin_search_verification_accounts\(text, integer, integer\) to authenticated/)
+assert.match(css, /\.vadmin-table/)
+assert.match(css, /\.vadmin-pagination/)
+console.log('Verification admin directory, paging, search, application review, and grant/revoke controls are wired.')
