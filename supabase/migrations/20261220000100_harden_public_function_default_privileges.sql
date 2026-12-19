@@ -39,29 +39,29 @@ DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
-      FROM pg_proc AS function
-      JOIN pg_namespace AS schema ON schema.oid = function.pronamespace
-     WHERE schema.nspname = 'public'
-       AND function.prosecdef
+      FROM pg_proc AS proc
+      JOIN pg_namespace AS ns ON ns.oid = proc.pronamespace
+     WHERE ns.nspname = 'public'
+       AND proc.prosecdef
        AND (
-         has_function_privilege('anon', function.oid, 'EXECUTE')
-         OR has_function_privilege('authenticated', function.oid, 'EXECUTE')
+         has_function_privilege('anon', proc.oid, 'EXECUTE')
+         OR has_function_privilege('authenticated', proc.oid, 'EXECUTE')
        )
-       AND NOT coalesce(array_to_string(function.proconfig, ','), '') ILIKE '%search_path%'
+       AND NOT coalesce(array_to_string(proc.proconfig, ','), '') ILIKE '%search_path%'
   ) THEN
     RAISE EXCEPTION 'An exposed SECURITY DEFINER function is missing a pinned search_path';
   END IF;
 
   IF EXISTS (
     SELECT 1
-      FROM pg_proc AS function
-      JOIN pg_namespace AS schema ON schema.oid = function.pronamespace
-     WHERE schema.nspname = 'public'
-       AND function.prosecdef
-       AND function.proname LIKE 'admin_%'
-       AND has_function_privilege('authenticated', function.oid, 'EXECUTE')
-       AND position('require_tikora_admin' IN lower(pg_get_functiondef(function.oid))) = 0
-       AND position('super_admin' IN lower(pg_get_functiondef(function.oid))) = 0
+      FROM pg_proc AS proc
+      JOIN pg_namespace AS ns ON ns.oid = proc.pronamespace
+     WHERE ns.nspname = 'public'
+       AND proc.prosecdef
+       AND proc.proname LIKE 'admin_%'
+       AND has_function_privilege('authenticated', proc.oid, 'EXECUTE')
+       AND position('require_tikora_admin' IN lower(pg_get_functiondef(proc.oid))) = 0
+       AND position('super_admin' IN lower(pg_get_functiondef(proc.oid))) = 0
   ) THEN
     RAISE EXCEPTION 'An authenticated SECURITY DEFINER admin RPC is missing an explicit admin authorization guard';
   END IF;
