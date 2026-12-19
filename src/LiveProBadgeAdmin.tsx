@@ -59,10 +59,11 @@ export default function LiveProBadgeAdmin() {
     setError('')
     setNotice('')
     try {
+      const auditReason = typeof reason === 'string' ? reason.trim() : ''
       const { data, error: actionError } = await supabase.rpc('admin_set_live_pro_badge', {
         p_user_id: account.user_id,
         p_grant: granting,
-        p_reason: reason.trim() || undefined,
+        ...(auditReason ? { p_reason: auditReason } : {}),
       })
       if (actionError) throw actionError
       if (data !== true) throw new Error('Tikora did not confirm the badge change.')

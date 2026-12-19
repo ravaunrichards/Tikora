@@ -94,7 +94,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
       supabase.rpc('admin_list_reports'),
       supabase.rpc('admin_list_audit_log'),
-      supabase.from('live_pro_accounts').select('user_id'),
+      supabase.from('user_badges').select('user_id').eq('badge_id', 'live_pro'),
     ])
     const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error ?? liveProRows.error
     if (firstError) setError(firstError.message)
@@ -146,7 +146,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     if (!supabase) return
     const granting = !account.live_pro
     await runAction(
-      () => supabase!.rpc('admin_set_live_pro', { p_user_id: account.user_id, p_enabled: granting }),
+      () => supabase!.rpc('admin_set_live_pro_badge', { p_user_id: account.user_id, p_grant: granting }),
       granting ? 'Live Pro badge granted.' : 'Live Pro badge removed.',
     )
   }
