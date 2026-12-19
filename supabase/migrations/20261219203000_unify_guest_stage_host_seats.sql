@@ -112,6 +112,9 @@ begin
   v_definition := replace(v_definition,
     '  if v_active+v_pending>=v_capacity then',
     '  select count(*) into v_cohosts from public.live_participants where room_id=NEW.room_id and role=''co_host'';' || E'\n' ||
+    '  if TG_TABLE_NAME=''live_participants'' and TG_OP=''UPDATE'' and OLD.role=''co_host'' then' || E'\n' ||
+    '    v_cohosts:=greatest(v_cohosts-1,0);' || E'\n' ||
+    '  end if;' || E'\n' ||
     '  select count(*) into v_pending_cohosts from public.live_invitations where room_id=NEW.room_id and status=''pending'' and expires_at>now();' || E'\n' ||
     '  if v_active+v_pending+v_cohosts+v_pending_cohosts>=greatest(v_capacity-1,0) then'
   );
@@ -176,7 +179,7 @@ $migration$;
 -- Use the same trigger for Co-host insertions as for guest invitations and joins.
 drop trigger if exists enforce_tikora_cohost_unified_seat_capacity on public.live_participants;
 create trigger enforce_tikora_cohost_unified_seat_capacity
-before insert on public.live_participants
+before insert or update on public.live_participants
 for each row
 when (new.role = 'co_host')
 execute function public.enforce_tikora_multi_guest_seat_settings();
