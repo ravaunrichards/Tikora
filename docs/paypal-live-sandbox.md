@@ -32,7 +32,7 @@ Subscribe each to `PAYMENT.CAPTURE.COMPLETED`. Use the webhook ID for the matchi
 
 ## Release and verification
 
-1. Apply migration `20261219150000_044_paypal_dual_environment.sql` before deploying the updated functions.
+1. Apply migration `20261219150100_045_paypal_dual_environment.sql` before deploying the updated functions.
 2. Deploy `paypal-create-order`, `paypal-capture-order`, `paypal-public-config`, `paypal-webhook`, and `paypal-webhook-sandbox`.
 3. Confirm LIVE still creates and captures against the production PayPal API.
 4. Sign in as a Tikora admin and complete a Sandbox purchase with PayPal test buyer credentials.
