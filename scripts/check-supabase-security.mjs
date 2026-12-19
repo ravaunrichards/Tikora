@@ -3,30 +3,36 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(path, 'utf8')
 const migration = read('supabase/migrations/20261220000100_harden_public_function_default_privileges.sql')
+const privacyMigration = read('supabase/migrations/20261220000300_respect_private_profiles_in_discovery.sql')
 const workflow = read('.github/workflows/ci.yml')
 const backend = read('supabase/functions/tikora-supabase-control/index.ts')
 const ui = read('src/SupabaseControlCentre.tsx')
 const packageJson = JSON.parse(read('package.json'))
 
-assert.match(
-  migration,
-  /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;/i,
-  'Future public-schema functions must not automatically be executable by anon or authenticated.',
-)
+assert.match(migration, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;/i)
 assert.match(migration, /Existing function grants are intentionally unchanged/)
-assert.ok(migration.includes('aclexplode(function_acl)'), 'The migration must verify the resulting default ACL.')
-assert.ok(migration.includes('RAISE EXCEPTION'), 'The migration must fail if client EXECUTE defaults remain.')
-assert.ok(migration.includes("ILIKE '%search_path%'"), 'The migration must verify pinned search_path on exposed SECURITY DEFINER functions.')
-assert.ok(migration.includes('require_tikora_admin'), 'The migration must verify authorization guards on authenticated admin RPCs.')
+assert.ok(migration.includes('aclexplode(function_acl)'))
+assert.ok(migration.includes('RAISE EXCEPTION'))
+assert.ok(migration.includes("ILIKE '%search_path%'"))
+assert.ok(migration.includes('require_tikora_admin'))
 assert.match(migration, /explicitly GRANT EXECUTE/)
-assert.doesNotMatch(
-  migration,
-  /REVOKE\s+EXECUTE\s+ON\s+ALL\s+FUNCTIONS/i,
-  'Do not revoke existing RPC permissions and break Tikora features.',
-)
-assert.ok(packageJson.scripts['check:supabase-security'], 'The security regression check must be registered in package.json.')
-assert.ok(workflow.includes('npm run check:supabase-security'), 'CI must execute the Supabase security regression check.')
-assert.ok(backend.includes('password_hibp_enabled'), 'The server must allow the supported leaked-password protection setting.')
-assert.ok(backend.includes('safePasswordSettings'), 'Safe password policy values must remain readable while secrets are redacted.')
-assert.ok(ui.includes("key: 'password_hibp_enabled'"), 'The Super Admin UI must expose the setting.')
-console.log('Verified least-privilege defaults for future public RPCs without revoking existing Tikora function permissions.')
+assert.doesNotMatch(migration, /REVOKE\s+EXECUTE\s+ON\s+ALL\s+FUNCTIONS/i)
+
+for (const fn of [
+  'get_tikora_daily_creator_rankings',
+  'get_tikora_daily_creator_ranking_history',
+  'get_tikora_weekly_league_rankings',
+  'get_tikora_fan_club_directory',
+]) {
+  assert.ok(privacyMigration.includes('public.' + fn), 'Privacy migration must update ' + fn)
+}
+assert.equal((privacyMigration.match(/profile_private/g) || []).length >= 4, true, 'Every public discovery RPC must respect private profiles.')
+assert.match(privacyMigration, /CREATE OR REPLACE preserves the existing grants/)
+assert.doesNotMatch(privacyMigration, /REVOKE\s+EXECUTE/i, 'Privacy repair must preserve current RPC permissions.')
+assert.ok(privacyMigration.includes('has_function_privilege'), 'Migration must assert that existing API grants remain.')
+assert.ok(packageJson.scripts['check:supabase-security'])
+assert.ok(workflow.includes('npm run check:supabase-security'))
+assert.ok(backend.includes('password_hibp_enabled'))
+assert.ok(backend.includes('safePasswordSettings'))
+assert.ok(ui.includes("key: 'password_hibp_enabled'"))
+console.log('Verified least-privilege RPC defaults and private-account filtering for public discovery endpoints.')
