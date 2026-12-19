@@ -16,7 +16,16 @@ async function checkLiveKit() {
   if (!configured) return { configured, connected: false }
 
   try {
-    const service = new RoomServiceClient(url, apiKey, apiSecret)
+    // LiveKit browser clients use ws(s)://, but the server SDK requires an HTTP(S) API URL.
+    // Normalize the scheme without changing the configured host, port, or path.
+    const serverUrl = new URL(url)
+    if (serverUrl.protocol === 'wss:') serverUrl.protocol = 'https:'
+    else if (serverUrl.protocol === 'ws:') serverUrl.protocol = 'http:'
+    if (serverUrl.protocol !== 'https:' && serverUrl.protocol !== 'http:') {
+      return { configured: true, connected: false, reason: 'invalid_server_url_scheme' }
+    }
+    const normalizedUrl = serverUrl.toString()
+    const service = new RoomServiceClient(normalizedUrl.endsWith('/') ? normalizedUrl.slice(0, -1) : normalizedUrl, apiKey, apiSecret)
     await service.listRooms()
     return { configured: true, connected: true }
   } catch {
