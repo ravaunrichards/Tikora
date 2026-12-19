@@ -123,7 +123,8 @@ test('PayPal capture verifies the authenticated owner and provider payment befor
 test('PayPal webhook rejects unverified and mismatched payment events', () => {
   const source = read('supabase/functions/paypal-webhook/index.ts');
   assert.match(source, /verifyPayPalWebhook\(/);
-  assert.match(source, /if \(!verified\)/);\n  assert.match(source, /Webhook signature verification failed/);
+  assert.match(source, /if \(!verified\)/);
+  assert.match(source, /Webhook signature verification failed/);
   assert.match(source, /validCurrencyAmount\(/);
   assert.match(source, /payment event does not match a Tikora order/i);
   assert.match(source, /credit_tikora_wallet_topup/);
