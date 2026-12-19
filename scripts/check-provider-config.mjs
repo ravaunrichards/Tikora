@@ -29,6 +29,8 @@ for (const [name, source] of [
   assert.match(source, /function liveKitHttpUrl\(value: string\)/, name + ' must normalize the server API URL.')
   assert.match(source, /endpoint\.protocol === 'wss:'\) endpoint\.protocol = 'https:'/,
     name + ' must convert secure WebSocket URLs to HTTPS for server SDK calls.')
+  assert.match(source, /endpoint\.protocol !== 'https:' && endpoint\.hostname !== 'localhost'/,
+    name + ' must reject insecure non-local server API endpoints.')
   assert.match(source, /new RoomServiceClient\(liveKitHttpUrl\(/,
     name + ' must pass an HTTP(S) URL to RoomServiceClient.')
 }
