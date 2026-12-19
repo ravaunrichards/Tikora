@@ -80,6 +80,9 @@ jobs:
       - name: Validate outgoing LIVE camera effects and overlays
         run: npm run check:live-video-effects
 
+      - name: Validate For You, Activity, create menu and LIVE green-screen background flows
+        run: npm run check:create-activity-backgrounds
+
       - name: Validate Multi-Guest layouts, settings and host authorization
         run: npm run check:guest-layouts
 

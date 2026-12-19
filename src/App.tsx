@@ -24,6 +24,7 @@ import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
+import CreationMenu from './CreationMenu'
 import AdminCentre from './AdminCentre'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
@@ -163,11 +164,12 @@ type LiveRoom = {
 }
 
 const navigation: { id: Screen; icon: string; label: string }[] = [
-  { id: 'home', icon: 'home', label: 'Home' },
+  { id: 'home', icon: 'home', label: 'For You' },
   { id: 'discover', icon: 'friends', label: 'Friends' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'inbox', label: 'Inbox' },
+  { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
 ]
@@ -713,6 +715,7 @@ function App() {
   const [showInLiveRankings, setShowInLiveRankings] = useState(true)
   const [studioOpen, setStudioOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
+  const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
   const [giftOpen, setGiftOpen] = useState(false)
   const [coHostOpen, setCoHostOpen] = useState(false)
@@ -759,6 +762,7 @@ function App() {
   const [postMediaUrl, setPostMediaUrl] = useState('')
   const [postMediaName, setPostMediaName] = useState('')
   const [postMediaType, setPostMediaType] = useState<'image' | 'video' | ''>('')
+  const [postMediaMode, setPostMediaMode] = useState<'photo' | 'video'>('photo')
   const [postSoundtrackUrl, setPostSoundtrackUrl] = useState('')
   const [postSoundtrackName, setPostSoundtrackName] = useState('')
   const [commentDraft, setCommentDraft] = useState('')
@@ -788,6 +792,7 @@ function App() {
   const [effectCategory, setEffectCategory] = useState('Trending')
   const [effectSearch, setEffectSearch] = useState('')
   const [selectedEffects, setSelectedEffects] = useSavedState<string[]>('tikora.creator.effects', [])
+  const [selectedLiveBackground, setSelectedLiveBackground] = useSavedState<'Original' | 'Island sunset' | 'Ocean dusk' | 'Midnight studio'>('tikora.creator.liveBackground', 'Original')
   const [stickerCategory, setStickerCategory] = useState('Recommended')
   const [stickerSearch, setStickerSearch] = useState('')
   const [selectedStickers, setSelectedStickers] = useSavedState<string[]>('tikora.creator.stickers', [])
@@ -1040,6 +1045,7 @@ function App() {
       .filter(Boolean)
     const options = {
       effectName: selectedEffects[selectedEffects.length - 1] ?? '',
+      backgroundName: selectedLiveBackground,
       overlayText,
       overlayColor,
       overlayStyle,
@@ -1050,7 +1056,7 @@ function App() {
       return
     }
     if (!liveKitRoom || !activeRoom?.canPublish || activeRoom.mode !== 'Camera' || cameraOff) return
-    if (!options.effectName && !options.overlayText.trim() && !options.stickers.length) return
+    if (!options.effectName && options.backgroundName === 'Original' && !options.overlayText.trim() && !options.stickers.length) return
 
     let cancelled = false
     void startTikoraLiveVideoEffects(liveKitRoom, options).then((effects) => {
@@ -1063,7 +1069,7 @@ function App() {
       if (!cancelled) notify(error instanceof Error ? error.message : 'LIVE effects could not be applied to the outgoing camera track.')
     })
     return () => { cancelled = true }
-  }, [liveKitRoom, activeRoom?.canPublish, activeRoom?.mode, cameraOff, selectedEffects, selectedStickers, overlayText, overlayColor, overlayStyle])
+  }, [liveKitRoom, activeRoom?.canPublish, activeRoom?.mode, cameraOff, selectedEffects, selectedStickers, selectedLiveBackground, overlayText, overlayColor, overlayStyle])
 
   const [clipStart, setClipStart] = useState(0)
   const [clipEnd, setClipEnd] = useState(100)
@@ -3905,10 +3911,28 @@ function App() {
     setParticipants((current) => current.map((participant) => participant.id === session?.user.id ? { ...participant, team } : participant))
   }
 
+  function openPostComposer(mode: 'photo' | 'video') {
+    setCreateMenuOpen(false)
+    setPostMediaMode(mode)
+    setPostCaption('')
+    setPostMediaUrl('')
+    setPostMediaName('')
+    setPostMediaType('')
+    setPostSoundtrackUrl('')
+    setPostSoundtrackName('')
+    setPostTopic('Community')
+    setPostVisibility('public')
+    setCreateOpen(true)
+  }
+
   function selectPostMedia(selected: File | undefined) {
     if (!selected) return
-    if (!selected.type.startsWith('image/') && !selected.type.startsWith('video/')) { notify('Choose an image or video file'); return }
-    if (selected.size > 2_500_000) { notify('Choose a file smaller than 2.5 MB for this browser preview'); return }
+    const isImage = selected.type.startsWith('image/')
+    const isVideo = selected.type.startsWith('video/')
+    if (postMediaMode === 'photo' && !isImage) { notify('Choose an image for this photo post'); return }
+    if (postMediaMode === 'video' && !isVideo) { notify('Choose a video for this video post'); return }
+    if (!isImage && !isVideo) { notify('Choose an image or video file'); return }
+    if (selected.size > 25 * 1024 * 1024) { notify('Choose a media file smaller than 25 MB'); return }
     const reader = new FileReader()
     reader.onload = () => { setPostMediaUrl(String(reader.result ?? '')); setPostMediaName(selected.name); setPostMediaType(selected.type.startsWith('video/') ? 'video' : 'image') }
     reader.onerror = () => notify('Tikora could not read the selected media file')
@@ -4925,6 +4949,20 @@ function App() {
     return (
       <div className="home-layout">
         <div className="feed-column">
+          <section className="feed-section">
+            <div className="section-heading-row feed-heading">
+              <div><div className="eyebrow">THE COMMUNITY FEED</div><h2>For you</h2></div>
+              <div className="segmented">
+                {(['For you', 'Following'] as const).map((tab) => (
+                  <button key={tab} className={feedTab === tab ? 'selected' : ''} onClick={() => setFeedTab(tab)}>{tab}</button>
+                ))}
+              </div>
+            </div>
+            {displayPosts.length ? displayPosts.map(renderPost) : (
+              <div className="empty-state"><span>✦</span><h3>Your circle is quiet</h3><p>Follow a few creators and their latest moments will show up here.</p><button className="button button-primary" onClick={() => setScreen('discover')}>Find creators</button></div>
+            )}
+          </section>
+
           <section className="hero-banner">
             <div className="hero-glow hero-glow-one" />
             <div className="hero-glow hero-glow-two" />
@@ -4994,19 +5032,7 @@ function App() {
 
           <Stories client={supabase} userId={session?.user.id ?? null} onNotice={notify} />
 
-          <section className="feed-section">
-            <div className="section-heading-row feed-heading">
-              <div><div className="eyebrow">THE COMMUNITY FEED</div><h2>For you</h2></div>
-              <div className="segmented">
-                {(['For you', 'Following'] as const).map((tab) => (
-                  <button key={tab} className={feedTab === tab ? 'selected' : ''} onClick={() => setFeedTab(tab)}>{tab}</button>
-                ))}
-              </div>
-            </div>
-            {displayPosts.length ? displayPosts.map(renderPost) : (
-              <div className="empty-state"><span>✦</span><h3>Your circle is quiet</h3><p>Follow a few creators and their latest moments will show up here.</p><button className="button button-primary" onClick={() => setScreen('discover')}>Find creators</button></div>
-            )}
-          </section>
+
         </div>
 
         <aside className="right-column">
@@ -5873,6 +5899,22 @@ function App() {
             </div>
             {!visibleEffects.length && <div className="studio-empty">No effects match that search. Try another name or category.</div>}
             <div className="studio-note">Selected supported filters are composited into the outgoing LiveKit camera track for the host, Co-Hosts and Multi-Guest camera publishers. Unmapped catalogue filters remain selectable but currently have no visual treatment.</div>
+            <section className="live-background-panel">
+              <div className="section-heading-row compact">
+                <div><div className="eyebrow">LIVE CAMERA BACKGROUNDS</div><h2>Green-screen backgrounds</h2></div>
+                <span className="period-chip">Backdrop required</span>
+              </div>
+              <p className="studio-muted">Replace a green backdrop in your outgoing camera video. Tikora uses chroma-key removal; it does not use AI person segmentation. Use an evenly lit green screen and keep green clothing out of the frame.</p>
+              <div className="live-background-grid">
+                {(['Original', 'Island sunset', 'Ocean dusk', 'Midnight studio'] as const).map((background) => (
+                  <button type="button" key={background} className={selectedLiveBackground === background ? 'live-background-option selected' : 'live-background-option'} aria-pressed={selectedLiveBackground === background} onClick={() => { setSelectedLiveBackground(background); notify(background === 'Original' ? 'Original camera background selected.' : background + ' selected. A green screen backdrop is required.') }}>
+                    <span className={'live-background-preview background-' + background.toLowerCase().replace(/\s+/g, '-')} />
+                    <strong>{background}</strong>
+                    <small>{background === 'Original' ? 'Keep your camera view' : 'Green screen required'}</small>
+                  </button>
+                ))}
+              </div>
+            </section>
           </section>
         )}
 
@@ -6042,7 +6084,7 @@ function App() {
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
           {[...navigation, ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])].map((item) => (
-            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
+            <button key={item.id} className={screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? 'nav-item active' : 'nav-item'} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
               <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span><span>{item.label}</span>
               {item.id === 'inbox' && <i className="nav-unread" />}
             </button>
@@ -6070,7 +6112,8 @@ function App() {
           <div className="topbar-actions">
             {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre"><TikoraIcon3D name="admin" size={20} /></button>}
             <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs"><TikoraIcon3D name="help" size={20} /></button>
-            <button className="icon-button topbar-icon" onClick={() => setScreen('notifications')} aria-label="Open notifications"><TikoraIcon3D name="notifications" size={20} /><i /></button>
+            <button className="icon-button topbar-icon" onClick={() => setCreateMenuOpen(true)} aria-label="Open create menu" title="Create"><TikoraIcon3D name="create" size={20} /></button>
+            <button className="icon-button topbar-icon" onClick={() => setScreen('activity-center')} aria-label="Open Activity Center" title="Activity"><TikoraIcon3D name="notifications" size={20} /><i /></button>
             <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio"><TikoraIcon3D name="studio" size={20} /></button>
             <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span><TikoraIcon3D name="wallet" size={18} /></span>{coinBalance.toLocaleString()}<small>coins</small></button>
             <button className="button button-primary topbar-live" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Go LIVE</button>
@@ -6117,12 +6160,12 @@ function App() {
       />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
-          <span className="mobile-nav-icon"><TikoraIcon3D name="home" size={23} /></span><small>Home</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="home" size={23} /></span><small>For You</small>
         </button>
         <button className={screen === 'discover' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => { setFriendsTab('Following'); setScreen('discover') }} aria-current={screen === 'discover' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="friends" size={23} /></span><small>Friends</small>
         </button>
-        <button className="mobile-nav-item mobile-create" onClick={() => setCreateOpen(true)} aria-label="Create a moment">
+        <button className="mobile-nav-item mobile-create" onClick={() => setCreateMenuOpen(true)} aria-label="Open create menu">
           <span className="mobile-nav-icon"><TikoraIcon3D name="create" size={25} /></span>
         </button>
         <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
@@ -6131,7 +6174,7 @@ function App() {
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={openOwnProfile} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="profile" size={23} /></span><small>Profile</small>
         </button>
-        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
+        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="more" size={23} /></span><small>More</small>
         </button>
       </nav>
@@ -6197,12 +6240,12 @@ function App() {
       {createOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false) }}>
           <form className="modal-card create-moment-modal" onSubmit={createPost}>
-            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>Share something real.</h2><p>Post a thought, capture a photo or video, or attach your own sound.</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
+            <div className="modal-heading"><div><div className="eyebrow">CREATE A MOMENT</div><h2>{postMediaMode === 'photo' ? 'Create a photo post.' : 'Create a video post.'}</h2><p>{postMediaMode === 'photo' ? 'Share a photo with a caption and your community.' : 'Upload or record a video and share it with your community.'}</p></div><button type="button" className="modal-close" onClick={() => setCreateOpen(false)}>×</button></div>
             <textarea className="text-area" value={postCaption} onChange={(event) => setPostCaption(event.target.value)} placeholder="What's happening in your world?" rows={4} maxLength={280} />
             {postMediaUrl && <div className="create-media-preview">{postMediaType === 'video' ? <video src={postMediaUrl} controls playsInline /> : <img src={postMediaUrl} alt="Post media preview" />}<div><strong>{postMediaName}</strong><button type="button" onClick={() => { setPostMediaUrl(''); setPostMediaName(''); setPostMediaType('') }}>Remove media</button></div></div>}
             <div className="create-media-actions">
-              <label className="create-post-upload"><TikoraIcon3D name="camera" size={18} /> Camera<input type="file" accept="image/*,video/*" capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
-              <label className="create-post-upload"><TikoraIcon3D name="image" size={18} /> Photo / Video<input type="file" accept="image/*,video/*" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="camera" size={18} /> {postMediaMode === 'photo' ? 'Take photo' : 'Record video'}<input type="file" accept={postMediaMode === 'photo' ? 'image/*' : 'video/*'} capture="environment" onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
+              <label className="create-post-upload"><TikoraIcon3D name="image" size={18} /> {postMediaMode === 'photo' ? 'Choose photo' : 'Choose video'}<input type="file" accept={postMediaMode === 'photo' ? 'image/*' : 'video/*'} onChange={(event) => selectPostMedia(event.currentTarget.files?.[0])} /></label>
               <label className="create-post-upload"><TikoraIcon3D name="audio" size={18} /> Add sound<input type="file" accept="audio/*" onChange={(event) => selectPostSoundtrack(event.currentTarget.files?.[0])} /></label>
             </div>
             {postSoundtrackUrl && <div className="create-sound-preview"><div><strong><TikoraIcon3D name="audio" size={16} /> {postSoundtrackName}</strong><button type="button" onClick={() => { setPostSoundtrackUrl(''); setPostSoundtrackName('') }}>Remove sound</button></div><audio src={postSoundtrackUrl} controls preload="none" aria-label="Preview attached sound" /></div>}
@@ -6216,6 +6259,14 @@ function App() {
         </div>
       )}
 
+      <CreationMenu
+        open={createMenuOpen}
+        onClose={() => setCreateMenuOpen(false)}
+        onPhotoPost={() => openPostComposer('photo')}
+        onVideoPost={() => openPostComposer('video')}
+        onGoLive={() => { setCreateMenuOpen(false); openStudio() }}
+        onCreatorStudio={() => { setCreateMenuOpen(false); setStudioTab('Camera & media'); setScreen('studio') }}
+      />
       <WalletTopUp
         open={walletOpen}
         session={session}

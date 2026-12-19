@@ -200,6 +200,7 @@ export async function setTikoraLandscapeMode(enabled: boolean): Promise<boolean>
 
 export type TikoraLiveVideoEffectOptions = {
   effectName?: string
+  backgroundName?: string
   overlayText?: string
   overlayColor?: string
   overlayStyle?: 'Bold' | 'Outline' | 'Italic'
@@ -249,15 +250,49 @@ export async function startTikoraLiveVideoEffects(
 
   let options = { ...initialOptions }
   let animationFrame = 0
-  const render = () => {
+  let lastRenderAt = 0
+  const backgroundCanvas = document.createElement('canvas')
+  backgroundCanvas.width = canvas.width
+  backgroundCanvas.height = canvas.height
+  const backgroundContext = backgroundCanvas.getContext('2d', { willReadFrequently: true })
+  if (!backgroundContext) throw new Error('Could not initialize the LIVE green-screen renderer.')
+  const render = (timestamp = 0) => {
+    if (timestamp - lastRenderAt >= 1000 / 30) {
+      lastRenderAt = timestamp
     if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
       const width = canvas.width
       const height = canvas.height
       context.clearRect(0, 0, width, height)
-      context.save()
-      context.filter = liveVideoFilter(options.effectName ?? '')
-      context.drawImage(video, 0, 0, width, height)
-      context.restore()
+      const backgroundName = options.backgroundName ?? 'Original'
+      if (backgroundName !== 'Original') {
+        drawTikoraLiveBackground(context, width, height, backgroundName)
+        backgroundContext.clearRect(0, 0, width, height)
+        backgroundContext.save()
+        backgroundContext.filter = liveVideoFilter(options.effectName ?? '')
+        backgroundContext.drawImage(video, 0, 0, width, height)
+        backgroundContext.restore()
+        const frame = backgroundContext.getImageData(0, 0, width, height)
+        const pixels = frame.data
+        for (let pixel = 0; pixel < pixels.length; pixel += 4) {
+          const red = pixels[pixel]
+          const green = pixels[pixel + 1]
+          const blue = pixels[pixel + 2]
+          const greenDominance = green - Math.max(red, blue)
+          if (green > 68 && greenDominance > 34 && green > red * 1.18 && green > blue * 1.12) {
+            pixels[pixel + 3] = 0
+          } else if (green > 62 && greenDominance > 19 && green > red * 1.12 && green > blue * 1.08) {
+            const edgeAlpha = Math.max(0, Math.min(1, (34 - greenDominance) / 15))
+            pixels[pixel + 3] = Math.round(pixels[pixel + 3] * edgeAlpha)
+          }
+        }
+        backgroundContext.putImageData(frame, 0, 0)
+        context.drawImage(backgroundCanvas, 0, 0, width, height)
+      } else {
+        context.save()
+        context.filter = liveVideoFilter(options.effectName ?? '')
+        context.drawImage(video, 0, 0, width, height)
+        context.restore()
+      }
 
       const stickers = (options.stickers ?? []).filter(Boolean).slice(0, 8)
       if (stickers.length) {
@@ -283,9 +318,10 @@ export async function startTikoraLiveVideoEffects(
         context.restore()
       }
     }
+    }
     animationFrame = requestAnimationFrame(render)
   }
-  render()
+  animationFrame = requestAnimationFrame(render)
 
   const canvasStream = canvas.captureStream(30)
   const processedTrack = canvasStream.getVideoTracks()[0]
@@ -350,3 +386,47 @@ function liveVideoFilter(effectName: string): string {
   return filters[effectName] ?? 'none'
 }
 
+
+function drawTikoraLiveBackground(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  name: string,
+): void {
+  const gradient = context.createLinearGradient(0, 0, 0, height)
+  if (name === 'Island sunset') {
+    gradient.addColorStop(0, '#ffbf83')
+    gradient.addColorStop(.48, '#d76b86')
+    gradient.addColorStop(1, '#34295e')
+  } else if (name === 'Ocean dusk') {
+    gradient.addColorStop(0, '#a0d9e7')
+    gradient.addColorStop(.45, '#287eaa')
+    gradient.addColorStop(1, '#102b57')
+  } else {
+    gradient.addColorStop(0, '#392b67')
+    gradient.addColorStop(.55, '#171d43')
+    gradient.addColorStop(1, '#090d20')
+  }
+  context.save()
+  context.fillStyle = gradient
+  context.fillRect(0, 0, width, height)
+  if (name === 'Island sunset') {
+    context.beginPath()
+    context.arc(width * .76, height * .28, Math.min(width, height) * .11, 0, Math.PI * 2)
+    context.fillStyle = 'rgba(255, 244, 201, .88)'
+    context.fill()
+  } else if (name === 'Ocean dusk') {
+    context.fillStyle = 'rgba(9, 33, 69, .28)'
+    context.fillRect(0, height * .62, width, height * .38)
+    context.fillStyle = 'rgba(255, 255, 255, .16)'
+    for (let line = 0; line < 5; line++) {
+      context.fillRect(width * .08, height * (.68 + line * .055), width * (.55 + (line % 2) * .2), 2)
+    }
+  } else {
+    context.beginPath()
+    context.arc(width * .78, height * .2, Math.min(width, height) * .23, 0, Math.PI * 2)
+    context.fillStyle = 'rgba(129, 97, 211, .16)'
+    context.fill()
+  }
+  context.restore()
+}

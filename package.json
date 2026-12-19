@@ -42,6 +42,7 @@
     "check:account-preferences": "node scripts/check-account-preferences.mjs",
     "check:voice-comments": "node scripts/check-voice-comments.mjs",
     "check:live-video-effects": "node scripts/check-live-video-effects.mjs",
+    "check:create-activity-backgrounds": "node scripts/check-create-activity-backgrounds.mjs",
     "check:live-recordings": "node scripts/check-live-recordings.mjs",
     "check:livekit-admin-centre": "node scripts/check-livekit-admin-centre.mjs",
     "check:guest-layout-settings": "node scripts/check-guest-layout-settings.mjs",
