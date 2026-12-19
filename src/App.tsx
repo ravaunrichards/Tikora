@@ -2614,6 +2614,7 @@ function App() {
         profileTheme: 'ocean',
         profileWallpaper: 'aurora',
         verified: Boolean(creator.verified),
+        livePro: false,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
