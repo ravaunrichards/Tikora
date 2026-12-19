@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { getPayPalAccessToken, getPayPalConfig } from '../_shared/paypal.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,8 +20,7 @@ Deno.serve(async (request: Request) => {
   const authorization = request.headers.get('Authorization');
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const clientId = Deno.env.get('PAYPAL_CLIENT_ID');
-  if (!authorization || !supabaseUrl || !anonKey || !clientId) {
+  if (!authorization || !supabaseUrl || !anonKey) {
     return jsonResponse({ error: 'PayPal card checkout is not configured' }, 503);
   }
   const userClient = createClient(supabaseUrl, anonKey, {
@@ -29,5 +29,25 @@ Deno.serve(async (request: Request) => {
   });
   const { data, error } = await userClient.auth.getUser();
   if (error || !data.user) return jsonResponse({ error: 'Sign in to access card checkout' }, 401);
-  return jsonResponse({ clientId });
+
+  try {
+    const config = getPayPalConfig();
+    const accessToken = await getPayPalAccessToken(config);
+    const tokenResponse = await fetch(config.apiBase + '/v1/identity/generate-token', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + accessToken,
+        'Content-Type': 'application/json',
+        'Accept-Language': 'en_US',
+      },
+      body: '{}',
+    });
+    const tokenData = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || typeof tokenData.client_token !== 'string') {
+      return jsonResponse({ error: 'PayPal has not enabled browser card checkout for this merchant account' }, 503);
+    }
+    return jsonResponse({ clientId: config.clientId, clientToken: tokenData.client_token });
+  } catch {
+    return jsonResponse({ error: 'PayPal card checkout is not configured or available for this merchant account' }, 503);
+  }
 });
