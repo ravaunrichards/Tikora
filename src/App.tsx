@@ -3,6 +3,7 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
+import type { Json } from './types/database.types'
 import {
   chats,
   multiGuestLayouts,
@@ -3556,7 +3557,7 @@ function App() {
     const { error } = await supabase.rpc('set_tikora_multi_guest_layout_settings', {
       p_room_id: activeRoom.id,
       p_layout: layoutName,
-      p_settings: nextSettings,
+      p_settings: nextSettings as Json,
     })
     if (error) {
       notify('Guest-seat settings could not be saved: ' + error.message)
