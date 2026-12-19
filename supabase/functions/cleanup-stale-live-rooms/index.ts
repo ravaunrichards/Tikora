@@ -1,0 +1,141 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { RoomServiceClient } from 'npm:livekit-server-sdk@2.20.2'
+
+const HOST_ABSENCE_GRACE_MS = 5 * 60 * 1000
+
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+
+  const authorization = request.headers.get('Authorization') ?? ''
+  const secret = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const livekitUrl = Deno.env.get('LIVEKIT_URL')
+  const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
+  const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
+
+  if (!secret) return json({ error: 'Unauthorized' }, 401)
+  if (!supabaseUrl || !serviceRoleKey || !livekitUrl || !livekitApiKey || !livekitApiSecret) {
+    return json({ error: 'LIVE room cleanup is not configured' }, 503)
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data: authorized, error: authorizationError } = await admin.rpc(
+    'verify_tikora_live_room_cleanup_secret',
+    { p_secret: secret },
+  )
+  if (authorizationError) {
+    console.error('Could not verify LIVE cleanup authorization:', authorizationError.message)
+    return json({ error: 'LIVE cleanup authorization is unavailable' }, 503)
+  }
+  if (authorized !== true) return json({ error: 'Unauthorized' }, 401)
+
+  const livekit = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)
+  let providerRooms
+  try {
+    providerRooms = await livekit.listRooms()
+  } catch (error) {
+    console.error('LiveKit room inventory failed:', error instanceof Error ? error.message : 'Unknown error')
+    return json({ error: 'LiveKit room inventory is unavailable; no database rooms were changed' }, 503)
+  }
+
+  const providerRoomNames = new Set((providerRooms ?? []).map((room) => room.name))
+  const { data: rooms, error: readError } = await admin
+    .from('live_rooms')
+    .select('id, room_name, host_id, started_at, created_at, last_host_seen_at')
+    .eq('status', 'live')
+    .order('created_at', { ascending: true })
+    .limit(500)
+
+  if (readError) {
+    console.error('Could not read active Tikora LIVE rooms:', readError.message)
+    return json({ error: 'Could not read active LIVE rooms' }, 500)
+  }
+
+  let ended = 0
+  let hostGraceActive = 0
+  let hostsSeen = 0
+  const failures: string[] = []
+  const now = Date.now()
+
+  for (const room of rooms ?? []) {
+    let shouldEnd = !providerRoomNames.has(room.room_name)
+    let reason = 'livekit_room_missing'
+
+    if (!shouldEnd) {
+      let participants
+      try {
+        participants = await livekit.listParticipants(room.room_name)
+      } catch (error) {
+        // Do not end a database room on an uncertain provider response.
+        console.error('Could not inspect LiveKit participants:', room.room_name, error instanceof Error ? error.message : 'Unknown error')
+        failures.push(room.room_name)
+        continue
+      }
+
+      const hostConnected = (participants ?? []).some((participant) => participant.identity === room.host_id)
+      if (hostConnected) {
+        hostsSeen++
+        const { error } = await admin.from('live_rooms')
+          .update({ last_host_seen_at: new Date(now).toISOString() })
+          .eq('id', room.id)
+          .eq('status', 'live')
+        if (error) failures.push(room.room_name)
+        continue
+      }
+
+      const lastSeen = room.last_host_seen_at ?? room.started_at ?? room.created_at
+      const absentForMs = now - new Date(lastSeen).getTime()
+      if (!Number.isFinite(absentForMs) || absentForMs < HOST_ABSENCE_GRACE_MS) {
+        hostGraceActive++
+        continue
+      }
+
+      shouldEnd = true
+      reason = 'host_absent_for_five_minutes'
+    }
+
+    if (!shouldEnd) continue
+
+    if (providerRoomNames.has(room.room_name)) {
+      try {
+        await livekit.deleteRoom(room.room_name)
+      } catch (error) {
+        console.error('Could not close stale LiveKit room:', room.room_name, error instanceof Error ? error.message : 'Unknown error')
+        failures.push(room.room_name)
+        continue
+      }
+    }
+
+    const { error: updateError } = await admin.from('live_rooms')
+      .update({ status: 'ended', ended_at: new Date(now).toISOString() })
+      .eq('id', room.id)
+      .eq('status', 'live')
+
+    if (updateError) {
+      console.error('Could not mark stale LIVE room ended:', room.room_name, updateError.message)
+      failures.push(room.room_name)
+      continue
+    }
+    ended++
+    console.info('Automatically ended stale Tikora LIVE room:', room.room_name, reason)
+  }
+
+  return json({
+    success: failures.length === 0,
+    checked: rooms?.length ?? 0,
+    ended,
+    hostsSeen,
+    hostGraceActive,
+    failures,
+  }, failures.length ? 207 : 200)
+})
