@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, cohostMigration, guestMigration, hardeningMigration, token, manager, docs] = await Promise.all([
+const [app, cohostMigration, guestMigration, hardeningMigration, token, manager, docs, invitationRealtimeMigration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('supabase/migrations/20261216050817_007_live_chat_and_cohost_formats.sql', 'utf8'),
   readFile('supabase/migrations/20261216050823_010_live_multi_guest.sql', 'utf8'),
@@ -9,7 +9,14 @@ const [app, cohostMigration, guestMigration, hardeningMigration, token, manager,
   readFile('supabase/functions/livekit-token/index.ts', 'utf8'),
   readFile('supabase/functions/manage-live-participant/index.ts', 'utf8'),
   readFile('docs/LIVE_PARTICIPATION_REFERENCE_MAP.md', 'utf8'),
+  readFile('supabase/migrations/20261220010000_cohost_invitation_realtime_publication.sql', 'utf8'),
 ])
+
+assert.ok(
+  invitationRealtimeMigration.includes("tablename = 'live_invitations'") &&
+  invitationRealtimeMigration.includes('alter publication supabase_realtime add table public.live_invitations'),
+  'Co-Host invitation changes must be included in Supabase Realtime publication',
+)
 
 // The UI must retain two separately named entry points, settings and invitation RPCs.
 for (const snippet of [
@@ -19,6 +26,11 @@ for (const snippet of [
   'multiGuestEnabled',
   'cohostInvites',
   'guestInvites',
+  'tikora-cohost-inbox-',
+  'live_invitations',
+  'tikora-live-cohost-roster-',
+  'tikora-live-guest-roster-',
+  'refreshLiveParticipants(roomId)',
   'set_tikora_multi_guest_settings',
   'chooseMultiGuestLayout',
 ]) {

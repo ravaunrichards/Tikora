@@ -73,6 +73,7 @@ const expected = [
   "20261219230000_secure_live_pro_badge_table_grants.sql",
   "20261219240000_admin_verification_account_directory.sql",
   "20261220000000_remove_obsolete_verification_search_rpc_overload.sql",
+  "20261220010000_cohost_invitation_realtime_publication.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
