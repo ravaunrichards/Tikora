@@ -39,4 +39,4 @@ Subscribe each to `PAYMENT.CAPTURE.COMPLETED`. Use the webhook ID for the matchi
 5. Confirm Sandbox orders remain marked `sandbox`, LIVE orders remain `live`, and each webhook rejects cross-environment order references.
 6. Confirm an ordinary account receives HTTP 403 when it requests Sandbox config or attempts to create a Sandbox order.
 
-A Sandbox transaction is not a LIVE payment and must never be presented as a real-money purchase.
+Sandbox coin credits are stored in a separate administrator test wallet and test ledger. They never change production wallet balances or production wallet transactions. A Sandbox transaction is not a LIVE payment and must never be presented as a real-money purchase.
