@@ -318,12 +318,6 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
   return (
     <>
-      {showControls && session && isUuid(peerId) && (
-        <div className="tikora-call-launcher" aria-label="Call this creator">
-          <button type="button" className="button button-soft" disabled={busy || Boolean(currentCall) || Boolean(incomingCall) || Boolean(outgoingCall)} onClick={() => void startCall('audio')}><TikoraIcon3D name="phone" size={18} /> Audio call</button>
-          <button type="button" className="button button-primary" disabled={busy || Boolean(currentCall) || Boolean(incomingCall) || Boolean(outgoingCall)} onClick={() => void startCall('video')}><TikoraIcon3D name="video" size={18} /> Video call</button>
-        </div>
-      )}
       {(incomingCall || outgoingCall || currentCall) && (
         <div className="tikora-call-backdrop" role="dialog" aria-modal="true" aria-label="Tikora call">
           <section className="tikora-call-card">
