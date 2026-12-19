@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import './live-pro-badge-admin.css'
 
 type LiveProAccount = {
   user_id: string
@@ -18,7 +19,7 @@ export default function LiveProBadgeAdmin() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const load = useCallback(async (term = search) => {
+  const load = useCallback(async (term: string) => {
     if (!supabase) {
       setError('Tikora database connection is unavailable.')
       setLoading(false)
@@ -36,7 +37,7 @@ export default function LiveProBadgeAdmin() {
       setAccounts((data ?? []) as LiveProAccount[])
     }
     setLoading(false)
-  }, [search])
+  }, [])
 
   useEffect(() => { void load('') }, [load])
 
