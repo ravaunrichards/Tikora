@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 const read = (path) => readFileSync(path, 'utf8')
 const migration = read('supabase/migrations/20261220000100_harden_public_function_default_privileges.sql')
 const workflow = read('.github/workflows/ci.yml')
+const backend = read('supabase/functions/tikora-supabase-control/index.ts')
+const ui = read('src/SupabaseControlCentre.tsx')
 const packageJson = JSON.parse(read('package.json'))
 
 assert.match(
@@ -20,4 +22,6 @@ assert.doesNotMatch(
 )
 assert.ok(packageJson.scripts['check:supabase-security'], 'The security regression check must be registered in package.json.')
 assert.ok(workflow.includes('npm run check:supabase-security'), 'CI must execute the Supabase security regression check.')
+assert.ok(backend.includes('password_hibp_enabled'), 'The server must allow the supported leaked-password protection setting.')
+assert.ok(ui.includes("key: 'password_hibp_enabled'"), 'The Super Admin UI must expose the setting.')
 console.log('Verified least-privilege defaults for future public RPCs without revoking existing Tikora function permissions.')
