@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const migration = readFileSync(new URL('../supabase/migrations/20261219093239_index_admin_foreign_key_columns.sql', import.meta.url), 'utf8')
+const migration = [
+  readFileSync(new URL('../supabase/migrations/20261219093239_index_admin_foreign_key_columns.sql', import.meta.url), 'utf8'),
+  readFileSync(new URL('../supabase/migrations/20261219230100_index_wallet_sandbox_transactions_user_id.sql', import.meta.url), 'utf8'),
+].join('\n')
 const expected = [
   'idx_company_departments_created_by',
   'idx_company_departments_parent_department_id',
@@ -15,9 +18,10 @@ const expected = [
   'idx_tikora_admin_audit_log_target_user_id',
   'idx_tikora_admins_created_by',
   'idx_wallet_topup_settings_updated_by',
+  'idx_wallet_sandbox_transactions_user_id',
 ]
 for (const name of expected) {
   assert.match(migration, new RegExp('create index if not exists ' + name + '\\b', 'i'), 'Missing foreign-key index: ' + name)
 }
 assert.doesNotMatch(migration, /drop index|drop table|truncate|delete from/i)
-console.log('Verified all 12 admin foreign-key indexes are declared idempotently without destructive statements.')
+console.log('Verified all 13 foreign-key indexes are declared idempotently without destructive statements.')
