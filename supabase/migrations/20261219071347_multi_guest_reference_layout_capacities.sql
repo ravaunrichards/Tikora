@@ -104,7 +104,7 @@ begin
     when 'Fixed Panel' then 4
     when 'Fluid Panel' then 3
     when 'Full Screen' then 1
-    when 'Roundtable 1' then 8
+    when 'Roundtable 1' then 9
     when 'Roundtable 2' then 9
     when 'Spotlight' then 9
     else 1 end,v_global_limit);
@@ -150,7 +150,7 @@ begin
     when 'Fixed Panel' then 4
     when 'Fluid Panel' then 3
     when 'Full Screen' then 1
-    when 'Roundtable 1' then 8
+    when 'Roundtable 1' then 9
     when 'Roundtable 2' then 9
     when 'Spotlight' then 9
     else 1 end;
@@ -189,7 +189,7 @@ begin
     when 'Fixed Panel' then 4
     when 'Fluid Panel' then 3
     when 'Full Screen' then 1
-    when 'Roundtable 1' then 8
+    when 'Roundtable 1' then 9
     when 'Roundtable 2' then 9
     when 'Spotlight' then 9
     else 1 end;

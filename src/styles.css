@@ -2231,9 +2231,16 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(76px, 1fr));
 }
-.multi-guest-layout-side-by-side .multi-guest-stage-grid .stage-tile:nth-child(-n+2) {
+.multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:first-child {
   grid-column: span 2;
+  grid-row: span 2;
   min-height: 108px;
+}
+.multi-guest-stage-grid > .stage-tile.stage-host {
+  position: relative;
+  z-index: 2;
+  border: 2px solid rgba(255, 205, 120, .78);
+  box-shadow: 0 0 0 3px rgba(255, 205, 120, .12), 0 8px 24px rgba(0,0,0,.25);
 }
 .multi-guest-layout-fixed-grid .multi-guest-stage-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));

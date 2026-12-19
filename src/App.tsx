@@ -6399,8 +6399,11 @@ function App() {
                   <div className="multi-guest-stage-grid">
                     {(() => {
                       const seatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
+                      const hostParticipant = participants.find((participant) => participant.role === 'Host') ?? participants.find((participant) => participant.id === session?.user.id)
                       const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, seatCapacity)
-                      return Array.from({ length: seatCapacity }, (_, index) => {
+                      return [
+                        ...(hostParticipant ? [renderHostTile(hostParticipant, 0)] : []),
+                        ...Array.from({ length: seatCapacity }, (_, index) => {
                         const participant = guestParticipants[index]
                         if (!participant) return (
                           <button
@@ -6424,6 +6427,7 @@ function App() {
                           </div>
                         )
                       })
+                      ]
                     })()}
                   </div>
                 </section>
