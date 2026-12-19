@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { AccessToken } from 'npm:livekit-server-sdk@2.20.2'
+import { RoomServiceClient } from 'npm:livekit-server-sdk@2.20.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,6 +15,18 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   })
 }
 
+function liveKitWebSocketUrl(value: string): string {
+  let endpoint: URL
+  try { endpoint = new URL(value.trim()) }
+  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
+  if (endpoint.protocol === 'https:') endpoint.protocol = 'wss:'
+  else if (endpoint.protocol === 'http:') endpoint.protocol = 'ws:'
+  if (endpoint.protocol !== 'wss:' && endpoint.protocol !== 'ws:') {
+    throw new Error('LIVEKIT_URL must use wss:// (or ws:// for local development).')
+  }
+  return endpoint.toString().replace(/\/$/, '')
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
@@ -23,14 +36,19 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  const livekitUrl = Deno.env.get('LIVEKIT_URL')
+  const livekitUrlRaw = Deno.env.get('LIVEKIT_URL')
   const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
   const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
 
-  if (!supabaseUrl || !supabaseAnonKey || !livekitUrl || !livekitApiKey || !livekitApiSecret) {
+  if (!supabaseUrl || !supabaseAnonKey || !livekitUrlRaw || !livekitApiKey || !livekitApiSecret) {
     return jsonResponse({ error: 'LiveKit token service is not configured' }, 503)
   }
 
+  let livekitUrl: string
+  try { livekitUrl = liveKitWebSocketUrl(livekitUrlRaw) }
+  catch (error) {
+    return jsonResponse({ error: error instanceof Error ? error.message : 'Invalid LiveKit server URL.' }, 503)
+  }
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
