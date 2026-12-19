@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { getPayPalAccessToken, getPayPalConfig } from '../_shared/paypal.ts';
+import { getPayPalAccessToken, getPayPalConfig, type PayPalEnvironment } from '../_shared/paypal.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,8 +30,16 @@ Deno.serve(async (request: Request) => {
   const { data, error } = await userClient.auth.getUser();
   if (error || !data.user) return jsonResponse({ error: 'Sign in to access card checkout' }, 401);
 
+  let environment: PayPalEnvironment = 'live';
   try {
-    const config = getPayPalConfig();
+    const body = await request.json().catch(() => ({}));
+    environment = body?.paymentEnvironment ?? 'live';
+    if (environment !== 'live' && environment !== 'sandbox') return jsonResponse({ error: 'Invalid payment environment' }, 400);
+    if (environment === 'sandbox') {
+      const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
+      if (adminError || isAdmin !== true) return jsonResponse({ error: 'Sandbox checkout is restricted to Tikora administrators' }, 403);
+    }
+    const config = getPayPalConfig(environment);
     const accessToken = await getPayPalAccessToken(config);
     const tokenResponse = await fetch(config.apiBase + '/v1/identity/generate-token', {
       method: 'POST',
