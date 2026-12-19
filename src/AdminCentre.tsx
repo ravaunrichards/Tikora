@@ -30,6 +30,7 @@ type Account = {
   account_status: string
   admin_role: AdminRole | null
   wallet_coins: number
+  live_pro: boolean
 }
 type Report = {
   report_id: string
@@ -92,11 +93,15 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
       supabase.rpc('admin_list_reports'),
       supabase.rpc('admin_list_audit_log'),
+      supabase.from('live_pro_accounts').select('user_id'),
     ])
-    const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error
+    const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error ?? liveProRows.error
     if (firstError) setError(firstError.message)
     if (!overview.error) setDashboard(overview.data as unknown as Dashboard)
-    if (!userRows.error) setAccounts((userRows.data ?? []) as Account[])
+    if (!userRows.error && !liveProRows.error) {
+      const liveProIds = new Set((liveProRows.data ?? []).map((row: { user_id: string }) => row.user_id))
+      setAccounts(((userRows.data ?? []) as Omit<Account, 'live_pro'>[]).map(account => ({ ...account, live_pro: liveProIds.has(account.user_id) })))
+    }
     if (!reportRows.error) setReports((reportRows.data ?? []) as Report[])
     if (!auditRows.error) setAudit((auditRows.data ?? []) as AuditEntry[])
     setLoading(false)
@@ -133,6 +138,15 @@ export default function AdminCentre({ session }: { session: Session | null }) {
         p_user_id: account.user_id, p_status: banning ? 'banned' : 'active', p_reason: reason ?? undefined,
       }),
       banning ? 'Account banned. The restriction is enforced by Tikora account-lifecycle checks.' : 'Account restriction lifted.',
+    )
+  }
+
+  async function changeLivePro(account: Account) {
+    if (!supabase) return
+    const granting = !account.live_pro
+    await runAction(
+      () => supabase!.rpc('admin_set_live_pro', { p_user_id: account.user_id, p_enabled: granting }),
+      granting ? 'Live Pro badge granted.' : 'Live Pro badge removed.',
     )
   }
 
@@ -197,9 +211,9 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'accounts' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Account management</h2><p>Search registered accounts, inspect roles and apply reversible account restrictions.</p></div></div>
       <form className="admin-search" onSubmit={event => { event.preventDefault(); void load() }}><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search email, display name or username" /><button type="submit">Search</button></form>
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>Email</th><th>Created</th><th>Status</th><th>Role</th><th>Coins</th><th>Action</th></tr></thead><tbody>
-        {accounts.map(account => <tr key={account.user_id}><td><strong>{account.display_name || account.username || 'Tikora user'}</strong><small>@{account.username || '—'}</small></td><td>{account.email}</td><td>{formatDate(account.created_at)}</td><td><span className={'admin-status ' + account.account_status}>{account.account_status}</span></td><td>{account.admin_role || 'Member'}</td><td>{Number(account.wallet_coins).toLocaleString()}</td><td>{account.admin_role === 'super_admin' ? <span className="admin-protected">Protected</span> : <button className="admin-row-action" disabled={busy} onClick={() => void changeAccount(account)}>{account.account_status === 'banned' ? 'Restore' : 'Ban account'}</button>}</td></tr>)}
-        {!accounts.length && <tr><td colSpan={7}>No matching accounts found.</td></tr>}
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>Email</th><th>Created</th><th>Status</th><th>Role</th><th>Coins</th><th>Live Pro</th><th>Action</th></tr></thead><tbody>
+        {accounts.map(account => <tr key={account.user_id}><td><strong>{account.display_name || account.username || 'Tikora user'}</strong><small>@{account.username || '—'}</small></td><td>{account.email}</td><td>{formatDate(account.created_at)}</td><td><span className={'admin-status ' + account.account_status}>{account.account_status}</span></td><td>{account.admin_role || 'Member'}</td><td>{Number(account.wallet_coins).toLocaleString()}</td><td><button className={account.live_pro ? 'admin-live-pro-action granted' : 'admin-live-pro-action'} disabled={busy} onClick={() => void changeLivePro(account)}>{account.live_pro ? 'Remove badge' : 'Grant badge'}</button></td><td>{account.admin_role === 'super_admin' ? <span className="admin-protected">Protected</span> : <button className="admin-row-action" disabled={busy} onClick={() => void changeAccount(account)}>{account.account_status === 'banned' ? 'Restore' : 'Ban account'}</button>}</td></tr>)}
+        {!accounts.length && <tr><td colSpan={8}>No matching accounts found.</td></tr>}
       </tbody></table></div>
       <p className="admin-footnote">Account bans are recorded with a reason and enforced by Tikora’s existing account-lifecycle checks. Super Admin accounts cannot be banned from this screen.</p>
     </div>}
