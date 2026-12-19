@@ -14,6 +14,10 @@ const requiredAppSnippets = [
   'enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))',
   'startTikoraScreenShare(liveKitRoom',
   'Stop sharing',
+  ".channel('tikora-public-live-room-directory')",
+  ".on('postgres_changes', { event: '*', schema: 'public', table: 'live_rooms' }",
+  'setBackendLiveRooms((current) => [directoryRoom, ...current.filter((item) => item.id !== directoryRoom.id)]',
+  'setBackendLiveRooms((current) => current.filter((item) => item.id !== currentRoom.id))',
 ]
 for (const snippet of requiredAppSnippets) {
   assert.ok(app.includes(snippet), `App.tsx is missing required LIVE feature wiring: ${snippet}`)
