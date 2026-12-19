@@ -68,6 +68,9 @@ jobs:
       - name: Validate Screen Time tracking and wellbeing wiring
         run: npm run check:screen-time
 
+      - name: Validate that new menu features never hide existing destinations
+        run: npm run check:navigation-availability
+
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 
