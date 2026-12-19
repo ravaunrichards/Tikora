@@ -33,8 +33,7 @@ const referenceCapacities = new Map([
 
 for (const layout of layouts) {
   assert.ok(data.includes("name: '" + layout + "'"), 'Missing Multi-Guest layout definition: ' + layout)
-  const layoutDefinition = data.match(new RegExp("name: '" + layout.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\for (const layout of layouts) {
-  assert.ok(data.includes("name: '" + layout + "'"), 'Missing Multi-Guest layout definition: ' + layout)') + "'[^\\n]*"))?.[0]
+  const layoutDefinition = data.split('\n').find((line) => line.includes("name: '" + layout + "'"))
   assert.ok(layoutDefinition?.includes('slots: ' + referenceCapacities.get(layout)), 'Wrong reference maximum for ' + layout)
   assert.ok(data.includes('referenceImage:'), 'Original JPG references must remain available')
   const className = 'multi-guest-layout-' + layout.toLowerCase().replaceAll(' ', '-')
