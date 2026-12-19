@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
 const livekit = await readFile('src/lib/livekit.ts', 'utf8')
+const tokenFunction = await readFile('supabase/functions/livekit-token/index.ts', 'utf8')
 
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
@@ -37,4 +38,12 @@ for (const snippet of requiredMediaSnippets) {
   assert.ok(livekit.includes(snippet), `LiveKit publisher setup is missing: ${snippet}`)
 }
 
-console.log('LIVE broadcast format, browser gameplay sharing and native Android capability messaging checks passed.')
+assert.ok(livekit.includes('normalizeTikoraLiveKitUrl'), 'Browser connection must normalize HTTPS LiveKit endpoints to WSS')
+assert.ok(livekit.includes("endpoint.protocol = 'wss:'"), 'HTTPS LiveKit endpoints must be converted to secure WebSockets')
+assert.ok(livekit.includes('Promise<boolean>'), 'Publisher startup must report microphone publishing state')
+assert.ok(livekit.includes("if (mode === 'audio_only')"), 'Microphone permission must remain mandatory for audio-only broadcasts')
+assert.ok(livekit.includes('Continue video/gameplay LIVE without audio'), 'Camera and gameplay LIVE must continue if microphone permission is unavailable')
+assert.ok(tokenFunction.includes('liveKitWebSocketUrl'), 'Token service must return a browser-compatible LiveKit WebSocket URL')
+assert.ok(tokenFunction.includes("endpoint.protocol = 'wss:'"), 'Token service must normalize HTTPS URLs to WSS')
+
+console.log('LIVE broadcast formats, LiveKit URL normalization and resilient media startup checks passed.')
