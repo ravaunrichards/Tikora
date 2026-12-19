@@ -734,6 +734,7 @@ function App() {
   const [authMode, setAuthMode] = useState<'Sign in' | 'Create account'>('Sign in')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
+  const [authPasswordVisible, setAuthPasswordVisible] = useState(false)
   const [authDisplayName, setAuthDisplayName] = useState('')
   const [authUsername, setAuthUsername] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
@@ -6426,7 +6427,7 @@ function App() {
           <label className="field-label" htmlFor="auth-username">Username</label><input id="auth-username" className="text-field" value={authUsername} onChange={(event) => setAuthUsername(event.target.value.replace(/[^a-zA-Z0-9_]/g, ''))} required minLength={3} maxLength={24} />
         </>}
         <label className="field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="text-field" type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required />
-        <label className="field-label" htmlFor="auth-password">Password</label><input id="auth-password" className="text-field" type="password" autoComplete={authMode === 'Sign in' ? 'current-password' : 'new-password'} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} minLength={8} required />
+        <label className="field-label" htmlFor="auth-password">Password</label><div className="password-input-wrap"><input id="auth-password" className="text-field" type={authPasswordVisible ? 'text' : 'password'} autoComplete={authMode === 'Sign in' ? 'current-password' : 'new-password'} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} minLength={8} required /><button className="password-visibility-toggle" type="button" aria-label={authPasswordVisible ? 'Hide password' : 'Show password'} aria-pressed={authPasswordVisible} title={authPasswordVisible ? 'Hide password' : 'Show password'} onClick={() => setAuthPasswordVisible((visible) => !visible)}>{authPasswordVisible ? '🙈' : '👁️'}</button></div>
         {authError && <p className="auth-error">{authError}</p>}
         <button className="button button-primary full-button" type="submit" disabled={authBusy || !isSupabaseConfigured}>{authBusy ? 'Please wait…' : authMode === 'Sign in' ? 'Sign in' : 'Create account'}</button>
         <button type="button" className="auth-mode-switch" onClick={() => { setAuthMode((mode) => mode === 'Sign in' ? 'Create account' : 'Sign in'); setAuthError('') }}>{authMode === 'Sign in' ? 'New to Tikora? Create an account' : 'Already have an account? Sign in'}</button>
