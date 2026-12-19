@@ -2511,7 +2511,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 /* Side by Side: two equal wide seats on top; eight compact seats below. */
 .multi-guest-layout-side-by-side .multi-guest-stage-grid {
   grid-template-columns: repeat(4,minmax(0,1fr));
-  grid-template-rows: repeat(3,minmax(0,1fr));
+  grid-template-rows: minmax(0,2.1fr) repeat(2,minmax(0,1fr));
 }
 .multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:nth-child(-n+2) {
   grid-column: span 2;
@@ -2532,7 +2532,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 /* Fixed Panel: one tall panel and three equal seats down the right. */
 .multi-guest-layout-fixed-panel .multi-guest-stage-grid {
-  grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+  grid-template-columns: minmax(0,2.1fr) minmax(0,1fr);
   grid-template-rows: repeat(3,minmax(0,1fr));
 }
 .multi-guest-layout-fixed-panel .multi-guest-stage-grid > .stage-tile:first-child {
@@ -2575,7 +2575,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 /* Roundtable 2: one tall central seat with four seats on both sides. */
 .multi-guest-layout-roundtable-2 .multi-guest-stage-grid {
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);
   grid-template-rows: repeat(4,minmax(0,1fr));
 }
 .multi-guest-layout-roundtable-2 .multi-guest-stage-grid > .stage-tile:first-child {
@@ -2585,7 +2585,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 /* Spotlight: one full-width top seat above two rows of four. */
 .multi-guest-layout-spotlight .multi-guest-stage-grid {
   grid-template-columns: repeat(4,minmax(0,1fr));
-  grid-template-rows: minmax(0,1.35fr) repeat(2,minmax(0,1fr));
+  grid-template-rows: minmax(0,2.1fr) repeat(2,minmax(0,1fr));
 }
 .multi-guest-layout-spotlight .multi-guest-stage-grid > .stage-tile:first-child {
   grid-column: 1 / -1;
