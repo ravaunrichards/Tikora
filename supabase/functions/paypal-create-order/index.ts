@@ -28,17 +28,7 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
-  const appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
-  if (appUrlError || !appUrl) {
-    return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
-  }
   try {
-    const parsedAppUrl = new URL(appUrl);
-    if (parsedAppUrl.protocol !== 'https:' && parsedAppUrl.hostname !== 'localhost') {
-      return jsonResponse({ error: 'The checkout return URL must use HTTPS' }, 503);
-    }
-
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
@@ -53,6 +43,21 @@ Deno.serve(async (request: Request) => {
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '') ||
         hasPackage === hasCustomCoins || !['redirect', 'card', undefined].includes(body.checkoutMode)) {
       return jsonResponse({ error: 'Select one valid coin package or custom coin quantity' }, 400);
+    }
+
+    // Card Fields use the PayPal SDK directly and do not redirect the customer.
+    // Do not make direct-card checkout depend on the redirect return-URL secret.
+    let appUrl = '';
+    if (body.checkoutMode !== 'card') {
+      const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
+      appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
+      if (appUrlError || !appUrl) {
+        return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
+      }
+      const parsedAppUrl = new URL(appUrl);
+      if (parsedAppUrl.protocol !== 'https:' && parsedAppUrl.hostname !== 'localhost') {
+        return jsonResponse({ error: 'The checkout return URL must use HTTPS' }, 503);
+      }
     }
 
     let selectedPackage: { id: string | null; label: string; coins: number; amount: number; currency_code: string; active: boolean } | null = null;
