@@ -12,7 +12,7 @@ assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render one visib
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same effective capacity calculation')
 assert.ok(app.includes('guest-seat-empty'), 'Unoccupied guest seats must remain visible and inviteable')
 assert.ok(css.includes('.guest-seat-empty'), 'Empty guest seats need a dedicated non-overlapping visual treatment')
-for (const layout of ['fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
+for (const layout of ['side-by-side','fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
   assert.ok(css.includes('.multi-guest-layout-' + layout + ' .multi-guest-stage-grid'), 'Missing independent seat geometry for ' + layout)
 }
 
