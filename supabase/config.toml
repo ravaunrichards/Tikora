@@ -41,3 +41,6 @@ verify_jwt = true
 
 [functions.paypal-webhook-sandbox]
 verify_jwt = false
+
+[functions.paypal-sandbox-wallet]
+verify_jwt = true
