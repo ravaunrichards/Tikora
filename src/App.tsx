@@ -443,19 +443,27 @@ function LiveKitLocalPreview({
       element.setAttribute('playsinline', 'true')
       element.setAttribute('webkit-playsinline', 'true')
       element.autoplay = true
+      let retryVideoPlayback: (() => void) | undefined
       if (element instanceof HTMLVideoElement) {
         element.muted = true
         element.playsInline = true
+        // Some mobile WebViews reject the first play() call because the
+        // attached camera stream has not produced metadata/frames yet.
+        // Retry when the browser reports that the stream can be rendered.
+        retryVideoPlayback = () => {
+          if (!element.isConnected) return
+          void element.play().catch(() => undefined)
+        }
+        element.addEventListener('loadedmetadata', retryVideoPlayback)
+        element.addEventListener('canplay', retryVideoPlayback)
       }
       element.style.filter = resolveTikoraEffectFilter(effectName)
       container.appendChild(element)
       attached.set(track, element)
 
-      // Embedded Android browsers can attach a LiveKit track without starting
-      // playback. Explicitly request playback after the media element is mounted.
-      if (element instanceof HTMLVideoElement) {
-        void element.play().catch(() => undefined)
-      }
+      // Embedded Android browsers can attach a LiveKit track before the first
+      // frame is ready. Request playback now and retry on media readiness.
+      if (element instanceof HTMLVideoElement) retryVideoPlayback?.()
     }
 
     const detachPublication = (publication: { track?: Track | null }) => {
@@ -463,6 +471,10 @@ function LiveKitLocalPreview({
       if (!track) return
       const element = attached.get(track)
       if (!element) return
+      if (element instanceof HTMLVideoElement && retryVideoPlayback) {
+        element.removeEventListener('loadedmetadata', retryVideoPlayback)
+        element.removeEventListener('canplay', retryVideoPlayback)
+      }
       track.detach(element)
       element.remove()
       attached.delete(track)
