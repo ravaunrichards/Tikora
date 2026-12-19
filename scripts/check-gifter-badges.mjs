@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const admin = read('src/AdminCentre.tsx')
 const component = read('src/GifterBadgeAdmin.tsx')
-const migration = read('supabase/migrations/20261219094500_admin_gifter_badge_management.sql')
+const migration = read('supabase/migrations/20261219093001_admin_gifter_badge_management.sql')
 const types = read('src/types/database.types.ts')
 const packageJson = JSON.parse(read('package.json'))
 const workflow = read('.github/workflows/ci.yml')
