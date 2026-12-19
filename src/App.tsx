@@ -6310,7 +6310,7 @@ function App() {
                 })()}
               </div>}
               {multiGuestEnabled && (
-                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')} aria-label={layout + ' Multi-Guest seats'}>
+                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')} aria-label={layout + ' Multi-Guest seats'}>
                   <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.role === 'Guest').length, guestLayoutSettings[layout].seatCapacity)} / {guestLayoutSettings[layout].seatCapacity} seats · {layout}</span></div>
                   <div className="multi-guest-stage-grid">
                     {(() => {
