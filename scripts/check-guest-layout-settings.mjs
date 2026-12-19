@@ -15,7 +15,7 @@ for (const layout of ['fixed-grid','fluid-grid','fixed-panel','fluid-panel','ful
   assert.ok(css.includes('.multi-guest-layout-' + layout + ' .multi-guest-stage-grid'), 'Missing independent seat geometry for ' + layout)
 }
 
-assert.ok(css.includes('.multi-guest-layout-fluid-panel .multi-guest-stage-grid {\\n  grid-template-columns: repeat(auto-fit'), 'Fluid Panel must reflow independently instead of copying Fixed Panel')
+assert.match(css, /\.multi-guest-layout-fluid-panel \.multi-guest-stage-grid \{\s+grid-template-columns: repeat\(auto-fit/, 'Fluid Panel must reflow independently instead of copying Fixed Panel')
 \nfor (const name of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(data.includes("name: '"+name+"'"), 'Layout catalogue must retain: '+name)
   assert.ok(migration.includes(name), 'Server must validate layout: '+name)
