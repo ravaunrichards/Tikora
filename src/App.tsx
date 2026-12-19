@@ -5326,9 +5326,30 @@ function App() {
   }
 
   function renderMore() {
+    const featureItems = [
+      ...navigation.filter((item) => item.id !== 'more'),
+      ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
+    ]
+
     return (
       <div className="page-stack">
         <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Your balance, personal tools and creator business workspace." />
+        <section className="panel-card">
+          <div className="section-heading-row compact">
+            <div><div className="eyebrow">ALL FEATURES</div><h2>Every Tikora destination</h2></div>
+            <span className="period-chip">Always available</span>
+          </div>
+          <p className="studio-muted">This directory automatically includes every primary menu feature, so adding a destination never makes it disappear on mobile.</p>
+          <div className="account-tool-grid">
+            {featureItems.map((item) => (
+              <button type="button" key={item.id} className="account-tool-entry" onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
+                <span><TikoraIcon3D name={item.icon} size={24} /></span>
+                <span><strong>{item.label}</strong><small>{item.id === 'admin' ? 'Open platform administration and controls.' : `Open ${item.label}.`}</small></span>
+                <i>→</i>
+              </button>
+            ))}
+          </div>
+        </section>
         <section className="panel-card">
           <div className="eyebrow">ASSETS</div>
           <div className="account-balance-entry">
