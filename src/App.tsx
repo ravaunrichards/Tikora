@@ -2614,6 +2614,7 @@ function App() {
         profileTheme: 'ocean',
         profileWallpaper: 'aurora',
         verified: Boolean(creator.verified),
+        livePro: false,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
@@ -6105,7 +6106,6 @@ function App() {
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-live-card">
-          <div className="sidebar-live-orb"><TikoraIcon3D name="live" size={25} /></div>
           <strong>Your moment starts here.</strong>
           <span>Bring your community together.</span>
           <button className="button button-outline full-button" onClick={() => setScreen('studio')}>Creator Studio <span>→</span></button>
