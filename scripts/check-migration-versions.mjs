@@ -80,6 +80,7 @@ const expected = [
   "20261219143000_restore_live_room_host_returning_select_policy.sql",
   "20261219150000_044_seed_tiktok_style_coin_packages.sql",
   "20261219150100_045_paypal_dual_environment.sql",
+  "20261219160000_live_room_automatic_cleanup.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
