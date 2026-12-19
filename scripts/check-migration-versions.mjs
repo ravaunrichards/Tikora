@@ -73,9 +73,10 @@ const expected = [
   "20261219230000_secure_live_pro_badge_table_grants.sql",
   "20261219240000_admin_verification_account_directory.sql",
   "20261220000000_remove_obsolete_verification_search_rpc_overload.sql",
+  "20261219093056_drop_redundant_live_rooms_select_policy.sql",
   "20261220010000_cohost_invitation_realtime_publication.sql",
 ]
 
 assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
 for (const file of files) assert.match(file, /^\d{14}_[a-z0-9_-]+\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
-console.log('Verified ' + files.length + ' timestamped migrations against the live Tikora migration history.')
+console.log('Verified ' + files.length + ' timestamped migrations against the checked-in repository manifest.')
