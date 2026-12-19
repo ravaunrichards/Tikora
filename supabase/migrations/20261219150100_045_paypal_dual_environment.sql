@@ -34,7 +34,7 @@ create table if not exists public.wallet_sandbox_balances (
 
 create table if not exists public.wallet_sandbox_transactions (
   id uuid primary key default gen_random_uuid(),
-  order_id uuid not null unique references public.wallet_topup_orders(id) on delete restrict,
+  order_id uuid not null unique references public.wallet_topup_orders(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   coins bigint not null check (coins > 0),
   capture_id text not null unique,
