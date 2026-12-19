@@ -213,7 +213,7 @@ export default function WalletTopUp({
     async function loadPayPalCardSdk() {
       const { data, error } = await supabase!.functions.invoke('paypal-public-config');
       if (cancelled) return;
-      if (error || !data?.clientId || typeof data.clientId !== 'string') {
+      if (error || !data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
         setCardFieldsError(data?.error ?? error?.message ?? 'Card checkout is not configured yet.'); return;
       }
       const existing = document.querySelector<HTMLScriptElement>('script[data-tikora-paypal-card-sdk]');
@@ -225,6 +225,7 @@ export default function WalletTopUp({
       }
       const script = document.createElement('script');
       script.dataset.tikoraPaypalCardSdk = 'true';
+      script.dataset.clientToken = data.clientToken;
       script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(data.clientId) + '&components=card-fields&currency=USD&intent=capture';
       script.async = true;
       script.onload = () => { if (!cancelled) setPaypalSdkReady(true); };
