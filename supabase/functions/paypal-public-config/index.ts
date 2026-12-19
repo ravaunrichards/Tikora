@@ -44,10 +44,21 @@ Deno.serve(async (request: Request) => {
     });
     const tokenData = await tokenResponse.json().catch(() => ({}));
     if (!tokenResponse.ok || typeof tokenData.client_token !== 'string') {
-      return jsonResponse({ error: 'PayPal has not enabled browser card checkout for this merchant account' }, 503);
+      return jsonResponse({
+        available: false,
+        error: 'PayPal has not enabled browser card checkout for this merchant account. Use the secure PayPal checkout option or enable Advanced Credit and Debit Card Payments in PayPal.',
+      });
     }
-    return jsonResponse({ clientId: config.clientId, clientToken: tokenData.client_token });
-  } catch {
-    return jsonResponse({ error: 'PayPal card checkout is not configured or available for this merchant account' }, 503);
+    return jsonResponse({ available: true, clientId: config.clientId, clientToken: tokenData.client_token });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    return jsonResponse({
+      available: false,
+      error: message.startsWith('PayPal is not fully configured:')
+        ? message
+        : message === 'PayPal authentication failed'
+          ? 'PayPal could not authenticate. Verify the configured merchant credentials and environment.'
+          : 'PayPal card checkout is currently unavailable. Use the secure PayPal checkout option.',
+    });
   }
 });
