@@ -30,6 +30,13 @@ if (!/screen === 'more'/.test(app) || !/onClick=\{\(\) => setScreen\('more'\)\}/
   fail('The mobile More destination must remain available as the feature-directory entry point.')
 }
 
+if (!app.includes('wallet-recharge-nav') || !app.includes('aria-label="Recharge coins"')) {
+  fail('Recharge coins must have a dedicated, visible action in the desktop primary menu.')
+}
+if (!app.includes('>Recharge coins <span>→</span></button>')) {
+  fail('Recharge coins must remain directly accessible from the mobile More feature directory.')
+}
+
 const sidebarRule = styles.match(/\.sidebar\s*\{([^}]*)\}/)
 if (!sidebarRule || !/overflow-y:\s*auto/.test(sidebarRule[1])) {
   fail('The desktop sidebar must scroll when the menu exceeds the viewport height.')
