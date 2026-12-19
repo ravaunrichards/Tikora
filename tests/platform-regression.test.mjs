@@ -22,7 +22,7 @@ test('diagnostics command and CI test entry points are wired', () => {
   const workflow = read('.github/workflows/ci.yml');
   assert.equal(pkg.scripts.test, 'node --test tests/*.test.mjs');
   assert.equal(pkg.scripts.diagnostics, 'node scripts/diagnostics.mjs');
-  assert.match(workflow, /name: Run automated diagnostics unit tests\s+run: npm test/);
+  assert.match(workflow, /name: Run automated diagnostics and platform regression tests\s+run: npm test/);
 });
 
 test('LiveKit publisher tokens require an authenticated, active room member', () => {
