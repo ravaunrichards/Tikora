@@ -19,6 +19,11 @@ for (const snippet of [
   'multiGuestEnabled',
   'cohostInvites',
   'guestInvites',
+  'tikora-cohost-inbox-',
+  'live_invitations',
+  'tikora-live-cohost-roster-',
+  'tikora-live-guest-roster-',
+  'refreshLiveParticipants(roomId)',
   'set_tikora_multi_guest_settings',
   'chooseMultiGuestLayout',
 ]) {
