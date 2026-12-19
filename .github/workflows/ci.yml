@@ -53,6 +53,9 @@ jobs:
       - name: Validate safe provider example configuration
         run: npm run check:provider-config
 
+      - name: Validate administrative foreign-key indexes
+        run: npm run check:admin-foreign-key-indexes
+
       - name: Validate canonical Live Pro badge storage and Admin Centre controls
         run: npm run check:live-pro-badges
 
