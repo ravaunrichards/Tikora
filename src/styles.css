@@ -377,6 +377,11 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .field-label { display: block; margin: 16px 0 8px; color: #aeb8d3; font-size: 10px; font-weight: 800; }
 .text-field, .text-area { width: 100%; border: 1px solid rgba(190,203,255,.14); border-radius: 10px; color: white; background: rgba(255,255,255,.035); font-size: 11px; }
 .text-field { height: 43px; padding: 0 13px; }
+.password-input-wrap { position: relative; width: 100%; }
+.password-input-wrap .text-field { padding-right: 48px; }
+.password-visibility-toggle { position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; transform: translateY(-50%); border: 0; border-radius: 8px; color: #aeb8d3; background: transparent; font-size: 17px; cursor: pointer; }
+.password-visibility-toggle:hover, .password-visibility-toggle:focus-visible { color: white; background: rgba(255,255,255,.08); outline: none; }
+.password-visibility-toggle:focus-visible { box-shadow: 0 0 0 2px rgba(255,77,134,.55); }
 .text-area { min-height: 130px; resize: vertical; padding: 13px; line-height: 1.55; }
 .text-field::placeholder, .text-area::placeholder { color: #6f7a99; }
 .mode-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
