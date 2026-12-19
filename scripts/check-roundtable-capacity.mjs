@@ -11,7 +11,7 @@ const expectedFunctions = [
 for (const name of expectedFunctions) {
   assert.match(migration, new RegExp('create or replace function public\\.' + name + '\\b', 'i'), 'Missing production function update: ' + name)
 }
-assert.equal((migration.match(/when 'Roundtable 1' then 9/g) ?? []).length, 4, 'All four capacity checks must use nine Roundtable 1 seats')
+assert.equal((migration.match(/when 'Roundtable 1' then 9/g) ?? []).length, 5, 'All four capacity checks must use nine Roundtable 1 seats')
 assert.doesNotMatch(migration, /when 'Roundtable 1' then 8/)
 assert.match(migration, /v_pending_cohosts/)
 assert.match(migration, /v_active_guests/)
