@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import './verification-admin.css'
 
 type VerificationRequest = {
   request_id: string
