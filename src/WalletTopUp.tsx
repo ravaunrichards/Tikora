@@ -433,8 +433,8 @@ export default function WalletTopUp({
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
                 </div>}
                 {!nativeStoreBillingRequired && <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
-                  <div className="wallet-card-entry-heading"><strong>Pay with PayPal</strong><small>Continue to PayPal to sign in and approve your payment. Tikora will verify the payment when you return.</small></div>
-                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
+                  <div className="wallet-paypal-horizontal-copy"><strong>Pay with PayPal</strong><small>Continue to PayPal to sign in and approve your payment. Tikora will verify the payment when you return.</small></div>
+                  <button className="button button-primary wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
                     {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
                   </button>
                 </section>}
