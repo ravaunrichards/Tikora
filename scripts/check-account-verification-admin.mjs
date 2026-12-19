@@ -6,7 +6,7 @@ const admin = read('src/AdminCentre.tsx')
 const verification = read('src/VerificationAdmin.tsx')
 const css = read('src/verification-admin.css')
 const migration = read('supabase/migrations/20261219240000_admin_verification_account_directory.sql')
-const cleanupMigration = read('supabase/migrations/20261220000000_remove_obsolete_verification_search_rpc_overload.sql')
+const cleanupMigration = read('supabase/migrations/20261219091209_remove_obsolete_verification_search_rpc_overload.sql')
 
 assert.match(admin, /id: 'verification', label: 'Verification Accounts/)
 assert.match(admin, /tab === 'verification' && <VerificationAdmin/)
