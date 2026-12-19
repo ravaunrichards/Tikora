@@ -93,42 +93,6 @@ $$;
 revoke all on function public.admin_review_verification_request(uuid, text, text) from public, anon;
 grant execute on function public.admin_review_verification_request(uuid, text, text) to authenticated;
 
-create or replace function public.admin_search_verification_accounts(p_search text)
-returns table (
-  user_id uuid,
-  email text,
-  display_name text,
-  username text,
-  verified_at timestamptz
-)
-language plpgsql
-stable
-security definer
-set search_path = ''
-set row_security = off
-as $$
-declare
-  v_search text := trim(coalesce(p_search, ''));
-begin
-  perform public.require_tikora_admin();
-  if char_length(v_search) < 2 then
-    raise exception 'Enter at least two characters to search accounts';
-  end if;
-  return query
-  select u.id, u.email::text, p.display_name, p.username, v.verified_at
-  from auth.users u
-  left join public.profiles p on p.id = u.id
-  left join public.verified_creator_accounts v on v.user_id = u.id
-  where u.email ilike '%' || v_search || '%'
-    or coalesce(p.display_name, '') ilike '%' || v_search || '%'
-    or coalesce(p.username, '') ilike '%' || v_search || '%'
-  order by (v.verified_at is not null) desc, u.created_at desc
-  limit 50;
-end;
-$$;
-revoke all on function public.admin_search_verification_accounts(text) from public, anon;
-grant execute on function public.admin_search_verification_accounts(text) to authenticated;
-
 create or replace function public.admin_set_verified_account(
   p_user_id uuid,
   p_verified boolean,

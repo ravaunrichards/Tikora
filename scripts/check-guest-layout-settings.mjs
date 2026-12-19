@@ -5,9 +5,9 @@ const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedS
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
-  readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
   readFile('src/styles.css', 'utf8'),
-  readFile('supabase/migrations/20261219203000_unify_guest_stage_host_seats.sql', 'utf8'),
+  readFile('supabase/migrations/20261219080152_unify_guest_stage_host_seats.sql', 'utf8'),
 ])
 
 assert.ok(app.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
@@ -50,7 +50,7 @@ const historicalMaxima = [
   "when 'Roundtable 1' then 9", "when 'Roundtable 2' then 9", "when 'Spotlight' then 9",
 ]
 for (const maximum of historicalMaxima) assert.ok(referenceCapacityMigration.includes(maximum), 'Historical database maximum must remain immutable: ' + maximum)
-assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Previously deployed correction migration must remain immutable')
+assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 5, 'Current correction migration must update all five Roundtable 1 capacity branches')
 assert.equal((unifiedStageMigration.match(/when ''Roundtable 1'' then 8/g) || []).length, 5, 'Forward migration must correct the three database paths and both Co-host invitation layout lookups')
 assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Database must reserve the first seat for the host')
 assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must be counted against shared seats')

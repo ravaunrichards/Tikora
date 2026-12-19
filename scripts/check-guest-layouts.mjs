@@ -11,8 +11,8 @@ const [app, data, styles, migration, packageJson, workflow, docs, layoutSettings
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
   readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
-  readFile('supabase/migrations/20261219190000_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
-  readFile('supabase/migrations/20261219203000_unify_guest_stage_host_seats.sql', 'utf8'),
+  readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219080152_unify_guest_stage_host_seats.sql', 'utf8'),
 ])
 
 const layouts = [
@@ -116,7 +116,7 @@ for (const [layout, maximum] of referenceCapacities) {
 assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide guest capacity must permit ten guests')
 assert.ok(referenceCapacityMigration.includes('multi_guest_limit between 1 and 10'), 'Room-wide database constraint must permit ten guests')
 assert.ok(referenceCapacityMigration.includes('least(v_global_limit,v_max,coalesce'), 'Saved layout settings must never exceed the current layout maximum')
-assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Existing databases must receive the nine-seat Roundtable 1 correction across all server capacity paths')
+assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 5, 'Existing databases must receive the nine-seat Roundtable 1 correction across all five capacity branches')
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'The same layout/global-capacity calculation must power seat counts, previews and invitations')
 assert.ok(app.includes('Up to {option.slots} total seats, including the host'), 'Layout chooser must show host-inclusive reference maxima')
 assert.ok(app.includes('Total seat capacity (host included)'), 'Global capacity control must clarify that the host occupies a seat')
