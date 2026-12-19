@@ -3081,7 +3081,7 @@ export type Database = {
         Returns: boolean
       }
       admin_search_verification_accounts: {
-        Args: { p_search: string }
+        Args: { p_search?: string; p_limit?: number; p_offset?: number }
         Returns: {
           user_id: string
           email: string
