@@ -51,7 +51,7 @@ const historicalMaxima = [
 ]
 for (const maximum of historicalMaxima) assert.ok(referenceCapacityMigration.includes(maximum), 'Historical database maximum must remain immutable: ' + maximum)
 assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 3, 'Previously deployed correction migration must remain immutable')
-assert.equal((unifiedStageMigration.match(/when 'Roundtable 1' then 8/g) || []).length, 5, 'Forward migration must correct the three database paths and both Co-host invitation layout lookups')
+assert.equal((unifiedStageMigration.match(/when ''Roundtable 1'' then 8/g) || []).length, 5, 'Forward migration must correct the three database paths and both Co-host invitation layout lookups')
 assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Database must reserve the first seat for the host')
 assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must be counted against shared seats')
 assert.ok(unifiedStageMigration.includes('enforce_tikora_cohost_unified_seat_capacity'), 'New Co-host joins must be checked against shared seat capacity')
