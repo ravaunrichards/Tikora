@@ -24,7 +24,8 @@ async function checkLiveKit() {
     if (serverUrl.protocol !== 'https:' && serverUrl.protocol !== 'http:') {
       return { configured: true, connected: false, reason: 'invalid_server_url_scheme' }
     }
-    const service = new RoomServiceClient(serverUrl.toString().replace(/\\/$/, ''), apiKey, apiSecret)
+    const normalizedUrl = serverUrl.toString()
+    const service = new RoomServiceClient(normalizedUrl.endsWith('/') ? normalizedUrl.slice(0, -1) : normalizedUrl, apiKey, apiSecret)
     await service.listRooms()
     return { configured: true, connected: true }
   } catch {
