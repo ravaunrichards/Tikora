@@ -86,8 +86,8 @@ jobs:
           let gradle = await readFile(file, 'utf8')
           const code = Number(process.env.ANDROID_BUILD_NUMBER)
           if (!Number.isSafeInteger(code) || code < 1) throw new Error('Invalid Android build number')
-          const codePattern = /versionCode\\s+\\d+/
-          const namePattern = /versionName\\s+['"][^'"]+['"]/
+          const codePattern = /versionCode\s+\d+/
+          const namePattern = /versionName\s+['"][^'"]+['"]/
           if (!codePattern.test(gradle) || !namePattern.test(gradle)) {
             throw new Error('Could not find Android versionCode/versionName in generated Gradle file')
           }
