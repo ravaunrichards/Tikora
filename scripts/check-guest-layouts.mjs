@@ -127,4 +127,7 @@ assert.ok(styles.includes('.multi-guest-layout-side-by-side .multi-guest-stage-g
 assert.ok(unifiedStageMigration.includes("when 'Roundtable 1' then 8"), 'Forward migration must correct Roundtable 1 to eight total seats')
 assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Server seat enforcement must reserve the host position')
 assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must reserve seats in the shared layout')
+assert.ok(unifiedStageMigration.includes('v_pending_cohosts'), 'Pending Co-host invitations must reserve shared seats')
+assert.ok(unifiedStageMigration.includes('v_current_hosts + v_pending_invites + v_active_guests + v_pending_guest_invites'), 'Sending a Co-host invitation must check shared layout occupancy')
+assert.ok(unifiedStageMigration.includes("status=''accepted'', responded_at=now() where id=p_invitation_id"), 'A Co-host acceptance must release its pending reservation before claiming its seat')
 console.log('Reference-matched unified LIVE seats, host-inclusive capacity, nine layout geometries and server enforcement passed.')
