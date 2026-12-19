@@ -49,7 +49,7 @@ type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
 const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
-  seatCapacity: Math.min(item.slots, 8), seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
+  seatCapacity: item.slots, seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
 }])) as Record<RoomLayout, GuestLayoutSettings>
 function mergeGuestLayoutSettings(value: unknown): Record<RoomLayout, GuestLayoutSettings> {
   const merged = { ...defaultGuestLayoutSettings }
@@ -59,7 +59,7 @@ function mergeGuestLayoutSettings(value: unknown): Record<RoomLayout, GuestLayou
     const candidate = source[item.name]
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
     const settings = candidate as Record<string, unknown>
-    const maxSeats = Math.min(item.slots, 8)
+    const maxSeats = item.slots
     merged[item.name] = {
       seatCapacity: typeof settings.seatCapacity === 'number' && Number.isInteger(settings.seatCapacity)
         ? Math.max(1, Math.min(maxSeats, settings.seatCapacity)) : merged[item.name].seatCapacity,
@@ -69,6 +69,12 @@ function mergeGuestLayoutSettings(value: unknown): Record<RoomLayout, GuestLayou
     }
   }
   return merged
+}
+
+function guestSeatCapacityForLayout(layout: RoomLayout, settings: Record<RoomLayout, GuestLayoutSettings>, globalLimit: number): number {
+  const layoutMaximum = multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1
+  const configuredCapacity = settings[layout]?.seatCapacity ?? layoutMaximum
+  return Math.max(1, Math.min(layoutMaximum, globalLimit, configuredCapacity))
 }
 type Team = 'a' | 'b'
 type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
@@ -723,7 +729,7 @@ function App() {
   const [guestSearch, setGuestSearch] = useState('')
   const [guestInvites, setGuestInvites] = useState<GuestInvite[]>([])
   const [multiGuestEnabled, setMultiGuestEnabled] = useState(true)
-  const [multiGuestLimit, setMultiGuestLimit] = useState(8)
+  const [multiGuestLimit, setMultiGuestLimit] = useState(10)
   const [guestLayoutSettings, setGuestLayoutSettings] = useState<Record<RoomLayout, GuestLayoutSettings>>(() => mergeGuestLayoutSettings(null))
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [toast, setToast] = useState('')
@@ -3560,16 +3566,21 @@ function App() {
       notify('Only the LIVE host can change guest-seat layout settings.')
       return
     }
+    const layoutMaximum = multiGuestLayouts.find((item) => item.name === layoutName)?.slots ?? 1
+    const normalizedSettings = {
+      ...nextSettings,
+      seatCapacity: Math.max(1, Math.min(layoutMaximum, multiGuestLimit, nextSettings.seatCapacity)),
+    }
     const { error } = await supabase.rpc('set_tikora_multi_guest_layout_settings', {
       p_room_id: activeRoom.id,
       p_layout: layoutName,
-      p_settings: nextSettings as Json,
+      p_settings: normalizedSettings as Json,
     })
     if (error) {
       notify('Guest-seat settings could not be saved: ' + error.message)
       return
     }
-    setGuestLayoutSettings((current) => ({ ...current, [layoutName]: nextSettings }))
+    setGuestLayoutSettings((current) => ({ ...current, [layoutName]: normalizedSettings }))
     notify(layoutName + ' guest-seat settings saved.')
   }
 
@@ -6384,11 +6395,12 @@ function App() {
               </div>}
               {multiGuestEnabled && (
                 <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-') + (activeRoom.mode === 'Audio only' ? (guestLayoutSettings[layout].circularAudioSeats ? ' multi-guest-audio-stage' : ' multi-guest-audio-compact-stage') : '')} aria-label={layout + ' Multi-Guest seats'}>
-                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.role === 'Guest').length, guestLayoutSettings[layout].seatCapacity)} / {guestLayoutSettings[layout].seatCapacity} seats · {layout}</span></div>
+                  <div className="multi-guest-stage-heading">MULTI-GUEST STAGE <span>{Math.min(participants.filter((participant) => participant.role === 'Guest').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} seats · {layout} · max {multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1}</span></div>
                   <div className="multi-guest-stage-grid">
                     {(() => {
-                      const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, guestLayoutSettings[layout].seatCapacity)
-                      return Array.from({ length: guestLayoutSettings[layout].seatCapacity }, (_, index) => {
+                      const seatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
+                      const guestParticipants = participants.filter((participant) => participant.role === 'Guest').slice(0, seatCapacity)
+                      return Array.from({ length: seatCapacity }, (_, index) => {
                         const participant = guestParticipants[index]
                         if (!participant) return (
                           <button
@@ -6465,7 +6477,7 @@ function App() {
             {giftGoalTarget > 0 && <button type="button" className="button button-soft full-button" onClick={() => void removeLiveGoal()}>Remove current goal</button>}
             <p className="demo-caption">Gift progress is counted only from confirmed server-side gift events. Viewer and Like progress remain unavailable until verified LIVE analytics are connected.</p>
           </form></div>}
-          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{multiGuestLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => void chooseMultiGuestLayout(option.name)}><img src={option.image} alt={option.name + ' guest layout reference'} loading="lazy" /><strong>{option.name}</strong><small>{option.detail}</small></button>)}</div></div>}
+          {layoutOpen && <div className="layout-popover"><div className="layout-popover-heading"><strong>Multi-Guest stage layout</strong><button onClick={() => setLayoutOpen(false)}>×</button></div><div className="layout-option-grid">{multiGuestLayouts.map((option) => <button className={layout === option.name ? 'layout-option selected' : 'layout-option'} key={option.name} onClick={() => void chooseMultiGuestLayout(option.name)}><img src={option.image} alt={option.name + ' guest layout reference'} loading="lazy" /><strong>{option.name}</strong><small>{option.detail} · Up to {option.slots} guest seats</small></button>)}</div></div>}
           {viewerRankingsOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewerRankingsOpen(false) }}><section className="modal-card viewer-rankings-modal">
             <div className="modal-heading"><div><div className="eyebrow">LIVE COMMUNITY RANKINGS</div><h2>Viewer rankings</h2><p>See who is supporting this creator during the LIVE and who is racing to become the next Guardian.</p></div><button className="modal-close" onClick={() => setViewerRankingsOpen(false)}>×</button></div>
             <div className="viewer-ranking-tabs" role="tablist" aria-label="Viewer ranking type">
@@ -6516,19 +6528,19 @@ function App() {
             <div className="multi-guest-settings">
               <div><strong>Multi-Guest access</strong><span>{multiGuestEnabled ? 'Invitations are enabled for this LIVE.' : 'New guest invitations are paused.'}</span></div>
               <button className={multiGuestEnabled ? 'button button-follow' : 'button button-outline'} onClick={() => void saveMultiGuestSettings(!multiGuestEnabled)}>{multiGuestEnabled ? 'Enabled · Turn off' : 'Disabled · Turn on'}</button>
-              <label><span>Guest capacity</span><select value={multiGuestLimit} onChange={(event) => void saveMultiGuestSettings(multiGuestEnabled, Number(event.target.value))}><option value={2}>2 guests</option><option value={4}>4 guests</option><option value={6}>6 guests</option><option value={8}>8 guests</option></select></label>
+              <label><span>Guest capacity</span><select value={multiGuestLimit} onChange={(event) => void saveMultiGuestSettings(multiGuestEnabled, Number(event.target.value))}><option value={2}>2 guests</option><option value={4}>4 guests</option><option value={6}>6 guests</option><option value={8}>8 guests</option><option value={9}>9 guests</option><option value={10}>10 guests</option></select></label>
             </div>
             <section className="guest-layout-settings-panel">
               <div className="guest-layout-settings-heading"><div><strong>Independent guest-seat layout settings</strong><span>Each layout keeps its own saved seat controls.</span></div><button type="button" className="button button-outline" onClick={() => setLayoutOpen(true)}>Browse layouts</button></div>
               <label className="guest-layout-select"><span>Configure layout</span><select value={layout} onChange={(event) => void chooseMultiGuestLayout(event.target.value as RoomLayout)}>{multiGuestLayouts.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
-              <div className="guest-layout-active-name"><strong>{layout}</strong><span>{multiGuestLayouts.find((item) => item.name === layout)?.detail}</span></div>
-              <label className="guest-layout-setting-row"><span>Guest-seat capacity</span><select value={guestLayoutSettings[layout].seatCapacity} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatCapacity: Number(event.target.value) })}>{Array.from({ length: Math.min(multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 8, 8, multiGuestLimit) }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} {count === 1 ? 'seat' : 'seats'}</option>)}</select></label>
+              <div className="guest-layout-active-name"><strong>{layout}</strong><span>{multiGuestLayouts.find((item) => item.name === layout)?.detail} · Up to {multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1} guest seats</span></div>
+              <label className="guest-layout-setting-row"><span>Guest-seat capacity</span><select value={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatCapacity: Number(event.target.value) })}>{Array.from({ length: Math.min(multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1, multiGuestLimit) }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} {count === 1 ? 'seat' : 'seats'}</option>)}</select></label>
               <label className="guest-layout-toggle"><span><strong>Lock this layout's seats</strong><small>Prevent new guest invitations and seat joins.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].seatsLocked} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatsLocked: event.target.checked })} /></label>
               <label className="guest-layout-toggle"><span><strong>Show participant names</strong><small>Display guest names on this layout's seats.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].showParticipantNames} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], showParticipantNames: event.target.checked })} /></label>
               <label className="guest-layout-toggle"><span><strong>Circular audio seats</strong><small>Use circular participant seats in Audio-only LIVE.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].circularAudioSeats} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], circularAudioSeats: event.target.checked })} /></label>
               {!activeRoom.isMine && <p className="demo-caption">Only the LIVE host can edit this layout's settings.</p>}
             </section>
-            <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.role === 'Guest').length} / {multiGuestLimit} guests joined</span></div>
+            <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.role === 'Guest').length} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} guests joined</span></div>
             <div className="multi-guest-roster">
               {participants.filter((item) => item.role === 'Guest').map((guest) => <div className="cohost-creator" key={guest.id}><Avatar initials={guest.initials} color={guest.color} /><div><strong>{guest.name}</strong><span>Multi-Guest participant · Joined LIVE</span></div><button className="pending-decline" onClick={() => void removeMultiGuest(guest.id)}>Remove</button></div>)}
               {!participants.some((item) => item.role === 'Guest') && <div className="studio-empty">No guests have joined this LIVE yet.</div>}
@@ -6538,7 +6550,7 @@ function App() {
             </div>}
             <div className="search-box cohost-search"><TikoraIcon3D name="search" size={19} /><input value={guestSearch} onChange={(event) => setGuestSearch(event.target.value)} placeholder="Find a creator to invite as a guest" /></div>
             <div className="cohost-creator-list">
-              {networkCreators.filter((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())).slice(0, 40).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></div><button className="button button-follow" disabled={!multiGuestEnabled || guestLayoutSettings[layout].seatsLocked || participants.filter((item) => item.role === 'Guest').length + guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').length >= guestLayoutSettings[layout].seatCapacity || participants.some((item) => item.id === creator.id) || guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.creator.id === creator.id && item.status === 'pending')} onClick={() => void inviteMultiGuest(creator)}>{guestLayoutSettings[layout].seatsLocked ? 'Seats locked' : '＋ Invite guest'}</button></div>)}
+              {networkCreators.filter((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())).slice(0, 40).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></div><button className="button button-follow" disabled={!multiGuestEnabled || guestLayoutSettings[layout].seatsLocked || participants.filter((item) => item.role === 'Guest').length + guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').length >= guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit) || participants.some((item) => item.id === creator.id) || guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.creator.id === creator.id && item.status === 'pending')} onClick={() => void inviteMultiGuest(creator)}>{guestLayoutSettings[layout].seatsLocked ? 'Seats locked' : '＋ Invite guest'}</button></div>)}
               {!networkCreators.length && <div className="studio-empty">{networkProfilesLoading ? 'Loading creator directory…' : 'No creator accounts are available to invite.'}</div>}
               {networkCreators.length > 0 && !networkCreators.some((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())) && <div className="studio-empty">No creators match this search.</div>}
             </div>
