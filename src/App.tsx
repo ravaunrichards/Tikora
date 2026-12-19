@@ -6488,7 +6488,7 @@ function App() {
               <label className="guest-layout-toggle"><span><strong>Circular audio seats</strong><small>Use circular participant seats in Audio-only LIVE.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].circularAudioSeats} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], circularAudioSeats: event.target.checked })} /></label>
               {!activeRoom.isMine && <p className="demo-caption">Only the LIVE host can edit this layout's settings.</p>}
             </section>
-            <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.role === 'Guest').length} / {multiGuestLimit} guests joined</span></div>
+            <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.role === 'Guest').length} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} guests joined</span></div>
             <div className="multi-guest-roster">
               {participants.filter((item) => item.role === 'Guest').map((guest) => <div className="cohost-creator" key={guest.id}><Avatar initials={guest.initials} color={guest.color} /><div><strong>{guest.name}</strong><span>Multi-Guest participant · Joined LIVE</span></div><button className="pending-decline" onClick={() => void removeMultiGuest(guest.id)}>Remove</button></div>)}
               {!participants.some((item) => item.role === 'Guest') && <div className="studio-empty">No guests have joined this LIVE yet.</div>}
