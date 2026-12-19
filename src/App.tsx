@@ -471,10 +471,6 @@ function LiveKitLocalPreview({
       if (!track) return
       const element = attached.get(track)
       if (!element) return
-      if (element instanceof HTMLVideoElement && retryVideoPlayback) {
-        element.removeEventListener('loadedmetadata', retryVideoPlayback)
-        element.removeEventListener('canplay', retryVideoPlayback)
-      }
       track.detach(element)
       element.remove()
       attached.delete(track)
