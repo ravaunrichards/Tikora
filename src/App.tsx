@@ -15,7 +15,6 @@ import {
   gifterLevelBadgeAsset,
   gifterProgressionReference,
   defaultAvatarReference,
-  audioOnlyReference,
   type Creator,
   type FeedPost,
   type Gift,
@@ -6112,7 +6111,6 @@ function App() {
                 </button>
               ))}
             </div>
-            {liveMode === 'Audio only' && <div className="audio-reference-preview"><img src={audioOnlyReference} alt="Audio-only LIVE reference" loading="lazy" /><span>Audio-only LIVE preview reference</span></div>}
             <div className="live-studio-settings">
               <div className="eyebrow">ROOM SETTINGS</div>
               <label className="field-label" htmlFor="live-audience">Who can watch?</label>
@@ -6205,8 +6203,23 @@ function App() {
               </div>
               
               {activeRoom.mode === 'Audio only' ? (
-                <section className="audio-only-live-stage" aria-label="Audio-only LIVE broadcast">
-                  <img className="audio-only-seat-reference" src={audioOnlyReference} alt="Empty audio-only LIVE participant seats" />
+                <section className="audio-only-live-stage" aria-label="Audio-only LIVE participant seats">
+                  <div className="audio-only-seat-list">
+                    {participants.filter((participant) => participant.initials !== '+').map((participant) => (
+                      <div className="audio-only-seat" key={participant.id}>
+                        <div className="audio-only-seat-avatar">
+                          <span>{participant.initials}</span>
+                          <i className="audio-only-seat-speaking" aria-hidden="true" />
+                          <span className="audio-only-seat-mic" aria-label="Microphone connected">♫</span>
+                        </div>
+                        <strong>{participant.name}</strong>
+                        <small>{participant.role === 'Host' ? 'HOST' : participant.role === 'Co-host' ? 'CO-HOST' : 'GUEST'}</small>
+                      </div>
+                    ))}
+                    {participants.every((participant) => participant.initials === '+') && (
+                      <div className="audio-only-seat-empty">Waiting for participants to join</div>
+                    )}
+                  </div>
                 </section>
               ) : <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
                 {(() => {
