@@ -47,6 +47,9 @@ jobs:
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
 
+      - name: Validate redundant LIVE room policy removal
+        run: npm run check:live-room-policy
+
       - name: Validate canonical Live Pro badge storage and Admin Centre controls
         run: npm run check:live-pro-badges
 
