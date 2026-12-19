@@ -9,6 +9,9 @@ verify_jwt = true
 [functions.cleanup-expired-stories]
 verify_jwt = false
 
+[functions.cleanup-stale-live-rooms]
+verify_jwt = false
+
 [functions.paypal-create-order]
 verify_jwt = true
 
