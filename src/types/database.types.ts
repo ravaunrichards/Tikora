@@ -2765,6 +2765,7 @@ export type Database = {
           id: string
           idempotency_key: string
           package_id: string | null
+          payment_environment: string
           provider: string
           provider_capture_id: string | null
           provider_order_id: string | null
@@ -2783,6 +2784,7 @@ export type Database = {
           id?: string
           idempotency_key: string
           package_id: string | null
+          payment_environment?: string
           provider?: string
           provider_capture_id?: string | null
           provider_order_id?: string | null
@@ -2799,7 +2801,8 @@ export type Database = {
           currency_code?: string
           id?: string
           idempotency_key?: string
-          package_id?: string
+          package_id?: string | null
+          payment_environment?: string
           provider?: string
           provider_capture_id?: string | null
           provider_order_id?: string | null
