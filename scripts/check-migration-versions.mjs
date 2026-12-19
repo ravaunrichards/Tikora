@@ -65,6 +65,7 @@ const expected = [
   "20261219071347_multi_guest_reference_layout_capacities.sql",
   "20261219085830_company_workforce_management.sql",
   "20261219093056_drop_redundant_live_rooms_select_policy.sql",
+  "20261219093239_index_admin_foreign_key_columns.sql",
   "20261219094500_admin_gifter_badge_management.sql",
   "20261219190000_correct_roundtable_one_guest_seat_capacity.sql",
   "20261219203000_unify_guest_stage_host_seats.sql",
