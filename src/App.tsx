@@ -1690,7 +1690,7 @@ function App() {
             id: profile.id,
             name: profile.display_name,
             handle: '@' + profile.username,
-            initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
             color: avatarUrl ? 'url(' + avatarUrl + ')' : colors[index % colors.length],
             coverUrl: coverUrl ?? undefined,
             likesCount: likeCountResult.error ? undefined : creatorLikeCounts.get(profile.id) ?? 0,
@@ -1730,7 +1730,13 @@ function App() {
           .order('started_at', { ascending: false })
           .limit(40)
         if (cancelled) return
-        if (error || !rooms?.length) {
+        if (error) {
+          // Keep the last known directory visible during a transient query/RLS failure.
+          console.error('Public LIVE room query failed:', error.message)
+          notify('LIVE rooms could not refresh: ' + error.message)
+          return
+        }
+        if (!rooms?.length) {
           setBackendLiveRooms([])
           return
         }
@@ -1739,7 +1745,11 @@ function App() {
           .select('id, username, display_name, avatar_url')
           .in('id', hostIds)
         if (cancelled) return
-        if (profileError) throw profileError
+        if (profileError) {
+          console.error('Public LIVE host profiles could not load:', profileError.message)
+          notify('LIVE rooms were found, but creator profiles could not load: ' + profileError.message)
+          return
+        }
         const colors = [
           'linear-gradient(135deg,#f7a1c4,#7541a8)',
           'linear-gradient(135deg,#2dd4bf,#2563eb)',
@@ -1747,9 +1757,9 @@ function App() {
         ]
         const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
           id: profile.id,
-          name: profile.display_name,
-          handle: '@' + profile.username,
-          initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          name: profile.display_name || profile.username || 'Tikora creator',
+          handle: '@' + (profile.username || 'creator'),
+          initials: (profile.display_name || profile.username || 'CR').split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
           color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
           followers: 'Tikora creator',
           category: 'Creator',
@@ -1779,16 +1789,25 @@ function App() {
         setBackendLiveRooms(liveRoomItems)
       } catch (error) {
         if (!cancelled) {
-          setBackendLiveRooms([])
-          notify(error instanceof Error ? error.message : 'Public LIVE rooms could not be loaded')
+          console.error('Public LIVE room directory refresh failed:', error)
+          notify(error instanceof Error ? 'Public LIVE rooms could not be loaded: ' + error.message : 'Public LIVE rooms could not be loaded')
         }
       }
     }
     void loadBackendLiveRooms()
+    // Supabase Realtime makes new broadcasts appear immediately; polling is the
+    // recovery path for missed events or temporary websocket disconnects.
+    const liveRoomsChannel = apiClient
+      .channel('tikora-public-live-room-directory')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rooms' }, () => {
+        void loadBackendLiveRooms()
+      })
+      .subscribe()
     const refreshId = window.setInterval(() => { void loadBackendLiveRooms() }, 15000)
     return () => {
       cancelled = true
       window.clearInterval(refreshId)
+      void apiClient.removeChannel(liveRoomsChannel)
     }
   }, [])
 
@@ -1822,7 +1841,7 @@ function App() {
           id: profile.id,
           name: profile.display_name,
           handle: '@' + profile.username,
-          initials: profile.display_name.split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+          initials: profile.display_name.split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
           color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : 'linear-gradient(135deg,#2dd4bf,#2563eb)',
           followers: 'Tikora creator',
           category: 'Creator',
@@ -3191,6 +3210,25 @@ function App() {
         videoQuality: liveQuality,
         replayEnabled: liveReplayEnabled,
       })
+      if (liveAudience === 'Public') {
+        const directoryRoom: BackendLiveRoom = {
+          id: roomRecord.id,
+          roomName: roomRecord.room_name,
+          title: liveTitle.trim() || 'Live on Tikora',
+          mode: liveMode,
+          audience: 'public',
+          host: me,
+          startedAt: new Date().toISOString(),
+          multiGuestLayout: layout,
+          cohostFormat: arrangement,
+          cohostEnabled: liveCoHostsEnabled,
+          giftsEnabled: true,
+          commentsEnabled: liveCommentsEnabled,
+          videoQuality: liveQuality,
+          replayEnabled: liveReplayEnabled,
+        }
+        setBackendLiveRooms((current) => [directoryRoom, ...current.filter((item) => item.id !== directoryRoom.id)].slice(0, 40))
+      }
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
       notify('You are live. Your room is connected to LiveKit.')
@@ -3240,6 +3278,7 @@ function App() {
       const { error } = await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', currentRoom.id).eq('host_id', session.user.id)
       if (error) { notify('LIVE disconnected, but room status could not be updated: ' + error.message); return }
     }
+    setBackendLiveRooms((current) => current.filter((item) => item.id !== currentRoom.id))
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
