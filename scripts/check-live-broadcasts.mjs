@@ -49,7 +49,7 @@ assert.ok(livekit.includes("if (mode === 'audio_only')"), 'Microphone permission
 assert.ok(livekit.includes('Continue video/gameplay LIVE without audio'), 'Camera and gameplay LIVE must continue if microphone permission is unavailable')
 assert.ok(tokenFunction.includes('liveKitWebSocketUrl'), 'Token service must return a browser-compatible LiveKit WebSocket URL')
 assert.ok(tokenFunction.includes("endpoint.protocol = 'wss:'"), 'Token service must normalize HTTPS URLs to WSS')
-assert.ok(tokenFunction.includes('new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret)'), 'Publisher token issuance must verify provider credentials against LiveKit')
+assert.ok(tokenFunction.includes('new RoomServiceClient(liveKitHttpUrl(livekitUrlRaw), livekitApiKey, livekitApiSecret)'), 'Publisher token issuance must verify provider credentials against LiveKit using the normalized HTTPS server endpoint')
 assert.ok(tokenFunction.includes('LiveKit rejected the configured server credentials'), 'Invalid LiveKit credentials must return an actionable configuration error')
 
 console.log('LIVE broadcast formats, LiveKit URL normalization and resilient media startup checks passed.')
