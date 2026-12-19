@@ -432,23 +432,60 @@ function LiveKitLocalPreview({
   const stickerIcons = stickers.map((name) => creatorStickers.find((item) => item.name === name)?.icon ?? '').filter(Boolean)
 
   useEffect(() => {
-    const videoPublications = Array.from(room.localParticipant.videoTrackPublications.values())
-    const attached: HTMLMediaElement[] = []
-    for (const publication of videoPublications) {
+    const attached = new Map<Track, HTMLMediaElement>()
+
+    const attachPublication = (publication: { track?: Track | null }) => {
       const track = publication.track
-      if (!track || !containerRef.current) continue
+      const container = containerRef.current
+      if (!track || track.kind !== Track.Kind.Video || !container || attached.has(track)) return
+
       const element = track.attach()
       element.setAttribute('playsinline', 'true')
-      if (element instanceof HTMLVideoElement) element.muted = true
-      element.style.filter = resolveTikoraEffectFilter(effectName)
-      containerRef.current.appendChild(element)
-      attached.push(element)
-    }
-    return () => {
-      for (const publication of videoPublications) {
-        publication.track?.detach().forEach((element) => element.remove())
+      element.setAttribute('webkit-playsinline', 'true')
+      element.autoplay = true
+      if (element instanceof HTMLVideoElement) {
+        element.muted = true
+        element.playsInline = true
       }
-      attached.forEach((element) => element.remove())
+      element.style.filter = resolveTikoraEffectFilter(effectName)
+      container.appendChild(element)
+      attached.set(track, element)
+
+      // Embedded Android browsers can attach a LiveKit track without starting
+      // playback. Explicitly request playback after the media element is mounted.
+      if (element instanceof HTMLVideoElement) {
+        void element.play().catch(() => undefined)
+      }
+    }
+
+    const detachPublication = (publication: { track?: Track | null }) => {
+      const track = publication.track
+      if (!track) return
+      const element = attached.get(track)
+      if (!element) return
+      track.detach(element)
+      element.remove()
+      attached.delete(track)
+    }
+
+    const onLocalTrackPublished = (publication: { track?: Track | null }) => attachPublication(publication)
+    const onLocalTrackUnpublished = (publication: { track?: Track | null }) => detachPublication(publication)
+
+    room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
+    room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
+
+    // Attach tracks already published before this component mounted, and also
+    // listen for tracks published later (camera startup/effects can be async).
+    room.localParticipant.videoTrackPublications.forEach(attachPublication)
+
+    return () => {
+      room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
+      room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
+      for (const [track, element] of attached) {
+        track.detach(element)
+        element.remove()
+      }
+      attached.clear()
     }
   }, [room, effectName])
 
