@@ -54,8 +54,11 @@ const expected = [
   "20261218074420_038_restore_account_status_rls_helper.sql",
   "20261218193706_042_livekit_egress_recordings.sql",
   "20261218205921_043_wallet_package_management.sql",
+  "20261218235000_restore_internal_account_status_helper_permissions.sql",
+  "20261218235100_drop_duplicate_live_recordings_host_index.sql",
+  "20261219030000_complete_tikora_storage_buckets.sql",
 ]
 
-assert.deepEqual(files, expected, 'Repository migrations must exactly match the current production migrations plus LiveKit Egress recordings')
+assert.deepEqual(files, expected, 'Repository migrations must exactly match the current production migrations plus approved Supabase security and Storage repairs')
 for (const file of files) assert.match(file, /^\d{14}_[a-z0-9_-]+\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
 console.log('Verified ' + files.length + ' timestamped migrations against the live Tikora migration history.')
