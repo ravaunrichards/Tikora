@@ -34,7 +34,7 @@ export default function LiveProBadgeAdmin() {
       setError(queryError.message)
       setAccounts([])
     } else {
-      setAccounts((data ?? []) as LiveProAccount[])
+      setAccounts(data ?? [])
     }
     setLoading(false)
   }, [])
