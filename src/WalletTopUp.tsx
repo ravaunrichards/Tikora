@@ -126,7 +126,7 @@ export default function WalletTopUp({
   useEffect(() => {
     if (!open || !session || !supabase) { setIsTikoraAdmin(false); setPaymentEnvironment('live'); return; }
     let cancelled = false;
-    void supabase.rpc('is_tikora_admin').then(({ data, error }) => {
+    void supabase.rpc('is_tikora_admin').then(async ({ data, error }) => {
       if (cancelled) return;
       const allowed = !error && data === true;
       setIsTikoraAdmin(allowed);
