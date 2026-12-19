@@ -48,7 +48,8 @@
     "check:guest-layout-settings": "node scripts/check-guest-layout-settings.mjs",
     "check:render-admin-centre": "node scripts/check-render-admin-centre.mjs",
     "check:live-pro-badges": "node scripts/check-live-pro-badges.mjs",
-    "check:account-verification-admin": "node scripts/check-account-verification-admin.mjs"
+    "check:account-verification-admin": "node scripts/check-account-verification-admin.mjs",
+    "check:gifter-badges": "node scripts/check-gifter-badges.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

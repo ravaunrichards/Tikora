@@ -2956,6 +2956,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_gifter_accounts: {
+        Args: { p_search?: string }
+        Returns: {
+          user_id: string
+          email: string | null
+          display_name: string | null
+          username: string | null
+          created_at: string
+          xp: number
+          current_level: number
+          enrolled: boolean
+          badge_levels: number[]
+        }[]
+      }
+      admin_manage_gifter_badges: {
+        Args: { p_user_id: string; p_action: string; p_level?: number; p_reason?: string }
+        Returns: boolean
+      }
       admin_list_wallet_topup_packages: {
         Args: Record<PropertyKey, never>
         Returns: {
