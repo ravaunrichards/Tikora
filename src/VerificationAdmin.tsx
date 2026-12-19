@@ -40,6 +40,7 @@ export default function VerificationAdmin() {
   const [publicNote, setPublicNote] = useState('')
   const [busyId, setBusyId] = useState('')
   const [loading, setLoading] = useState(true)
+  const [loadingAccounts, setLoadingAccounts] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -53,7 +54,25 @@ export default function VerificationAdmin() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { void load(); void searchAccounts(new Event('submit') as unknown as FormEvent<HTMLFormElement>) }, [load])
+  const loadAccounts = useCallback(async (searchText = '', pageNumber = 0) => {
+    if (!supabase) { setLoadingAccounts(false); setError('Supabase is not configured.'); return }
+    setLoadingAccounts(true)
+    const { data, error: searchError } = await supabase.rpc('admin_search_verification_accounts', {
+      p_search: searchText.trim(), p_limit: pageSize, p_offset: pageNumber * pageSize,
+    })
+    if (searchError) { setError(searchError.message); setAccounts([]); setHasMore(false) }
+    else {
+      const rows = (data ?? []) as AccountResult[]
+      setAccounts(rows)
+      setHasMore(rows.length === pageSize)
+    }
+    setLoadingAccounts(false)
+  }, [])
+
+  useEffect(() => {
+    void load()
+    void loadAccounts('', 0)
+  }, [load, loadAccounts])
 
   async function review(request: VerificationRequest, status: 'approved' | 'rejected') {
     if (!supabase || busyId) return
@@ -68,7 +87,7 @@ export default function VerificationAdmin() {
     if (actionError) setError(actionError.message)
     else {
       setNotice(status === 'approved' ? 'Account approved and verified. The public checkmark is now active.' : 'Verification request rejected.')
-      await load()
+      await Promise.all([load(), loadAccounts(query.trim(), page)])
     }
     setBusyId('')
   }
@@ -110,7 +129,7 @@ export default function VerificationAdmin() {
   return <section className="vadmin">
     <header className="vadmin-header">
       <div><span className="vadmin-eyebrow">IDENTITY & TRUST</span><h2>Account Verification</h2><p>Review public identity evidence, approve verification requests and manage verified accounts.</p></div>
-      <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)}>↻ Refresh</button>
+      <button type="button" onClick={() => void Promise.all([load(), loadAccounts(query.trim(), page)])} disabled={loading || loadingAccounts || Boolean(busyId)}>↻ Refresh</button>
     </header>
     <div className="vadmin-stats">
       <article><strong>{pendingCount}</strong><span>Pending requests</span></article>
@@ -145,7 +164,7 @@ export default function VerificationAdmin() {
       <div className="vadmin-panel-heading"><div><h3>All Tikora accounts</h3><p>Browse all registered accounts, 50 per page. Search by email, display name or username.</p></div></div>
       <form className="vadmin-search" onSubmit={searchAccounts}>
         <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search email, display name or username — blank shows all" aria-label="Search accounts" />
-        <button type="submit" disabled={busyId === 'search'}>{busyId === 'search' ? 'Searching…' : 'Search accounts'}</button>
+        <button type="submit" disabled={loadingAccounts || Boolean(busyId)}>{loadingAccounts ? 'Loading…' : 'Search accounts'}</button>
       </form>
       <label className="vadmin-public-note">Optional public verification note (max 240 characters)<input maxLength={240} value={publicNote} onChange={event => setPublicNote(event.target.value)} placeholder="Official creator / public figure" /></label>
       <div className="vadmin-table-wrap"><table className="vadmin-table"><thead><tr><th>Account</th><th>Email</th><th>Status</th><th>Verified since</th><th>Action</th></tr></thead><tbody>
@@ -154,8 +173,8 @@ export default function VerificationAdmin() {
         {!loadingAccounts && accounts.length === 0 && <tr><td colSpan={5}>No accounts found.</td></tr>}
       </tbody></table></div>
       <div className="vadmin-pagination"><span>Page {page + 1} · {accounts.length} accounts shown</span><div>
-        <button type="button" className="secondary" disabled={page === 0 || Boolean(busyId)} onClick={() => { const next = Math.max(0, page - 1); setPage(next); void supabase?.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: next * pageSize }).then(({ data }) => setAccounts((data ?? []) as AccountResult[])) }}>Previous</button>
-        <button type="button" disabled={!hasMore || Boolean(busyId)} onClick={() => { const next = page + 1; setPage(next); void supabase?.rpc('admin_search_verification_accounts', { p_search: query.trim(), p_limit: pageSize, p_offset: next * pageSize }).then(({ data }) => { const rows = (data ?? []) as AccountResult[]; setAccounts(rows); setHasMore(rows.length === pageSize) }) }}>Next</button>
+        <button type="button" className="secondary" disabled={page === 0 || loadingAccounts || Boolean(busyId)} onClick={() => { const next = Math.max(0, page - 1); setPage(next); void loadAccounts(query.trim(), next) }}>Previous</button>
+        <button type="button" disabled={!hasMore || loadingAccounts || Boolean(busyId)} onClick={() => { const next = page + 1; setPage(next); void loadAccounts(query.trim(), next) }}>Next</button>
       </div></div>
     </section>
     <p className="vadmin-footnote">Verification is a platform identity designation, not an endorsement. Only authorized administrators can approve, grant or revoke the public checkmark. Every decision is recorded in the administrative audit log.</p>
