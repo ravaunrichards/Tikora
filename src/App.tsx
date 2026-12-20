@@ -2100,7 +2100,7 @@ function App() {
     let cancelled = false
     async function loadPersistentFeed() {
       try {
-        const { data: rows, error } = await apiClient.from('posts')
+        const { data: rows, error } = await apiClient(apiClient as any).from('posts')
           .select('id, author_id, body, media_path, soundtrack_path, subtitle_path, topic, visibility, created_at, published_at')
           .order('published_at', { ascending: false })
           .limit(60)
