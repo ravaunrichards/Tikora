@@ -83,6 +83,8 @@ for (const snippet of [
   'const isGuest = Boolean(guest)',
   "role: isGuest ? 'guest' : 'co_host'",
   "from('live_battle_participants')",
+  ".eq('status', 'active')",
+  ".in('battle_id', activeBattles.map((battle) => battle.id))",
   "error: 'Could not clear battle membership; participant access was not changed'",
 ]) {
   assert.ok(manager.includes(snippet), 'Participant management is missing independent role handling: ' + snippet)
