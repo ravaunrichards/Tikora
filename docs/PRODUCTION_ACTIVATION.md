@@ -12,7 +12,7 @@ This checklist records the live production state and the remaining provider-owne
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
 - The connected inventory returned 1 profile, 1 wallet, 101 live rooms, 101 live participants, 1,699 gift catalogue rows, 7 active top-up packages and 8 top-up orders. Gift events, video gift events, wallet transactions, posts, stories and notifications returned zero rows at audit time. These counts do not classify existing records as sample or production user data.
-- Security Advisor reports no critical findings. Six public SECURITY DEFINER RPCs remain intentional public read/room-access functions; the internal account-status helper is no longer directly executable by anon/authenticated. The `net` schema is not exposed through the Supabase Data API. Performance and health advisor warning lists are clear. All 44 public foreign-key key sets have valid leading-column indexes; the advisor reports 79 unused-index notices on this low-traffic project, and none were dropped.
+- No critical-severity items were returned in the connected advisor snapshot, but several warnings require review: six anonymously executable and 70 authenticated-executable SECURITY DEFINER functions; leaked-password protection disabled; 12 RLS-enabled tables with no policies; `pg_net` installed in `public`; and 77 unused-index notices. Do not assume all flagged functions are vulnerabilities or all no-policy tables are misconfigured. Review each function's grants and authorization checks, verify intended table access, enable leaked-password protection after confirming Auth policy, and assess extension placement. Do not drop indexes solely because they are currently unused.
 
 ## Expired-story cleanup — configured and live-tested
 
@@ -93,7 +93,7 @@ The connected `wallet_topup_packages` table currently contains seven active USD 
 ## Android and Play Store release
 
 - The Android/website delivery workflow built the installable debug APK, unsigned release APK and unsigned Play Store AAB successfully on main.
-- The latest main-branch Android and website delivery workflow (run [50561660227](https://github.com/ravaunrichards/Tikora/actions/runs/50561660227)) completed successfully on 2026-12-20. Check that run's artifact for the exact APK/AAB outputs and signing state before distribution.
+- The latest main-branch Android and website delivery workflow (run [50562557157](https://github.com/ravaunrichards/Tikora/actions/runs/50562557157)) completed successfully on 2026-12-20 UTC. Check that run's artifact for the exact APK/AAB outputs and signing state before distribution.
 - A signed Play Store release requires the owner's private keystore and these repository Actions secrets: `TIKORA_ANDROID_KEYSTORE_BASE64`, `TIKORA_ANDROID_KEYSTORE_PASSWORD`, `TIKORA_ANDROID_KEY_ALIAS` and `TIKORA_ANDROID_KEY_PASSWORD`.
 - No signing keystore was configured during the last verified build, so the release APK was unsigned. The debug APK is installable for testing but is not a Play Store release.
 - Never commit the keystore or its passwords. Keep a secure recovery copy; losing the signing key can prevent future app updates.
