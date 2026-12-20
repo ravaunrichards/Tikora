@@ -141,6 +141,15 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'This creator is not an active Co-Host or Multi-Guest participant' }, 404)
   }
 
+  // Clear battle eligibility before changing participant membership, so failures are fail-safe.
+  const { error: battleParticipantError } = await admin.from('live_battle_participants')
+    .delete()
+    .eq('room_id', room.id)
+    .eq('user_id', participantIdentity)
+  if (battleParticipantError) {
+    return jsonResponse({ error: 'Could not clear battle membership; participant access was not changed' }, 500)
+  }
+
   // Remove the database authorization first, so no new publishing token can be issued.
   if (isCohost) {
     const { error } = await admin.from('live_participants')
@@ -162,15 +171,6 @@ Deno.serve(async (request: Request) => {
       .eq('room_id', room.id)
       .eq('invited_user', participantIdentity)
       .eq('status', 'pending')
-  }
-
-  // Remove battle eligibility as soon as the creator leaves the active Co-Host roster.
-  const { error: battleParticipantError } = await admin.from('live_battle_participants')
-    .delete()
-    .eq('room_id', room.id)
-    .eq('user_id', participantIdentity)
-  if (battleParticipantError) {
-    return jsonResponse({ error: 'Participant access was revoked, but battle membership could not be cleared' }, 500)
   }
 
   // Also disconnect an already-published participant from the LiveKit room.
