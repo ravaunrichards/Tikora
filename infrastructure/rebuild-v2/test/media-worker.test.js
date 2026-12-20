@@ -3,10 +3,12 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { mkdtemp, readFile, stat, rm } = require("node:fs/promises");
+const { readFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const ffmpeg = require("ffmpeg-static");
 const { runFfmpeg, storagePath } = require("../src/media-worker");
+const workerSource = readFileSync(require.resolve("../src/media-worker"), "utf8");
 
 function run(binary, args) {
   return new Promise((resolve, reject) => {
@@ -18,7 +20,14 @@ function run(binary, args) {
   });
 }
 
-test("worker reports licensed track exports through the provider API", () => {\n  assert.ok(workerSource.includes("claim_next_tikora_music_usage_job"));\n  assert.ok(workerSource.includes("https://api.epidemicsound.com/v0/usage"));\n  assert.ok(workerSource.includes("eventType: \\"EXPORTED\\""));\n  assert.ok(workerSource.includes("EPIDEMIC_SOUND_API_KEY"));\n});\n\ntest("storage object paths encode each segment without losing separators", () => {
+test("worker reports licensed track exports through the provider API", () => {
+  assert.ok(workerSource.includes("claim_next_tikora_music_usage_job"));
+  assert.ok(workerSource.includes("https://api.epidemicsound.com/v0/usage"));
+  assert.ok(workerSource.includes('eventType: "EXPORTED"'));
+  assert.ok(workerSource.includes("EPIDEMIC_SOUND_API_KEY"));
+});
+
+test("storage object paths encode each segment without losing separators", () => {
   assert.equal(storagePath("posts/user-id/clip one.mp4"), "posts/user-id/clip%20one.mp4");
   assert.equal(storagePath("drafts/user-id/clip#1.webm"), "drafts/user-id/clip%231.webm");
 });
