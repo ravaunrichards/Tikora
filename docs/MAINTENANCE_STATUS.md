@@ -26,7 +26,7 @@ The connected Supabase project reports `ACTIVE_HEALTHY`.
 | Repository public tables with RLS enabled | 75 of 75 |
 | Deployed Edge Functions | 17 of 17 ACTIVE |\n| Gift catalogue rows | 1,699 |\n| Active USD top-up packages | 7 |\n| Custom coin purchase range | 100–100,000 coins |\n| Top-up order records | 8 |\n| Active cron jobs | 2 (stories every 15 minutes; stale LIVE rooms every minute) |\n| Private storage buckets | `tikora-media` 25 MB; `tikora-replays` 50 MB |
 
-### Migration-history reconciliation — one unapplied repository migration remains
+### Migration-history reconciliation — two repository migrations remain pending
 
 The reconciliation branch now matches the production migration history for all 82 versions already recorded by Supabase. Six repository migration files were renamed to the exact version/name pairs already present in production, and the production-only `harden_security_definer_search_paths` migration was restored to the repository so a fresh local replay follows the deployed schema history.
 
@@ -96,7 +96,7 @@ No production migration, Edge Function deployment, provider secret change, Andro
 
 ## Required next steps before declaring everything current
 
-1. Review the one unapplied coin-package seed migration and verify existing production package rows/settings before any hosted migration.
+1. Review the pending coin-package seed migration and verify existing production package rows/settings before any hosted migration; the cleanup private-header follow-up is already reflected in the manually configured production scheduler.
 2. Keep the LiveKit Edge Function authentication boundary aligned: gateway JWT verification is intentionally disabled while handler-level `auth.getUser()` validation remains mandatory.
 3. Commit the generated `package-lock.json`, then change CI and Android dependency installation from `npm install` to `npm ci`.
 4. Run CI and Android workflows on the completed PR; inspect all failures and warnings.
