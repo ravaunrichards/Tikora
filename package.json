@@ -63,6 +63,7 @@
     "diagnostics": "node scripts/diagnostics.mjs",
     "check:screen-visibility": "node scripts/check-screen-visibility.mjs",
     "check:screen-rendering": "node scripts/check-screen-rendering.mjs",
+    "check:supabase-security": "node scripts/check-supabase-security.mjs",
     "check:supabase-security": "node scripts/check-supabase-security.mjs"
   },
   "dependencies": {
