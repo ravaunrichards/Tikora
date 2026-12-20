@@ -36,7 +36,7 @@ Use Node.js 24 or later.
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
