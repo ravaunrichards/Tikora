@@ -23,14 +23,14 @@ function readEnv(name) {
 }
 
 const supabaseUrl = readEnv('VITE_SUPABASE_URL')
-const publishableKey = readEnv('VITE_SUPABASE_ANON_KEY')
+const publishableKey = readEnv('VITE_SUPABASE_PUBLISHABLE_KEY') || readEnv('VITE_SUPABASE_ANON_KEY')
 const demoMode = readEnv('VITE_TIKORA_DEMO_MODE')
 
 if (!/^https:\/\//i.test(supabaseUrl) || /placeholder|example|your[_-]/i.test(supabaseUrl)) {
   fail('VITE_SUPABASE_URL must be a real HTTPS Supabase project URL.')
 }
 if (!publishableKey || /placeholder|example|your[_-]|service_role|sb_secret_/i.test(publishableKey)) {
-  fail('VITE_SUPABASE_ANON_KEY must contain a public/publishable key, never a service-role or secret key.')
+  fail('VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) must contain a public/publishable key, never a service-role or secret key.')
 }
 if (demoMode !== 'false') {
   fail('VITE_TIKORA_DEMO_MODE must be explicitly false for production builds.')
