@@ -97,3 +97,59 @@ test("inactive accounts are denied before domain data access",async()=>{
   assert.equal(dataCalls,0);
  });
 });
+
+
+const crypto = require("node:crypto");
+const mediaEnv={...domainEnv,EPIDEMIC_SOUND_API_KEY:"epidemic-test-secret"};
+test("media music search keeps the provider key server-side and sends a stable anonymised user id",async()=>{
+ let seen;
+ const fetchImpl=supabaseMock((url,init)=>{
+  seen={url,init};
+  return new Response(JSON.stringify({tracks:[{id:"track-123",title:"Test Track"}]}),{status:200,headers:{"content-type":"application/json"}});
+ });
+ await withServer({role:"media",env:mediaEnv,fetchImpl},async base=>{
+  const response=await fetch(base+"/v1/music/search?term=cinematic%20ambient&limit=10",{headers:domainHeaders});
+  const payload=await response.json();
+  assert.equal(response.status,200);assert.equal(payload.tracks[0].id,"track-123");
+  assert.match(seen.url,/api\.epidemicsound\.com\/v0\/tracks\/search/);
+  assert.equal(seen.init.headers.authorization,"Bearer epidemic-test-secret");
+  assert.equal(seen.init.headers["x-partner-user-id"],crypto.createHash("sha256").update(TEST_USER).digest("hex"));
+ });
+});
+test("media licensed track download proxies audio bytes without exposing the provider key",async()=>{
+ const audioBytes=Buffer.from("ID3-tikora-test-audio");
+ let downloadCalls=0;
+ const fetchImpl=supabaseMock((url,init)=>{
+  if(String(url).includes("/download?")){downloadCalls++;return new Response(JSON.stringify({url:"https://cdn.example.test/track.mp3"}),{status:200,headers:{"content-type":"application/json"}});}
+  if(String(url)==="https://cdn.example.test/track.mp3")return new Response(audioBytes,{status:200,headers:{"content-type":"audio/mpeg"}});
+  return new Response("{}",{status:404});
+ });
+ await withServer({role:"media",env:mediaEnv,fetchImpl},async base=>{
+  const response=await fetch(base+"/v1/music/tracks/track-123/download?quality=high",{headers:domainHeaders});
+  assert.equal(response.status,200);assert.equal(response.headers.get("content-type"),"audio/mpeg");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),audioBytes);assert.equal(downloadCalls,1);
+ });
+});
+test("media reports licensed music exports with the platform and anonymised user identity",async()=>{
+ let seen;
+ const fetchImpl=supabaseMock((url,init)=>{
+  seen={url,init};
+  return new Response(null,{status:204});
+ });
+ await withServer({role:"media",env:mediaEnv,fetchImpl},async base=>{
+  const response=await fetch(base+"/v1/music/usage",{method:"POST",headers:domainHeaders,body:JSON.stringify({trackIds:["track-123"],platform:"OTHER"})});
+  const payload=await response.json();
+  assert.equal(response.status,200);assert.equal(payload.reported,true);
+  assert.match(seen.url,/api\.epidemicsound\.com\/v0\/usage$/);
+  assert.equal(seen.init.headers.authorization,"Bearer epidemic-test-secret");
+  assert.equal(seen.init.headers["x-partner-user-id"],crypto.createHash("sha256").update(TEST_USER).digest("hex"));
+  assert.deepEqual(JSON.parse(seen.init.body),{eventType:"EXPORTED",platform:"OTHER",trackIds:["track-123"]});
+ });
+});
+test("media music endpoints fail closed when the provider key is missing",async()=>{
+ await withServer({role:"media",env:domainEnv,fetchImpl:supabaseMock(()=>new Response("[]",{status:200}))},async base=>{
+  const response=await fetch(base+"/v1/music/search?term=ambient",{headers:domainHeaders});
+  assert.equal(response.status,503);
+  assert.equal((await response.json()).error,"licensed_music_provider_not_configured");
+ });
+});
