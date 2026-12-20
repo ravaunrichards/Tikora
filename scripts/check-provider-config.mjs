@@ -32,6 +32,8 @@ for (const name of [
 }
 assert.match(envReference, /^VITE_SUPABASE_ANON_KEY=replace-with-public-supabase-anon-key$/m)
 assert.match(envReference, /^VITE_LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
+assert.match(envReference, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
+assert.match(envReference, /^PAYPAL_LIVE_API_BASE=https:\/\/api-m\.paypal\.com$/m)
 
 assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
 assert.match(env, /^LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
