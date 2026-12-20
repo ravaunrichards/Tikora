@@ -59,7 +59,16 @@ function makeServer(options={}){
     if(result.status>=400)return send(res,result.status,parse(result.body),id);
     const messages=Array.isArray(parse(result.body))?parse(result.body):[],byPeer=new Map();
     for(const message of messages){const peer=message.sender_id===auth.user.id?message.recipient_id:message.sender_id;let item=byPeer.get(peer);if(!item){item={peer_id:peer,last_message:message,unread_count:0,updated_at:message.created_at};byPeer.set(peer,item);}if(message.recipient_id===auth.user.id&&!message.read_at)item.unread_count++;}
-    return send(res,200,{conversations:[...byPeer.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))},id);
+    const conversations=[...byPeer.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)));
+    if(conversations.length){
+     const peerIds=conversations.map(item=>item.peer_id);
+     const profiles=await rest("profiles?select=id,username,display_name,avatar_url&id=in.("+peerIds.join(",")+")",auth.authorization);
+     if(profiles.status<400){
+      const profileRows=parse(profiles.body),profileMap=new Map((Array.isArray(profileRows)?profileRows:[]).map(profile=>[profile.id,profile]));
+      for(const conversation of conversations)conversation.peer_profile=profileMap.get(conversation.peer_id)||null;
+     }
+    }
+    return send(res,200,{conversations},id);
    }
    const conversation=url.pathname.match(/^\/v1\/conversations\/([0-9a-f-]{36})\/messages$/i);
    if(req.method==="GET"&&conversation&&uuidPattern.test(conversation[1])){
