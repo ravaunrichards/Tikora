@@ -3300,6 +3300,9 @@ function App() {
         videoQuality: liveQuality,
         replayEnabled: liveReplayEnabled,
       })
+      // Enter the LIVE destination as soon as the room and publisher media are ready.
+      // This keeps the navigation state in sync with the active broadcast overlay.
+      setScreen('live')
       if (liveAudience === 'Public') {
         const directoryRoom: BackendLiveRoom = {
           id: roomRecord.id,
