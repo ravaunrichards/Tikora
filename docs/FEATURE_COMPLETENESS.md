@@ -32,7 +32,7 @@ All source files are indexed with their original paths, categories and GitHub/ra
 | Business Center | Editable business identity draft saved locally; not published or server-searchable |
 | Business Suite | Reuses existing synchronized wallet and creator gift ledger metrics and links to the existing Studio / Activity Center; no duplicate accounting ledger |
 | Promote | Local promotion planner for an existing post; no ad account, audience delivery, billing or campaign launch is connected |
-| Settings and Privacy | Local device preferences for private-profile intent, activity status, content personalization, DM preference and notifications; server enforcement is not implemented |
+| Settings and Privacy | Supabase-backed, per-account preferences for private-profile intent, activity status, content personalization, direct-message policy and notifications. Private-profile preference is used by selected discovery/ranking queries, but full endpoint coverage is not yet verified. Direct-message policy is currently stored but not enforced by the `dm_messages` INSERT RLS policy; activity-status, recommendation-personalization and push-delivery behavior also remain unimplemented or provider-dependent. |
 | Creator Studio | Effects/stickers are developer-preview references and disabled in production; Fan Club preferences/membership path, Livo preferences, camera/media selection and local audio/video preview controls remain; full video soundtrack mixing/export is not implemented |
 | Fan Club | Enable/disable, join/leave and membership/perk schema; no sample creator clubs or member records are seeded |
 | Livo | Assistant/pin-card preferences and creator shortcuts |
@@ -64,7 +64,7 @@ Local fixture posts, creators, chat threads, notifications, LIVE comments, sampl
 
 ## Database and deployment prerequisites
 
-The repository contains 83 timestamped migration files and the connected production project reports 82 migration records. The reconciliation branch aligns the 82 already-applied production versions with repository filenames; the only remaining repository-only migration is `20261219150000_044_seed_tiktok_style_coin_packages`. It remains unapplied in production pending review of existing package rows and settings. CI replays committed SQL only on a disposable local Supabase stack; it does not authorize a hosted migration. Never reset, replay or push migrations to production until the pending seed migration is deliberately reviewed.
+The repository contains 84 timestamped migration files and the connected production project reports 82 migration records. The 82 applied version/name pairs are reconciled. Two repository migrations remain pending in production: `20261219150000_044_seed_tiktok_style_coin_packages` and `20261220081500_tikora_cleanup_private_header`. The cleanup scheduler is already configured manually with the private header; its follow-up migration preserves that configuration on fresh/rebuilt environments. The coin-package seed remains pending review of existing package rows and settings. CI replays committed SQL only on a disposable local Supabase stack; it does not authorize a hosted migration. Never reset, replay or push migrations to production without deliberate review.
 
 Verified production baseline:
 
@@ -73,7 +73,7 @@ Verified production baseline:
 - The live `gifts` table contains 1,699 rows. Gift events, video gift events and user wallet transactions returned zero rows in the connected inventory. The seven top-up packages and eight top-up orders are separate from gift events and wallet transactions.
 - The connected inventory returned 1 profile, 1 wallet, 101 live rooms, 101 live participants, 7 top-up packages and 8 top-up orders. Posts, gift events, video gift events, stories, notifications, fan clubs and fan-club memberships returned zero rows. These counts are a point-in-time inventory and do not classify records as sample or production user data.
 - Three feature-countdown configuration rows exist, but their start/end timestamps are unset; the Home cards correctly show NOT SCHEDULED until an administrator enters real dates.
-- All 17 deployed Edge Functions currently report `ACTIVE`. The deployed `verify_jwt` settings for `livekit-token` and `manage-live-participant` differ from `supabase/config.toml` and require authentication-boundary reconciliation before redeployment. A separate protected provider-health probe reports LiveKit configured but disconnected because the provider rejects the credentials (invalid API key or API key/secret/server URL mismatch); PayPal Sandbox and Live OAuth/webhook configuration are not configured.
+- All 17 deployed Edge Functions report `ACTIVE`, and their deployed `verify_jwt` settings match `supabase/config.toml`. `livekit-token` and `manage-live-participant` intentionally validate caller sessions with `auth.getUser()` in their handlers while gateway verification is disabled. A protected provider-health probe reports LiveKit configured but disconnected because the provider rejects the credentials (invalid API key or API key/secret/server URL mismatch); PayPal Sandbox and Live OAuth/webhook configuration are not configured.
 
 The browser app uses the public Supabase URL and publishable key from `.env.example`. The production CI and Android workflows copy that file into `.env.local` and verify that the built JavaScript bundle contains the configured Supabase endpoint/key and that demo mode is disabled.
 
@@ -123,13 +123,13 @@ Migration 030 adds authenticated, participant-only one-to-one call records and l
 
 ## Connected Supabase audit — 20 December 2026
 
-The connected Tikora project reports `ACTIVE_HEALTHY`. The live database is provisioned, but migration-history parity is not established; reconcile the mismatched entries before any migration push.
+The connected Tikora project reports `ACTIVE_HEALTHY`. The live database is provisioned; the 82 applied migration version/name pairs are reconciled with the repository. Two repository migrations remain intentionally pending and must be reviewed separately before any hosted migration.
 
 - Canonical application schema: `public`; a separate `tikora` schema does not exist.
-- Migration history: 82 records in Supabase and 82 repository files, with seven version/name mismatches in each direction. The exact SQL must be reconciled before release.
+- Migration history: 82 applied records in Supabase and 84 timestamped repository files; two repository migrations are intentionally pending (coin-package seed and cleanup private-header follow-up). The applied version/name pairs are reconciled.
 - Tables: 75 public tables; all 75 have RLS enabled (connected inventory, 2026-12-20).
-- Storage: one private `tikora-media` bucket; currently zero stored objects.
-- Edge Functions: all 17 repository functions report `ACTIVE`. The deployed JWT-verification flags for `livekit-token` and `manage-live-participant` do not match `supabase/config.toml`; resolve this before redeployment. Provider readiness and webhook registration need a separate live provider check.
+- Storage: two private buckets, `tikora-media` and `tikora-replays`; current per-file limits are documented in the production activation checklist.
+- Edge Functions: all 17 deployed functions report `ACTIVE`; all deployed JWT-verification flags match `supabase/config.toml`. The LiveKit token and participant-management handlers intentionally perform `auth.getUser()` validation because their gateway `verify_jwt` setting is false. Provider readiness and webhook registration remain separate requirements.
 - Wallet safety: the live `wallets.coins` default and signup trigger both initialize new accounts at zero. No demo balance is issued.
 
 ### Advisor findings and treatment
