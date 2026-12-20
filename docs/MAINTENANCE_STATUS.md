@@ -9,7 +9,7 @@ This is a point-in-time audit. Re-run the checks before a production release; pr
 
 ## Repository and CI maintenance changes in this branch
 
-- Updated verified patch releases: `@supabase/supabase-js` 2.120.0 → 2.120.1; React and React DOM 19.3.0 → 19.3.1; `@types/react` 19.3.3 → 19.3.4; Vite 8.4.2 → 8.4.4.
+- Updated verified patch releases: `@supabase/supabase-js` 2.120.0 → 2.120.1; React and React DOM 19.3.0 → 19.3.1; `@types/react` 19.3.3 → 19.3.4; Vite 8.4.2 → 8.4.4. Updated Supabase imports in all 17 Edge Function sources to 2.120.1 and LiveKit server SDK imports to 2.21.0 where used.
 - Kept major-version-sensitive TypeScript, Capacitor, LiveKit and Supabase CLI versions pinned pending compatibility testing. TypeScript 7 is a major-version change and should be assessed separately rather than silently introduced.
 - Updated GitHub Actions to current Node 24-compatible major releases: checkout v7, setup-node v7, setup-java v6, Gradle setup v6, upload-artifact v7 and softprops/action-gh-release v3.
 - Added weekly Dependabot checks for npm dependencies and GitHub Actions.
@@ -24,7 +24,7 @@ The connected Supabase project reports `ACTIVE_HEALTHY`.
 | Repository timestamped migration files | 82 |
 | Supabase migration history entries | 82 |
 | Repository public tables with RLS enabled | 75 of 75 |
-| Deployed Edge Functions | 17 of 17 ACTIVE |
+| Deployed Edge Functions | 17 of 17 ACTIVE |\n| Gift catalogue rows | 1,699 |\n| Active USD top-up packages | 7 |\n| Custom coin purchase range | 100–100,000 coins |\n| Top-up order records | 8 |
 
 ### Migration-history drift — release blocker
 
@@ -88,7 +88,7 @@ These are advisor findings, not automatic instructions to revoke grants, add per
 
 ## External services and deployment boundaries
 
-This audit did not perform authenticated end-to-end transactions against LiveKit, PayPal, Render, Google Play or the Android signing service. An ACTIVE Edge Function and a successful build do not prove the provider credentials, webhook registrations, merchant account, deployment target or signed release are operational. Verify each provider through its dedicated health/admin controls before enabling real transactions or LIVE features.
+This audit did not perform authenticated end-to-end transactions against LiveKit, PayPal, Render, Google Play or the Android signing service. The protected provider-health endpoint was not invoked; the database currently has seven active USD coin packages and custom purchases enabled from 100 to 100,000 coins, but that does not prove PayPal checkout connectivity. An ACTIVE Edge Function and a successful build do not prove the provider credentials, webhook registrations, merchant account, deployment target or signed release are operational. Verify each provider through its dedicated health/admin controls before enabling real transactions or LIVE features.
 
 No production migration, Edge Function deployment, provider secret change, Android release signing change, or production deploy was performed as part of this audit branch.
 
