@@ -35,14 +35,16 @@ test("messaging sends direct messages through caller JWT and RLS",async()=>{
  });
 });
 test("messaging builds conversation summaries from RLS-filtered messages",async()=>{
- const fetchImpl=supabaseMock((url)=>new Response(JSON.stringify([
-  {id:"m1",sender_id:TEST_PEER,recipient_id:TEST_USER,body:"Latest",created_at:"2026-12-20T10:00:00Z",read_at:null},
-  {id:"m0",sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Earlier",created_at:"2026-12-20T09:00:00Z",read_at:"2026-12-20T09:01:00Z"}
- ]),{status:200,headers:{"content-type":"application/json"}}));
+ const fetchImpl=supabaseMock((url)=>String(url).includes("/rest/v1/profiles?")
+  ? new Response(JSON.stringify([{id:TEST_PEER,username:"peer_creator",display_name:"Peer Creator"}]),{status:200,headers:{"content-type":"application/json"}})
+  : new Response(JSON.stringify([
+    {id:"m1",sender_id:TEST_PEER,recipient_id:TEST_USER,body:"Latest",created_at:"2026-12-20T10:00:00Z",read_at:null},
+    {id:"m0",sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Earlier",created_at:"2026-12-20T09:00:00Z",read_at:"2026-12-20T09:01:00Z"}
+  ]),{status:200,headers:{"content-type":"application/json"}}));
  await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
   const r=await fetch(base+"/v1/conversations",{headers:domainHeaders});
   const data=await r.json();assert.equal(r.status,200);assert.equal(data.conversations.length,1);
-  assert.equal(data.conversations[0].peer_id,TEST_PEER);assert.equal(data.conversations[0].unread_count,1);
+  assert.equal(data.conversations[0].peer_id,TEST_PEER);assert.equal(data.conversations[0].unread_count,1);assert.equal(data.conversations[0].peer_profile.username,"peer_creator");
  });
 });
 test("moderation submits reports through the existing guarded RPC",async()=>{
