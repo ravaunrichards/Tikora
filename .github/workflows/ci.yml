@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tikora-ci-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
@@ -29,6 +29,20 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+      - name: Commit generated lockfile to same-repository pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: add deterministic npm lockfile"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
       - name: Preserve generated npm lockfile for deterministic follow-up
         uses: actions/upload-artifact@v7
         with:
