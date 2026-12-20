@@ -41,7 +41,12 @@ try {
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
       body: document.body.scrollWidth,
+      offenders: [...document.querySelectorAll('body *')].map((element) => {
+        const rect = element.getBoundingClientRect()
+        return { tag: element.tagName.toLowerCase(), id: element.id, className: typeof element.className === 'string' ? element.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, text: (element.textContent || '').trim().slice(0, 70) }
+      }).filter((element) => element.right > window.innerWidth + 1 || element.left < -1).sort((a, b) => b.right - a.right).slice(0, 12),
     }))
+    if (dimensions.document > dimensions.viewport + 2 || dimensions.body > dimensions.viewport + 2) console.log('Overflow diagnostics at ' + width + 'px: ' + JSON.stringify(dimensions.offenders))
     assert.ok(
       dimensions.document <= dimensions.viewport + 2 && dimensions.body <= dimensions.viewport + 2,
       `Horizontal overflow at ${width}px: document=${dimensions.document}px, body=${dimensions.body}px.`,
