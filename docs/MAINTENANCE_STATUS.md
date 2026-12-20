@@ -21,37 +21,24 @@ The connected Supabase project reports `ACTIVE_HEALTHY`.
 
 | Inventory | Result |
 |---|---:|
-| Repository timestamped migration files | 82 |
+| Repository timestamped migration files | 83 |
 | Supabase migration history entries | 82 |
 | Repository public tables with RLS enabled | 75 of 75 |
 | Deployed Edge Functions | 17 of 17 ACTIVE |\n| Gift catalogue rows | 1,699 |\n| Active USD top-up packages | 7 |\n| Custom coin purchase range | 100–100,000 coins |\n| Top-up order records | 8 |\n| Active cron jobs | 2 (stories every 15 minutes; stale LIVE rooms every minute) |\n| Private storage buckets | `tikora-media` 25 MB; `tikora-replays` 50 MB |
 
-### Migration-history drift — release blocker
+### Migration-history reconciliation — one unapplied repository migration remains
 
-A comparison of repository filenames with the connected project's migration history found seven version/name pairs in the repository that are not present in Supabase, and seven applied version/name pairs in Supabase that are not present in the repository.
+The reconciliation branch now matches the production migration history for all 82 versions already recorded by Supabase. Six repository migration files were renamed to the exact version/name pairs already present in production, and the production-only `harden_security_definer_search_paths` migration was restored to the repository so a fresh local replay follows the deployed schema history.
 
-Repository-only entries:
+One repository migration remains intentionally unapplied in production:
 
 - `20261219150000_044_seed_tiktok_style_coin_packages`
-- `20261219160000_comment_likes_realtime`
-- `20261219161000_restrict_anonymous_account_status_rpc`
-- `20261219230000_consolidate_live_room_select_policies`
-- `20261219230100_index_wallet_sandbox_transactions_user_id`
-- `20261220000100_harden_public_function_default_privileges`
-- `20261220000300_respect_private_profiles_in_discovery`
 
-Supabase-only entries:
+The repository therefore contains 83 timestamped migration files while production records 82 applied migrations. The remaining seed migration inserts the seven USD coin packages using conflict-safe inserts and enables the configured custom-purchase range. Do not infer that this migration has run in production. Before applying it, verify the existing package rows and settings, review the displayed pricing and applicable regional/store policies, and use the normal reviewed migration release process.
 
-- `20261219223639_comment_likes_realtime`
-- `20261219224159_restrict_anonymous_account_status_rpc`
-- `20261219225029_consolidate_live_room_select_policies`
-- `20261219230122_index_wallet_sandbox_transactions_user_id`
-- `20261219231301_harden_public_function_default_privileges`
-- `20261219232312_respect_private_profiles_in_discovery`
-- `20261219233326_harden_security_definer_search_paths`
+The reconciliation was validated by replaying all repository migrations against a disposable local Supabase stack. That proves the repository migration sequence can be replayed locally; it does not authorize a hosted migration or prove that the remaining seed migration should be applied immediately.
 
-Do not run `supabase db push`, reset the hosted database, delete migration records, or blindly reapply equivalent SQL to production. Review the exact SQL and deployment history, identify whether these are renamed/re-timestamped migrations or genuinely unapplied changes, then prepare a reviewed migration-history reconciliation plan. CI's disposable local migration replay does not prove hosted history parity.
-
+Do not run `supabase db push`, reset the hosted database, delete migration records, or blindly reapply equivalent SQL to production. Keep the one pending seed migration visible in release notes until it is deliberately reviewed and applied.
 ## Edge Function configuration drift
 
 All 17 deployed Edge Functions report `ACTIVE`. However, the connected deployment reports `verify_jwt=false` for `livekit-token` and `manage-live-participant`, while `supabase/config.toml` declares `verify_jwt=true` for both.
@@ -102,13 +89,13 @@ The current GitHub main branch at audit time is commit `536da776`, but Render's 
 
 ## Scheduler, Vault and storage inventory\n\nThe connected database currently has two active `pg_cron` jobs: `tikora-cleanup-expired-stories` every 15 minutes and `tikora-cleanup-stale-live-rooms` every minute. Vault contains the app URL, both cleanup bearer-token/hash pairs, and the Supabase publishable key; only secret names were queried, never values. Storage has two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file).\n\n## External services and deployment boundaries
 
-This audit did not perform authenticated end-to-end transactions against LiveKit, PayPal, Render, Google Play or the Android signing service. The protected provider-health endpoint was not invoked; the database currently has seven active USD coin packages and custom purchases enabled from 100 to 100,000 coins, but that does not prove PayPal checkout connectivity. An ACTIVE Edge Function and a successful build do not prove the provider credentials, webhook registrations, merchant account, deployment target or signed release are operational. Verify each provider through its dedicated health/admin controls before enabling real transactions or LIVE features.
+This audit did not perform authenticated end-to-end transactions against LiveKit, PayPal, Render, Google Play or the Android signing service. A protected provider-health probe was performed without exposing secret values. It reports LiveKit credentials are present but the connection is rejected as an invalid API key or a mismatch among the API key, secret and server URL. PayPal Sandbox OAuth/webhook configuration and PayPal Live OAuth/webhook configuration are both reported as not configured. The database has seven active USD coin packages and custom purchases enabled from 100 to 100,000 coins; those records do not prove checkout connectivity. No provider secrets were changed and no production Edge Function was redeployed. Resolve the LiveKit credentials and configure PayPal credentials/webhooks through their provider dashboards before enabling real transactions or LIVE features.
 
 No production migration, Edge Function deployment, provider secret change, Android release signing change, or production deploy was performed as part of this audit branch.
 
 ## Required next steps before declaring everything current
 
-1. Complete and review migration-history reconciliation without destructive production operations.
+1. Review the one unapplied coin-package seed migration and verify existing production package rows/settings before any hosted migration.
 2. Reconcile the two LiveKit Edge Function JWT-verification discrepancies.
 3. Commit the generated `package-lock.json`, then change CI and Android dependency installation from `npm install` to `npm ci`.
 4. Run CI and Android workflows on the completed PR; inspect all failures and warnings.

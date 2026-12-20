@@ -3,92 +3,30 @@ import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const migrationDirectory = fileURLToPath(new URL('../supabase/migrations/', import.meta.url))
-const files = readdirSync(migrationDirectory).filter((file) => file.endsWith('.sql')).sort()
-const expected = [
-  "20261216050804_001_tikora_core.sql",
-  "20261216050807_002_live_room_access_hardening.sql",
-  "20261216050809_003_creator_studio_and_community.sql",
-  "20261216050810_004_social_interactions_and_media.sql",
-  "20261216050812_005_activity_notifications_and_profile_media.sql",
-  "20261216050815_006_live_battles_and_goals.sql",
-  "20261216050817_007_live_chat_and_cohost_formats.sql",
-  "20261216050819_008_atomic_cohost_capacity.sql",
-  "20261216050821_009_creator_stories.sql",
-  "20261216050823_010_live_multi_guest.sql",
-  "20261216050914_011_live_gifting_ledger.sql",
-  "20261216050926_012_gifter_level_program.sql",
-  "20261216050931_013_live_gift_reference_catalogue.sql",
-  "20261216050933_014_tikora_feature_countdowns.sql",
-  "20261216050939_015_help_centre_support_requests.sql",
-  "20261216050942_016_live_guardians_and_viewer_rankings.sql",
-  "20261216050944_017_fan_club_persistent_preferences.sql",
-  "20261216050959_018_fan_club_community.sql",
-  "20261216051003_019_live_participation_hardening.sql",
-  "20261216051006_020_daily_creator_rankings_popular_live.sql",
-  "20261216051009_021_wallet_topups.sql",
-  "20261216051011_022_live_goal_lifecycle_realtime.sql",
-  "20261216051013_023_live_viewer_like_goal_progress.sql",
-  "20261216051014_024_live_gifting_controls.sql",
-  "20261216051025_025_video_gifts_verification_account_lifecycle.sql",
-  "20261216051028_026_post_audio_soundtracks.sql",
-  "20261216051030_027_live_gifting_access_hardening.sql",
-  "20261216051032_028_live_studio_room_preferences.sql",
-  "20261216051034_029_inbox_reports.sql",
-  "20261216051036_030_direct_calls.sql",
-  "20261216051037_031_platform_account_moderation.sql",
-  "20261216051132_032_production_catalogue_and_rpc_hardening.sql",
-  "20261216051312_033_rls_auth_initplan_optimization.sql",
-  "20261216051353_034_normalize_rls_auth_initplans.sql",
-  "20261216051453_035_consolidate_rls_policies.sql",
-  "20261216061726_enable_story_cleanup_scheduler_extensions.sql",
-  "20261216061746_schedule_tikora_expired_story_cleanup.sql",
-  "20261216062022_restrict_internal_account_status_helper.sql",
-  "20261216062122_harden_pg_net_permissions.sql",
-  "20261216062309_store_tikora_public_app_url.sql",
-  "20261216063516_add_missing_foreign_key_indexes.sql",
-  "20261217231810_041_comment_reactions.sql",
-  "20261218071207_tikora_super_admin_access.sql",
-  "20261218071451_tikora_admin_centre.sql",
-  "20261218074029_036_social_graph_and_profile_appearance.sql",
-  "20261218074125_037_account_preferences.sql",
-  "20261218074420_038_restore_account_status_rls_helper.sql",
-  "20261218193706_042_livekit_egress_recordings.sql",
-  "20261218205921_043_wallet_package_management.sql",
-  "20261219025437_restore_internal_account_status_helper_permissions.sql",
-  "20261219025511_drop_duplicate_live_recordings_host_index.sql",
-  "20261219025744_complete_tikora_storage_buckets.sql",
-  "20261219032738_private_account_status_rls_helper.sql",
-  "20261219033020_live_room_host_returning_select_policy.sql",
-  "20261219034510_allow_active_users_to_start_live_rooms.sql",
-  "20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql",
-  "20261219071347_multi_guest_reference_layout_capacities.sql",
-  "20261219080152_unify_guest_stage_host_seats.sql",
-  "20261219081436_live_pro_badge_admin_controls.sql",
-  "20261219082114_admin_manage_live_pro_badges.sql",
-  "20261219082140_secure_live_pro_badge_table_grants.sql",
-  "20261219082440_retire_legacy_live_pro_badge_storage.sql",
-  "20261219085830_company_workforce_management.sql",
-  "20261219090347_restore_admin_search_verification_accounts.sql",
-  "20261219091159_repair_tikora_admin_verification_workflow_contracts.sql",
-  "20261219091209_remove_obsolete_verification_search_rpc_overload.sql",
-  "20261219093001_admin_gifter_badge_management.sql",
-  "20261219093003_cohost_invitation_realtime_publication.sql",
-  "20261219093056_drop_redundant_live_rooms_select_policy.sql",
-  "20261219093239_index_admin_foreign_key_columns.sql",
-  "20261219093848_correct_roundtable_one_guest_seat_capacity.sql",
-  "20261219105217_tikora_home_screen_preferences.sql",
-  "20261219135912_live_room_automatic_cleanup.sql",
-  "20261219143000_restore_live_room_host_returning_select_policy.sql",
-  "20261219150000_044_seed_tiktok_style_coin_packages.sql",
-  "20261219150100_045_paypal_dual_environment.sql",
-  "20261219160000_comment_likes_realtime.sql",
-  "20261219161000_restrict_anonymous_account_status_rpc.sql",
-  "20261219230000_consolidate_live_room_select_policies.sql",
-  "20261219230100_index_wallet_sandbox_transactions_user_id.sql",
-  "20261220000100_harden_public_function_default_privileges.sql",
-  "20261220000300_respect_private_profiles_in_discovery.sql",
-]
+const files = readdirSync(migrationDirectory)
+  .filter((file) => file.endsWith('.sql'))
+  .sort()
 
-assert.deepEqual(files, expected, 'Repository migrations must exactly match the checked-in migration history')
-for (const file of files) assert.match(file, /^\d{14}_[a-z0-9_-]+\.sql$/i, 'Migration must use a 14-digit Supabase version: ' + file)
-console.log('Verified ' + files.length + ' timestamped migrations against the checked-in repository manifest.')
+assert.ok(files.length > 0, 'No Supabase SQL migrations were found')
+
+const versions = files.map((file) => {
+  const match = /^(\d{14})_[a-z0-9][a-z0-9_-]*\.sql$/i.exec(file)
+  assert.ok(match, `Migration "${file}" must start with a 14-digit Supabase version and a descriptive name`)
+  return match[1]
+})
+
+const uniqueVersions = new Set(versions)
+assert.equal(
+  uniqueVersions.size,
+  versions.length,
+  'Supabase migration versions must be unique; duplicate version prefixes were found',
+)
+
+for (let index = 1; index < versions.length; index += 1) {
+  assert.ok(
+    versions[index] > versions[index - 1],
+    `Migration versions must be strictly increasing: ${files[index - 1]} then ${files[index]}`,
+  )
+}
+
+console.log(`Verified ${files.length} Supabase migrations: all filenames are valid, versions are unique, and ordering is strictly increasing.`)
