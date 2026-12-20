@@ -23,6 +23,9 @@ for (const [name, source] of [
   ['stale-room cleanup', livekitCleanup], ['recording', livekitRecording],
   ['recording webhook', livekitWebhook], ['admin control', livekitAdmin],
 ]) assert.match(source, /isPlaceholderCredential\(/, name + ' must reject placeholder credentials.')
+assert.match(livekitHealth, /isPlaceholderCredential\(clientId\)/, 'provider health must not report placeholder PayPal client IDs as configured.')
+assert.match(livekitHealth, /isPlaceholderCredential\(clientSecret\)/, 'provider health must not report placeholder PayPal secrets as configured.')
+assert.match(livekitHealth, /isPlaceholderCredential\(webhookId\)/, 'provider health must not report placeholder PayPal webhook IDs as configured.')
 
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
