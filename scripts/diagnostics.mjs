@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discoverChecks, summarizeResults, trimOutput } from './diagnostics-core.mjs';
+import { discoverChecks, hasProductionSupabaseConfig, summarizeResults, trimOutput } from './diagnostics-core.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packageJson = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
@@ -19,16 +19,7 @@ function readLocalEnv() {
   }));
 }
 
-function hasProductionSupabaseConfig() {
-  const env = readLocalEnv();
-  const publicKey = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? '';
-  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(env.VITE_SUPABASE_URL ?? '') &&
-    Boolean(publicKey) &&
-    !/placeholder|example|your[_-]|service_role|sb_secret_/i.test(publicKey) &&
-    env.VITE_TIKORA_DEMO_MODE === 'false';
-}
-
-const productionConfigAvailable = hasProductionSupabaseConfig();
+const productionConfigAvailable = hasProductionSupabaseConfig(readLocalEnv());
 console.log(`Tikora diagnostics: running ${checks.length} repository checks\n`);
 
 for (const check of checks) {
