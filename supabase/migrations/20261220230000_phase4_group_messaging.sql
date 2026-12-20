@@ -92,7 +92,7 @@ create policy tikora_group_messages_member_insert
     sender_id = (select auth.uid())
     and private.is_tikora_group_member(conversation_id)
     and char_length(body) <= 10000
-    and (char_length(btrim(body)) > 0 or media_path is not null)
+    and (char_length(btrim(body)) > 0 or media_path like ('group-messages/' || conversation_id::text || '/' || (select auth.uid())::text || '/%'))
   );
 
 create or replace function public.create_tikora_group_conversation(
@@ -123,7 +123,7 @@ begin
 
   select array_agg(distinct member_id order by member_id)
   into v_member_ids
-  from unnest(coalesce(p_member_ids, array[]::uuid[])) member_id
+  from unnest(coalesce(p_member_ids, array[]::uuid[])) as members(member_id)
   where member_id is not null;
 
   if v_member_ids is null then
@@ -138,7 +138,7 @@ begin
   end if;
 
   if exists (
-    select 1 from unnest(v_member_ids) member_id
+    select 1 from unnest(v_member_ids) as members(member_id)
     where not public.is_tikora_account_active(member_id)
        or (member_id <> v_user_id and public.is_tikora_user_blocked(member_id))
        or not exists (select 1 from public.profiles p where p.id = member_id)
@@ -153,7 +153,7 @@ begin
   insert into public.dm_group_conversation_members(conversation_id, user_id, role)
   select v_conversation_id, member_id,
     case when member_id = v_user_id then 'owner' else 'member' end
-  from unnest(v_member_ids) member_id;
+  from unnest(v_member_ids) as members(member_id);
 
   return v_conversation_id;
 end;
