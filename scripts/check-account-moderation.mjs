@@ -22,4 +22,27 @@ assert.match(lifecycle, /on public\.profiles as restrictive for select/i)
 assert.match(lifecycle, /on public\.live_rooms as restrictive for select/i)
 assert.match(rankings, /create or replace function public\.get_tikora_weekly_league_rankings/i)
 
+// Banned/deactivated accounts must not leak into any public creator or LIVE ranking.
+const activeFunctionStart = migration.indexOf('create or replace function public.is_tikora_account_active')
+const activeFunctionBodyStart = migration.indexOf('as $', activeFunctionStart)
+const activeFunctionBodyEnd = migration.indexOf('$;', activeFunctionBodyStart)
+assert.ok(activeFunctionStart >= 0 && activeFunctionBodyStart >= 0 && activeFunctionBodyEnd > activeFunctionBodyStart)
+assert.match(migration.slice(activeFunctionStart, activeFunctionBodyEnd), /lifecycle\.status = 'active'/)
+
+for (const functionName of [
+  'get_tikora_daily_creator_rankings',
+  'get_tikora_daily_creator_ranking_history',
+  'get_tikora_weekly_league_rankings',
+  'get_tikora_popular_live',
+]) {
+  const start = migration.indexOf('create or replace function public.' + functionName)
+  const bodyStart = migration.indexOf('as $', start)
+  const bodyEnd = migration.indexOf('$;', bodyStart)
+  assert.ok(start >= 0 && bodyStart >= 0 && bodyEnd > bodyStart, 'Missing moderated discovery RPC: ' + functionName)
+  assert.match(migration.slice(start, bodyEnd), /public\.is_tikora_account_active\(/, functionName + ' must filter banned/deactivated accounts')
+}
+
+assert.match(lifecycle, /public\.is_tikora_account_active\(host_id\) or host_id = \(select auth\.uid\(\)\)/)
+assert.match(lifecycle, /public\.is_tikora_account_active\(author_id\) or author_id = \(select auth\.uid\(\)\)/)
+
 console.log('Verified JWT-claim service-role-only bans, preserved prior lifecycle state, and active-account filtering for public leaderboards and LIVE discovery.')
