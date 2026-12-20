@@ -21,9 +21,10 @@ function readLocalEnv() {
 
 function hasProductionSupabaseConfig() {
   const env = readLocalEnv();
+  const publicKey = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? '';
   return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(env.VITE_SUPABASE_URL ?? '') &&
-    Boolean(env.VITE_SUPABASE_ANON_KEY) &&
-    !/placeholder|example|your[_-]|service_role|sb_secret_/i.test(env.VITE_SUPABASE_ANON_KEY) &&
+    Boolean(publicKey) &&
+    !/placeholder|example|your[_-]|service_role|sb_secret_/i.test(publicKey) &&
     env.VITE_TIKORA_DEMO_MODE === 'false';
 }
 
@@ -38,7 +39,7 @@ for (const check of checks) {
       status: 'skipped',
       exitCode: null,
       durationMs: 0,
-      output: 'Skipped: real production Supabase URL, public key and demo-mode=false are not configured. The dedicated CI production-bundle check runs only when these values are available.',
+      output: 'Skipped: real production Supabase URL, public/publishable key and demo-mode=false are not configured. The dedicated CI production-bundle check runs only when these values are available.',
     });
     console.log(`SKIP ${check.name} (production Supabase configuration unavailable)`);
     continue;
