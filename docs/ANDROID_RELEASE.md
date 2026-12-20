@@ -69,7 +69,7 @@ The workflow `.github/workflows/android.yml` runs on pushes to `main`, pull requ
 - `Tikora-Android-Source.zip` — generated Android Studio project and Tikora source.
 - `dist/` — the built website, including `Tikora.html`.
 
-The latest main-branch Android and website delivery run is [50561660227](https://github.com/ravaunrichards/Tikora/actions/runs/50561660227), completed successfully on 2026-12-20. Inspect that run's artifact to confirm the exact APK/AAB outputs and whether release signing secrets were present; a successful build alone does not establish Play Store readiness.
+The latest main-branch Android and website delivery run is [50562557157](https://github.com/ravaunrichards/Tikora/actions/runs/50562557157), completed successfully on 2026-12-20 UTC. Inspect that run's artifact to confirm the exact APK/AAB outputs and whether release signing secrets were present; a successful build alone does not establish Play Store readiness.
 
 Download the latest build from the stable [Tikora Android latest release](https://github.com/ravaunrichards/Tikora/releases/tag/android-latest), or open the latest successful **Tikora Android and website delivery** run in the repository Actions tab and download its `Tikora-Android-and-Website` artifact.
 
