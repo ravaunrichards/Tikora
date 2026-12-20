@@ -2106,8 +2106,8 @@ function App() {
           .limit(60)
         if (error) throw error
         if (cancelled || !rows) return
-        const postIds = rows.map((row: { id: string }) => row.id)
-        const authorIds = [...new Set(rows.map((row: { author_id: string }) => row.author_id))]
+        const postIds: string[] = (rows as Array<{ id: string }>).map((row) => row.id)
+        const authorIds: string[] = Array.from(new Set((rows as Array<{ author_id: string }>).map((row) => row.author_id)))
         const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }, { data: postMediaItems, error: postMediaItemsError }] = await Promise.all([
           apiClient.from('profiles').select('id, username, display_name, avatar_url').in('id', authorIds),
           apiClient.from('post_likes').select('post_id, user_id').in('post_id', postIds),
