@@ -30,7 +30,7 @@ test('diagnostics command and CI test entry points are wired', () => {
 
 test('LiveKit publisher tokens require an authenticated, active room member', () => {
   const source = read('supabase/functions/livekit-token/index.ts');
-  assert.match(source, /Authentication required/);
+  assert.match(source, /Authorization required/);
   assert.match(source, /auth\.getUser\(\)/);
   assert.match(source, /\.eq\('status', 'live'\)/);
   assert.match(source, /publishAuthorized = isHost \|\| isCohost \|\| isGuest/);
