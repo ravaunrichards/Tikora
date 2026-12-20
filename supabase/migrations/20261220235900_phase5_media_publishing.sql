@@ -424,3 +424,90 @@ begin
   end if;
 end;
 $$;
+
+
+-- Creator-owned playlists and collections for published video and photo posts.
+create table if not exists public.creator_playlists (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 80),
+  description text not null default '' check (char_length(description) <= 500),
+  visibility text not null default 'public' check (visibility in ('public','followers','private')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists creator_playlists_owner_updated_idx
+  on public.creator_playlists(owner_id, updated_at desc);
+
+create table if not exists public.creator_playlist_items (
+  id uuid primary key default gen_random_uuid(),
+  playlist_id uuid not null references public.creator_playlists(id) on delete cascade,
+  post_id uuid not null references public.posts(id) on delete cascade,
+  position integer not null default 0 check (position >= 0),
+  added_at timestamptz not null default now(),
+  unique(playlist_id, post_id)
+);
+create index if not exists creator_playlist_items_order_idx
+  on public.creator_playlist_items(playlist_id, position, added_at);
+
+alter table public.creator_playlists enable row level security;
+alter table public.creator_playlist_items enable row level security;
+
+create policy "playlists visible to their audience"
+on public.creator_playlists for select to authenticated
+using (
+  owner_id = (select auth.uid())
+  or (
+    visibility = 'public'
+    and private.is_tikora_account_active(owner_id)
+    and not is_tikora_user_blocked(owner_id)
+  )
+  or (
+    visibility = 'followers'
+    and private.is_tikora_account_active(owner_id)
+    and exists (
+      select 1 from public.follows f
+      where f.follower_id = (select auth.uid()) and f.followed_id = owner_id
+    )
+  )
+);
+create policy "creators manage their own playlists"
+on public.creator_playlists for all to authenticated
+using (owner_id = (select auth.uid()))
+with check (owner_id = (select auth.uid()));
+
+create policy "playlist items visible with playlist audience"
+on public.creator_playlist_items for select to authenticated
+using (
+  exists (
+    select 1 from public.creator_playlists p
+    where p.id = playlist_id
+      and (
+        p.owner_id = (select auth.uid())
+        or p.visibility = 'public'
+        or (p.visibility = 'followers' and exists (
+          select 1 from public.follows f
+          where f.follower_id = (select auth.uid()) and f.followed_id = p.owner_id
+        ))
+      )
+  )
+);
+create policy "creators add their own posts to their playlists"
+on public.creator_playlist_items for insert to authenticated
+with check (
+  exists (
+    select 1 from public.creator_playlists p
+    join public.posts post on post.id = post_id
+    where p.id = playlist_id
+      and p.owner_id = (select auth.uid())
+      and post.author_id = (select auth.uid())
+  )
+);
+create policy "creators remove items from their playlists"
+on public.creator_playlist_items for delete to authenticated
+using (
+  exists (
+    select 1 from public.creator_playlists p
+    where p.id = playlist_id and p.owner_id = (select auth.uid())
+  )
+);
