@@ -1,5 +1,6 @@
 "use strict";
 const { spawn } = require("node:child_process");
+const crypto = require("node:crypto");
 const { mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
@@ -67,6 +68,45 @@ async function uploadObject(path, filePath) {
   });
   if (!response.ok) throw new Error("Processed video upload failed (" + response.status + "): " + (await response.text()).slice(0, 500));
 }
+
+async function claimUsage() {
+  const rows = await request("/rest/v1/rpc/claim_next_tikora_music_usage_job", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  return Array.isArray(rows) ? rows[0] || null : rows || null;
+}
+async function processUsageJob(job) {
+  const apiKey = process.env.EPIDEMIC_SOUND_API_KEY || "";
+  try {
+    if (!apiKey) throw new Error("EPIDEMIC_SOUND_API_KEY is not configured on the media worker.");
+    const response = await fetch("https://api.epidemicsound.com/v0/usage", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        authorization: "Bearer " + apiKey,
+        "x-partner-user-id": crypto.createHash("sha256").update(job.owner_id).digest("hex"),
+      },
+      body: JSON.stringify({ eventType: "EXPORTED", platform: job.platform || "OTHER", trackIds: job.track_ids }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error("Epidemic Sound usage report failed (" + response.status + "): " + text.slice(0, 500));
+    await request("/rest/v1/licensed_music_usage_jobs?id=eq." + encodeURIComponent(job.id), {
+      method: "PATCH",
+      headers: { "content-type": "application/json", prefer: "return=minimal" },
+      body: JSON.stringify({ status: "reported", error_message: null, updated_at: new Date().toISOString() }),
+    });
+    process.stdout.write("Reported licensed music usage for Tikora post " + job.post_id + "\n");
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 1000) : "Licensed music usage reporting failed.";
+    await request("/rest/v1/licensed_music_usage_jobs?id=eq." + encodeURIComponent(job.id), {
+      method: "PATCH",
+      headers: { "content-type": "application/json", prefer: "return=minimal" },
+      body: JSON.stringify({ status: Number(job.attempts) >= 5 ? "failed" : "queued", error_message: message, updated_at: new Date().toISOString() }),
+    }).catch((updateError) => process.stderr.write("Could not record music report failure: " + updateError.message + "\n"));
+    process.stderr.write("Music usage job " + job.id + " failed: " + message + "\n");
+  }
+}
+
 async function processJob(job) {
   const directory = await mkdtemp(join(tmpdir(), "tikora-media-"));
   const input = join(directory, "source.bin");
@@ -111,8 +151,10 @@ async function main() {
   for (;;) {
     try {
       const job = await claim();
-      if (job) await processJob(job);
-      else await new Promise((resolve) => setTimeout(resolve, pollMs));
+      if (job) { await processJob(job); continue; }
+      const usageJob = await claimUsage();
+      if (usageJob) { await processUsageJob(usageJob); continue; }
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
     } catch (error) {
       process.stderr.write("Media worker polling error: " + (error instanceof Error ? error.message : String(error)) + "\n");
       await new Promise((resolve) => setTimeout(resolve, Math.max(pollMs, 10000)));
