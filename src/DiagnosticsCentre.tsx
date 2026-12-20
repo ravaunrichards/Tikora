@@ -9,9 +9,9 @@ type CheckResult = Omit<Check, 'checkedAt'>
 function safeMessage(value: unknown) {
   const message = value instanceof Error ? value.message : String(value ?? 'Unknown error')
   return message
-    .replace(/Bearer\\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [redacted]')
-    .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, '[redacted token]')
-    .replace(/(password|secret|service.role.key|access.token)\\s*[:=]\\s*[^\\s,;]+/gi, '$1=[redacted]')
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [redacted]')
+    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted token]')
+    .replace(/(password|secret|service.role.key|access.token)\s*[:=]\s*[^\s,;]+/gi, '$1=[redacted]')
     .slice(0, 240)
 }
 
