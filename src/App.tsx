@@ -898,6 +898,22 @@ function App() {
   useEffect(() => {
     if (!import.meta.env.VITE_TIKORA_API_URL || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
     let cancelled = false
+    void tikoraApi<Array<{ peer_id: string; muted_messages: boolean; muted_calls: boolean; pinned: boolean; bubble_style: string; alert_tone: string }>>(
+      '/v1/messaging/inbox/preferences?peer_id=' + encodeURIComponent(activeChat),
+    ).then((rows) => {
+      const saved = rows[0]
+      if (cancelled || !saved) return
+      setChatPreferences((current) => ({
+        ...current,
+        [activeChat]: {
+          mutedMessages: saved.muted_messages,
+          mutedCalls: saved.muted_calls,
+          pinned: saved.pinned,
+          bubbleStyle: saved.bubble_style as InboxPreferences['bubbleStyle'],
+          alertTone: saved.alert_tone as InboxPreferences['alertTone'],
+        },
+      }))
+    }).catch(() => undefined)
     void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }>>(
       '/v1/messaging/conversations/' + activeChat + '/messages?limit=50',
     ).then((rows) => {
