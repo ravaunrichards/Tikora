@@ -9,6 +9,8 @@ type Visibility = 'public' | 'followers' | 'private'
 type MediaItem = { id?: string; storage_path: string; media_type: 'image' | 'video'; mime_type: string; size_bytes: number; position: number }
 type DraftRow = { id: string; caption: string; content_format: Format; visibility: Visibility; created_at: string; media: MediaItem[] }
 type PostRow = { id: string; body: string; visibility: Visibility; status: 'published' | 'scheduled'; scheduled_at: string | null; created_at: string; media_path: string | null; media_type: 'image' | 'video' | null; content_format: Format }
+type PlaylistRow = { id: string; name: string; description: string; visibility: Visibility; created_at: string }
+type PlaylistItemRow = { id: string; playlist_id: string; post_id: string; position: number }
 
 const MAX_UPLOAD_BYTES = 250 * 1024 * 1024
 const MAX_PHOTOS = 10
@@ -122,7 +124,13 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
   const [progress, setProgress] = useState(0)
   const [drafts, setDrafts] = useState<DraftRow[]>([])
   const [posts, setPosts] = useState<PostRow[]>([])
-  const [activeTab, setActiveTab] = useState<'compose' | 'drafts' | 'manage'>('compose')
+  const [playlists, setPlaylists] = useState<PlaylistRow[]>([])
+  const [playlistItems, setPlaylistItems] = useState<PlaylistItemRow[]>([])
+  const [newPlaylistName, setNewPlaylistName] = useState('')
+  const [newPlaylistVisibility, setNewPlaylistVisibility] = useState<Visibility>('public')
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState('')
+  const [selectedPostId, setSelectedPostId] = useState('')
+  const [activeTab, setActiveTab] = useState<'compose' | 'drafts' | 'manage' | 'collections'>('compose')
   const [loading, setLoading] = useState(false)
 
   const isVideoFormat = format === 'short_video' || format === 'long_video'
@@ -132,16 +140,17 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
   useEffect(() => () => previewUrls.forEach((url) => URL.revokeObjectURL(url)), [previewUrls])
 
   const loadLibrary = useCallback(async () => {
-    if (!client || !userId) { setDrafts([]); setPosts([]); return }
+    if (!client || !userId) { setDrafts([]); setPosts([]); setPlaylists([]); setPlaylistItems([]); return }
     setLoading(true)
     const db = client as any
-    const [draftResult, postResult, mediaResult] = await Promise.all([
+    const [draftResult, postResult, mediaResult, playlistResult] = await Promise.all([
       db.from('post_drafts').select('id,caption,content_format,visibility,created_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(30),
       db.from('posts').select('id,body,visibility,status,scheduled_at,created_at,media_path,media_type,content_format').eq('author_id', userId).order('created_at', { ascending: false }).limit(50),
       db.from('post_draft_media_items').select('id,draft_id,storage_path,media_type,mime_type,size_bytes,position').eq('owner_id', userId).order('position', { ascending: true }),
+      db.from('creator_playlists').select('id,name,description,visibility,created_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(50),
     ])
-    if (draftResult.error || postResult.error || mediaResult.error) {
-      onNotice('Your publishing library could not be refreshed: ' + (draftResult.error?.message || postResult.error?.message || mediaResult.error?.message))
+    if (draftResult.error || postResult.error || mediaResult.error || playlistResult.error) {
+      onNotice('Your publishing library could not be refreshed: ' + (draftResult.error?.message || postResult.error?.message || mediaResult.error?.message || playlistResult.error?.message))
       setLoading(false)
       return
     }
@@ -153,6 +162,15 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     }
     setDrafts((draftResult.data ?? []).map((draft: any) => ({ ...draft, media: mediaByDraft.get(draft.id) ?? [] })))
     setPosts((postResult.data ?? []) as PostRow[])
+    const nextPlaylists = (playlistResult.data ?? []) as PlaylistRow[]
+    setPlaylists(nextPlaylists)
+    if (!selectedPlaylistId && nextPlaylists[0]) setSelectedPlaylistId(nextPlaylists[0].id)
+    const playlistIds = nextPlaylists.map((playlist) => playlist.id)
+    if (playlistIds.length) {
+      const { data: itemRows, error: itemError } = await db.from('creator_playlist_items').select('id,playlist_id,post_id,position').in('playlist_id', playlistIds).order('position', { ascending: true })
+      if (itemError) { onNotice('Collection items could not be loaded: ' + itemError.message); setPlaylistItems([]) }
+      else setPlaylistItems((itemRows ?? []) as PlaylistItemRow[])
+    } else setPlaylistItems([])
     setLoading(false)
   }, [client, userId, onNotice])
 
@@ -383,6 +401,64 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     finally { setBusy(false) }
   }
 
+  async function createPlaylist() {
+    if (!client || !userId || busy) return
+    const name = newPlaylistName.trim()
+    if (!name) { onNotice('Enter a collection name.'); return }
+    setBusy(true)
+    try {
+      const { data, error } = await (client as any).from('creator_playlists').insert({
+        owner_id: userId, name, visibility: newPlaylistVisibility,
+      }).select('id').single()
+      if (error) throw error
+      setNewPlaylistName('')
+      setSelectedPlaylistId(data.id)
+      await loadLibrary()
+      onNotice('Collection created.')
+    } catch (error) { onNotice('Collection could not be created: ' + (error instanceof Error ? error.message : 'Please try again.')) }
+    finally { setBusy(false) }
+  }
+
+  async function addPostToPlaylist() {
+    if (!client || !selectedPlaylistId || !selectedPostId || busy) return
+    setBusy(true)
+    try {
+      const currentCount = playlistItems.filter((item) => item.playlist_id === selectedPlaylistId).length
+      const { error } = await (client as any).from('creator_playlist_items').insert({
+        playlist_id: selectedPlaylistId, post_id: selectedPostId, position: currentCount,
+      })
+      if (error) throw error
+      setSelectedPostId('')
+      await loadLibrary()
+      onNotice('Post added to collection.')
+    } catch (error) { onNotice('Post could not be added: ' + (error instanceof Error ? error.message : 'Please try again.')) }
+    finally { setBusy(false) }
+  }
+
+  async function removePlaylistItem(item: PlaylistItemRow) {
+    if (!client || busy) return
+    setBusy(true)
+    try {
+      const { error } = await (client as any).from('creator_playlist_items').delete().eq('id', item.id)
+      if (error) throw error
+      await loadLibrary()
+      onNotice('Post removed from collection.')
+    } catch (error) { onNotice('Collection item could not be removed: ' + (error instanceof Error ? error.message : 'Please try again.')) }
+    finally { setBusy(false) }
+  }
+
+  async function deletePlaylist(playlist: PlaylistRow) {
+    if (!client || busy || !window.confirm('Delete this collection? Your posts will not be deleted.')) return
+    setBusy(true)
+    try {
+      const { error } = await (client as any).from('creator_playlists').delete().eq('id', playlist.id).eq('owner_id', userId)
+      if (error) throw error
+      await loadLibrary()
+      onNotice('Collection deleted. The posts remain on your profile.')
+    } catch (error) { onNotice('Collection could not be deleted: ' + (error instanceof Error ? error.message : 'Please try again.')) }
+    finally { setBusy(false) }
+  }
+
   async function changeVisibility(post: PostRow) {
     if (!client || busy) return
     const next: Visibility = post.visibility === 'public' ? 'followers' : post.visibility === 'followers' ? 'private' : 'public'
@@ -404,7 +480,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       </header>
       {!userId && <div className="studio-note">Sign in to upload, save drafts or publish content to your account.</div>}
       <nav className="media-publishing-tabs" aria-label="Publishing workspace">
-        {(['compose','drafts','manage'] as const).map((tab) => <button type="button" key={tab} className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{tab === 'compose' ? 'Create' : tab === 'drafts' ? 'Drafts' : 'Your posts'}</button>)}
+        {(['compose','drafts','manage','collections'] as const).map((tab) => <button type="button" key={tab} className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{tab === 'compose' ? 'Create' : tab === 'drafts' ? 'Drafts' : tab === 'manage' ? 'Your posts' : 'Collections'}</button>)}
       </nav>
       {activeTab === 'compose' && <div className="media-compose-grid">
         <form className="panel-card media-compose-card" onSubmit={(event) => { event.preventDefault(); void publish() }}>
@@ -441,6 +517,26 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         {drafts.map((draft) => <article className="media-library-row" key={draft.id}>
           <div><strong>{draft.content_format.replace('_',' ')}</strong><p>{draft.caption || 'No caption yet'}</p><small>{draft.media.length} media file(s) · {new Date(draft.created_at).toLocaleString()}</small></div>
           <div className="media-library-actions"><button type="button" className="button button-primary" disabled={busy} onClick={() => void publishDraft(draft)}>Publish</button><button type="button" className="button button-outline" disabled={busy} onClick={() => void deleteDraft(draft)}>Delete</button></div>
+        </article>)}
+      </section>}
+      {activeTab === 'collections' && <section className="panel-card media-library-panel">
+        <div className="section-heading-row compact"><div><div className="eyebrow">PLAYLISTS & COLLECTIONS</div><h3>Organise your creator content</h3></div><button className="button button-outline" type="button" onClick={() => void loadLibrary()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button></div>
+        <form className="media-collection-create" onSubmit={(event) => { event.preventDefault(); void createPlaylist() }}>
+          <input className="text-field" value={newPlaylistName} onChange={(event) => setNewPlaylistName(event.target.value)} maxLength={80} placeholder="New collection name" />
+          <select className="text-field" value={newPlaylistVisibility} onChange={(event) => setNewPlaylistVisibility(event.target.value as Visibility)}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
+          <button className="button button-primary" type="submit" disabled={busy || !newPlaylistName.trim()}>Create collection</button>
+        </form>
+        {playlists.length > 0 && <div className="media-collection-add">
+          <select className="text-field" value={selectedPlaylistId} onChange={(event) => setSelectedPlaylistId(event.target.value)}>{playlists.map((playlist) => <option key={playlist.id} value={playlist.id}>{playlist.name}</option>)}</select>
+          <select className="text-field" value={selectedPostId} onChange={(event) => setSelectedPostId(event.target.value)}><option value="">Choose one of your posts</option>{posts.filter((post) => post.status === 'published').map((post) => <option key={post.id} value={post.id}>{post.body.slice(0,70) || post.content_format}</option>)}</select>
+          <button className="button button-outline" type="button" onClick={() => void addPostToPlaylist()} disabled={busy || !selectedPostId}>Add post</button>
+        </div>}
+        {playlists.length === 0 && <div className="studio-empty">Create your first playlist or collection.</div>}
+        {playlists.map((playlist) => <article className="media-library-row" key={playlist.id}>
+          <div><strong>{playlist.name}</strong><p>{playlist.visibility} · {playlistItems.filter((item) => item.playlist_id === playlist.id).length} posts</p><small>Created {new Date(playlist.created_at).toLocaleString()}</small>
+            {playlistItems.filter((item) => item.playlist_id === playlist.id).map((item) => <div className="media-collection-item" key={item.id}><span>{posts.find((post) => post.id === item.post_id)?.body.slice(0,90) || 'Creator post'}</span><button type="button" disabled={busy} onClick={() => void removePlaylistItem(item)}>Remove</button></div>)}
+          </div>
+          <div className="media-library-actions"><button type="button" className="button button-outline" disabled={busy} onClick={() => void deletePlaylist(playlist)}>Delete collection</button></div>
         </article>)}
       </section>}
       {activeTab === 'manage' && <section className="panel-card media-library-panel">
