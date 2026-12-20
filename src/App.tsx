@@ -6831,7 +6831,7 @@ function App() {
               {(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host') && (activeRoom.mode === 'Audio only' ? (
                 <section className="audio-only-live-stage" aria-label="Audio-only LIVE participant seats">
                   <div className="audio-only-seat-list">
-                    {participants.filter((participant) => participant.initials !== '+').map((participant) => (
+                    {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').map((participant) => (
                       <div className="audio-only-seat" key={participant.id}>
                         <div className="audio-only-seat-avatar">
                           <span>{participant.initials}</span>
