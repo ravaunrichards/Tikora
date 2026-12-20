@@ -97,4 +97,9 @@ for (const snippet of [
   assert.ok(docs.includes(snippet), 'Reference map does not document feature separation: ' + snippet)
 }
 
+// Reject placeholder/malformed LiveKit URLs before ending rooms or revoking memberships.
+assert.ok(manager.includes('isPlaceholderCredential(livekitUrl)'), 'Participant management must reject placeholder LiveKit URLs')
+assert.ok(manager.includes('livekitHttpEndpoint = liveKitHttpUrl(livekitUrl)'), 'LiveKit URL must be validated before destructive participant actions')
+assert.ok(manager.includes('new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)'), 'Participant actions must use the prevalidated LiveKit endpoint')
+
 console.log('Co-host and Multi-Guest remain separate across UI flows, database membership, LiveKit publishing authorization, participant removal and reference documentation.')
