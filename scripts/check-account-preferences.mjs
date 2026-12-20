@@ -14,6 +14,8 @@ assert.match(app, /saveAccountPreferences\(\{ activity_status_visible: !activity
 assert.match(app, /saveAccountPreferences\(\{ personalized_content: !personalizedContent \}\)/, 'Personalization preference must persist')
 assert.match(app, /saveAccountPreferences\(\{ push_notifications_enabled: !pushNotificationsEnabled \}\)/, 'Notification preference must persist')
 assert.match(app, /saveAccountPreferences\(\{ direct_message_policy: event\.target\.value as typeof directMessagePolicy \}\)/, 'Messaging preference must persist')
+assert.match(app, /if \(feedTab === 'For You'\) return personalizedContent \? recommendedPosts : posts/, 'Turning personalization off must restore chronological For You ordering')
+assert.match(app, /\[feedTab, followedCreators, personalizedContent, posts, recommendedPosts\]/, 'The For You feed must react when the personalization preference changes')
 assert.match(app, /if \(!supabase \|\| !session\)[\s\S]{0,220}Sign in to save profile changes/, 'Profile editor must not claim an unsigned-in change was saved to an account')
 assert.match(app, /if \(error\) throw new Error\('Profile could not be saved: ' \+ error\.message\)/, 'Profile save must surface database errors')
 assert.match(app, /if \(!savedProfile\) throw new Error\('Profile could not be saved:/, 'Profile save must confirm a row was actually updated')

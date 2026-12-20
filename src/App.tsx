@@ -2790,9 +2790,9 @@ function App() {
   }, [posts, likedPosts, bookmarkedPosts, repostedPosts, followedCreators])
 
   const displayPosts = useMemo(() => {
-    if (feedTab === 'For You') return recommendedPosts
+    if (feedTab === 'For You') return personalizedContent ? recommendedPosts : posts
     return posts.filter((post) => followedCreators.includes(post.creatorId))
-  }, [feedTab, followedCreators, posts, recommendedPosts])
+  }, [feedTab, followedCreators, personalizedContent, posts, recommendedPosts])
 
   const homeSuggestedCreators = useMemo(
     () => networkCreators.filter((creator) => !followedCreators.includes(creator.id) && !blockedCreatorIds.includes(creator.id)).slice(0, 4),
@@ -5773,7 +5773,7 @@ function App() {
           <div className="settings-toggle-list">
             <div className="settings-toggle-row"><span><strong>Private profile preference</strong><small>{profilePrivate ? 'Your private-profile preference is saved to your Tikora account.' : 'Your public-profile preference is saved to your Tikora account.'}</small></span><button type="button" className="settings-toggle" aria-label="Toggle private profile preference" aria-pressed={profilePrivate} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ profile_private: !profilePrivate })} /></div>
             <div className="settings-toggle-row"><span><strong>Show activity status</strong><small>Save whether your account prefers to show activity status.</small></span><button type="button" className="settings-toggle" aria-label="Toggle activity status" aria-pressed={activityStatusVisible} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ activity_status_visible: !activityStatusVisible })} /></div>
-            <div className="settings-toggle-row"><span><strong>Personalized content</strong><small>Save your content-personalization preference to your account.</small></span><button type="button" className="settings-toggle" aria-label="Toggle personalized content" aria-pressed={personalizedContent} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ personalized_content: !personalizedContent })} /></div>
+            <div className="settings-toggle-row"><span><strong>Personalized content</strong><small>When on, For You ranks posts using your interests and engagement. When off, For You stays chronological.</small></span><button type="button" className="settings-toggle" aria-label="Toggle personalized content" aria-pressed={personalizedContent} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ personalized_content: !personalizedContent })} /></div>
           </div>
         </section>
         <section className="panel-card">
