@@ -26,6 +26,7 @@ assert.match(migration, /tikora_group_media_member_read/i)
 assert.match(migration, /tikora_group_media_owner_insert/i)
 assert.match(migration, /private\.is_tikora_group_member\(\(\(storage\.foldername\(name\)\)\[2\]\)::uuid\)/i)
 
+assert.ok(component.includes('const onNotifyRef = useRef(onNotify)'), 'The notification callback must remain stable across parent renders')
 assert.match(component, /create_tikora_group_conversation/)
 assert.match(component, /dm_group_conversation_members/)
 assert.match(component, /dm_group_messages/)
