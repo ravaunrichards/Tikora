@@ -21,13 +21,13 @@ assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.e
 assert.match(envReference, /^VITE_SUPABASE_URL=https:\/\/wqakxkumflxptmhwktoz\.supabase\.co$/m)
 assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_[A-Za-z0-9_-]+$/m)
 
-for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) {
-  assert.match(envReference, new RegExp('^' + name + '=[^\\r\\n]+$', 'm'),
-    name + ' must remain configured in the environment reference.')
+assert.match(envReference, /^TIKORA_SHARED_SERVICE_TOKEN=replace-with-secret-manager-value-not-committed$/m,
+  'The committed environment reference must never contain a live shared service token.')
+assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)
+for (const name of ['SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET', 'PAYPAL_SANDBOX_WEBHOOK_ID', 'PAYPAL_LIVE_CLIENT_ID', 'PAYPAL_LIVE_CLIENT_SECRET', 'PAYPAL_LIVE_WEBHOOK_ID']) {
+  assert.match(envReference, new RegExp('^' + name + '=replace-with-provider-secret-not-committed$', 'm'),
+    name + ' must be a safe placeholder in the committed environment reference.')
 }
-assert.doesNotMatch(envReference, /^TIKORA_SHARED_SERVICE_TOKEN=SET_IN_SECRET_MANAGER_DO_NOT_COMMIT$/m,
-  'Do not replace an existing configured shared service token with a placeholder.')
-assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)\nfor (const name of ['SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET', 'PAYPAL_SANDBOX_WEBHOOK_ID', 'PAYPAL_LIVE_CLIENT_ID', 'PAYPAL_LIVE_CLIENT_SECRET', 'PAYPAL_LIVE_WEBHOOK_ID']) {\n  assert.match(envReference, new RegExp('^' + name + '=replace-with-provider-secret-not-committed
 
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
