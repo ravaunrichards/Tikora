@@ -56,7 +56,8 @@ test('PayPal order creation validates identity, request idempotency and server-o
   assert.match(source, /\.eq\('active', true\)/);
   assert.match(source, /Math\.round\(coins \* Number\(settings\.price_per_coin\) \* 100\)/);
   assert.match(source, /getPayPalAccessToken\(config\)/);
-  assert.match(source, /paymentEnvironment = body\.paymentEnvironment \?\? 'sandbox'/);
+  assert.match(source, /paymentEnvironment = body\.paymentEnvironment \?\? 'live'/);
+  assert.match(read('supabase/functions/paypal-public-config/index.ts'), /body\?\.paymentEnvironment \?\? 'live'/);
   assert.match(source, /if \(paymentEnvironment === 'sandbox'\)[\s\S]*?is_tikora_admin/);
 });
 

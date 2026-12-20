@@ -33,7 +33,7 @@ Deno.serve(async (request: Request) => {
   let environment: PayPalEnvironment = 'live';
   try {
     const body = await request.json().catch(() => ({}));
-    environment = body?.paymentEnvironment ?? 'sandbox';
+    environment = body?.paymentEnvironment ?? 'live';
     if (environment !== 'live' && environment !== 'sandbox') return jsonResponse({ error: 'This payment option is unavailable.' }, 400);
     if (environment === 'sandbox') {
       const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
