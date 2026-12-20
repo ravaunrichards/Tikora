@@ -885,7 +885,7 @@ function App() {
   const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   useEffect(() => {
-    if (!import.meta.env.VITE_TIKORA_API_URL || !session) {
+    if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session) {
       setRemoteConversations([])
       return
     }
@@ -896,7 +896,7 @@ function App() {
     return () => { cancelled = true }
   }, [session?.user.id])
   useEffect(() => {
-    if (!import.meta.env.VITE_TIKORA_API_URL || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
     let cancelled = false
     void tikoraApi<Array<{ peer_id: string; muted_messages: boolean; muted_calls: boolean; pinned: boolean; bubble_style: string; alert_tone: string }>>(
       '/v1/messaging/inbox/preferences?peer_id=' + encodeURIComponent(activeChat),
@@ -3084,7 +3084,7 @@ function App() {
       notify('Sign in to Tikora to block or unblock a registered account.')
       return
     }
-    if (import.meta.env.VITE_TIKORA_API_URL) {
+    if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
       try {
         await tikoraApi('/v1/messaging/blocks/' + creatorId, { method: currentlyBlocked ? 'DELETE' : 'POST' })
       } catch (error) {
@@ -4580,7 +4580,7 @@ function App() {
   async function persistInboxPreferences(peerId: string, next: InboxPreferences) {
     setChatPreferences((current) => ({ ...current, [peerId]: next }))
     if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(peerId)) return
-    if (import.meta.env.VITE_TIKORA_API_URL) {
+    if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
       try {
         await tikoraApi('/v1/messaging/inbox/preferences', { method: 'PATCH', body: {
           peer_id: peerId,
@@ -4609,7 +4609,7 @@ function App() {
   async function reportChatUser(targetId: string, reason: string, details: string) {
     if (!supabase || !session) throw new Error('Sign in to submit an account report.')
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
-    if (import.meta.env.VITE_TIKORA_API_URL) {
+    if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
       const reportId = await tikoraApi<string>('/v1/moderation/reports', { method: 'POST', body: {
         reported_user_id: targetId,
         reason,
@@ -4637,7 +4637,7 @@ function App() {
     const body = chatDraft.trim()
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
       try {
-        const data = import.meta.env.VITE_TIKORA_API_URL
+        const data = import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL
           ? (await tikoraApi<Array<{ id: string; created_at: string }>>('/v1/messaging/messages', {
               method: 'POST', body: { recipient_id: activeChat, body },
             }))[0]
