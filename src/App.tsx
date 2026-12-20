@@ -882,7 +882,19 @@ function App() {
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
   const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
+  const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
+  useEffect(() => {
+    if (!import.meta.env.VITE_TIKORA_API_URL || !session) {
+      setRemoteConversations([])
+      return
+    }
+    let cancelled = false
+    void tikoraApi<{ conversations: Array<{ peer_id: string; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
+      .then((data) => { if (!cancelled) setRemoteConversations(data.conversations ?? []) })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [session?.user.id])
   useEffect(() => {
     if (!import.meta.env.VITE_TIKORA_API_URL || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
     let cancelled = false
@@ -5846,15 +5858,18 @@ function App() {
 
   function renderInbox() {
     const contacts = session && networkCreators.length
-      ? networkCreators.map((creator) => ({
-          id: creator.id,
-          name: creator.name,
-          initials: creator.initials,
-          color: creator.color,
-          message: 'Start a conversation',
-          time: 'New',
-          unread: 0,
-        }))
+      ? networkCreators.map((creator) => {
+          const conversation = remoteConversations.find((item) => item.peer_id === creator.id)
+          return {
+            id: creator.id,
+            name: creator.name,
+            initials: creator.initials,
+            color: creator.color,
+            message: conversation?.last_message.body || (conversation?.last_message.media_path ? '📎 Attachment' : 'Start a conversation'),
+            time: conversation ? new Date(conversation.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'New',
+            unread: conversation?.unread_count ?? 0,
+          }
+        })
       : demoMode ? chats : []
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
