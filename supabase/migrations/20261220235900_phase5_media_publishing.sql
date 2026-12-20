@@ -539,3 +539,71 @@ using (
     where p.id = playlist_id and p.owner_id = (select auth.uid())
   )
 );
+
+
+-- Optional WebVTT captions/subtitles and creator-supplied voiceover/audio tracks.
+alter table public.posts add column if not exists subtitle_path text;
+alter table public.post_drafts
+  add column if not exists soundtrack_path text,
+  add column if not exists subtitle_path text;
+
+update storage.buckets
+set allowed_mime_types = array_append(allowed_mime_types, 'text/vtt')
+where id = 'tikora-media'
+  and not ('text/vtt' = any(allowed_mime_types));
+
+drop policy if exists "creators manage their own post drafts" on public.post_drafts;
+create policy "creators manage their own post drafts"
+on public.post_drafts for all to authenticated
+using (owner_id = (select auth.uid()))
+with check (
+  owner_id = (select auth.uid())
+  and (
+    soundtrack_path is null
+    or ((storage.foldername(soundtrack_path))[1] = 'drafts' and (storage.foldername(soundtrack_path))[2] = (select auth.uid())::text)
+  )
+  and (
+    subtitle_path is null
+    or ((storage.foldername(subtitle_path))[1] = 'drafts' and (storage.foldername(subtitle_path))[2] = (select auth.uid())::text)
+  )
+);
+
+drop policy if exists "Tikora draft supporting media visible to owner" on storage.objects;
+create policy "Tikora draft supporting media visible to owner"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and (storage.foldername(name))[1] = 'drafts'
+  and (storage.foldername(name))[2] = (select auth.uid())::text
+  and exists (
+    select 1 from public.post_drafts d
+    where d.owner_id = (select auth.uid())
+      and (d.soundtrack_path = storage.objects.name or d.subtitle_path = storage.objects.name)
+  )
+);
+
+drop policy if exists "Tikora post subtitles visible to post audience" on storage.objects;
+create policy "Tikora post subtitles visible to post audience"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and exists (
+    select 1 from public.posts p
+    where p.subtitle_path = storage.objects.name
+      and (storage.foldername(name))[2] = p.author_id::text
+      and (
+        p.author_id = (select auth.uid())
+        or (
+          p.status = 'published'
+          and (
+            p.visibility = 'public'
+            or (p.visibility = 'followers' and exists (
+              select 1 from public.follows f
+              where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+            ))
+          )
+        )
+      )
+  )
+);
+
