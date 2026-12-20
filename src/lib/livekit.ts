@@ -85,25 +85,73 @@ export async function enableTikoraPublisherMedia(
   }
   // Microphone denial must not cancel a camera or gameplay LIVE.
   if (mode === 'camera') {
-    try {
-      if (quality === 'Standard') await room.localParticipant.setCameraEnabled(true, { facingMode: 'user', resolution: VideoPresets.h720.resolution })
-      else if (quality === 'High') await room.localParticipant.setCameraEnabled(true, { facingMode: 'user', resolution: VideoPresets.h1080.resolution })
-      else await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
+    const participant = room.localParticipant
+    const resolution = quality === 'Standard'
+      ? VideoPresets.h720.resolution
+      : quality === 'High' ? VideoPresets.h1080.resolution : undefined
+    const baseOptions = resolution ? { resolution } : {}
+    const cameraAttempts: Array<() => Promise<void>> = [
+      () => participant.setCameraEnabled(true, { ...baseOptions, facingMode: 'user' }),
+      // Some desktop webcams and Android WebViews reject facingMode even
+      // though a usable camera is available. Retry with the browser default.
+      () => participant.setCameraEnabled(true, baseOptions),
+    ]
 
-      // Do not report a successful camera start unless LiveKit actually created
-      // a live camera track. This catches the silent "LIVE but black" state.
-      const cameraPublication = [...room.localParticipant.videoTrackPublications.values()]
-        .find((publication) => publication.source === Track.Source.Camera)
-      const cameraTrack = cameraPublication?.track?.mediaStreamTrack
-      if (!cameraTrack || cameraTrack.readyState !== 'live') {
-        throw new Error('The camera was enabled, but LiveKit did not create a live video track. Check camera permission and close other apps using the camera, then retry.')
+    try {
+      if (typeof navigator !== 'undefined' && navigator.mediaDevices?.enumerateDevices) {
+        const cameras = (await navigator.mediaDevices.enumerateDevices())
+          .filter((device) => device.kind === 'videoinput' && device.deviceId)
+        for (const camera of cameras) {
+          cameraAttempts.push(() => participant.setCameraEnabled(true, {
+            ...baseOptions,
+            deviceId: camera.deviceId,
+          }))
+        }
       }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Camera access failed.'
+    } catch {
+      // Device enumeration can be restricted before permission; the browser
+      // default capture attempt above remains available.
+    }
+
+    let cameraStarted = false
+    let lastCameraError: unknown = null
+    for (let attempt = 0; attempt < cameraAttempts.length; attempt += 1) {
+      try {
+        if (attempt > 0) await participant.setCameraEnabled(false).catch(() => undefined)
+        await cameraAttempts[attempt]()
+        const publication = [...participant.videoTrackPublications.values()]
+          .find((item) => item.source === Track.Source.Camera && item.track)
+        const mediaTrack = publication?.track?.mediaStreamTrack
+        if (!mediaTrack || mediaTrack.readyState !== 'live') {
+          throw new Error('LiveKit did not produce a live camera track.')
+        }
+        if (mediaTrack.muted) {
+          const unmuted = await new Promise<boolean>((resolve) => {
+            const timeout = setTimeout(() => finish(false), 2500)
+            const finish = (value: boolean) => {
+              clearTimeout(timeout)
+              mediaTrack.removeEventListener('unmute', onUnmute)
+              resolve(value)
+            }
+            const onUnmute = () => finish(true)
+            mediaTrack.addEventListener('unmute', onUnmute, { once: true })
+            if (!mediaTrack.muted) finish(true)
+          })
+          if (!unmuted) throw new Error('The selected camera did not begin sending video.')
+        }
+        cameraStarted = true
+        break
+      } catch (error) {
+        lastCameraError = error
+      }
+    }
+
+    if (!cameraStarted) {
+      const message = lastCameraError instanceof Error ? lastCameraError.message : 'Camera access failed.'
       if (/notallowederror|permission|denied/i.test(message)) {
         throw new Error('Tikora needs camera permission to start a video LIVE. Allow camera access in your browser or device settings, then try again.')
       }
-      throw new Error('Tikora could not start your camera: ' + message)
+      throw new Error('Tikora could not start a working camera: ' + message)
     }
   }
   try {
