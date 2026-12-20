@@ -6444,6 +6444,20 @@ function App() {
           {screen === 'settings' && renderSettings()}
           {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
+          {(![
+            'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
+            'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
+            'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
+            'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper',
+          ] as string[]).includes(screen) || (screen === 'admin' && !isAdmin)) && (
+            <section className="screen-fallback" role="status" aria-live="polite">
+              <div className="screen-fallback-icon" aria-hidden="true">◎</div>
+              <p className="eyebrow">TIKORA</p>
+              <h1>This page is unavailable</h1>
+              <p>We couldn't display this destination. No page should leave you staring at an empty screen.</p>
+              <button type="button" className="button button-primary" onClick={() => setScreen('home')}>Return to Home</button>
+            </section>
+          )}
         </main>
       </div>
 
