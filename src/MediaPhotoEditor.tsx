@@ -42,7 +42,7 @@ export default function MediaPhotoEditor({ files, onExport, onNotice }: Props) {
         await image.decode()
         const sourceRatio = image.naturalWidth / image.naturalHeight
         const targetRatio = ASPECTS[aspect] || sourceRatio
-        const maxDimension = 2048
+        const maxDimension = Math.min(2048, Math.max(image.naturalWidth, image.naturalHeight))
         const width = targetRatio >= 1 ? maxDimension : Math.round(maxDimension * targetRatio)
         const height = targetRatio >= 1 ? Math.round(maxDimension / targetRatio) : maxDimension
         const canvas = document.createElement('canvas')
