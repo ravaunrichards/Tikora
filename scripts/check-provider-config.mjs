@@ -60,8 +60,15 @@ for (const [name, source] of [
     name + ' must convert secure WebSocket URLs to HTTPS for server SDK calls.')
   assert.match(source, /endpoint\.protocol !== 'https:' && endpoint\.hostname !== 'localhost'/,
     name + ' must reject insecure non-local server API endpoints.')
-  assert.match(source, /new RoomServiceClient\(liveKitHttpUrl\(/,
-    name + ' must pass an HTTP(S) URL to RoomServiceClient.')
+  if (name === 'participant management') {
+    assert.match(source, /livekitHttpEndpoint = liveKitHttpUrl\(livekitUrl\)/,
+      name + ' must validate and normalize its LiveKit URL before participant mutations.')
+    assert.match(source, /new RoomServiceClient\(livekitHttpEndpoint,/,
+      name + ' must pass the prevalidated HTTP(S) URL to RoomServiceClient.')
+  } else {
+    assert.match(source, /new RoomServiceClient\(liveKitHttpUrl\(/,
+      name + ' must pass an HTTP(S) URL to RoomServiceClient.')
+  }
 }
 assert.match(livekitToken, /new RoomServiceClient\(liveKitHttpUrl\(livekitUrlRaw\)/)
 console.log('Verified LiveKit browser WSS URLs are normalized to HTTPS for all server-side RoomServiceClient calls.')
