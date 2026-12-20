@@ -17,7 +17,7 @@ test('Phase 5 schema migration is ordered before Phase 6 ranking functions', asy
 
 test('recommendation preference, view history and feedback tables are protected by RLS', () => {
   for (const table of ['user_recommendation_preferences', 'post_view_events', 'post_recommendation_feedback']) {
-    assert.match(migration, new RegExp('alter table public\\.' + table + ' enable row level security', 'i'))
+    assert.match(migration, new RegExp('alter table public\\\\.' + table + ' enable row level security', 'i'))
   }
   assert.match(migration, /users manage their recommendation preferences/i)
   assert.match(migration, /users record their own post views/i)
@@ -30,7 +30,7 @@ test('server-side discovery, search and ranking RPCs use real platform tables', 
     'search_tikora_creators', 'search_tikora_posts',
     'get_tikora_creator_rankings', 'get_tikora_host_rankings',
     'get_tikora_gifter_rankings', 'get_tikora_live_discovery',
-  ]) assert.match(migration, new RegExp('function public\\.' + rpc + '\\b', 'i'))
+  ]) assert.match(migration, new RegExp('function public\\\\.' + rpc + '\\\\b', 'i'))
   assert.match(migration, /public\\.post_likes/i)
   assert.match(migration, /public\\.comments/i)
   assert.match(migration, /public\\.post_reposts/i)
@@ -45,8 +45,8 @@ test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls 
     'get_tikora_gifter_rankings', 'get_tikora_live_discovery',
     'set_tikora_recommendation_preferences', 'reset_tikora_recommendation_preferences',
     'record_tikora_post_view', 'set_tikora_post_recommendation_feedback',
-  ]) assert.match(hub, new RegExp("rpc\\('" + rpc + "'"))
-  assert.doesNotMatch(hub, /notify=\{onNotify\}/)
+  ]) assert.match(hub, new RegExp("rpc\\\\('" + rpc + "'"))
+  assert.doesNotMatch(hub, /notify=\\{onNotify\\}/)
   assert.match(hub, /value="day"/)
   assert.match(hub, /value="week"/)
   assert.match(hub, /value="month"/)
