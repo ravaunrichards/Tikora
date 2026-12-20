@@ -1,0 +1,142 @@
+# Free preview blueprint only; not a production sizing recommendation.
+services:
+  - type: web
+    name: tikora-api-gateway-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: api-gateway
+      - key: SERVICE_NAME
+        value: tikora-api-gateway-v2
+  - type: web
+    name: tikora-identity-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: identity
+      - key: SERVICE_NAME
+        value: tikora-identity-v2
+  - type: web
+    name: tikora-social-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: social
+      - key: SERVICE_NAME
+        value: tikora-social-v2
+  - type: web
+    name: tikora-live-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: live
+      - key: SERVICE_NAME
+        value: tikora-live-v2
+  - type: web
+    name: tikora-messaging-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: messaging
+      - key: SERVICE_NAME
+        value: tikora-messaging-v2
+  - type: web
+    name: tikora-media-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: media
+      - key: SERVICE_NAME
+        value: tikora-media-v2
+  - type: web
+    name: tikora-commerce-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: commerce
+      - key: SERVICE_NAME
+        value: tikora-commerce-v2
+  - type: web
+    name: tikora-notifications-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: notifications
+      - key: SERVICE_NAME
+        value: tikora-notifications-v2
+  - type: web
+    name: tikora-moderation-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: moderation
+      - key: SERVICE_NAME
+        value: tikora-moderation-v2
+  - type: web
+    name: tikora-admin-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: admin
+      - key: SERVICE_NAME
+        value: tikora-admin-v2
