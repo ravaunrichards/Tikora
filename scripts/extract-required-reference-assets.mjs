@@ -29,8 +29,24 @@ for (const item of selections) {
   if (!asset || !asset.rawUrl) {
     throw new Error('Required permanent reference mapping is missing: ' + item.source)
   }
-  const response = await fetch(asset.rawUrl)
-  if (!response.ok) throw new Error('Unable to fetch permanent reference asset (' + response.status + '): ' + asset.rawUrl)
+  // GitHub raw-content endpoints can throttle the 51-file extraction job.
+  // Retry transient rate limits and server errors instead of failing the full
+  // build on a temporary 429. Respect Retry-After when GitHub provides it.
+  let response
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    response = await fetch(asset.rawUrl)
+    if (response.ok) break
+    const retryable = response.status === 429 || response.status >= 500
+    if (!retryable || attempt === 5) {
+      throw new Error('Unable to fetch permanent reference asset (' + response.status + '): ' + asset.rawUrl)
+    }
+    const retryAfter = Number(response.headers.get('retry-after'))
+    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(retryAfter * 1000, 30000)
+      : Math.min(1000 * (2 ** attempt), 16000)
+    console.warn('Temporary HTTP ' + response.status + ' while fetching reference asset; retrying in ' + delayMs + 'ms.')
+    await new Promise((resolve) => setTimeout(resolve, delayMs))
+  }
   const destination = join(outputRoot, item.output)
   await mkdir(dirname(destination), { recursive: true })
   await writeFile(destination, Buffer.from(await response.arrayBuffer()))
