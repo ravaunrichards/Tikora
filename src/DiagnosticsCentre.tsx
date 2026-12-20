@@ -28,67 +28,85 @@ export default function DiagnosticsCentre() {
     const results: CheckResult[] = []
     const add = (result: CheckResult) => results.push(result)
 
-    add({
-      id: 'frontend',
-      label: 'Frontend runtime',
-      status: typeof window !== 'undefined' && typeof navigator !== 'undefined' ? 'passed' : 'failed',
-      detail: typeof window !== 'undefined' ? 'Browser runtime is available.' : 'Browser runtime is unavailable.',
-    })
+    try {
+      const browserAvailable = typeof window !== 'undefined' && typeof navigator !== 'undefined'
+      add({
+        id: 'frontend',
+        label: 'Frontend runtime',
+        status: browserAvailable ? 'passed' : 'failed',
+        detail: browserAvailable ? 'Browser runtime is available.' : 'Browser runtime is unavailable.',
+      })
 
-    add({
-      id: 'supabase-config',
-      label: 'Supabase client configuration',
-      status: isSupabaseConfigured && supabase ? 'passed' : 'failed',
-      detail: isSupabaseConfigured && supabase
-        ? 'Supabase client is configured. Credentials are not displayed.'
-        : 'Supabase client is not configured. Check deployment environment variables in the secure hosting control panel.',
-    })
-
-    if (supabase) {
-      try {
-        const { error } = await supabase.auth.getSession()
+      if (!isSupabaseConfigured || !supabase) {
         add({
-          id: 'auth-service',
-          label: 'Supabase authentication service',
-          status: error ? 'failed' : 'passed',
-          detail: error ? safeMessage(error) : 'Authentication endpoint responded successfully. Session presence is not required for this connectivity check.',
+          id: 'supabase-config',
+          label: 'Supabase client configuration',
+          status: 'warning',
+          detail: 'Supabase is not configured in this environment. This is expected in an offline/local preview and is not reported as a service failure.',
         })
-      } catch (error) {
-        add({ id: 'auth-service', label: 'Supabase authentication service', status: 'failed', detail: safeMessage(error) })
+        add({ id: 'auth-service', label: 'Supabase authentication service', status: 'warning', detail: 'Not tested because Supabase is not configured.' })
+        add({ id: 'database-rpc', label: 'Protected database RPC', status: 'warning', detail: 'Not tested because Supabase is not configured.' })
+      } else {
+        add({
+          id: 'supabase-config',
+          label: 'Supabase client configuration',
+          status: 'passed',
+          detail: 'Supabase client is configured. Credentials are not displayed.',
+        })
+
+        let authenticatedUserId: string | null = null
+        try {
+          // getUser() verifies the current user with the Auth server; getSession() only reads local session state.
+          const { data, error } = await supabase.auth.getUser()
+          if (error) {
+            add({ id: 'auth-service', label: 'Supabase authentication service', status: 'failed', detail: safeMessage(error) })
+          } else if (!data.user) {
+            add({ id: 'auth-service', label: 'Supabase authentication service', status: 'warning', detail: 'The Auth service responded, but no signed-in user is available. Sign in again to run administrator database checks.' })
+          } else {
+            authenticatedUserId = data.user.id
+            add({ id: 'auth-service', label: 'Supabase authentication service', status: 'passed', detail: 'The Auth service verified the current signed-in user.' })
+          }
+        } catch (error) {
+          add({ id: 'auth-service', label: 'Supabase authentication service', status: 'failed', detail: safeMessage(error) })
+        }
+
+        if (authenticatedUserId) {
+          try {
+            const { error } = await supabase.rpc('admin_get_dashboard')
+            add({
+              id: 'database-rpc',
+              label: 'Protected database RPC',
+              status: error ? 'failed' : 'passed',
+              detail: error ? safeMessage(error) : 'The protected administrator dashboard RPC responded successfully.',
+            })
+          } catch (error) {
+            add({ id: 'database-rpc', label: 'Protected database RPC', status: 'failed', detail: safeMessage(error) })
+          }
+        } else {
+          add({ id: 'database-rpc', label: 'Protected database RPC', status: 'warning', detail: 'Not tested because there is no verified signed-in user. A missing session is not a database failure.' })
+        }
       }
 
-      try {
-        const { error } = await supabase.rpc('admin_get_dashboard')
-        add({
-          id: 'database-rpc',
-          label: 'Protected database RPC',
-          status: error ? 'failed' : 'passed',
-          detail: error ? safeMessage(error) : 'admin_get_dashboard returned successfully for the authenticated administrator.',
-        })
-      } catch (error) {
-        add({ id: 'database-rpc', label: 'Protected database RPC', status: 'failed', detail: safeMessage(error) })
-      }
-    } else {
-      add({ id: 'auth-service', label: 'Supabase authentication service', status: 'warning', detail: 'Skipped because Supabase is not configured.' })
-      add({ id: 'database-rpc', label: 'Protected database RPC', status: 'warning', detail: 'Skipped because Supabase is not configured.' })
+      add({
+        id: 'provider-scope',
+        label: 'External provider checks',
+        status: 'warning',
+        detail: 'LiveKit, PayPal, Render and Android are not probed from this browser check. Use their dedicated Admin Centre controls and CI workflows; no credentials are exposed here.',
+      })
+
+      const checkedAt = new Date().toISOString()
+      setChecks(results.map(result => ({ ...result, checkedAt })))
+      setLastRun(checkedAt)
+      const failed = results.filter(result => result.status === 'failed').length
+      const warnings = results.filter(result => result.status === 'warning').length
+      setSummary(failed
+        ? `${failed} check(s) failed. Review the evidence and recommended next steps.`
+        : warnings
+          ? 'No tested check failed. Some checks were skipped or require a separate provider verification.'
+          : 'All checks passed.')
+    } finally {
+      setRunning(false)
     }
-
-    add({
-      id: 'provider-scope',
-      label: 'External provider checks',
-      status: 'warning',
-      detail: 'LiveKit, PayPal, Render and Android are not probed from this browser check. Use their dedicated Admin Centre controls and CI workflows; no credentials are exposed here.',
-    })
-
-    const checkedAt = new Date().toISOString()
-    setChecks(results.map(result => ({ ...result, checkedAt })))
-    setLastRun(checkedAt)
-    const failed = results.filter(result => result.status === 'failed').length
-    const warnings = results.filter(result => result.status === 'warning').length
-    setSummary(failed ? `${failed} check(s) failed. Review the details and follow the recommended next steps.`
-      : warnings ? 'Core browser and Supabase checks passed; some external services were not tested by this browser run.'
-      : 'All checks passed.')
-    setRunning(false)
   }
 
   function exportReport() {
@@ -136,6 +154,6 @@ export default function DiagnosticsCentre() {
       </article>)}
       {!checks.length && <div className="diagnostics-empty">No diagnostic results yet. Run diagnostics to begin.</div>}
     </div>
-    <aside className="diagnostics-safety"><strong>Safety boundaries</strong><p>These checks do not restart services, change settings, modify database records, alter permissions, or perform payment operations. A failed check is not automatically repaired. Use the dedicated provider controls and approved deployment workflow for changes requiring elevated access.</p></aside>
+    <aside className="diagnostics-safety"><strong>Safety boundaries</strong><p>These checks do not restart services, change settings, modify database records, alter permissions, or perform payment operations. A failed check is based on an attempted operation and its returned error; skipped checks are reported as warnings. Use the dedicated provider controls and approved deployment workflow for changes requiring elevated access.</p></aside>
   </section>
 }
