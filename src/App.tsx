@@ -43,7 +43,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import './public-profile.css'
-import { TikoraIcon3D } from './TikoraIcon3D'
+import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
 type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
@@ -185,7 +185,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'discover', icon: 'friends', label: 'Friends' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
-  { id: 'inbox', icon: 'message-circle', label: 'Messages' },
+  { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -5725,6 +5725,22 @@ function App() {
                 <span><strong>{item.label}</strong><small>{item.id === 'admin' ? 'Open platform administration and controls.' : `Open ${item.label}.`}</small></span>
                 <i>→</i>
               </button>
+            ))}
+          </div>
+        </section>
+        <section className="panel-card tikora-icon-library-panel">
+          <div className="section-heading-row compact">
+            <div><div className="eyebrow">DESIGN SYSTEM</div><h2>Premium 3D icon library</h2></div>
+            <span className="period-chip">{TIKORA_ICON_LIBRARY.length} icons</span>
+          </div>
+          <p className="studio-muted">Tikora's shared icon collection uses a consistent glossy black, metallic gold and polished highlight finish across navigation, creation, LIVE, community, creator and account tools.</p>
+          <div className="tikora-icon-library-grid">
+            {TIKORA_ICON_LIBRARY.map((item) => (
+              <div className="tikora-icon-library-item" key={item.name} title={item.label}>
+                <span className="tikora-icon-library-art"><TikoraIcon3D name={item.name} size={34} /></span>
+                <strong>{item.label}</strong>
+                <small>{item.category}</small>
+              </div>
             ))}
           </div>
         </section>
