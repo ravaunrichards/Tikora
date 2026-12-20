@@ -21,7 +21,7 @@ The connected Supabase project reports `ACTIVE_HEALTHY`.
 
 | Inventory | Result |
 |---|---:|
-| Repository timestamped migration files | 83 |
+| Repository timestamped migration files | 84 |
 | Supabase migration history entries | 82 |
 | Repository public tables with RLS enabled | 75 of 75 |
 | Deployed Edge Functions | 17 of 17 ACTIVE |\n| Gift catalogue rows | 1,699 |\n| Active USD top-up packages | 7 |\n| Custom coin purchase range | 100–100,000 coins |\n| Top-up order records | 8 |\n| Active cron jobs | 2 (stories every 15 minutes; stale LIVE rooms every minute) |\n| Private storage buckets | `tikora-media` 25 MB; `tikora-replays` 50 MB |
@@ -30,11 +30,12 @@ The connected Supabase project reports `ACTIVE_HEALTHY`.
 
 The reconciliation branch now matches the production migration history for all 82 versions already recorded by Supabase. Six repository migration files were renamed to the exact version/name pairs already present in production, and the production-only `harden_security_definer_search_paths` migration was restored to the repository so a fresh local replay follows the deployed schema history.
 
-One repository migration remains intentionally unapplied in production:
+Two repository migrations remain intentionally unapplied in production:
 
 - `20261219150000_044_seed_tiktok_style_coin_packages`
+- `20261220081500_tikora_cleanup_private_header` — reconciles the scheduled cleanup job's private header with the Edge Function. Production was manually corrected and the active cron job now uses this header; this migration records the same configuration for repeatable fresh installs and future migration-managed environments.
 
-The repository therefore contains 83 timestamped migration files while production records 82 applied migrations. The remaining seed migration inserts the seven USD coin packages using conflict-safe inserts and enables the configured custom-purchase range. Do not infer that this migration has run in production. Before applying it, verify the existing package rows and settings, review the displayed pricing and applicable regional/store policies, and use the normal reviewed migration release process.
+The repository therefore contains 84 timestamped migration files while production records 82 applied migrations. The remaining seed migration inserts the seven USD coin packages using conflict-safe inserts and enables the configured custom-purchase range. Do not infer that this migration has run in production. Before applying it, verify the existing package rows and settings, review the displayed pricing and applicable regional/store policies, and use the normal reviewed migration release process.
 
 The reconciliation was validated by replaying all repository migrations against a disposable local Supabase stack. That proves the repository migration sequence can be replayed locally; it does not authorize a hosted migration or prove that the remaining seed migration should be applied immediately.
 
