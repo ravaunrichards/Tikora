@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
@@ -179,7 +179,6 @@ test('direct-message reads and read receipts remain scoped to the two participan
 
 
 test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anonymous callers', () => {
-  const { readdirSync } = await import('node:fs');
   const migrationDir = resolve(root, 'supabase/migrations');
   const migrationFiles = readdirSync(migrationDir)
     .filter((name) => name.endsWith('.sql'))
@@ -212,9 +211,9 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
       /auth\\.uid\\s*\\(\\s*\\)/i.test(definition.body);
     assert.ok(standardAdminGuard || superAdminGuard, name + ' must enforce administrator or Super Admin authorization');
 
-    assert.match(definition.migration, new RegExp('revoke\\\\s+all\\\\s+on\\\\s+function\\\\s+public\\\\.' + name + '\\\\(', 'i'),
+    assert.match(definition.migration, new RegExp(String.raw`revoke\\s+all\\s+on\\s+function\\s+public\\.${name}\\(`, 'i'),
       name + ' must revoke default PUBLIC/anon execution');
-    assert.match(definition.migration, new RegExp('grant\\\\s+execute\\\\s+on\\\\s+function\\\\s+public\\\\.' + name + '\\\\([\\\\s\\\\S]*?\\\\)\\\\s+to\\\\s+authenticated', 'i'),
+    assert.match(definition.migration, new RegExp(String.raw`grant\\s+execute\\s+on\\s+function\\s+public\\.${name}\\([\\s\\S]*?\\)\\s+to\\s+authenticated`, 'i'),
       name + ' must grant the authenticated API role explicitly');
   }
 });
