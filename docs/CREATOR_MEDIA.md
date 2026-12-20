@@ -33,3 +33,9 @@ Published and scheduled video posts are enqueued by a database trigger for serve
 To activate the processor, sync the Render blueprint and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the new worker. The key must remain server-side and must never be added to Vite/client variables. The Phase 5 migration must be applied to the dedicated Tikora Supabase project before queueing production jobs. The worker is not live until the Render resource is created and its environment is configured.
 
 Tikora does not yet have a contracted music-rights catalogue/provider integration or adaptive HLS/DASH rendition delivery. Creators must upload audio they own or are licensed to use. The current transcoder creates progressive MP4, not adaptive streaming.
+
+## Licensed music provider
+
+The Publishing Studio includes an Epidemic Sound catalogue picker. Tikora proxies search and track downloads through the authenticated media service; the provider key is never sent to the browser. The platform sends a stable SHA-256 pseudonymous user identifier to the provider. Published posts enqueue an export-usage report; scheduled posts are queued only when the scheduler releases them as published. The Render media worker sends the report and records success/failure in `licensed_music_usage_jobs`.
+
+Set `EPIDEMIC_SOUND_API_KEY` only in the Render media service and the Tikora media-processing worker. The provider's Free tier is for prototyping and cannot be used to launch; a paid commercial plan is required for end-user publishing rights. Epidemic Sound currently describes Scale as including a commercial licence and end-user coverage for social, in-app, web and digital-ad use, subject to the stated user eligibility and terms. Higher-volume or bespoke uses may require a Custom agreement. Do not enable public publishing with a prototype-only key.
