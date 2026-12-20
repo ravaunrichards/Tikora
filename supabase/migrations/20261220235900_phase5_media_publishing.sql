@@ -476,19 +476,47 @@ on public.creator_playlists for all to authenticated
 using (owner_id = (select auth.uid()))
 with check (owner_id = (select auth.uid()));
 
-create policy "playlist items visible with playlist audience"
+create policy "playlist items visible with playlist and post audience"
 on public.creator_playlist_items for select to authenticated
 using (
   exists (
-    select 1 from public.creator_playlists p
+    select 1
+    from public.creator_playlists p
+    join public.posts post on post.id = post_id
     where p.id = playlist_id
       and (
         p.owner_id = (select auth.uid())
-        or p.visibility = 'public'
-        or (p.visibility = 'followers' and exists (
-          select 1 from public.follows f
-          where f.follower_id = (select auth.uid()) and f.followed_id = p.owner_id
-        ))
+        or (
+          p.visibility = 'public'
+          and private.is_tikora_account_active(p.owner_id)
+          and not is_tikora_user_blocked(p.owner_id)
+          and post.status = 'published'
+          and (
+            post.author_id = (select auth.uid())
+            or post.visibility = 'public'
+            or (post.visibility = 'followers' and exists (
+              select 1 from public.follows f
+              where f.follower_id = (select auth.uid()) and f.followed_id = post.author_id
+            ))
+          )
+        )
+        or (
+          p.visibility = 'followers'
+          and private.is_tikora_account_active(p.owner_id)
+          and exists (
+            select 1 from public.follows f
+            where f.follower_id = (select auth.uid()) and f.followed_id = p.owner_id
+          )
+          and post.status = 'published'
+          and (
+            post.author_id = (select auth.uid())
+            or post.visibility = 'public'
+            or (post.visibility = 'followers' and exists (
+              select 1 from public.follows pf
+              where pf.follower_id = (select auth.uid()) and pf.followed_id = post.author_id
+            ))
+          )
+        )
       )
   )
 );
