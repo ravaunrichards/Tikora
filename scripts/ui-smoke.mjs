@@ -37,6 +37,12 @@ try {
   page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
   page.on('console', (message) => { if (message.type() === 'error') failures.push('console: ' + message.text()) })
   page.on('requestfailed', (request) => failures.push('request failed: ' + request.url() + ' · ' + (request.failure()?.errorText ?? 'unknown')))
+  page.on('response', async (response) => {
+    if (response.status() >= 400) {
+      const body = await response.text().catch(() => '')
+      failures.push('HTTP ' + response.status() + ' ' + response.url() + ' · ' + body.slice(0, 5000))
+    }
+  })
   await page.goto(origin, { waitUntil: 'domcontentloaded' })
   try {
     await page.locator('.app-frame').waitFor({ state: 'visible', timeout: 15000 })
