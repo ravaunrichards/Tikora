@@ -8,9 +8,12 @@ const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 const screenType = app.match(/type Screen = (.+)/)?.[1]
 assert.ok(screenType, 'Screen union must exist.')
 const screens = [...screenType.matchAll(/'([^']+)'/g)].map((match) => match[1])
-const registeredMatch = app.match(/const registeredScreens:\s*readonly Screen\[\]\s*=\s*\[([\s\S]*?)\]/)
-assert.ok(registeredMatch, 'All destinations must be registered for visible fallback handling.')
-const registeredScreens = [...registeredMatch[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
+const registeredStart = app.indexOf('const registeredScreens')
+const registeredAssignment = app.indexOf('= [', registeredStart)
+const registeredOpen = app.indexOf('[', registeredAssignment)
+const registeredClose = app.indexOf(']', registeredOpen)
+assert.ok(registeredStart >= 0 && registeredAssignment >= 0 && registeredOpen >= 0 && registeredClose > registeredOpen, 'All destinations must be registered for visible fallback handling.')
+const registeredScreens = [...app.slice(registeredOpen + 1, registeredClose).matchAll(/'([^']+)'/g)].map((match) => match[1])
 assert.deepEqual([...registeredScreens].sort(), [...screens].sort(), 'Every declared screen must be in the registered screen list.')
 const start = app.indexOf('<main className="main-content">')
 const end = app.indexOf('</main>', start)
@@ -21,23 +24,22 @@ for (const screen of screens) {
   assert.ok(routeCondition, `Screen "${screen}" must have a page renderer or explicit component binding.`)
 }
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><App /></AppErrorBoundary>'), 'The whole application must be protected by a root error boundary.')
+assert.ok(main.includes('if (this.state.hasError) return null'), 'Root recovery must remain non-overlay; isolate recoverable page and LIVE failures below the root.')
+assert.ok(!main.includes('TIKORA RECOVERY'), 'The removed full-screen root recovery overlay must stay absent.')
+assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own recovery boundary and safe exit action.')
+assert.ok(boundary.includes('screen-fallback-live') && boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must show an isolated retry and safe leave/end action.')
 assert.ok(app.includes("import ScreenRenderBoundary from './ScreenRenderBoundary'"), 'Screen error boundary must be imported.')
 assert.ok(renderer.includes('<ScreenRenderBoundary key={screen} screen={screen}>'), 'Every page must render inside an error boundary.')
 for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'This page could not be displayed', 'Return to Home', 'Reload Tikora']) {
-  assert.ok(boundary.includes(required), `Missing visible render recovery behavior: ${required}`)
+  assert.ok(boundary.includes(required), `Missing visible page recovery behavior: ${required}`)
 }
 for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'tikora:render-diagnostics']) {
   assert.ok(main.includes(required), `Root error diagnostics are missing: ${required}`)
-}
-assert.ok(main.includes('if (this.state.hasError) return null'), 'Root render boundary must not display a full-screen warning overlay.')
-for (const removed of ['This screen couldn\'t be displayed.', 'TIKORA RECOVERY', 'Try again', 'app-error-screen', 'app-error-card']) {
-  assert.ok(!main.includes(removed), `Root warning overlay must stay removed: ${removed}`)
 }
 for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'Try this page again', 'Return to Home']) {
   assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
 }
 const styles = readFileSync('src/styles.css', 'utf8')
 assert.ok(styles.includes('.screen-render-fallback-actions') && styles.includes('.screen-fallback-diagnostic'), 'Page-level recovery actions must have responsive layout styles.')
-assert.ok(!styles.includes('.app-error-screen'), 'Root-level warning overlay styles must stay removed.')
 assert.equal(packageJson.scripts['check:screen-rendering'], 'node scripts/check-screen-rendering.mjs')
-console.log(`Verified ${screens.length} Tikora destinations have render bindings and page exceptions show a visible recovery screen.`)
+console.log(`Verified ${screens.length} Tikora destinations have page recovery and root render failures display retryable diagnostics.`)

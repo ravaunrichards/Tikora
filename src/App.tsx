@@ -6566,6 +6566,12 @@ function App() {
 
       {activeRoom && (
         <div className="live-room-overlay">
+          <ScreenRenderBoundary
+            key={activeRoom.id ?? 'active-live-room'}
+            screen="LIVE room"
+            onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}
+            exitLabel={activeRoom.isMine ? 'End LIVE and close' : 'Leave LIVE'}
+          >
           <div className="room-topbar">
             <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
@@ -6888,6 +6894,7 @@ function App() {
             </div>
             <p className="demo-caption">Co-Hosts keep their independent Duo, Trio, Squad or Team 2v2 host role. When Multi-Guest is enabled, every active host and guest occupies a seat in the same selected LIVE grid.</p>
           </div></div>}
+          </ScreenRenderBoundary>
         </div>
       )}
 

@@ -3174,3 +3174,16 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     align-items: stretch;
   }
 }
+
+
+/* Isolated LIVE-room recovery: keep a room render exception inside the broadcast surface. */
+.live-room-overlay > .screen-fallback-live {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
