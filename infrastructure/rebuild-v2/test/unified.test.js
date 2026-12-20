@@ -47,6 +47,15 @@ test("messaging builds conversation summaries from RLS-filtered messages",async(
   assert.equal(data.conversations[0].peer_id,TEST_PEER);assert.equal(data.conversations[0].unread_count,1);assert.equal(data.conversations[0].peer_profile.username,"peer_creator");
  });
 });
+test("messaging reads saved per-conversation preferences under RLS",async()=>{
+ let seen;
+ const fetchImpl=supabaseMock((url,init)=>{seen={url,init};return new Response(JSON.stringify([{peer_id:TEST_PEER,muted_messages:true,muted_calls:false,pinned:true,bubble_style:"rounded",alert_tone:"chime"}]),{status:200,headers:{"content-type":"application/json"}});});
+ await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/inbox/preferences?peer_id="+TEST_PEER,{headers:domainHeaders});
+  const rows=await r.json();assert.equal(r.status,200);assert.equal(rows[0].muted_messages,true);assert.equal(rows[0].pinned,true);
+  assert.match(seen.url,/tikora_inbox_preferences/);assert.match(seen.url,/user_id=eq\./);assert.equal(seen.init.headers.authorization,"Bearer user-jwt");
+ });
+});
 test("moderation submits reports through the existing guarded RPC",async()=>{
  let seen;
  const fetchImpl=supabaseMock((url,init)=>{seen={url,init};return new Response('"report-id"',{status:200,headers:{"content-type":"application/json"}});});
