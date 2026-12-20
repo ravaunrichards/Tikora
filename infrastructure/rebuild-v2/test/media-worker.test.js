@@ -8,6 +8,6 @@ test("storage object paths encode each segment without losing separators", () =>
   assert.equal(storagePath("drafts/user-id/clip#1.webm"), "drafts/user-id/clip%231.webm");
 });
 
-test("media worker rejects traversal-like path separators as individual encoded segments", () => {
-  assert.equal(storagePath("../private/file.mp4"), ".. /private/file.mp4".replace(".. ", ".."));
+test("media worker rejects traversal-like storage paths", () => {
+  assert.throws(() => storagePath("../private/file.mp4"), /Invalid media storage path/);
 });
