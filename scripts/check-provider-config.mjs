@@ -20,10 +20,11 @@ assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-ke
 assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.env\.VITE_SUPABASE_ANON_KEY/)
 assert.match(envReference, /^VITE_SUPABASE_URL=https:\/\/wqakxkumflxptmhwktoz\.supabase\.co$/m)
 assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_[A-Za-z0-9_-]+$/m)
-for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_SERVICE_ROLE_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) {
+for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) {
   assert.match(envReference, new RegExp('^' + name + '=SET_IN_SECRET_MANAGER_DO_NOT_COMMIT$', 'm'),
     name + ' must not be stored as a committed environment value.')
 }
+assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
 assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
