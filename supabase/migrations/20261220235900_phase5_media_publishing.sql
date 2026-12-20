@@ -136,14 +136,14 @@ with check (
   and (
     soundtrack_path is null
     or (
-      (storage.foldername(soundtrack_path))[1] = 'posts'
+      (storage.foldername(soundtrack_path))[1] in ('posts','drafts')
       and (storage.foldername(soundtrack_path))[2] = (select auth.uid())::text
     )
   )
   and (
     subtitle_path is null
     or (
-      (storage.foldername(subtitle_path))[1] = 'posts'
+      (storage.foldername(subtitle_path))[1] in ('posts','drafts')
       and (storage.foldername(subtitle_path))[2] = (select auth.uid())::text
     )
   )
@@ -372,7 +372,7 @@ create policy "Tikora post soundtrack visible to post audience"
 on storage.objects for select to authenticated
 using (
   bucket_id = 'tikora-media'
-  and (storage.foldername(name))[1] = 'posts'
+  and (storage.foldername(name))[1] in ('posts','drafts')
   and exists (
     select 1 from public.posts p
     where p.soundtrack_path = storage.objects.name
