@@ -44,6 +44,7 @@ for (const snippet of [
   'create policy "Tikora story media visible to story audience"',
   'create policy "Tikora draft media visible to its owner"',
   'create policy "Tikora primary post media visible to post audience"',
+  "(storage.foldername(name))[1] in ('posts','drafts')",
   'create policy "Tikora published carousel media visible to post audience"',
   'drop policy if exists "Tikora post media visible to post audience" on storage.objects',
   "p.status = 'published'",
