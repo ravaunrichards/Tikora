@@ -1,3 +1,4 @@
+import ScreenRenderBoundary from './ScreenRenderBoundary'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -45,6 +46,12 @@ import { TikoraIcon3D } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
 type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
+const registeredScreens: readonly Screen[] = [
+  'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
+  'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
+  'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper',
+]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -3408,7 +3415,7 @@ function App() {
           liveVideoEffectsRef.current = null
           await liveKitRoom.localParticipant.setCameraEnabled(false)
         } else {
-          await liveKitRoom.localParticipant.setCameraEnabled(true)
+          await liveKitRoom.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
         }
         setCameraOff(nextCameraOff)
       } catch (error) {
@@ -6418,6 +6425,9 @@ function App() {
           </div>
         </header>
         <main className="main-content">
+          <ScreenRenderBoundary key={screen} screen={screen}>
+            <>
+
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
@@ -6444,6 +6454,18 @@ function App() {
           {screen === 'settings' && renderSettings()}
           {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
+          {(!registeredScreens.includes(screen) || (screen === 'admin' && !isAdmin)) && (
+            <section className="screen-fallback" role="status" aria-live="polite">
+              <div className="screen-fallback-icon" aria-hidden="true">◎</div>
+              <p className="eyebrow">TIKORA</p>
+              <h1>This page is unavailable</h1>
+              <p>We couldn't display this destination. No page should leave you staring at an empty screen.</p>
+              <button type="button" className="button button-primary" onClick={() => setScreen('home')}>Return to Home</button>
+            </section>
+          )}
+
+            </>
+          </ScreenRenderBoundary>
         </main>
       </div>
 

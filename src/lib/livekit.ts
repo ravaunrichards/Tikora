@@ -86,9 +86,18 @@ export async function enableTikoraPublisherMedia(
   // Microphone denial must not cancel a camera or gameplay LIVE.
   if (mode === 'camera') {
     try {
-      if (quality === 'Standard') await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h720.resolution })
-      else if (quality === 'High') await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h1080.resolution })
-      else await room.localParticipant.setCameraEnabled(true)
+      if (quality === 'Standard') await room.localParticipant.setCameraEnabled(true, { facingMode: 'user', resolution: VideoPresets.h720.resolution })
+      else if (quality === 'High') await room.localParticipant.setCameraEnabled(true, { facingMode: 'user', resolution: VideoPresets.h1080.resolution })
+      else await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
+
+      // Do not report a successful camera start unless LiveKit actually created
+      // a live camera track. This catches the silent "LIVE but black" state.
+      const cameraPublication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((publication) => publication.source === Track.Source.Camera)
+      const cameraTrack = cameraPublication?.track?.mediaStreamTrack
+      if (!cameraTrack || cameraTrack.readyState !== 'live') {
+        throw new Error('The camera was enabled, but LiveKit did not create a live video track. Check camera permission and close other apps using the camera, then retry.')
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Camera access failed.'
       if (/notallowederror|permission|denied/i.test(message)) {

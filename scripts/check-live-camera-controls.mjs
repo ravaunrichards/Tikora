@@ -40,6 +40,12 @@ for (const snippet of [
   'orientation.unlock?.()',
 ]) assert.ok(livekit.includes(snippet), 'Missing camera/orientation implementation: ' + snippet)
 
+for (const snippet of [
+  "facingMode: 'user'",
+  "publication.source === Track.Source.Camera",
+  "cameraTrack.readyState !== 'live'",
+]) assert.ok(livekit.includes(snippet), 'Missing LIVE camera capture validation: ' + snippet)
+
 assert.equal(packageJson.scripts['check:live-camera-controls'], 'node scripts/check-live-camera-controls.mjs')
 assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must execute camera-control regression checks')
 
