@@ -70,10 +70,11 @@ The S3 keys are server-side credentials with broad bucket access. Use a dedicate
 
 Required Supabase Edge Function secrets:
 
-- `PAYPAL_CLIENT_ID`
-- `PAYPAL_CLIENT_SECRET`
-- `PAYPAL_API_BASE` — exactly `https://api-m.paypal.com` for live or `https://api-m.sandbox.paypal.com` for sandbox.
-- `PAYPAL_WEBHOOK_ID` — the registered webhook ID used for signature verification.
+**Sandbox:** `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE=https://api-m.sandbox.paypal.com`, `PAYPAL_SANDBOX_WEBHOOK_ID`.
+
+**Live:** `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE=https://api-m.paypal.com`, `PAYPAL_LIVE_WEBHOOK_ID`.
+
+Legacy `PAYPAL_*` aliases are supported for existing live deployments only; prefer explicit environment-specific secrets.
 
 The public app URL is already stored in Vault as `tikora_app_url` and is read by the checkout and health functions through a service-role-only RPC. Do not add a duplicate `TIKORA_APP_URL` Edge Function secret. If the Render domain changes, update the Vault secret and re-run the health check.
 
@@ -83,7 +84,9 @@ The PayPal webhook callback URL is:
 https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/paypal-webhook
 ```
 
-Subscribe the webhook to `PAYMENT.CAPTURE.COMPLETED`. The private provider-health endpoint verifies the PayPal OAuth credentials and checks that the configured webhook ID exists for that app. It does not create orders or charge a payment method.
+For sandbox, use `https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/paypal-webhook-sandbox`.
+
+Subscribe each environment's webhook to `PAYMENT.CAPTURE.COMPLETED`. The provider-health endpoint checks sandbox and live OAuth credentials and webhook IDs separately. It does not create orders or charge a payment method.
 
 The connected `wallet_topup_packages` table currently contains seven active USD packages, and custom purchases are enabled from 100 to 100,000 coins. The `wallet_topup_orders` table contains eight records. PayPal provider-health was not invoked in this audit, so verify merchant OAuth and the registered `PAYMENT.CAPTURE.COMPLETED` webhook before treating live checkout as ready. Do not alter prices or credit coins without an approved policy and verified capture.
 
