@@ -436,43 +436,12 @@ function LiveKitLocalPreview({
   stickers: string[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [playbackStatus, setPlaybackStatus] = useState<'waiting' | 'playing' | 'blocked'>('waiting')
-  const [playbackMessage, setPlaybackMessage] = useState('Waiting for camera video…')
   const stickerIcons = stickers.map((name) => creatorStickers.find((item) => item.name === name)?.icon ?? '').filter(Boolean)
 
   useEffect(() => {
     let disposed = false
     const attached = new Map<Track, HTMLMediaElement>()
     const cleanups = new Map<HTMLVideoElement, () => void>()
-
-    let videoHasPlayed = false
-    let noVideoTimeout = 0
-    const reportStatus = (status: 'waiting' | 'playing' | 'blocked', message: string) => {
-      if (disposed) return
-      if (noVideoTimeout) window.clearTimeout(noVideoTimeout)
-      noVideoTimeout = 0
-      if (status === 'playing') {
-        videoHasPlayed = true
-      } else if (status === 'waiting') {
-        videoHasPlayed = false
-        // Re-arm when video stalls or the camera is re-enabled. A resolved
-        // play() promise is not proof that a frame was actually rendered.
-        noVideoTimeout = window.setTimeout(() => {
-          if (disposed || videoHasPlayed) return
-          const message = attached.size === 0
-            ? 'Tikora is connected, but no camera video track was published. Check camera permission, close other apps using the camera, then turn the camera off and on.'
-            : 'Tikora attached your camera, but no video frames arrived. Check camera permission and your connection, then turn the camera off and on to retry.'
-          reportStatus('blocked', message)
-        }, 12000)
-      }
-      setPlaybackStatus(status)
-      setPlaybackMessage(message)
-    }
-
-    // A connected LIVE must never sit on a black stage indefinitely. If the
-    // camera track is missing or produces no playable frames, show a durable
-    // diagnostic in the video tile instead of leaving a silent black screen.
-    reportStatus('waiting', 'Waiting for camera video…')
 
     const attachPublication = (publication: { track?: Track | null }) => {
       const track = publication.track
@@ -490,59 +459,32 @@ function LiveKitLocalPreview({
           element.muted = true
           element.playsInline = true
           element.disablePictureInPicture = true
-          reportStatus('waiting', 'Camera connected. Waiting for the first video frame…')
-
-          const retryVideoPlayback = () => {
-            if (!element.isConnected || disposed) return
-            void element.play().catch((error: unknown) => {
-              const detail = error instanceof Error ? error.message : 'The browser did not provide a playback reason.'
-              reportStatus('blocked', 'Camera preview could not start: ' + detail)
-            })
-          }
-          const onPlaying = () => reportStatus('playing', '')
-          const onWaiting = () => reportStatus('waiting', 'Camera is connected, but Tikora is waiting for video frames…')
-          const onError = () => {
-            const detail = element.error?.message || (element.error ? 'Media error code ' + element.error.code : 'Unknown media error')
-            reportStatus('blocked', 'Camera video playback failed: ' + detail)
+          const retryPlayback = () => {
+            if (!disposed && element.isConnected) void element.play().catch(() => undefined)
           }
           const mediaTrack = track.mediaStreamTrack
-          const onTrackMuted = () => reportStatus('waiting', 'The camera track is muted. Check camera access and turn the camera back on.')
-          const onTrackUnmuted = () => {
-            reportStatus('waiting', 'Camera track resumed. Waiting for video…')
-            retryVideoPlayback()
-          }
-
-          element.addEventListener('loadedmetadata', retryVideoPlayback)
-          element.addEventListener('canplay', retryVideoPlayback)
-          element.addEventListener('playing', onPlaying)
-          element.addEventListener('waiting', onWaiting)
-          element.addEventListener('error', onError)
-          mediaTrack?.addEventListener('mute', onTrackMuted)
-          mediaTrack?.addEventListener('unmute', onTrackUnmuted)
+          element.addEventListener('loadedmetadata', retryPlayback)
+          element.addEventListener('canplay', retryPlayback)
+          element.addEventListener('playing', retryPlayback)
+          mediaTrack?.addEventListener('unmute', retryPlayback)
           cleanups.set(element, () => {
-            element.removeEventListener('loadedmetadata', retryVideoPlayback)
-            element.removeEventListener('canplay', retryVideoPlayback)
-            element.removeEventListener('playing', onPlaying)
-            element.removeEventListener('waiting', onWaiting)
-            element.removeEventListener('error', onError)
-            mediaTrack?.removeEventListener('mute', onTrackMuted)
-            mediaTrack?.removeEventListener('unmute', onTrackUnmuted)
+            element.removeEventListener('loadedmetadata', retryPlayback)
+            element.removeEventListener('canplay', retryPlayback)
+            element.removeEventListener('playing', retryPlayback)
+            mediaTrack?.removeEventListener('unmute', retryPlayback)
           })
         }
 
         container.appendChild(element)
         attached.set(track, element)
         if (element instanceof HTMLVideoElement) {
-          // A muted inline preview is allowed to autoplay on mobile browsers.
-          // Retry after metadata and canplay, and surface any rejected play().
-          void element.play().catch((error: unknown) => {
-            const detail = error instanceof Error ? error.message : 'The browser did not provide a playback reason.'
-            reportStatus('blocked', 'Camera preview could not start: ' + detail)
-          })
+          // Do not cover the camera with a diagnostic overlay while mobile
+          // WebViews are still starting playback. Keep retrying silently.
+          void element.play().catch(() => undefined)
         }
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : 'Unknown video attachment error.'
-        reportStatus('blocked', 'Tikora could not attach your camera video: ' + detail)
+      } catch {
+        // The published track remains active; a later publication event or
+        // camera toggle will attach it again without replacing the LIVE stage.
       }
     }
 
@@ -558,7 +500,6 @@ function LiveKitLocalPreview({
       track.detach(element)
       element.remove()
       attached.delete(track)
-      reportStatus('waiting', 'Waiting for camera video…')
     }
 
     const onLocalTrackPublished = (publication: { track?: Track | null }) => attachPublication(publication)
@@ -570,7 +511,6 @@ function LiveKitLocalPreview({
 
     return () => {
       disposed = true
-      if (noVideoTimeout) window.clearTimeout(noVideoTimeout)
       room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
       room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
       for (const [track, element] of attached) {
@@ -583,14 +523,8 @@ function LiveKitLocalPreview({
     }
   }, [room, effectName])
 
-  const showPlaybackMessage = playbackStatus !== 'playing'
   return <div className="livekit-local-preview" aria-label="Your live video preview">
     <div className="livekit-local-video-media" ref={containerRef} />
-    {showPlaybackMessage && <div className="livekit-preview-diagnostic" role="status" aria-live="polite">
-      <strong>{playbackStatus === 'blocked' ? 'Camera preview problem' : 'Starting camera'}</strong>
-      <span>{playbackMessage}</span>
-      {playbackStatus === 'blocked' && <small>Check Tikora camera permission, then switch the camera off and on to retry.</small>}
-    </div>}
     {(overlayText.trim() || stickerIcons.length > 0) && <div className="livekit-creator-overlays">
       {stickerIcons.map((icon, index) => <span className="livekit-creator-sticker" key={index}>{icon}</span>)}
       {overlayText.trim() && <span className={'livekit-creator-text overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText}</span>}
@@ -3246,6 +3180,7 @@ function App() {
 
   async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (liveConnectBusy) return
     const me: Creator = {
       id: session?.user.id ?? 'you',
       name: session?.user.user_metadata?.display_name ?? profileDisplayName,
