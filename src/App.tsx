@@ -6523,7 +6523,7 @@ function App() {
       <div className="app-main">
         <header className="topbar">
           <div className="mobile-brand"><Brand /></div>
-          <div className="topbar-search" onClick={() => setScreen('discover')}><TikoraIcon3D name="search" size={20} /><span>Search Tikora</span><kbd>⌘ K</kbd></div>
+          <button type="button" className="topbar-search" aria-label="Search Tikora and explore creators" onClick={() => setScreen('discover')}><TikoraIcon3D name="search" size={20} /><span>Search Tikora</span><kbd>⌘ K</kbd></button>
           <div className="topbar-actions">
             {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre"><TikoraIcon3D name="admin" size={20} /></button>}
             <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs"><TikoraIcon3D name="help" size={20} /></button>
