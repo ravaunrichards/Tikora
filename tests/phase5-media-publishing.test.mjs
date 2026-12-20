@@ -41,6 +41,9 @@ for (const snippet of [
   'private.publish_due_tikora_posts()',
   'tikora-publish-scheduled-posts',
   'private.notify_tikora_post_mentions()',
+  'create table if not exists public.creator_playlists',
+  'create table if not exists public.creator_playlist_items',
+  'playlist items visible with playlist and post audience',
   'file_size_limit = 262144000',
 ]) {
   assert.ok(migration.includes(snippet), 'Phase 5 migration is missing: ' + snippet)
