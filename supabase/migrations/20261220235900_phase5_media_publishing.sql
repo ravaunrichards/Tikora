@@ -126,6 +126,9 @@ with check (
   and exists (select 1 from public.post_drafts d where d.id = draft_id and d.owner_id = (select auth.uid()))
 );
 
+-- Subtitle path is part of the post contract used by the insert policy below.
+alter table public.posts add column if not exists subtitle_path text;
+
 -- Restrict newly created post references to objects in the authenticated author's own media folders.
 drop policy if exists "users can publish their own posts" on public.posts;
 drop policy if exists "active accounts can create posts" on public.posts;
