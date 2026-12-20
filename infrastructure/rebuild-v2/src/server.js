@@ -96,7 +96,7 @@ function makeServer(options={}){
    if(!trackIds.length)return send(res,400,{error:"At least one licensed track ID is required."},id);
    const upstream=await fetcher("https://api.epidemicsound.com/v0/usage",{method:"POST",headers:{accept:"application/json","content-type":"application/json",authorization:"Bearer "+apiKey,"x-partner-user-id":crypto.createHash("sha256").update(auth.user.id).digest("hex")},body:JSON.stringify({eventType:"EXPORTED",platform,trackIds}),signal:AbortSignal.timeout(15000)});
    const text=await upstream.text();
-   return send(res,upstream.status,upstream.ok?{reported:true,providerResponse:parse(text)}:parse(text),id);
+   return upstream.ok?send(res,200,{reported:true,providerResponse:text?parse(text):null},id):send(res,upstream.status,parse(text),id);
   }
   const jsonBody=async()=>{try{const raw=await bodyOf(req);return raw.length?JSON.parse(raw.toString("utf8")):{};}catch{return null;}};
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
