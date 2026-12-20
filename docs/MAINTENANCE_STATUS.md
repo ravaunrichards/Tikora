@@ -13,7 +13,7 @@ This is a point-in-time audit. Re-run the checks before a production release; pr
 - Kept major-version-sensitive TypeScript, Capacitor, LiveKit and Supabase CLI versions pinned pending compatibility testing. TypeScript 7 is a major-version change and should be assessed separately rather than silently introduced.
 - Updated GitHub Actions to current Node 24-compatible major releases: checkout v7, setup-node v7, setup-java v6, Gradle setup v6, upload-artifact v7 and softprops/action-gh-release v3.
 - Added weekly Dependabot checks for npm dependencies and GitHub Actions.
-- CI currently generates `package-lock.json` via `npm install`. This branch adds an artifact step to preserve that generated lockfile so it can be committed and subsequent CI/Android installs can move to `npm ci`. Until the lockfile is committed, dependency resolution is not fully reproducible.
+- CI currently generates `package-lock.json` via `npm install`, uploads it as an artifact and commits it to the same-repository maintenance PR branch. After the lockfile is present, CI and Android delivery will switch to `npm ci`. Until that lockfile commit lands, dependency resolution is not fully reproducible.
 
 ## Connected production inventory
 
