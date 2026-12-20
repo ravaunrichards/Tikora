@@ -26,8 +26,12 @@ assert.ok(renderer.includes('<ScreenRenderBoundary key={screen} screen={screen}>
 for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'This page could not be displayed', 'Return to Home', 'Reload Tikora']) {
   assert.ok(boundary.includes(required), `Missing visible render recovery behavior: ${required}`)
 }
-for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'Try again', 'Reload Tikora', 'tikora:render-diagnostics']) {
-  assert.ok(main.includes(required), `Root recovery is missing diagnostic/retry behavior: ${required}`)
+for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'tikora:render-diagnostics']) {
+  assert.ok(main.includes(required), `Root error diagnostics are missing: ${required}`)
+}
+assert.ok(main.includes('if (this.state.hasError) return null'), 'Root render failures must not show the removed recovery panel.')
+for (const removed of ['TIKORA RECOVERY', "This screen couldn't be displayed.", 'Something went wrong while loading this part of Tikora.', 'app-error-screen', 'app-error-card']) {
+  assert.ok(!main.includes(removed), `Removed root recovery UI must not return: ${removed}`)
 }
 for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'Try this page again', 'Return to Home']) {
   assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
