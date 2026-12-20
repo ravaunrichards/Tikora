@@ -27,7 +27,73 @@ for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_ANON_KEY', 'LIVEKIT
 }
 assert.doesNotMatch(envReference, /^TIKORA_SHARED_SERVICE_TOKEN=SET_IN_SECRET_MANAGER_DO_NOT_COMMIT$/m,
   'Do not replace an existing configured shared service token with a placeholder.')
-assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)
+assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)\nfor (const name of ['SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET', 'PAYPAL_SANDBOX_WEBHOOK_ID', 'PAYPAL_LIVE_CLIENT_ID', 'PAYPAL_LIVE_CLIENT_SECRET', 'PAYPAL_LIVE_WEBHOOK_ID']) {\n  assert.match(envReference, new RegExp('^' + name + '=replace-with-provider-secret-not-committed
+
+assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
+assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
+assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiKey\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiSecret\)/)
+for (const [name, source] of [
+  ['participant management', livekitParticipants], ['provider health', livekitHealth],
+  ['stale-room cleanup', livekitCleanup], ['recording', livekitRecording],
+  ['recording webhook', livekitWebhook], ['admin control', livekitAdmin],
+]) assert.match(source, /isPlaceholderCredential\(/, name + ' must reject placeholder credentials.')
+assert.match(livekitHealth, /isPlaceholderCredential\(clientId\)/, 'provider health must not report placeholder PayPal client IDs as configured.')
+assert.match(livekitHealth, /isPlaceholderCredential\(clientSecret\)/, 'provider health must not report placeholder PayPal secrets as configured.')
+assert.match(livekitHealth, /isPlaceholderCredential\(webhookId\)/, 'provider health must not report placeholder PayPal webhook IDs as configured.')
+assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitUrl\)/, 'LiveKit Admin Centre health must reject placeholder server URLs.')
+assert.match(livekitAdmin, /isPlaceholderCredential\(url\)/, 'LiveKit Admin API actions must reject placeholder server URLs before connecting.')
+assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiKey\)/, 'LiveKit Admin Centre health must reject placeholder API keys.')
+assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiSecret\)/, 'LiveKit Admin Centre health must reject placeholder API secrets.')
+
+assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
+assert.match(env, /^PAYPAL_LIVE_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^PAYPAL_LIVE_API_BASE=https:\/\/api-m\.paypal\.com$/m)
+assert.match(env, /^PAYPAL_SANDBOX_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^PAYPAL_LIVE_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
+assert.match(env, /^LIVEKIT_API_KEY=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.doesNotMatch(env, /^PAYPAL_(?:SANDBOX|LIVE)_CLIENT_ID=(?!replace-with-provider-secret-not-committed$).+$/m)
+assert.match(paypal, /https:\/\/api-m\.paypal\.com/)
+assert.match(paypal, /https:\/\/api-m\.sandbox\.paypal\.com/)
+assert.doesNotMatch(paypal, /https:\/\/paypal\.com/)
+
+console.log('Verified separate PayPal sandbox/live API endpoints and safe example placeholders without account-specific credentials.')
+
+// Browser clients use WSS; LiveKit server SDKs use HTTPS for RoomServiceClient.
+assert.match(env, /^VITE_LIVEKIT_URL=wss:\/\//m)
+assert.match(env, /^LIVEKIT_URL=wss:\/\//m)
+assert.match(env, /^LIVEKIT_API_KEY=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.doesNotMatch(env, /^LIVEKIT_API_(?:KEY|SECRET)=(?!replace-with-provider-secret-not-committed$).+$/m,
+  'LiveKit provider credentials must never be committed to .env.example.')
+for (const [name, source] of [
+  ['token issuance', livekitToken],
+  ['participant management', livekitParticipants],
+  ['provider health', livekitHealth],
+  ['stale-room cleanup', livekitCleanup],
+]) {
+  assert.match(source, /function liveKitHttpUrl\(value: string\)/, name + ' must normalize the server API URL.')
+  assert.match(source, /endpoint\.protocol === 'wss:'\) endpoint\.protocol = 'https:'/,
+    name + ' must convert secure WebSocket URLs to HTTPS for server SDK calls.')
+  assert.match(source, /endpoint\.protocol !== 'https:' && endpoint\.hostname !== 'localhost'/,
+    name + ' must reject insecure non-local server API endpoints.')
+  if (name === 'participant management') {
+    assert.match(source, /livekitHttpEndpoint = liveKitHttpUrl\(livekitUrl\)/,
+      name + ' must validate and normalize its LiveKit URL before participant mutations.')
+    assert.match(source, /new RoomServiceClient\(livekitHttpEndpoint,/,
+      name + ' must pass the prevalidated HTTP(S) URL to RoomServiceClient.')
+  } else {
+    assert.match(source, /new RoomServiceClient\(liveKitHttpUrl\(/,
+      name + ' must pass an HTTP(S) URL to RoomServiceClient.')
+  }
+}
+assert.match(livekitToken, /new RoomServiceClient\(liveKitHttpUrl\(livekitUrlRaw\)/)
+console.log('Verified LiveKit browser WSS URLs are normalized to HTTPS for server-side RoomServiceClient calls.')
+),\n    name + ' must be a safe placeholder in the committed environment reference.')\n}
 
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
