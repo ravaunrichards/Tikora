@@ -63,6 +63,8 @@ assert.ok(app.includes("import MediaPublishingStudio from './MediaPublishingStud
 assert.ok(app.includes("studioTab === 'Publishing' && <MediaPublishingStudio"))
 assert.ok(app.includes("from('post_media_items').select('id,post_id,storage_path,media_type,position')"), 'The feed must hydrate uploaded carousel media.')
 assert.ok(app.includes('post.mediaItems.map((item, index)'), 'The feed must render every carousel item.')
+assert.ok(app.includes('post.subtitleUrl'), 'Published videos must render attached subtitle tracks.')
+assert.ok(!app.includes('Clip edit prepared in local draft preview'), 'Do not present a fake video-edit completion result.')
 assert.ok(component.includes("from('creator_playlists')"), 'Creator collections must load from the database.')
 assert.ok(component.includes("from('creator_playlist_items')"), 'Creator collections must persist their post membership.')
 assert.ok(component.includes('function createPlaylist()'), 'Creators must be able to create collections.')
