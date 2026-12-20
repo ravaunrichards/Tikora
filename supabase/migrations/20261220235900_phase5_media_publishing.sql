@@ -261,7 +261,7 @@ language plpgsql
 security definer
 set search_path = pg_catalog, public, private
 set row_security = off
-as $
+as '
 declare
   v_mentioned_user uuid;
   v_author_name text;
@@ -269,21 +269,21 @@ begin
   select display_name into v_author_name
   from public.profiles where id = new.author_id;
 
-  foreach v_mentioned_user in array coalesce(new.mentioned_user_ids, '{}'::uuid[]) loop
+  foreach v_mentioned_user in array coalesce(new.mentioned_user_ids, array[]::uuid[]) loop
     if v_mentioned_user is not null and v_mentioned_user <> new.author_id then
       insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
       values (
         v_mentioned_user,
-        'post_mention',
-        'You were mentioned',
-        coalesce(v_author_name, 'A creator') || ' mentioned you in a post.',
+        ''post_mention'',
+        ''You were mentioned'',
+        coalesce(v_author_name, ''A creator'') || '' mentioned you in a post.'',
         new.id
       );
     end if;
   end loop;
   return new;
 end;
-$;
+';
 revoke all on function private.notify_tikora_post_mentions() from public, anon, authenticated;
 drop trigger if exists tikora_notify_post_mentions on public.posts;
 create trigger tikora_notify_post_mentions
