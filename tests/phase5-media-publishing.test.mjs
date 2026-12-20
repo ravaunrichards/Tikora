@@ -1,0 +1,48 @@
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const component = await readFile('src/MediaPublishingStudio.tsx', 'utf8')
+const migration = await readFile('supabase/migrations/20261220235900_phase5_media_publishing.sql', 'utf8')
+const app = await readFile('src/App.tsx', 'utf8')
+
+for (const snippet of [
+  "storage.from('tikora-media').upload(path, file",
+  '/storage/v1/upload/resumable',
+  "'Tus-Resumable': '1.0.0'",
+  "'Upload-Offset': String(offset)",
+  'chunkSize = 6 * 1024 * 1024',
+  "from('post_drafts')",
+  "from('post_draft_media_items')",
+  "from('post_media_items')",
+  "from('posts').insert",
+  "from('profiles').select('id,username').in('username', handles)",
+  "status === 'scheduled'",
+  'hashtags: hashtagsFrom(caption)',
+  'mentioned_user_ids: mentions',
+  "storage.from('tikora-media').remove(paths)",
+]) {
+  assert.ok(component.includes(snippet), 'Media publishing is missing: ' + snippet)
+}
+
+for (const snippet of [
+  'create table if not exists public.post_media_items',
+  'create table if not exists public.post_drafts',
+  'create table if not exists public.post_draft_media_items',
+  'create policy "published posts are visible to their audience"',
+  "status = 'published' and visibility = 'public'",
+  "('posts','comments','messages','profiles','stories','drafts')",
+  'create policy "Tikora story media visible to story audience"',
+  'create policy "Tikora draft media visible to its owner"',
+  'create policy "Tikora primary post media visible to post audience"',
+  'create policy "Tikora published carousel media visible to post audience"',
+  'private.publish_due_tikora_posts()',
+  'tikora-publish-scheduled-posts',
+  'private.notify_tikora_post_mentions()',
+  'file_size_limit = 262144000',
+]) {
+  assert.ok(migration.includes(snippet), 'Phase 5 migration is missing: ' + snippet)
+}
+
+assert.ok(app.includes("import MediaPublishingStudio from './MediaPublishingStudio'"))
+assert.ok(app.includes("studioTab === 'Publishing' && <MediaPublishingStudio"))
+console.log('Phase 5 media publishing, resumable uploads, drafts, carousel assets, mentions and scheduling checks passed.')
