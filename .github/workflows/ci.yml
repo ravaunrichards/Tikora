@@ -218,6 +218,7 @@ jobs:
           supabase/functions/tikora-supabase-control/index.ts
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
+          supabase/functions/provider-diagnostics/index.ts
 
       - name: Type-check
         run: npm run typecheck
