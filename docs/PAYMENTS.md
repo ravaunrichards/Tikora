@@ -55,9 +55,9 @@ The backend snapshots the selected package's coin quantity, amount and currency 
 
 ## Administrator-managed packages and custom quantities
 
-The Admin Centre includes a Wallet & coins section. Authorized administrators can create, edit, activate and deactivate fixed packages. Package rows are inactive by default and only active rows appear to customers. Every package change is recorded in the existing Tikora administrator audit log.
+The Admin Centre includes a Wallet & coins section. Authorized administrators can create, edit, activate and deactivate fixed packages. Package rows are inactive by default when created; the connected production database currently contains seven active USD packages. Only active rows appear to customers. Every package change is recorded in the existing Tikora administrator audit log.
 
-Administrators can also configure custom coin pricing with a currency, a price-per-coin rate, and minimum/maximum quantities. Custom purchases remain disabled until an administrator enters an approved rate and explicitly enables the option. The customer submits only a coin quantity; the PayPal Edge Function reads the current settings and calculates the payable amount server-side. Client-supplied prices are never trusted. Custom order rows store the verified coin and fiat amount snapshot and do not require a fixed package ID.
+Administrators can also configure custom coin pricing with a currency, a price-per-coin rate, and minimum/maximum quantities. Custom purchases are currently enabled in the connected production database with a USD rate and a configured range of 100–100,000 coins. Administrators must still confirm that the rate and terms remain approved before changing the policy. The customer submits only a coin quantity; the PayPal Edge Function reads the current settings and calculates the payable amount server-side. Client-supplied prices are never trusted. Custom order rows store the verified coin and fiat amount snapshot and do not require a fixed package ID.
 
 Do not enable custom purchases or activate packages until the approved commercial pricing and PayPal merchant setup have been verified.
 
@@ -80,7 +80,7 @@ This feature does not implement refunds, chargeback/dispute automation, creator 
 
 ## Current production activation status
 
-The three PayPal Edge Functions are deployed, but the private provider-health check currently reports that PayPal credentials and webhook registration are not configured. The production `wallet_topup_packages` table contains zero rows and top-ups remain disabled. Supply the real merchant credentials, register the webhook, approve coin quantities/prices/currency and then run provider-health plus an authorized checkout test before enabling any package. No sample packages, fake orders or wallet credits have been created.
+The PayPal Edge Functions are deployed. The connected production database currently contains seven active USD packages, custom purchases enabled from 100 to 100,000 coins, and eight top-up order records. The protected provider-health endpoint was not invoked in this audit, so current PayPal OAuth and webhook registration status remain unverified. Verify the live merchant credentials, registered `PAYMENT.CAPTURE.COMPLETED` webhook and an authorized end-to-end checkout before treating payments as operational. Do not change package pricing or credit balances without approval and verified capture.
 
 ## Reference material
 
