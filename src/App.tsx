@@ -568,26 +568,41 @@ function findRemoteVideoTrack(room: Room, identity: string): Track | null {
 function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: string }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState<Track | null>(null)
+  const [isConnected, setIsConnected] = useState(() => room.remoteParticipants.has(identity))
 
   useEffect(() => {
-    const syncTrack = () => setTrack(findRemoteVideoTrack(room, identity))
+    const syncTrack = () => {
+      setIsConnected(room.remoteParticipants.has(identity))
+      setTrack(findRemoteVideoTrack(room, identity))
+    }
     const onSubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
-      if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) setTrack(nextTrack)
+      if (participant.identity === identity) {
+        setIsConnected(true)
+        if (nextTrack.kind === Track.Kind.Video) setTrack(nextTrack)
+      }
     }
     const onUnsubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
       if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) syncTrack()
     }
+    const onConnected = (participant: { identity: string }) => {
+      if (participant.identity === identity) syncTrack()
+    }
     const onDisconnected = (participant: { identity: string }) => {
-      if (participant.identity === identity) setTrack(null)
+      if (participant.identity === identity) {
+        setIsConnected(false)
+        setTrack(null)
+      }
     }
 
     room.on(RoomEvent.TrackSubscribed, onSubscribed)
     room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+    room.on(RoomEvent.ParticipantConnected, onConnected)
     room.on(RoomEvent.ParticipantDisconnected, onDisconnected)
     syncTrack()
     return () => {
       room.off(RoomEvent.TrackSubscribed, onSubscribed)
       room.off(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+      room.off(RoomEvent.ParticipantConnected, onConnected)
       room.off(RoomEvent.ParticipantDisconnected, onDisconnected)
     }
   }, [room, identity])
@@ -616,8 +631,10 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     }
   }, [track])
 
-  if (!track) return null
-  return <div className="livekit-participant-video" ref={containerRef} aria-label={identity + ' live video'} />
+  return <>
+    {track && <div className="livekit-participant-video" ref={containerRef} aria-label={identity + ' live video'} />}
+    {!isConnected && <span className="livekit-participant-reconnecting" role="status">Host reconnecting…</span>}
+  </>
 }
 
 function LiveKitRemoteStage({ room }: { room: Room }) {
