@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'rea
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './types/database.types'
 import MediaVideoEditor from './MediaVideoEditor'
+import LicensedMusicPicker from './LicensedMusicPicker'
+import { tikoraApi } from './lib/api'
 import './media-publishing.css'
 
 type Client = SupabaseClient<Database>
 type Format = 'text' | 'photo' | 'carousel' | 'short_video' | 'long_video'
 type Visibility = 'public' | 'followers' | 'private'
 type MediaItem = { id?: string; storage_path: string; media_type: 'image' | 'video'; mime_type: string; size_bytes: number; position: number }
-type DraftRow = { id: string; caption: string; content_format: Format; visibility: Visibility; created_at: string; soundtrack_path: string | null; subtitle_path: string | null; media: MediaItem[] }
+type DraftRow = { id: string; caption: string; content_format: Format; visibility: Visibility; created_at: string; soundtrack_path: string | null; subtitle_path: string | null; licensed_music_track_ids: string[]; media: MediaItem[] }
 type PostRow = { id: string; body: string; visibility: Visibility; status: 'published' | 'scheduled'; scheduled_at: string | null; created_at: string; media_path: string | null; media_type: 'image' | 'video' | null; content_format: Format; soundtrack_path: string | null; subtitle_path: string | null }
+type LicensedTrack = { id: string; title: string; mainArtists?: string[]; length?: number; bpm?: number }
 type PlaylistRow = { id: string; name: string; description: string; visibility: Visibility; created_at: string }
 type PlaylistItemRow = { id: string; playlist_id: string; post_id: string; position: number }
 
@@ -125,6 +128,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
   const [caption, setCaption] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [voiceoverFile, setVoiceoverFile] = useState<File | null>(null)
+  const [licensedMusicTrack, setLicensedMusicTrack] = useState<LicensedTrack | null>(null)
   const [subtitleFile, setSubtitleFile] = useState<File | null>(null)
   const [scheduledAt, setScheduledAt] = useState('')
   const [busy, setBusy] = useState(false)
@@ -151,7 +155,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     setLoading(true)
     const db = client as any
     const [draftResult, postResult, mediaResult, playlistResult] = await Promise.all([
-      db.from('post_drafts').select('id,caption,content_format,visibility,created_at,soundtrack_path,subtitle_path').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(30),
+      db.from('post_drafts').select('id,caption,content_format,visibility,created_at,soundtrack_path,subtitle_path,licensed_music_track_ids').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(30),
       db.from('posts').select('id,body,visibility,status,scheduled_at,created_at,media_path,media_type,content_format,soundtrack_path,subtitle_path').eq('author_id', userId).order('created_at', { ascending: false }).limit(50),
       db.from('post_draft_media_items').select('id,draft_id,storage_path,media_type,mime_type,size_bytes,position').eq('owner_id', userId).order('position', { ascending: true }),
       db.from('creator_playlists').select('id,name,description,visibility,created_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(50),
@@ -222,6 +226,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     setFiles([])
     setScheduledAt('')
     setVoiceoverFile(null)
+    setLicensedMusicTrack(null)
     setSubtitleFile(null)
     setVisibility('public')
     setFormat('photo')
@@ -255,6 +260,15 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     return uploaded
   }
 
+  async function reportLicensedMusicUsage(trackIds: string[]) {
+    if (!trackIds.length) return
+    try {
+      await tikoraApi('/v1/media/music/usage', { method: 'POST', body: { trackIds, platform: 'OTHER' } })
+    } catch (error) {
+      onNotice('Content was published, but licensed music usage reporting needs attention: ' + (error instanceof Error ? error.message : 'provider report failed.'))
+    }
+  }
+
   async function saveDraft() {
     if (!client || !userId) { onNotice('Sign in to save creator drafts.'); return }
     if (busy) return
@@ -277,7 +291,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       const db = client as any
       const { data: draft, error } = await db.from('post_drafts').insert({
         owner_id: userId, caption, content_format: format, visibility,
-        hashtags: hashtagsFrom(caption), mentioned_user_ids: mentioned, soundtrack_path: soundtrackPath, subtitle_path: subtitlePath, updated_at: new Date().toISOString(),
+        hashtags: hashtagsFrom(caption), mentioned_user_ids: mentioned, soundtrack_path: soundtrackPath, subtitle_path: subtitlePath, licensed_music_track_ids: licensedMusicTrack ? [licensedMusicTrack.id] : [], updated_at: new Date().toISOString(),
       }).select('id,caption,content_format,visibility,created_at').single()
       if (error) throw error
       if (uploaded.length) {
@@ -302,7 +316,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     } finally { setBusy(false); setProgress(0) }
   }
 
-  async function createPost(media: MediaItem[], sourceDraftId?: string, soundtrackPath: string | null = null, subtitlePath: string | null = null) {
+  async function createPost(media: MediaItem[], sourceDraftId?: string, soundtrackPath: string | null = null, subtitlePath: string | null = null, licensedTrackIds: string[] = []) {
     if (!client || !userId) throw new Error('Sign in to publish content.')
     const db = client as any
     const mentions = await resolveMentions(caption)
@@ -321,6 +335,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       media_type: first?.media_type ?? null,
       soundtrack_path: soundtrackPath,
       subtitle_path: subtitlePath,
+      licensed_music_track_ids: licensedTrackIds,
       content_format: format,
       status,
       scheduled_at: when?.toISOString() ?? null,
@@ -362,7 +377,8 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         subtitlePath = 'posts/' + userId + '/' + crypto.randomUUID() + '.vtt'
         await uploadMedia(client, subtitleFile, subtitlePath, () => undefined)
       }
-      const status = await createPost(uploaded, undefined, soundtrackPath, subtitlePath)
+      const status = await createPost(uploaded, undefined, soundtrackPath, subtitlePath, licensedMusicTrack ? [licensedMusicTrack.id] : [])
+      if (licensedMusicTrack) await reportLicensedMusicUsage([licensedMusicTrack.id])
       resetComposer()
       await loadLibrary()
       onNotice(status === 'scheduled' ? 'Your post is scheduled. Tikora will publish it automatically.' : 'Your content has been published.')
@@ -393,6 +409,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         author_id: userId, body: draft.caption.trim(), topic: 'Creator', visibility: draft.visibility,
         media_path: first?.storage_path ?? null, media_type: first?.media_type ?? null,
         soundtrack_path: draft.soundtrack_path, subtitle_path: draft.subtitle_path,
+        licensed_music_track_ids: draft.licensed_music_track_ids ?? [],
         content_format: draft.content_format, status: 'published', published_at: new Date().toISOString(),
         hashtags: hashtagsFrom(draft.caption), mentioned_user_ids: mentions,
       }).select('id').single()
@@ -405,6 +422,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         if (mediaError) { await db.from('posts').delete().eq('id', post.id); throw mediaError }
       }
       await db.from('post_drafts').delete().eq('id', draft.id).eq('owner_id', userId)
+      await reportLicensedMusicUsage(draft.licensed_music_track_ids ?? [])
       await loadLibrary()
       onNotice('Draft published successfully.')
     } catch (error) {
@@ -536,10 +554,11 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
           <label className="field-label" htmlFor="media-publishing-caption">Caption and description</label>
           <textarea id="media-publishing-caption" className="text-area" rows={5} maxLength={2200} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Write a caption. Add #hashtags and @mentions." />
           <div className="media-caption-meta"><span>{caption.length}/2200 characters</span><span>{hashtagsFrom(caption).length} hashtags · {mentionedHandles(caption).length} mentions</span></div>
-          {voiceoverFile && <div className="media-support-preview"><strong>Voiceover / original audio:</strong> {voiceoverFile.name}</div>}
+          {voiceoverFile && <div className="media-support-preview"><strong>{licensedMusicTrack ? 'Licensed music track:' : 'Voiceover / original audio:'}</strong> {licensedMusicTrack ? licensedMusicTrack.title + ' · ' + (licensedMusicTrack.mainArtists ?? []).join(', ') : voiceoverFile.name}</div>}
           {subtitleFile && <div className="media-support-preview"><strong>Subtitles:</strong> {subtitleFile.name}</div>}
+          <LicensedMusicPicker disabled={busy} onNotice={onNotice} onSelect={(file, track) => { setVoiceoverFile(file); setLicensedMusicTrack(track) }} />
           <div className="media-support-pickers">
-            <label className="media-publishing-picker"><strong>Add voiceover or original audio</strong><small>MP3, M4A, AAC, WAV, OGG or WebM · owned/licensed audio only</small><input type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/m4a,audio/aac,audio/x-aac,audio/wav,audio/x-wav,audio/wave,audio/ogg,audio/webm" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ''; if (file && !EXTENSIONS[file.type]) { onNotice('Choose a supported audio file.'); return } setVoiceoverFile(file) }} /></label>
+            <label className="media-publishing-picker"><strong>Add voiceover or original audio</strong><small>MP3, M4A, AAC, WAV, OGG or WebM · owned/licensed audio only</small><input type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/m4a,audio/aac,audio/x-aac,audio/wav,audio/x-wav,audio/wave,audio/ogg,audio/webm" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ''; if (file && !EXTENSIONS[file.type]) { onNotice('Choose a supported audio file.'); return } setVoiceoverFile(file); setLicensedMusicTrack(null) }} /></label>
             <label className="media-publishing-picker"><strong>Add subtitle track</strong><small>WebVTT (.vtt) captions</small><input type="file" accept=".vtt,text/vtt" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ''; if (file && file.type !== 'text/vtt' && !file.name.toLowerCase().endsWith('.vtt')) { onNotice('Choose a WebVTT subtitle file.'); return } setSubtitleFile(file) }} /></label>
           </div>
           {canUseMedia && <label className="media-publishing-picker"><strong>{files.length ? files.length + ' file(s) selected' : isVideoFormat ? 'Choose a video' : format === 'carousel' ? 'Choose up to 10 photos' : 'Choose a photo'}</strong><small>{isVideoFormat ? 'MP4 or WebM · up to 250 MB' : 'JPG, PNG, WebP or GIF'}</small><input type="file" multiple={format === 'carousel'} accept={isVideoFormat ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp,image/gif'} onChange={selectFiles} /></label>}
