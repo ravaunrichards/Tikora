@@ -268,7 +268,8 @@ test('public client roles cannot truncate, alter triggers, or maintain public ta
   assert.ok(migration.includes('revoke truncate, references, trigger, maintain'));
   assert.ok(migration.includes('on all tables in schema public'));
   assert.ok(migration.includes('alter default privileges for role postgres'));
-  assert.ok(migration.includes('alter default privileges for role supabase_admin'));
+  assert.ok(migration.includes('d.defaclrole = \'postgres\'::regrole'));
+  assert.ok(migration.includes('must not\n-- assume membership in supabase_admin'));
   assert.ok(migration.includes("has_table_privilege('anon', c.oid, 'TRUNCATE')"));
   assert.ok(migration.includes("has_table_privilege('authenticated', c.oid, 'TRUNCATE')"));
   assert.ok(migration.includes("a.privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')"));
