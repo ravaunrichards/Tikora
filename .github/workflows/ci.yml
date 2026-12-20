@@ -57,8 +57,8 @@ jobs:
           db_port, shadow_port, smtp_port = (free_port() for _ in range(3))
           with open("supabase/config.toml", "a", encoding="utf-8") as config:
               config.write(
-                  f"\\n[db]\\nport = {db_port}\\nshadow_port = {shadow_port}"
-                  f"\\n\\n[local_smtp]\\nport = {smtp_port}\\n"
+                  f"\n[db]\nport = {db_port}\nshadow_port = {shadow_port}"
+                  f"\n\n[local_smtp]\nport = {smtp_port}\n"
               )
           print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}")
           PY
