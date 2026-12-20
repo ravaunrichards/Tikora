@@ -51,6 +51,7 @@ for (const snippet of [
   'private.publish_due_tikora_posts()',
   'tikora-publish-scheduled-posts',
   'private.notify_tikora_post_mentions()',
+  "as '\\ndeclare",
   'create table if not exists public.creator_playlists',
   'create table if not exists public.creator_playlist_items',
   'subtitle_path text',
