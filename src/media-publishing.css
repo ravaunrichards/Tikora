@@ -38,3 +38,9 @@
 .post-media-carousel { display:flex; gap:8px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:thin; }
 .post-media-carousel > .post-media-frame { flex:0 0 100%; min-width:0; scroll-snap-align:start; }
 .post-media-carousel .post-media-frame img,.post-media-carousel .post-media-frame video { width:100%; display:block; object-fit:contain; }
+
+.media-collection-create,.media-collection-add { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(140px,.8fr) auto; gap:9px; margin:14px 0; align-items:center; }
+.media-collection-add { grid-template-columns:minmax(140px,.8fr) minmax(0,1.4fr) auto; }
+.media-collection-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--border-subtle,#303545); font-size:13px; }
+.media-collection-item button { border:0; background:transparent; color:var(--text-muted,#858b9b); cursor:pointer; }
+@media(max-width:650px) { .media-collection-create,.media-collection-add { grid-template-columns:1fr; } }
