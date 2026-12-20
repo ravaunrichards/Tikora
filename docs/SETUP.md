@@ -63,7 +63,7 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 
 ## 5. Current preview limitations
 
-The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger against the existing 41-migration schema; creator-owned audio attachments are covered by migration 026, already recorded in the live project. The offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
+The app retains a local-only preview when no authenticated Supabase session is present. In a configured account, wallet balances and LIVE gifts use the server-side ledger against the current Supabase schema; the hosted migration history currently has seven version/name mismatches in each direction from the repository; creator-owned audio attachments are covered by migration 026, already recorded in the live project. The offline preview balance is separate and has no cash value. Real authentication, feed persistence, cross-user live chat, co-host invitations, Multi-Guest, LIVE publishing and battle scoring require the corresponding Supabase and LiveKit services to be configured and deployed.
 
 The included `send_gift` SQL function is the server-side atomic gift ledger. Migration 021 adds PayPal-hosted wallet checkout, signed webhook verification, idempotent order capture and atomic coin credit; see [PAYMENTS.md](PAYMENTS.md) for merchant setup and activation.
 
@@ -86,7 +86,7 @@ Migration 011 defines the initial gift catalogue and adds combo windows, order, 
 
 A successful `send_gift` call atomically debits the authenticated sender's coin wallet, records the gift, awards gifter XP, advances level-badge records, and creates a **gross gift-coin** entry for the recipient. Gross gift coins are not cash and are not withdrawable. Creator revenue share, coin-to-cash conversion, tax/compliance rules and payout settlement must be defined and configured before any cash value can be shown or paid.
 
-The wallet is readable from the authenticated Supabase account. Coin top-ups remain disabled until PayPal server secrets, the verified webhook and approved active coin packages are configured. No packages are seeded because Tikora's coin-to-currency price policy has not been supplied. Do not add demo coins to signed-in accounts. Refund/chargeback handling, creator revenue share, cash conversion and payout settlement remain separate work.
+The wallet is readable from the authenticated Supabase account. The connected database currently has seven active USD top-up packages, eight recorded top-up orders, and custom purchases enabled from 100 to 100,000 coins. The protected provider-health endpoint was not invoked in this audit, so verify PayPal OAuth and capture-webhook readiness before relying on real checkout. Do not alter package prices or credit coins without an approved policy and verified PayPal capture. Do not add demo coins to signed-in accounts. Refund/chargeback handling, creator revenue share, cash conversion and payout settlement remain separate work.
 
 
 ## 9. Gifter Level Up Program
@@ -128,7 +128,7 @@ The live project reports 82 migration records, but seven applied version/name pa
 
 ## 12. Daily rankings, League and Popular LIVE
 
-Migration 020 is already part of the live 41-migration history; do not apply it separately. It adds read-only RPCs for daily creator gift-coin standings, completed-day history (1–30 days), the current weekly League list and public Popular LIVE discovery. Daily ranking days and reset time use `America/Jamaica`; the countdown changes to the next local midnight.
+Migration 020 appears in the current Supabase history; do not apply it separately. Reconcile the seven version/name mismatches before any hosted migration push. It adds read-only RPCs for daily creator gift-coin standings, completed-day history (1–30 days), the current weekly League list and public Popular LIVE discovery. Daily ranking days and reset time use `America/Jamaica`; the countdown changes to the next local midnight.
 
 Daily standings and League points use gift-coin value received by creators. This migration deliberately does not replace or bypass the existing atomic `send_gift` wallet transaction. Ranking history is recalculated from persisted gift events rather than relying on a client clock or synthetic sample data. Popular LIVE lists only public rooms and uses recent server-side viewer heartbeats.
 
@@ -144,7 +144,7 @@ Migration 021 adds admin-configured wallet packages and a server-side PayPal che
 
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
-The 41 database migrations are already recorded; do not reapply them. Configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` and `PAYPAL_WEBHOOK_ID` as Supabase Edge Function secrets. The public checkout return URL is stored in Vault as `tikora_app_url`; no `TIKORA_APP_URL` Edge Function secret is needed. The three PayPal Edge Functions are already deployed; register the webhook URL and verify the signed events before enabling any live packages. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
+The connected project reports 82 migration records, but seven version/name pairs differ in each direction from the repository; do not reapply or push migrations until reconciled. Configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` and `PAYPAL_WEBHOOK_ID` as Supabase Edge Function secrets. The public checkout return URL is stored in Vault as `tikora_app_url`; no `TIKORA_APP_URL` Edge Function secret is needed. The three PayPal Edge Functions are already deployed; register the webhook URL and verify the signed events before enabling any live packages. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
 
 
 ## Android application
@@ -204,4 +204,4 @@ supabase functions deploy delete-tikora-account
 supabase functions deploy tikora-provider-health --no-verify-jwt
 ```
 
-The PayPal webhook, story-cleanup and provider-health endpoints perform their own request verification and therefore are deployed without platform JWT verification. Keep their signature/secret checks enabled. Configure the PayPal webhook URL in the PayPal developer dashboard; the trusted story-cleanup scheduler is already active. Do not activate wallet top-up packages until the platform's approved coin prices, currency and PayPal merchant account are configured and verified. No real provider credentials are stored in this repository.
+The PayPal webhook, story-cleanup and provider-health endpoints perform their own request verification and therefore are deployed without platform JWT verification. Keep their signature/secret checks enabled. Configure the PayPal webhook URL in the PayPal developer dashboard; the trusted story-cleanup scheduler is already active. Seven USD packages are currently active and custom purchases are enabled from 100 to 100,000 coins. Verify the PayPal merchant credentials, OAuth connection and registered capture webhook before treating checkout as production-ready; do not change package prices without approval. No real provider credentials are stored in this repository.
