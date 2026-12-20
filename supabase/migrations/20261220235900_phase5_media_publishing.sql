@@ -96,6 +96,8 @@ create policy "authors attach media to their own posts"
 on public.post_media_items for insert to authenticated
 with check (
   owner_id = (select auth.uid())
+  and (storage.foldername(storage_path))[2] = (select auth.uid())::text
+  and (storage.foldername(storage_path))[1] in ('posts','drafts','post-media')
   and exists (select 1 from public.posts p where p.id = post_id and p.author_id = (select auth.uid()))
 );
 create policy "authors remove their own post media"
@@ -111,7 +113,33 @@ on public.post_draft_media_items for all to authenticated
 using (owner_id = (select auth.uid()))
 with check (
   owner_id = (select auth.uid())
+  and (storage.foldername(storage_path))[1] = 'drafts'
+  and (storage.foldername(storage_path))[2] = (select auth.uid())::text
   and exists (select 1 from public.post_drafts d where d.id = draft_id and d.owner_id = (select auth.uid()))
+);
+
+-- Restrict newly created post references to objects in the authenticated author's own media folders.
+drop policy if exists "users can publish their own posts" on public.posts;
+drop policy if exists "active accounts can create posts" on public.posts;
+create policy "active creators publish their own posts and media"
+on public.posts for insert to authenticated
+with check (
+  author_id = (select auth.uid())
+  and private.is_tikora_account_active((select auth.uid()))
+  and (
+    media_path is null
+    or (
+      (storage.foldername(media_path))[1] in ('posts','drafts')
+      and (storage.foldername(media_path))[2] = (select auth.uid())::text
+    )
+  )
+  and (
+    soundtrack_path is null
+    or (
+      (storage.foldername(soundtrack_path))[1] = 'posts'
+      and (storage.foldername(soundtrack_path))[2] = (select auth.uid())::text
+    )
+  )
 );
 
 -- Replace overlapping permissive SELECT policies with one audience-aware rule.
@@ -188,6 +216,8 @@ using (
   and exists (
     select 1 from public.posts p
     where p.media_path = storage.objects.name
+      and (storage.foldername(storage.objects.name))[1] in ('posts','drafts')
+      and (storage.foldername(storage.objects.name))[2] = p.author_id::text
       and p.status = 'published'
       and private.is_tikora_account_active(p.author_id)
       and not is_tikora_user_blocked(p.author_id)
@@ -253,6 +283,7 @@ using (
     from public.post_media_items m
     join public.posts p on p.id = m.post_id
     where m.storage_path = storage.objects.name
+      and (storage.foldername(storage.objects.name))[2] = p.author_id::text
       and p.status = 'published'
       and private.is_tikora_account_active(p.author_id)
       and not is_tikora_user_blocked(p.author_id)
