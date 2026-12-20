@@ -55,6 +55,10 @@ create table if not exists public.post_drafts (
 create index if not exists post_drafts_owner_updated_idx
   on public.post_drafts(owner_id, updated_at desc);
 
+alter table public.post_drafts
+  add column if not exists soundtrack_path text,
+  add column if not exists subtitle_path text;
+
 create table if not exists public.post_draft_media_items (
   id uuid primary key default gen_random_uuid(),
   draft_id uuid not null references public.post_drafts(id) on delete cascade,
