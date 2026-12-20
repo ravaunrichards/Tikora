@@ -1,6 +1,29 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import './tikora-icon-3d.css'
 
+export const TIKORA_ICON_LIBRARY = [
+  { name: 'home', label: 'Home', category: 'Navigation' }, { name: 'friends', label: 'Friends', category: 'Community' },
+  { name: 'live', label: 'LIVE', category: 'Live' }, { name: 'rankings', label: 'Rankings', category: 'Creator' },
+  { name: 'gift', label: 'Gifts', category: 'Gifting' }, { name: 'fan-club', label: 'Fan Club', category: 'Community' },
+  { name: 'inbox', label: 'Inbox', category: 'Communication' }, { name: 'profile', label: 'Profile', category: 'Account' },
+  { name: 'more', label: 'More', category: 'Navigation' }, { name: 'admin', label: 'Admin Centre', category: 'Administration' },
+  { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
+  { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'search', label: 'Search', category: 'Navigation' },
+  { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
+  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
+  { name: 'phone', label: 'Phone', category: 'Communication' }, { name: 'chat', label: 'Chat', category: 'Communication' },
+  { name: 'share', label: 'Share', category: 'Engagement' }, { name: 'repost', label: 'Repost', category: 'Engagement' },
+  { name: 'bookmark', label: 'Bookmark', category: 'Engagement' }, { name: 'audio', label: 'Audio', category: 'Creation' },
+  { name: 'calendar', label: 'Calendar', category: 'Tools' }, { name: 'flag', label: 'Report', category: 'Safety' },
+  { name: 'qr', label: 'QR Code', category: 'Tools' }, { name: 'analytics', label: 'Analytics', category: 'Creator' },
+  { name: 'image', label: 'Image', category: 'Creation' }, { name: 'notifications', label: 'Notifications', category: 'Communication' },
+  { name: 'help', label: 'Help', category: 'Support' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' },
+  { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
+  { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
+  { name: 'pin', label: 'Pin', category: 'Engagement' }, { name: 'mute', label: 'Mute', category: 'Live' },
+  { name: 'emoji', label: 'Emoji', category: 'Communication' }, { name: 'check', label: 'Complete', category: 'Status' },
+] as const
+
 export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
@@ -8,7 +31,7 @@ export type TikoraIconName =
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
   | 'wallet' | 'studio' | 'create' | 'business' | 'star'
-  | 'pin' | 'mute' | 'emoji'
+  | 'pin' | 'mute' | 'emoji' | 'check'
 
 type Props = { name: TikoraIconName | string; size?: number; label?: string; className?: string }
 
@@ -53,6 +76,7 @@ const paths: Record<string, ReactNode> = {
 
   pin: <><path d="M20 4c-6 0-10 4-10 9 0 4 3 7 8 9l-1 10 3 4 3-4-1-10c5-2 8-5 8-9 0-5-4-9-10-9z" fill="var(--icon-front)"/><circle cx="20" cy="13" r="5" fill="var(--icon-gold)"/><path d="M17 13h6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/></>,
   mute: <><path d="M5 16v8h7l9 7V9l-9 7z" fill="var(--icon-front)"/><path d="m26 15 8 10m0-10-8 10" stroke="var(--icon-gold)" strokeWidth="3.5" strokeLinecap="round"/><path d="M8 17h4l5-4" stroke="#fff" strokeOpacity=".65" strokeWidth="1.6" strokeLinecap="round" fill="none"/></>,
+  check: <><circle cx="20" cy="20" r="16" fill="var(--icon-front)"/><circle cx="20" cy="20" r="12" fill="var(--icon-gold)"/><path d="m12.5 20.5 5 5 10-11" fill="none" stroke="#fff8df" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 11c2-2 4-3 7-3" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.8" strokeLinecap="round"/></>,
   emoji: <><circle cx="20" cy="20" r="16" fill="var(--icon-gold)"/><circle cx="20" cy="20" r="12" fill="#ffc76e"/><ellipse cx="14" cy="17" rx="1.8" ry="2.5" fill="#5b3650"/><ellipse cx="26" cy="17" rx="1.8" ry="2.5" fill="#5b3650"/><path d="M13 23c2 5 12 7 15 0" stroke="#5b3650" strokeWidth="2.2" strokeLinecap="round" fill="none"/><path d="M11 10c2-2 5-3 8-3" stroke="#fff" strokeOpacity=".75" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
 }
 
@@ -72,13 +96,13 @@ export function TikoraIcon3D({ name, size = 26, label, className = '' }: Props) 
     >
       <defs>
         <linearGradient id={`${id}-front`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#b8fbff"/><stop offset=".38" stopColor="#54dbe9"/><stop offset="1" stopColor="#6265d9"/>
+          <stop offset="0" stopColor="#6a6a6a"/><stop offset=".22" stopColor="#242424"/><stop offset=".62" stopColor="#080808"/><stop offset="1" stopColor="#000000"/>
         </linearGradient>
         <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff4fa"/><stop offset=".48" stopColor="#ff83b2"/><stop offset="1" stopColor="#a45bff"/>
+          <stop offset="0" stopColor="#fff7d6"/><stop offset=".3" stopColor="#e7b94f"/><stop offset=".68" stopColor="#9b6818"/><stop offset="1" stopColor="#f7d987"/>
         </linearGradient>
         <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff1b6"/><stop offset=".5" stopColor="#ffc65d"/><stop offset="1" stopColor="#d77b2e"/>
+          <stop offset="0" stopColor="#fffbe8"/><stop offset=".32" stopColor="#f4cf70"/><stop offset=".7" stopColor="#b77a1d"/><stop offset="1" stopColor="#fff0b4"/>
         </linearGradient>
         <filter id={`${id}-shadow`} x="-40%" y="-40%" width="180%" height="190%">
           <feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="blur"/>

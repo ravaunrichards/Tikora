@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useSavedState } from './lib/storage'
 import { supabase } from './lib/supabase'
 import './wallpaper-home.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type Theme = 'dark' | 'amoled' | 'light'
 type Layout = 'comfortable' | 'compact' | 'immersive'
@@ -120,14 +121,14 @@ export default function WallpaperHomeScreen({ session, onNotify }: { session: Se
       <div className="wallpaper-preview-art" style={{ background: activeBackground }}>
         <div className="wallpaper-preview-top"><span className="wallpaper-preview-brand">TIKORA</span><span>✦ PERSONAL SPACE</span></div>
         <div className="wallpaper-preview-center"><span className="wallpaper-preview-time">09:41</span><strong>Your world.<br/>Your vibe.</strong><small>HOME SCREEN PREVIEW</small></div>
-        <div className="wallpaper-preview-dock"><i>⌂</i><i>◉</i><i>✚</i><i>♡</i><i>◎</i></div>
+        <div className="wallpaper-preview-dock"><i><TikoraIcon3D name="home" size={23} /></i><i><TikoraIcon3D name="live" size={23} /></i><i><TikoraIcon3D name="create" size={23} /></i><i><TikoraIcon3D name="fan-club" size={23} /></i><i><TikoraIcon3D name="profile" size={23} /></i></div>
       </div>
       <div className="wallpaper-preview-footer"><div><strong>{saved.customImage ? 'Your custom wallpaper' : selected.name}</strong><span>Preview updates as you customize.</span></div><button className="button button-outline" onClick={() => { void savePreferences(fallback) }}>Reset</button></div>
     </section>
     <section className="panel-card">
       <div className="section-heading-row compact"><div><div className="eyebrow">WALLPAPER LIBRARY</div><h2>Choose your background</h2></div><span className="period-chip">{wallpapers.length} wallpapers</span></div>
       <div className="wallpaper-categories">{categories.filter((item) => item !== 'My uploads' || Boolean(saved.customImage)).map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>
-      {category === 'My uploads' ? <div className="wallpaper-upload-empty">Your custom wallpaper is active on this device.</div> : <div className="wallpaper-grid">{visibleWallpapers.map((item) => <button key={item.id} className={'wallpaper-tile' + (!saved.customImage && saved.wallpaperId === item.id ? ' active' : '')} onClick={() => chooseWallpaper(item)}><span className="wallpaper-tile-art" style={{ background: item.preview }}><i>{!saved.customImage && saved.wallpaperId === item.id ? '✓' : '＋'}</i></span><strong>{item.name}</strong><small>{item.category}</small></button>)}</div>}
+      {category === 'My uploads' ? <div className="wallpaper-upload-empty">Your custom wallpaper is active on this device.</div> : <div className="wallpaper-grid">{visibleWallpapers.map((item) => <button key={item.id} className={'wallpaper-tile' + (!saved.customImage && saved.wallpaperId === item.id ? ' active' : '')} onClick={() => chooseWallpaper(item)}><span className="wallpaper-tile-art" style={{ background: item.preview }}><i><TikoraIcon3D name={!saved.customImage && saved.wallpaperId === item.id ? 'check' : 'create'} size={16} /></i></span><strong>{item.name}</strong><small>{item.category}</small></button>)}</div>}
       <div className="wallpaper-upload-row"><div><strong>Use your own photo</strong><span>JPG, PNG or WebP · up to 2 MB · stored on this device</span></div><label className="button button-primary wallpaper-upload-button">Upload photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload}/></label></div>
       {saved.customImage && <button className="text-button wallpaper-remove" onClick={() => void savePreferences({ ...saved, customImage: '' })}>Remove custom photo</button>}
     </section>
