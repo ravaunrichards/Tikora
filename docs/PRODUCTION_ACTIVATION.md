@@ -8,10 +8,10 @@ This checklist records the live production state and the remaining provider-owne
 - The production database reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Migration history is not reconciled; do not push or repair migrations until exact SQL and intended versions are reviewed.
 - The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
 - The private `tikora-media` bucket exists and is capped at 25 MB. The Supabase organization/project is currently on the Free plan, whose global file upload maximum is 50 MB. Migration 042 creates a separate private `tikora-replays` bucket with a matching 50 MB per-file cap; this does not support long-form replay files.
-- All ten Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`, `livekit-recording` and `livekit-recording-webhook`.
+- All 17 deployed Edge Functions currently report `ACTIVE`; see [MAINTENANCE_STATUS.md](MAINTENANCE_STATUS.md) for the full function inventory and the two LiveKit JWT-flag discrepancies.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
-- No sample accounts, posts, wallets, wallet transactions, top-up orders, sent gift events or stories were created. The 1,687-entry gift catalogue is reference-backed catalogue data, not sent gifts or user balances.
+- The connected inventory returned 1 profile, 1 wallet, 101 live rooms, 101 live participants, 1,699 gift catalogue rows, 7 active top-up packages and 8 top-up orders. Gift events, video gift events, wallet transactions, posts, stories and notifications returned zero rows at audit time. These counts do not classify existing records as sample or production user data.
 - Security Advisor reports no critical findings. Six public SECURITY DEFINER RPCs remain intentional public read/room-access functions; the internal account-status helper is no longer directly executable by anon/authenticated. The `net` schema is not exposed through the Supabase Data API. Performance and health advisor warning lists are clear. All 44 public foreign-key key sets have valid leading-column indexes; the advisor reports 79 unused-index notices on this low-traffic project, and none were dropped.
 
 ## Expired-story cleanup — configured and live-tested
@@ -32,7 +32,7 @@ Required Supabase Edge Function secrets:
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
 
-The private `tikora-provider-health` endpoint currently reports LiveKit as not configured. After adding the real credentials, run the health check again; it calls LiveKit's read-only room-list API to verify connectivity.
+The protected `tikora-provider-health` endpoint was not invoked in this maintenance audit because its internal bearer token is not available through the read-only project inventory. Verify LiveKit configuration and connectivity from the Admin Centre before enabling LIVE publishing.
 
 Functions that use these values:
 
@@ -85,7 +85,7 @@ https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/paypal-webhook
 
 Subscribe the webhook to `PAYMENT.CAPTURE.COMPLETED`. The private provider-health endpoint verifies the PayPal OAuth credentials and checks that the configured webhook ID exists for that app. It does not create orders or charge a payment method.
 
-The production health check currently reports PayPal as not configured. The live `wallet_topup_packages` table contains zero rows and `wallet_topup_orders` contains zero rows. Before enabling top-ups, approve the coin quantities, fiat prices, currency, refund/chargeback policy and user-facing terms. Do not seed sample packages, enable placeholder prices or credit coins without a verified PayPal capture.
+The connected `wallet_topup_packages` table currently contains seven active USD packages, and custom purchases are enabled from 100 to 100,000 coins. The `wallet_topup_orders` table contains eight records. PayPal provider-health was not invoked in this audit, so verify merchant OAuth and the registered `PAYMENT.CAPTURE.COMPLETED` webhook before treating live checkout as ready. Do not alter prices or credit coins without an approved policy and verified capture.
 
 ## Android and Play Store release
 
