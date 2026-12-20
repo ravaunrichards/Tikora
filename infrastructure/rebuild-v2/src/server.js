@@ -12,7 +12,7 @@ function parse(body){try{return JSON.parse(body);}catch{return {error:"invalid_u
 function makeServer(options={}){
  const env=options.env||process.env, fetcher=options.fetchImpl||fetch;
  const role=options.role||env.SERVICE_ROLE||"api-gateway", name=options.serviceName||env.SERVICE_NAME||"tikora-"+role;
- const started=Date.now(), registry=serviceRegistry(env), base=String(env.SUPABASE_URL||"").replace(/\/+$/,""), anon=env.SUPABASE_ANON_KEY||"", secret=env.TIKORA_SERVICE_TOKEN||"";
+ const started=Date.now(), registry=serviceRegistry(env), base=String(env.TIKORA_SHARED_SUPABASE_URL||env.SUPABASE_URL||"").replace(/\/+$/,""), anon=env.TIKORA_SHARED_SUPABASE_CLIENT_KEY||env.SUPABASE_PUBLISHABLE_KEY||env.SUPABASE_ANON_KEY||"", secret=env.TIKORA_SHARED_SERVICE_TOKEN||env.TIKORA_SERVICE_TOKEN||"";
  async function userFor(req){const authorization=req.headers.authorization||"";if(!authorization.startsWith("Bearer ")||!base||!anon)return {error:"Authentication required",status:401};const r=await fetcher(base+"/auth/v1/user",{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(8000)});if(!r.ok)return {error:"Invalid or expired session",status:401};const user=await r.json();return user&&typeof user.id==="string"?{user,authorization}:{error:"Invalid session",status:401};}
  async function rest(path,authorization){const r=await fetcher(base+"/rest/v1/"+path,{headers:{apikey:anon,authorization,"content-type":"application/json"},signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
  async function edge(fn,authorization,payload){const r=await fetcher(base+"/functions/v1/"+fn,{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});return {status:r.status,body:await r.text()};}
@@ -80,7 +80,7 @@ function makeServer(options={}){
    if(req.method==="GET"&&url.pathname==="/health")return send(res,200,{status:"ok",service:name,role,uptimeSeconds:Math.floor((Date.now()-started)/1000)},id);
    if(req.method==="GET"&&url.pathname==="/ready"){
     if(role==="api-gateway"){const missing=ROLES.filter(r=>!registry[r]);return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missingServices:missing},id);}
-    const missing=[!secret&&"TIKORA_SERVICE_TOKEN",!base&&"SUPABASE_URL",!anon&&"SUPABASE_ANON_KEY"].filter(Boolean);
+    const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"TIKORA_SHARED_SUPABASE_CLIENT_KEY"].filter(Boolean);
     return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missing},id);
    }
    if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"unified-routing",gateway:role==="api-gateway"},id);
