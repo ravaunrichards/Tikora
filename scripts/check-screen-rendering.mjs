@@ -26,5 +26,14 @@ assert.ok(renderer.includes('<ScreenRenderBoundary key={screen} screen={screen}>
 for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'This page could not be displayed', 'Return to Home', 'Reload Tikora']) {
   assert.ok(boundary.includes(required), `Missing visible render recovery behavior: ${required}`)
 }
+for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'Try again', 'Reload Tikora', 'tikora:render-diagnostics']) {
+  assert.ok(main.includes(required), `Root recovery is missing diagnostic/retry behavior: ${required}`)
+}
+for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'Try this page again', 'Return to Home']) {
+  assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
+}
+const styles = readFileSync('src/styles.css', 'utf8')
+assert.ok(styles.includes('.app-error-actions') && styles.includes('.screen-render-fallback-actions'), 'Recovery actions must have responsive layout styles.')
+assert.ok(styles.includes('.app-error-diagnostic') && styles.includes('.screen-fallback-diagnostic'), 'Diagnostic references must be styled and visible.')
 assert.equal(packageJson.scripts['check:screen-rendering'], 'node scripts/check-screen-rendering.mjs')
 console.log(`Verified ${screens.length} Tikora destinations have render bindings and page exceptions show a visible recovery screen.`)
