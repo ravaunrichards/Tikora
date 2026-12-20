@@ -210,7 +210,7 @@ begin
   ) then
     alter publication supabase_realtime add table public.dm_group_messages;
   end if;
-end
+end;
 $;
 
 -- The notification centre subscribes to the authenticated user's own rows.
@@ -222,7 +222,7 @@ begin
   ) then
     alter publication supabase_realtime add table public.user_notifications;
   end if;
-end
+end;
 $;
 
 
