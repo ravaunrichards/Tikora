@@ -213,7 +213,10 @@ function makeServer(options={}){
   if(req.headers["content-type"])headers["content-type"]=req.headers["content-type"];
   const body=["GET","HEAD"].includes(req.method)?undefined:await bodyOf(req);
   const upstream=await fetcher(target+"/v1"+(match[2]||"/")+url.search,{method:req.method,headers,...(body&&body.length?{body}:{}),signal:AbortSignal.timeout(20000)});
-  res.writeHead(upstream.status,{"content-type":upstream.headers.get("content-type")||"application/json","cache-control":"no-store","x-request-id":id});res.end(await upstream.text());
+   const upstreamBytes=Buffer.from(await upstream.arrayBuffer());
+   const responseHeaders={"content-type":upstream.headers.get("content-type")||"application/json","cache-control":"no-store","x-request-id":id};
+   const upstreamLength=upstream.headers.get("content-length");if(upstreamLength)responseHeaders["content-length"]=upstreamLength;
+   res.writeHead(upstream.status,responseHeaders);res.end(upstreamBytes);
  }
  const server=http.createServer(async(req,res)=>{
   const id=req.headers["x-request-id"]||crypto.randomUUID(),url=new URL(req.url||"/","http://localhost");
