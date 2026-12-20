@@ -74,6 +74,8 @@ The 12 RLS-enabled/no-policy tables are:
 
 These are advisor findings, not automatic instructions to revoke grants, add permissive policies, or drop indexes. Review each function's authorization checks and grants, confirm each table's intended service-only access, enable leaked-password protection after confirming the desired Auth policy, and assess moving `pg_net` only after checking extension dependencies. Do not drop unused indexes without representative production workload evidence.
 
+A direct privilege audit of all 12 RLS-enabled/no-policy tables confirmed that `anon` and `authenticated` have no direct SELECT/INSERT/UPDATE grants on any of them, while `service_role` has SELECT/INSERT/UPDATE/DELETE access. This is consistent with their current service-role-only design; do not add client policies merely to clear the advisor warning.
+
 ## Render static-site deployment
 
 The connected Render workspace has one Tikora static site:
