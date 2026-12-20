@@ -1,3 +1,4 @@
+import ScreenRenderBoundary from './ScreenRenderBoundary'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -6418,6 +6419,9 @@ function App() {
           </div>
         </header>
         <main className="main-content">
+          <ScreenRenderBoundary key={screen} screen={screen}>
+            <>
+
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
@@ -6458,6 +6462,9 @@ function App() {
               <button type="button" className="button button-primary" onClick={() => setScreen('home')}>Return to Home</button>
             </section>
           )}
+
+            </>
+          </ScreenRenderBoundary>
         </main>
       </div>
 
