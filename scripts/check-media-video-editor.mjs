@@ -8,6 +8,11 @@ const styles = await readFile('src/media-publishing.css', 'utf8')
 for (const snippet of [
   'navigator.mediaDevices?.getUserMedia',
   'new MediaRecorder(stream',
+  'startVoiceoverRecording()',
+  'createMediaStreamDestination()',
+  'createMediaElementSource(voiceoverAudio)',
+  'audioDestination.stream.getAudioTracks()',
+  "option value=\"cinematic\"",
   'cameraChunksRef.current.push(event.data)',
   'onExport(new File([blob]',
   'trimStart',
