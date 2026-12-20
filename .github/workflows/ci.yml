@@ -162,6 +162,9 @@ jobs:
       - name: Validate creator camera capture and post sound
         run: npm run check:creator-media
 
+      - name: Validate creator video recording, editing and render export
+        run: npm run check:media-video-editor
+
       - name: Validate durable comment reactions and Realtime updates
         run: npm run check:comment-reactions
 
