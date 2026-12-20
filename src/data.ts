@@ -27,6 +27,7 @@ export type FeedPost = {
   visibility?: 'public' | 'followers' | 'private'
   mediaUrl?: string
   mediaType?: 'image' | 'video'
+  mediaItems?: Array<{ url: string; type: 'image' | 'video' }>
   soundtrackUrl?: string
   reposts?: number
   shares?: number
