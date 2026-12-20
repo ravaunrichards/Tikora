@@ -25,8 +25,7 @@ function liveKitHttpUrl(value: string): string {
 Deno.serve(async (request: Request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const authorization = request.headers.get('Authorization') ?? ''
-  const secret = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
+  const secret = request.headers.get('x-tikora-cleanup-token') ?? ''
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const livekitUrl = Deno.env.get('LIVEKIT_URL')
