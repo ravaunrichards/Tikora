@@ -629,3 +629,91 @@ using (
   )
 );
 
+
+
+-- Server-side video processing queue. The worker uses a service-role credential;
+-- authenticated clients can enqueue only media attached to their own video posts.
+create table if not exists public.media_processing_jobs (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  source_path text not null,
+  output_path text,
+  status text not null default 'queued' check (status in ('queued','processing','ready','failed')),
+  attempts smallint not null default 0 check (attempts between 0 and 5),
+  error_message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(post_id, source_path)
+);
+create index if not exists media_processing_jobs_queue_idx
+  on public.media_processing_jobs(status, created_at)
+  where status in ('queued','processing');
+alter table public.media_processing_jobs enable row level security;
+revoke all on public.media_processing_jobs from public, anon, authenticated;
+grant select, insert on public.media_processing_jobs to authenticated;
+create policy "creators enqueue their own video processing"
+on public.media_processing_jobs for insert to authenticated
+with check (
+  owner_id = (select auth.uid())
+  and exists (
+    select 1 from public.posts p
+    where p.id = post_id
+      and p.author_id = (select auth.uid())
+      and p.media_type = 'video'
+      and p.media_path = source_path
+  )
+);
+create policy "creators view their own processing status"
+on public.media_processing_jobs for select to authenticated
+using (owner_id = (select auth.uid()));
+
+create or replace function public.claim_next_tikora_media_job()
+returns setof public.media_processing_jobs
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare claimed public.media_processing_jobs;
+begin
+  if auth.role() <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  select * into claimed
+  from public.media_processing_jobs
+  where status = 'queued' and attempts < 5
+  order by created_at
+  for update skip locked
+  limit 1;
+  if not found then return; end if;
+  update public.media_processing_jobs
+    set status = 'processing', attempts = attempts + 1,
+        error_message = null, updated_at = now()
+    where id = claimed.id
+    returning * into claimed;
+  return next claimed;
+end;
+$$;
+revoke all on function public.claim_next_tikora_media_job() from public, anon, authenticated;
+grant execute on function public.claim_next_tikora_media_job() to service_role;
+
+create or replace function public.enqueue_tikora_video_processing_job()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.media_type = 'video' and new.media_path is not null
+     and new.status in ('published','scheduled') then
+    insert into public.media_processing_jobs(post_id, owner_id, source_path)
+    values (new.id, new.author_id, new.media_path)
+    on conflict (post_id, source_path) do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists enqueue_tikora_video_processing on public.posts;
+create trigger enqueue_tikora_video_processing
+after insert on public.posts
+for each row execute function public.enqueue_tikora_video_processing_job();
