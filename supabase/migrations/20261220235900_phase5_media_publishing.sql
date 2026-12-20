@@ -723,3 +723,76 @@ drop trigger if exists enqueue_tikora_video_processing on public.posts;
 create trigger enqueue_tikora_video_processing
 after insert on public.posts
 for each row execute function public.enqueue_tikora_video_processing_job();
+
+-- Report licensed music exports only when a post is actually published.
+-- Scheduled posts enter this queue when the scheduler changes status to published.
+create table if not exists public.licensed_music_usage_jobs (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null unique references public.posts(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  track_ids text[] not null,
+  platform text not null default 'OTHER' check (platform in ('YOUTUBE','TWITTER','TWITCH','FACEBOOK','INSTAGRAM','TIKTOK','OTHER','LOCAL')),
+  status text not null default 'queued' check (status in ('queued','processing','reported','failed')),
+  attempts smallint not null default 0 check (attempts between 0 and 5),
+  error_message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists licensed_music_usage_jobs_queue_idx
+  on public.licensed_music_usage_jobs(status, created_at)
+  where status in ('queued','processing');
+alter table public.licensed_music_usage_jobs enable row level security;
+revoke all on public.licensed_music_usage_jobs from public, anon, authenticated;
+grant select on public.licensed_music_usage_jobs to authenticated;
+create policy "creators view their licensed music reporting status"
+on public.licensed_music_usage_jobs for select to authenticated
+using (owner_id = (select auth.uid()));
+
+create or replace function public.claim_next_tikora_music_usage_job()
+returns setof public.licensed_music_usage_jobs
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare claimed public.licensed_music_usage_jobs;
+begin
+  if auth.role() <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  select * into claimed
+  from public.licensed_music_usage_jobs
+  where status = 'queued' and attempts < 5
+  order by created_at
+  for update skip locked
+  limit 1;
+  if not found then return; end if;
+  update public.licensed_music_usage_jobs
+    set status = 'processing', attempts = attempts + 1,
+        error_message = null, updated_at = now()
+    where id = claimed.id
+    returning * into claimed;
+  return next claimed;
+end;
+$$;
+revoke all on function public.claim_next_tikora_music_usage_job() from public, anon, authenticated;
+grant execute on function public.claim_next_tikora_music_usage_job() to service_role;
+
+create or replace function public.enqueue_tikora_licensed_music_usage()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'published' and coalesce(array_length(new.licensed_music_track_ids, 1), 0) > 0 then
+    insert into public.licensed_music_usage_jobs(post_id, owner_id, track_ids, platform)
+    values (new.id, new.author_id, new.licensed_music_track_ids, 'OTHER')
+    on conflict (post_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists enqueue_tikora_licensed_music_usage on public.posts;
+create trigger enqueue_tikora_licensed_music_usage
+after insert or update of status, licensed_music_track_ids on public.posts
+for each row execute function public.enqueue_tikora_licensed_music_usage();
