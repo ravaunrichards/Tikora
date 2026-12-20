@@ -2403,7 +2403,18 @@ function App() {
       })))
     }
     void loadPersistentNotifications()
-    return () => { cancelled = true }
+    const channel = apiClient.channel('tikora-notifications-' + userSession.user.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'user_notifications',
+        filter: 'user_id=eq.' + userSession.user.id,
+      }, () => { if (!cancelled) void loadPersistentNotifications() })
+      .subscribe()
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(channel)
+    }
   }, [session?.user.id])
 
   useEffect(() => {
