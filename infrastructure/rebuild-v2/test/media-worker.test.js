@@ -18,7 +18,7 @@ function run(binary, args) {
   });
 }
 
-test("storage object paths encode each segment without losing separators", () => {
+test("worker reports licensed track exports through the provider API", () => {\n  assert.ok(workerSource.includes("claim_next_tikora_music_usage_job"));\n  assert.ok(workerSource.includes("https://api.epidemicsound.com/v0/usage"));\n  assert.ok(workerSource.includes("eventType: \\"EXPORTED\\""));\n  assert.ok(workerSource.includes("EPIDEMIC_SOUND_API_KEY"));\n});\n\ntest("storage object paths encode each segment without losing separators", () => {
   assert.equal(storagePath("posts/user-id/clip one.mp4"), "posts/user-id/clip%20one.mp4");
   assert.equal(storagePath("drafts/user-id/clip#1.webm"), "drafts/user-id/clip%231.webm");
 });
