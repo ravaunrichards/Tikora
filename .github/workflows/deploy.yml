@@ -126,7 +126,7 @@ jobs:
           {
             echo "## Tikora production deployment"
             echo
-            echo "- Tested commit: `$TARGET_SHA`"
+            echo "- Tested commit: \`$TARGET_SHA\`"
             echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
             echo "- Supabase: all repository Edge Functions deployed if the Supabase step passed."
             echo "- Database migrations: intentionally not auto-applied. Production activation documentation identifies pending migrations that require review and sequencing."
