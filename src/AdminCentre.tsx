@@ -94,7 +94,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       return
     }
     setRole(grant.role as AdminRole)
-    const apiEnabled = Boolean(import.meta.env.VITE_TIKORA_API_URL)
+    const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && Boolean(import.meta.env.VITE_TIKORA_API_URL)
     const fromApi = <T,>(path: string) => tikoraApi<T>(path)
       .then(data => ({ data, error: null }))
       .catch(cause => ({ data: null, error: { message: cause instanceof Error ? cause.message : 'The Admin Centre request failed.' } }))
@@ -152,7 +152,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       if (!reason) return
     } else if (!window.confirm('Restore this account to its previous active/deactivated state?')) return
     await runAction(
-      () => import.meta.env.VITE_TIKORA_API_URL
+      () => import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL
         ? tikoraApi<boolean>('/v1/admin/accounts/' + account.user_id + '/status', {
             method: 'PATCH', body: { status: banning ? 'banned' : 'active', reason: reason ?? '' },
           }).then(() => ({ error: null }))
@@ -183,7 +183,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   async function updateReport(report: Report, status: string) {
     if (!supabase) return
     await runAction(
-      () => import.meta.env.VITE_TIKORA_API_URL
+      () => import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL
         ? tikoraApi<boolean>('/v1/admin/reports/' + report.report_id, { method: 'PATCH', body: { status } }).then(() => ({ error: null }))
         : supabase!.rpc('admin_update_report', { p_report_id: report.report_id, p_status: status }),
       'Report status updated.',
