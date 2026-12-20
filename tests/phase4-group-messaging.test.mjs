@@ -34,7 +34,7 @@ assert.match(component, /postgres_changes/)
 assert.match(component, /getUserMedia/)
 assert.match(component, /createSignedUrl/)
 assert.match(component, /15 \* 1024 \* 1024/)
-assert.match(component, /onNotify\('Voice message failed/)
+assert.match(component, /onNotifyRef\.current\('Voice message failed/)
 assert.match(app, /import GroupMessagingCenter from '\.\/GroupMessagingCenter'/)
 assert.match(app, /<GroupMessagingCenter session=\{session\} onNotify=\{notify\} \/>/)
 
