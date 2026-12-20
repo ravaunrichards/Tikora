@@ -77,7 +77,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true })
       setCameraStream(stream)
       cameraChunksRef.current = []
-      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
         .find((type) => MediaRecorder.isTypeSupported(type))
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       cameraRecorderRef.current = recorder
@@ -85,7 +85,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       recorder.onerror = () => onNotice('Camera recording failed. Check camera and microphone permissions.')
       recorder.onstop = () => {
         const blob = new Blob(cameraChunksRef.current, { type: recorder.mimeType || 'video/webm' })
-        if (blob.size) onExport(new File([blob], 'tikora-camera-' + Date.now() + '.webm', { type: blob.type }))
+        if (blob.size) onExport(new File([blob], 'tikora-camera-' + Date.now() + (blob.type.includes('mp4') ? '.mp4' : '.webm'), { type: blob.type }))
         stream.getTracks().forEach((track) => track.stop())
         setCameraStream(null)
         setRecording(false)
@@ -146,7 +146,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       if (captureSource) sourceStream = captureSource.call(video)
       outputStream = canvas.captureStream(30)
       sourceStream?.getAudioTracks().forEach((track) => outputStream?.addTrack(track))
-      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
         .find((type) => MediaRecorder.isTypeSupported(type))
       if (!mimeType) throw new Error('This browser does not provide a supported WebM encoder.')
       const recorder = new MediaRecorder(outputStream, { mimeType, videoBitsPerSecond: 5000000 })
@@ -205,7 +205,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       if (animationRef.current !== null) cancelAnimationFrame(animationRef.current)
       const blob = new Blob(chunks, { type: recorder.mimeType })
       if (!blob.size) throw new Error('The video editor produced an empty file.')
-      const output = new File([blob], sourceFile.name.replace(/\.[^.]+$/, '') + '-edited.webm', { type: blob.type })
+      const output = new File([blob], sourceFile.name.replace(/\.[^.]+$/, '') + '-edited.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'), { type: blob.type })
       onExport(output)
       onNotice('Edited video exported and selected for publishing. Review it before publishing.')
     } catch (error) {
