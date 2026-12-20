@@ -5,8 +5,8 @@ This checklist records the live production state and the remaining provider-owne
 ## Verified production baseline
 
 - Supabase project: `wqakxkumflxptmhwktoz`.
-- The production database records 48 timestamped migrations; the repository migration files are aligned to the applied production version/name pairs.
-- The canonical application schema is `public`; all 63 public tables have RLS enabled.
+- The production database reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Migration history is not reconciled; do not push or repair migrations until exact SQL and intended versions are reviewed.
+- The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
 - The private `tikora-media` bucket exists and is capped at 25 MB. The Supabase organization/project is currently on the Free plan, whose global file upload maximum is 50 MB. Migration 042 creates a separate private `tikora-replays` bucket with a matching 50 MB per-file cap; this does not support long-form replay files.
 - All ten Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`, `livekit-recording` and `livekit-recording-webhook`.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
@@ -90,7 +90,7 @@ The production health check currently reports PayPal as not configured. The live
 ## Android and Play Store release
 
 - The Android/website delivery workflow built the installable debug APK, unsigned release APK and unsigned Play Store AAB successfully on main.
-- The 2026-12-16 main-branch Android workflow passed and produced `Tikora-release-unsigned.aab` in the `Tikora-Android-and-Website` artifact. The AAB build is verified, but it is not Play Store upload-ready until release signing secrets are configured.
+- The latest main-branch Android and website delivery workflow (run [50561660227](https://github.com/ravaunrichards/Tikora/actions/runs/50561660227)) completed successfully on 2026-12-20. Check that run's artifact for the exact APK/AAB outputs and signing state before distribution.
 - A signed Play Store release requires the owner's private keystore and these repository Actions secrets: `TIKORA_ANDROID_KEYSTORE_BASE64`, `TIKORA_ANDROID_KEYSTORE_PASSWORD`, `TIKORA_ANDROID_KEY_ALIAS` and `TIKORA_ANDROID_KEY_PASSWORD`.
 - No signing keystore was configured during the last verified build, so the release APK was unsigned. The debug APK is installable for testing but is not a Play Store release.
 - Never commit the keystore or its passwords. Keep a secure recovery copy; losing the signing key can prevent future app updates.
