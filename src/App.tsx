@@ -882,7 +882,7 @@ function App() {
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
   const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
-  const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
+  const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   useEffect(() => {
     if (!import.meta.env.VITE_TIKORA_API_URL || !session) {
@@ -890,7 +890,7 @@ function App() {
       return
     }
     let cancelled = false
-    void tikoraApi<{ conversations: Array<{ peer_id: string; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
+    void tikoraApi<{ conversations: Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
       .then((data) => { if (!cancelled) setRemoteConversations(data.conversations ?? []) })
       .catch(() => undefined)
     return () => { cancelled = true }
@@ -5857,7 +5857,7 @@ function App() {
   }
 
   function renderInbox() {
-    const contacts = session && networkCreators.length
+    const networkContacts = session
       ? networkCreators.map((creator) => {
           const conversation = remoteConversations.find((item) => item.peer_id === creator.id)
           return {
@@ -5870,7 +5870,22 @@ function App() {
             unread: conversation?.unread_count ?? 0,
           }
         })
-      : demoMode ? chats : []
+      : []
+    const networkIds = new Set(networkContacts.map((contact) => contact.id))
+    const remoteOnlyContacts = session ? remoteConversations.filter((item) => !networkIds.has(item.peer_id)).map((conversation) => {
+      const name = conversation.peer_profile?.display_name || conversation.peer_profile?.username || 'Tikora creator'
+      const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T'
+      return {
+        id: conversation.peer_id,
+        name,
+        initials,
+        color: '#5368B8',
+        message: conversation.last_message.body || (conversation.last_message.media_path ? '📎 Attachment' : 'Message'),
+        time: new Date(conversation.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        unread: conversation.unread_count,
+      }
+    }) : []
+    const contacts = session ? [...networkContacts, ...remoteOnlyContacts] : demoMode ? chats : []
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
