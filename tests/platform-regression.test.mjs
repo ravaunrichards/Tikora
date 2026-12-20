@@ -143,7 +143,7 @@ test('messaging gateway authenticates active users and forwards only the caller 
   assert.ok(userAuthStart >= 0 && restStart > userAuthStart && rpcStart > restStart);
   const userAuth = source.slice(userAuthStart, restStart);
   const restHelper = source.slice(restStart, rpcStart);
-  assert.match(userAuth, /Authorization required/);
+  assert.match(userAuth, /Authentication required/);
   assert.match(userAuth, /auth\/v1\/user/);
   assert.match(userAuth, /rpc\/is_tikora_account_active/);
   assert.match(userAuth, /This Tikora account is not active/);
@@ -173,6 +173,6 @@ test('direct-message reads and read receipts remain scoped to the two participan
   const routes = source.slice(messagingStart, moderationStart);
   assert.match(routes, /sender_id\.eq\.\s*"?\+auth\.user\.id/);
   assert.match(routes, /recipient_id\.eq\.\s*"?\+auth\.user\.id/);
-  assert.match(routes, /recipient_id=eq\.\+auth\.user\.id/);
+  assert.match(routes, /recipient_id=eq\."\+auth\.user\.id/);
   assert.match(routes, /PATCH/);
 });
