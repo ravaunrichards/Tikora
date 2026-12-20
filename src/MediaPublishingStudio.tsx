@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'rea
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './types/database.types'
 import MediaVideoEditor from './MediaVideoEditor'
+import MediaPhotoEditor from './MediaPhotoEditor'
 import LicensedMusicPicker from './LicensedMusicPicker'
 import { tikoraApi } from './lib/api'
 import './media-publishing.css'
@@ -574,6 +575,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
           {canUseMedia && <label className="media-publishing-picker"><strong>{files.length ? files.length + ' file(s) selected' : isVideoFormat ? 'Choose a video' : format === 'carousel' ? 'Choose up to 10 photos' : 'Choose a photo'}</strong><small>{isVideoFormat ? 'MP4 or WebM · up to 250 MB' : 'JPG, PNG, WebP or GIF'}</small><input type="file" multiple={format === 'carousel'} accept={isVideoFormat ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp,image/gif'} onChange={selectFiles} /></label>}
           {previewUrls.length > 0 && <div className="media-compose-previews">{previewUrls.map((url, index) => <div className="media-compose-preview" key={url}>{files[index]?.type.startsWith('video/') ? <video src={url} controls playsInline /> : <img src={url} alt={'Selected media ' + (index + 1)} />}<small>{files[index]?.name}</small></div>)}</div>}
           {isVideoFormat && <MediaVideoEditor sourceFile={files.find((file) => file.type.startsWith('video/')) ?? null} onExport={(file) => { setFiles([file]) }} onNotice={onNotice} />}
+          {!isVideoFormat && files.some((file) => file.type.startsWith('image/')) && <MediaPhotoEditor files={files.filter((file) => file.type.startsWith('image/'))} onExport={(index, file) => setFiles((current) => current.map((item) => item === files.filter((candidate) => candidate.type.startsWith('image/'))[index] ? file : item))} onNotice={onNotice} />
           <label className="field-label">Who can see this?</label>
           <select className="text-field" value={visibility} onChange={(event) => setVisibility(event.target.value as Visibility)}><option value="public">Everyone</option><option value="followers">Followers</option><option value="private">Only me</option></select>
           <label className="field-label" htmlFor="media-schedule">Schedule publishing (optional)</label>
