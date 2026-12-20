@@ -386,6 +386,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
   async function publishDraft(draft: DraftRow) {
     if (!client || !userId || busy) return
     setBusy(true)
+    const copiedPaths: string[] = []
     try {
       setCaption(draft.caption)
       setFormat(draft.content_format)
@@ -394,11 +395,28 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       const { data: mentionsData, error: mentionsError } = await db.from('profiles').select('id,username').in('username', mentionedHandles(draft.caption))
       if (mentionsError) throw mentionsError
       const mentions = (mentionsData ?? []).map((profile: { id: string }) => profile.id)
+      let soundtrackPath = draft.soundtrack_path
+      let subtitlePath = draft.subtitle_path
+      if (soundtrackPath?.startsWith('drafts/')) {
+        const extension = soundtrackPath.split('.').pop() || 'mp3'
+        const destination = 'posts/' + userId + '/' + crypto.randomUUID() + '.' + extension
+        const { error } = await client.storage.from('tikora-media').copy(soundtrackPath, destination)
+        if (error) throw error
+        copiedPaths.push(destination)
+        soundtrackPath = destination
+      }
+      if (subtitlePath?.startsWith('drafts/')) {
+        const destination = 'posts/' + userId + '/' + crypto.randomUUID() + '.vtt'
+        const { error } = await client.storage.from('tikora-media').copy(subtitlePath, destination)
+        if (error) throw error
+        copiedPaths.push(destination)
+        subtitlePath = destination
+      }
       const first = draft.media[0]
       const { data: post, error } = await db.from('posts').insert({
         author_id: userId, body: draft.caption.trim(), topic: 'Creator', visibility: draft.visibility,
         media_path: first?.storage_path ?? null, media_type: first?.media_type ?? null,
-        soundtrack_path: draft.soundtrack_path, subtitle_path: draft.subtitle_path,
+        soundtrack_path: soundtrackPath, subtitle_path: subtitlePath,
         licensed_music_track_ids: draft.licensed_music_track_ids ?? [],
         content_format: draft.content_format, status: 'published', published_at: new Date().toISOString(),
         hashtags: hashtagsFrom(draft.caption), mentioned_user_ids: mentions,
@@ -412,9 +430,12 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         if (mediaError) { await db.from('posts').delete().eq('id', post.id); throw mediaError }
       }
       await db.from('post_drafts').delete().eq('id', draft.id).eq('owner_id', userId)
+      const oldSupportPaths = [draft.soundtrack_path, draft.subtitle_path].filter((path): path is string => Boolean(path))
+      if (oldSupportPaths.length) await client.storage.from('tikora-media').remove(oldSupportPaths)
       await loadLibrary()
       onNotice('Draft published successfully.')
     } catch (error) {
+      if (copiedPaths.length) await client.storage.from('tikora-media').remove(copiedPaths)
       onNotice('Draft could not be published: ' + (error instanceof Error ? error.message : 'Please try again.'))
     } finally { setBusy(false) }
   }
