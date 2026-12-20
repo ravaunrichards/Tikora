@@ -20,7 +20,7 @@ Implemented messaging routes:
 - GET /v1/messaging/conversations/{peerId}/messages: one-to-one message history.
 - POST /v1/messaging/messages: send text or an existing storage media path; Supabase RLS enforces sender, recipient, block and account rules.
 - PATCH /v1/messaging/messages/{messageId}/read: recipient-only read receipt.
-- PATCH /v1/messaging/inbox/preferences: mute, pin, bubble and alert preferences through the existing validated RPC.
+- GET and PATCH /v1/messaging/inbox/preferences: restore and save mute, pin, bubble and alert preferences through the existing RLS-protected table and validated RPC.
 - GET /v1/messaging/blocks; POST and DELETE /v1/messaging/blocks/{peerId}: existing block/unblock RPCs.
 
 Implemented moderation routes:
