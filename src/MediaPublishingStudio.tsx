@@ -7,8 +7,8 @@ type Client = SupabaseClient<Database>
 type Format = 'text' | 'photo' | 'carousel' | 'short_video' | 'long_video'
 type Visibility = 'public' | 'followers' | 'private'
 type MediaItem = { id?: string; storage_path: string; media_type: 'image' | 'video'; mime_type: string; size_bytes: number; position: number }
-type DraftRow = { id: string; caption: string; content_format: Format; visibility: Visibility; created_at: string; media: MediaItem[] }
-type PostRow = { id: string; body: string; visibility: Visibility; status: 'published' | 'scheduled'; scheduled_at: string | null; created_at: string; media_path: string | null; media_type: 'image' | 'video' | null; content_format: Format }
+type DraftRow = { id: string; caption: string; content_format: Format; visibility: Visibility; created_at: string; soundtrack_path: string | null; subtitle_path: string | null; media: MediaItem[] }
+type PostRow = { id: string; body: string; visibility: Visibility; status: 'published' | 'scheduled'; scheduled_at: string | null; created_at: string; media_path: string | null; media_type: 'image' | 'video' | null; content_format: Format; soundtrack_path: string | null; subtitle_path: string | null }
 type PlaylistRow = { id: string; name: string; description: string; visibility: Visibility; created_at: string }
 type PlaylistItemRow = { id: string; playlist_id: string; post_id: string; position: number }
 
@@ -19,6 +19,9 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
   'video/mp4': 'mp4', 'video/webm': 'webm',
+  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/m4a': 'm4a',
+  'audio/aac': 'aac', 'audio/x-aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav',
+  'audio/ogg': 'ogg', 'audio/webm': 'webm', 'text/vtt': 'vtt',
 }
 
 function base64(value: string) {
@@ -119,6 +122,8 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
   const [visibility, setVisibility] = useState<Visibility>('public')
   const [caption, setCaption] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const [voiceoverFile, setVoiceoverFile] = useState<File | null>(null)
+  const [subtitleFile, setSubtitleFile] = useState<File | null>(null)
   const [scheduledAt, setScheduledAt] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -144,8 +149,8 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     setLoading(true)
     const db = client as any
     const [draftResult, postResult, mediaResult, playlistResult] = await Promise.all([
-      db.from('post_drafts').select('id,caption,content_format,visibility,created_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(30),
-      db.from('posts').select('id,body,visibility,status,scheduled_at,created_at,media_path,media_type,content_format').eq('author_id', userId).order('created_at', { ascending: false }).limit(50),
+      db.from('post_drafts').select('id,caption,content_format,visibility,created_at,soundtrack_path,subtitle_path').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(30),
+      db.from('posts').select('id,body,visibility,status,scheduled_at,created_at,media_path,media_type,content_format,soundtrack_path,subtitle_path').eq('author_id', userId).order('created_at', { ascending: false }).limit(50),
       db.from('post_draft_media_items').select('id,draft_id,storage_path,media_type,mime_type,size_bytes,position').eq('owner_id', userId).order('position', { ascending: true }),
       db.from('creator_playlists').select('id,name,description,visibility,created_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(50),
     ])
@@ -214,6 +219,8 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     setCaption('')
     setFiles([])
     setScheduledAt('')
+    setVoiceoverFile(null)
+    setSubtitleFile(null)
     setVisibility('public')
     setFormat('photo')
     setProgress(0)
@@ -254,11 +261,24 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     let uploaded: MediaItem[] = []
     try {
       uploaded = await uploadSelected('drafts')
+      const supportPaths: string[] = []
+      let soundtrackPath: string | null = null
+      let subtitlePath: string | null = null
+      if (voiceoverFile) {
+        soundtrackPath = 'drafts/' + userId + '/' + crypto.randomUUID() + '.' + EXTENSIONS[voiceoverFile.type]
+        await uploadMedia(client, voiceoverFile, soundtrackPath, () => undefined)
+        supportPaths.push(soundtrackPath)
+      }
+      if (subtitleFile) {
+        subtitlePath = 'drafts/' + userId + '/' + crypto.randomUUID() + '.vtt'
+        await uploadMedia(client, subtitleFile, subtitlePath, () => undefined)
+        supportPaths.push(subtitlePath)
+      }
       const mentioned = await resolveMentions(caption)
       const db = client as any
       const { data: draft, error } = await db.from('post_drafts').insert({
         owner_id: userId, caption, content_format: format, visibility,
-        hashtags: hashtagsFrom(caption), mentioned_user_ids: mentioned, updated_at: new Date().toISOString(),
+        hashtags: hashtagsFrom(caption), mentioned_user_ids: mentioned, soundtrack_path: soundtrackPath, subtitle_path: subtitlePath, updated_at: new Date().toISOString(),
       }).select('id,caption,content_format,visibility,created_at').single()
       if (error) throw error
       if (uploaded.length) {
@@ -273,12 +293,17 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       await loadLibrary()
       onNotice('Draft saved to your Tikora publishing library.')
     } catch (error) {
-      if (uploaded.length && client) await client.storage.from('tikora-media').remove(uploaded.map((item) => item.storage_path))
+      if (client) {
+        const cleanupPaths = [...uploaded.map((item) => item.storage_path)]
+        if (typeof soundtrackPath !== 'undefined' && soundtrackPath) cleanupPaths.push(soundtrackPath)
+        if (typeof subtitlePath !== 'undefined' && subtitlePath) cleanupPaths.push(subtitlePath)
+        if (cleanupPaths.length) await client.storage.from('tikora-media').remove(cleanupPaths)
+      }
       onNotice('Draft could not be saved: ' + (error instanceof Error ? error.message : 'Please try again.'))
     } finally { setBusy(false); setProgress(0) }
   }
 
-  async function createPost(media: MediaItem[], sourceDraftId?: string) {
+  async function createPost(media: MediaItem[], sourceDraftId?: string, soundtrackPath: string | null = null, subtitlePath: string | null = null) {
     if (!client || !userId) throw new Error('Sign in to publish content.')
     const db = client as any
     const mentions = await resolveMentions(caption)
@@ -295,6 +320,8 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       visibility,
       media_path: first?.storage_path ?? null,
       media_type: first?.media_type ?? null,
+      soundtrack_path: soundtrackPath,
+      subtitle_path: subtitlePath,
       content_format: format,
       status,
       scheduled_at: when?.toISOString() ?? null,
@@ -326,12 +353,30 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     let uploaded: MediaItem[] = []
     try {
       uploaded = await uploadSelected('posts')
-      const status = await createPost(uploaded)
+      const supportPaths: string[] = []
+      let soundtrackPath: string | null = null
+      let subtitlePath: string | null = null
+      if (voiceoverFile) {
+        soundtrackPath = 'posts/' + userId + '/' + crypto.randomUUID() + '.' + EXTENSIONS[voiceoverFile.type]
+        await uploadMedia(client, voiceoverFile, soundtrackPath, () => undefined)
+        supportPaths.push(soundtrackPath)
+      }
+      if (subtitleFile) {
+        subtitlePath = 'posts/' + userId + '/' + crypto.randomUUID() + '.vtt'
+        await uploadMedia(client, subtitleFile, subtitlePath, () => undefined)
+        supportPaths.push(subtitlePath)
+      }
+      const status = await createPost(uploaded, undefined, soundtrackPath, subtitlePath)
       resetComposer()
       await loadLibrary()
       onNotice(status === 'scheduled' ? 'Your post is scheduled. Tikora will publish it automatically.' : 'Your content has been published.')
     } catch (error) {
-      if (uploaded.length && client) await client.storage.from('tikora-media').remove(uploaded.map((item) => item.storage_path))
+      if (client) {
+        const cleanupPaths = [...uploaded.map((item) => item.storage_path)]
+        if (typeof soundtrackPath !== 'undefined' && soundtrackPath) cleanupPaths.push(soundtrackPath)
+        if (typeof subtitlePath !== 'undefined' && subtitlePath) cleanupPaths.push(subtitlePath)
+        if (cleanupPaths.length) await client.storage.from('tikora-media').remove(cleanupPaths)
+      }
       onNotice('Publishing failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
     } finally { setBusy(false); setProgress(0) }
   }
@@ -351,6 +396,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       const { data: post, error } = await db.from('posts').insert({
         author_id: userId, body: draft.caption.trim(), topic: 'Creator', visibility: draft.visibility,
         media_path: first?.storage_path ?? null, media_type: first?.media_type ?? null,
+        soundtrack_path: draft.soundtrack_path, subtitle_path: draft.subtitle_path,
         content_format: draft.content_format, status: 'published', published_at: new Date().toISOString(),
         hashtags: hashtagsFrom(draft.caption), mentioned_user_ids: mentions,
       }).select('id').single()
@@ -377,7 +423,9 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       const db = client as any
       const { error } = await db.from('post_drafts').delete().eq('id', draft.id).eq('owner_id', userId)
       if (error) throw error
-      if (draft.media.length) await client.storage.from('tikora-media').remove(draft.media.map((item) => item.storage_path))
+      const supportPaths = [draft.soundtrack_path, draft.subtitle_path].filter((path): path is string => Boolean(path))
+      const allPaths = [...draft.media.map((item) => item.storage_path), ...supportPaths]
+      if (allPaths.length) await client.storage.from('tikora-media').remove(allPaths)
       await loadLibrary()
       onNotice('Draft deleted.')
     } catch (error) { onNotice('Draft could not be deleted: ' + (error instanceof Error ? error.message : 'Please try again.')) }
@@ -391,7 +439,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     try {
       const db = client as any
       const { data: media } = await db.from('post_media_items').select('storage_path').eq('post_id', post.id)
-      const paths = [...new Set([post.media_path, ...(media ?? []).map((item: { storage_path: string }) => item.storage_path)].filter(Boolean))]
+      const paths = [...new Set([post.media_path, post.soundtrack_path, post.subtitle_path, ...(media ?? []).map((item: { storage_path: string }) => item.storage_path)].filter(Boolean))]
       const { error } = await db.from('posts').delete().eq('id', post.id).eq('author_id', userId)
       if (error) throw error
       if (paths.length) await client.storage.from('tikora-media').remove(paths)
@@ -492,6 +540,12 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
           <label className="field-label" htmlFor="media-publishing-caption">Caption and description</label>
           <textarea id="media-publishing-caption" className="text-area" rows={5} maxLength={2200} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Write a caption. Add #hashtags and @mentions." />
           <div className="media-caption-meta"><span>{caption.length}/2200 characters</span><span>{hashtagsFrom(caption).length} hashtags · {mentionedHandles(caption).length} mentions</span></div>
+          {voiceoverFile && <div className="media-support-preview"><strong>Voiceover / original audio:</strong> {voiceoverFile.name}</div>}
+          {subtitleFile && <div className="media-support-preview"><strong>Subtitles:</strong> {subtitleFile.name}</div>}
+          <div className="media-support-pickers">
+            <label className="media-publishing-picker"><strong>Add voiceover or original audio</strong><small>MP3, M4A, AAC, WAV, OGG or WebM · owned/licensed audio only</small><input type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/m4a,audio/aac,audio/x-aac,audio/wav,audio/x-wav,audio/wave,audio/ogg,audio/webm" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ''; if (file && !EXTENSIONS[file.type]) { onNotice('Choose a supported audio file.'); return } setVoiceoverFile(file) }} /></label>
+            <label className="media-publishing-picker"><strong>Add subtitle track</strong><small>WebVTT (.vtt) captions</small><input type="file" accept=".vtt,text/vtt" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ''; if (file && file.type !== 'text/vtt' && !file.name.toLowerCase().endsWith('.vtt')) { onNotice('Choose a WebVTT subtitle file.'); return } setSubtitleFile(file) }} /></label>
+          </div>
           {canUseMedia && <label className="media-publishing-picker"><strong>{files.length ? files.length + ' file(s) selected' : isVideoFormat ? 'Choose a video' : format === 'carousel' ? 'Choose up to 10 photos' : 'Choose a photo'}</strong><small>{isVideoFormat ? 'MP4 or WebM · up to 250 MB' : 'JPG, PNG, WebP or GIF'}</small><input type="file" multiple={format === 'carousel'} accept={isVideoFormat ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp,image/gif'} onChange={selectFiles} /></label>}
           {previewUrls.length > 0 && <div className="media-compose-previews">{previewUrls.map((url, index) => <div className="media-compose-preview" key={url}>{files[index]?.type.startsWith('video/') ? <video src={url} controls playsInline /> : <img src={url} alt={'Selected media ' + (index + 1)} />}<small>{files[index]?.name}</small></div>)}</div>}
           <label className="field-label">Who can see this?</label>
@@ -503,7 +557,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
             <button type="submit" className="button button-primary" disabled={!userId || busy || (!caption.trim() && !files.length)}>{busy ? 'Uploading… ' + progress + '%' : scheduledAt ? 'Schedule post' : 'Publish now'}</button>
           </div>
           {busy && <div className="media-upload-progress" role="status"><span style={{ width: progress + '%' }} /></div>}
-          <p className="studio-note">Large video files use authenticated 6 MB resumable upload chunks. Tikora stores the original upload; no transcoding or edit export is claimed here.</p>
+          <p className="studio-note">Large video files use authenticated 6 MB resumable upload chunks. Uploaded audio is creator-supplied original/licensed audio; subtitle tracks accept WebVTT. Tikora stores the original upload; no transcoding or edit export is claimed here.</p>
         </form>
         <aside className="panel-card media-publishing-side">
           <div className="eyebrow">CONTENT CHECKLIST</div><h3>Before you publish</h3>
