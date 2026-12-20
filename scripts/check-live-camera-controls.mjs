@@ -42,6 +42,21 @@ for (const snippet of [
 
 assert.equal(packageJson.scripts['check:live-camera-controls'], 'node scripts/check-live-camera-controls.mjs')
 assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must execute camera-control regression checks')
+
+const localPreview = app.slice(app.indexOf('function LiveKitLocalPreview({'), app.indexOf('function findRemoteVideoTrack'))
+for (const snippet of [
+  "setPlaybackStatus('playing'",
+  "setPlaybackStatus('blocked'",
+  "element.addEventListener('playing', onPlaying)",
+  "element.addEventListener('error', onError)",
+  "element.play().then(",
+  "Camera preview could not start:",
+  "Waiting for camera video",
+  "role=\"status\"",
+]) assert.ok(localPreview.includes(snippet), 'Missing visible local camera playback diagnostics: ' + snippet)
+
+assert.ok(styles.includes('.livekit-preview-diagnostic {'), 'Missing visible local camera playback diagnostic styling')
+
 console.log('LIVE camera controls and local/remote video playback regression checks passed.')
 
 assert.ok(app.includes("element.addEventListener('loadedmetadata', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryVideoPlayback)")
