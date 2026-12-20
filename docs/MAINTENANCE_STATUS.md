@@ -24,7 +24,7 @@ The connected Supabase project reports `ACTIVE_HEALTHY`.
 | Repository timestamped migration files | 82 |
 | Supabase migration history entries | 82 |
 | Repository public tables with RLS enabled | 75 of 75 |
-| Deployed Edge Functions | 17 of 17 ACTIVE |\n| Gift catalogue rows | 1,699 |\n| Active USD top-up packages | 7 |\n| Custom coin purchase range | 100–100,000 coins |\n| Top-up order records | 8 |
+| Deployed Edge Functions | 17 of 17 ACTIVE |\n| Gift catalogue rows | 1,699 |\n| Active USD top-up packages | 7 |\n| Custom coin purchase range | 100–100,000 coins |\n| Top-up order records | 8 |\n| Active cron jobs | 2 (stories every 15 minutes; stale LIVE rooms every minute) |\n| Private storage buckets | `tikora-media` 25 MB; `tikora-replays` 50 MB |
 
 ### Migration-history drift — release blocker
 
@@ -100,7 +100,7 @@ The connected Render workspace has one Tikora static site:
 
 The current GitHub main branch at audit time is commit `536da776`, but Render's event/deploy history showed no deploy after the 00:54 build. The current main branch did not yet contain `package-lock.json`, although Render's build command requires `npm ci`. This PR adds the lockfile; after it is merged, confirm the Render auto-deploy builds the new main commit successfully. Do not manually trigger a deployment from the pre-lockfile main branch. Render environment-variable names were inspected without exposing values; no variables were changed or removed because several legacy-looking names may still be referenced by deployment code.
 
-## External services and deployment boundaries
+## Scheduler, Vault and storage inventory\n\nThe connected database currently has two active `pg_cron` jobs: `tikora-cleanup-expired-stories` every 15 minutes and `tikora-cleanup-stale-live-rooms` every minute. Vault contains the app URL, both cleanup bearer-token/hash pairs, and the Supabase publishable key; only secret names were queried, never values. Storage has two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file).\n\n## External services and deployment boundaries
 
 This audit did not perform authenticated end-to-end transactions against LiveKit, PayPal, Render, Google Play or the Android signing service. The protected provider-health endpoint was not invoked; the database currently has seven active USD coin packages and custom purchases enabled from 100 to 100,000 coins, but that does not prove PayPal checkout connectivity. An ACTIVE Edge Function and a successful build do not prove the provider credentials, webhook registrations, merchant account, deployment target or signed release are operational. Verify each provider through its dedicated health/admin controls before enabling real transactions or LIVE features.
 
