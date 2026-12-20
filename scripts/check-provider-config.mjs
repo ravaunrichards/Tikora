@@ -3,6 +3,16 @@ import { readFileSync } from 'node:fs'
 
 const env = readFileSync(new URL('../.env.example', import.meta.url), 'utf8')
 const paypal = readFileSync(new URL('../supabase/functions/_shared/paypal.ts', import.meta.url), 'utf8')
+const providerConfig = readFileSync(new URL('../supabase/functions/_shared/provider-config.ts', import.meta.url), 'utf8')
+const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
+
+assert.match(providerConfig, /export function isPlaceholderCredential\(/)
+assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
+assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
+assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiKey\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiSecret\)/)
+
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
