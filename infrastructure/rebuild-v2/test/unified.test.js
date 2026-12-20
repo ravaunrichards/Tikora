@@ -17,6 +17,7 @@ const TEST_PEER="22222222-2222-4222-8222-222222222222";
 function supabaseMock(onRest){
  return async(url,init={})=>{
   if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:TEST_USER,email:"user@example.test"}),{status:200,headers:{"content-type":"application/json"}});
+  if(String(url).endsWith("/rpc/is_tikora_account_active"))return new Response("true",{status:200,headers:{"content-type":"application/json"}});
   return onRest(String(url),init)||new Response("[]",{status:200,headers:{"content-type":"application/json"}});
  };
 }
@@ -69,5 +70,19 @@ test("messaging rejects invalid recipients before calling Supabase",async()=>{
  await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
   const r=await fetch(base+"/v1/messages",{method:"POST",headers:domainHeaders,body:JSON.stringify({recipient_id:"not-a-uuid",body:"Hello"})});
   assert.equal(r.status,400);assert.equal(restCalls,0);
+ });
+});
+
+test("inactive accounts are denied before domain data access",async()=>{
+ let dataCalls=0;
+ const fetchImpl=async(url,init={})=>{
+  if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:TEST_USER}),{status:200});
+  if(String(url).endsWith("/rpc/is_tikora_account_active"))return new Response("false",{status:200});
+  dataCalls++;return new Response("[]",{status:200});
+ };
+ await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/conversations",{headers:domainHeaders});
+  assert.equal(r.status,403);assert.equal((await r.json()).error,"This Tikora account is not active");
+  assert.equal(dataCalls,0);
  });
 });
