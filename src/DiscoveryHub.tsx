@@ -16,10 +16,6 @@ type LiveRow = { room_id: string; host_id: string; room_title: string; room_mode
 type RankingRow = { creator_id?: string; host_id?: string; gifter_id?: string; username: string; display_name: string; avatar_url: string | null; ranking_score?: number; ranking_position?: number; live_minutes?: number; gift_coins?: number; gift_count?: number }
 type HubTab = 'For You' | 'Following' | 'Friends' | 'Explore' | 'Trending' | 'LIVE' | 'Hashtags' | 'Search' | 'Rankings' | 'Preferences'
 
-function messageOf(error: unknown) {
-  return error instanceof Error ? error.message : 'Tikora could not load this section.'
-}
-
 function FeedCard({ post, onCreator, onFeedback, notify }: {
   post: FeedRow; onCreator: (id: string) => void
   onFeedback: (postId: string, type: 'not_interested' | 'hide_creator') => void
@@ -261,7 +257,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
           <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
         </button>)}</div>
         <h2>Posts</h2>
-        <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} notify={onNotify} />)}</div>
+        <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)}</div>
         {!loading && !creatorRows.length && !searchRows.length && <div className="discovery-empty">Search results will appear here when matching public creators or posts exist.</div>}
       </div>}
       {tab === 'Rankings' && <div className="discovery-rankings">
