@@ -7,10 +7,10 @@ This checklist records the live production state and the remaining provider-owne
 - Supabase project: `wqakxkumflxptmhwktoz`.
 - The production database reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Migration history is not reconciled; do not push or repair migrations until exact SQL and intended versions are reviewed.
 - The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
-- The private `tikora-media` bucket exists and is capped at 25 MB. The Supabase organization/project is currently on the Free plan, whose global file upload maximum is 50 MB. Migration 042 creates a separate private `tikora-replays` bucket with a matching 50 MB per-file cap; this does not support long-form replay files.
+- Storage currently contains two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file). The connected project is currently on the Free plan, whose global upload limit is 50 MB; the replay bucket is therefore limited to short test recordings, not full-length broadcasts.
 - All 17 deployed Edge Functions currently report `ACTIVE`; see [MAINTENANCE_STATUS.md](MAINTENANCE_STATUS.md) for the full function inventory and the two LiveKit JWT-flag discrepancies.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
-- Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
+- Vault currently contains `tikora_app_url`, `tikora_live_room_cleanup_token`, `tikora_live_room_cleanup_token_sha256`, `tikora_stories_cleanup_token`, `tikora_stories_cleanup_token_sha256` and `tikora_supabase_publishable_key`. Secret values are not exposed in this document.
 - The connected inventory returned 1 profile, 1 wallet, 101 live rooms, 101 live participants, 1,699 gift catalogue rows, 7 active top-up packages and 8 top-up orders. Gift events, video gift events, wallet transactions, posts, stories and notifications returned zero rows at audit time. These counts do not classify existing records as sample or production user data.
 - No critical-severity items were returned in the connected advisor snapshot, but several warnings require review: six anonymously executable and 70 authenticated-executable SECURITY DEFINER functions; leaked-password protection disabled; 12 RLS-enabled tables with no policies; `pg_net` installed in `public`; and 77 unused-index notices. Do not assume all flagged functions are vulnerabilities or all no-policy tables are misconfigured. Review each function's grants and authorization checks, verify intended table access, enable leaked-password protection after confirming Auth policy, and assess extension placement. Do not drop indexes solely because they are currently unused.
 
@@ -18,7 +18,8 @@ This checklist records the live production state and the remaining provider-owne
 
 - `pg_cron` and `pg_net` are enabled.
 - `tikora-cleanup-expired-stories` runs every 15 minutes.
-- The scheduler reads a generated bearer token from Vault; the Edge Function verifies its SHA-256 digest through a service-role-only RPC.
+- `tikora-cleanup-stale-live-rooms` runs every minute.
+- Each scheduler reads its bearer token and SHA-256 digest from Vault; the Edge Functions verify the digest through service-role-only RPCs.
 - No `STORIES_CLEANUP_SECRET` Edge Function environment variable is required.
 - A real database HTTP request returned HTTP 200 with `success=true`; zero rows and objects were deleted because no expired stories existed at the time of the test.
 - An invalid bearer token returned HTTP 401.
