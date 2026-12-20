@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 const HOST_ABSENCE_GRACE_MS = 5 * 60 * 1000
 
@@ -33,7 +34,7 @@ Deno.serve(async (request: Request) => {
   const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
 
   if (!secret) return json({ error: 'Unauthorized' }, 401)
-  if (!supabaseUrl || !serviceRoleKey || !livekitUrl || !livekitApiKey || !livekitApiSecret) {
+  if (!supabaseUrl || !serviceRoleKey || !livekitUrl || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
     return json({ error: 'LIVE room cleanup is not configured' }, 503)
   }
 
