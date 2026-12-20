@@ -2101,8 +2101,8 @@ function App() {
     async function loadPersistentFeed() {
       try {
         const { data: rows, error } = await apiClient.from('posts')
-          .select('id, author_id, body, media_path, soundtrack_path, subtitle_path, topic, visibility, created_at')
-          .order('created_at', { ascending: false })
+          .select('id, author_id, body, media_path, soundtrack_path, subtitle_path, topic, visibility, created_at, published_at')
+          .order('published_at', { ascending: false })
           .limit(60)
         if (error) throw error
         if (cancelled || !rows) return
