@@ -213,4 +213,37 @@ begin
 end
 $$;
 
+
+-- Group voice-note objects are scoped to a conversation and uploader. Members can
+-- create signed playback URLs only while they remain active group members.
+drop policy if exists tikora_group_media_member_read on storage.objects;
+create policy tikora_group_media_member_read
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'tikora-media'
+    and (storage.foldername(name))[1] = 'group-messages'
+    and private.is_tikora_group_member(((storage.foldername(name))[2])::uuid)
+    and not public.is_tikora_user_blocked(((storage.foldername(name))[3])::uuid)
+  );
+
+drop policy if exists tikora_group_media_owner_insert on storage.objects;
+create policy tikora_group_media_owner_insert
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'tikora-media'
+    and (storage.foldername(name))[1] = 'group-messages'
+    and private.is_tikora_group_member(((storage.foldername(name))[2])::uuid)
+    and (storage.foldername(name))[3] = (select auth.uid())::text
+  );
+
+drop policy if exists tikora_group_media_owner_delete on storage.objects;
+create policy tikora_group_media_owner_delete
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'tikora-media'
+    and (storage.foldername(name))[1] = 'group-messages'
+    and private.is_tikora_group_member(((storage.foldername(name))[2])::uuid)
+    and (storage.foldername(name))[3] = (select auth.uid())::text
+  );
+
 commit;
