@@ -3,20 +3,26 @@
   flex: 0 0 auto;
   overflow: visible;
   vertical-align: middle;
-  filter: drop-shadow(0 3px 5px rgba(2, 5, 18, .42));
-  transition: transform .18s ease, filter .18s ease;
+  transform-origin: center;
+  backface-visibility: hidden;
+  filter: drop-shadow(0 2px 1px rgba(255, 214, 119, .22))
+    drop-shadow(0 5px 8px rgba(0, 0, 0, .72));
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), filter .2s ease;
 }
 button:hover .tikora-3d-icon,
 .nav-item:hover .tikora-3d-icon {
-  transform: translateY(-1.5px) scale(1.045);
-  filter: drop-shadow(0 5px 8px rgba(61, 211, 229, .2));
+  transform: translateY(-1.5px) scale(1.055);
+  filter: drop-shadow(0 2px 2px rgba(255, 215, 128, .4))
+    drop-shadow(0 7px 11px rgba(0, 0, 0, .8));
 }
 .nav-item.active .tikora-3d-icon {
-  filter: drop-shadow(0 0 8px rgba(255, 111, 166, .36));
+  filter: drop-shadow(0 0 5px rgba(236, 190, 91, .52))
+    drop-shadow(0 5px 8px rgba(0, 0, 0, .78));
+}
+.nav-item:focus-visible .tikora-3d-icon,
+button:focus-visible .tikora-3d-icon {
+  filter: drop-shadow(0 0 7px rgba(255, 222, 151, .7));
 }
 @media (prefers-reduced-motion: reduce) {
   .tikora-3d-icon { transition: none; }
 }
-
-.tikora-3d-icon { transform-origin: center; backface-visibility: hidden; }
-.nav-item:focus-visible .tikora-3d-icon, button:focus-visible .tikora-3d-icon { filter: drop-shadow(0 0 7px rgba(124, 205, 255, .55)); }
