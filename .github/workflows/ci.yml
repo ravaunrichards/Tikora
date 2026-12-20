@@ -132,6 +132,9 @@ jobs:
       - name: Validate profile and account preference persistence
         run: npm run check:account-preferences
 
+      - name: Validate recipient direct-message privacy enforcement
+        run: npm run check:dm-privacy
+
       - name: Validate creator camera capture and post sound
         run: npm run check:creator-media
 
