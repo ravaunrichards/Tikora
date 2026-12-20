@@ -3940,7 +3940,7 @@ export type Database = {
           p_coins: number
           p_currency_code: string
           p_display_order: number
-          p_id: string
+          p_id: string | null
           p_label: string
         }
         Returns: string
@@ -3951,7 +3951,7 @@ export type Database = {
           p_custom_enabled: boolean
           p_max_custom_coins: number
           p_min_custom_coins: number
-          p_price_per_coin: number
+          p_price_per_coin: number | null
         }
         Returns: boolean
       }
