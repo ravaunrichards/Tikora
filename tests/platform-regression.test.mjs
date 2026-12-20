@@ -219,25 +219,26 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
 });
 
 
+
 test('LIVE and video gifts reject mutually blocked accounts before wallet debit', () => {
   const migration = read('supabase/migrations/20261220130000_enforce_blocked_account_gifting.sql');
-  const liveMatch = migration.match(/create or replace function public\\.send_gift\\([\\s\\S]*?\\$\\$;/i);
-  const videoMatch = migration.match(/create or replace function public\\.send_video_gift\\([\\s\\S]*?\\$\\$;/i);
-  assert.ok(liveMatch, 'LIVE gift function replacement must exist');
-  assert.ok(videoMatch, 'video gift function replacement must exist');
+  const liveStart = migration.indexOf('create or replace function public.send_gift(');
+  const videoStart = migration.indexOf('create or replace function public.send_video_gift(');
+  assert.ok(liveStart >= 0, 'LIVE gift function replacement must exist');
+  assert.ok(videoStart > liveStart, 'video gift function replacement must exist');
 
-  const liveGift = liveMatch[0];
-  const videoGift = videoMatch[0];
-  assert.match(liveGift, /public\\.is_tikora_user_blocked\\(p_recipient_id\\)/);
-  assert.match(videoGift, /public\\.is_tikora_user_blocked\\(v_recipient_id\\)/);
-  assert.ok(
-    liveGift.indexOf('public.is_tikora_user_blocked(p_recipient_id)') < liveGift.indexOf('update public.wallets'),
-    'LIVE gift block check must run before coin debit'
-  );
-  assert.ok(
-    videoGift.indexOf('public.is_tikora_user_blocked(v_recipient_id)') < videoGift.indexOf('update public.wallets'),
-    'video gift block check must run before coin debit'
-  );
-  assert.match(migration, /revoke all on function public\\.send_gift\\(uuid, uuid, text, integer\\) from public, anon/i);
-  assert.match(migration, /revoke all on function public\\.send_video_gift\\(uuid, text, integer\\) from public, anon/i);
+  const liveEnd = migration.indexOf('$$;', liveStart) + 3;
+  const videoEnd = migration.indexOf('$$;', videoStart) + 3;
+  assert.ok(liveEnd > liveStart && videoEnd > videoStart, 'both replacement functions must be complete');
+  const liveGift = migration.slice(liveStart, liveEnd);
+  const videoGift = migration.slice(videoStart, videoEnd);
+
+  assert.ok(liveGift.includes('public.is_tikora_user_blocked(p_recipient_id)'));
+  assert.ok(videoGift.includes('public.is_tikora_user_blocked(v_recipient_id)'));
+  assert.ok(liveGift.indexOf('public.is_tikora_user_blocked(p_recipient_id)') < liveGift.indexOf('update public.wallets'),
+    'LIVE gift block check must run before coin debit');
+  assert.ok(videoGift.indexOf('public.is_tikora_user_blocked(v_recipient_id)') < videoGift.indexOf('update public.wallets'),
+    'video gift block check must run before coin debit');
+  assert.ok(migration.includes('revoke all on function public.send_gift(uuid, uuid, text, integer) from public, anon'));
+  assert.ok(migration.includes('revoke all on function public.send_video_gift(uuid, text, integer) from public, anon'));
 });
