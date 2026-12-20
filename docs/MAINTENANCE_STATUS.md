@@ -35,16 +35,14 @@ Two repository migrations remain intentionally unapplied in production:
 - `20261219150000_044_seed_tiktok_style_coin_packages`
 - `20261220081500_tikora_cleanup_private_header` — reconciles the scheduled cleanup job's private header with the Edge Function. Production was manually corrected and the active cron job now uses this header; this migration records the same configuration for repeatable fresh installs and future migration-managed environments.
 
-The repository therefore contains 84 timestamped migration files while production records 82 applied migrations. The remaining seed migration inserts the seven USD coin packages using conflict-safe inserts and enables the configured custom-purchase range. Do not infer that this migration has run in production. Before applying it, verify the existing package rows and settings, review the displayed pricing and applicable regional/store policies, and use the normal reviewed migration release process.
+The repository contains 84 timestamped migration files while production records 82 applied migrations. Two repository migrations remain pending in production: the conflict-safe seven-package coin seed and the LIVE cleanup private-header follow-up. Do not infer that either migration has run in production. The cleanup scheduler is already configured manually with the private header; retain the follow-up migration for reproducible future installs. Review existing package rows/settings, displayed pricing and regional/store policies before deliberately applying the coin seed through the normal release process.
 
 The reconciliation was validated by replaying all repository migrations against a disposable local Supabase stack. That proves the repository migration sequence can be replayed locally; it does not authorize a hosted migration or prove that the remaining seed migration should be applied immediately.
 
-Do not run `supabase db push`, reset the hosted database, delete migration records, or blindly reapply equivalent SQL to production. Keep the one pending seed migration visible in release notes until it is deliberately reviewed and applied.
-## Edge Function configuration drift
+Do not run `supabase db push`, reset the hosted database, delete migration records, or blindly reapply equivalent SQL to production. Keep both pending migrations visible in release notes until each is deliberately reviewed and sequenced.
+## Edge Function authentication configuration
 
-All 17 deployed Edge Functions report `ACTIVE`. However, the connected deployment reports `verify_jwt=false` for `livekit-token` and `manage-live-participant`, while `supabase/config.toml` declares `verify_jwt=true` for both.
-
-Review the function handlers and intended authorization model before changing either setting or redeploying. Do not simply make the deployed flags match the file without proving that request authentication remains enforced.
+All 17 deployed Edge Functions report `ACTIVE`. The deployed `verify_jwt` settings were checked against `supabase/config.toml`; all 17 match. `livekit-token` and `manage-live-participant` intentionally use `verify_jwt=false` at the gateway because each handler validates the caller's Supabase session with `auth.getUser()` before issuing a token or performing participant management. Do not change these flags without preserving and testing the handler-level authentication boundary.
 
 ## Current Supabase advisor findings
 
@@ -99,7 +97,7 @@ No production migration, Edge Function deployment, provider secret change, Andro
 ## Required next steps before declaring everything current
 
 1. Review the one unapplied coin-package seed migration and verify existing production package rows/settings before any hosted migration.
-2. Reconcile the two LiveKit Edge Function JWT-verification discrepancies.
+2. Keep the LiveKit Edge Function authentication boundary aligned: gateway JWT verification is intentionally disabled while handler-level `auth.getUser()` validation remains mandatory.
 3. Commit the generated `package-lock.json`, then change CI and Android dependency installation from `npm install` to `npm ci`.
 4. Run CI and Android workflows on the completed PR; inspect all failures and warnings.
 5. Review Supabase security advisor findings one by one and apply only narrowly scoped, tested fixes.
