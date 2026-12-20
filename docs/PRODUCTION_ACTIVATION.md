@@ -66,7 +66,7 @@ The repository and production project now contain authenticated start/stop contr
 
 The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. The Free plan includes only 1 GB of total Storage, so full-length recordings also require a storage-quota and retention budget. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
  
-## PayPal — merchant credentials and package policy still required
+## PayPal — sandbox/live merchant credentials and webhook readiness to verify
 
 Required Supabase Edge Function secrets:
 
