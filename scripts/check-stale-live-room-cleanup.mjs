@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts', 'utf8')
-const migration = readFileSync('supabase/migrations/20261219135912_live_room_automatic_cleanup.sql', 'utf8')
+const migration = readFileSync('supabase/migrations/20261220081500_tikora_cleanup_private_header.sql', 'utf8')
 
 assert.match(edge, /HOST_ABSENCE_GRACE_MS = 5 \* 60 \* 1000/)
 assert.match(edge, /verify_tikora_live_room_cleanup_secret/)
@@ -21,4 +21,8 @@ assert.doesNotMatch(edge, /let shouldEnd = !providerRoomNames\.has/,
 assert.match(migration, /last_host_seen_at/)
 assert.match(migration, /tikora-cleanup-stale-live-rooms/)
 assert.match(migration, /\* \* \* \* \*/)
+assert.match(edge, /request\.headers\.get\('x-tikora-cleanup-token'\)/)
+assert.doesNotMatch(edge, /request\.headers\.get\('Authorization'\)/)
+assert.match(migration, /'x-tikora-cleanup-token'/)
+assert.doesNotMatch(migration, /'Authorization'/)
 console.log('Automatic stale LIVE room cleanup and reconnect-grace checks passed.')
