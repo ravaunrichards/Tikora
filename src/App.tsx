@@ -43,6 +43,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import './public-profile.css'
+import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
@@ -306,6 +307,16 @@ function Avatar({
   return (
     <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={avatarUrl ? undefined : { background: color }}>
       {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+    </span>
+  )
+}
+
+function TikTokStyleCreateMark() {
+  return (
+    <span className="tiktok-create-mark" aria-hidden="true">
+      <span className="tiktok-create-mark__cyan" />
+      <span className="tiktok-create-mark__pink" />
+      <span className="tiktok-create-mark__face"><i /></span>
     </span>
   )
 }
@@ -6507,7 +6518,7 @@ function App() {
           <div className="topbar-actions">
             {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre"><TikoraIcon3D name="admin" size={20} /></button>}
             <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs"><TikoraIcon3D name="help" size={20} /></button>
-            <button className="icon-button topbar-icon" onClick={() => setCreateMenuOpen(true)} aria-label="Open create menu" title="Create"><TikoraIcon3D name="create" size={20} /></button>
+            <button className="icon-button topbar-icon create-control-button" onClick={() => setCreateMenuOpen(true)} aria-label="Open create menu" title="Create"><TikTokStyleCreateMark /></button>
             <button className="icon-button topbar-icon" onClick={() => setScreen('activity-center')} aria-label="Open Activity Center" title="Activity"><TikoraIcon3D name="notifications" size={20} /><i /></button>
             <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio"><TikoraIcon3D name="studio" size={20} /></button>
             <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span><TikoraIcon3D name="wallet" size={18} /></span>{coinBalance.toLocaleString()}<small>coins</small></button>
@@ -6581,7 +6592,7 @@ function App() {
           <span className="mobile-nav-icon"><TikoraIcon3D name="friends" size={23} /></span><small>Friends</small>
         </button>
         <button className="mobile-nav-item mobile-create" onClick={() => setCreateMenuOpen(true)} aria-label="Open create menu">
-          <span className="mobile-nav-icon"><TikoraIcon3D name="create" size={25} /></span>
+          <span className="mobile-nav-icon"><TikTokStyleCreateMark /></span>
         </button>
         <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="inbox" size={23} /></span><small>Messages</small>
