@@ -84,6 +84,21 @@ services:
         value: media
       - key: SERVICE_NAME
         value: tikora-media-v2
+  - type: worker
+    name: tikora-media-processor-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: starter
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm run media:worker
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: MEDIA_WORKER_POLL_MS
+        value: "4000"
   - type: web
     name: tikora-commerce-v2
     runtime: node
