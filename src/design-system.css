@@ -50,9 +50,6 @@
   --purple: var(--tk-brand-violet);
   --gold: var(--tk-brand-gold);
   --radius: var(--tk-radius-xl);
-  --text: var(--tk-text-primary);
-  --surface: var(--tk-surface-raised);
-  --border: var(--tk-border-subtle);
 }
 html { scroll-behavior: smooth; }
 body { font-family: var(--tk-font-body); color: var(--tk-text-primary); }
@@ -121,7 +118,11 @@ html[data-tikora-theme="light"] {
   --panel-soft: var(--tk-surface-elevated);
   --panel-border: var(--tk-border-subtle);
   --muted: var(--tk-text-muted);
+  --muted-soft: var(--tk-text-muted);
   --white: var(--tk-text-primary);
+  --text: var(--tk-text-primary);
+  --surface: var(--tk-surface-raised);
+  --border: var(--tk-border-subtle);
 }
 
 html[data-tikora-theme="light"] { color-scheme: light; color: var(--tk-text-primary); background: var(--tk-surface-canvas); }
