@@ -41,8 +41,15 @@ Deno.serve(async (request: Request) => {
   const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
   const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
 
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !livekitUrl || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || isPlaceholderCredential(livekitUrl) || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
     return jsonResponse({ error: 'Participant management service is not configured' }, 503)
+  }
+
+  let livekitHttpEndpoint: string
+  try {
+    livekitHttpEndpoint = liveKitHttpUrl(livekitUrl)
+  } catch (error) {
+    return jsonResponse({ error: error instanceof Error ? error.message : 'Invalid LiveKit server URL.' }, 503)
   }
 
   const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -89,7 +96,7 @@ Deno.serve(async (request: Request) => {
     const { error: endError } = await admin.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', room.id).eq('host_id', actorId)
     if (endError) return jsonResponse({ error: 'LIVE room status could not be ended: ' + endError.message }, 400)
     try {
-      const roomService = new RoomServiceClient(liveKitHttpUrl(livekitUrl), livekitApiKey, livekitApiSecret)
+      const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
       const connected = await roomService.listParticipants(roomName)
       const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000))
       const results = await Promise.allSettled(connected.map((participant) => roomService.removeParticipant(roomName, participant.identity, { revokeTokenTs })))
@@ -159,7 +166,7 @@ Deno.serve(async (request: Request) => {
 
   // Also disconnect an already-published participant from the LiveKit room.
   try {
-    const roomService = new RoomServiceClient(liveKitHttpUrl(livekitUrl), livekitApiKey, livekitApiSecret)
+    const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
     const connected = await roomService.listParticipants(roomName)
     if (connected.some((participant) => participant.identity === participantIdentity)) {
       await roomService.removeParticipant(roomName, participantIdentity, { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)) })
