@@ -2,6 +2,7 @@
 -- All media remains in the existing private tikora-media bucket.
 
 alter table public.posts
+  add column if not exists licensed_music_track_ids text[] not null default '{}',
   add column if not exists content_format text not null default 'text',
   add column if not exists status text not null default 'published',
   add column if not exists scheduled_at timestamptz,
@@ -45,6 +46,7 @@ create table if not exists public.post_drafts (
   caption text not null default '' check (char_length(caption) <= 2200),
   content_format text not null check (content_format in ('text','photo','carousel','short_video','long_video')),
   visibility text not null default 'public' check (visibility in ('public','followers','private')),
+  licensed_music_track_ids text[] not null default '{}',
   hashtags text[] not null default '{}',
   mentioned_user_ids uuid[] not null default '{}',
   created_at timestamptz not null default now(),
