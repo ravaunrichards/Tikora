@@ -42,6 +42,7 @@ import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
+import GroupMessagingCenter from './GroupMessagingCenter'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
@@ -6545,7 +6546,7 @@ function App() {
           {screen === 'live' && renderLiveDirectory()}
           {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
           {screen === 'league' && renderLeague()}
-          {screen === 'inbox' && renderInbox()}
+          {screen === 'inbox' && <>{renderInbox()}<GroupMessagingCenter session={session} onNotify={notify} /></>}
           {screen === 'profile' && renderProfile()}
           {screen === 'fan-club' && <FanClub session={session} creatorDisplayName={profileDisplayName} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
           {screen === 'studio' && renderStudio()}
