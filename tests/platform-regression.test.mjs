@@ -261,3 +261,16 @@ test('LIVE room access rejects inactive hosts and mutually blocked viewers', () 
   assert.ok(migration.includes('set row_security = off'));
   assert.ok(migration.includes('grant execute on function public.can_view_tikora_live_room(uuid) to anon, authenticated'));
 });
+
+
+test('public client roles cannot truncate, alter triggers, or maintain public tables', () => {
+  const migration = read('supabase/migrations/20261220160000_revoke_excess_public_table_privileges.sql');
+  assert.ok(migration.includes('revoke truncate, references, trigger, maintain'));
+  assert.ok(migration.includes('on all tables in schema public'));
+  assert.ok(migration.includes('alter default privileges for role postgres'));
+  assert.ok(migration.includes('alter default privileges for role supabase_admin'));
+  assert.ok(migration.includes("has_table_privilege('anon', c.oid, 'TRUNCATE')"));
+  assert.ok(migration.includes("has_table_privilege('authenticated', c.oid, 'TRUNCATE')"));
+  assert.ok(migration.includes("a.privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')"));
+  assert.ok(migration.includes('raise exception'));
+});
