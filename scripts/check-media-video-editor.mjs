@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const editor = await readFile('src/MediaVideoEditor.tsx', 'utf8')
+const photoEditor = await readFile('src/MediaPhotoEditor.tsx', 'utf8')
 const studio = await readFile('src/MediaPublishingStudio.tsx', 'utf8')
 const styles = await readFile('src/media-publishing.css', 'utf8')
 const musicPicker = await readFile('src/LicensedMusicPicker.tsx', 'utf8')
@@ -32,6 +33,8 @@ for (const snippet of [
 ]) assert.ok(editor.includes(snippet), 'Video recording/editing export is missing: ' + snippet)
 
 assert.ok(studio.includes("import MediaVideoEditor from './MediaVideoEditor'"))
+assert.ok(studio.includes("import MediaPhotoEditor from './MediaPhotoEditor'"))
+for (const snippet of ['canvas.toBlob', 'context.drawImage(image', 'image/jpeg', 'portrait: 4 / 5', 'Animated GIFs are kept original']) assert.ok(photoEditor.includes(snippet), 'Photo editor is missing: ' + snippet)
 assert.ok(studio.includes("import LicensedMusicPicker from './LicensedMusicPicker'"))
 assert.ok(studio.includes('licensed_music_track_ids'))
 assert.ok(studio.includes("copy(soundtrackPath, destination)"), 'Draft soundtracks must move into the published storage namespace.')
