@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { tikoraApi, tikoraApiBlob } from './lib/api'
 
 type Track = {
@@ -16,15 +16,16 @@ type Track = {
 type Props = {
   disabled?: boolean
   onSelect: (file: File, track: Track) => void
+  onNotice: (message: string) => void
 }
 
-export default function LicensedMusicPicker({ disabled = false, onSelect }: Props) {
+export default function LicensedMusicPicker({ disabled = false, onSelect, onNotice }: Props) {
   const [term, setTerm] = useState('')
   const [tracks, setTracks] = useState<Track[]>([])
   const [busy, setBusy] = useState(false)
   const [downloadingId, setDownloadingId] = useState('')
 
-  async function search(event: React.FormEvent) {
+  async function search(event: FormEvent) {
     event.preventDefault()
     if (busy || !term.trim()) return
     setBusy(true)
@@ -47,7 +48,7 @@ export default function LicensedMusicPicker({ disabled = false, onSelect }: Prop
       const file = new File([blob], 'epidemic-' + track.id + '.mp3', { type: 'audio/mpeg' })
       onSelect(file, track)
     } catch (error) {
-      window.dispatchEvent(new CustomEvent('tikora-notice', { detail: error instanceof Error ? error.message : 'Licensed track download failed.' }))
+      onNotice(error instanceof Error ? error.message : 'Licensed track download failed.')
     } finally { setDownloadingId('') }
   }
 
@@ -55,7 +56,7 @@ export default function LicensedMusicPicker({ disabled = false, onSelect }: Prop
     <section className="licensed-music-picker">
       <div className="eyebrow">LICENSED MUSIC CATALOGUE</div>
       <p>Search the Epidemic Sound catalogue. Selected tracks are downloaded through Tikora’s authenticated media service.</p>
-      <form onSubmit={(event) => { void search(event).catch((error) => window.dispatchEvent(new CustomEvent('tikora-notice', { detail: error instanceof Error ? error.message : 'Music search failed.' }))) }}>
+      <form onSubmit={(event) => { void search(event).catch((error) => onNotice(error instanceof Error ? error.message : 'Music search failed.')) }}>
         <input className="text-field" value={term} onChange={(event) => setTerm(event.target.value)} maxLength={500} placeholder="Search mood, genre, artist or video idea" disabled={disabled || busy} />
         <button className="button button-outline" type="submit" disabled={disabled || busy || !term.trim()}>{busy ? 'Searching…' : 'Search music'}</button>
       </form>
