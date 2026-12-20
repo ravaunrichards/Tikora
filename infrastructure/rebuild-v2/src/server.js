@@ -14,7 +14,8 @@ function makeServer(options={}){
  const role=options.role||env.SERVICE_ROLE||"api-gateway", name=options.serviceName||env.SERVICE_NAME||"tikora-"+role;
  const started=Date.now(), registry=serviceRegistry(env), base=String(env.TIKORA_SHARED_SUPABASE_URL||env.SUPABASE_URL||"").replace(/\/+$/,""), anon=env.TIKORA_SHARED_SUPABASE_CLIENT_KEY||env.SUPABASE_PUBLISHABLE_KEY||env.SUPABASE_ANON_KEY||"", secret=env.TIKORA_SHARED_SERVICE_TOKEN||env.TIKORA_SERVICE_TOKEN||"";
  async function userFor(req){const authorization=req.headers.authorization||"";if(!authorization.startsWith("Bearer ")||!base||!anon)return {error:"Authentication required",status:401};const r=await fetcher(base+"/auth/v1/user",{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(8000)});if(!r.ok)return {error:"Invalid or expired session",status:401};const user=await r.json();return user&&typeof user.id==="string"?{user,authorization}:{error:"Invalid session",status:401};}
- async function rest(path,authorization){const r=await fetcher(base+"/rest/v1/"+path,{headers:{apikey:anon,authorization,"content-type":"application/json"},signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
+ async function rest(path,authorization,init={}){const headers={apikey:anon,authorization,"content-type":"application/json",...(init.headers||{})};const r=await fetcher(base+"/rest/v1/"+path,{...init,headers,signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
+ async function rpc(fn,authorization,payload={}){return rest("rpc/"+fn,authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify(payload)});}
  async function edge(fn,authorization,payload){const r=await fetcher(base+"/functions/v1/"+fn,{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});return {status:r.status,body:await r.text()};}
  async function domain(req,res,url,id){
   const auth=await userFor(req);if(auth.error)return send(res,auth.status,{error:auth.error,requestId:id},id);
@@ -48,6 +49,89 @@ function makeServer(options={}){
   if(role==="live"&&req.method==="POST"&&url.pathname==="/v1/token"){
    let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
    result=await edge("livekit-token",auth.authorization,payload);return send(res,result.status,parse(result.body),id);
+  }
+  const jsonBody=async()=>{try{const raw=await bodyOf(req);return raw.length?JSON.parse(raw.toString("utf8")):{};}catch{return null;}};
+  const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if(role==="messaging"){
+   if(req.method==="GET"&&url.pathname==="/v1/conversations"){
+    const limit=Math.min(200,Math.max(1,Number(url.searchParams.get("limit")||100)));
+    result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,created_at,read_at&or=(sender_id.eq."+auth.user.id+",recipient_id.eq."+auth.user.id+")&order=created_at.desc&limit="+limit,auth.authorization);
+    if(result.status>=400)return send(res,result.status,parse(result.body),id);
+    const messages=Array.isArray(parse(result.body))?parse(result.body):[],byPeer=new Map();
+    for(const message of messages){const peer=message.sender_id===auth.user.id?message.recipient_id:message.sender_id;let item=byPeer.get(peer);if(!item){item={peer_id:peer,last_message:message,unread_count:0,updated_at:message.created_at};byPeer.set(peer,item);}if(message.recipient_id===auth.user.id&&!message.read_at)item.unread_count++;}
+    return send(res,200,{conversations:[...byPeer.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))},id);
+   }
+   const conversation=url.pathname.match(/^\/v1\/conversations\/([0-9a-f-]{36})\/messages$/i);
+   if(req.method==="GET"&&conversation&&uuidPattern.test(conversation[1])){
+    const peer=conversation[1];if(peer===auth.user.id)return send(res,400,{error:"Cannot open a conversation with yourself"},id);
+    const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit")||50)));
+    const filter="or=(and(sender_id.eq."+auth.user.id+",recipient_id.eq."+peer+"),and(sender_id.eq."+peer+",recipient_id.eq."+auth.user.id+"))";
+    result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,created_at,read_at&"+filter+"&order=created_at.desc&limit="+limit,auth.authorization);
+    return send(res,result.status,parse(result.body),id);
+   }
+   if(req.method==="POST"&&url.pathname==="/v1/messages"){
+    const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
+    const recipient=String(payload.recipient_id||"");const body=typeof payload.body==="string"?payload.body.trim():"";const media=typeof payload.media_path==="string"?payload.media_path.trim():null;
+    if(!uuidPattern.test(recipient)||recipient===auth.user.id)return send(res,400,{error:"A valid recipient_id is required"},id);
+    if(!body&&!media)return send(res,400,{error:"A message or media attachment is required"},id);
+    if(body.length>4000||media&&media.length>1000)return send(res,400,{error:"Message content exceeds the allowed length"},id);
+    result=await rest("dm_messages",{authorization:auth.authorization,method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify({sender_id:auth.user.id,recipient_id:recipient,body,media_path:media})});
+    return send(res,result.status,parse(result.body),id);
+   }
+   const readMatch=url.pathname.match(/^\/v1\/messages\/([0-9a-f-]{36})\/read$/i);
+   if(req.method==="PATCH"&&readMatch&&uuidPattern.test(readMatch[1])){
+    result=await rest("dm_messages?id=eq."+readMatch[1]+"&recipient_id=eq."+auth.user.id,{authorization:auth.authorization,method:"PATCH",headers:{"prefer":"return=representation"},body:JSON.stringify({read_at:new Date().toISOString()})});
+    return send(res,result.status,parse(result.body),id);
+   }
+   if(req.method==="PATCH"&&url.pathname==="/v1/inbox/preferences"){
+    const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
+    if(!uuidPattern.test(String(payload.peer_id||"")))return send(res,400,{error:"A valid peer_id is required"},id);
+    result=await rpc("set_tikora_inbox_preferences",auth.authorization,{p_peer_id:payload.peer_id,p_muted_messages:payload.muted_messages,p_muted_calls:payload.muted_calls,p_pinned:payload.pinned,p_bubble_style:payload.bubble_style||"classic",p_alert_tone:payload.alert_tone||"default"});
+    return send(res,result.status,parse(result.body),id);
+   }
+   if(req.method==="GET"&&url.pathname==="/v1/blocks"){
+    result=await rest("blocks?select=blocked_id,created_at&blocker_id=eq."+auth.user.id+"&order=created_at.desc",auth.authorization);
+    return send(res,result.status,parse(result.body),id);
+   }
+   const blockMatch=url.pathname.match(/^\/v1\/blocks\/([0-9a-f-]{36})$/i);
+   if(blockMatch&&uuidPattern.test(blockMatch[1])&&["POST","DELETE"].includes(req.method)){
+    if(blockMatch[1]===auth.user.id)return send(res,400,{error:"You cannot block yourself"},id);
+    result=await rpc(req.method==="POST"?"block_tikora_user":"unblock_tikora_user",auth.authorization,{p_blocked_id:blockMatch[1]});
+    return send(res,result.status,parse(result.body),id);
+   }
+  }
+  if(role==="moderation"){
+   if(req.method==="POST"&&url.pathname==="/v1/reports"){
+    const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
+    if(!uuidPattern.test(String(payload.reported_user_id||"")))return send(res,400,{error:"A valid reported_user_id is required"},id);
+    result=await rpc("submit_tikora_user_report",auth.authorization,{p_reported_user_id:payload.reported_user_id,p_reason:payload.reason,p_details:payload.details||null,p_source:payload.source||"profile"});
+    return send(res,result.status,parse(result.body),id);
+   }
+   if(req.method==="GET"&&url.pathname==="/v1/reports"){
+    result=await rest("tikora_user_reports?select=id,reported_user_id,reason,details,source,status,created_at&reporter_id=eq."+auth.user.id+"&order=created_at.desc&limit=50",auth.authorization);
+    return send(res,result.status,parse(result.body),id);
+   }
+  }
+  if(role==="admin"){
+   if(req.method==="GET"&&url.pathname==="/v1/dashboard"){result=await rpc("admin_get_dashboard",auth.authorization);return send(res,result.status,parse(result.body),id);}
+   if(req.method==="GET"&&url.pathname==="/v1/reports"){result=await rpc("admin_list_reports",auth.authorization);return send(res,result.status,parse(result.body),id);}
+   const reportMatch=url.pathname.match(/^\/v1\/reports\/([0-9a-f-]{36})$/i);
+   if(req.method==="PATCH"&&reportMatch&&uuidPattern.test(reportMatch[1])){
+    const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
+    result=await rpc("admin_update_report",auth.authorization,{p_report_id:reportMatch[1],p_status:payload.status});
+    return send(res,result.status,parse(result.body),id);
+   }
+   if(req.method==="GET"&&url.pathname==="/v1/accounts"){
+    result=await rpc("admin_list_accounts",auth.authorization,{p_search:String(url.searchParams.get("search")||"").slice(0,120)});
+    return send(res,result.status,parse(result.body),id);
+   }
+   const accountMatch=url.pathname.match(/^\/v1\/accounts\/([0-9a-f-]{36})\/status$/i);
+   if(req.method==="PATCH"&&accountMatch&&uuidPattern.test(accountMatch[1])){
+    const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
+    result=await rpc("admin_set_account_status",auth.authorization,{p_user_id:accountMatch[1],p_status:payload.status,p_reason:payload.reason||""});
+    return send(res,result.status,parse(result.body),id);
+   }
+   if(req.method==="GET"&&url.pathname==="/v1/audit-log"){result=await rpc("admin_list_audit_log",auth.authorization);return send(res,result.status,parse(result.body),id);}
   }
   return send(res,404,{error:"route_not_found",service:role,requestId:id},id);
  }
