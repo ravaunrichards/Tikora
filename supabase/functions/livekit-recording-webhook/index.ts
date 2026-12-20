@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { WebhookReceiver } from 'npm:livekit-server-sdk@2.21.0'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -16,7 +17,7 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   const authorization = request.headers.get('Authorization') ?? ''
-  if (!apiKey || !apiSecret || !supabaseUrl || !serviceRoleKey) {
+  if (isPlaceholderCredential(apiKey) || isPlaceholderCredential(apiSecret) || !supabaseUrl || !serviceRoleKey) {
     return json({ error: 'Recording webhook is not configured.' }, 503)
   }
   if (!authorization) return json({ error: 'Missing LiveKit webhook signature.' }, 401)
