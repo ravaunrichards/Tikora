@@ -97,6 +97,8 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: EPIDEMIC_SOUND_API_KEY
+        sync: false
       - key: MEDIA_WORKER_POLL_MS
         value: "4000"
   - type: web
