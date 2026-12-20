@@ -75,12 +75,12 @@ function makeServer(options={}){
     if(!uuidPattern.test(recipient)||recipient===auth.user.id)return send(res,400,{error:"A valid recipient_id is required"},id);
     if(!body&&!media)return send(res,400,{error:"A message or media attachment is required"},id);
     if(body.length>4000||media&&media.length>1000)return send(res,400,{error:"Message content exceeds the allowed length"},id);
-    result=await rest("dm_messages",{authorization:auth.authorization,method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify({sender_id:auth.user.id,recipient_id:recipient,body,media_path:media})});
+    result=await rest("dm_messages",auth.authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify({sender_id:auth.user.id,recipient_id:recipient,body,media_path:media})});
     return send(res,result.status,parse(result.body),id);
    }
    const readMatch=url.pathname.match(/^\/v1\/messages\/([0-9a-f-]{36})\/read$/i);
    if(req.method==="PATCH"&&readMatch&&uuidPattern.test(readMatch[1])){
-    result=await rest("dm_messages?id=eq."+readMatch[1]+"&recipient_id=eq."+auth.user.id,{authorization:auth.authorization,method:"PATCH",headers:{"prefer":"return=representation"},body:JSON.stringify({read_at:new Date().toISOString()})});
+    result=await rest("dm_messages?id=eq."+readMatch[1]+"&recipient_id=eq."+auth.user.id,auth.authorization,{method:"PATCH",headers:{"prefer":"return=representation"},body:JSON.stringify({read_at:new Date().toISOString()})});
     return send(res,result.status,parse(result.body),id);
    }
    if(req.method==="PATCH"&&url.pathname==="/v1/inbox/preferences"){
@@ -169,7 +169,7 @@ function makeServer(options={}){
    }
    if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"unified-routing",gateway:role==="api-gateway"},id);
    if(req.method==="GET"&&url.pathname==="/v1/capabilities"){
-    const map={"api-gateway":["service-discovery","authenticated-routing","platform-health"],identity:["supabase-session-verification","profile","wallet-summary"],social:["public-feed"],live:["livekit-token-via-supabase-edge-function"],commerce:["coin-packages","paypal-checkout-via-supabase-edge-function","paypal-capture-via-supabase-edge-function","paypal-public-config","sandbox-wallet"],notifications:["user-notifications"]};
+    const map={"api-gateway":["service-discovery","authenticated-routing","platform-health"],identity:["supabase-session-verification","profile","wallet-summary"],social:["public-feed"],live:["livekit-token-via-supabase-edge-function"],commerce:["coin-packages","paypal-checkout-via-supabase-edge-function","paypal-capture-via-supabase-edge-function","paypal-public-config","sandbox-wallet"],notifications:["user-notifications"],messaging:["direct-messages","conversation-list","read-receipts","inbox-preferences","user-block-controls"],moderation:["user-reports","report-history"],admin:["moderation-queue","account-status-controls","admin-audit-log","admin-dashboard"]};
     return send(res,200,{service:role,capabilities:map[role]||["authenticated-service-boundary"]},id);
    }
    if(role==="api-gateway"){if(!secret)return send(res,503,{error:"gateway_service_token_not_configured",requestId:id},id);return await gateway(req,res,url,id);}
