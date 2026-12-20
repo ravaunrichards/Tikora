@@ -55,10 +55,15 @@ for (const snippet of [
   "reportStatus('blocked'",
   "element.addEventListener('playing', onPlaying)",
   "element.addEventListener('error', onError)",
-  "element.play().then(",
+  "element.addEventListener('playing', onPlaying)",
+  "void element.play().catch((error: unknown)",
   "Camera preview could not start:",
   "Waiting for camera video",
   "role=\"status\"",
+  "noVideoTimeout = window.setTimeout(",
+  "Tikora is connected, but no camera video track was published.",
+  "Tikora attached your camera, but no video frames arrived.",
+  "videoHasPlayed = true",
 ]) assert.ok(localPreview.includes(snippet), 'Missing visible local camera playback diagnostics: ' + snippet)
 
 assert.ok(styles.includes('.livekit-preview-diagnostic {'), 'Missing visible local camera playback diagnostic styling')
