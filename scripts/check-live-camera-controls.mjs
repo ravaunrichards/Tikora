@@ -61,7 +61,7 @@ console.log('LIVE camera controls and local/remote video playback regression che
 
 assert.ok(app.includes("element.addEventListener('loadedmetadata', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryVideoPlayback)")
 assert.ok(app.includes("element.addEventListener('canplay', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('canplay', retryVideoPlayback)")
-assert.ok(app.includes("retryVideoPlayback?.()"), 'Missing host preview playback recovery: ' + "retryVideoPlayback?.()")
+assert.ok(localPreview.includes('retryVideoPlayback()'), 'Missing host preview playback recovery: retryVideoPlayback()')
 
 for (const snippet of [
   '.livekit-participant-video {',
