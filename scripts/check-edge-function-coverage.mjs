@@ -27,8 +27,8 @@ const expectedJwt = {
   'delete-tikora-account': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,
-  'livekit-token': true,
-  'manage-live-participant': true,
+  'livekit-token': false,
+  'manage-live-participant': false,
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-public-config': true,
@@ -51,6 +51,15 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
   assert.ok(setting, 'Missing explicit verify_jwt setting for ' + name)
   assert.equal(setting.split('=')[1].trim() === 'true', expected,
     'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
+}
+
+
+for (const name of ['livekit-token', 'manage-live-participant']) {
+  const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
+  assert.ok(handler.includes("request.headers.get('Authorization')"),
+    name + ' must require an Authorization header when gateway verify_jwt is disabled.')
+  assert.match(handler, /\.auth\.getUser\(\)/,
+    name + ' must validate the caller with Supabase Auth before privileged operations.')
 }
 
 console.log('Verified CI type-check coverage and explicit JWT policy for all ' + functionDirectories.length + ' Supabase Edge Functions and shared PayPal code.')
