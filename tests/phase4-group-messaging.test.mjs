@@ -12,7 +12,7 @@ assert.match(migration, /create table if not exists public\.dm_group_conversatio
 assert.match(migration, /create table if not exists public\.dm_group_messages/i)
 assert.ok(migration.includes('alter publication supabase_realtime add table public.user_notifications'))
 assert.equal(migration.split('do $$').length - 1, 2, 'Both publication blocks must begin with complete dollar quotes')
-assert.equal(migration.split('end;\n$$;').length - 1, 2, 'Both publication blocks must terminate correctly')
+assert.equal(migration.split('end;\n$;').length - 1, 4, 'Both publication blocks and both function bodies must terminate correctly')
 assert.match(migration, /alter table public\.dm_group_messages enable row level security/i)
 assert.match(migration, /sender_id = \(select auth\.uid\(\)\)/i)
 assert.match(migration, /private\.is_tikora_group_member\(conversation_id\)/i)
