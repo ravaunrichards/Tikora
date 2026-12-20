@@ -274,3 +274,87 @@ html[data-tikora-theme="light"] :is(
   .business-action-grid small, .settings-toggle-row small,
   .relationship-list-person small, .relationship-list-arrow
 ) { color: var(--tk-text-secondary); }
+
+/* Semantic aliases consumed by the Admin Centre and infrastructure panels. */
+:root {
+  --text: var(--tk-text-primary);
+  --surface: var(--tk-surface-raised);
+  --border: var(--tk-border-subtle);
+}
+
+/* Bring shared shell and high-traffic surfaces into the saved light appearance. */
+html[data-tikora-theme="light"] .sidebar {
+  background: rgba(255,255,255,.97);
+  border-right-color: var(--tk-border-subtle);
+}
+html[data-tikora-theme="light"] .topbar {
+  background: rgba(248,250,255,.94);
+  border-bottom-color: var(--tk-border-subtle);
+}
+html[data-tikora-theme="light"] .mobile-nav {
+  background: rgba(255,255,255,.97);
+  border-top-color: var(--tk-border-subtle);
+}
+html[data-tikora-theme="light"] :is(.brand-word, .nav-item, .sidebar-account strong, .topbar-actions, .topbar-icon) {
+  color: var(--tk-text-primary);
+}
+html[data-tikora-theme="light"] .brand-word span { color: var(--tk-brand-rose); }
+html[data-tikora-theme="light"] :is(.sidebar-label, .eyebrow, .page-heading p, .sidebar-account span) {
+  color: var(--tk-text-muted);
+}
+html[data-tikora-theme="light"] .nav-item:hover {
+  color: var(--tk-text-primary);
+  background: rgba(31,42,71,.045);
+}
+html[data-tikora-theme="light"] .nav-item.active {
+  color: var(--tk-text-primary);
+  background: linear-gradient(100deg, rgba(255,77,134,.12), rgba(156,117,255,.09));
+  border-color: rgba(156,117,255,.22);
+}
+html[data-tikora-theme="light"] .nav-item.active .nav-icon,
+html[data-tikora-theme="light"] .mobile-nav-item.active { color: #c52e69; }
+html[data-tikora-theme="light"] .topbar-search {
+  color: var(--tk-text-secondary);
+  background: #f3f5fa;
+  border-color: var(--tk-border-subtle);
+}
+html[data-tikora-theme="light"] :is(.panel-card, .side-card, .post-card, .modal-card, .admin-stat, .admin-report, .wallet-admin-panel, .rcc-panel, .rcc-stats article) {
+  color: var(--tk-text-primary);
+  border-color: var(--tk-border-subtle);
+  background: linear-gradient(145deg, #fff, #f5f7fc);
+  box-shadow: 0 10px 28px rgba(31,42,71,.06);
+}
+html[data-tikora-theme="light"] .modal-backdrop { background: rgba(24,31,52,.34); }
+html[data-tikora-theme="light"] :is(.creator-inline strong, .post-copy, .side-card p, .panel-card p, .admin-centre, .rcc) {
+  color: var(--tk-text-secondary);
+}
+html[data-tikora-theme="light"] :is(.button-outline, .button-soft) {
+  color: var(--tk-text-primary);
+  border-color: var(--tk-border-subtle);
+  background: rgba(31,42,71,.035);
+}
+html[data-tikora-theme="light"] .period-chip {
+  color: var(--tk-text-secondary);
+  border-color: var(--tk-border-subtle);
+  background: rgba(31,42,71,.035);
+}
+
+/* Utility motion is opt-in; essential state changes never depend on animation. */
+.tk-enter {
+  animation: tk-enter var(--tk-motion-standard) var(--tk-ease-standard) both;
+}
+.tk-pulse {
+  animation: tk-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tk-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tk-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .68; }
+}
+@media (pointer: coarse) {
+  .mobile-nav-item { min-height: 48px; }
+  .nav-item { min-height: 44px; }
+}

@@ -126,3 +126,10 @@ The application route registry and existing screen renderers were inspected befo
 Static regression checks can confirm that the theme preference integration, tokens, accessibility CSS and navigation registry remain present. They cannot prove visual fidelity or interaction success on every Android/iOS device, browser, screen reader or viewport. No screenshot-based visual QA, physical-device test or end-to-end marketplace transaction has been completed by this phase.
 
 **Phase 3 status:** shared design-system foundation and targeted accessibility/light-theme improvements are implemented. The marketplace remains blocked by the absence of a verified marketplace backend contract, and rendered multi-device visual QA remains an outstanding completion gate.
+
+
+## Phase 3 implementation refinement
+
+The shared stylesheet now also exposes `--text`, `--surface` and `--border` aliases used by the Admin Centre and infrastructure control panels. Saved Light appearance includes explicit shell, desktop/mobile navigation, modal, feed-card, admin and common control overrides. Touch-first navigation targets and opt-in `.tk-enter` / `.tk-pulse` motion utilities are available; reduced-motion preferences disable animation.
+
+The check script asserts these shared appearance and touch rules. This is a code-level regression gate, not a substitute for rendered screenshot/device testing.
