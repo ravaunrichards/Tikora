@@ -176,3 +176,45 @@ test('direct-message reads and read receipts remain scoped to the two participan
   assert.match(routes, /recipient_id=eq\."\+auth\.user\.id/);
   assert.match(routes, /PATCH/);
 });
+
+
+test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anonymous callers', () => {
+  const { readdirSync } = await import('node:fs');
+  const migrationDir = resolve(root, 'supabase/migrations');
+  const migrationFiles = readdirSync(migrationDir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+  const latest = new Map();
+
+  for (const file of migrationFiles) {
+    const sql = read('supabase/migrations/' + file);
+    const pattern = /create or replace function public\\.(admin_[a-z0-9_]+)\\s*\\([\\s\\S]*?\\bas\\s+\\$\\$([\\s\\S]*?)\\$\\$;/gi;
+    for (const match of sql.matchAll(pattern)) {
+      const start = match.index ?? 0;
+      const bodyStart = sql.indexOf('as $$', start);
+      latest.set(match[1].toLowerCase(), {
+        file,
+        header: sql.slice(start, bodyStart),
+        body: match[2],
+        migration: sql,
+      });
+    }
+  }
+
+  assert.ok(latest.size >= 15, `Expected broad Admin Centre RPC coverage, found ${latest.size}`);
+  for (const [name, definition] of latest) {
+    assert.match(definition.header, /security definer/i, name + ' must declare its privileged execution mode');
+    assert.match(definition.header, /set\\s+search_path\\s*=\\s*''/i, name + ' must use an empty search_path');
+    assert.match(definition.header, /set\\s+row_security\\s*=\\s*off/i, name + ' must explicitly define its RLS execution context');
+
+    const standardAdminGuard = /perform\\s+public\\.require_tikora_admin\\s*\\(\\s*\\)/i.test(definition.body);
+    const superAdminGuard = /role\\s*=\\s*'super_admin'/i.test(definition.body) &&
+      /auth\\.uid\\s*\\(\\s*\\)/i.test(definition.body);
+    assert.ok(standardAdminGuard || superAdminGuard, name + ' must enforce administrator or Super Admin authorization');
+
+    assert.match(definition.migration, new RegExp('revoke\\\\s+all\\\\s+on\\\\s+function\\\\s+public\\\\.' + name + '\\\\(', 'i'),
+      name + ' must revoke default PUBLIC/anon execution');
+    assert.match(definition.migration, new RegExp('grant\\\\s+execute\\\\s+on\\\\s+function\\\\s+public\\\\.' + name + '\\\\([\\\\s\\\\S]*?\\\\)\\\\s+to\\\\s+authenticated', 'i'),
+      name + ' must grant the authenticated API role explicitly');
+  }
+});
