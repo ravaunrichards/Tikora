@@ -3,8 +3,29 @@ import { supabase } from './supabase'
 const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
 
 export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
-  if (!apiBase) throw new Error('Tikora API Gateway is not configured for this deployment.')
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  if (!apiBase) {
+    // Preserve existing production deployments until their gateway cutover is enabled.
+    if (path === '/v1/commerce/coin-packages') {
+      const { data, error } = await supabase.from('wallet_topup_packages')
+        .select('id, label, coins, amount, currency_code')
+        .eq('active', true).order('display_order', { ascending: true })
+      if (error) throw new Error(error.message)
+      return (data ?? []) as T
+    }
+    const edgeFunctions: Record<string, string> = {
+      '/v1/live/token': 'livekit-token',
+      '/v1/commerce/checkout/orders': 'paypal-create-order',
+      '/v1/commerce/checkout/capture': 'paypal-capture-order',
+      '/v1/commerce/paypal/public-config': 'paypal-public-config',
+      '/v1/commerce/paypal/sandbox-wallet': 'paypal-sandbox-wallet',
+    }
+    const functionName = edgeFunctions[path]
+    if (!functionName) throw new Error('Tikora API Gateway is not configured for this deployment.')
+    const { data, error } = await supabase.functions.invoke(functionName, { body: options.body ?? {} })
+    if (error) throw new Error(error.message)
+    return data as T
+  }
   const { data, error } = await supabase.auth.getSession()
   if (error || !data.session?.access_token) throw new Error('Please sign in again to continue.')
   const response = await fetch(apiBase + path, {
