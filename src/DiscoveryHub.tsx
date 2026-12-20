@@ -16,7 +16,7 @@ type LiveRow = { room_id: string; host_id: string; room_title: string; room_mode
 type RankingRow = { creator_id?: string; host_id?: string; gifter_id?: string; username: string; display_name: string; avatar_url: string | null; ranking_score?: number; ranking_position?: number; live_minutes?: number; gift_coins?: number; gift_count?: number }
 type HubTab = 'For You' | 'Following' | 'Friends' | 'Explore' | 'Trending' | 'LIVE' | 'Hashtags' | 'Search' | 'Rankings' | 'Preferences'
 
-function FeedCard({ post, onCreator, onFeedback, notify }: {
+function FeedCard({ post, onCreator, onFeedback }: {
   post: FeedRow; onCreator: (id: string) => void
   onFeedback: (postId: string, type: 'not_interested' | 'hide_creator') => void
 }) {
