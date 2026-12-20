@@ -141,36 +141,23 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'This creator is not an active Co-Host or Multi-Guest participant' }, 404)
   }
 
-  // Clear battle eligibility before changing participant membership, so failures are fail-safe.
-  const { error: battleParticipantError } = await admin.from('live_battle_participants')
-    .delete()
+  // Clear only the active battle roster; retain completed battle history.
+  const { data: activeBattles, error: activeBattlesError } = await admin.from('live_battles')
+    .select('id')
     .eq('room_id', room.id)
-    .eq('user_id', participantIdentity)
-  if (battleParticipantError) {
-    return jsonResponse({ error: 'Could not clear battle membership; participant access was not changed' }, 500)
+    .eq('status', 'active')
+  if (activeBattlesError) {
+    return jsonResponse({ error: 'Could not verify active battle membership; participant access was not changed' }, 500)
   }
-
-  // Remove the database authorization first, so no new publishing token can be issued.
-  if (isCohost) {
-    const { error } = await admin.from('live_participants')
+  if (activeBattles?.length) {
+    const { error: battleParticipantError } = await admin.from('live_battle_participants')
       .delete()
       .eq('room_id', room.id)
       .eq('user_id', participantIdentity)
-      .eq('role', 'co_host')
-    if (error) return jsonResponse({ error: 'Could not remove Co-Host membership' }, 500)
-  }
-  if (isGuest) {
-    const { error } = await admin.from('live_guest_participants')
-      .delete()
-      .eq('room_id', room.id)
-      .eq('user_id', participantIdentity)
-    if (error) return jsonResponse({ error: 'Could not remove Multi-Guest membership' }, 500)
-
-    await admin.from('live_guest_invitations')
-      .update({ status: 'cancelled', responded_at: new Date().toISOString() })
-      .eq('room_id', room.id)
-      .eq('invited_user', participantIdentity)
-      .eq('status', 'pending')
+      .in('battle_id', activeBattles.map((battle) => battle.id))
+    if (battleParticipantError) {
+      return jsonResponse({ error: 'Could not clear battle membership; participant access was not changed' }, 500)
+    }
   }
 
   // Also disconnect an already-published participant from the LiveKit room.
