@@ -62,6 +62,7 @@ for (const snippet of [
 assert.ok(app.includes("import MediaPublishingStudio from './MediaPublishingStudio'"))
 assert.ok(app.includes("studioTab === 'Publishing' && <MediaPublishingStudio"))
 assert.ok(app.includes("from('post_media_items').select('id,post_id,storage_path,media_type,position')"), 'The feed must hydrate uploaded carousel media.')
+assert.ok(app.includes(".order('published_at', { ascending: false })"), 'Scheduled posts must sort by their actual release time.')
 assert.ok(app.includes('post.mediaItems.map((item, index)'), 'The feed must render every carousel item.')
 assert.ok(app.includes('post.subtitleUrl'), 'Published videos must render attached subtitle tracks.')
 assert.ok(!app.includes('Clip edit prepared in local draft preview'), 'Do not present a fake video-edit completion result.')
