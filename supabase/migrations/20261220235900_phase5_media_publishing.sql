@@ -298,6 +298,94 @@ using (
   )
 );
 
+-- Replace the legacy media policy so scheduled posts and their comments/audio
+-- cannot be fetched by followers before the scheduled release time.
+drop policy if exists "Tikora post media visible to post audience" on storage.objects;
+create policy "Tikora post media visible to post audience"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and (
+    (
+      (storage.foldername(name))[1] = 'posts'
+      and exists (
+        select 1 from public.posts p
+        where p.media_path = storage.objects.name
+          and (storage.foldername(name))[2] = p.author_id::text
+          and (
+            p.author_id = (select auth.uid())
+            or (
+              p.status = 'published'
+              and (
+                p.visibility = 'public'
+                or (p.visibility = 'followers' and exists (
+                  select 1 from public.follows f
+                  where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+                ))
+              )
+            )
+          )
+      )
+    )
+    or (
+      (storage.foldername(name))[1] = 'comments'
+      and exists (
+        select 1
+        from public.comments c
+        join public.posts p on p.id = c.post_id
+        where c.media_path = storage.objects.name
+          and p.status = 'published'
+          and (
+            p.author_id = (select auth.uid())
+            or p.visibility = 'public'
+            or (p.visibility = 'followers' and exists (
+              select 1 from public.follows f
+              where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+            ))
+          )
+      )
+    )
+    or (
+      (storage.foldername(name))[1] = 'messages'
+      and exists (
+        select 1 from public.dm_messages m
+        where m.media_path = storage.objects.name
+          and (m.sender_id = (select auth.uid()) or m.recipient_id = (select auth.uid()))
+      )
+    )
+    or (
+      (storage.foldername(name))[1] = 'profiles'
+      and (storage.foldername(name))[2] = (select auth.uid())::text
+    )
+  )
+);
+
+drop policy if exists "Tikora post soundtrack visible to post audience" on storage.objects;
+create policy "Tikora post soundtrack visible to post audience"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and (storage.foldername(name))[1] = 'posts'
+  and exists (
+    select 1 from public.posts p
+    where p.soundtrack_path = storage.objects.name
+      and (storage.foldername(name))[2] = p.author_id::text
+      and (
+        p.author_id = (select auth.uid())
+        or (
+          p.status = 'published'
+          and (
+            p.visibility = 'public'
+            or (p.visibility = 'followers' and exists (
+              select 1 from public.follows f
+              where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+            ))
+          )
+        )
+      )
+  )
+);
+
 -- Scheduled posts become visible only when this database-owned job publishes them.
 create or replace function private.publish_due_tikora_posts()
 returns integer
