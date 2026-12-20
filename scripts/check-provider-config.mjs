@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const env = readFileSync(new URL('../.env.example', import.meta.url), 'utf8')
+const envReference = readFileSync(new URL('../.env.environment', import.meta.url), 'utf8')
+const supabaseClient = readFileSync(new URL('../src/lib/supabase.ts', import.meta.url), 'utf8')
 const paypal = readFileSync(new URL('../supabase/functions/_shared/paypal.ts', import.meta.url), 'utf8')
 const providerConfig = readFileSync(new URL('../supabase/functions/_shared/provider-config.ts', import.meta.url), 'utf8')
 const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
@@ -13,6 +15,20 @@ const livekitWebhook = readFileSync(new URL('../supabase/functions/livekit-recor
 const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-control/index.ts', import.meta.url), 'utf8')
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
+assert.match(env, /^VITE_SUPABASE_URL=https:\/\/your-project-ref\.supabase\.co$/m)
+assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
+assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.env\.VITE_SUPABASE_ANON_KEY/)
+assert.match(envReference, /^VITE_SUPABASE_URL=https:\/\/wqakxkumflxptmhwktoz\.supabase\.co$/m)
+assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_[A-Za-z0-9_-]+$/m)
+
+for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) {
+  assert.match(envReference, new RegExp('^' + name + '=[^\\r\\n]+$', 'm'),
+    name + ' must remain configured in the environment reference.')
+}
+assert.doesNotMatch(envReference, /^TIKORA_SHARED_SERVICE_TOKEN=SET_IN_SECRET_MANAGER_DO_NOT_COMMIT$/m,
+  'Do not replace an existing configured shared service token with a placeholder.')
+assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)
+
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
 assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
@@ -45,7 +61,7 @@ assert.match(paypal, /https:\/\/api-m\.paypal\.com/)
 assert.match(paypal, /https:\/\/api-m\.sandbox\.paypal\.com/)
 assert.doesNotMatch(paypal, /https:\/\/paypal\.com/)
 
-console.log('Verified separate PayPal sandbox/live API endpoints and secret placeholders without account-specific credentials.')
+console.log('Verified separate PayPal sandbox/live API endpoints and safe example placeholders without account-specific credentials.')
 
 // Browser clients use WSS; LiveKit server SDKs use HTTPS for RoomServiceClient.
 assert.match(env, /^VITE_LIVEKIT_URL=wss:\/\//m)
@@ -76,4 +92,4 @@ for (const [name, source] of [
   }
 }
 assert.match(livekitToken, /new RoomServiceClient\(liveKitHttpUrl\(livekitUrlRaw\)/)
-console.log('Verified LiveKit browser WSS URLs are normalized to HTTPS for all server-side RoomServiceClient calls.')
+console.log('Verified LiveKit browser WSS URLs are normalized to HTTPS for server-side RoomServiceClient calls.')
