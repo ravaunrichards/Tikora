@@ -82,6 +82,10 @@ for (const snippet of [
   "const isCohost = cohost?.role === 'co_host'",
   'const isGuest = Boolean(guest)',
   "role: isGuest ? 'guest' : 'co_host'",
+  "from('live_battle_participants')",
+  ".eq('status', 'active')",
+  ".in('battle_id', activeBattles.map((battle) => battle.id))",
+  "error: 'Could not clear battle membership; participant access was not changed'",
 ]) {
   assert.ok(manager.includes(snippet), 'Participant management is missing independent role handling: ' + snippet)
 }
@@ -96,5 +100,10 @@ for (const snippet of [
 ]) {
   assert.ok(docs.includes(snippet), 'Reference map does not document feature separation: ' + snippet)
 }
+
+// Reject placeholder/malformed LiveKit URLs before ending rooms or revoking memberships.
+assert.ok(manager.includes('isPlaceholderCredential(livekitUrl)'), 'Participant management must reject placeholder LiveKit URLs')
+assert.ok(manager.includes('livekitHttpEndpoint = liveKitHttpUrl(livekitUrl)'), 'LiveKit URL must be validated before destructive participant actions')
+assert.ok(manager.includes('new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)'), 'Participant actions must use the prevalidated LiveKit endpoint')
 
 console.log('Co-host and Multi-Guest remain separate across UI flows, database membership, LiveKit publishing authorization, participant removal and reference documentation.')

@@ -26,11 +26,20 @@ for (const [name, source] of [
 assert.match(livekitHealth, /isPlaceholderCredential\(clientId\)/, 'provider health must not report placeholder PayPal client IDs as configured.')
 assert.match(livekitHealth, /isPlaceholderCredential\(clientSecret\)/, 'provider health must not report placeholder PayPal secrets as configured.')
 assert.match(livekitHealth, /isPlaceholderCredential\(webhookId\)/, 'provider health must not report placeholder PayPal webhook IDs as configured.')
+assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitUrl\)/, 'LiveKit Admin Centre health must reject placeholder server URLs.')
+assert.match(livekitAdmin, /isPlaceholderCredential\(url\)/, 'LiveKit Admin API actions must reject placeholder server URLs before connecting.')
+assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiKey\)/, 'LiveKit Admin Centre health must reject placeholder API keys.')
+assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiSecret\)/, 'LiveKit Admin Centre health must reject placeholder API secrets.')
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
 assert.match(env, /^PAYPAL_LIVE_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_LIVE_API_BASE=https:\/\/api-m\.paypal\.com$/m)
+assert.match(env, /^PAYPAL_SANDBOX_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^PAYPAL_LIVE_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
+assert.match(env, /^LIVEKIT_API_KEY=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committed$/m)
 assert.doesNotMatch(env, /^PAYPAL_(?:SANDBOX|LIVE)_CLIENT_ID=(?!replace-with-provider-secret-not-committed$).+$/m)
 assert.match(paypal, /https:\/\/api-m\.paypal\.com/)
 assert.match(paypal, /https:\/\/api-m\.sandbox\.paypal\.com/)
@@ -56,8 +65,15 @@ for (const [name, source] of [
     name + ' must convert secure WebSocket URLs to HTTPS for server SDK calls.')
   assert.match(source, /endpoint\.protocol !== 'https:' && endpoint\.hostname !== 'localhost'/,
     name + ' must reject insecure non-local server API endpoints.')
-  assert.match(source, /new RoomServiceClient\(liveKitHttpUrl\(/,
-    name + ' must pass an HTTP(S) URL to RoomServiceClient.')
+  if (name === 'participant management') {
+    assert.match(source, /livekitHttpEndpoint = liveKitHttpUrl\(livekitUrl\)/,
+      name + ' must validate and normalize its LiveKit URL before participant mutations.')
+    assert.match(source, /new RoomServiceClient\(livekitHttpEndpoint,/,
+      name + ' must pass the prevalidated HTTP(S) URL to RoomServiceClient.')
+  } else {
+    assert.match(source, /new RoomServiceClient\(liveKitHttpUrl\(/,
+      name + ' must pass an HTTP(S) URL to RoomServiceClient.')
+  }
 }
 assert.match(livekitToken, /new RoomServiceClient\(liveKitHttpUrl\(livekitUrlRaw\)/)
 console.log('Verified LiveKit browser WSS URLs are normalized to HTTPS for all server-side RoomServiceClient calls.')
