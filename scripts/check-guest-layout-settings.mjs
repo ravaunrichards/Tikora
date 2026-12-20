@@ -12,12 +12,12 @@ const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedS
 ])
 
 assert.ok(app.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
-assert.ok(app.includes('!multiGuestEnabled && (activeRoom.mode === \'Audio only\' ?'), 'The legacy host/audio stage must not appear beside the unified stage')
+assert.ok(app.includes("(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host')"), 'The independent Co-Host stage must remain visible when Multi-Guest is enabled')
 assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render exactly the configured number of total seat positions')
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same reference capacity')
 assert.ok(app.includes('guest-seat-empty'), 'Unoccupied positions must remain visible as inviteable seats')
-assert.ok(app.includes('...coHosts,') && app.includes('...guests,'), 'Primary host, co-hosts and guests must share one ordered grid')
-assert.ok(app.includes('participant.id !== primaryHost?.id'), 'The primary host must not render twice when participant roles overlap')
+assert.ok(app.includes("const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')") && !app.includes('...coHosts,'), 'The Multi-Guest grid must contain guests without placing Co-Hosts into guest seats')
+assert.ok(app.includes('coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity'), 'The primary host seat must remain reserved when Co-Hosts occupy their own stage')
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
 assert.ok(!app.includes('multi-guest-audio-stage'), 'Audio-only mode must not replace the reference grid with a separate circular stage')
 
