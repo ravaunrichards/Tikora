@@ -69,3 +69,15 @@
 .licensed-music-track > div { display:grid; min-width:0; gap:3px; }
 .licensed-music-track small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-muted,#858b9b); }
 @media(max-width:560px) { .licensed-music-picker form { grid-template-columns:1fr; } .licensed-music-track { grid-template-columns:40px minmax(0,1fr); } .licensed-music-track img { width:40px;height:40px; } .licensed-music-track button { grid-column:2; justify-self:start; } }
+
+.media-photo-editor { display:grid; gap:12px; margin:16px 0; padding:14px; border:1px solid var(--border-subtle,#303545); border-radius:14px; background:var(--surface-subtle,rgba(120,130,160,.05)); }
+.media-photo-editor h3 { margin:4px 0; }
+.media-photo-editor-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.media-photo-editor-controls label { display:grid; gap:6px; font-size:13px; color:var(--text-muted,#858b9b); }
+.media-photo-editor-controls select { width:100%; }
+.media-photo-editor-item { display:grid; grid-template-columns:64px minmax(0,1fr) auto; gap:10px; align-items:center; border-top:1px solid var(--border-subtle,#303545); padding-top:10px; }
+.media-photo-editor-item img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
+.media-photo-editor-item > div { display:grid; min-width:0; gap:4px; }
+.media-photo-editor-item strong,.media-photo-editor-item small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.media-photo-editor-item small { color:var(--text-muted,#858b9b); }
+@media(max-width:560px) { .media-photo-editor-controls { grid-template-columns:1fr; } .media-photo-editor-item { grid-template-columns:48px minmax(0,1fr); } .media-photo-editor-item img { width:48px;height:48px; } .media-photo-editor-item button { grid-column:2; justify-self:start; } }
