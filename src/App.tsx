@@ -30,6 +30,7 @@ import CreationMenu from './CreationMenu'
 import AdminCentre from './AdminCentre'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
+import DiscoveryHub from './DiscoveryHub'
 import Faq from './Faq'
 import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
@@ -5473,23 +5474,13 @@ function App() {
   }
 
   function renderForYou() {
-    const visibleRecommendations = forYouTab === 'Videos'
-      ? recommendedPosts.filter((post) => post.mediaType === 'video')
-      : recommendedPosts
     return (
-      <div className="for-you-layout">
-        <section className="for-you-feed">
-          <div className="for-you-intro">
-            <div><div className="eyebrow">MADE FOR YOUR INTERESTS</div><h1>For You</h1><p>Discover creators and videos beyond the accounts you already follow.</p></div>
-            <div className="segmented" role="tablist" aria-label="For You content filter">
-              {(['All', 'Videos'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={forYouTab === tab} className={forYouTab === tab ? 'selected' : ''} onClick={() => setForYouTab(tab)}>{tab}</button>)}
-            </div>
-          </div>
-          {visibleRecommendations.length ? visibleRecommendations.map((post) => <div className="for-you-recommendation" key={post.id}><div className="recommendation-label"><TikoraIcon3D name="sparkles" size={14} /> Recommended for you</div>{renderPost(post)}</div>) : (
-            <div className="empty-state"><span>✦</span><h3>{forYouTab === 'Videos' ? 'More videos are on the way' : 'Your recommendations are getting ready'}</h3><p>As creators publish public posts, Tikora will surface discoveries here. Like, save and repost moments you enjoy to shape your recommendations.</p><button className="button button-primary" onClick={() => setScreen('discover')}>Discover creators</button></div>
-          )}
-        </section>
-      </div>
+      <DiscoveryHub
+        session={session}
+        onOpenLiveRoom={(roomId) => void openPopularLiveRoom(roomId)}
+        onOpenCreator={(creatorId) => void openCreatorProfile(creatorId)}
+        onNotify={notify}
+      />
     )
   }
 
