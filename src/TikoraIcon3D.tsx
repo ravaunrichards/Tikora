@@ -21,7 +21,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
   { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
   { name: 'pin', label: 'Pin', category: 'Engagement' }, { name: 'mute', label: 'Mute', category: 'Live' },
-  { name: 'emoji', label: 'Emoji', category: 'Communication' },
+  { name: 'emoji', label: 'Emoji', category: 'Communication' }, { name: 'check', label: 'Complete', category: 'Status' },
 ] as const
 
 export type TikoraIconName =
@@ -31,7 +31,7 @@ export type TikoraIconName =
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
   | 'wallet' | 'studio' | 'create' | 'business' | 'star'
-  | 'pin' | 'mute' | 'emoji'
+  | 'pin' | 'mute' | 'emoji' | 'check'
 
 type Props = { name: TikoraIconName | string; size?: number; label?: string; className?: string }
 
@@ -76,6 +76,7 @@ const paths: Record<string, ReactNode> = {
 
   pin: <><path d="M20 4c-6 0-10 4-10 9 0 4 3 7 8 9l-1 10 3 4 3-4-1-10c5-2 8-5 8-9 0-5-4-9-10-9z" fill="var(--icon-front)"/><circle cx="20" cy="13" r="5" fill="var(--icon-gold)"/><path d="M17 13h6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/></>,
   mute: <><path d="M5 16v8h7l9 7V9l-9 7z" fill="var(--icon-front)"/><path d="m26 15 8 10m0-10-8 10" stroke="var(--icon-gold)" strokeWidth="3.5" strokeLinecap="round"/><path d="M8 17h4l5-4" stroke="#fff" strokeOpacity=".65" strokeWidth="1.6" strokeLinecap="round" fill="none"/></>,
+  check: <><circle cx="20" cy="20" r="16" fill="var(--icon-front)"/><circle cx="20" cy="20" r="12" fill="var(--icon-gold)"/><path d="m12.5 20.5 5 5 10-11" fill="none" stroke="#fff8df" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 11c2-2 4-3 7-3" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.8" strokeLinecap="round"/></>,
   emoji: <><circle cx="20" cy="20" r="16" fill="var(--icon-gold)"/><circle cx="20" cy="20" r="12" fill="#ffc76e"/><ellipse cx="14" cy="17" rx="1.8" ry="2.5" fill="#5b3650"/><ellipse cx="26" cy="17" rx="1.8" ry="2.5" fill="#5b3650"/><path d="M13 23c2 5 12 7 15 0" stroke="#5b3650" strokeWidth="2.2" strokeLinecap="round" fill="none"/><path d="M11 10c2-2 5-3 8-3" stroke="#fff" strokeOpacity=".75" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
 }
 
