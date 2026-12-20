@@ -43,6 +43,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
+import MediaPublishingStudio from './MediaPublishingStudio'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
@@ -97,7 +98,7 @@ type LiveTopGifter = { gifterId: string; displayName: string; username: string; 
 type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
 type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
 type LiveRankingTab = 'Top viewers' | 'Guardian'
-type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
+type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
@@ -6266,7 +6267,7 @@ function App() {
       const searchMatch = !stickerSearch.trim() || sticker.name.toLowerCase().includes(stickerSearch.trim().toLowerCase())
       return categoryMatch && searchMatch
     })
-    const tabItems: StudioTab[] = ['Overview', 'Effects & filters', 'Stickers & GIFs', 'Fan Club', 'Livo assistant', 'Recordings', 'Camera & media']
+    const tabItems: StudioTab[] = ['Overview', 'Publishing', 'Effects & filters', 'Stickers & GIFs', 'Fan Club', 'Livo assistant', 'Recordings', 'Camera & media']
 
     return (
       <div className="page-stack">
@@ -6283,7 +6284,7 @@ function App() {
           <>
             <section className="studio-welcome panel-card">
               <div><div className="eyebrow">YOUR CREATOR WORKSPACE</div><h2>Build your next moment.</h2><p>Prepare a LIVE, shape your content and take care of your community from one place.</p></div>
-              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Camera & media')}><TikoraIcon3D name="create" size={18} /> Create content</button></div>
+              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Publishing')}><TikoraIcon3D name="create" size={18} /> Create content</button></div>
             </section>
             <div className="studio-stat-grid">
               <div className="studio-stat-card"><span><TikoraIcon3D name="live" size={22} /></span><strong>30 min</strong><small>LIVE time goal</small></div>
@@ -6435,6 +6436,8 @@ function App() {
             <div className="studio-note">Highlights, replays and clips are archive surfaces only. LiveKit Egress replays are captured and playable when the provider setup is complete. Automatic highlights, editable clips and recording retention/deletion policies are separate follow-up workflows.</div>
           </section>
         )}
+
+        {studioTab === 'Publishing' && <MediaPublishingStudio client={supabase} userId={session?.user.id ?? null} onNotice={notify} />}
 
         {studioTab === 'Camera & media' && (
           <div className="studio-overview-grid">
