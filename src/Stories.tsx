@@ -302,7 +302,7 @@ export function Stories({ client, userId, onNotice }: Props) {
               <button type="button" onClick={() => setCreateOpen(false)} aria-label="Close story composer">×</button>
             </div>
             <label className="story-file-picker">
-              <span>{selectedFile ? selectedFile.name : '＋ Choose a photo or video'}</span>
+              <span className="story-file-picker-label">{selectedFile ? selectedFile.name : <><TikoraIcon3D name="image" size={22} /> Choose a photo or video</>}</span>
               <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={(event) => handleFileChange(event.currentTarget.files?.[0] ?? null)} />
             </label>
             <label className="story-caption-label">Caption (optional)
