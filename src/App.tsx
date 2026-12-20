@@ -883,6 +883,28 @@ function App() {
   const [chatSearch, setChatSearch] = useState('')
   const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
+  useEffect(() => {
+    if (!import.meta.env.VITE_TIKORA_API_URL || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    let cancelled = false
+    void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }>>(
+      '/v1/messaging/conversations/' + activeChat + '/messages?limit=50',
+    ).then((rows) => {
+      if (cancelled) return
+      const ordered = [...rows].reverse()
+      setChatThreads((current) => ({
+        ...current,
+        [activeChat]: ordered.map((message) => ({
+          id: message.id,
+          sender: message.sender_id === session.user.id ? 'you' : 'them',
+          text: message.body || (message.media_path ? '📎 Attachment' : ''),
+          time: new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        })),
+      }))
+      const unread = rows.filter((message) => message.recipient_id === session.user.id && !message.read_at)
+      void Promise.all(unread.map((message) => tikoraApi('/v1/messaging/messages/' + message.id + '/read', { method: 'PATCH' }))).catch(() => undefined)
+    }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [activeChat, session?.user.id])
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
   const [effectCategory, setEffectCategory] = useState('Trending')
   const [effectSearch, setEffectSearch] = useState('')
