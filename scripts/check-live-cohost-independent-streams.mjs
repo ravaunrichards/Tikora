@@ -48,12 +48,13 @@ assert.ok(!migration.includes('v_cohosts') && !migration.includes('v_pending_coh
 assert.ok(!migration.includes('v_current_hosts + v_pending_invites + v_active_guests + v_pending_guest_invites'), 'Sending a Co-Host invitation must not consume guest seats')
 
 // The LiveKit SDK reconnection lifecycle is visible and roster state is refreshed after recovery.
-for (const event of ['RoomEvent.Reconnecting','RoomEvent.Reconnected','RoomEvent.Disconnected']) {
+for (const event of ['RoomEvent.Reconnecting','RoomEvent.Reconnected','RoomEvent.Disconnected','RoomEvent.ParticipantConnected','RoomEvent.ParticipantDisconnected']) {
   assert.ok(app.includes(event), 'Missing LiveKit connection lifecycle handler: ' + event)
 }
 assert.ok(app.includes('void refreshLiveParticipants(activeRoom.id)'), 'Roster must refresh after media reconnects')
 assert.ok(app.includes('Connection interrupted · reconnecting your LIVE media'), 'The LIVE UI must expose reconnecting state')
 assert.ok(app.includes('LIVE media disconnected'), 'The LIVE UI must expose disconnected state')
+assert.ok(app.includes('Host reconnecting…') && app.includes('setIsConnected(false)'), 'Each remote host tile must expose participant-level connection loss and recovery')
 
 // Server token and removal paths enforce accepted host membership and revoke before disconnecting.
 for (const snippet of [
