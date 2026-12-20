@@ -14,7 +14,7 @@ Tikora uses Capacitor 9 to package the existing React application as an Android 
 From the repository root:
 
 ```bash
-npm install
+npm ci
 npm run build
 npx cap add android
 npx cap sync android
