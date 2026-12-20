@@ -181,6 +181,69 @@ using (
   )
 );
 
+create policy "Tikora primary post media visible to post audience"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and exists (
+    select 1 from public.posts p
+    where p.media_path = storage.objects.name
+      and p.status = 'published'
+      and private.is_tikora_account_active(p.author_id)
+      and not is_tikora_user_blocked(p.author_id)
+      and (
+        p.author_id = (select auth.uid())
+        or p.visibility = 'public'
+        or (p.visibility = 'followers' and exists (
+          select 1 from public.follows f
+          where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+        ))
+      )
+  )
+);
+
+-- Allow large creator uploads while retaining the private bucket and MIME allowlist.
+update storage.buckets
+set file_size_limit = 262144000
+where id = 'tikora-media';
+
+create or replace function private.notify_tikora_post_mentions()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+set row_security = off
+as $
+declare
+  v_mentioned_user uuid;
+  v_author_name text;
+begin
+  select display_name into v_author_name
+  from public.profiles where id = new.author_id;
+
+  foreach v_mentioned_user in array coalesce(new.mentioned_user_ids, '{}'::uuid[]) loop
+    if v_mentioned_user is not null and v_mentioned_user <> new.author_id then
+      insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
+      values (
+        v_mentioned_user,
+        'post_mention',
+        'You were mentioned',
+        coalesce(v_author_name, 'A creator') || ' mentioned you in a post.',
+        new.id
+      );
+    end if;
+  end loop;
+  return new;
+end;
+$;
+revoke all on function private.notify_tikora_post_mentions() from public, anon, authenticated;
+drop trigger if exists tikora_notify_post_mentions on public.posts;
+create trigger tikora_notify_post_mentions
+after insert on public.posts
+for each row
+when (cardinality(new.mentioned_user_ids) > 0)
+execute function private.notify_tikora_post_mentions();
+
 create policy "Tikora published carousel media visible to post audience"
 on storage.objects for select to authenticated
 using (
