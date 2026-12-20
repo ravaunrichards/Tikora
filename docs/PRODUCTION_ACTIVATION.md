@@ -7,7 +7,7 @@ This checklist records the live production state and the remaining provider-owne
 - Supabase project: `wqakxkumflxptmhwktoz`.
 - The production database reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Migration history is not reconciled; do not push or repair migrations until exact SQL and intended versions are reviewed.
 - The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
-- Storage currently contains two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file). The connected project is currently on the Free plan, whose global upload limit is 50 MB; the replay bucket is therefore limited to short test recordings, not full-length broadcasts.
+- Storage currently contains two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file). The per-bucket limits are verified at 25 MB and 50 MB respectively. The current project plan and global upload limit were not returned by the connected project metadata; verify both in Supabase Billing/Storage before enabling full-length recordings.
 - All 17 deployed Edge Functions currently report `ACTIVE`; see [MAINTENANCE_STATUS.md](MAINTENANCE_STATUS.md) for the full function inventory and the two LiveKit JWT-flag discrepancies.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
 - Vault currently contains `tikora_app_url`, `tikora_live_room_cleanup_token`, `tikora_live_room_cleanup_token_sha256`, `tikora_stories_cleanup_token`, `tikora_stories_cleanup_token_sha256` and `tikora_supabase_publishable_key`. Secret values are not exposed in this document.
@@ -21,8 +21,7 @@ This checklist records the live production state and the remaining provider-owne
 - `tikora-cleanup-stale-live-rooms` runs every minute.
 - Each scheduler reads its bearer token and SHA-256 digest from Vault; the Edge Functions verify the digest through service-role-only RPCs.
 - No `STORIES_CLEANUP_SECRET` Edge Function environment variable is required.
-- A real database HTTP request returned HTTP 200 with `success=true`; zero rows and objects were deleted because no expired stories existed at the time of the test.
-- An invalid bearer token returned HTTP 401.
+- The historical production test recorded HTTP 200 for a valid token and HTTP 401 for an invalid token. This maintenance audit verified that both cleanup cron jobs remain active, but did not repeat those HTTP probes.
 - Keep the scheduler and Vault entries intact. Do not add a second scheduler or duplicate cleanup implementation.
 
 ## LiveKit — credentials still required
@@ -48,8 +47,8 @@ The public browser variable `VITE_LIVEKIT_URL` should be set to the matching Liv
 
 The repository and production project now contain authenticated start/stop controls, a deployed signature-verified Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
 
-- The project is currently on Supabase Free. Its global file upload maximum is 50 MB, and the Free plan cannot raise it. Migration 042 therefore creates the private `tikora-replays` bucket with a 50 MB per-file cap. This is only suitable for short test recordings, not full-length broadcasts.
-- For full-length recordings, the project must be upgraded to Pro or higher before activation. Supabase documents a maximum configurable global file limit of 500 GB on Pro and above. After the upgrade, raise the global upload maximum and the `tikora-replays` bucket limit together (for example, to 1 GiB) in Storage settings. The existing `tikora-media` bucket remains capped at 25 MB for ordinary uploads.
+- Migration 042 creates the private `tikora-replays` bucket with a 50 MB per-file cap. This cap is verified, but the current project plan and global upload maximum were not rechecked. Treat this bucket as short-test-only until the global limit, storage quota and Egress output sizes are verified.
+- Before enabling full-length recordings, verify the current Supabase plan, global upload maximum, total Storage quota and expected Egress output sizes. Increase the global upload limit and `tikora-replays` bucket limit together only if the selected plan supports it. The existing `tikora-media` bucket remains capped at 25 MB for ordinary uploads.
 - Create a server-only S3 access key and secret in Supabase Storage settings. These keys bypass Storage RLS; never expose them to the browser or commit them.
 - Set Edge Function secrets:
   - `LIVEKIT_EGRESS_S3_ENDPOINT` — the HTTPS project Storage S3 endpoint ending in `/storage/v1/s3`.
@@ -65,7 +64,7 @@ The repository and production project now contain authenticated start/stop contr
 - Set the public Render/build variable `VITE_LIVEKIT_EGRESS_ENABLED=true` only after the migration, Edge Functions, S3 credentials and webhook have been verified. It defaults to `false` so a normal frontend deployment does not call an unavailable recording endpoint.
 - Test a private camera LIVE and an audio-only LIVE with a real host account. Confirm MP4 upload, webhook completion, private access, one-hour signed playback, host stop and failure handling. Do not test by creating fake user accounts or synthetic wallet activity.
 
-The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. The Free plan includes only 1 GB of total Storage, so full-length recordings also require a storage-quota and retention budget. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
+The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. Verify the current Storage quota and retention budget before enabling full-length recordings; this audit did not confirm the project's billing tier or total quota. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
  
 ## PayPal — sandbox/live merchant credentials and webhook readiness to verify
 
