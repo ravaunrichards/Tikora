@@ -3169,3 +3169,31 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   font-size: 30px;
   font-weight: 800;
 }
+
+
+.app-error-actions,
+.screen-render-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.app-error-diagnostic,
+.screen-fallback-diagnostic {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  opacity: .9;
+}
+.app-error-diagnostic strong,
+.screen-fallback-diagnostic strong {
+  color: #fff;
+  letter-spacing: .04em;
+}
+@media (max-width: 480px) {
+  .app-error-actions,
+  .screen-render-fallback-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
