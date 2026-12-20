@@ -17,6 +17,9 @@ const server = spawn(process.execPath, [
 
 let browser
 const failures = []
+const serverOutput = []
+server.stdout?.on('data', (chunk) => serverOutput.push(String(chunk)))
+server.stderr?.on('data', (chunk) => serverOutput.push(String(chunk)))
 try {
   let ready = false
   for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -39,7 +42,7 @@ try {
     await page.locator('.app-frame').waitFor({ state: 'visible', timeout: 15000 })
   } catch (error) {
     const html = await page.locator('body').innerText().catch(() => '')
-    throw new Error((error instanceof Error ? error.message : 'App shell did not render.') + '\\nBrowser diagnostics: ' + failures.join(' | ') + '\\nVisible page text: ' + html.slice(0, 1200))
+    throw new Error((error instanceof Error ? error.message : 'App shell did not render.') + '\\nVite server output: ' + serverOutput.join('').slice(-12000) + '\\nBrowser diagnostics: ' + failures.join(' | ') + '\\nVisible page text: ' + html.slice(0, 1200))
   }
 
   for (const width of [320, 360, 375, 390, 430, 600, 768, 900, 1024, 1280, 1440]) {
