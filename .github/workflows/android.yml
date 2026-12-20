@@ -38,8 +38,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install JavaScript dependencies
-        run: npm install
+      - name: Install JavaScript dependencies from committed lockfile
+        run: npm ci
 
       - name: Configure Supabase environment for Android CI build
         id: supabase-env
