@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useSavedState } from './lib/storage'
 import { supabase } from './lib/supabase'
 import './wallpaper-home.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type Theme = 'dark' | 'amoled' | 'light'
 type Layout = 'comfortable' | 'compact' | 'immersive'
@@ -120,7 +121,7 @@ export default function WallpaperHomeScreen({ session, onNotify }: { session: Se
       <div className="wallpaper-preview-art" style={{ background: activeBackground }}>
         <div className="wallpaper-preview-top"><span className="wallpaper-preview-brand">TIKORA</span><span>✦ PERSONAL SPACE</span></div>
         <div className="wallpaper-preview-center"><span className="wallpaper-preview-time">09:41</span><strong>Your world.<br/>Your vibe.</strong><small>HOME SCREEN PREVIEW</small></div>
-        <div className="wallpaper-preview-dock"><i>⌂</i><i>◉</i><i>✚</i><i>♡</i><i>◎</i></div>
+        <div className="wallpaper-preview-dock"><i><TikoraIcon3D name="home" size={23} /></i><i><TikoraIcon3D name="live" size={23} /></i><i><TikoraIcon3D name="create" size={23} /></i><i><TikoraIcon3D name="fan-club" size={23} /></i><i><TikoraIcon3D name="profile" size={23} /></i></div>
       </div>
       <div className="wallpaper-preview-footer"><div><strong>{saved.customImage ? 'Your custom wallpaper' : selected.name}</strong><span>Preview updates as you customize.</span></div><button className="button button-outline" onClick={() => { void savePreferences(fallback) }}>Reset</button></div>
     </section>
