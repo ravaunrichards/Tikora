@@ -62,3 +62,11 @@ test('ranking integrity down-ranks coordinated new-account engagement without ba
   assert.match(integrity, /down-rank content, never to ban accounts/i)
   assert.match(integrity, /and not private\\.is_tikora_suspicious_post_engagement\\(p\\.id\\)/i)
 })
+
+test('view events cannot be written directly and server bounds reported watch time', async () => {
+  const integrity = await readFile(new URL('../supabase/migrations/20261220233400_phase6_view_signal_integrity.sql', import.meta.url), 'utf8')
+  assert.match(integrity, /revoke insert, update on table public\\.post_view_events/i)
+  assert.match(integrity, /security definer/i)
+  assert.match(integrity, /extract\\(epoch from\\(now\\(\\)-public\\.post_view_events\\.last_viewed_at\\)\\)/i)
+  assert.match(integrity, /grant execute on function public\\.record_tikora_post_view/i)
+})
