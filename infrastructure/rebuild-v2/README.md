@@ -40,6 +40,6 @@ Operational endpoints: /health, /ready, /v1/service-info, /v1/capabilities. Run 
 
 ## Client integration and rollout
 
-The existing Inbox UI uses the V2 messaging routes for message sending, history, read receipts, conversation previews, inbox preferences, reporting and block/unblock when `VITE_TIKORA_API_URL` is configured. The existing Admin Centre uses V2 routes for its dashboard, account search/status, report queue and audit log when the gateway is configured. When the variable is absent, the current direct Supabase client/RPC paths remain in place, so production is not switched automatically by this PR.
+The existing Inbox UI uses the V2 messaging routes for message sending, history, read receipts, conversation previews, inbox preferences, reporting and block/unblock only when both `VITE_TIKORA_API_URL` is configured and `VITE_TIKORA_API_ENABLED=true`. The existing Admin Centre uses V2 routes for its dashboard, account search/status, report queue and audit log under the same explicit opt-in. The feature flag defaults to false; without it, the current direct Supabase client/RPC paths remain in place even if a gateway URL is already configured. This prevents an accidental production cutover.
 
 The API endpoints use the existing Supabase tables and RPC authorization. Do not enable the V2 URL for production users until the preview has passed authenticated browser-to-gateway tests and the provider/production capacity gates described above.
