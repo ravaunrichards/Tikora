@@ -41,12 +41,18 @@
   --muted: var(--tk-text-muted);
   --muted-soft: var(--tk-text-muted);
   --white: var(--tk-text-primary);
+  --text: var(--tk-text-primary);
+  --surface: var(--tk-surface-raised);
+  --border: var(--tk-border-subtle);
   --pink: var(--tk-brand-rose);
   --pink-soft: #ff80ac;
   --cyan: var(--tk-brand-cyan);
   --purple: var(--tk-brand-violet);
   --gold: var(--tk-brand-gold);
   --radius: var(--tk-radius-xl);
+  --text: var(--tk-text-primary);
+  --surface: var(--tk-surface-raised);
+  --border: var(--tk-border-subtle);
 }
 html { scroll-behavior: smooth; }
 body { font-family: var(--tk-font-body); color: var(--tk-text-primary); }
@@ -221,3 +227,49 @@ html[data-tikora-theme="light"] .mobile-nav {
 }
 html[data-tikora-theme="light"] .mobile-nav-item { color: var(--tk-text-secondary); }
 html[data-tikora-theme="light"] .mobile-nav-item.active { color: var(--tk-brand-rose); }
+
+
+/* Administrative and provider-control modules use shared surface aliases. */
+html[data-tikora-theme="light"] :is(
+  .admin-centre, .admin-stat, .admin-report, .admin-table-wrap, .admin-role-form,
+  .wallet-admin-panel, .rcc-panel, .rcc-row, .scc-card, .scc-wide-card,
+  .scc-provider, .scc-table-scroll, .lkcc-panel, .lkcc-toolbar, .lkcc-row,
+  .company-panel, .company-form, .company-employee-list, .company-org-department,
+  .diagnostics-check, .diagnostics-summary, .diagnostics-last-run
+) {
+  color: var(--tk-text-primary);
+  border-color: var(--tk-border-subtle);
+  background-color: var(--tk-surface-raised);
+}
+html[data-tikora-theme="light"] :is(.admin-table th, .scc-table th) {
+  color: var(--tk-text-secondary);
+  background: var(--tk-surface-elevated);
+}
+html[data-tikora-theme="light"] :is(
+  .admin-header p, .admin-section-title p, .admin-stat span, .admin-stat small,
+  .admin-note span, .admin-footnote, .admin-report-meta, .admin-report p,
+  .scc-muted, .scc-card > span, .scc-card > small, .scc-setting-row small,
+  .lkcc-muted, .lkcc-row small, .company-muted, .company-footnote
+) { color: var(--tk-text-secondary); }
+html[data-tikora-theme="light"] :is(
+  .public-profile-hero, .public-profile-post-card, .relationship-list-dialog,
+  .account-tool-entry, .offline-video-card, .offline-candidate-row,
+  .business-metric-card, .business-action-grid button, .qr-profile-card
+) {
+  color: var(--tk-text-primary);
+  border-color: var(--tk-border-subtle);
+  background: var(--tk-surface-raised);
+}
+html[data-tikora-theme="light"] :is(
+  .public-profile-identity h2, .public-profile-bio, .public-profile-post-card p,
+  .account-tool-entry strong, .offline-library-summary strong,
+  .business-metric-card strong, .business-action-grid strong,
+  .settings-toggle-row strong, .relationship-list-dialog h2
+) { color: var(--tk-text-primary); }
+html[data-tikora-theme="light"] :is(
+  .public-profile-handle, .public-profile-post-meta, .account-tool-entry small,
+  .offline-library-summary span, .offline-library-summary p,
+  .offline-candidate-row small, .business-metric-card small,
+  .business-action-grid small, .settings-toggle-row small,
+  .relationship-list-person small, .relationship-list-arrow
+) { color: var(--tk-text-secondary); }
