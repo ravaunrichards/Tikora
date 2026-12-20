@@ -4,7 +4,7 @@ Ten Render backend web services share one versioned runtime: one API gateway and
 
 Request flow: browser -> API Gateway -> Identity / Social / Live / Messaging / Media / Commerce / Notifications / Moderation / Admin -> Supabase using the caller's JWT and RLS. Privileged provider operations continue through the existing Supabase Edge Functions.
 
-The gateway exposes /v1/{service}/... and /v1/platform/status. It forwards the caller's bearer token, a request ID, and the server-only TIKORA_SERVICE_TOKEN. Domain services reject application requests without the trusted gateway token. The shared Supabase anon key is public; the service-role key, LiveKit secret and PayPal credentials must never be placed in this runtime or in frontend variables.
+The gateway exposes /v1/{service}/... and /v1/platform/status. It forwards the caller's bearer token, a request ID, and the server-only TIKORA_SERVICE_TOKEN. Domain services reject application requests without the trusted gateway token. Each domain request also verifies the caller's Supabase session and checks the existing `is_tikora_account_active` RPC before reading or changing application data; an unavailable account-status check fails closed. The shared Supabase anon key is public; the service-role key, LiveKit secret and PayPal credentials must never be placed in this runtime or in frontend variables.
 
 Implemented routes:
 - GET /v1/platform/status on the gateway.
@@ -37,3 +37,9 @@ Media upload and delivery continue to use the existing Supabase Storage buckets 
 Every backend service requires SERVICE_ROLE, SERVICE_NAME, TIKORA_SERVICE_TOKEN, SUPABASE_URL and SUPABASE_ANON_KEY. The gateway additionally requires IDENTITY_SERVICE_URL, SOCIAL_SERVICE_URL, LIVE_SERVICE_URL, MESSAGING_SERVICE_URL, MEDIA_SERVICE_URL, COMMERCE_SERVICE_URL, NOTIFICATIONS_SERVICE_URL, MODERATION_SERVICE_URL and ADMIN_SERVICE_URL.
 
 Operational endpoints: /health, /ready, /v1/service-info, /v1/capabilities. Run npm test for the built-in test suite.
+
+## Client integration and rollout
+
+The existing Inbox UI uses the V2 messaging routes for message sending, history, read receipts, conversation previews, inbox preferences, reporting and block/unblock when `VITE_TIKORA_API_URL` is configured. The existing Admin Centre uses V2 routes for its dashboard, account search/status, report queue and audit log when the gateway is configured. When the variable is absent, the current direct Supabase client/RPC paths remain in place, so production is not switched automatically by this PR.
+
+The API endpoints use the existing Supabase tables and RPC authorization. Do not enable the V2 URL for production users until the preview has passed authenticated browser-to-gateway tests and the provider/production capacity gates described above.
