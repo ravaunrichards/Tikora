@@ -454,6 +454,7 @@ function LiveKitLocalPreview({
       if (status === 'playing') {
         videoHasPlayed = true
       } else if (status === 'waiting') {
+        videoHasPlayed = false
         // Re-arm when video stalls or the camera is re-enabled. A resolved
         // play() promise is not proof that a frame was actually rendered.
         noVideoTimeout = window.setTimeout(() => {
