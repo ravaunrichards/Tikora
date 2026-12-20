@@ -8,6 +8,7 @@ type Props = {
 
 type Look = 'normal' | 'warm' | 'mono' | 'vivid' | 'soft'
 type Frame = 'original' | 'portrait' | 'square' | 'landscape'
+type Template = 'custom' | 'creator' | 'cinematic' | 'story' | 'mono'
 
 const LOOKS: Record<Look, string> = {
   normal: 'none',
@@ -35,6 +36,10 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
   const [frame, setFrame] = useState<Frame>('original')
   const [fade, setFade] = useState(true)
   const [overlay, setOverlay] = useState('')
+  const [template, setTemplate] = useState<Template>('custom')
+  const [voiceoverBlob, setVoiceoverBlob] = useState<Blob | null>(null)
+  const [voiceoverUrl, setVoiceoverUrl] = useState('')
+  const [voiceoverRecording, setVoiceoverRecording] = useState(false)
   const [busy, setBusy] = useState(false)
   const [recording, setRecording] = useState(false)
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null)
@@ -45,6 +50,9 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
   const recorderRef = useRef<MediaRecorder | null>(null)
   const cameraRecorderRef = useRef<MediaRecorder | null>(null)
   const cameraChunksRef = useRef<Blob[]>([])
+  const voiceoverRecorderRef = useRef<MediaRecorder | null>(null)
+  const voiceoverChunksRef = useRef<Blob[]>([])
+  const voiceoverStreamRef = useRef<MediaStream | null>(null)
   const animationRef = useRef<number | null>(null)
   const stopTimerRef = useRef<number | null>(null)
 
@@ -54,6 +62,13 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
     setSourceUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [sourceFile])
+
+  useEffect(() => {
+    if (!voiceoverBlob) { setVoiceoverUrl(''); return }
+    const url = URL.createObjectURL(voiceoverBlob)
+    setVoiceoverUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [voiceoverBlob])
 
   useEffect(() => {
     if (cameraRef.current && cameraStream) {
@@ -66,6 +81,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
     if (animationRef.current !== null) cancelAnimationFrame(animationRef.current)
     if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current)
     cameraStream?.getTracks().forEach((track) => track.stop())
+    voiceoverStreamRef.current?.getTracks().forEach((track) => track.stop())
   }, [cameraStream])
 
   async function startCameraRecording() {
@@ -108,6 +124,60 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
     }
   }
 
+  async function startVoiceoverRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      onNotice('Voiceover recording is not supported by this browser or WebView.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      voiceoverStreamRef.current = stream
+      voiceoverChunksRef.current = []
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      voiceoverRecorderRef.current = recorder
+      recorder.ondataavailable = (event) => { if (event.data.size) voiceoverChunksRef.current.push(event.data) }
+      recorder.onerror = () => onNotice('Voiceover recording failed. Check microphone permissions.')
+      recorder.onstop = () => {
+        const blob = new Blob(voiceoverChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        if (blob.size) setVoiceoverBlob(blob)
+        stream.getTracks().forEach((track) => track.stop())
+        voiceoverStreamRef.current = null
+        setVoiceoverRecording(false)
+      }
+      recorder.start(250)
+      setVoiceoverRecording(true)
+    } catch (error) {
+      onNotice('Could not access the microphone: ' + (error instanceof Error ? error.message : 'permission denied'))
+      streamCleanup()
+    }
+  }
+
+  function streamCleanup() {
+    voiceoverStreamRef.current?.getTracks().forEach((track) => track.stop())
+    voiceoverStreamRef.current = null
+    setVoiceoverRecording(false)
+  }
+
+  function stopVoiceoverRecording() {
+    if (voiceoverRecorderRef.current?.state === 'recording') voiceoverRecorderRef.current.stop()
+  }
+
+  function applyTemplate(value: Template) {
+    setTemplate(value)
+    const presets: Record<Exclude<Template, 'custom'>, { look: Look; frame: Frame; fade: boolean }> = {
+      creator: { look: 'vivid', frame: 'original', fade: true },
+      cinematic: { look: 'warm', frame: 'landscape', fade: true },
+      story: { look: 'soft', frame: 'portrait', fade: true },
+      mono: { look: 'mono', frame: 'square', fade: false },
+    }
+    if (value !== 'custom') {
+      setLook(presets[value].look)
+      setFrame(presets[value].frame)
+      setFade(presets[value].fade)
+    }
+  }
+
   function stopCameraRecording() {
     if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current)
     if (cameraRecorderRef.current?.state === 'recording') cameraRecorderRef.current.stop()
@@ -131,6 +201,8 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
     setBusy(true)
     let outputStream: MediaStream | null = null
     let sourceStream: MediaStream | null = null
+    let audioContext: AudioContext | null = null
+    let voiceoverAudio: HTMLAudioElement | null = null
     try {
       const ratio = FRAMES[frame] || video.videoWidth / video.videoHeight
       const maxDimension = 1080
@@ -145,7 +217,19 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       const captureSource = capture.captureStream ?? capture.mozCaptureStream
       if (captureSource) sourceStream = captureSource.call(video)
       outputStream = canvas.captureStream(30)
-      sourceStream?.getAudioTracks().forEach((track) => outputStream?.addTrack(track))
+      const sourceAudioTracks = sourceStream?.getAudioTracks() ?? []
+      if (sourceAudioTracks.length || voiceoverUrl) {
+        audioContext = new AudioContext()
+        const audioDestination = audioContext.createMediaStreamDestination()
+        if (sourceAudioTracks.length) audioContext.createMediaStreamSource(new MediaStream(sourceAudioTracks)).connect(audioDestination)
+        if (voiceoverUrl) {
+          voiceoverAudio = new Audio(voiceoverUrl)
+          voiceoverAudio.preload = 'auto'
+          audioContext.createMediaElementSource(voiceoverAudio).connect(audioDestination)
+        }
+        await audioContext.resume()
+        audioDestination.stream.getAudioTracks().forEach((track) => outputStream?.addTrack(track))
+      }
       const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
         .find((type) => MediaRecorder.isTypeSupported(type))
       if (!mimeType) throw new Error('This browser does not provide a supported WebM encoder.')
@@ -190,7 +274,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
         video.currentTime = from
         void waitForSeek(video).then(() => {
           recorder.start(500)
-          return video.play().then(() => { animationRef.current = requestAnimationFrame(draw) })
+          return video.play().then(async () => { if (voiceoverAudio) await voiceoverAudio.play(); animationRef.current = requestAnimationFrame(draw) })
         }).catch(reject)
         video.ontimeupdate = () => {
           if (video.currentTime >= to && recorder.state === 'recording') {
@@ -214,6 +298,8 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
       outputStream?.getTracks().forEach((track) => track.stop())
       sourceStream?.getTracks().forEach((track) => track.stop())
+      if (voiceoverAudio) { voiceoverAudio.pause(); voiceoverAudio.currentTime = 0 }
+      if (audioContext && audioContext.state !== 'closed') await audioContext.close()
       setBusy(false)
     }
   }
@@ -228,16 +314,18 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       {sourceUrl && <div className="media-video-editor-workspace">
         <video ref={videoRef} src={sourceUrl} controls playsInline preload="metadata" onLoadedMetadata={(event) => { const duration = event.currentTarget.duration; setTrimStart(0); setTrimEnd(duration) }} />
         <div className="media-video-editor-controls">
+          <label>Editing template <select value={template} onChange={(event) => applyTemplate(event.target.value as Template)}><option value="custom">Custom</option><option value="creator">Creator</option><option value="cinematic">Cinematic</option><option value="story">Story / Portrait</option><option value="mono">Monochrome</option></select></label>
           <label>Trim start <input type="range" min={0} max={Math.max(0, (videoRef.current?.duration || 1) - 0.25)} step={0.1} value={trimStart} onChange={(event) => setTrimStart(Math.min(Number(event.target.value), Math.max(0, trimEnd - 0.25)))} /> <output>{trimStart.toFixed(1)}s</output></label>
           <label>Trim end <input type="range" min={Math.min(trimStart + 0.25, videoRef.current?.duration || 1)} max={videoRef.current?.duration || 1} step={0.1} value={Math.max(trimStart + 0.25, trimEnd)} onChange={(event) => setTrimEnd(Number(event.target.value))} /> <output>{trimEnd.toFixed(1)}s</output></label>
           <label>Crop / aspect ratio <select value={frame} onChange={(event) => setFrame(event.target.value as Frame)}><option value="original">Original</option><option value="portrait">Portrait 9:16</option><option value="square">Square 1:1</option><option value="landscape">Landscape 16:9</option></select></label>
           <label>Filter / look <select value={look} onChange={(event) => setLook(event.target.value as Look)}><option value="normal">Original</option><option value="warm">Warm</option><option value="mono">Black & white</option><option value="vivid">Vivid</option><option value="soft">Soft</option></select></label>
           <label>On-video caption <input value={overlay} maxLength={120} onChange={(event) => setOverlay(event.target.value)} placeholder="Optional text overlay" /></label>
-          <label className="media-video-editor-check"><input type="checkbox" checked={fade} onChange={(event) => setFade(event.target.checked)} /> Fade in / fade out transitions</label>
+          <label className="media-video-editor-check"><input type="checkbox" checked={fade} onChange={(event) => { setFade(event.target.checked); setTemplate('custom') }} /> Fade in / fade out transitions</label>
         </div>
-        <button type="button" className="button button-primary" disabled={busy} onClick={() => void exportEditedVideo()}>{busy ? 'Rendering edited video…' : 'Render edited video'}</button>
+        <div className="media-video-editor-voiceover"><strong>Voiceover track</strong><span>{voiceoverBlob ? 'Voiceover recorded and ready to mix' : 'Record narration to mix with the original video audio'}</span><div><button type="button" className="button button-outline" disabled={busy || voiceoverRecording} onClick={() => void startVoiceoverRecording()}>Record voiceover</button><button type="button" className="button button-outline" disabled={!voiceoverRecording} onClick={stopVoiceoverRecording}>Stop voiceover</button>{voiceoverBlob && <button type="button" className="button button-outline" disabled={busy} onClick={() => setVoiceoverBlob(null)}>Remove voiceover</button>}</div>{voiceoverUrl && <audio src={voiceoverUrl} controls preload="metadata" />}</div>
+        <button type="button" className="button button-primary" disabled={busy || voiceoverRecording} onClick={() => void exportEditedVideo()}>{busy ? 'Rendering edited video…' : 'Render edited video with audio'}</button>
         <canvas ref={canvasRef} className="media-video-editor-canvas" aria-hidden="true" />
-        <small>Export runs in real time in this device’s browser and creates a WebM file. Original audio is retained when the browser exposes the source audio track. Keep this screen open until rendering finishes.</small>
+        <small>Export runs in real time in this device’s browser and creates a WebM or MP4 file. Original audio and a recorded voiceover are mixed when supported. Keep this screen open until rendering finishes.</small>
       </div>}
     </section>
   )
