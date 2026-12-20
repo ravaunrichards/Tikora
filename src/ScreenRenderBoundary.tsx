@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-type Props = { screen: string; children: ReactNode }
+type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string }
 type State = { hasError: boolean; diagnosticId: string | null }
 
 export default class ScreenRenderBoundary extends Component<Props, State> {
@@ -40,15 +40,17 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <section className="screen-fallback" role="alert" aria-live="assertive">
+        <section className={this.props.screen === 'LIVE room' ? 'screen-fallback screen-fallback-live' : 'screen-fallback'} role="alert" aria-live="assertive">
           <div className="screen-fallback-icon" aria-hidden="true">!</div>
           <p className="eyebrow">TIKORA DISPLAY RECOVERY</p>
           <h1>This page could not be displayed</h1>
-          <p>Tikora caught a page error instead of leaving an empty screen. Retry this page, return Home, or reload the app.</p>
+          <p>{this.props.screen === 'LIVE room' ? 'Tikora isolated an error in the LIVE interface. Your broadcast connection may still be running. Retry the interface or safely end/leave the LIVE.' : 'Tikora caught a page error instead of leaving an empty screen. Retry this page, return Home, or reload the app.'}</p>
           {this.state.diagnosticId && <p className="screen-fallback-diagnostic">Diagnostic reference: <strong>{this.state.diagnosticId}</strong></p>}
           <div className="screen-render-fallback-actions">
             <button type="button" className="button button-primary" onClick={this.retry}>Try this page again</button>
-            <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>
+            {this.props.onExit
+              ? <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Close screen'}</button>
+              : <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>}
             <button type="button" className="button button-soft" onClick={() => window.location.reload()}>Reload Tikora</button>
           </div>
         </section>
