@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { hasProductionSupabaseConfig } from '../scripts/diagnostics-core.mjs';
 
 const base = {
-  VITE_SUPABASE_URL: 'https://example-project.supabase.co',
+  VITE_SUPABASE_URL: 'https://wqakxkumflxptmhwktoz.supabase.co',
   VITE_TIKORA_DEMO_MODE: 'false',
 };
 
@@ -35,7 +35,7 @@ test('rejects placeholders and secret keys', () => {
   }
 });
 
-test('requires a real Supabase URL and demo mode disabled', () => {
+test('requires a valid Supabase URL and demo mode disabled', () => {
   assert.equal(hasProductionSupabaseConfig({
     ...base,
     VITE_SUPABASE_URL: 'https://your-project-ref.supabase.co',
