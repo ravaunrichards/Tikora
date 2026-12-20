@@ -27,6 +27,7 @@ assert.match(livekitHealth, /isPlaceholderCredential\(clientId\)/, 'provider hea
 assert.match(livekitHealth, /isPlaceholderCredential\(clientSecret\)/, 'provider health must not report placeholder PayPal secrets as configured.')
 assert.match(livekitHealth, /isPlaceholderCredential\(webhookId\)/, 'provider health must not report placeholder PayPal webhook IDs as configured.')
 assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitUrl\)/, 'LiveKit Admin Centre health must reject placeholder server URLs.')
+assert.match(livekitAdmin, /isPlaceholderCredential\(url\)/, 'LiveKit Admin API actions must reject placeholder server URLs before connecting.')
 assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiKey\)/, 'LiveKit Admin Centre health must reject placeholder API keys.')
 assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiSecret\)/, 'LiveKit Admin Centre health must reject placeholder API secrets.')
 
