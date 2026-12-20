@@ -5,6 +5,12 @@ const env = readFileSync(new URL('../.env.example', import.meta.url), 'utf8')
 const paypal = readFileSync(new URL('../supabase/functions/_shared/paypal.ts', import.meta.url), 'utf8')
 const providerConfig = readFileSync(new URL('../supabase/functions/_shared/provider-config.ts', import.meta.url), 'utf8')
 const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
+const livekitParticipants = readFileSync(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8')
+const livekitHealth = readFileSync(new URL('../supabase/functions/tikora-provider-health/index.ts', import.meta.url), 'utf8')
+const livekitCleanup = readFileSync(new URL('../supabase/functions/cleanup-stale-live-rooms/index.ts', import.meta.url), 'utf8')
+const livekitRecording = readFileSync(new URL('../supabase/functions/livekit-recording/index.ts', import.meta.url), 'utf8')
+const livekitWebhook = readFileSync(new URL('../supabase/functions/livekit-recording-webhook/index.ts', import.meta.url), 'utf8')
+const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-control/index.ts', import.meta.url), 'utf8')
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
@@ -12,6 +18,11 @@ assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
 assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
 assert.match(livekitToken, /isPlaceholderCredential\(livekitApiKey\)/)
 assert.match(livekitToken, /isPlaceholderCredential\(livekitApiSecret\)/)
+for (const [name, source] of [
+  ['participant management', livekitParticipants], ['provider health', livekitHealth],
+  ['stale-room cleanup', livekitCleanup], ['recording', livekitRecording],
+  ['recording webhook', livekitWebhook], ['admin control', livekitAdmin],
+]) assert.match(source, /isPlaceholderCredential\(/, name + ' must reject placeholder credentials.')
 
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
