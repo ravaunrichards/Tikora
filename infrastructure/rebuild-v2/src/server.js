@@ -69,7 +69,7 @@ function makeServer(options={}){
    const upstream=await fetcher("https://api.epidemicsound.com/v0/collections?"+params.toString(),{headers:{accept:"application/json",authorization:"Bearer "+apiKey},signal:AbortSignal.timeout(12000)});
    return send(res,upstream.status,parse(await upstream.text()),id);
   }
-  const musicDownload=url.pathname.match(/^\\/v1\\/music\\/tracks\\/([A-Za-z0-9_-]{1,64})\\/download$/);
+  const musicDownload=url.pathname.match(/^\/v1\/music\/tracks\/([A-Za-z0-9_-]{1,64})\/download$/);
   if(role==="media"&&req.method==="GET"&&musicDownload){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
    if(!apiKey)return send(res,503,{error:"licensed_music_provider_not_configured"},id);
