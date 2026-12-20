@@ -23,6 +23,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { tikoraApi } from './lib/api'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
@@ -881,7 +882,57 @@ function App() {
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
   const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
+  const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
+  useEffect(() => {
+    if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session) {
+      setRemoteConversations([])
+      return
+    }
+    let cancelled = false
+    void tikoraApi<{ conversations: Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
+      .then((data) => { if (!cancelled) setRemoteConversations(data.conversations ?? []) })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [session?.user.id])
+  useEffect(() => {
+    if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    let cancelled = false
+    void tikoraApi<Array<{ peer_id: string; muted_messages: boolean; muted_calls: boolean; pinned: boolean; bubble_style: string; alert_tone: string }>>(
+      '/v1/messaging/inbox/preferences?peer_id=' + encodeURIComponent(activeChat),
+    ).then((rows) => {
+      const saved = rows[0]
+      if (cancelled || !saved) return
+      setChatPreferences((current) => ({
+        ...current,
+        [activeChat]: {
+          mutedMessages: saved.muted_messages,
+          mutedCalls: saved.muted_calls,
+          pinned: saved.pinned,
+          bubbleStyle: saved.bubble_style as InboxPreferences['bubbleStyle'],
+          alertTone: saved.alert_tone as InboxPreferences['alertTone'],
+        },
+      }))
+    }).catch(() => undefined)
+    void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }>>(
+      '/v1/messaging/conversations/' + activeChat + '/messages?limit=50',
+    ).then((rows) => {
+      if (cancelled) return
+      const ordered = [...rows].reverse()
+      setChatThreads((current) => ({
+        ...current,
+        [activeChat]: ordered.map((message) => ({
+          id: message.id,
+          sender: message.sender_id === session.user.id ? 'you' : 'them',
+          text: message.body || (message.media_path ? '📎 Attachment' : ''),
+          time: new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        })),
+      }))
+      const unread = rows.filter((message) => message.recipient_id === session.user.id && !message.read_at)
+      void Promise.all(unread.map((message) => tikoraApi('/v1/messaging/messages/' + message.id + '/read', { method: 'PATCH' }))).catch(() => undefined)
+    }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [activeChat, session?.user.id])
   const [studioTab, setStudioTab] = useState<StudioTab>('Overview')
   const [effectCategory, setEffectCategory] = useState('Trending')
   const [effectSearch, setEffectSearch] = useState('')
@@ -3033,10 +3084,19 @@ function App() {
       notify('Sign in to Tikora to block or unblock a registered account.')
       return
     }
-    const { error } = await supabase.rpc(currentlyBlocked ? 'unblock_tikora_user' : 'block_tikora_user', { p_blocked_id: creatorId })
-    if (error) {
-      notify((currentlyBlocked ? 'Unblock' : 'Block') + ' failed: ' + error.message)
-      return
+    if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
+      try {
+        await tikoraApi('/v1/messaging/blocks/' + creatorId, { method: currentlyBlocked ? 'DELETE' : 'POST' })
+      } catch (error) {
+        notify((currentlyBlocked ? 'Unblock' : 'Block') + ' failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
+        return
+      }
+    } else {
+      const { error } = await supabase.rpc(currentlyBlocked ? 'unblock_tikora_user' : 'block_tikora_user', { p_blocked_id: creatorId })
+      if (error) {
+        notify((currentlyBlocked ? 'Unblock' : 'Block') + ' failed: ' + error.message)
+        return
+      }
     }
     if (currentlyBlocked) {
       setBlockedCreatorIds((current) => current.filter((id) => id !== creatorId))
@@ -4520,6 +4580,21 @@ function App() {
   async function persistInboxPreferences(peerId: string, next: InboxPreferences) {
     setChatPreferences((current) => ({ ...current, [peerId]: next }))
     if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(peerId)) return
+    if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
+      try {
+        await tikoraApi('/v1/messaging/inbox/preferences', { method: 'PATCH', body: {
+          peer_id: peerId,
+          muted_messages: next.mutedMessages,
+          muted_calls: next.mutedCalls,
+          pinned: next.pinned,
+          bubble_style: next.bubbleStyle,
+          alert_tone: next.alertTone,
+        } })
+      } catch (error) {
+        notify('Conversation preferences could not be synchronized: ' + (error instanceof Error ? error.message : 'Please try again.'))
+      }
+      return
+    }
     const { error } = await supabase.rpc('set_tikora_inbox_preferences', {
       p_peer_id: peerId,
       p_muted_messages: next.mutedMessages,
@@ -4534,6 +4609,17 @@ function App() {
   async function reportChatUser(targetId: string, reason: string, details: string) {
     if (!supabase || !session) throw new Error('Sign in to submit an account report.')
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
+    if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
+      const reportId = await tikoraApi<string>('/v1/moderation/reports', { method: 'POST', body: {
+        reported_user_id: targetId,
+        reason,
+        details: details.trim() || null,
+        source: 'inbox',
+      } })
+      if (typeof reportId !== 'string' || !reportId) throw new Error('Tikora did not confirm the report submission.')
+      notify('Report submitted. Tikora moderation can review it.')
+      return
+    }
     const { data, error } = await supabase.rpc('submit_tikora_user_report', {
       p_reported_user_id: targetId,
       p_reason: reason,
@@ -4550,23 +4636,32 @@ function App() {
     if (!chatDraft.trim()) return
     const body = chatDraft.trim()
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
-      const { data, error } = await supabase.from('dm_messages').insert({
-        sender_id: session.user.id,
-        recipient_id: activeChat,
-        body,
-      }).select('id, created_at').single()
-      if (error) {
-        notify('Message could not be sent: ' + error.message)
-        return
+      try {
+        const data = import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL
+          ? (await tikoraApi<Array<{ id: string; created_at: string }>>('/v1/messaging/messages', {
+              method: 'POST', body: { recipient_id: activeChat, body },
+            }))[0]
+          : await (async () => {
+              const result = await supabase!.from('dm_messages').insert({
+                sender_id: session.user.id,
+                recipient_id: activeChat,
+                body,
+              }).select('id, created_at').single()
+              if (result.error) throw result.error
+              return result.data
+            })()
+        if (!data?.id || !data.created_at) throw new Error('Tikora did not confirm that the message was saved.')
+        const message: ChatMessage = {
+          id: data.id,
+          sender: 'you',
+          text: body,
+          time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        }
+        setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+        setChatDraft('')
+      } catch (error) {
+        notify('Message could not be sent: ' + (error instanceof Error ? error.message : 'Please try again.'))
       }
-      const message: ChatMessage = {
-        id: data.id,
-        sender: 'you',
-        text: body,
-        time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-      }
-      setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
-      setChatDraft('')
       return
     }
     notify('Sign in and connect to Tikora messaging before sending a direct message.')
@@ -5778,17 +5873,35 @@ function App() {
   }
 
   function renderInbox() {
-    const contacts = session && networkCreators.length
-      ? networkCreators.map((creator) => ({
-          id: creator.id,
-          name: creator.name,
-          initials: creator.initials,
-          color: creator.color,
-          message: 'Start a conversation',
-          time: 'New',
-          unread: 0,
-        }))
-      : demoMode ? chats : []
+    const networkContacts = session
+      ? networkCreators.map((creator) => {
+          const conversation = remoteConversations.find((item) => item.peer_id === creator.id)
+          return {
+            id: creator.id,
+            name: creator.name,
+            initials: creator.initials,
+            color: creator.color,
+            message: conversation?.last_message.body || (conversation?.last_message.media_path ? '📎 Attachment' : 'Start a conversation'),
+            time: conversation ? new Date(conversation.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'New',
+            unread: conversation?.unread_count ?? 0,
+          }
+        })
+      : []
+    const networkIds = new Set(networkContacts.map((contact) => contact.id))
+    const remoteOnlyContacts = session ? remoteConversations.filter((item) => !networkIds.has(item.peer_id)).map((conversation) => {
+      const name = conversation.peer_profile?.display_name || conversation.peer_profile?.username || 'Tikora creator'
+      const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T'
+      return {
+        id: conversation.peer_id,
+        name,
+        initials,
+        color: '#5368B8',
+        message: conversation.last_message.body || (conversation.last_message.media_path ? '📎 Attachment' : 'Message'),
+        time: new Date(conversation.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        unread: conversation.unread_count,
+      }
+    }) : []
+    const contacts = session ? [...networkContacts, ...remoteOnlyContacts] : demoMode ? chats : []
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))

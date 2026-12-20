@@ -2,6 +2,7 @@ import { Room, VideoPresets, type LocalTrackPublication } from 'livekit-client'
 import { Track } from 'livekit-client'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
+import { tikoraApi } from './api'
 
 export type LiveJoinOptions = {
   roomName: string
@@ -27,17 +28,10 @@ export async function connectToTikoraRoom({ roomName, canPublish = false }: Live
   if (!supabase) {
     throw new Error('Tikora Supabase connection is unavailable. LIVE cannot start until the production Supabase connection is configured.')
   }
-  const { data, error } = await supabase.functions.invoke('livekit-token', {
+  const data = await tikoraApi<{ url: string; token: string }>('/v1/live/token', {
+    method: 'POST',
     body: { roomName, canPublish },
   })
-  if (error) {
-    const response = (error as Error & { context?: Response }).context
-    if (response && typeof response.clone === 'function') {
-      const payload = await response.clone().json().catch(() => null) as { error?: string } | null
-      if (payload?.error) throw new Error(payload.error)
-    }
-    throw new Error(error.message)
-  }
   if (!data?.token || !data?.url) {
     throw new Error('Tikora could not obtain a LiveKit room token. Check the livekit-token Edge Function.')
   }

@@ -1,4 +1,17 @@
 # Free preview blueprint only; not a production sizing recommendation.
+# The shared group is linked only to the ten backend services below.
+# Provider secrets remain in Supabase Edge Function Secrets, never in Render.
+envVarGroups:
+  - name: tikora-core-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TIKORA_SHARED_SUPABASE_URL
+        value: https://wqakxkumflxptmhwktoz.supabase.co
+      - key: TIKORA_SHARED_SUPABASE_CLIENT_KEY
+        value: "YeyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxYWt4a3VtZmx4cHRtaHdrdG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNDA5NTgsImV4cCI6MjExMjcxNjk1OH0.6WsXpV1W9utlLydllKM4XLDj0nu7L_BeyoKas_uznWk"
+      - key: TIKORA_SHARED_SERVICE_TOKEN
+        generateValue: true
 services:
   - type: web
     name: tikora-api-gateway-v2
@@ -10,6 +23,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: api-gateway
       - key: SERVICE_NAME
@@ -24,6 +38,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: identity
       - key: SERVICE_NAME
@@ -38,6 +53,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: social
       - key: SERVICE_NAME
@@ -52,6 +68,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: live
       - key: SERVICE_NAME
@@ -66,6 +83,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: messaging
       - key: SERVICE_NAME
@@ -80,6 +98,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: media
       - key: SERVICE_NAME
@@ -94,6 +113,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: commerce
       - key: SERVICE_NAME
@@ -108,6 +128,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: notifications
       - key: SERVICE_NAME
@@ -122,6 +143,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: moderation
       - key: SERVICE_NAME
@@ -136,6 +158,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - fromGroup: tikora-core-shared
       - key: SERVICE_ROLE
         value: admin
       - key: SERVICE_NAME

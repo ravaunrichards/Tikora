@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { tikoraApi } from './lib/api';
 import { TikoraIcon3D } from './TikoraIcon3D'
 
 type WalletPackage = {
@@ -134,8 +135,10 @@ export default function WalletTopUp({
       const allowed = !error && data === true;
       setIsTikoraAdmin(allowed);
       if (!allowed) { setPaymentEnvironment('live'); setSandboxCoinBalance(0); return; }
-      const { data: sandboxWallet, error: sandboxWalletError } = await supabase!.functions.invoke('paypal-sandbox-wallet');
-      if (!cancelled && !sandboxWalletError && Number.isFinite(Number(sandboxWallet?.coins))) setSandboxCoinBalance(Number(sandboxWallet.coins));
+      try {
+        const sandboxWallet = await tikoraApi<{ coins: number }>('/v1/commerce/paypal/sandbox-wallet', { method: 'POST', body: {} });
+        if (!cancelled && Number.isFinite(Number(sandboxWallet?.coins))) setSandboxCoinBalance(Number(sandboxWallet.coins));
+      } catch { /* Sandbox balance is optional until the admin sandbox is configured. */ }
     });
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
@@ -147,18 +150,17 @@ export default function WalletTopUp({
     setPackageError('');
 
     async function loadPackages() {
-      const [packageResult, settingsResult] = await Promise.all([
-        supabase!.from('wallet_topup_packages').select('id, label, coins, amount, currency_code')
-          .eq('active', true).order('display_order', { ascending: true }),
+      const [packageRows, settingsResult] = await Promise.all([
+        tikoraApi<WalletPackage[]>('/v1/commerce/coin-packages').catch(() => null),
         supabase!.from('wallet_topup_settings').select('currency_code, price_per_coin, min_custom_coins, max_custom_coins, custom_enabled')
           .eq('id', true).maybeSingle(),
       ]);
       if (cancelled) return;
-      if (packageResult.error) {
+      if (!packageRows) {
         setPackages([]);
         setPackageError('Coin packages could not be loaded. Please try again later.');
       } else {
-        const rows = (packageResult.data ?? []).map((row) => ({
+        const rows = packageRows.map((row) => ({
           id: row.id, label: row.label, coins: Number(row.coins), amount: Number(row.amount),
           currency_code: String(row.currency_code).toUpperCase(),
         })).filter((row) => Number.isFinite(row.coins) && row.coins > 0 &&
@@ -175,7 +177,7 @@ export default function WalletTopUp({
           custom_enabled: Boolean(settingsResult.data.custom_enabled),
         };
         setTopUpSettings(settings);
-        if ((packageResult.data ?? []).length === 0 && settings.custom_enabled) setPurchaseMode('custom');
+        if ((packageRows ?? []).length === 0 && settings.custom_enabled) setPurchaseMode('custom');
       } else setTopUpSettings(null);
       setLoadingPackages(false);
     }
@@ -232,10 +234,18 @@ export default function WalletTopUp({
     }
     let cancelled = false;
     async function loadPayPalCardSdk() {
-      const { data, error } = await supabase!.functions.invoke('paypal-public-config', { body: { paymentEnvironment: effectivePaymentEnvironment } });
+      let data: { clientId?: string; clientToken?: string; error?: string };
+      try {
+        data = await tikoraApi<{ clientId?: string; clientToken?: string; error?: string }>('/v1/commerce/paypal/public-config', {
+          method: 'POST', body: { paymentEnvironment: effectivePaymentEnvironment },
+        });
+      } catch (error) {
+        if (!cancelled) setCardFieldsError(error instanceof Error ? error.message : 'Card checkout is not configured yet.');
+        return;
+      }
       if (cancelled) return;
-      if (error || !data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
-        setCardFieldsError(data?.error ?? error?.message ?? 'Card checkout is not configured yet.'); return;
+      if (!data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
+        setCardFieldsError(data?.error ?? 'Card checkout is not configured yet.'); return;
       }
       const existing = document.querySelector<HTMLScriptElement>('script[data-tikora-paypal-card-sdk]');
       if (window.paypal?.CardFields) { setPaypalSdkReady(true); return; }
@@ -264,17 +274,19 @@ export default function WalletTopUp({
       createOrder: async () => {
         const selection = checkoutSelectionRef.current;
         if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
-        const { data, error } = await supabase!.functions.invoke('paypal-create-order', {
-          body: { ...selection, checkoutMode: 'card', paymentEnvironment: effectivePaymentEnvironment, requestId: crypto.randomUUID() },
+        const data = await tikoraApi<{ providerOrderId?: string; error?: string }>('/v1/commerce/checkout/orders', {
+          method: 'POST', body: { ...selection, checkoutMode: 'card', paymentEnvironment: effectivePaymentEnvironment, requestId: crypto.randomUUID() },
         });
-        if (error || !data?.providerOrderId) throw new Error(data?.error ?? error?.message ?? 'Could not create the card payment.');
+        if (!data?.providerOrderId) throw new Error(data?.error ?? 'Could not create the card payment.');
         return data.providerOrderId;
       },
       onApprove: async (data: { orderID: string }) => {
         setCheckoutBusy(true); setCheckoutMessage('Confirming your card payment securely…');
-        const { data: result, error } = await supabase!.functions.invoke('paypal-capture-order', { body: { providerOrderId: data.orderID } });
-        if (error || !result?.success || !Number.isFinite(Number(result.coins))) {
-          setCheckoutMessage(result?.error ?? error?.message ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
+        let result: any;
+        try { result = await tikoraApi<any>('/v1/commerce/checkout/capture', { method: 'POST', body: { providerOrderId: data.orderID } }); }
+        catch (error) { result = { error: error instanceof Error ? error.message : 'Payment status could not be confirmed.' }; }
+        if (!result?.success || !Number.isFinite(Number(result.coins))) {
+          setCheckoutMessage(result?.error ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
           setCheckoutError(true);
         } else if (result.paymentEnvironment === 'sandbox') {
           const balance = Number(result.sandboxBalance ?? result.coins);
@@ -328,12 +340,12 @@ export default function WalletTopUp({
     let cancelled = false;
 
     async function capturePayment() {
-      const { data, error } = await supabase!.functions.invoke('paypal-capture-order', {
-        body: { providerOrderId },
-      });
+      let data: any;
+      try { data = await tikoraApi<any>('/v1/commerce/checkout/capture', { method: 'POST', body: { providerOrderId } }); }
+      catch (error) { data = { error: error instanceof Error ? error.message : 'Payment status could not be confirmed.' }; }
       if (cancelled) return;
-      if (error || !data?.success || !Number.isFinite(Number(data.coins))) {
-        setCheckoutMessage(data?.error ?? error?.message ??
+      if (!data?.success || !Number.isFinite(Number(data.coins))) {
+        setCheckoutMessage(data?.error ??
           'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
         setCheckoutError(true);
       } else if (data.paymentEnvironment === 'sandbox') {
@@ -362,15 +374,16 @@ export default function WalletTopUp({
     setCheckoutMessage('Creating your secure checkout…');
     setCheckoutError(false);
     try {
-      const { data, error } = await supabase.functions.invoke('paypal-create-order', {
+      const data = await tikoraApi<{ approvalUrl?: string; error?: string }>('/v1/commerce/checkout/orders', {
+        method: 'POST',
         body: {
           ...(purchaseMode === 'custom' ? { customCoins: customCoinQuantity } : { packageId: selectedPackage!.id }),
           paymentEnvironment: effectivePaymentEnvironment,
           requestId: crypto.randomUUID(),
         },
       });
-      if (error || !data?.approvalUrl || typeof data.approvalUrl !== 'string') {
-        throw new Error(data?.error ?? error?.message ?? 'Secure checkout could not be started.');
+      if (!data?.approvalUrl || typeof data.approvalUrl !== 'string') {
+        throw new Error(data?.error ?? 'Secure checkout could not be started.');
       }
       const approvalUrl = new URL(data.approvalUrl);
       if (approvalUrl.protocol !== 'https:' ||
