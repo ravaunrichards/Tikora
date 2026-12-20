@@ -260,15 +260,6 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     return uploaded
   }
 
-  async function reportLicensedMusicUsage(trackIds: string[]) {
-    if (!trackIds.length) return
-    try {
-      await tikoraApi('/v1/media/music/usage', { method: 'POST', body: { trackIds, platform: 'OTHER' } })
-    } catch (error) {
-      onNotice('Content was published, but licensed music usage reporting needs attention: ' + (error instanceof Error ? error.message : 'provider report failed.'))
-    }
-  }
-
   async function saveDraft() {
     if (!client || !userId) { onNotice('Sign in to save creator drafts.'); return }
     if (busy) return
@@ -378,7 +369,6 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         await uploadMedia(client, subtitleFile, subtitlePath, () => undefined)
       }
       const status = await createPost(uploaded, undefined, soundtrackPath, subtitlePath, licensedMusicTrack ? [licensedMusicTrack.id] : [])
-      if (licensedMusicTrack) await reportLicensedMusicUsage([licensedMusicTrack.id])
       resetComposer()
       await loadLibrary()
       onNotice(status === 'scheduled' ? 'Your post is scheduled. Tikora will publish it automatically.' : 'Your content has been published.')
@@ -422,7 +412,6 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
         if (mediaError) { await db.from('posts').delete().eq('id', post.id); throw mediaError }
       }
       await db.from('post_drafts').delete().eq('id', draft.id).eq('owner_id', userId)
-      await reportLicensedMusicUsage(draft.licensed_music_track_ids ?? [])
       await loadLibrary()
       onNotice('Draft published successfully.')
     } catch (error) {
