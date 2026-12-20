@@ -3408,7 +3408,7 @@ function App() {
           liveVideoEffectsRef.current = null
           await liveKitRoom.localParticipant.setCameraEnabled(false)
         } else {
-          await liveKitRoom.localParticipant.setCameraEnabled(true)
+          await liveKitRoom.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
         }
         setCameraOff(nextCameraOff)
       } catch (error) {
