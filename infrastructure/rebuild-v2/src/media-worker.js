@@ -25,7 +25,9 @@ async function request(path, init = {}) {
   return text ? JSON.parse(text) : null;
 }
 function storagePath(path) {
-  return String(path).split("/").map(encodeURIComponent).join("/");
+  const segments = String(path).split("/");
+  if (!segments.length || segments.some((segment) => !segment || segment === "." || segment === "..")) throw new Error("Invalid media storage path.");
+  return segments.map(encodeURIComponent).join("/");
 }
 async function claim() {
   const rows = await request("/rest/v1/rpc/claim_next_tikora_media_job", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
