@@ -23,6 +23,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { tikoraApi } from './lib/api'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
@@ -4520,6 +4521,21 @@ function App() {
   async function persistInboxPreferences(peerId: string, next: InboxPreferences) {
     setChatPreferences((current) => ({ ...current, [peerId]: next }))
     if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(peerId)) return
+    if (import.meta.env.VITE_TIKORA_API_URL) {
+      try {
+        await tikoraApi('/v1/messaging/inbox/preferences', { method: 'PATCH', body: {
+          peer_id: peerId,
+          muted_messages: next.mutedMessages,
+          muted_calls: next.mutedCalls,
+          pinned: next.pinned,
+          bubble_style: next.bubbleStyle,
+          alert_tone: next.alertTone,
+        } })
+      } catch (error) {
+        notify('Conversation preferences could not be synchronized: ' + (error instanceof Error ? error.message : 'Please try again.'))
+      }
+      return
+    }
     const { error } = await supabase.rpc('set_tikora_inbox_preferences', {
       p_peer_id: peerId,
       p_muted_messages: next.mutedMessages,
@@ -4534,6 +4550,17 @@ function App() {
   async function reportChatUser(targetId: string, reason: string, details: string) {
     if (!supabase || !session) throw new Error('Sign in to submit an account report.')
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
+    if (import.meta.env.VITE_TIKORA_API_URL) {
+      const reportId = await tikoraApi<string>('/v1/moderation/reports', { method: 'POST', body: {
+        reported_user_id: targetId,
+        reason,
+        details: details.trim() || null,
+        source: 'inbox',
+      } })
+      if (typeof reportId !== 'string' || !reportId) throw new Error('Tikora did not confirm the report submission.')
+      notify('Report submitted. Tikora moderation can review it.')
+      return
+    }
     const { data, error } = await supabase.rpc('submit_tikora_user_report', {
       p_reported_user_id: targetId,
       p_reason: reason,
@@ -4550,23 +4577,32 @@ function App() {
     if (!chatDraft.trim()) return
     const body = chatDraft.trim()
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
-      const { data, error } = await supabase.from('dm_messages').insert({
-        sender_id: session.user.id,
-        recipient_id: activeChat,
-        body,
-      }).select('id, created_at').single()
-      if (error) {
-        notify('Message could not be sent: ' + error.message)
-        return
+      try {
+        const data = import.meta.env.VITE_TIKORA_API_URL
+          ? (await tikoraApi<Array<{ id: string; created_at: string }>>('/v1/messaging/messages', {
+              method: 'POST', body: { recipient_id: activeChat, body },
+            }))[0]
+          : await (async () => {
+              const result = await supabase!.from('dm_messages').insert({
+                sender_id: session.user.id,
+                recipient_id: activeChat,
+                body,
+              }).select('id, created_at').single()
+              if (result.error) throw result.error
+              return result.data
+            })()
+        if (!data?.id || !data.created_at) throw new Error('Tikora did not confirm that the message was saved.')
+        const message: ChatMessage = {
+          id: data.id,
+          sender: 'you',
+          text: body,
+          time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        }
+        setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+        setChatDraft('')
+      } catch (error) {
+        notify('Message could not be sent: ' + (error instanceof Error ? error.message : 'Please try again.'))
       }
-      const message: ChatMessage = {
-        id: data.id,
-        sender: 'you',
-        text: body,
-        time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-      }
-      setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
-      setChatDraft('')
       return
     }
     notify('Sign in and connect to Tikora messaging before sending a direct message.')
