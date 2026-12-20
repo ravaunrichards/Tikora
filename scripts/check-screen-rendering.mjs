@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const app = readFileSync('src/App.tsx', 'utf8')
 const boundary = readFileSync('src/ScreenRenderBoundary.tsx', 'utf8')
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
-const screenType = app.match(/type Screen = ([^\\n]+)/)?.[1]
+const screenType = app.match(/type Screen = (.+)/)?.[1]
 assert.ok(screenType, 'Screen union must exist.')
 const screens = [...screenType.matchAll(/'([^']+)'/g)].map((match) => match[1])
 const start = app.indexOf('<main className="main-content">')
