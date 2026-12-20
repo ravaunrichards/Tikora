@@ -5,7 +5,7 @@ This checklist records the live production state and the remaining provider-owne
 ## Verified production baseline
 
 - Supabase project: `wqakxkumflxptmhwktoz`.
-- The production database reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Migration history is not reconciled; do not push or repair migrations until exact SQL and intended versions are reviewed.
+- The production database records 82 migrations. The repository contains 84 timestamped migration files in this branch: the 82 applied version/name pairs have been reconciled, with two intentionally pending migrations (the coin-package seed and the LIVE cleanup private-header follow-up). Do not run a blind hosted migration push; review and sequence both pending migrations through the normal release process.
 - The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
 - Storage currently contains two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file). The per-bucket limits are verified at 25 MB and 50 MB respectively. The current project plan and global upload limit were not returned by the connected project metadata; verify both in Supabase Billing/Storage before enabling full-length recordings.
 - All 17 deployed Edge Functions currently report `ACTIVE`; see [MAINTENANCE_STATUS.md](MAINTENANCE_STATUS.md) for the full function inventory and the two LiveKit JWT-flag discrepancies.
@@ -19,9 +19,9 @@ This checklist records the live production state and the remaining provider-owne
 - `pg_cron` and `pg_net` are enabled.
 - `tikora-cleanup-expired-stories` runs every 15 minutes.
 - `tikora-cleanup-stale-live-rooms` runs every minute.
-- Each scheduler reads its bearer token and SHA-256 digest from Vault; the Edge Functions verify the digest through service-role-only RPCs.
+- The story-cleanup scheduler uses its Vault-backed bearer token. The stale-LIVE scheduler sends its opaque token in the dedicated `x-tikora-cleanup-token` header (not the Supabase `Authorization` header). Both Edge Functions verify the SHA-256 digest through service-role-only RPCs.
 - No `STORIES_CLEANUP_SECRET` Edge Function environment variable is required.
-- The historical production test recorded HTTP 200 for a valid token and HTTP 401 for an invalid token. This maintenance audit verified that both cleanup cron jobs remain active, but did not repeat those HTTP probes.
+- The historical production test recorded HTTP 200 for a valid story-cleanup token and HTTP 401 for an invalid token. The stale-LIVE scheduler was reconfigured as job id 3 and verified to use the dedicated private header. Its latest function run reached LiveKit but returned an inventory error (`invalid API key`); no database room rows were changed by that failed inventory request.
 - Keep the scheduler and Vault entries intact. Do not add a second scheduler or duplicate cleanup implementation.
 
 ## LiveKit — provider readiness to verify
