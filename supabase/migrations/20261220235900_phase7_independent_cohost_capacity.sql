@@ -84,7 +84,7 @@ create or replace function public.send_tikora_cohost_invitation(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare
