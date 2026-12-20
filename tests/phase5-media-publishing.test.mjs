@@ -32,6 +32,11 @@ for (const snippet of [
 
 for (const snippet of [
   'create table if not exists public.post_media_items',
+  'create table if not exists public.media_processing_jobs',
+  'public.claim_next_tikora_media_job()',
+  'for update skip locked',
+  'enqueue_tikora_video_processing_job()',
+  'after insert on public.posts',
   'create table if not exists public.post_drafts',
   'create table if not exists public.post_draft_media_items',
   'grant select, insert, delete on table public.post_media_items to authenticated',
