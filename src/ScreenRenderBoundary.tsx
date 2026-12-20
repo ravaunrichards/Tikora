@@ -1,18 +1,41 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 type Props = { screen: string; children: ReactNode }
-type State = { hasError: boolean }
+type State = { hasError: boolean; diagnosticId: string | null }
 
 export default class ScreenRenderBoundary extends Component<Props, State> {
-  state: State = { hasError: false }
+  state: State = { hasError: false, diagnosticId: null }
 
-  static getDerivedStateFromError(): State {
+  static getDerivedStateFromError(): Partial<State> {
     return { hasError: true }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[Tikora] Page render failed:', this.props.screen, error, info.componentStack)
+    const diagnosticId = `TK-${Date.now().toString(36).toUpperCase()}`
+    this.setState({ diagnosticId })
+    const report = {
+      id: diagnosticId,
+      occurredAt: new Date().toISOString(),
+      screen: this.props.screen,
+      errorName: error.name || 'Error',
+      message: String(error.message || 'Unknown screen render error').slice(0, 1000),
+      stack: String(error.stack || '').slice(0, 6000),
+      componentStack: String(info.componentStack || '').slice(0, 6000),
+    }
+
+    try {
+      const key = 'tikora:render-diagnostics'
+      const previous = JSON.parse(sessionStorage.getItem(key) || '[]')
+      const entries = Array.isArray(previous) ? previous : []
+      sessionStorage.setItem(key, JSON.stringify([...entries, report].slice(-5)))
+    } catch {
+      // Storage may be disabled or full; console diagnostics remain available.
+    }
+
+    console.error('[Tikora] Page render failed:', report)
   }
+
+  retry = () => this.setState({ hasError: false, diagnosticId: null })
 
   render() {
     if (this.state.hasError) {
@@ -21,9 +44,11 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
           <div className="screen-fallback-icon" aria-hidden="true">!</div>
           <p className="eyebrow">TIKORA DISPLAY RECOVERY</p>
           <h1>This page could not be displayed</h1>
-          <p>Tikora caught a page error instead of leaving an empty screen. Return to Home or reload the app and try again.</p>
+          <p>Tikora caught a page error instead of leaving an empty screen. Retry this page, return Home, or reload the app.</p>
+          {this.state.diagnosticId && <p className="screen-fallback-diagnostic">Diagnostic reference: <strong>{this.state.diagnosticId}</strong></p>}
           <div className="screen-render-fallback-actions">
-            <button type="button" className="button button-primary" onClick={() => window.location.assign('/')}>Return to Home</button>
+            <button type="button" className="button button-primary" onClick={this.retry}>Try this page again</button>
+            <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>
             <button type="button" className="button button-soft" onClick={() => window.location.reload()}>Reload Tikora</button>
           </div>
         </section>
