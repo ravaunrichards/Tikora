@@ -155,3 +155,69 @@ html[data-tikora-theme="amoled"] body { background: #000; }
     transition-duration: .01ms !important;
   }
 }
+
+/* Light appearance: bring shared application surfaces and form controls onto the semantic palette.
+   LIVE media stages intentionally retain their dark video-first canvas. */
+html[data-tikora-theme="light"] {
+  --muted-soft: var(--tk-text-muted);
+  --panel-border: var(--tk-border-subtle);
+  color-scheme: light;
+}
+html[data-tikora-theme="light"] body { background: var(--tk-surface-canvas); }
+html[data-tikora-theme="light"] :is(
+  .sidebar, .topbar, .side-card, .panel-card, .post-card, .profile-hero,
+  .modal-card, .studio-stat-card, .studio-module-card, .studio-library-panel,
+  .fanclub-directory, .fanclub-detail, .fanclub-content-panel, .fanclub-owner-settings,
+  .conversation-panel, .wallet-balance-panel, .wallet-checkout, .wallet-history,
+  .notification-panel, .reference-filter-panel, .reference-asset-card,
+  .live-studio-settings, .multi-guest-modal, .multi-guest-settings,
+  .cohost-modal, .guest-inbox-panel, .inbox-tools, .inbox-tool-settings,
+  .inbox-report-panel, .gift-tray, .gift-tray-overlay, .battle-panel,
+  .stage-panel, .recording-empty, .empty-state
+) {
+  color: var(--tk-text-primary);
+  border-color: var(--tk-border-subtle);
+  background: var(--tk-surface-raised);
+}
+html[data-tikora-theme="light"] :is(
+  .post-card, .side-card, .panel-card, .profile-hero, .modal-card,
+  .conversation-panel, .fanclub-directory, .fanclub-detail, .wallet-checkout
+) { box-shadow: var(--tk-shadow-card); }
+html[data-tikora-theme="light"] :is(
+  .creator-inline strong, .section-heading-row h2, .profile-name h2,
+  .studio-stat-card strong, .fanclub-page-heading h1, .fanclub-spotlight h2,
+  .modal-heading h2, .field-label, .conversation-header strong,
+  .notification-copy strong, .wallet-history-details strong
+) { color: var(--tk-text-primary); }
+html[data-tikora-theme="light"] :is(
+  .creator-inline > div > span, .post-copy, .side-card p, .profile-name p,
+  .studio-muted, .studio-welcome p, .fanclub-page-heading p,
+  .fanclub-spotlight p, .modal-heading p, .conversation-header > div span,
+  .notification-copy span, .wallet-history-details span, .leader-profile span
+) { color: var(--tk-text-secondary); }
+html[data-tikora-theme="light"] :is(
+  .text-field, .text-area, .message-compose input, .fanclub-search,
+  .fanclub-search input, .search-box, .chat-search, .topbar-search,
+  .gift-search-row input
+) {
+  color: var(--tk-text-primary);
+  border-color: var(--tk-border-subtle);
+  background: var(--tk-surface-elevated);
+}
+html[data-tikora-theme="light"] :is(.text-field, .text-area)::placeholder,
+html[data-tikora-theme="light"] :is(.message-compose input, .fanclub-search input)::placeholder {
+  color: var(--tk-text-muted);
+}
+html[data-tikora-theme="light"] :is(.nav-item, .studio-tab, .period-chip, .modal-close) {
+  color: var(--tk-text-secondary);
+}
+html[data-tikora-theme="light"] :is(.studio-tab.active, .nav-item.active) { color: var(--tk-text-primary); }
+html[data-tikora-theme="light"] :is(.studio-welcome, .fanclub-spotlight, .profile-cover) {
+  border-color: var(--tk-border-subtle);
+}
+html[data-tikora-theme="light"] .mobile-nav {
+  background: rgba(255,255,255,.96);
+  border-color: var(--tk-border-subtle);
+}
+html[data-tikora-theme="light"] .mobile-nav-item { color: var(--tk-text-secondary); }
+html[data-tikora-theme="light"] .mobile-nav-item.active { color: var(--tk-brand-rose); }
