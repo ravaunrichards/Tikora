@@ -11,6 +11,7 @@ assert.match(migration, /create table if not exists public\.dm_group_conversatio
 assert.match(migration, /create table if not exists public\.dm_group_conversation_members/i)
 assert.match(migration, /create table if not exists public\.dm_group_messages/i)
 assert.ok(migration.includes('alter publication supabase_realtime add table public.user_notifications'))
+assert.equal((migration.match(/do \\\$\\\\$[\\s\\S]*?end;\\n\\$\\\\$;/g) ?? []).length, 2, 'Both realtime publication DO blocks must use complete dollar quotes and terminate correctly')
 assert.match(migration, /alter table public\.dm_group_messages enable row level security/i)
 assert.match(migration, /sender_id = \(select auth\.uid\(\)\)/i)
 assert.match(migration, /private\.is_tikora_group_member\(conversation_id\)/i)
