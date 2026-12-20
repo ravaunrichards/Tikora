@@ -356,12 +356,10 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       if (voiceoverFile) {
         soundtrackPath = 'posts/' + userId + '/' + crypto.randomUUID() + '.' + EXTENSIONS[voiceoverFile.type]
         await uploadMedia(client, voiceoverFile, soundtrackPath, () => undefined)
-        supportPaths.push(soundtrackPath)
       }
       if (subtitleFile) {
         subtitlePath = 'posts/' + userId + '/' + crypto.randomUUID() + '.vtt'
         await uploadMedia(client, subtitleFile, subtitlePath, () => undefined)
-        supportPaths.push(subtitlePath)
       }
       const status = await createPost(uploaded, undefined, soundtrackPath, subtitlePath)
       resetComposer()
