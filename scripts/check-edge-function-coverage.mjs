@@ -39,6 +39,7 @@ const expectedJwt = {
   'tikora-supabase-control': true,
   'livekit-admin-control': true,
   'render-admin-control': true,
+  'provider-diagnostics': true,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
