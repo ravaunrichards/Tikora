@@ -29,6 +29,7 @@ export type FeedPost = {
   mediaType?: 'image' | 'video'
   mediaItems?: Array<{ url: string; type: 'image' | 'video' }>
   soundtrackUrl?: string
+  subtitleUrl?: string
   reposts?: number
   shares?: number
 }
