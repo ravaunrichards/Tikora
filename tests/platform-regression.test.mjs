@@ -217,3 +217,27 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
       name + ' must grant the authenticated API role explicitly');
   }
 });
+
+
+test('LIVE and video gifts reject mutually blocked accounts before wallet debit', () => {
+  const migration = read('supabase/migrations/20261220130000_enforce_blocked_account_gifting.sql');
+  const liveMatch = migration.match(/create or replace function public\\.send_gift\\([\\s\\S]*?\\$\\$;/i);
+  const videoMatch = migration.match(/create or replace function public\\.send_video_gift\\([\\s\\S]*?\\$\\$;/i);
+  assert.ok(liveMatch, 'LIVE gift function replacement must exist');
+  assert.ok(videoMatch, 'video gift function replacement must exist');
+
+  const liveGift = liveMatch[0];
+  const videoGift = videoMatch[0];
+  assert.match(liveGift, /public\\.is_tikora_user_blocked\\(p_recipient_id\\)/);
+  assert.match(videoGift, /public\\.is_tikora_user_blocked\\(v_recipient_id\\)/);
+  assert.ok(
+    liveGift.indexOf('public.is_tikora_user_blocked(p_recipient_id)') < liveGift.indexOf('update public.wallets'),
+    'LIVE gift block check must run before coin debit'
+  );
+  assert.ok(
+    videoGift.indexOf('public.is_tikora_user_blocked(v_recipient_id)') < videoGift.indexOf('update public.wallets'),
+    'video gift block check must run before coin debit'
+  );
+  assert.match(migration, /revoke all on function public\\.send_gift\\(uuid, uuid, text, integer\\) from public, anon/i);
+  assert.match(migration, /revoke all on function public\\.send_video_gift\\(uuid, text, integer\\) from public, anon/i);
+});
