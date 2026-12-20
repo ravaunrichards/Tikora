@@ -32,7 +32,8 @@ Create a local \`.env.local\` from \`.env.example\` when connecting backend serv
 
 4. Configure these Edge Function secrets in the verified Supabase project. Enter values only in Supabase's Edge Function Secrets settings; never paste them into chat or browser environment variables:
    - LiveKit: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
-      - PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, `PAYPAL_WEBHOOK_ID`
+      - PayPal sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE`, `PAYPAL_SANDBOX_WEBHOOK_ID`
+      - PayPal live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE`, `PAYPAL_LIVE_WEBHOOK_ID`
 
    Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to deployed Edge Functions. Never expose the service-role key or provider secrets in browser variables.
 
@@ -144,7 +145,7 @@ Migration 021 adds admin-configured wallet packages and a server-side PayPal che
 
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
-The connected project reports 82 migration records, but seven version/name pairs differ in each direction from the repository; do not reapply or push migrations until reconciled. Configure `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` and `PAYPAL_WEBHOOK_ID` as Supabase Edge Function secrets. The public checkout return URL is stored in Vault as `tikora_app_url`; no `TIKORA_APP_URL` Edge Function secret is needed. The three PayPal Edge Functions are already deployed; register the webhook URL and verify the signed events before enabling any live packages. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
+The connected project reports 82 migration records, but seven version/name pairs differ in each direction from the repository; do not reapply or push migrations until reconciled. Configure the environment-specific `PAYPAL_SANDBOX_*` and `PAYPAL_LIVE_*` credentials and webhook IDs as Supabase Edge Function secrets. The public checkout return URL is stored in Vault as `tikora_app_url`; no `TIKORA_APP_URL` Edge Function secret is needed. The three PayPal Edge Functions are already deployed; register the webhook URL and verify the signed events before enabling any live packages. Configure the PayPal webhook to send `PAYMENT.CAPTURE.COMPLETED` events to the deployed `paypal-webhook` URL. Test with a PayPal sandbox merchant and buyer before enabling live packages. See [PAYMENTS.md](PAYMENTS.md) for the exact sequence.
 
 
 ## Android application
@@ -186,7 +187,8 @@ Migration 030 is already recorded in the verified Tikora database. Confirm `LIVE
 Configure these as **Supabase Edge Function secrets**, never as browser environment variables:
 
 - LiveKit: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (required by `livekit-token` and `manage-live-participant`).
-- PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` (exactly `https://api-m.paypal.com` for live or `https://api-m.sandbox.paypal.com` for sandbox), and `PAYPAL_WEBHOOK_ID`.
+- PayPal sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE=https://api-m.sandbox.paypal.com`, `PAYPAL_SANDBOX_WEBHOOK_ID`.
+- PayPal live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE=https://api-m.paypal.com`, `PAYPAL_LIVE_WEBHOOK_ID`.
 - Story cleanup: no manually managed Edge Function secret is required; the token and schedule are stored in Vault and pg_cron.
 
 Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` into Edge Functions. Never copy the service-role key into client code or a `VITE_*` variable.
