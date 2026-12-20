@@ -19,7 +19,7 @@ assert.match(env, /^VITE_SUPABASE_URL=https:\/\/your-project-ref\.supabase\.co$/
 assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
 assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.env\.VITE_SUPABASE_ANON_KEY/)
 assert.match(envReference, /^VITE_SUPABASE_URL=https:\/\/wqakxkumflxptmhwktoz\.supabase\.co$/m)
-assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_[A-Za-z0-9_-]+$/m)
+assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
 
 for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) {
   assert.match(envReference, new RegExp('^' + name + '=[^\\r\\n]+$', 'm'),
