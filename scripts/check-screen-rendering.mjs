@@ -8,7 +8,7 @@ const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 const screenType = app.match(/type Screen = (.+)/)?.[1]
 assert.ok(screenType, 'Screen union must exist.')
 const screens = [...screenType.matchAll(/'([^']+)'/g)].map((match) => match[1])
-const registeredMatch = app.match(/const registeredScreens:\\s*readonly Screen\\[\\]\\s*=\\s*\\[([\\s\\S]*?)\\]/)
+const registeredMatch = app.match(/const registeredScreens:\s*readonly Screen\[\]\s*=\s*\[([\s\S]*?)\]/)
 assert.ok(registeredMatch, 'All destinations must be registered for visible fallback handling.')
 const registeredScreens = [...registeredMatch[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
 assert.deepEqual([...registeredScreens].sort(), [...screens].sort(), 'Every declared screen must be in the registered screen list.')
