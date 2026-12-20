@@ -429,41 +429,93 @@ function LiveKitLocalPreview({
   stickers: string[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [playbackStatus, setPlaybackStatus] = useState<'waiting' | 'playing' | 'blocked'>('waiting')
+  const [playbackMessage, setPlaybackMessage] = useState('Waiting for camera video…')
   const stickerIcons = stickers.map((name) => creatorStickers.find((item) => item.name === name)?.icon ?? '').filter(Boolean)
 
   useEffect(() => {
+    let disposed = false
     const attached = new Map<Track, HTMLMediaElement>()
+    const cleanups = new Map<HTMLVideoElement, () => void>()
+
+    const reportStatus = (status: 'waiting' | 'playing' | 'blocked', message: string) => {
+      if (disposed) return
+      setPlaybackStatus(status)
+      setPlaybackMessage(message)
+    }
 
     const attachPublication = (publication: { track?: Track | null }) => {
       const track = publication.track
       const container = containerRef.current
       if (!track || track.kind !== Track.Kind.Video || !container || attached.has(track)) return
 
-      const element = track.attach()
-      element.setAttribute('playsinline', 'true')
-      element.setAttribute('webkit-playsinline', 'true')
-      element.autoplay = true
-      let retryVideoPlayback: (() => void) | undefined
-      if (element instanceof HTMLVideoElement) {
-        element.muted = true
-        element.playsInline = true
-        // Some mobile WebViews reject the first play() call because the
-        // attached camera stream has not produced metadata/frames yet.
-        // Retry when the browser reports that the stream can be rendered.
-        retryVideoPlayback = () => {
-          if (!element.isConnected) return
-          void element.play().catch(() => undefined)
-        }
-        element.addEventListener('loadedmetadata', retryVideoPlayback)
-        element.addEventListener('canplay', retryVideoPlayback)
-      }
-      element.style.filter = resolveTikoraEffectFilter(effectName)
-      container.appendChild(element)
-      attached.set(track, element)
+      try {
+        const element = track.attach()
+        element.setAttribute('playsinline', 'true')
+        element.setAttribute('webkit-playsinline', 'true')
+        element.autoplay = true
+        element.style.filter = resolveTikoraEffectFilter(effectName)
 
-      // Embedded Android browsers can attach a LiveKit track before the first
-      // frame is ready. Request playback now and retry on media readiness.
-      if (element instanceof HTMLVideoElement) retryVideoPlayback?.()
+        if (element instanceof HTMLVideoElement) {
+          element.muted = true
+          element.playsInline = true
+          element.disablePictureInPicture = true
+          reportStatus('waiting', 'Camera connected. Waiting for the first video frame…')
+
+          const retryVideoPlayback = () => {
+            if (!element.isConnected || disposed) return
+            void element.play().then(() => {
+              reportStatus('playing', '')
+            }).catch((error: unknown) => {
+              const detail = error instanceof Error ? error.message : 'The browser did not provide a playback reason.'
+              reportStatus('blocked', 'Camera preview could not start: ' + detail)
+            })
+          }
+          const onPlaying = () => reportStatus('playing', '')
+          const onWaiting = () => reportStatus('waiting', 'Camera is connected, but Tikora is waiting for video frames…')
+          const onError = () => {
+            const detail = element.error?.message || (element.error ? 'Media error code ' + element.error.code : 'Unknown media error')
+            reportStatus('blocked', 'Camera video playback failed: ' + detail)
+          }
+          const mediaTrack = track.mediaStreamTrack
+          const onTrackMuted = () => reportStatus('waiting', 'The camera track is muted. Check camera access and turn the camera back on.')
+          const onTrackUnmuted = () => {
+            reportStatus('waiting', 'Camera track resumed. Waiting for video…')
+            retryVideoPlayback()
+          }
+
+          element.addEventListener('loadedmetadata', retryVideoPlayback)
+          element.addEventListener('canplay', retryVideoPlayback)
+          element.addEventListener('playing', onPlaying)
+          element.addEventListener('waiting', onWaiting)
+          element.addEventListener('error', onError)
+          mediaTrack?.addEventListener('mute', onTrackMuted)
+          mediaTrack?.addEventListener('unmute', onTrackUnmuted)
+          cleanups.set(element, () => {
+            element.removeEventListener('loadedmetadata', retryVideoPlayback)
+            element.removeEventListener('canplay', retryVideoPlayback)
+            element.removeEventListener('playing', onPlaying)
+            element.removeEventListener('waiting', onWaiting)
+            element.removeEventListener('error', onError)
+            mediaTrack?.removeEventListener('mute', onTrackMuted)
+            mediaTrack?.removeEventListener('unmute', onTrackUnmuted)
+          })
+        }
+
+        container.appendChild(element)
+        attached.set(track, element)
+        if (element instanceof HTMLVideoElement) {
+          // A muted inline preview is allowed to autoplay on mobile browsers.
+          // Retry after metadata and canplay, and surface any rejected play().
+          void element.play().then(() => reportStatus('playing', '')).catch((error: unknown) => {
+            const detail = error instanceof Error ? error.message : 'The browser did not provide a playback reason.'
+            reportStatus('blocked', 'Camera preview could not start: ' + detail)
+          })
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Unknown video attachment error.'
+        reportStatus('blocked', 'Tikora could not attach your camera video: ' + detail)
+      }
     }
 
     const detachPublication = (publication: { track?: Track | null }) => {
@@ -471,9 +523,14 @@ function LiveKitLocalPreview({
       if (!track) return
       const element = attached.get(track)
       if (!element) return
+      if (element instanceof HTMLVideoElement) {
+        cleanups.get(element)?.()
+        cleanups.delete(element)
+      }
       track.detach(element)
       element.remove()
       attached.delete(track)
+      reportStatus('waiting', 'Waiting for camera video…')
     }
 
     const onLocalTrackPublished = (publication: { track?: Track | null }) => attachPublication(publication)
@@ -481,24 +538,30 @@ function LiveKitLocalPreview({
 
     room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
     room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
-
-    // Attach tracks already published before this component mounted, and also
-    // listen for tracks published later (camera startup/effects can be async).
     room.localParticipant.videoTrackPublications.forEach(attachPublication)
 
     return () => {
+      disposed = true
       room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
       room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
       for (const [track, element] of attached) {
+        if (element instanceof HTMLVideoElement) cleanups.get(element)?.()
         track.detach(element)
         element.remove()
       }
+      cleanups.clear()
       attached.clear()
     }
   }, [room, effectName])
 
+  const showPlaybackMessage = playbackStatus !== 'playing'
   return <div className="livekit-local-preview" aria-label="Your live video preview">
     <div className="livekit-local-video-media" ref={containerRef} />
+    {showPlaybackMessage && <div className="livekit-preview-diagnostic" role="status" aria-live="polite">
+      <strong>{playbackStatus === 'blocked' ? 'Camera preview problem' : 'Starting camera'}</strong>
+      <span>{playbackMessage}</span>
+      {playbackStatus === 'blocked' && <small>Check Tikora camera permission, then switch the camera off and on to retry.</small>}
+    </div>}
     {(overlayText.trim() || stickerIcons.length > 0) && <div className="livekit-creator-overlays">
       {stickerIcons.map((icon, index) => <span className="livekit-creator-sticker" key={index}>{icon}</span>)}
       {overlayText.trim() && <span className={'livekit-creator-text overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText}</span>}
