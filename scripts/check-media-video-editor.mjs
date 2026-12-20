@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 const editor = await readFile('src/MediaVideoEditor.tsx', 'utf8')
 const studio = await readFile('src/MediaPublishingStudio.tsx', 'utf8')
 const styles = await readFile('src/media-publishing.css', 'utf8')
+const musicPicker = await readFile('src/LicensedMusicPicker.tsx', 'utf8')
+const apiClient = await readFile('src/lib/api.ts', 'utf8')
 
 for (const snippet of [
   'navigator.mediaDevices?.getUserMedia',
@@ -30,6 +32,12 @@ for (const snippet of [
 ]) assert.ok(editor.includes(snippet), 'Video recording/editing export is missing: ' + snippet)
 
 assert.ok(studio.includes("import MediaVideoEditor from './MediaVideoEditor'"))
+assert.ok(studio.includes("import LicensedMusicPicker from './LicensedMusicPicker'"))
+assert.ok(studio.includes('licensed_music_track_ids'))
+assert.ok(studio.includes("copy(soundtrackPath, destination)"), 'Draft soundtracks must move into the published storage namespace.')
+assert.ok(musicPicker.includes('/v1/media/music/search'))
+assert.ok(musicPicker.includes('/v1/media/music/tracks/'))
+assert.ok(apiClient.includes('export async function tikoraApiBlob'))
 assert.ok(studio.includes('<MediaVideoEditor sourceFile='))
 assert.ok(studio.includes('setFiles([file])'), 'Edited or recorded output must be selected for publishing.')
 for (const snippet of ['.media-video-editor {', '.media-video-editor-camera video', '.media-video-editor-controls', '@media(max-width:680px)']) {
