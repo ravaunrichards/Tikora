@@ -23,3 +23,13 @@ The soundtrack is a distinct audio attachment with a user-controlled player. It 
 The camera capture hint is not a guarantee that every Android WebView or browser will launch a native camera; test the deployed app on target devices and confirm camera permission prompts. Audio upload supports only the listed formats and enforces the 1.5 MB composer limit. These attachments are playback tracks, not an automatic video-audio mixing/rendering pipeline. Creators must upload audio they own or have the right to share.
 
 Apply Tikora Supabase migrations `001`–`028` to the dedicated Tikora project before deploying this client update. Do not apply Tikora migrations to an unrelated Supabase project.
+
+## Video recording, editing and processing
+
+The Publishing Studio video editor can record a camera/microphone clip in a secure browser context and export a real WebM file. For an existing video it supports start/end trimming, center crop to original/portrait/square/landscape frames, warm/mono/vivid/soft looks, an optional text overlay and fade-in/fade-out transitions. Export renders the selected interval in real time with Canvas and MediaRecorder; original audio is retained when the browser exposes a capture audio track. Browser support and device permissions vary, so test on the target Android WebView and iOS browser before release. Keep the editor open during export.
+
+Published and scheduled video posts are enqueued by a database trigger for server-side FFmpeg processing. The dedicated `tikora-media-processor-v2` Render background worker normalises uploaded video to H.264/AAC MP4, limits the maximum frame dimensions, and applies MP4 fast-start metadata for quicker progressive playback. It uses the private Storage bucket and a service-role key held only in the worker environment. The original upload is retained; the post and media record are switched to the processed output only after successful transcode and upload.
+
+To activate the processor, sync the Render blueprint and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the new worker. The key must remain server-side and must never be added to Vite/client variables. The Phase 5 migration must be applied to the dedicated Tikora Supabase project before queueing production jobs. The worker is not live until the Render resource is created and its environment is configured.
+
+Tikora does not yet have a contracted music-rights catalogue/provider integration or adaptive HLS/DASH rendition delivery. Creators must upload audio they own or are licensed to use. The current transcoder creates progressive MP4, not adaptive streaming.
