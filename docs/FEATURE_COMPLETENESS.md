@@ -64,16 +64,16 @@ Local fixture posts, creators, chat threads, notifications, LIVE comments, sampl
 
 ## Database and deployment prerequisites
 
-The repository contains 41 timestamped migrations, and the verified Tikora production project records all 41 versions. CI replays the committed SQL only on a disposable local Supabase stack. Never reset, replay or manually reapply these migrations against production.
+The repository contains 82 timestamped migration files and the connected production project reports 82 migration records. A 2026-12-20 version/name comparison found seven mismatches in each direction. CI replays committed SQL only on a disposable local Supabase stack; it does not prove production parity. Never reset, replay or push migrations to production until the discrepancies are reconciled.
 
 Verified production baseline:
 
-- Canonical schema: `public`; 63 public tables have RLS enabled and 141 policies are present.
+- Canonical schema: `public`; 75 public tables were returned by the connected project and all 75 have RLS enabled. Policy counts and intended grants require a fresh access audit.
 - Private Storage bucket: `tikora-media`.
 - The active gift catalogue contains 1,687 reference-backed entries. Gift events, video gift events and user wallet transactions are empty.
 - No sample profiles, posts, wallets, top-up orders, stories, notifications, fan clubs or memberships are present.
 - Three feature-countdown configuration rows exist, but their start/end timestamps are unset; the Home cards correctly show NOT SCHEDULED until an administrator enters real dates.
-- All eight repository Edge Functions are deployed and report `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`. The private provider-health endpoint confirms that LiveKit and PayPal credentials are not configured; the cleanup token is generated and stored in Vault, and its scheduled endpoint is live-tested.
+- All 17 deployed Edge Functions currently report `ACTIVE`. The deployed `verify_jwt` settings for `livekit-token` and `manage-live-participant` differ from `supabase/config.toml` and require authentication-boundary reconciliation before redeployment. Provider credential readiness was not established by this inventory call.
 
 The browser app uses the public Supabase URL and publishable key from `.env.example`. The production CI and Android workflows copy that file into `.env.local` and verify that the built JavaScript bundle contains the configured Supabase endpoint/key and that demo mode is disabled.
 
@@ -121,20 +121,20 @@ Migration 030 adds authenticated, participant-only one-to-one call records and l
 \n\n### Platform account moderation\n\nMigration 031 extends the existing account lifecycle guard with a `banned` status. A service-role-only moderation RPC applies or lifts bans and preserves a previously deactivated state. Existing restrictive account-lifecycle policies then hide banned accounts from public profiles, posts, comments, LIVE rooms and LIVE gift activity, while explicit filters exclude them from daily creator rankings, League standings and Popular LIVE discovery. Client users cannot ban, unban or reactivate a banned account. Migration 031 is already recorded in the verified Tikora project; the service-role-only moderation RPC and restrictive policies use the live schema.\n
 
 
-## Verified live Supabase audit — 16 December 2026
+## Connected Supabase audit — 20 December 2026
 
-The connected Tikora project is active and healthy. The live database is already provisioned; the repository is being synchronized to it rather than creating a second schema.
+The connected Tikora project reports `ACTIVE_HEALTHY`. The live database is provisioned, but migration-history parity is not established; reconcile the mismatched entries before any migration push.
 
 - Canonical application schema: `public`; a separate `tikora` schema does not exist.
-- Migration history: 41 recorded migrations. The repository now contains the exact live version/name/SQL statements.
-- Tables: 63 public tables; all 63 have RLS enabled.
+- Migration history: 82 records in Supabase and 82 repository files, with seven version/name mismatches in each direction. The exact SQL must be reconciled before release.
+- Tables: 75 public tables; all 75 have RLS enabled (connected inventory, 2026-12-20).
 - Storage: one private `tikora-media` bucket; currently zero stored objects.
-- Edge Functions: all eight repository functions report `ACTIVE`. `cleanup-expired-stories` and `paypal-webhook` use handler-level authentication with platform JWT verification disabled; the remaining functions require Supabase JWT verification. The provider-health endpoint confirms LiveKit and PayPal credentials are absent; the story-cleanup scheduler is configured and tested, while PayPal webhook registration remains pending real merchant credentials.
+- Edge Functions: all 17 repository functions report `ACTIVE`. The deployed JWT-verification flags for `livekit-token` and `manage-live-participant` do not match `supabase/config.toml`; resolve this before redeployment. Provider readiness and webhook registration need a separate live provider check.
 - Wallet safety: the live `wallets.coins` default and signup trigger both initialize new accounts at zero. No demo balance is issued.
 
 ### Advisor findings and treatment
 
-- Six anonymous-executable SECURITY DEFINER functions remain intentional public read/room-access RPCs; 36 authenticated-executable SECURITY DEFINER functions are application RPCs. The internal account-status helper is restricted to service_role. Preserve the remaining grants and fixed search paths unless a specific authorization flaw is demonstrated.
-- Five RLS-enabled tables have no client policies and are service-role-only internal state: `gift_combo_sessions`, `live_goal_viewer_progress`, `live_ranking_age_verification`, `live_room_viewer_activity`, and `live_room_viewer_engagement_windows`.
-- All 44 public foreign-key key sets now have valid leading-column indexes (zero missing). The performance advisor reports 79 unused-index notices because the production database has little user traffic; no indexes were dropped. Reassess index usage after real workload data exists.
+- Supabase advisors currently flag six anonymously executable and 70 authenticated-executable SECURITY DEFINER functions. Do not assume all are vulnerabilities or intentional: review each function's grants, authorization checks, search_path and data exposure. Leaked-password protection is disabled and should be enabled after confirming the Auth policy. `pg_net` is installed in `public` and should be evaluated for a safe schema move.
+- Twelve tables have RLS enabled but no policies: `company_departments`, `company_employee_assignments`, `company_job_titles`, `gift_combo_sessions`, `gifter_badge_admin_overrides`, `live_goal_viewer_progress`, `live_ranking_age_verification`, `live_room_viewer_activity`, `live_room_viewer_engagement_windows`, `tikora_admin_audit_log`, `wallet_sandbox_balances` and `wallet_sandbox_transactions`. Verify table grants and intended service-only access before changing policies.
+- All 44 public foreign-key key sets now have valid leading-column indexes (zero missing). The performance advisor currently reports 77 unused-index notices. Do not drop indexes solely on this basis; reassess after representative production traffic. Reassess index usage after real workload data exists.
 - Production hardening has been applied: secure Vault-backed story cleanup, a 15-minute pg_cron schedule, service-role-only internal RPCs and the private provider-health endpoint. Do not reset the hosted project or replay its existing migration history.
