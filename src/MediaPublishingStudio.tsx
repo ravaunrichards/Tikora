@@ -172,7 +172,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
       else setPlaylistItems((itemRows ?? []) as PlaylistItemRow[])
     } else setPlaylistItems([])
     setLoading(false)
-  }, [client, userId, onNotice])
+  }, [client, userId, onNotice, selectedPlaylistId])
 
   useEffect(() => { void loadLibrary() }, [loadLibrary])
 
