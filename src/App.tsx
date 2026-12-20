@@ -445,11 +445,28 @@ function LiveKitLocalPreview({
     const attached = new Map<Track, HTMLMediaElement>()
     const cleanups = new Map<HTMLVideoElement, () => void>()
 
+    let videoHasPlayed = false
+    let noVideoTimeout = 0
     const reportStatus = (status: 'waiting' | 'playing' | 'blocked', message: string) => {
       if (disposed) return
+      if (status === 'playing') {
+        videoHasPlayed = true
+        if (noVideoTimeout) window.clearTimeout(noVideoTimeout)
+      }
       setPlaybackStatus(status)
       setPlaybackMessage(message)
     }
+
+    // A connected LIVE must never sit on a black stage indefinitely. If the
+    // camera track is missing or produces no playable frames, show a durable
+    // diagnostic in the video tile instead of leaving a silent black screen.
+    noVideoTimeout = window.setTimeout(() => {
+      if (disposed || videoHasPlayed) return
+      const message = attached.size === 0
+        ? 'Tikora is connected, but no camera video track was published. Check camera permission, close other apps using the camera, then turn the camera off and on.'
+        : 'Tikora attached your camera, but no video frames arrived. Check camera permission and your connection, then turn the camera off and on to retry.'
+      reportStatus('blocked', message)
+    }, 12000)
 
     const attachPublication = (publication: { track?: Track | null }) => {
       const track = publication.track
@@ -549,6 +566,7 @@ function LiveKitLocalPreview({
 
     return () => {
       disposed = true
+      if (noVideoTimeout) window.clearTimeout(noVideoTimeout)
       room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
       room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
       for (const [track, element] of attached) {
@@ -2794,7 +2812,8 @@ function App() {
 
   function notify(message: string) {
     setToast(message)
-    window.setTimeout(() => setToast(''), 2600)
+    // Give users enough time to read connection and permission failures.
+    window.setTimeout(() => setToast(''), 6500)
   }
 
   function getCreator(id: string): Creator {
