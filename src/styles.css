@@ -3112,3 +3112,60 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .room-control-bar { gap: 4px; }
   .room-control { min-width: 40px; }
 }
+
+
+/* Visible recovery surfaces: never leave a failed route as an empty screen. */
+.app-error-screen,
+.screen-fallback {
+  min-height: min(70vh, 720px);
+  width: 100%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: clamp(24px, 5vw, 56px);
+  color: #f4f6ff;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0%, rgba(93, 83, 190, .22), transparent 58%), #101426;
+  border: 1px solid rgba(164, 174, 220, .18);
+  border-radius: 22px;
+}
+.app-error-card {
+  width: min(100%, 520px);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(24px, 5vw, 48px);
+  color: #f4f6ff;
+  text-align: center;
+  background: #171d34;
+  border: 1px solid rgba(164, 174, 220, .2);
+  border-radius: 22px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+}
+.app-error-screen h1,
+.screen-fallback h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.15;
+}
+.app-error-screen p:not(.eyebrow),
+.screen-fallback p:not(.eyebrow) {
+  max-width: 52ch;
+  margin: 0;
+  color: #c3cbe1;
+  line-height: 1.65;
+}
+.app-error-mark,
+.screen-fallback-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #7459ee, #df568c);
+  font-size: 30px;
+  font-weight: 800;
+}
