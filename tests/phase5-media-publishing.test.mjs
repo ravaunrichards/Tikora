@@ -48,4 +48,6 @@ for (const snippet of [
 
 assert.ok(app.includes("import MediaPublishingStudio from './MediaPublishingStudio'"))
 assert.ok(app.includes("studioTab === 'Publishing' && <MediaPublishingStudio"))
+assert.ok(app.includes("from('post_media_items').select('id,post_id,storage_path,media_type,position')"), 'The feed must hydrate uploaded carousel media.')
+assert.ok(app.includes('post.mediaItems.map((item, index)'), 'The feed must render every carousel item.')
 console.log('Phase 5 media publishing, resumable uploads, drafts, carousel assets, mentions and scheduling checks passed.')
