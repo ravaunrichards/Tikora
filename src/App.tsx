@@ -5296,10 +5296,28 @@ function App() {
         </div>}
         {post.mediaItems && post.mediaItems.length > 1 ? (
           <div className="post-media-carousel" aria-label="Photo and video carousel">
-            {post.mediaItems.map((item, index) => <div className="post-media-frame" key={post.id + '-media-' + index}>{item.type === 'video' ? <video src={item.url} controls playsInline preload="metadata">{post.subtitleUrl && <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default />}</video> : <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />}</div>)}
+            {post.mediaItems.map((item, index) => (
+              <div className="post-media-frame" key={post.id + '-media-' + index}>
+                {item.type === 'video' ? (
+                  <video src={item.url} controls playsInline preload="metadata">
+                    {post.subtitleUrl ? <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default={true} /> : null}
+                  </video>
+                ) : (
+                  <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />
+                )}
+              </div>
+            ))
           </div>
         ) : post.mediaUrl ? (
-          <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata">{post.subtitleUrl && <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default />}</video> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" /></div>
+          <div className="post-media-frame">
+            {post.mediaType === 'video' ? (
+              <video src={post.mediaUrl} controls playsInline preload="metadata">
+                {post.subtitleUrl ? <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default={true} /> : null}
+              </video>
+            ) : (
+              <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />
+            )}
+          </div>
         ) : (
           <div className={'post-art ' + post.art}>
             <div className="art-kicker">{post.topic}</div>
