@@ -242,3 +242,22 @@ test('LIVE and video gifts reject mutually blocked accounts before wallet debit'
   assert.ok(migration.includes('revoke all on function public.send_gift(uuid, uuid, text, integer) from public, anon'));
   assert.ok(migration.includes('revoke all on function public.send_video_gift(uuid, text, integer) from public, anon'));
 });
+
+
+test('LIVE room access rejects inactive hosts and mutually blocked viewers', () => {
+  const migration = read('supabase/migrations/20261220140000_enforce_live_room_account_blocks.sql');
+  const start = migration.indexOf('create or replace function public.can_view_tikora_live_room(');
+  const end = migration.indexOf('$$;', start) + 3;
+  assert.ok(start >= 0 && end > start, 'LIVE room access function replacement must exist');
+  const fn = migration.slice(start, end);
+  assert.match(fn, /not public\\.is_tikora_user_blocked\\(r\\.host_id\\)/i);
+  assert.ok(
+    fn.indexOf('not public.is_tikora_user_blocked(r.host_id)') < fn.indexOf("r.status = 'live' and r.audience = 'public'"),
+    'account lifecycle and mutual-block checks must run before public audience access'
+  );
+  assert.match(fn, /r\\.status = 'live' and r\\.audience = 'public'/i);
+  assert.match(fn, /r\\.status = 'live' and r\\.audience = 'followers'/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /set row_security = off/i);
+  assert.match(migration, /grant execute on function public\\.can_view_tikora_live_room\\(uuid\\) to anon, authenticated/i);
+});
