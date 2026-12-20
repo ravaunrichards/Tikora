@@ -20,7 +20,7 @@ for (const token of [
   '--tk-brand-rose', '--tk-brand-violet', '--tk-brand-cyan', '--tk-brand-gold',
   '--tk-space-1', '--tk-space-4', '--tk-space-8', '--tk-radius-lg',
   '--tk-font-body', '--tk-font-display', '--tk-text-primary', '--tk-surface-raised',
-  '--tk-border-subtle', '--tk-focus-ring', '--bg', '--panel', '--white',
+  '--tk-border-subtle', '--tk-focus-ring', '--bg', '--panel', '--white', '--text', '--surface', '--border',
 ]) {
   assert.ok(css.includes(token), 'Missing design token or legacy compatibility alias: ' + token)
 }
