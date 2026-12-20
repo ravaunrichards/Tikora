@@ -5306,7 +5306,7 @@ function App() {
                   <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />
                 )}
               </div>
-            ))
+            ))}
           </div>
         ) : post.mediaUrl ? (
           <div className="post-media-frame">
