@@ -10,6 +10,7 @@ const [migration, component, app] = await Promise.all([
 assert.match(migration, /create table if not exists public\.dm_group_conversations/i)
 assert.match(migration, /create table if not exists public\.dm_group_conversation_members/i)
 assert.match(migration, /create table if not exists public\.dm_group_messages/i)
+assert.match(migration, /alter publication supabase_realtime add table public\\.user_notifications/i)
 assert.match(migration, /alter table public\.dm_group_messages enable row level security/i)
 assert.match(migration, /sender_id = \(select auth\.uid\(\)\)/i)
 assert.match(migration, /private\.is_tikora_group_member\(conversation_id\)/i)
