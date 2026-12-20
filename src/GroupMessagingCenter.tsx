@@ -10,6 +10,8 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i
 
 export default function GroupMessagingCenter({ session, onNotify }: { session: Session | null; onNotify: (message: string) => void }) {
   const client = supabase as unknown as SupabaseClient | null
+  const onNotifyRef = useRef(onNotify)
+  onNotifyRef.current = onNotify
   const [groups, setGroups] = useState<Group[]>([])
   const [activeId, setActiveId] = useState('')
   const [messages, setMessages] = useState<GroupMessage[]>([])
@@ -29,16 +31,16 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
     if (!client || !session) { setGroups([]); setActiveId(''); return }
     const memberships = await client.from('dm_group_conversation_members')
       .select('conversation_id').eq('user_id', session.user.id).is('left_at', null)
-    if (memberships.error) { onNotify('Group conversations could not be loaded: ' + memberships.error.message); return }
+    if (memberships.error) { onNotifyRef.current('Group conversations could not be loaded: ' + memberships.error.message); return }
     const ids = [...new Set((memberships.data ?? []).map((row) => row.conversation_id))]
     if (!ids.length) { setGroups([]); setActiveId(''); return }
     const result = await client.from('dm_group_conversations')
       .select('id,title,updated_at').in('id', ids).order('updated_at', { ascending: false })
-    if (result.error) { onNotify('Group conversations could not be loaded: ' + result.error.message); return }
+    if (result.error) { onNotifyRef.current('Group conversations could not be loaded: ' + result.error.message); return }
     const next = (result.data ?? []) as Group[]
     setGroups(next)
     setActiveId((current) => next.some((group) => group.id === current) ? current : next[0]?.id ?? '')
-  }, [client, session?.user.id, onNotify])
+  }, [client, session?.user.id])
 
   const loadMessages = useCallback(async (conversationId: string) => {
     if (!client || !session || !uuidPattern.test(conversationId)) { setMessages([]); return }
@@ -46,7 +48,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
     const result = await client.from('dm_group_messages')
       .select('id,sender_id,body,media_path,created_at')
       .eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200)
-    if (result.error) { setLoading(false); onNotify('Group messages could not be loaded: ' + result.error.message); return }
+    if (result.error) { setLoading(false); onNotifyRef.current('Group messages could not be loaded: ' + result.error.message); return }
     const rows = result.data ?? []
     const senderIds = [...new Set(rows.map((row) => row.sender_id))]
     const profiles = senderIds.length
@@ -63,7 +65,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
     }))
     setMessages(mapped)
     setLoading(false)
-  }, [client, session?.user.id, onNotify])
+  }, [client, session?.user.id])
 
   useEffect(() => { void loadGroups() }, [loadGroups])
 
@@ -89,27 +91,27 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
     const result = await client.from('profiles').select('id,username,display_name')
       .ilike('username', '%' + value.trim().replace(/[%_]/g, '') + '%')
       .neq('id', session.user.id).limit(8)
-    if (result.error) { onNotify('Account search failed: ' + result.error.message); return }
+    if (result.error) { onNotifyRef.current('Account search failed: ' + result.error.message); return }
     setCandidates((result.data ?? []) as Candidate[])
   }
 
   async function createGroup() {
     if (!client || !session || creating) return
-    if (selectedMembers.length < 1) { onNotify('Choose at least one other account for your group.'); return }
+    if (selectedMembers.length < 1) { onNotifyRef.current('Choose at least one other account for your group.'); return }
     setCreating(true)
     const result = await client.rpc('create_tikora_group_conversation', {
       p_title: groupTitle.trim(),
       p_member_ids: [session.user.id, ...selectedMembers.map((member) => member.id)],
     })
     setCreating(false)
-    if (result.error || !result.data) { onNotify('Group could not be created: ' + (result.error?.message ?? 'No conversation ID returned.')); return }
+    if (result.error || !result.data) { onNotifyRef.current('Group could not be created: ' + (result.error?.message ?? 'No conversation ID returned.')); return }
     setGroupTitle('')
     setSearch('')
     setCandidates([])
     setSelectedMembers([])
     await loadGroups()
     setActiveId(result.data)
-    onNotify('Group conversation created.')
+    onNotifyRef.current('Group conversation created.')
   }
 
   async function sendText(event: FormEvent<HTMLFormElement>) {
@@ -119,7 +121,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
     const result = await client.from('dm_group_messages').insert({
       conversation_id: activeId, sender_id: session.user.id, body,
     }).select('id').single()
-    if (result.error) { onNotify('Message could not be sent: ' + result.error.message); return }
+    if (result.error) { onNotifyRef.current('Message could not be sent: ' + result.error.message); return }
     setDraft('')
     await loadMessages(activeId)
     await loadGroups()
@@ -128,7 +130,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
   async function startVoiceMessage() {
     if (!client || !session || !activeId || recordingBusy) return
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      onNotify('Voice recording is not supported by this browser or device.')
+      onNotifyRef.current('Voice recording is not supported by this browser or device.')
       return
     }
     const conversationId = activeId
@@ -159,7 +161,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
           await loadMessages(conversationId)
           await loadGroups()
         } catch (error) {
-          onNotify('Voice message failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
+          onNotifyRef.current('Voice message failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
         } finally {
           stream.getTracks().forEach((track) => track.stop())
           streamRef.current = null
@@ -170,7 +172,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
       recorder.start()
       setRecording(true)
     } catch (error) {
-      onNotify('Microphone access failed: ' + (error instanceof Error ? error.message : 'Check microphone permission.'))
+      onNotifyRef.current('Microphone access failed: ' + (error instanceof Error ? error.message : 'Check microphone permission.'))
     }
   }
 
