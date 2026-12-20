@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -24,7 +25,7 @@ async function checkLiveKit() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
   const apiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
   const apiSecret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
-  const configured = Boolean(url && apiKey && apiSecret)
+  const configured = Boolean(url && !isPlaceholderCredential(apiKey) && !isPlaceholderCredential(apiSecret))
   if (!configured) return { configured, connected: false }
 
   try {
