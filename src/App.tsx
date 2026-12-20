@@ -2108,12 +2108,13 @@ function App() {
         if (cancelled || !rows) return
         const postIds = rows.map((row: { id: string }) => row.id)
         const authorIds = [...new Set(rows.map((row: { author_id: string }) => row.author_id))]
-        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }] = await Promise.all([
+        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }, { data: postMediaItems, error: postMediaItemsError }] = await Promise.all([
           apiClient.from('profiles').select('id, username, display_name, avatar_url').in('id', authorIds),
           apiClient.from('post_likes').select('post_id, user_id').in('post_id', postIds),
           apiClient.from('comments').select('id, post_id, author_id, body, media_path, created_at').in('post_id', postIds).order('created_at', { ascending: true }),
           apiClient.from('post_reposts').select('post_id, user_id').eq('user_id', userSession.user.id),
           apiClient.from('post_bookmarks').select('post_id, user_id').eq('user_id', userSession.user.id),
+          postIds.length ? apiClient.from('post_media_items').select('id,post_id,storage_path,media_type,position').in('post_id', postIds).order('position', { ascending: true }) : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
         if (profileError) throw profileError
@@ -2121,6 +2122,7 @@ function App() {
         if (commentsError) throw commentsError
         if (repostsError) throw repostsError
         if (bookmarksError) throw bookmarksError
+        if (postMediaItemsError) throw postMediaItemsError
 
         const commentIds = (comments ?? []).map((row: { id: string }) => row.id)
         const { data: commentLikes, error: commentLikesError } = commentIds.length
@@ -2141,6 +2143,7 @@ function App() {
           if (row.media_path) mediaPathList.push(row.media_path)
           if (row.soundtrack_path) mediaPathList.push(row.soundtrack_path)
         }
+        for (const item of postMediaItems ?? []) mediaPathList.push(item.storage_path)
         for (const row of commentRows as { media_path?: string | null }[]) {
           if (row.media_path) mediaPathList.push(row.media_path)
         }
@@ -2149,6 +2152,15 @@ function App() {
           try { signedUrls.set(path, await getTikoraSignedMediaUrl(apiClient, path)) }
           catch { /* An unavailable attachment should not hide its post or comment. */ }
         }))
+
+        const mediaItemsByPost = new Map<string, Array<{ url: string; type: 'image' | 'video' }>>()
+        for (const item of postMediaItems ?? []) {
+          const url = signedUrls.get(item.storage_path)
+          if (!url) continue
+          const current = mediaItemsByPost.get(item.post_id) ?? []
+          current.push({ url, type: item.media_type as 'image' | 'video' })
+          mediaItemsByPost.set(item.post_id, current)
+        }
 
         const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; soundtrack_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
           const profile = authorNames.get(row.author_id)
@@ -2163,6 +2175,7 @@ function App() {
             time: new Date(row.created_at).toLocaleString(),
             visibility: row.visibility,
             ...(row.media_path && signedUrls.has(row.media_path) ? { mediaUrl: signedUrls.get(row.media_path), mediaType: row.media_path.endsWith('.mp4') || row.media_path.endsWith('.webm') ? 'video' as const : 'image' as const } : {}),
+            ...(mediaItemsByPost.has(row.id) ? { mediaItems: mediaItemsByPost.get(row.id) } : {}),
             ...(row.soundtrack_path && signedUrls.has(row.soundtrack_path) ? { soundtrackUrl: signedUrls.get(row.soundtrack_path) } : {}),
             reposts: repostRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
             shares: 0,
@@ -5279,7 +5292,11 @@ function App() {
           <button onClick={() => { setSharePostId(post.id); setPostMenuId(null) }}>Share moment</button>
           <button disabled={!demoMode} onClick={() => { if (demoMode) setPosts((current) => current.filter((item) => item.id !== post.id)); setPostMenuId(null); if (demoMode) notify('Moment removed from this local preview') }}>Hide moment{demoMode ? '' : ' (preview only)'}</button>
         </div>}
-        {post.mediaUrl ? (
+        {post.mediaItems && post.mediaItems.length > 1 ? (
+          <div className="post-media-carousel" aria-label="Photo and video carousel">
+            {post.mediaItems.map((item, index) => <div className="post-media-frame" key={post.id + '-media-' + index}>{item.type === 'video' ? <video src={item.url} controls playsInline preload="metadata" /> : <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />}</div>)}
+          </div>
+        ) : post.mediaUrl ? (
           <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />}</div>
         ) : (
           <div className={'post-art ' + post.art}>
