@@ -23,7 +23,6 @@ function messageOf(error: unknown) {
 function FeedCard({ post, onCreator, onFeedback, notify }: {
   post: FeedRow; onCreator: (id: string) => void
   onFeedback: (postId: string, type: 'not_interested' | 'hide_creator') => void
-  notify: (message: string) => void
 }) {
   const cardRef = useRef<HTMLElement | null>(null)
   const recorded = useRef(false)
@@ -83,8 +82,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
   onNotify: (message: string) => void
 }) {
   const [tab, setTab] = useState<HubTab>('For You')
-  const [feedKind, setFeedKind] = useState<FeedKind>('for_you')
-  const [feedRows, setFeedRows] = useState<FeedRow[]>([])
+    const [feedRows, setFeedRows] = useState<FeedRow[]>([])
   const [hashtags, setHashtags] = useState<HashtagRow[]>([])
   const [liveRows, setLiveRows] = useState<LiveRow[]>([])
   const [creatorRows, setCreatorRows] = useState<CreatorRow[]>([])
@@ -143,19 +141,15 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
   }, [session, rankingType, period, regionFilter])
 
   useEffect(() => {
-    if (tab === 'For You') { setFeedKind('for_you'); void loadFeed('for_you') }
-    else if (tab === 'Following') { setFeedKind('following'); void loadFeed('following') }
-    else if (tab === 'Friends') { setFeedKind('friends'); void loadFeed('friends') }
-    else if (tab === 'Explore') { setFeedKind('explore'); void loadFeed('explore') }
-    else if (tab === 'Trending') { setFeedKind('trending'); void loadFeed('trending') }
+    if (tab === 'For You') { void loadFeed('for_you') }
+    else if (tab === 'Following') { void loadFeed('following') }
+    else if (tab === 'Friends') { void loadFeed('friends') }
+    else if (tab === 'Explore') { void loadFeed('explore') }
+    else if (tab === 'Trending') { void loadFeed('trending') }
     else if (tab === 'Hashtags') void loadHashtags()
     else if (tab === 'LIVE') void loadLive()
     else if (tab === 'Rankings') void loadRankings()
   }, [tab, loadFeed, loadHashtags, loadLive, loadRankings])
-
-  useEffect(() => {
-    if (tab === 'Rankings') void loadRankings()
-  }, [rankingType, period, regionFilter, tab, loadRankings])
 
   useEffect(() => {
     if (tab !== 'Preferences' || !supabase || !session) return
@@ -210,7 +204,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
     setSaving(true); setError('')
     const { error: rpcError } = await supabase.rpc('set_tikora_recommendation_preferences', {
       p_interest_topics: topics.split(',').map((value) => value.trim().toLowerCase()).filter(Boolean),
-      p_region_code: region.trim() || null,
+      p_region_code: region.trim(),
       p_regional_rankings_opt_in: regionalOptIn,
       p_personalized_content: personalized,
     })
@@ -241,7 +235,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       {loading && <p className="discovery-loading">Loading live Tikora data…</p>}
       {['For You','Following','Friends','Explore','Trending'].includes(tab) && (
         <div className="discovery-feed">
-          {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} notify={onNotify} />)
+          {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)
             : !loading && <div className="discovery-empty"><strong>{tab === 'Following' ? 'Your Following feed is quiet' : tab === 'Friends' ? 'No mutual-friend posts yet' : 'No published posts to rank yet'}</strong><p>Only real, published Tikora posts appear here. No sample content or fabricated engagement is inserted.</p></div>}
         </div>
       )}
