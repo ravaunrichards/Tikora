@@ -87,12 +87,42 @@ export default function DiagnosticsCentre() {
         }
       }
 
-      add({
-        id: 'provider-scope',
-        label: 'External provider checks',
-        status: 'warning',
-        detail: 'LiveKit, PayPal, Render and Android are not probed from this browser check. Use their dedicated Admin Centre controls and CI workflows; no credentials are exposed here.',
-      })
+      if (authenticatedUserId) {
+        try {
+          const { data, error } = await supabase.functions.invoke('provider-diagnostics', { body: {} })
+          if (error) throw error
+          const providers = (data as { providers?: Record<string, {
+            configured?: boolean; connected?: boolean; oauthConnected?: boolean;
+            webhookIdConfigured?: boolean; webhookRegistered?: boolean;
+            webhookCaptureEventSubscribed?: boolean; checkoutReturnUrlConfigured?: boolean;
+            detail?: string;
+          }> } | null)?.providers
+          if (!providers) throw new Error('Provider diagnostics returned an incomplete response.')
+          const checks: Array<[string, string, typeof providers[string], boolean]> = [
+            ['livekit', 'LiveKit', providers.livekit ?? {}, Boolean(providers.livekit?.connected)],
+            ['paypal-sandbox', 'PayPal Sandbox', providers.paypalSandbox ?? {}, Boolean(providers.paypalSandbox?.oauthConnected && providers.paypalSandbox?.webhookRegistered && providers.paypalSandbox?.webhookCaptureEventSubscribed)],
+            ['paypal-live', 'PayPal LIVE', providers.paypalLive ?? {}, Boolean(providers.paypalLive?.oauthConnected && providers.paypalLive?.webhookRegistered && providers.paypalLive?.webhookCaptureEventSubscribed)],
+            ['render', 'Render', providers.render ?? {}, Boolean(providers.render?.connected)],
+          ]
+          for (const [id, label, health, connected] of checks) {
+            const configured = Boolean(health.configured)
+            const status = connected ? 'passed' : configured ? 'failed' : 'warning'
+            add({ id: 'provider-' + id, label: 'External provider · ' + label, status, detail: health.detail || (connected ? 'Provider verification succeeded.' : 'Provider verification did not pass.') })
+            if (label.startsWith('PayPal')) {
+              if (!health.webhookIdConfigured) add({ id: 'provider-' + id + '-webhook-id', label: label + ' webhook ID', status: 'warning', detail: 'The environment-specific webhook ID is not configured.' })
+              else if (!health.webhookRegistered) add({ id: 'provider-' + id + '-webhook', label: label + ' webhook registration', status: 'failed', detail: 'The configured webhook ID could not be verified with PayPal.' })
+              else if (!health.webhookCaptureEventSubscribed) add({ id: 'provider-' + id + '-event', label: label + ' capture event subscription', status: 'failed', detail: 'PAYMENT.CAPTURE.COMPLETED is not subscribed.' })
+              if (!health.checkoutReturnUrlConfigured) add({ id: 'provider-' + id + '-return-url', label: label + ' checkout return URL', status: 'warning', detail: 'The configured Tikora return URL is missing or is not HTTPS.' })
+            }
+          }
+          const android = (data as { android?: { detail?: string } }).android
+          add({ id: 'provider-android', label: 'Android delivery', status: 'warning', detail: android?.detail || 'Android delivery is verified separately by GitHub Actions.' })
+        } catch (error) {
+          add({ id: 'provider-access', label: 'External provider checks', status: 'warning', detail: safeMessage(error) + ' Provider checks require an authenticated Super Admin session and deployed provider-diagnostics Edge Function.' })
+        }
+      } else {
+        add({ id: 'provider-access', label: 'External provider checks', status: 'warning', detail: 'Not tested because no verified signed-in user is available. Sign in as a Super Admin to run provider checks.' })
+      }
 
       const checkedAt = new Date().toISOString()
       setChecks(results.map(result => ({ ...result, checkedAt })))
