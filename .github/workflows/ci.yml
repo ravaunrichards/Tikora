@@ -34,6 +34,9 @@ jobs:
       - name: Run automated diagnostics and platform regression tests
         run: npm test
 
+      - name: Test unified Render backend services
+        run: npm --prefix infrastructure/rebuild-v2 test
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3.2.0
         with:
