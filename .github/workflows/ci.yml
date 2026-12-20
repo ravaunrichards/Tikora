@@ -44,6 +44,9 @@ jobs:
 
       - name: Apply Tikora migrations to a disposable local Supabase stack
         run: |
+          # GitHub-hosted runners can have Supabase's default PostgreSQL port occupied.
+          # Override only this CI job's local DB ports; keep developer defaults unchanged.
+          printf '\n[db]\nport = 55432\nshadow_port = 55430\n' >> supabase/config.toml
           supabase start
           supabase db reset
 
