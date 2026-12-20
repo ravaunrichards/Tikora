@@ -34,6 +34,9 @@ jobs:
       - name: Run automated diagnostics and platform regression tests
         run: npm test
 
+      - name: Install Render backend service dependencies
+        run: npm --prefix infrastructure/rebuild-v2 install --omit=dev
+
       - name: Test unified Render backend services
         run: npm --prefix infrastructure/rebuild-v2 test
 
