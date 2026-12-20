@@ -29,15 +29,15 @@ for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'This p
 for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'tikora:render-diagnostics']) {
   assert.ok(main.includes(required), `Root error diagnostics are missing: ${required}`)
 }
-assert.ok(main.includes('if (this.state.hasError) return null'), 'Root render failures must not show the removed recovery panel.')
-for (const removed of ['TIKORA RECOVERY', "This screen couldn't be displayed.", 'Something went wrong while loading this part of Tikora.', 'app-error-screen', 'app-error-card']) {
-  assert.ok(!main.includes(removed), `Removed root recovery UI must not return: ${removed}`)
+for (const required of ['if (this.state.hasError) return (', 'This screen couldn\'t be displayed.', 'TIKORA RECOVERY', 'Try again', 'Reload Tikora', 'app-error-screen', 'app-error-card']) {
+  assert.ok(main.includes(required), `Root render recovery is missing: ${required}`)
 }
+assert.ok(!main.includes('if (this.state.hasError) return null'), 'Root render failures must never silently return a blank screen.')
 for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'Try this page again', 'Return to Home']) {
   assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
 }
 const styles = readFileSync('src/styles.css', 'utf8')
-assert.ok(styles.includes('.app-error-actions') && styles.includes('.screen-render-fallback-actions'), 'Recovery actions must have responsive layout styles.')
+assert.ok(styles.includes('.app-error-screen') && styles.includes('.app-error-card') && styles.includes('.app-error-actions') && styles.includes('.screen-render-fallback-actions'), 'Root and page recovery actions must have responsive layout styles.')
 assert.ok(styles.includes('.app-error-diagnostic') && styles.includes('.screen-fallback-diagnostic'), 'Diagnostic references must be styled and visible.')
 assert.equal(packageJson.scripts['check:screen-rendering'], 'node scripts/check-screen-rendering.mjs')
 console.log(`Verified ${screens.length} Tikora destinations have render bindings and page exceptions show a visible recovery screen.`)
