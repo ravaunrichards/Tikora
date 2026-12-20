@@ -1,0 +1,244 @@
+-- Phase 5: secure publishing, multi-asset posts, drafts, mentions and scheduled release.
+-- All media remains in the existing private tikora-media bucket.
+
+alter table public.posts
+  add column if not exists content_format text not null default 'text',
+  add column if not exists status text not null default 'published',
+  add column if not exists scheduled_at timestamptz,
+  add column if not exists published_at timestamptz default now(),
+  add column if not exists hashtags text[] not null default '{}',
+  add column if not exists mentioned_user_ids uuid[] not null default '{}';
+
+alter table public.posts drop constraint if exists posts_body_check;
+alter table public.posts drop constraint if exists posts_body_length_check;
+alter table public.posts
+  add constraint posts_body_length_check check (char_length(body) <= 2200),
+  add constraint posts_content_format_check check (content_format in ('text','photo','carousel','short_video','long_video')),
+  add constraint posts_status_check check (status in ('published','scheduled'));
+
+create index if not exists posts_published_feed_idx
+  on public.posts(status, published_at desc)
+  where status = 'published';
+create index if not exists posts_author_status_idx
+  on public.posts(author_id, status, created_at desc);
+create index if not exists posts_hashtags_gin_idx
+  on public.posts using gin(hashtags);
+
+create table if not exists public.post_media_items (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  storage_path text not null unique,
+  media_type text not null check (media_type in ('image','video')),
+  mime_type text not null,
+  size_bytes bigint not null check (size_bytes > 0),
+  position smallint not null check (position between 0 and 19),
+  created_at timestamptz not null default now(),
+  unique(post_id, position)
+);
+create index if not exists post_media_items_post_position_idx
+  on public.post_media_items(post_id, position);
+
+create table if not exists public.post_drafts (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  caption text not null default '' check (char_length(caption) <= 2200),
+  content_format text not null check (content_format in ('text','photo','carousel','short_video','long_video')),
+  visibility text not null default 'public' check (visibility in ('public','followers','private')),
+  hashtags text[] not null default '{}',
+  mentioned_user_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists post_drafts_owner_updated_idx
+  on public.post_drafts(owner_id, updated_at desc);
+
+create table if not exists public.post_draft_media_items (
+  id uuid primary key default gen_random_uuid(),
+  draft_id uuid not null references public.post_drafts(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  storage_path text not null unique,
+  media_type text not null check (media_type in ('image','video')),
+  mime_type text not null,
+  size_bytes bigint not null check (size_bytes > 0),
+  position smallint not null check (position between 0 and 19),
+  created_at timestamptz not null default now(),
+  unique(draft_id, position)
+);
+create index if not exists post_draft_media_draft_position_idx
+  on public.post_draft_media_items(draft_id, position);
+
+alter table public.post_media_items enable row level security;
+alter table public.post_drafts enable row level security;
+alter table public.post_draft_media_items enable row level security;
+
+create policy "creators read post media in their post audience"
+on public.post_media_items for select to authenticated
+using (
+  owner_id = (select auth.uid())
+  or exists (
+    select 1 from public.posts p
+    where p.id = post_id
+      and p.status = 'published'
+      and private.is_tikora_account_active(p.author_id)
+      and not is_tikora_user_blocked(p.author_id)
+      and (
+        p.author_id = (select auth.uid())
+        or p.visibility = 'public'
+        or (p.visibility = 'followers' and exists (
+          select 1 from public.follows f
+          where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+        ))
+      )
+  )
+);
+create policy "authors attach media to their own posts"
+on public.post_media_items for insert to authenticated
+with check (
+  owner_id = (select auth.uid())
+  and exists (select 1 from public.posts p where p.id = post_id and p.author_id = (select auth.uid()))
+);
+create policy "authors remove their own post media"
+on public.post_media_items for delete to authenticated
+using (owner_id = (select auth.uid()));
+
+create policy "creators manage their own post drafts"
+on public.post_drafts for all to authenticated
+using (owner_id = (select auth.uid()))
+with check (owner_id = (select auth.uid()));
+create policy "creators manage their own draft media"
+on public.post_draft_media_items for all to authenticated
+using (owner_id = (select auth.uid()))
+with check (
+  owner_id = (select auth.uid())
+  and exists (select 1 from public.post_drafts d where d.id = draft_id and d.owner_id = (select auth.uid()))
+);
+
+-- Replace overlapping permissive SELECT policies with one audience-aware rule.
+drop policy if exists "active accounts are visible in public post reads" on public.posts;
+drop policy if exists "public posts are visible" on public.posts;
+create policy "published posts are visible to their audience"
+on public.posts for select to authenticated
+using (
+  private.is_tikora_account_active(author_id)
+  and not is_tikora_user_blocked(author_id)
+  and (status = 'published' or author_id = (select auth.uid()))
+  and (
+    author_id = (select auth.uid())
+    or (status = 'published' and visibility = 'public')
+    or (
+      status = 'published'
+      and visibility = 'followers'
+      and exists (
+        select 1 from public.follows f
+        where f.follower_id = (select auth.uid()) and f.followed_id = posts.author_id
+      )
+    )
+  )
+);
+
+-- Existing story publishing used stories/<user-id>/... but the original upload
+-- policy did not include the stories folder. Correct that real upload failure.
+drop policy if exists "users upload their own Tikora media" on storage.objects;
+create policy "users upload their own Tikora media"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'tikora-media'
+  and (storage.foldername(name))[2] = (select auth.uid())::text
+  and (storage.foldername(name))[1] in ('posts','comments','messages','profiles','stories','drafts')
+);
+
+create policy "Tikora story media visible to story audience"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and (storage.foldername(name))[1] = 'stories'
+  and exists (
+    select 1 from public.creator_stories s
+    where s.media_path = storage.objects.name
+      and s.expires_at > now()
+      and (
+        s.creator_id = (select auth.uid())
+        or s.audience = 'public'
+        or (s.audience = 'followers' and exists (
+          select 1 from public.follows f
+          where f.follower_id = (select auth.uid()) and f.followed_id = s.creator_id
+        ))
+      )
+  )
+);
+
+create policy "Tikora draft media visible to its owner"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and (storage.foldername(name))[1] = 'drafts'
+  and (storage.foldername(name))[2] = (select auth.uid())::text
+  and exists (
+    select 1 from public.post_draft_media_items d
+    where d.storage_path = storage.objects.name
+      and d.owner_id = (select auth.uid())
+  )
+);
+
+create policy "Tikora published carousel media visible to post audience"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'tikora-media'
+  and exists (
+    select 1
+    from public.post_media_items m
+    join public.posts p on p.id = m.post_id
+    where m.storage_path = storage.objects.name
+      and p.status = 'published'
+      and private.is_tikora_account_active(p.author_id)
+      and not is_tikora_user_blocked(p.author_id)
+      and (
+        p.author_id = (select auth.uid())
+        or p.visibility = 'public'
+        or (p.visibility = 'followers' and exists (
+          select 1 from public.follows f
+          where f.follower_id = (select auth.uid()) and f.followed_id = p.author_id
+        ))
+      )
+  )
+);
+
+-- Scheduled posts become visible only when this database-owned job publishes them.
+create or replace function private.publish_due_tikora_posts()
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+set row_security = off
+as $$
+declare
+  v_count integer;
+begin
+  update public.posts
+  set status = 'published',
+      published_at = now(),
+      scheduled_at = null
+  where status = 'scheduled'
+    and scheduled_at is not null
+    and scheduled_at <= now();
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+revoke all on function private.publish_due_tikora_posts() from public, anon, authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.unschedule(jobid)
+    from cron.job
+    where jobname = 'tikora-publish-scheduled-posts';
+    perform cron.schedule(
+      'tikora-publish-scheduled-posts',
+      '* * * * *',
+      'select private.publish_due_tikora_posts();'
+    );
+  end if;
+end;
+$$;
