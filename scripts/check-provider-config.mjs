@@ -4,14 +4,16 @@ import { readFileSync } from 'node:fs'
 const env = readFileSync(new URL('../.env.example', import.meta.url), 'utf8')
 const paypal = readFileSync(new URL('../supabase/functions/_shared/paypal.ts', import.meta.url), 'utf8')
 
-assert.match(env, /^PAYPAL_CLIENT_ID=replace-with-your-paypal_client_id/m)
-assert.match(env, /^PAYPAL_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
-assert.doesNotMatch(env, /^PAYPAL_CLIENT_ID=BAA6MV/m)
+assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
+assert.match(env, /^PAYPAL_LIVE_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^PAYPAL_LIVE_API_BASE=https:\/\/api-m\.paypal\.com$/m)
+assert.doesNotMatch(env, /^PAYPAL_(?:SANDBOX|LIVE)_CLIENT_ID=(?!replace-with-provider-secret-not-committed$).+$/m)
 assert.match(paypal, /https:\/\/api-m\.paypal\.com/)
 assert.match(paypal, /https:\/\/api-m\.sandbox\.paypal\.com/)
 assert.doesNotMatch(paypal, /https:\/\/paypal\.com/)
 
-console.log('Verified the PayPal example uses a supported sandbox API endpoint and contains no account-specific client ID.')
+console.log('Verified separate PayPal sandbox/live API endpoints and secret placeholders without account-specific credentials.')
 
 const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
 const livekitParticipants = readFileSync(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8')
