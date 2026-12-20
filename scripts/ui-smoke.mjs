@@ -31,9 +31,16 @@ try {
 
   browser = await chromium.launch({ headless: true })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  page.on('pageerror', (error) => failures.push(error.message))
+  page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
+  page.on('console', (message) => { if (message.type() === 'error') failures.push('console: ' + message.text()) })
+  page.on('requestfailed', (request) => failures.push('request failed: ' + request.url() + ' · ' + (request.failure()?.errorText ?? 'unknown')))
   await page.goto(origin, { waitUntil: 'domcontentloaded' })
-  await page.locator('.app-frame').waitFor({ state: 'visible', timeout: 15000 })
+  try {
+    await page.locator('.app-frame').waitFor({ state: 'visible', timeout: 15000 })
+  } catch (error) {
+    const html = await page.locator('body').innerText().catch(() => '')
+    throw new Error((error instanceof Error ? error.message : 'App shell did not render.') + '\\nBrowser diagnostics: ' + failures.join(' | ') + '\\nVisible page text: ' + html.slice(0, 1200))
+  }
 
   for (const width of [320, 360, 375, 390, 430, 600, 768, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
