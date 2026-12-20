@@ -1,6 +1,29 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import './tikora-icon-3d.css'
 
+export const TIKORA_ICON_LIBRARY = [
+  { name: 'home', label: 'Home', category: 'Navigation' }, { name: 'friends', label: 'Friends', category: 'Community' },
+  { name: 'live', label: 'LIVE', category: 'Live' }, { name: 'rankings', label: 'Rankings', category: 'Creator' },
+  { name: 'gift', label: 'Gifts', category: 'Gifting' }, { name: 'fan-club', label: 'Fan Club', category: 'Community' },
+  { name: 'inbox', label: 'Inbox', category: 'Communication' }, { name: 'profile', label: 'Profile', category: 'Account' },
+  { name: 'more', label: 'More', category: 'Navigation' }, { name: 'admin', label: 'Admin Centre', category: 'Administration' },
+  { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
+  { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'search', label: 'Search', category: 'Navigation' },
+  { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
+  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
+  { name: 'phone', label: 'Phone', category: 'Communication' }, { name: 'chat', label: 'Chat', category: 'Communication' },
+  { name: 'share', label: 'Share', category: 'Engagement' }, { name: 'repost', label: 'Repost', category: 'Engagement' },
+  { name: 'bookmark', label: 'Bookmark', category: 'Engagement' }, { name: 'audio', label: 'Audio', category: 'Creation' },
+  { name: 'calendar', label: 'Calendar', category: 'Tools' }, { name: 'flag', label: 'Report', category: 'Safety' },
+  { name: 'qr', label: 'QR Code', category: 'Tools' }, { name: 'analytics', label: 'Analytics', category: 'Creator' },
+  { name: 'image', label: 'Image', category: 'Creation' }, { name: 'notifications', label: 'Notifications', category: 'Communication' },
+  { name: 'help', label: 'Help', category: 'Support' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' },
+  { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
+  { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
+  { name: 'pin', label: 'Pin', category: 'Engagement' }, { name: 'mute', label: 'Mute', category: 'Live' },
+  { name: 'emoji', label: 'Emoji', category: 'Communication' },
+] as const
+
 export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
@@ -72,13 +95,13 @@ export function TikoraIcon3D({ name, size = 26, label, className = '' }: Props) 
     >
       <defs>
         <linearGradient id={`${id}-front`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#b8fbff"/><stop offset=".38" stopColor="#54dbe9"/><stop offset="1" stopColor="#6265d9"/>
+          <stop offset="0" stopColor="#6a6a6a"/><stop offset=".22" stopColor="#242424"/><stop offset=".62" stopColor="#080808"/><stop offset="1" stopColor="#000000"/>
         </linearGradient>
         <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff4fa"/><stop offset=".48" stopColor="#ff83b2"/><stop offset="1" stopColor="#a45bff"/>
+          <stop offset="0" stopColor="#fff7d6"/><stop offset=".3" stopColor="#e7b94f"/><stop offset=".68" stopColor="#9b6818"/><stop offset="1" stopColor="#f7d987"/>
         </linearGradient>
         <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff1b6"/><stop offset=".5" stopColor="#ffc65d"/><stop offset="1" stopColor="#d77b2e"/>
+          <stop offset="0" stopColor="#fffbe8"/><stop offset=".32" stopColor="#f4cf70"/><stop offset=".7" stopColor="#b77a1d"/><stop offset="1" stopColor="#fff0b4"/>
         </linearGradient>
         <filter id={`${id}-shadow`} x="-40%" y="-40%" width="180%" height="190%">
           <feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="blur"/>
