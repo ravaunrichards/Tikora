@@ -25,3 +25,10 @@ The Tikora migrations 001–028 are committed in this repository, but must be ap
 LIVE Studio room preferences are persisted by migration 028: camera quality is applied to each authorized camera publisher, comments are enforced by the database, and replay preference is saved without falsely starting an Egress recording.
 
 Screen sharing currently uses the browser Screen Capture API (`getDisplayMedia`). The native Android Capacitor build does not yet contain an Android MediaProjection-to-LiveKit publishing bridge. When the API is unavailable, Tikora now reports that limitation explicitly instead of suggesting that changing to HTTPS will enable capture. Native Android gameplay streaming remains blocked until a dedicated MediaProjection capture and LiveKit publishing bridge is implemented and verified on physical devices. The existing browser-based gameplay path remains available on supported browsers. LiveKit recording/egress, replay storage, clipping and highlight generation still require separate provider and storage configuration.
+
+
+## Independent Co-Host publishers
+
+Co-Host uses one LiveKit room as the shared transport and audience subscription point, but each accepted host has a distinct authenticated participant identity and independent published media tracks. The host roster is not represented by Multi-Guest seats. Tikora subscribes to each remote host video track by participant identity and mounts remote audio tracks separately. Duo, Trio, Squad and Team 2v2 are presentation/team compositions over those independent publishers; changing the Co-Host layout does not change Multi-Guest seat settings.
+
+LiveKit SDK reconnection events are reflected in the stage UI. When a connection is restored, Tikora refreshes the participant roster from Supabase and LiveKit resubscribes to available tracks. A physical multi-device camera/microphone acceptance test is still required before describing every device/network combination as verified.
