@@ -1,0 +1,134 @@
+/* Tikora design system foundation — semantic tokens and shared interaction primitives.
+   Existing screen styles remain authoritative; these tokens provide a consistent extension layer. */
+:root {
+  --tk-brand-rose: #ff4d86;
+  --tk-brand-violet: #9c75ff;
+  --tk-brand-cyan: #4ad5df;
+  --tk-brand-gold: #f6c86a;
+  --tk-space-1: 4px;
+  --tk-space-2: 8px;
+  --tk-space-3: 12px;
+  --tk-space-4: 16px;
+  --tk-space-5: 20px;
+  --tk-space-6: 24px;
+  --tk-space-8: 32px;
+  --tk-space-10: 40px;
+  --tk-radius-sm: 8px;
+  --tk-radius-md: 12px;
+  --tk-radius-lg: 18px;
+  --tk-radius-xl: 24px;
+  --tk-motion-fast: 140ms;
+  --tk-motion-standard: 200ms;
+  --tk-ease-standard: cubic-bezier(.2,.75,.25,1);
+  --tk-font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --tk-font-display: Inter, ui-sans-serif, system-ui, sans-serif;
+  --tk-text-primary: #f5f6ff;
+  --tk-text-secondary: #aeb7d0;
+  --tk-text-muted: #8791ad;
+  --tk-surface-canvas: #080a15;
+  --tk-surface-raised: #101426;
+  --tk-surface-elevated: #151b30;
+  --tk-surface-overlay: rgba(12,16,32,.94);
+  --tk-border-subtle: rgba(190,203,255,.12);
+  --tk-focus-ring: #4ad5df;
+  --tk-shadow-card: 0 12px 34px rgba(0,0,0,.18);
+  --tk-content-width: 1440px;
+}
+html { scroll-behavior: smooth; }
+body { font-family: var(--tk-font-body); color: var(--tk-text-primary); }
+h1, h2, h3, h4 { font-family: var(--tk-font-display); text-wrap: balance; }
+p { text-wrap: pretty; }
+img, video, canvas, svg { max-width: 100%; }
+button, input, select, textarea { font: inherit; }
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--tk-focus-ring);
+  outline-offset: 3px;
+}
+:where(button, a, input, select, textarea, [role="button"]) { -webkit-tap-highlight-color: transparent; }
+:where(button, input, select, textarea) { accent-color: var(--tk-brand-rose); }
+.app-main { min-width: 0; }
+.main-content { width: min(var(--tk-content-width), 100%); min-width: 0; }
+.panel-card, .side-card, .post-card {
+  border-color: var(--tk-border-subtle);
+}
+.button, .nav-item, .wallet-pill { transition-duration: var(--tk-motion-standard); transition-timing-function: var(--tk-ease-standard); }
+
+/* Reusable building blocks for new and existing screen work. */
+.tk-page { width: min(100%, var(--tk-content-width)); margin-inline: auto; }
+.tk-stack { display: flex; flex-direction: column; gap: var(--tk-space-4); }
+.tk-cluster { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tk-space-3); }
+.tk-surface {
+  min-width: 0;
+  color: var(--tk-text-primary);
+  background: var(--tk-surface-raised);
+  border: 1px solid var(--tk-border-subtle);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+}
+.tk-muted { color: var(--tk-text-muted); }
+.tk-eyebrow { color: var(--tk-text-muted); font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.tk-control {
+  min-height: 44px;
+  padding: 0 var(--tk-space-4);
+  color: var(--tk-text-primary);
+  background: var(--tk-surface-elevated);
+  border: 1px solid var(--tk-border-subtle);
+  border-radius: var(--tk-radius-md);
+}
+.tk-control:disabled { opacity: .52; cursor: not-allowed; }
+.tk-empty, .tk-error, .tk-success {
+  padding: var(--tk-space-4);
+  border: 1px solid var(--tk-border-subtle);
+  border-radius: var(--tk-radius-md);
+}
+.tk-empty { color: var(--tk-text-secondary); background: var(--tk-surface-elevated); }
+.tk-error { color: #ff9caf; border-color: rgba(255,90,120,.32); background: rgba(255,90,120,.08); }
+.tk-success { color: #8de4c2; border-color: rgba(85,205,157,.28); background: rgba(85,205,157,.07); }
+
+html[data-tikora-theme="light"] {
+  --tk-text-primary: #171b2b;
+  --tk-text-secondary: #4e5871;
+  --tk-text-muted: #68718a;
+  --tk-surface-canvas: #eef1f8;
+  --tk-surface-raised: #ffffff;
+  --tk-surface-elevated: #f3f5fa;
+  --tk-surface-overlay: rgba(248,250,255,.97);
+  --tk-border-subtle: rgba(31,42,71,.14);
+  --tk-focus-ring: #4c59b8;
+  --tk-shadow-card: 0 10px 28px rgba(31,42,71,.08);
+}
+html[data-tikora-theme="light"] body { color: var(--tk-text-primary); }
+html[data-tikora-theme="light"] :is(.sidebar, .topbar) { border-color: var(--tk-border-subtle); }
+html[data-tikora-theme="light"] :is(.nav-item, .topbar-search, .sidebar-account span, .icon-button) { color: var(--tk-text-secondary); }
+html[data-tikora-theme="light"] :is(.nav-item.active, .nav-item:hover) { color: var(--tk-text-primary); }
+html[data-tikora-theme="light"] :is(.panel-card, .side-card, .post-card, .tk-surface) { border-color: var(--tk-border-subtle); }
+html[data-tikora-theme="light"] :is(.panel-card p, .side-card p, .post-copy) { color: var(--tk-text-secondary); }
+html[data-tikora-theme="amoled"] {
+  --tk-surface-canvas: #000;
+  --tk-surface-raised: #080808;
+  --tk-surface-elevated: #101010;
+  --tk-border-subtle: rgba(255,255,255,.12);
+  --tk-shadow-card: none;
+}
+html[data-tikora-theme="amoled"] body { background: #000; }
+
+/* Mobile-first touch targets and safe-area handling for installed Android/iOS builds. */
+@media (max-width: 760px) {
+  .main-content { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .mobile-nav { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .mobile-nav-item { min-height: 48px; }
+  .nav-item { min-height: 44px; }
+  .topbar { padding-left: 14px; padding-right: 14px; }
+}
+@media (max-width: 380px) {
+  .topbar-actions { gap: 7px; }
+  .main-content { padding-left: 10px; padding-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
