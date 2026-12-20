@@ -8,6 +8,10 @@ const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 const screenType = app.match(/type Screen = (.+)/)?.[1]
 assert.ok(screenType, 'Screen union must exist.')
 const screens = [...screenType.matchAll(/'([^']+)'/g)].map((match) => match[1])
+const registeredBlock = app.match(/const registeredScreens: readonly Screen\\[\\] = \\[([\\s\\S]*?)\\]/)?.[1]
+assert.ok(registeredBlock, 'All destinations must be registered for visible fallback handling.')
+const registeredScreens = [...registeredBlock.matchAll(/'([^']+)'/g)].map((match) => match[1])
+assert.deepEqual([...registeredScreens].sort(), [...screens].sort(), 'Every declared screen must be in the registered screen list.')
 const start = app.indexOf('<main className="main-content">')
 const end = app.indexOf('</main>', start)
 assert.ok(start >= 0 && end > start, 'Main page renderer must exist.')
