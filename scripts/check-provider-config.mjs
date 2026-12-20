@@ -3,6 +3,29 @@ import { readFileSync } from 'node:fs'
 
 const env = readFileSync(new URL('../.env.example', import.meta.url), 'utf8')
 const paypal = readFileSync(new URL('../supabase/functions/_shared/paypal.ts', import.meta.url), 'utf8')
+const providerConfig = readFileSync(new URL('../supabase/functions/_shared/provider-config.ts', import.meta.url), 'utf8')
+const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
+const livekitParticipants = readFileSync(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8')
+const livekitHealth = readFileSync(new URL('../supabase/functions/tikora-provider-health/index.ts', import.meta.url), 'utf8')
+const livekitCleanup = readFileSync(new URL('../supabase/functions/cleanup-stale-live-rooms/index.ts', import.meta.url), 'utf8')
+const livekitRecording = readFileSync(new URL('../supabase/functions/livekit-recording/index.ts', import.meta.url), 'utf8')
+const livekitWebhook = readFileSync(new URL('../supabase/functions/livekit-recording-webhook/index.ts', import.meta.url), 'utf8')
+const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-control/index.ts', import.meta.url), 'utf8')
+
+assert.match(providerConfig, /export function isPlaceholderCredential\(/)
+assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
+assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
+assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiKey\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiSecret\)/)
+for (const [name, source] of [
+  ['participant management', livekitParticipants], ['provider health', livekitHealth],
+  ['stale-room cleanup', livekitCleanup], ['recording', livekitRecording],
+  ['recording webhook', livekitWebhook], ['admin control', livekitAdmin],
+]) assert.match(source, /isPlaceholderCredential\(/, name + ' must reject placeholder credentials.')
+assert.match(livekitHealth, /isPlaceholderCredential\(clientId\)/, 'provider health must not report placeholder PayPal client IDs as configured.')
+assert.match(livekitHealth, /isPlaceholderCredential\(clientSecret\)/, 'provider health must not report placeholder PayPal secrets as configured.')
+assert.match(livekitHealth, /isPlaceholderCredential\(webhookId\)/, 'provider health must not report placeholder PayPal webhook IDs as configured.')
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
@@ -14,11 +37,6 @@ assert.match(paypal, /https:\/\/api-m\.sandbox\.paypal\.com/)
 assert.doesNotMatch(paypal, /https:\/\/paypal\.com/)
 
 console.log('Verified separate PayPal sandbox/live API endpoints and secret placeholders without account-specific credentials.')
-
-const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
-const livekitParticipants = readFileSync(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8')
-const livekitHealth = readFileSync(new URL('../supabase/functions/tikora-provider-health/index.ts', import.meta.url), 'utf8')
-const livekitCleanup = readFileSync(new URL('../supabase/functions/cleanup-stale-live-rooms/index.ts', import.meta.url), 'utf8')
 
 // Browser clients use WSS; LiveKit server SDKs use HTTPS for RoomServiceClient.
 assert.match(env, /^VITE_LIVEKIT_URL=wss:\/\//m)

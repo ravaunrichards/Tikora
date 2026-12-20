@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { LiveKitAPI } from 'npm:livekit-server-sdk@2.21.0'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,7 +24,7 @@ function createApi() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
   const apiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
   const secret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
-  if (!url || !apiKey || !secret) throw new Error('LiveKit credentials are not configured in Supabase Edge Function secrets.')
+  if (!url || isPlaceholderCredential(apiKey) || isPlaceholderCredential(secret)) throw new Error('LiveKit credentials are not configured in Supabase Edge Function secrets.')
   return new LiveKitAPI({ host: liveKitHttpUrl(url), apiKey, secret })
 }
 

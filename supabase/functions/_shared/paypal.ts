@@ -1,3 +1,5 @@
+import { isPlaceholderCredential } from './provider-config.ts';
+
 export type PayPalEnvironment = 'live' | 'sandbox';
 
 export type PayPalConfig = {
@@ -25,10 +27,10 @@ export function getPayPalConfig(
     ? 'https://api-m.sandbox.paypal.com'
     : 'https://api-m.paypal.com';
   const missing: string[] = [];
-  if (!clientId) missing.push(prefix + '_CLIENT_ID');
-  if (!clientSecret) missing.push(prefix + '_CLIENT_SECRET');
+  if (isPlaceholderCredential(clientId)) missing.push(prefix + '_CLIENT_ID');
+  if (isPlaceholderCredential(clientSecret)) missing.push(prefix + '_CLIENT_SECRET');
   if (apiBase !== expectedApiBase) missing.push(prefix + '_API_BASE (must be exactly ' + expectedApiBase + ')');
-  if (requireWebhook && !webhookId) missing.push(prefix + '_WEBHOOK_ID');
+  if (requireWebhook && isPlaceholderCredential(webhookId)) missing.push(prefix + '_WEBHOOK_ID');
   if (missing.length > 0) {
     throw new Error('PayPal ' + environment + ' is not fully configured: set ' + missing.join(', ') + ' in Supabase Edge Function secrets.');
   }

@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { AccessToken, RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -51,7 +52,7 @@ Deno.serve(async (request: Request) => {
   const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
   const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
 
-  if (!supabaseUrl || !supabaseAnonKey || !livekitUrlRaw || !livekitApiKey || !livekitApiSecret) {
+  if (!supabaseUrl || !supabaseAnonKey || !livekitUrlRaw || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
     return jsonResponse({ error: 'LiveKit token service is not configured' }, 503)
   }
 

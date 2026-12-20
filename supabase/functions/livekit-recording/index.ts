@@ -10,6 +10,7 @@ import {
   TemplateSource,
   WebhookConfig,
 } from 'npm:livekit-server-sdk@2.21.0'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -38,7 +39,7 @@ function createLiveKitApi() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
   const apiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
   const apiSecret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
-  if (!url || !apiKey || !apiSecret) throw new Error('LiveKit credentials are not configured.')
+  if (!url || isPlaceholderCredential(apiKey) || isPlaceholderCredential(apiSecret)) throw new Error('LiveKit credentials are not configured.')
   return new LiveKitAPI({ host: liveKitHttpUrl(url), apiKey, secret: apiSecret })
 }
 
