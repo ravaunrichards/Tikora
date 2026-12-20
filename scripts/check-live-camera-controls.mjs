@@ -42,37 +42,37 @@ for (const snippet of [
 
 for (const snippet of [
   "facingMode: 'user'",
-  "publication.source === Track.Source.Camera",
-  "cameraTrack.readyState !== 'live'",
-]) assert.ok(livekit.includes(snippet), 'Missing LIVE camera capture validation: ' + snippet)
+  "publication?.track?.mediaStreamTrack",
+  "mediaTrack.readyState !== 'live'",
+  "participant.setCameraEnabled(true, baseOptions)",
+  "deviceId: camera.deviceId",
+  "mediaTrack.addEventListener('unmute', onUnmute",
+  "if (!cameraStarted)",
+]) assert.ok(livekit.includes(snippet), 'Missing resilient LIVE camera capture fallback: ' + snippet)
 
 assert.equal(packageJson.scripts['check:live-camera-controls'], 'node scripts/check-live-camera-controls.mjs')
 assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must execute camera-control regression checks')
 
 const localPreview = app.slice(app.indexOf('function LiveKitLocalPreview({'), app.indexOf('function findRemoteVideoTrack'))
 for (const snippet of [
-  "reportStatus('playing'",
-  "reportStatus('blocked'",
-  "element.addEventListener('playing', onPlaying)",
-  "element.addEventListener('error', onError)",
-  "element.addEventListener('playing', onPlaying)",
-  "void element.play().catch((error: unknown)",
-  "Camera preview could not start:",
-  "Waiting for camera video",
-  "role=\"status\"",
-  "noVideoTimeout = window.setTimeout(",
-  "Tikora is connected, but no camera video track was published.",
-  "Tikora attached your camera, but no video frames arrived.",
-  "videoHasPlayed = true",
-]) assert.ok(localPreview.includes(snippet), 'Missing visible local camera playback diagnostics: ' + snippet)
+  'room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)',
+  'room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)',
+  "element.setAttribute('webkit-playsinline', 'true')",
+  'element.muted = true',
+  'element.playsInline = true',
+  "element.addEventListener('loadedmetadata', retryPlayback)",
+  "element.addEventListener('canplay', retryPlayback)",
+  "mediaTrack?.addEventListener('unmute', retryPlayback)",
+  'void element.play().catch(() => undefined)',
+]) assert.ok(localPreview.includes(snippet), 'Missing non-blocking local camera playback recovery: ' + snippet)
 
-assert.ok(styles.includes('.livekit-preview-diagnostic {'), 'Missing visible local camera playback diagnostic styling')
+assert.ok(!localPreview.includes('livekit-preview-diagnostic'), 'Local preview must never cover the camera with a warning overlay')
 
 console.log('LIVE camera controls and local/remote video playback regression checks passed.')
 
-assert.ok(app.includes("element.addEventListener('loadedmetadata', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryVideoPlayback)")
-assert.ok(app.includes("element.addEventListener('canplay', retryVideoPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('canplay', retryVideoPlayback)")
-assert.ok(localPreview.includes('retryVideoPlayback()'), 'Missing host preview playback recovery: retryVideoPlayback()')
+assert.ok(app.includes("element.addEventListener('loadedmetadata', retryPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryPlayback)")
+assert.ok(app.includes("element.addEventListener('canplay', retryPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('canplay', retryPlayback)")
+assert.ok(localPreview.includes('const retryPlayback = () =>'), 'Missing host preview playback retry handler')
 
 for (const snippet of [
   '.livekit-participant-video {',

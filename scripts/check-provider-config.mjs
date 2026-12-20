@@ -22,6 +22,11 @@ const livekitCleanup = readFileSync(new URL('../supabase/functions/cleanup-stale
 
 // Browser clients use WSS; LiveKit server SDKs use HTTPS for RoomServiceClient.
 assert.match(env, /^VITE_LIVEKIT_URL=wss:\/\//m)
+assert.match(env, /^LIVEKIT_URL=wss:\/\//m)
+assert.match(env, /^LIVEKIT_API_KEY=replace-with-provider-secret-not-committed$/m)
+assert.match(env, /^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committed$/m)
+assert.doesNotMatch(env, /^LIVEKIT_API_(?:KEY|SECRET)=(?!replace-with-provider-secret-not-committed$).+$/m,
+  'LiveKit provider credentials must never be committed to .env.example.')
 for (const [name, source] of [
   ['token issuance', livekitToken],
   ['participant management', livekitParticipants],
