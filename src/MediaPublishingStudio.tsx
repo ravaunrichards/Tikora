@@ -259,20 +259,17 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
     setBusy(true)
     setProgress(0)
     let uploaded: MediaItem[] = []
+    let soundtrackPath: string | null = null
+    let subtitlePath: string | null = null
     try {
       uploaded = await uploadSelected('drafts')
-      const supportPaths: string[] = []
-      let soundtrackPath: string | null = null
-      let subtitlePath: string | null = null
       if (voiceoverFile) {
         soundtrackPath = 'drafts/' + userId + '/' + crypto.randomUUID() + '.' + EXTENSIONS[voiceoverFile.type]
         await uploadMedia(client, voiceoverFile, soundtrackPath, () => undefined)
-        supportPaths.push(soundtrackPath)
       }
       if (subtitleFile) {
         subtitlePath = 'drafts/' + userId + '/' + crypto.randomUUID() + '.vtt'
         await uploadMedia(client, subtitleFile, subtitlePath, () => undefined)
-        supportPaths.push(subtitlePath)
       }
       const mentioned = await resolveMentions(caption)
       const db = client as any
@@ -346,16 +343,15 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
 
   async function publish() {
     if (!client || !userId) { onNotice('Sign in to publish to Tikora.'); return }
-    if (!caption.trim() && files.length === 0) { onNotice('Add a caption or select media before publishing.'); return }
+    if (!caption.trim() && files.length === 0 && !voiceoverFile) { onNotice('Add a caption, select media or attach an audio track before publishing.'); return }
     if (busy) return
     setBusy(true)
     setProgress(0)
     let uploaded: MediaItem[] = []
+    let soundtrackPath: string | null = null
+    let subtitlePath: string | null = null
     try {
       uploaded = await uploadSelected('posts')
-      const supportPaths: string[] = []
-      let soundtrackPath: string | null = null
-      let subtitlePath: string | null = null
       if (voiceoverFile) {
         soundtrackPath = 'posts/' + userId + '/' + crypto.randomUUID() + '.' + EXTENSIONS[voiceoverFile.type]
         await uploadMedia(client, voiceoverFile, soundtrackPath, () => undefined)
