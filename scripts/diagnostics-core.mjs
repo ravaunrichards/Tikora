@@ -1,8 +1,12 @@
 export function hasProductionSupabaseConfig(env = {}) {
+  const supabaseUrl = env.VITE_SUPABASE_URL ?? '';
   const publicKey = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? '';
-  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(env.VITE_SUPABASE_URL ?? '') &&
+  const placeholderPattern = /placeholder|example|your[_-]|replace[_-]?with/i;
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(supabaseUrl) &&
+    !placeholderPattern.test(supabaseUrl) &&
     Boolean(publicKey) &&
-    !/placeholder|example|your[_-]|service_role|sb_secret_/i.test(publicKey) &&
+    !placeholderPattern.test(publicKey) &&
+    !/service_role|sb_secret_/i.test(publicKey) &&
     env.VITE_TIKORA_DEMO_MODE === 'false';
 }
 
