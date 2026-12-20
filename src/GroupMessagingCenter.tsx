@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 
@@ -114,7 +114,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
     onNotify('Group conversation created.')
   }
 
-  async function sendText(event: React.FormEvent<HTMLFormElement>) {
+  async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const body = draft.trim()
     if (!client || !session || !activeId || !body || body.length > 10000) return
