@@ -164,6 +164,15 @@ Deno.serve(async (request: Request) => {
       .eq('status', 'pending')
   }
 
+  // Remove battle eligibility as soon as the creator leaves the active Co-Host roster.
+  const { error: battleParticipantError } = await admin.from('live_battle_participants')
+    .delete()
+    .eq('room_id', room.id)
+    .eq('user_id', participantIdentity)
+  if (battleParticipantError) {
+    return jsonResponse({ error: 'Participant access was revoked, but battle membership could not be cleared' }, 500)
+  }
+
   // Also disconnect an already-published participant from the LiveKit room.
   try {
     const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
