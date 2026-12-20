@@ -34,3 +34,7 @@
   .media-library-actions { justify-content:flex-start; }
   .media-publishing-header .period-chip { white-space:normal; }
 }
+
+.post-media-carousel { display:flex; gap:8px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:thin; }
+.post-media-carousel > .post-media-frame { flex:0 0 100%; min-width:0; scroll-snap-align:start; }
+.post-media-carousel .post-media-frame img,.post-media-carousel .post-media-frame video { width:100%; display:block; object-fit:contain; }
