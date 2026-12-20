@@ -9,12 +9,10 @@ revoke truncate, references, trigger, maintain
   on all tables in schema public
   from anon, authenticated;
 
--- Supabase databases can create public tables as either postgres or supabase_admin.
--- Correct both owners' defaults so future tables do not regain these privileges.
+-- Correct defaults for the migration owner. PostgreSQL only permits changing another
+-- role's defaults to members of that role; migrations run as postgres and must not
+-- assume membership in supabase_admin.
 alter default privileges for role postgres in schema public
-  revoke truncate, references, trigger, maintain on tables from anon, authenticated;
-
-alter default privileges for role supabase_admin in schema public
   revoke truncate, references, trigger, maintain on tables from anon, authenticated;
 
 do $$
@@ -49,6 +47,7 @@ begin
     join pg_namespace n on n.oid = d.defaclnamespace
     cross join lateral aclexplode(d.defaclacl) a
     where n.nspname = 'public'
+      and d.defaclrole = 'postgres'::regrole
       and d.defaclobjtype = 'r'
       and a.grantee in ('anon'::regrole, 'authenticated'::regrole)
       and a.privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
