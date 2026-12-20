@@ -57,6 +57,9 @@ jobs:
       - name: Validate Supabase security defaults and private-profile discovery
         run: npm run check:supabase-security
 
+      - name: Validate Supabase security defaults and private-profile discovery
+        run: npm run check:supabase-security
+
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy
 
