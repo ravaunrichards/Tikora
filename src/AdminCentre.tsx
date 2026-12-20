@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { tikoraApi } from './lib/api'
 import './admin-centre.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import SupabaseControlCentre from './SupabaseControlCentre'
@@ -93,11 +94,20 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       return
     }
     setRole(grant.role as AdminRole)
+    const apiEnabled = Boolean(import.meta.env.VITE_TIKORA_API_URL)
     const [overview, userRows, reportRows, auditRows, liveProRows] = await Promise.all([
-      supabase.rpc('admin_get_dashboard'),
-      supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
-      supabase.rpc('admin_list_reports'),
-      supabase.rpc('admin_list_audit_log'),
+      apiEnabled
+        ? tikoraApi<Dashboard>('/v1/admin/dashboard').then(data => ({ data, error: null }))
+        : supabase.rpc('admin_get_dashboard'),
+      apiEnabled
+        ? tikoraApi<Account[]>('/v1/admin/accounts?search=' + encodeURIComponent(search.trim())).then(data => ({ data, error: null }))
+        : supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
+      apiEnabled
+        ? tikoraApi<Report[]>('/v1/admin/reports').then(data => ({ data, error: null }))
+        : supabase.rpc('admin_list_reports'),
+      apiEnabled
+        ? tikoraApi<AuditEntry[]>('/v1/admin/audit-log').then(data => ({ data, error: null }))
+        : supabase.rpc('admin_list_audit_log'),
       supabase.from('user_badges').select('user_id').eq('badge_id', 'live_pro'),
     ])
     const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error ?? liveProRows.error
@@ -139,9 +149,13 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       if (!reason) return
     } else if (!window.confirm('Restore this account to its previous active/deactivated state?')) return
     await runAction(
-      () => supabase!.rpc('admin_set_account_status', {
-        p_user_id: account.user_id, p_status: banning ? 'banned' : 'active', p_reason: reason ?? undefined,
-      }),
+      () => import.meta.env.VITE_TIKORA_API_URL
+        ? tikoraApi<boolean>('/v1/admin/accounts/' + account.user_id + '/status', {
+            method: 'PATCH', body: { status: banning ? 'banned' : 'active', reason: reason ?? '' },
+          }).then(() => ({ error: null }))
+        : supabase!.rpc('admin_set_account_status', {
+            p_user_id: account.user_id, p_status: banning ? 'banned' : 'active', p_reason: reason ?? undefined,
+          }),
       banning ? 'Account banned. The restriction is enforced by Tikora account-lifecycle checks.' : 'Account restriction lifted.',
     )
   }
@@ -165,7 +179,12 @@ export default function AdminCentre({ session }: { session: Session | null }) {
 
   async function updateReport(report: Report, status: string) {
     if (!supabase) return
-    await runAction(() => supabase!.rpc('admin_update_report', { p_report_id: report.report_id, p_status: status }), 'Report status updated.')
+    await runAction(
+      () => import.meta.env.VITE_TIKORA_API_URL
+        ? tikoraApi<boolean>('/v1/admin/reports/' + report.report_id, { method: 'PATCH', body: { status } }).then(() => ({ error: null }))
+        : supabase!.rpc('admin_update_report', { p_report_id: report.report_id, p_status: status }),
+      'Report status updated.',
+    )
   }
 
   async function updateAdminRole(event: FormEvent<HTMLFormElement>) {
