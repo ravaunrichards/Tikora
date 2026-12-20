@@ -47,20 +47,6 @@
   --purple: var(--tk-brand-violet);
   --gold: var(--tk-brand-gold);
   --radius: var(--tk-radius-xl);
-  /* Compatibility aliases consumed by the established screen styles. */
-  --bg: var(--tk-surface-canvas);
-  --panel: var(--tk-surface-raised);
-  --panel-soft: var(--tk-surface-elevated);
-  --panel-border: var(--tk-border-subtle);
-  --muted: var(--tk-text-muted);
-  --muted-soft: var(--tk-text-muted);
-  --white: var(--tk-text-primary);
-  --pink: var(--tk-brand-rose);
-  --pink-soft: #ff80ac;
-  --cyan: var(--tk-brand-cyan);
-  --purple: var(--tk-brand-violet);
-  --gold: var(--tk-brand-gold);
-  --radius: var(--tk-radius-xl);
 }
 html { scroll-behavior: smooth; }
 body { font-family: var(--tk-font-body); color: var(--tk-text-primary); }
