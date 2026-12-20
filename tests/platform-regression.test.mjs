@@ -133,3 +133,46 @@ test('PayPal webhook rejects unverified and mismatched payment events', () => {
   assert.match(source, /payment event does not match a Tikora order/i);
   assert.match(source, /credit_tikora_wallet_topup/);
 });
+
+
+test('messaging gateway authenticates active users and forwards only the caller session to Supabase', () => {
+  const source = read('infrastructure/rebuild-v2/src/server.js');
+  const userAuthStart = source.indexOf('async function userFor(req)');
+  const restStart = source.indexOf('async function rest(path,authorization,init={})');
+  const rpcStart = source.indexOf('async function rpc(fn,authorization,payload={})');
+  assert.ok(userAuthStart >= 0 && restStart > userAuthStart && rpcStart > restStart);
+  const userAuth = source.slice(userAuthStart, restStart);
+  const restHelper = source.slice(restStart, rpcStart);
+  assert.match(userAuth, /Authorization required/);
+  assert.match(userAuth, /auth\/v1\/user/);
+  assert.match(userAuth, /rpc\/is_tikora_account_active/);
+  assert.match(userAuth, /This Tikora account is not active/);
+  assert.match(restHelper, /headers=\{apikey:anon,authorization/);
+  assert.doesNotMatch(restHelper, /secret|service_role/i, 'user-scoped REST calls must not use the gateway service token');
+});
+
+test('direct-message creation derives sender identity from the authenticated session', () => {
+  const source = read('infrastructure/rebuild-v2/src/server.js');
+  const start = source.indexOf('if(req.method==="POST"&&url.pathname==="/v1/messages")');
+  const end = source.indexOf('const readMatch=', start);
+  assert.ok(start >= 0 && end > start, 'messaging POST route must exist');
+  const route = source.slice(start, end);
+  assert.match(route, /uuidPattern\.test\(recipient\)/);
+  assert.match(route, /recipient===auth\.user\.id/);
+  assert.match(route, /body\.length>4000/);
+  assert.match(route, /sender_id:auth\.user\.id/);
+  assert.doesNotMatch(route, /sender_id\s*:\s*payload\.sender_id/, 'clients must not choose the sender identity');
+  assert.match(route, /rest\("dm_messages",auth\.authorization/);
+});
+
+test('direct-message reads and read receipts remain scoped to the two participants', () => {
+  const source = read('infrastructure/rebuild-v2/src/server.js');
+  const messagingStart = source.indexOf('if(role==="messaging")');
+  const moderationStart = source.indexOf('if(role==="moderation")', messagingStart);
+  assert.ok(messagingStart >= 0 && moderationStart > messagingStart);
+  const routes = source.slice(messagingStart, moderationStart);
+  assert.match(routes, /sender_id\.eq\.\s*"?\+auth\.user\.id/);
+  assert.match(routes, /recipient_id\.eq\.\s*"?\+auth\.user\.id/);
+  assert.match(routes, /recipient_id=eq\.\+auth\.user\.id/);
+  assert.match(routes, /PATCH/);
+});
