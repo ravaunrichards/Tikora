@@ -10,7 +10,7 @@ Requirements:
 Run:
 
 \`\`\`bash
-npm install
+npm ci
 npm run dev
 \`\`\`
 
@@ -141,7 +141,7 @@ The Rankings → League guide includes the supplied League D2–D5 fragment thre
 
 ## 13. Secure wallet top-ups
 
-Migration 021 adds admin-configured wallet packages and a server-side PayPal checkout flow. Deploy and configure it only after reviewing [PAYMENTS.md](PAYMENTS.md). Packages are inactive by default; set approved coin quantities and prices before activating them. The app never stores card numbers, expiration dates or security codes, and does not provide saved-card vaulting.
+Migration 021 adds admin-configured wallet packages and a server-side PayPal checkout flow. Deploy and configure it only after reviewing [PAYMENTS.md](PAYMENTS.md). New package rows are inactive by default. The connected production database currently contains seven active USD packages and custom coin purchases enabled from 100 to 100,000 coins; confirm PayPal sandbox/live readiness before relying on checkout. The app never stores card numbers, expiration dates or security codes, and does not provide saved-card vaulting.
 
 The order/capture Edge Functions use Supabase authentication and a server-only service-role client. PayPal's signed `PAYMENT.CAPTURE.COMPLETED` webhook is verified before the same idempotent database function can credit a wallet. Client-side users cannot insert payment orders, update package prices or credit their own balances.
 
