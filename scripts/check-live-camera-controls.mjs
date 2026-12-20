@@ -45,8 +45,8 @@ assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must exec
 
 const localPreview = app.slice(app.indexOf('function LiveKitLocalPreview({'), app.indexOf('function findRemoteVideoTrack'))
 for (const snippet of [
-  "setPlaybackStatus('playing'",
-  "setPlaybackStatus('blocked'",
+  "reportStatus('playing'",
+  "reportStatus('blocked'",
   "element.addEventListener('playing', onPlaying)",
   "element.addEventListener('error', onError)",
   "element.play().then(",
