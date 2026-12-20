@@ -187,7 +187,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
         <div><div className="eyebrow">COMMUNITY CONVERSATIONS</div><h2 style={{ margin: '4px 0' }}>Group messages</h2><p style={{ margin: 0, opacity: .75 }}>Private, persistent conversations with your selected Tikora members.</p></div>
         <span className="online-indicator">● Supabase connected</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(240px, 2fr)', gap: 14, marginTop: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 14, marginTop: 16 }}>
         <aside style={{ display: 'grid', alignContent: 'start', gap: 8 }}>
           <strong>Your groups</strong>
           {groups.map((group) => <button key={group.id} type="button" className={activeId === group.id ? 'button button-primary' : 'button button-soft'} onClick={() => setActiveId(group.id)}>{group.title}</button>)}
