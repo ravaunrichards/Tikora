@@ -36,13 +36,15 @@ async function checkLiveKit() {
   }
 }
 
-async function checkPayPal(appUrl: string) {
-  const clientId = Deno.env.get('PAYPAL_CLIENT_ID') ?? ''
-  const clientSecret = Deno.env.get('PAYPAL_CLIENT_SECRET') ?? ''
-  const apiBase = (Deno.env.get('PAYPAL_API_BASE') ?? '').replace(/\/$/, '')
-  const webhookId = Deno.env.get('PAYPAL_WEBHOOK_ID') ?? ''
-  const apiBaseValid = apiBase === 'https://api-m.paypal.com' ||
-    apiBase === 'https://api-m.sandbox.paypal.com'
+async function checkPayPal(appUrl: string, environment: 'live' | 'sandbox') {
+  const prefix = environment === 'sandbox' ? 'PAYPAL_SANDBOX' : 'PAYPAL_LIVE'
+  const legacy = environment === 'live'
+  const clientId = Deno.env.get(prefix + '_CLIENT_ID') ?? (legacy ? Deno.env.get('PAYPAL_CLIENT_ID') : undefined) ?? ''
+  const clientSecret = Deno.env.get(prefix + '_CLIENT_SECRET') ?? (legacy ? Deno.env.get('PAYPAL_CLIENT_SECRET') : undefined) ?? ''
+  const apiBase = (Deno.env.get(prefix + '_API_BASE') ?? (legacy ? Deno.env.get('PAYPAL_API_BASE') : undefined) ?? '').replace(/\/$/, '')
+  const webhookId = Deno.env.get(prefix + '_WEBHOOK_ID') ?? (legacy ? Deno.env.get('PAYPAL_WEBHOOK_ID') : undefined) ?? ''
+  const expectedApiBase = environment === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'
+  const apiBaseValid = apiBase === expectedApiBase
   const appUrlValid = (() => {
     try {
       const parsed = new URL(appUrl)
@@ -123,15 +125,18 @@ Deno.serve(async (request: Request) => {
 
   const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url')
   const appUrl = !appUrlError && typeof configuredAppUrl === 'string' ? configuredAppUrl : ''
-  const [livekit, paypal] = await Promise.all([checkLiveKit(), checkPayPal(appUrl)])
-  const ready = livekit.connected && paypal.oauthConnected &&
-    paypal.webhookRegistered && paypal.webhookCaptureEventSubscribed &&
-    paypal.checkoutReturnUrlConfigured
+  const [livekit, paypalSandbox, paypalLive] = await Promise.all([
+    checkLiveKit(), checkPayPal(appUrl, 'sandbox'), checkPayPal(appUrl, 'live'),
+  ])
+  const ready = livekit.connected && paypalSandbox.oauthConnected &&
+    paypalSandbox.webhookRegistered && paypalSandbox.webhookCaptureEventSubscribed &&
+    paypalSandbox.checkoutReturnUrlConfigured
 
   return json({
     ready,
     checkedAt: new Date().toISOString(),
     livekit,
-    paypal,
+    paypalSandbox,
+    paypalLive,
   })
 })
