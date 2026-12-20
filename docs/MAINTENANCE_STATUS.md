@@ -9,7 +9,7 @@ This is a point-in-time audit. Re-run the checks before a production release; pr
 
 ## Repository and CI maintenance changes in this branch
 
-- Updated verified patch releases: `@supabase/supabase-js` 2.120.0 → 2.120.1; React and React DOM 19.3.0 → 19.3.1; `@types/react` 19.3.3 → 19.3.4; Vite 8.4.2 → 8.4.4. Updated Supabase imports in all 17 Edge Function sources to 2.120.1 and LiveKit server SDK imports to 2.21.0 where used. Synced the latest PayPal sandbox-first defaults, separate sandbox/live provider-health checks and `PAYPAL_SANDBOX_*` / `PAYPAL_LIVE_*` secret names from the concurrent main-branch update; the corresponding production functions were not redeployed.
+- Updated verified patch releases: `@supabase/supabase-js` 2.120.0 → 2.120.1; React and React DOM 19.3.0 → 19.3.1; `@types/react` 19.3.3 → 19.3.4; Vite 8.4.2 → 8.4.4. Updated Supabase imports in all 17 Edge Function sources to 2.120.1 and LiveKit server SDK imports to 2.21.0 where used. Synced the environment-specific PayPal configuration and `PAYPAL_SANDBOX_*` / `PAYPAL_LIVE_*` secret names; PR #232 subsequently corrected omitted-environment checkout defaults to LIVE. The corresponding production Edge Functions were not redeployed.
 - Kept major-version-sensitive TypeScript, Capacitor, LiveKit and Supabase CLI versions pinned pending compatibility testing. TypeScript 7 is a major-version change and should be assessed separately rather than silently introduced.
 - Updated GitHub Actions to current Node 24-compatible major releases: checkout v7, setup-node v7, setup-java v6, Gradle setup v6, upload-artifact v7 and softprops/action-gh-release v3.
 - Added weekly Dependabot checks for npm dependencies and GitHub Actions.
