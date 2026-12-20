@@ -154,7 +154,7 @@ jobs:
           retention-days: 90
 
       - name: Publish or refresh the stable latest Android release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.supabase-env.outputs.production_supabase_configured == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: android-latest
