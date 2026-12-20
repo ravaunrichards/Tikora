@@ -92,6 +92,12 @@ function makeServer(options={}){
     result=await rest("dm_messages?id=eq."+readMatch[1]+"&recipient_id=eq."+auth.user.id,auth.authorization,{method:"PATCH",headers:{"prefer":"return=representation"},body:JSON.stringify({read_at:new Date().toISOString()})});
     return send(res,result.status,parse(result.body),id);
    }
+   if(req.method==="GET"&&url.pathname==="/v1/inbox/preferences"){
+    const peer=String(url.searchParams.get("peer_id")||"");
+    if(!uuidPattern.test(peer)||peer===auth.user.id)return send(res,400,{error:"A valid peer_id is required"},id);
+    result=await rest("tikora_inbox_preferences?select=peer_id,muted_messages,muted_calls,pinned,bubble_style,alert_tone,updated_at&user_id=eq."+auth.user.id+"&peer_id=eq."+peer,auth.authorization);
+    return send(res,result.status,parse(result.body),id);
+   }
    if(req.method==="PATCH"&&url.pathname==="/v1/inbox/preferences"){
     const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
     if(!uuidPattern.test(String(payload.peer_id||"")))return send(res,400,{error:"A valid peer_id is required"},id);
