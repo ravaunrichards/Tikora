@@ -51,9 +51,21 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
   retry = () => this.setState({ hasError: false, diagnosticId: null })
 
   render() {
-    // Keep the root boundary to contain render crashes and retain diagnostics,
-    // but do not replace the LIVE experience with the legacy recovery panel.
-    if (this.state.hasError) return null
+    if (this.state.hasError) return (
+      <main className="app-error-screen" role="alert" aria-live="assertive">
+        <section className="app-error-card">
+          <div className="app-error-mark" aria-hidden="true">!</div>
+          <p className="eyebrow">TIKORA RECOVERY</p>
+          <h1>This screen couldn't be displayed.</h1>
+          <p>Tikora caught an application error instead of leaving you with a black screen. Retry the app or reload it, then share the diagnostic reference with support if the problem continues.</p>
+          {this.state.diagnosticId && <p className="app-error-diagnostic">Diagnostic reference: <strong>{this.state.diagnosticId}</strong></p>}
+          <div className="app-error-actions">
+            <button type="button" className="button button-primary" onClick={this.retry}>Try again</button>
+            <button type="button" className="button button-soft" onClick={() => window.location.reload()}>Reload Tikora</button>
+          </div>
+        </section>
+      </main>
+    )
     return this.props.children
   }
 }
