@@ -1,0 +1,39 @@
+name: Generate DM privacy migration
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    if: "!contains(github.event.head_commit.message || github.event.pull_request.head.ref, '[skip dm migration generator]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.6.0
+
+      - name: Generate migration filename using Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration new enforce_dm_message_privacy
+          path=$(find supabase/migrations -maxdepth 1 -type f -name '*_enforce_dm_message_privacy.sql' -print -quit)
+          test -n "$path"
+          echo "Generated migration path: $path"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$path"
+          git commit -m "chore: generate DM privacy migration filename [skip dm migration generator]"
+          git push origin HEAD:fix/enforce-dm-recipient-privacy-20261220
