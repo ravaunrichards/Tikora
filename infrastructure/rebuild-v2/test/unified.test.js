@@ -11,3 +11,63 @@ test("gateway forwards user JWT and injects trusted service secret",async()=>{le
 test("gateway readiness fails closed when downstream services are missing",async()=>withServer({role:"api-gateway",env:{TIKORA_SERVICE_TOKEN:"secret"}},async base=>{const r=await fetch(base+"/ready");assert.equal(r.status,503);assert.equal((await r.json()).missingServices.length,9);}));
 
 test("legacy per-service token remains a migration fallback",async()=>withServer({role:"api-gateway",env:{TIKORA_SERVICE_TOKEN:"legacy-secret"}},async base=>{const r=await fetch(base+"/v1/unknown/x");assert.equal(r.status,404);}));
+
+const TEST_USER="11111111-1111-4111-8111-111111111111";
+const TEST_PEER="22222222-2222-4222-8222-222222222222";
+function supabaseMock(onRest){
+ return async(url,init={})=>{
+  if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:TEST_USER,email:"user@example.test"}),{status:200,headers:{"content-type":"application/json"}});
+  return onRest(String(url),init)||new Response("[]",{status:200,headers:{"content-type":"application/json"}});
+ };
+}
+const domainEnv={TIKORA_SERVICE_TOKEN:"gateway-secret",SUPABASE_URL:"https://supabase.test",SUPABASE_ANON_KEY:"public-key"};
+const domainHeaders={"authorization":"Bearer user-jwt","x-tikora-service-token":"gateway-secret","content-type":"application/json"};
+test("messaging sends direct messages through caller JWT and RLS",async()=>{
+ let seen;
+ const fetchImpl=supabaseMock((url,init)=>{seen={url,init};return new Response(JSON.stringify([{id:"message-1"}]),{status:201,headers:{"content-type":"application/json"}});});
+ await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/messages",{method:"POST",headers:domainHeaders,body:JSON.stringify({recipient_id:TEST_PEER,body:"Hello Tikora"})});
+  assert.equal(r.status,201);
+  assert.match(seen.url,/\/rest\/v1\/dm_messages$/);
+  assert.equal(seen.init.headers.authorization,"Bearer user-jwt");
+  assert.deepEqual(JSON.parse(seen.init.body),{sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Hello Tikora",media_path:null});
+ });
+});
+test("messaging builds conversation summaries from RLS-filtered messages",async()=>{
+ const fetchImpl=supabaseMock((url)=>new Response(JSON.stringify([
+  {id:"m1",sender_id:TEST_PEER,recipient_id:TEST_USER,body:"Latest",created_at:"2026-12-20T10:00:00Z",read_at:null},
+  {id:"m0",sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Earlier",created_at:"2026-12-20T09:00:00Z",read_at:"2026-12-20T09:01:00Z"}
+ ]),{status:200,headers:{"content-type":"application/json"}}));
+ await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/conversations",{headers:domainHeaders});
+  const data=await r.json();assert.equal(r.status,200);assert.equal(data.conversations.length,1);
+  assert.equal(data.conversations[0].peer_id,TEST_PEER);assert.equal(data.conversations[0].unread_count,1);
+ });
+});
+test("moderation submits reports through the existing guarded RPC",async()=>{
+ let seen;
+ const fetchImpl=supabaseMock((url,init)=>{seen={url,init};return new Response('"report-id"',{status:200,headers:{"content-type":"application/json"}});});
+ await withServer({role:"moderation",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/reports",{method:"POST",headers:domainHeaders,body:JSON.stringify({reported_user_id:TEST_PEER,reason:"Harassment or bullying",details:"Repeated abusive messages"})});
+  assert.equal(r.status,200);assert.match(seen.url,/rpc\/submit_tikora_user_report$/);
+  assert.equal(seen.init.headers.authorization,"Bearer user-jwt");
+  assert.equal(JSON.parse(seen.init.body).p_reported_user_id,TEST_PEER);
+ });
+});
+test("admin moderation routes delegate authorization to existing admin RPCs",async()=>{
+ let seen;
+ const fetchImpl=supabaseMock((url,init)=>{seen={url,init};return new Response("[]",{status:200,headers:{"content-type":"application/json"}});});
+ await withServer({role:"admin",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/reports",{headers:domainHeaders});
+  assert.equal(r.status,200);assert.match(seen.url,/rpc\/admin_list_reports$/);
+  assert.equal(seen.init.headers.authorization,"Bearer user-jwt");
+ });
+});
+test("messaging rejects invalid recipients before calling Supabase",async()=>{
+ let restCalls=0;
+ const fetchImpl=supabaseMock(()=>{restCalls++;return new Response("[]",{status:200});});
+ await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/messages",{method:"POST",headers:domainHeaders,body:JSON.stringify({recipient_id:"not-a-uuid",body:"Hello"})});
+  assert.equal(r.status,400);assert.equal(restCalls,0);
+ });
+});
