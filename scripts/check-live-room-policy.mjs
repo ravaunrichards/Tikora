@@ -11,7 +11,7 @@ assert.ok(restoreMigration.includes('create policy "hosts can read their own liv
 assert.ok(restoreMigration.includes('for select\nto authenticated\nusing (host_id = (select auth.uid()))'))
 assert.doesNotMatch(restoreMigration, /drop table|truncate|delete from|alter table/i)
 
-const consolidatedMigration = read('supabase/migrations/20261219230000_consolidate_live_room_select_policies.sql')
+const consolidatedMigration = read('supabase/migrations/20261219225029_consolidate_live_room_select_policies.sql')
 
 assert.ok(consolidatedMigration.includes('drop policy if exists "live rooms are visible to their audience and members" on public.live_rooms'))
 assert.ok(consolidatedMigration.includes('drop policy if exists "hosts can read their own live rooms" on public.live_rooms'))
