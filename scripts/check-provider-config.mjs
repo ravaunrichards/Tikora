@@ -15,7 +15,7 @@ const livekitRecording = read('../supabase/functions/livekit-recording/index.ts'
 const livekitWebhook = read('../supabase/functions/livekit-recording-webhook/index.ts')
 const livekitAdmin = read('../supabase/functions/livekit-admin-control/index.ts')
 
-assert.match(providerConfig, /export function isPlaceholderCredential\\(/)
+assert.match(providerConfig, /export function isPlaceholderCredential\(/)
 assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY/)
 assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
 assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
@@ -31,28 +31,28 @@ for (const name of [
     name + ' must remain a placeholder in the committed environment reference.')
 }
 assert.match(envReference, /^VITE_SUPABASE_ANON_KEY=replace-with-public-supabase-anon-key$/m)
-assert.match(envReference, /^VITE_LIVEKIT_URL=wss:\\/\\/your-livekit-host$/m)
+assert.match(envReference, /^VITE_LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
 
 assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
-assert.match(env, /^LIVEKIT_URL=wss:\\/\\/your-livekit-host$/m)
+assert.match(env, /^LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
 assert.match(env, /^LIVEKIT_API_KEY=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_LIVE_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_LIVE_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\\/\\/api-m\\.sandbox\\.paypal\\.com$/m)
-assert.match(env, /^PAYPAL_LIVE_API_BASE=https:\\/\\/api-m\\.paypal\\.com$/m)
+assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
+assert.match(env, /^PAYPAL_LIVE_API_BASE=https:\/\/api-m\.paypal\.com$/m)
 assert.doesNotMatch(env, /^LIVEKIT_API_(?:KEY|SECRET)=(?!replace-with-provider-secret-not-committed$).+$/m)
 
-assert.match(paypal, /isPlaceholderCredential\\(clientId\\)/)
-assert.match(paypal, /isPlaceholderCredential\\(clientSecret\\)/)
-assert.match(livekitToken, /isPlaceholderCredential\\(livekitApiKey\\)/)
-assert.match(livekitToken, /isPlaceholderCredential\\(livekitApiSecret\\)/)
+assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
+assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiKey\)/)
+assert.match(livekitToken, /isPlaceholderCredential\(livekitApiSecret\)/)
 for (const [name, source] of [
   ['participant management', livekitParticipants], ['provider health', livekitHealth],
   ['stale-room cleanup', livekitCleanup], ['recording', livekitRecording],
   ['recording webhook', livekitWebhook], ['admin control', livekitAdmin],
-]) assert.match(source, /isPlaceholderCredential\\(/, name + ' must reject placeholder credentials.')
+]) assert.match(source, /isPlaceholderCredential\(/, name + ' must reject placeholder credentials.')
 
 console.log('Provider configuration examples contain placeholders only; runtime guards reject placeholder credentials.')
