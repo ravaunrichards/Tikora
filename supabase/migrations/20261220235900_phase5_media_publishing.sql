@@ -325,7 +325,7 @@ using (
   bucket_id = 'tikora-media'
   and (
     (
-      (storage.foldername(name))[1] = 'posts'
+      (storage.foldername(name))[1] in ('posts','drafts')
       and exists (
         select 1 from public.posts p
         where p.media_path = storage.objects.name
