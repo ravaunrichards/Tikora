@@ -3261,3 +3261,20 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   background: #ff7181;
   box-shadow: 0 0 0 4px rgba(255,113,129,.12);
 }
+
+.livekit-participant-reconnecting {
+  position: absolute;
+  z-index: 4;
+  top: 9px;
+  left: 9px;
+  max-width: calc(100% - 18px);
+  padding: 5px 8px;
+  border: 1px solid rgba(246,190,93,.36);
+  border-radius: 999px;
+  color: #ffe0a4;
+  background: rgba(20,18,13,.78);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .15px;
+  backdrop-filter: blur(8px);
+}
