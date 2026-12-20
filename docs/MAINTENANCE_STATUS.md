@@ -86,6 +86,20 @@ The 12 RLS-enabled/no-policy tables are:
 
 These are advisor findings, not automatic instructions to revoke grants, add permissive policies, or drop indexes. Review each function's authorization checks and grants, confirm each table's intended service-only access, enable leaked-password protection after confirming the desired Auth policy, and assess moving `pg_net` only after checking extension dependencies. Do not drop unused indexes without representative production workload evidence.
 
+## Render static-site deployment
+
+The connected Render workspace has one Tikora static site:
+
+- Service: `tikora`
+- Public URL: `https://tikora-88n5.onrender.com`
+- Branch: `main`
+- Auto-deploy: enabled on commit
+- Build command: `npm ci && npm run build`
+- Publish directory: `dist`
+- Latest confirmed live deploy at audit time: commit `960922af`, completed 2026-12-20 00:54 UTC.
+
+The current GitHub main branch at audit time is commit `536da776`, but Render's event/deploy history showed no deploy after the 00:54 build. The current main branch did not yet contain `package-lock.json`, although Render's build command requires `npm ci`. This PR adds the lockfile; after it is merged, confirm the Render auto-deploy builds the new main commit successfully. Do not manually trigger a deployment from the pre-lockfile main branch. Render environment-variable names were inspected without exposing values; no variables were changed or removed because several legacy-looking names may still be referenced by deployment code.
+
 ## External services and deployment boundaries
 
 This audit did not perform authenticated end-to-end transactions against LiveKit, PayPal, Render, Google Play or the Android signing service. The protected provider-health endpoint was not invoked; the database currently has seven active USD coin packages and custom purchases enabled from 100 to 100,000 coins, but that does not prove PayPal checkout connectivity. An ACTIVE Edge Function and a successful build do not prove the provider credentials, webhook registrations, merchant account, deployment target or signed release are operational. Verify each provider through its dedicated health/admin controls before enabling real transactions or LIVE features.
