@@ -5,6 +5,12 @@ import './diagnostics-centre.css'
 type CheckStatus = 'passed' | 'failed' | 'warning'
 type Check = { id: string; label: string; status: CheckStatus; detail: string; checkedAt: string }
 type CheckResult = Omit<Check, 'checkedAt'>
+type ProviderHealth = {
+  configured?: boolean; connected?: boolean; oauthConnected?: boolean;
+  webhookIdConfigured?: boolean; webhookRegistered?: boolean;
+  webhookCaptureEventSubscribed?: boolean; checkoutReturnUrlConfigured?: boolean;
+  detail?: string;
+}
 
 function safeMessage(value: unknown) {
   const message = value instanceof Error ? value.message : String(value ?? 'Unknown error')
@@ -98,7 +104,7 @@ export default function DiagnosticsCentre() {
             detail?: string;
           }> } | null)?.providers
           if (!providers) throw new Error('Provider diagnostics returned an incomplete response.')
-          const checks: Array<[string, string, typeof providers[string], boolean]> = [
+          const checks: Array<[string, string, ProviderHealth, boolean]> = [
             ['livekit', 'LiveKit', providers.livekit ?? {}, Boolean(providers.livekit?.connected)],
             ['paypal-sandbox', 'PayPal Sandbox', providers.paypalSandbox ?? {}, Boolean(providers.paypalSandbox?.oauthConnected && providers.paypalSandbox?.webhookRegistered && providers.paypalSandbox?.webhookCaptureEventSubscribed)],
             ['paypal-live', 'PayPal LIVE', providers.paypalLive ?? {}, Boolean(providers.paypalLive?.oauthConnected && providers.paypalLive?.webhookRegistered && providers.paypalLive?.webhookCaptureEventSubscribed)],
