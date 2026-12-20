@@ -41,7 +41,7 @@ Deno.serve(async (request: Request) => {
   const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
   const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
 
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || isPlaceholderCredential(livekitUrl) || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !livekitUrl || isPlaceholderCredential(livekitUrl) || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
     return jsonResponse({ error: 'Participant management service is not configured' }, 503)
   }
 
