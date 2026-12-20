@@ -31,7 +31,7 @@ assert.ok(css.includes('--surface: var(--tk-surface-raised)'), 'Admin and infras
 assert.ok(css.includes('--border: var(--tk-border-subtle)'), 'Admin and infrastructure panels must use the shared semantic border token.')
 assert.ok(css.includes('html[data-tikora-theme="light"] .sidebar'), 'The application shell must adapt to the saved light appearance.')
 assert.ok(css.includes('html[data-tikora-theme="light"] .mobile-nav'), 'Mobile navigation must adapt to the saved light appearance.')
-assert.ok(css.includes('html[data-tikora-theme="light"] .modal-card'), 'Dialogs must adapt to the saved light appearance.')
+assert.ok(/html\\[data-tikora-theme="light"\\]\\s*:is\\([\\s\\S]*?\\.modal-card/.test(css), 'Dialogs must be included in the saved light appearance surface overrides.')
 assert.ok(css.includes('@media (pointer: coarse)'), 'Touch-first navigation sizing must be defined.')
 assert.ok(css.includes('@keyframes tk-enter') && css.includes('@keyframes tk-pulse'), 'Opt-in platform motion primitives must be available.')
 assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Reduced-motion accessibility support is required.')
