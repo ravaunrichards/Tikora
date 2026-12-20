@@ -24,7 +24,7 @@ This checklist records the live production state and the remaining provider-owne
 - The historical production test recorded HTTP 200 for a valid token and HTTP 401 for an invalid token. This maintenance audit verified that both cleanup cron jobs remain active, but did not repeat those HTTP probes.
 - Keep the scheduler and Vault entries intact. Do not add a second scheduler or duplicate cleanup implementation.
 
-## LiveKit — credentials still required
+## LiveKit — provider readiness to verify
 
 Required Supabase Edge Function secrets:
 
@@ -43,7 +43,7 @@ After credentials are configured, test authenticated token issuance, two-host/co
 
 The public browser variable `VITE_LIVEKIT_URL` should be set to the matching LiveKit URL on the Render static site after the provider URL is known. Never put the API key or API secret in a browser variable.
 
-## LiveKit Egress recordings — provider setup required
+## LiveKit Egress recordings — configuration and capacity verification required
 
 The repository and production project now contain authenticated start/stop controls, a deployed signature-verified Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
 
