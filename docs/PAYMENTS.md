@@ -17,15 +17,19 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 2. Create the PayPal REST app for the environment you intend to activate. Configure the following as Supabase Edge Function secrets (never as `VITE_*` browser variables):
 
    ```bash
-   supabase secrets set PAYPAL_CLIENT_ID=<paypal-client-id>
-   supabase secrets set PAYPAL_CLIENT_SECRET=<paypal-client-secret>
-   supabase secrets set PAYPAL_API_BASE=https://api-m.sandbox.paypal.com
-   supabase secrets set PAYPAL_WEBHOOK_ID=<paypal-webhook-id>
+   supabase secrets set PAYPAL_SANDBOX_CLIENT_ID=<sandbox-client-id>
+   supabase secrets set PAYPAL_SANDBOX_CLIENT_SECRET=<sandbox-client-secret>
+   supabase secrets set PAYPAL_SANDBOX_API_BASE=https://api-m.sandbox.paypal.com
+   supabase secrets set PAYPAL_SANDBOX_WEBHOOK_ID=<sandbox-webhook-id>
+   supabase secrets set PAYPAL_LIVE_CLIENT_ID=<live-client-id>
+   supabase secrets set PAYPAL_LIVE_CLIENT_SECRET=<live-client-secret>
+   supabase secrets set PAYPAL_LIVE_API_BASE=https://api-m.paypal.com
+   supabase secrets set PAYPAL_LIVE_WEBHOOK_ID=<live-webhook-id>
    ```
 
    The public checkout return URL is already stored in Supabase Vault as `tikora_app_url` and currently points to the verified Render site `https://tikora-88n5.onrender.com`. The checkout function reads it through a service-role-only RPC; do not add a duplicate `TIKORA_APP_URL` Edge Function secret. Update the Vault secret if the production domain changes.
 
-   For live mode, use the live app credentials and set `PAYPAL_API_BASE=https://api-m.paypal.com`. The API base is allow-listed by the Edge Function; arbitrary hosts are rejected.
+   Use the sandbox webhook endpoint `/functions/v1/paypal-webhook-sandbox` with `PAYPAL_SANDBOX_WEBHOOK_ID`; use the live endpoint `/functions/v1/paypal-webhook` with `PAYPAL_LIVE_WEBHOOK_ID`. Each environment has its own credentials and allow-listed API base. Legacy `PAYPAL_*` aliases are supported for existing live deployments only.
 
 3. Deploy the functions:
 
@@ -33,6 +37,7 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
    supabase functions deploy paypal-create-order
    supabase functions deploy paypal-capture-order
    supabase functions deploy paypal-webhook
+   supabase functions deploy paypal-webhook-sandbox
    ```
 
 4. In the PayPal developer dashboard, register a webhook pointing to:
@@ -41,13 +46,13 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
    https://<your-supabase-project-ref>.supabase.co/functions/v1/paypal-webhook
    ```
 
-   Subscribe to `PAYMENT.CAPTURE.COMPLETED` and save the webhook ID as `PAYPAL_WEBHOOK_ID`. The handler verifies the original event body with PayPal before it processes any capture. The endpoint has JWT verification disabled only because PayPal calls it directly; it verifies every event using PayPal's signature-verification API before processing it.
+   Subscribe to `PAYMENT.CAPTURE.COMPLETED` and save the sandbox webhook ID as `PAYPAL_SANDBOX_WEBHOOK_ID` or the live webhook ID as `PAYPAL_LIVE_WEBHOOK_ID`, matching the endpoint. The handler verifies the original event body with PayPal before it processes any capture. The endpoint has JWT verification disabled only because PayPal calls it directly; it verifies every event using PayPal's signature-verification API before processing it.
 
-5. Test the complete return, capture and webhook path with a sandbox buyer and merchant. Confirm the wallet increases once when both the browser capture and webhook arrive. Only then configure the live PayPal app.
+5. Test the complete return, capture and webhook path with a sandbox buyer and merchant. Confirm the wallet increases once when both the browser capture and sandbox webhook arrive. Only then configure the live PayPal app.
 
 ## Configure coin packages
 
-Migration 021 deliberately inserts **no** packages and sets `active = false` by default. Tikora has no approved coin-to-currency price, currency or package tiers in its source requirements, so the migration does not invent them.
+Migration 021 deliberately inserts **no** packages and sets `active = false` by default. The connected production database now has seven active USD packages and custom pricing enabled from 100 to 100,000 coins; these values are current database configuration, not migration defaults.
 
 A trusted administrator must define the package policy and add rows to `public.wallet_topup_packages` using the Supabase Dashboard or another privileged server-side process. Set a positive `coins` quantity, a positive two-decimal `amount`, a three-letter ISO `currency_code`, an ordering value and `active = true` only after approval. The browser role has read access to active packages only and cannot insert or alter packages. Do not grant client-side write policies to this table.
 
@@ -59,7 +64,7 @@ The Admin Centre includes a Wallet & coins section. Authorized administrators ca
 
 Administrators can also configure custom coin pricing with a currency, a price-per-coin rate, and minimum/maximum quantities. Custom purchases are currently enabled in the connected production database with a USD rate and a configured range of 100–100,000 coins. Administrators must still confirm that the rate and terms remain approved before changing the policy. The customer submits only a coin quantity; the PayPal Edge Function reads the current settings and calculates the payable amount server-side. Client-supplied prices are never trusted. Custom order rows store the verified coin and fiat amount snapshot and do not require a fixed package ID.
 
-Do not enable custom purchases or activate packages until the approved commercial pricing and PayPal merchant setup have been verified.
+The seven current packages and custom-coin setting are active in the connected database. Verify the sandbox and live PayPal credentials/webhooks separately before relying on either checkout environment; obtain approval before changing commercial pricing or activation.
 
 ## Recharge history
 
