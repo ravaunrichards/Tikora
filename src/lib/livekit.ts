@@ -91,10 +91,10 @@ export async function enableTikoraPublisherMedia(
       : quality === 'High' ? VideoPresets.h1080.resolution : undefined
     const baseOptions = resolution ? { resolution } : {}
     const cameraAttempts: Array<() => Promise<void>> = [
-      () => participant.setCameraEnabled(true, { ...baseOptions, facingMode: 'user' }),
+      async () => { await participant.setCameraEnabled(true, { ...baseOptions, facingMode: 'user' }) },
       // Some desktop webcams and Android WebViews reject facingMode even
       // though a usable camera is available. Retry with the browser default.
-      () => participant.setCameraEnabled(true, baseOptions),
+      async () => { await participant.setCameraEnabled(true, baseOptions) },
     ]
 
     try {
@@ -102,10 +102,10 @@ export async function enableTikoraPublisherMedia(
         const cameras = (await navigator.mediaDevices.enumerateDevices())
           .filter((device) => device.kind === 'videoinput' && device.deviceId)
         for (const camera of cameras) {
-          cameraAttempts.push(() => participant.setCameraEnabled(true, {
+          cameraAttempts.push(async () => { await participant.setCameraEnabled(true, {
             ...baseOptions,
             deviceId: camera.deviceId,
-          }))
+          }) })
         }
       }
     } catch {
