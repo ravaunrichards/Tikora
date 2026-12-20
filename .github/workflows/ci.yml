@@ -102,6 +102,9 @@ jobs:
       - name: Validate that new menu features never hide existing destinations
         run: npm run check:navigation-availability
 
+      - name: Validate shared UI design tokens, appearance modes and accessibility foundation
+        run: npm run check:design-system
+
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 

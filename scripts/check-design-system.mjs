@@ -2,22 +2,33 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const main = readFileSync('src/main.tsx', 'utf8')
+const app = readFileSync('src/App.tsx', 'utf8')
 const css = readFileSync('src/design-system.css', 'utf8')
 const wallpaper = readFileSync('src/WallpaperHomeScreen.tsx', 'utf8')
 const styles = readFileSync('src/styles.css', 'utf8')
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 
-assert.ok(main.includes("import './design-system.css'"), 'Design system stylesheet must be loaded by the app entry point.')
-for (const token of ['--tk-brand-rose', '--tk-space-1', '--tk-radius-lg', '--tk-text-primary', '--tk-surface-raised', '--tk-focus-ring']) {
-  assert.ok(css.includes(token), 'Missing design token: ' + token)
+assert.ok(main.includes("import './design-system.css'"), 'Design system stylesheet must load from the application entry point.')
+assert.ok(app.includes("import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'"), 'Existing appearance preference module must remain integrated.')
+assert.ok(app.includes('applyTikoraSavedAppearance()'), 'The application must apply the saved appearance on startup.')
+assert.ok(wallpaper.includes("type Theme = 'dark' | 'amoled' | 'light'"), 'The existing dark, AMOLED and light appearance choices must remain supported.')
+assert.ok(wallpaper.includes("window.localStorage.getItem('tikora.wallpaper-home.v1')"), 'The established persisted appearance preference key must remain unchanged.')
+assert.ok(wallpaper.includes('document.documentElement.dataset.tikoraTheme = current.theme'), 'The saved theme must be applied to the document root.')
+assert.ok(wallpaper.includes('document.documentElement.dataset.tikoraLayout = current.layout'), 'The saved layout density must be applied to the document root.')
+
+for (const token of [
+  '--tk-brand-rose', '--tk-brand-violet', '--tk-brand-cyan', '--tk-brand-gold',
+  '--tk-space-1', '--tk-space-4', '--tk-space-8', '--tk-radius-lg',
+  '--tk-font-body', '--tk-font-display', '--tk-text-primary', '--tk-surface-raised',
+  '--tk-border-subtle', '--tk-focus-ring', '--bg', '--panel', '--white',
+]) {
+  assert.ok(css.includes(token), 'Missing design token or legacy compatibility alias: ' + token)
 }
-for (const theme of ['dark', 'light', 'amoled']) {
-  assert.ok(wallpaper.includes("theme: '" + theme + "'") || css.includes('data-tikora-theme="' + theme + '"'), 'Theme support is missing: ' + theme)
-}
-assert.ok(wallpaper.includes('applyTikoraSavedAppearance') && wallpaper.includes('data.tikoraTheme'), 'Existing persisted appearance settings must remain the source of theme selection.')
+assert.ok(css.includes('html[data-tikora-theme="light"]'), 'Light appearance token overrides are required.')
+assert.ok(css.includes('html[data-tikora-theme="amoled"]'), 'AMOLED appearance token overrides are required.')
 assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Reduced-motion accessibility support is required.')
 assert.ok(css.includes(':focus-visible'), 'Keyboard-visible focus indicators are required.')
 assert.ok(css.includes('env(safe-area-inset-bottom)'), 'Mobile safe-area spacing is required.')
 assert.ok(styles.includes('.mobile-nav') && styles.includes('.sidebar'), 'Existing responsive navigation must remain intact.')
-assert.equal(pkg.scripts['check:design-system'], 'node scripts/check-design-system.mjs')
-console.log('Verified: semantic design tokens, existing dark/light/AMOLED appearance integration, keyboard focus, reduced motion, safe areas and responsive navigation.')
+assert.equal(pkg.scripts?.['check:design-system'], 'node scripts/check-design-system.mjs', 'Regression check must be registered.')
+console.log('Verified: design-system entry integration, persisted dark/light/AMOLED appearance flow, semantic and legacy tokens, focus visibility, reduced motion, safe areas and preserved responsive navigation.')

@@ -33,6 +33,20 @@
   --tk-focus-ring: #4ad5df;
   --tk-shadow-card: 0 12px 34px rgba(0,0,0,.18);
   --tk-content-width: 1440px;
+  /* Legacy screen styles share the semantic token values below. */
+  --bg: var(--tk-surface-canvas);
+  --panel: var(--tk-surface-raised);
+  --panel-soft: var(--tk-surface-elevated);
+  --panel-border: var(--tk-border-subtle);
+  --muted: var(--tk-text-muted);
+  --muted-soft: var(--tk-text-muted);
+  --white: var(--tk-text-primary);
+  --pink: var(--tk-brand-rose);
+  --pink-soft: #ff80ac;
+  --cyan: var(--tk-brand-cyan);
+  --purple: var(--tk-brand-violet);
+  --gold: var(--tk-brand-gold);
+  --radius: var(--tk-radius-xl);
   /* Compatibility aliases consumed by the established screen styles. */
   --bg: var(--tk-surface-canvas);
   --panel: var(--tk-surface-raised);
@@ -118,7 +132,8 @@ html[data-tikora-theme="light"] {
   --white: var(--tk-text-primary);
 }
 
-html[data-tikora-theme="light"] body { color: var(--tk-text-primary); }
+html[data-tikora-theme="light"] { color-scheme: light; color: var(--tk-text-primary); background: var(--tk-surface-canvas); }
+html[data-tikora-theme="light"] body { color: var(--tk-text-primary); background: var(--tk-surface-canvas); }
 html[data-tikora-theme="light"] :is(.sidebar, .topbar) { border-color: var(--tk-border-subtle); }
 html[data-tikora-theme="light"] :is(.nav-item, .topbar-search, .sidebar-account span, .icon-button) { color: var(--tk-text-secondary); }
 html[data-tikora-theme="light"] :is(.nav-item.active, .nav-item:hover) { color: var(--tk-text-primary); }
@@ -131,6 +146,7 @@ html[data-tikora-theme="amoled"] {
   --tk-border-subtle: rgba(255,255,255,.12);
   --tk-shadow-card: none;
 }
+html[data-tikora-theme="amoled"] { color-scheme: dark; }
 html[data-tikora-theme="amoled"] body { background: #000; }
 
 /* Mobile-first touch targets and safe-area handling for installed Android/iOS builds. */
