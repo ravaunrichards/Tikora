@@ -37,6 +37,8 @@ assert.ok(css.includes('@keyframes tk-enter') && css.includes('@keyframes tk-pul
 assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Reduced-motion accessibility support is required.')
 assert.ok(css.includes(':focus-visible'), 'Keyboard-visible focus indicators are required.')
 assert.ok(css.includes('env(safe-area-inset-bottom)'), 'Mobile safe-area spacing is required.')
+assert.ok(css.includes('.topbar-actions .create-control-button') && css.includes('.topbar-actions .studio-topbar-icon'), 'Narrow mobile top bar must move secondary shortcuts to the feature directory.')
+assert.ok(css.includes('@media (max-width: 680px)'), 'Compact mobile top-bar rules must apply at phone widths.')
 assert.ok(app.includes('<button type="button" className="topbar-search" aria-label="Search Tikora and explore creators"'), 'Top-bar search must remain a semantic, named keyboard-accessible button.')
 assert.ok(!app.includes('<div className="topbar-search"'), 'Top-bar search must not regress to a non-semantic clickable div.')
 assert.ok(styles.includes('.topbar-search') && styles.includes('text-align: left; appearance: none;'), 'Top-bar search button must retain its visual layout.')

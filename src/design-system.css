@@ -358,3 +358,20 @@ html[data-tikora-theme="light"] .period-chip {
   .mobile-nav-item { min-height: 48px; }
   .nav-item { min-height: 44px; }
 }
+
+/* Keep the compact mobile top bar within narrow phone widths.
+   Create, help and Studio remain available through the mobile feature directory/bottom navigation. */
+@media (max-width: 680px) {
+  .topbar-actions .create-control-button,
+  .topbar-actions .studio-topbar-icon,
+  .topbar-actions button[aria-label="Frequently asked questions"] {
+    display: none;
+  }
+  .topbar-actions { min-width: 0; gap: 6px; }
+  .topbar-live { padding-inline: 8px; }
+}
+@media (max-width: 380px) {
+  .topbar-actions button[aria-label="Open Admin Centre"] { display: none; }
+  .wallet-pill { padding-inline: 6px; }
+  .topbar-live { min-width: 0; font-size: 8px; }
+}
