@@ -74,6 +74,7 @@ try {
     }, theme)
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.locator('.app-frame').waitFor({ state: 'visible' })
+    await page.waitForFunction((value) => document.documentElement.dataset.tikoraTheme === value, theme)
     const applied = await page.locator('html').getAttribute('data-tikora-theme')
     assert.equal(applied, theme, `Saved ${theme} appearance was not applied on reload.`)
   }
