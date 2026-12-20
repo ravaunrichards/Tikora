@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import {
   EncodedFileType,
   FileOutput,
@@ -9,7 +9,7 @@ import {
   StorageConfig,
   TemplateSource,
   WebhookConfig,
-} from 'npm:livekit-server-sdk@2.20.2'
+} from 'npm:livekit-server-sdk@2.21.0'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

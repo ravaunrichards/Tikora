@@ -5,26 +5,26 @@ This checklist records the live production state and the remaining provider-owne
 ## Verified production baseline
 
 - Supabase project: `wqakxkumflxptmhwktoz`.
-- The production database records 48 timestamped migrations; the repository migration files are aligned to the applied production version/name pairs.
-- The canonical application schema is `public`; all 63 public tables have RLS enabled.
-- The private `tikora-media` bucket exists and is capped at 25 MB. The Supabase organization/project is currently on the Free plan, whose global file upload maximum is 50 MB. Migration 042 creates a separate private `tikora-replays` bucket with a matching 50 MB per-file cap; this does not support long-form replay files.
-- All ten Edge Functions are deployed and `ACTIVE`: `delete-tikora-account`, `livekit-token`, `manage-live-participant`, `cleanup-expired-stories`, `paypal-create-order`, `paypal-capture-order`, `paypal-webhook` and `tikora-provider-health`, `livekit-recording` and `livekit-recording-webhook`.
+- The production database reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Migration history is not reconciled; do not push or repair migrations until exact SQL and intended versions are reviewed.
+- The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
+- Storage currently contains two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file). The per-bucket limits are verified at 25 MB and 50 MB respectively. The current project plan and global upload limit were not returned by the connected project metadata; verify both in Supabase Billing/Storage before enabling full-length recordings.
+- All 17 deployed Edge Functions currently report `ACTIVE`; see [MAINTENANCE_STATUS.md](MAINTENANCE_STATUS.md) for the full function inventory and the two LiveKit JWT-flag discrepancies.
 - Render production site: [https://tikora-88n5.onrender.com](https://tikora-88n5.onrender.com). The live service has `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_TIKORA_DEMO_MODE=false`; its production build completed successfully.
-- Vault stores the private story-cleanup token and hash, the public Supabase publishable key used by the scheduler, and the canonical HTTPS app URL. Secret values are not exposed in this document.
-- No sample accounts, posts, wallets, wallet transactions, top-up orders, sent gift events or stories were created. The 1,687-entry gift catalogue is reference-backed catalogue data, not sent gifts or user balances.
-- Security Advisor reports no critical findings. Six public SECURITY DEFINER RPCs remain intentional public read/room-access functions; the internal account-status helper is no longer directly executable by anon/authenticated. The `net` schema is not exposed through the Supabase Data API. Performance and health advisor warning lists are clear. All 44 public foreign-key key sets have valid leading-column indexes; the advisor reports 79 unused-index notices on this low-traffic project, and none were dropped.
+- Vault currently contains `tikora_app_url`, `tikora_live_room_cleanup_token`, `tikora_live_room_cleanup_token_sha256`, `tikora_stories_cleanup_token`, `tikora_stories_cleanup_token_sha256` and `tikora_supabase_publishable_key`. Secret values are not exposed in this document.
+- The connected inventory returned 1 profile, 1 wallet, 101 live rooms, 101 live participants, 1,699 gift catalogue rows, 7 active top-up packages and 8 top-up orders. Gift events, video gift events, wallet transactions, posts, stories and notifications returned zero rows at audit time. These counts do not classify existing records as sample or production user data.
+- No critical-severity items were returned in the connected advisor snapshot, but several warnings require review: six anonymously executable and 70 authenticated-executable SECURITY DEFINER functions; leaked-password protection disabled; 12 RLS-enabled tables with no policies; `pg_net` installed in `public`; and 77 unused-index notices. Do not assume all flagged functions are vulnerabilities or all no-policy tables are misconfigured. Review each function's grants and authorization checks, verify intended table access, enable leaked-password protection after confirming Auth policy, and assess extension placement. Do not drop indexes solely because they are currently unused.
 
 ## Expired-story cleanup — configured and live-tested
 
 - `pg_cron` and `pg_net` are enabled.
 - `tikora-cleanup-expired-stories` runs every 15 minutes.
-- The scheduler reads a generated bearer token from Vault; the Edge Function verifies its SHA-256 digest through a service-role-only RPC.
+- `tikora-cleanup-stale-live-rooms` runs every minute.
+- Each scheduler reads its bearer token and SHA-256 digest from Vault; the Edge Functions verify the digest through service-role-only RPCs.
 - No `STORIES_CLEANUP_SECRET` Edge Function environment variable is required.
-- A real database HTTP request returned HTTP 200 with `success=true`; zero rows and objects were deleted because no expired stories existed at the time of the test.
-- An invalid bearer token returned HTTP 401.
+- The historical production test recorded HTTP 200 for a valid token and HTTP 401 for an invalid token. This maintenance audit verified that both cleanup cron jobs remain active, but did not repeat those HTTP probes.
 - Keep the scheduler and Vault entries intact. Do not add a second scheduler or duplicate cleanup implementation.
 
-## LiveKit — credentials still required
+## LiveKit — provider readiness to verify
 
 Required Supabase Edge Function secrets:
 
@@ -32,7 +32,7 @@ Required Supabase Edge Function secrets:
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
 
-The private `tikora-provider-health` endpoint currently reports LiveKit as not configured. After adding the real credentials, run the health check again; it calls LiveKit's read-only room-list API to verify connectivity.
+The protected `tikora-provider-health` endpoint was not invoked in this maintenance audit because its internal bearer token is not available through the read-only project inventory. Verify LiveKit configuration and connectivity from the Admin Centre before enabling LIVE publishing.
 
 Functions that use these values:
 
@@ -43,12 +43,12 @@ After credentials are configured, test authenticated token issuance, two-host/co
 
 The public browser variable `VITE_LIVEKIT_URL` should be set to the matching LiveKit URL on the Render static site after the provider URL is known. Never put the API key or API secret in a browser variable.
 
-## LiveKit Egress recordings — provider setup required
+## LiveKit Egress recordings — configuration and capacity verification required
 
 The repository and production project now contain authenticated start/stop controls, a deployed signature-verified Egress webhook, private MP4 storage and owner-authorized playback. The production project must be configured before recordings can start:
 
-- The project is currently on Supabase Free. Its global file upload maximum is 50 MB, and the Free plan cannot raise it. Migration 042 therefore creates the private `tikora-replays` bucket with a 50 MB per-file cap. This is only suitable for short test recordings, not full-length broadcasts.
-- For full-length recordings, the project must be upgraded to Pro or higher before activation. Supabase documents a maximum configurable global file limit of 500 GB on Pro and above. After the upgrade, raise the global upload maximum and the `tikora-replays` bucket limit together (for example, to 1 GiB) in Storage settings. The existing `tikora-media` bucket remains capped at 25 MB for ordinary uploads.
+- Migration 042 creates the private `tikora-replays` bucket with a 50 MB per-file cap. This cap is verified, but the current project plan and global upload maximum were not rechecked. Treat this bucket as short-test-only until the global limit, storage quota and Egress output sizes are verified.
+- Before enabling full-length recordings, verify the current Supabase plan, global upload maximum, total Storage quota and expected Egress output sizes. Increase the global upload limit and `tikora-replays` bucket limit together only if the selected plan supports it. The existing `tikora-media` bucket remains capped at 25 MB for ordinary uploads.
 - Create a server-only S3 access key and secret in Supabase Storage settings. These keys bypass Storage RLS; never expose them to the browser or commit them.
 - Set Edge Function secrets:
   - `LIVEKIT_EGRESS_S3_ENDPOINT` — the HTTPS project Storage S3 endpoint ending in `/storage/v1/s3`.
@@ -64,16 +64,17 @@ The repository and production project now contain authenticated start/stop contr
 - Set the public Render/build variable `VITE_LIVEKIT_EGRESS_ENABLED=true` only after the migration, Edge Functions, S3 credentials and webhook have been verified. It defaults to `false` so a normal frontend deployment does not call an unavailable recording endpoint.
 - Test a private camera LIVE and an audio-only LIVE with a real host account. Confirm MP4 upload, webhook completion, private access, one-hour signed playback, host stop and failure handling. Do not test by creating fake user accounts or synthetic wallet activity.
 
-The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. The Free plan includes only 1 GB of total Storage, so full-length recordings also require a storage-quota and retention budget. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
+The S3 keys are server-side credentials with broad bucket access. Use a dedicated key and rotate it if exposed. Verify the current Storage quota and retention budget before enabling full-length recordings; this audit did not confirm the project's billing tier or total quota. Recording retention, deletion scheduling, highlight generation and clip editing are separate follow-up work and are not claimed as complete by this integration.
  
-## PayPal — merchant credentials and package policy still required
+## PayPal — sandbox/live merchant credentials and webhook readiness to verify
 
 Required Supabase Edge Function secrets:
 
-- `PAYPAL_CLIENT_ID`
-- `PAYPAL_CLIENT_SECRET`
-- `PAYPAL_API_BASE` — exactly `https://api-m.paypal.com` for live or `https://api-m.sandbox.paypal.com` for sandbox.
-- `PAYPAL_WEBHOOK_ID` — the registered webhook ID used for signature verification.
+**Sandbox:** `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE=https://api-m.sandbox.paypal.com`, `PAYPAL_SANDBOX_WEBHOOK_ID`.
+
+**Live:** `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE=https://api-m.paypal.com`, `PAYPAL_LIVE_WEBHOOK_ID`.
+
+Legacy `PAYPAL_*` aliases are supported for existing live deployments only; prefer explicit environment-specific secrets.
 
 The public app URL is already stored in Vault as `tikora_app_url` and is read by the checkout and health functions through a service-role-only RPC. Do not add a duplicate `TIKORA_APP_URL` Edge Function secret. If the Render domain changes, update the Vault secret and re-run the health check.
 
@@ -83,14 +84,16 @@ The PayPal webhook callback URL is:
 https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/paypal-webhook
 ```
 
-Subscribe the webhook to `PAYMENT.CAPTURE.COMPLETED`. The private provider-health endpoint verifies the PayPal OAuth credentials and checks that the configured webhook ID exists for that app. It does not create orders or charge a payment method.
+For sandbox, use `https://wqakxkumflxptmhwktoz.supabase.co/functions/v1/paypal-webhook-sandbox`.
 
-The production health check currently reports PayPal as not configured. The live `wallet_topup_packages` table contains zero rows and `wallet_topup_orders` contains zero rows. Before enabling top-ups, approve the coin quantities, fiat prices, currency, refund/chargeback policy and user-facing terms. Do not seed sample packages, enable placeholder prices or credit coins without a verified PayPal capture.
+Subscribe each environment's webhook to `PAYMENT.CAPTURE.COMPLETED`. The provider-health endpoint checks sandbox and live OAuth credentials and webhook IDs separately. It does not create orders or charge a payment method.
+
+The connected `wallet_topup_packages` table currently contains seven active USD packages, and custom purchases are enabled from 100 to 100,000 coins. The `wallet_topup_orders` table contains eight records. PayPal provider-health was not invoked in this audit, so verify merchant OAuth and the registered `PAYMENT.CAPTURE.COMPLETED` webhook before treating live checkout as ready. Do not alter prices or credit coins without an approved policy and verified capture.
 
 ## Android and Play Store release
 
 - The Android/website delivery workflow built the installable debug APK, unsigned release APK and unsigned Play Store AAB successfully on main.
-- The 2026-12-16 main-branch Android workflow passed and produced `Tikora-release-unsigned.aab` in the `Tikora-Android-and-Website` artifact. The AAB build is verified, but it is not Play Store upload-ready until release signing secrets are configured.
+- Use the [Android and website delivery workflow history](https://github.com/ravaunrichards/Tikora/actions/workflows/android.yml) to inspect the latest successful main-branch run and its artifact for exact APK/AAB outputs and signing state before distribution.
 - A signed Play Store release requires the owner's private keystore and these repository Actions secrets: `TIKORA_ANDROID_KEYSTORE_BASE64`, `TIKORA_ANDROID_KEYSTORE_PASSWORD`, `TIKORA_ANDROID_KEY_ALIAS` and `TIKORA_ANDROID_KEY_PASSWORD`.
 - No signing keystore was configured during the last verified build, so the release APK was unsigned. The debug APK is installable for testing but is not a Play Store release.
 - Never commit the keystore or its passwords. Keep a secure recovery copy; losing the signing key can prevent future app updates.

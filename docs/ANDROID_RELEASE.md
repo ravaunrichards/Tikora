@@ -14,7 +14,7 @@ Tikora uses Capacitor 9 to package the existing React application as an Android 
 From the repository root:
 
 ```bash
-npm install
+npm ci
 npm run build
 npx cap add android
 npx cap sync android
@@ -69,7 +69,7 @@ The workflow `.github/workflows/android.yml` runs on pushes to `main`, pull requ
 - `Tikora-Android-Source.zip` — generated Android Studio project and Tikora source.
 - `dist/` — the built website, including `Tikora.html`.
 
-The 2026-12-16 main-branch run [49736882109](https://github.com/ravaunrichards/Tikora/actions/runs/49736882109) completed successfully. Its artifact contains `Tikora.apk`, `Tikora-release-unsigned.apk` and `Tikora-release-unsigned.aab`. The AAB build is verified, but it is unsigned and cannot be uploaded to Google Play until the owner configures the release keystore secrets below.
+Use the [Android and website delivery workflow history](https://github.com/ravaunrichards/Tikora/actions/workflows/android.yml) to inspect the latest successful main-branch run's artifact and confirm the exact APK/AAB outputs and release signing state. A successful build alone does not establish Play Store readiness.
 
 Download the latest build from the stable [Tikora Android latest release](https://github.com/ravaunrichards/Tikora/releases/tag/android-latest), or open the latest successful **Tikora Android and website delivery** run in the repository Actions tab and download its `Tikora-Android-and-Website` artifact.
 
@@ -86,6 +86,6 @@ The Android workflow supplies these secrets to the release-signing configuration
 
 ## Backend and payment boundary
 
-The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. The production Tikora Supabase project records 41 timestamped migrations, all matched by the repository. Eight Edge Functions are deployed. Expired-story cleanup is scheduled every 15 minutes and its protected endpoint has passed a live HTTP test. The Render site is live with the correct public Supabase URL/key and demo mode disabled. LiveKit and PayPal provider credentials are not yet configured; LIVE token/participant calls and PayPal webhook checks therefore remain unavailable until real credentials are added. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved coin amounts, prices and currency are configured.
+The Android wrapper reuses Tikora's existing Supabase and LiveKit adapters and PayPal-hosted checkout. The connected Tikora Supabase project reports 82 migration records and the repository contains 82 migration files, but seven version/name pairs differ in each direction. Do not push migrations until reconciled. All 17 deployed Edge Functions currently report `ACTIVE`. Expired-story cleanup is scheduled every 15 minutes and its protected endpoint has passed a live HTTP test. The Render site is live with the correct public Supabase URL/key and demo mode disabled. LiveKit and PayPal provider readiness was not rechecked in this maintenance audit; verify credential connectivity and webhook registration through Admin Centre before relying on production LIVE or payment flows. Do not apply Tikora migrations to the unrelated Minglora Supabase project. PayPal top-up packages remain inactive until approved coin amounts, prices and currency are configured.
 
-The Android workflow builds and packages the web app, APKs and Play Store AAB; it does not deploy database migrations or Edge Functions. Supabase migrations and all eight Edge Functions are already deployed separately. LiveKit and PayPal remain inactive until real provider credentials are configured, and push-notification delivery still requires its production provider credentials.
+The Android workflow builds and packages the web app, APKs and Play Store AAB; it does not deploy database migrations or Edge Functions. Supabase migrations and all 17 Edge Functions are deployed separately; the migration history still requires reconciliation. LiveKit and PayPal remain inactive until real provider credentials are configured, and push-notification delivery still requires its production provider credentials.
