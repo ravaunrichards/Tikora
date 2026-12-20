@@ -38,7 +38,7 @@ Deno.serve(async (request: Request) => {
 
     let body: { packageId?: string; customCoins?: number; requestId?: string; checkoutMode?: 'redirect' | 'card'; paymentEnvironment?: PayPalEnvironment };
     try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
-    const paymentEnvironment = body.paymentEnvironment ?? 'sandbox';
+    const paymentEnvironment = body.paymentEnvironment ?? 'live';
     if (paymentEnvironment !== 'live' && paymentEnvironment !== 'sandbox') return jsonResponse({ error: 'This payment option is unavailable.' }, 400);
     if (paymentEnvironment === 'sandbox') {
       const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
