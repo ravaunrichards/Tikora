@@ -19,6 +19,7 @@ const LOOKS: Record<Look, string> = {
 const FRAMES: Record<Frame, number> = { original: 0, portrait: 9 / 16, square: 1, landscape: 16 / 9 }
 
 function waitForSeek(video: HTMLVideoElement) {
+  if (Math.abs(video.currentTime - Number(video.dataset.seekTarget ?? video.currentTime)) < 0.02) return Promise.resolve()
   return new Promise<void>((resolve, reject) => {
     const timeout = window.setTimeout(() => reject(new Error('Video seek timed out.')), 8000)
     const done = () => { window.clearTimeout(timeout); video.removeEventListener('seeked', done); resolve() }
@@ -108,6 +109,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
   }
 
   function stopCameraRecording() {
+    if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current)
     if (cameraRecorderRef.current?.state === 'recording') cameraRecorderRef.current.stop()
   }
 
@@ -177,18 +179,18 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
           context.fillText(overlay.slice(0, 120), width / 2, height - Math.max(36, height * .07), width - 48)
         }
         context.restore()
-        if (video.currentTime < to && !video.paused) animationRef.current = requestAnimationFrame(draw)
+        if (video.currentTime < to) animationRef.current = requestAnimationFrame(draw)
       }
       await new Promise<void>((resolve, reject) => {
         recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data) }
         recorder.onerror = () => reject(new Error('Video encoding failed.'))
         recorder.onstop = () => resolve()
         video.pause()
+        video.dataset.seekTarget = String(from)
         video.currentTime = from
         void waitForSeek(video).then(() => {
-          draw()
           recorder.start(500)
-          return video.play()
+          return video.play().then(() => { animationRef.current = requestAnimationFrame(draw) })
         }).catch(reject)
         video.ontimeupdate = () => {
           if (video.currentTime >= to && recorder.state === 'recording') {
