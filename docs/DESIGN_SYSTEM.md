@@ -86,3 +86,8 @@ npm test
 ```
 
 The design-system check verifies stylesheet integration, semantic tokens, existing appearance-mode integration, keyboard focus, reduced motion, mobile safe areas and preservation of responsive navigation. It does not claim that every screen has been visually audited at every viewport; that requires rendered browser/device QA.
+
+
+## Automated regression gate
+
+The shared design-system regression check is registered as `npm run check:design-system` and runs in the GitHub Actions CI workflow. It validates the actual `WallpaperHomeScreen` persisted theme implementation and the startup integration in `App.tsx`, along with token coverage, responsive navigation preservation, focus visibility, reduced motion and mobile safe-area rules. A passing static check does not replace rendered browser and native-device accessibility review.
