@@ -95,18 +95,21 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     }
     setRole(grant.role as AdminRole)
     const apiEnabled = Boolean(import.meta.env.VITE_TIKORA_API_URL)
+    const fromApi = <T,>(path: string) => tikoraApi<T>(path)
+      .then(data => ({ data, error: null }))
+      .catch(cause => ({ data: null, error: { message: cause instanceof Error ? cause.message : 'The Admin Centre request failed.' } }))
     const [overview, userRows, reportRows, auditRows, liveProRows] = await Promise.all([
       apiEnabled
-        ? tikoraApi<Dashboard>('/v1/admin/dashboard').then(data => ({ data, error: null }))
+        ? fromApi<Dashboard>('/v1/admin/dashboard')
         : supabase.rpc('admin_get_dashboard'),
       apiEnabled
-        ? tikoraApi<Account[]>('/v1/admin/accounts?search=' + encodeURIComponent(search.trim())).then(data => ({ data, error: null }))
+        ? fromApi<Account[]>('/v1/admin/accounts?search=' + encodeURIComponent(search.trim()))
         : supabase.rpc('admin_list_accounts', { p_search: search.trim() || undefined }),
       apiEnabled
-        ? tikoraApi<Report[]>('/v1/admin/reports').then(data => ({ data, error: null }))
+        ? fromApi<Report[]>('/v1/admin/reports')
         : supabase.rpc('admin_list_reports'),
       apiEnabled
-        ? tikoraApi<AuditEntry[]>('/v1/admin/audit-log').then(data => ({ data, error: null }))
+        ? fromApi<AuditEntry[]>('/v1/admin/audit-log')
         : supabase.rpc('admin_list_audit_log'),
       supabase.from('user_badges').select('user_id').eq('badge_id', 'live_pro'),
     ])
