@@ -33,6 +33,11 @@ for (const snippet of [
 for (const snippet of [
   'create table if not exists public.post_media_items',
   'create table if not exists public.media_processing_jobs',
+  'add column if not exists soundtrack_path text',
+  'create table if not exists public.licensed_music_usage_jobs',
+  'claim_next_tikora_music_usage_job()',
+  'enqueue_tikora_licensed_music_usage()',
+  'after insert or update of status, licensed_music_track_ids on public.posts',
   'public.claim_next_tikora_media_job()',
   'for update skip locked',
   'enqueue_tikora_video_processing_job()',
