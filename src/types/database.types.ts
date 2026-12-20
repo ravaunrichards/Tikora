@@ -92,11 +92,11 @@ export type Database = {
       }
       account_preferences: {
         Row: {
+          activity_status_visible: boolean
+          direct_message_policy: string
           home_layout: string
           home_theme: string
           home_wallpaper_id: string
-          activity_status_visible: boolean
-          direct_message_policy: string
           personalized_content: boolean
           profile_private: boolean
           push_notifications_enabled: boolean
@@ -105,11 +105,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activity_status_visible?: boolean
+          direct_message_policy?: string
           home_layout?: string
           home_theme?: string
           home_wallpaper_id?: string
-          activity_status_visible?: boolean
-          direct_message_policy?: string
           personalized_content?: boolean
           profile_private?: boolean
           push_notifications_enabled?: boolean
@@ -117,11 +117,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          activity_status_visible?: boolean
+          direct_message_policy?: string
           home_layout?: string
           home_theme?: string
           home_wallpaper_id?: string
-          activity_status_visible?: boolean
-          direct_message_policy?: string
           personalized_content?: boolean
           profile_private?: boolean
           push_notifications_enabled?: boolean
@@ -304,6 +304,168 @@ export type Database = {
           },
         ]
       }
+      company_departments: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          name: string
+          parent_department_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name: string
+          parent_department_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name?: string
+          parent_department_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_departments_parent_department_id_fkey"
+            columns: ["parent_department_id"]
+            isOneToOne: false
+            referencedRelation: "company_departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_employee_assignments: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          department_id: string
+          employment_status: string
+          id: string
+          job_title_id: string
+          manager_user_id: string | null
+          notes: string
+          started_on: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          department_id: string
+          employment_status?: string
+          id?: string
+          job_title_id: string
+          manager_user_id?: string | null
+          notes?: string
+          started_on?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          department_id?: string
+          employment_status?: string
+          id?: string
+          job_title_id?: string
+          manager_user_id?: string | null
+          notes?: string
+          started_on?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_employee_assignments_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "company_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_employee_assignments_job_title_id_fkey"
+            columns: ["job_title_id"]
+            isOneToOne: false
+            referencedRelation: "company_job_titles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_employee_assignments_manager_user_id_fkey"
+            columns: ["manager_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_employee_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_job_titles: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          description: string
+          id: string
+          level: string
+          permissions: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          description?: string
+          id?: string
+          level?: string
+          permissions?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          description?: string
+          id?: string
+          level?: string
+          permissions?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_job_titles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "company_departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creator_gift_earnings: {
         Row: {
           created_at: string
@@ -363,6 +525,85 @@ export type Database = {
           },
         ]
       }
+      creator_playlist_items: {
+        Row: {
+          added_at: string
+          id: string
+          playlist_id: string
+          position: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          id?: string
+          playlist_id: string
+          position?: number
+          post_id: string
+        }
+        Update: {
+          added_at?: string
+          id?: string
+          playlist_id?: string
+          position?: number
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_playlist_items_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "creator_playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_playlist_items_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_playlists: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          owner_id: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_playlists_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creator_stories: {
         Row: {
           audience: string
@@ -399,6 +640,122 @@ export type Database = {
           {
             foreignKeyName: "creator_stories_creator_id_fkey"
             columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_group_conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          left_at: string | null
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          left_at?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          left_at?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_group_conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "dm_group_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_group_conversation_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_group_conversations: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_group_conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_group_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          media_path: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          media_path?: string | null
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          media_path?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_group_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "dm_group_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_group_messages_sender_id_fkey"
+            columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -928,6 +1285,46 @@ export type Database = {
           },
         ]
       }
+      gifter_badge_admin_overrides: {
+        Row: {
+          level: number
+          reason: string | null
+          revoked_at: string
+          revoked_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          level: number
+          reason?: string | null
+          revoked_at?: string
+          revoked_by?: string | null
+          user_id: string
+        }
+        Update: {
+          level?: number
+          reason?: string | null
+          revoked_at?: string
+          revoked_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gifter_badge_admin_overrides_level_fkey"
+            columns: ["level"]
+            isOneToOne: false
+            referencedRelation: "gifter_level_catalog"
+            referencedColumns: ["level"]
+          },
+          {
+            foreignKeyName: "gifter_badge_admin_overrides_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gifter_level_catalog: {
         Row: {
           badge_sprite_column: number
@@ -1094,6 +1491,61 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      licensed_music_usage_jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          error_message: string | null
+          id: string
+          owner_id: string
+          platform: string
+          post_id: string
+          status: string
+          track_ids: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          owner_id: string
+          platform?: string
+          post_id: string
+          status?: string
+          track_ids: string[]
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          owner_id?: string
+          platform?: string
+          post_id?: string
+          status?: string
+          track_ids?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "licensed_music_usage_jobs_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "licensed_music_usage_jobs_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
         ]
@@ -1643,51 +2095,51 @@ export type Database = {
       live_recordings: {
         Row: {
           created_at: string
+          duration_seconds: number | null
           egress_id: string | null
           ended_at: string | null
           error_message: string | null
           file_size_bytes: number | null
-          updated_at: string
-          duration_seconds: number | null
           host_id: string
           id: string
           room_id: string | null
           status: string
           storage_path: string
           title: string
+          updated_at: string
           visibility: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          duration_seconds?: number | null
           egress_id?: string | null
           ended_at?: string | null
           error_message?: string | null
           file_size_bytes?: number | null
-          updated_at?: string
-          duration_seconds?: number | null
           host_id: string
           id?: string
           room_id?: string | null
           status?: string
           storage_path: string
           title?: string
+          updated_at?: string
           visibility?: string
         }
         Update: {
           created_at?: string
+          duration_seconds?: number | null
           egress_id?: string | null
           ended_at?: string | null
           error_message?: string | null
           file_size_bytes?: number | null
-          updated_at?: string
-          duration_seconds?: number | null
           host_id?: string
           id?: string
           room_id?: string | null
           status?: string
           storage_path?: string
           title?: string
+          updated_at?: string
           visibility?: string
         }
         Relationships: [
@@ -1801,11 +2253,12 @@ export type Database = {
           gifts_enabled: boolean
           host_id: string
           id: string
+          last_host_seen_at: string | null
           layout: string
           mode: string
           multi_guest_enabled: boolean
           multi_guest_layout: string
-          multi_guest_layout_settings: Json
+          multi_guest_layout_settings: NonNullable<Json>
           multi_guest_limit: number
           recording_active: boolean
           replay_enabled: boolean
@@ -1829,11 +2282,12 @@ export type Database = {
           gifts_enabled?: boolean
           host_id: string
           id?: string
+          last_host_seen_at?: string | null
           layout?: string
           mode?: string
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
-          multi_guest_layout_settings?: Json
+          multi_guest_layout_settings?: NonNullable<Json>
           multi_guest_limit?: number
           recording_active?: boolean
           replay_enabled?: boolean
@@ -1856,11 +2310,12 @@ export type Database = {
           gifts_enabled?: boolean
           host_id?: string
           id?: string
+          last_host_seen_at?: string | null
           layout?: string
           mode?: string
           multi_guest_enabled?: boolean
           multi_guest_layout?: string
-          multi_guest_layout_settings?: Json
+          multi_guest_layout_settings?: NonNullable<Json>
           multi_guest_limit?: number
           recording_active?: boolean
           replay_enabled?: boolean
@@ -1876,6 +2331,61 @@ export type Database = {
             columns: ["host_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      media_processing_jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          error_message: string | null
+          id: string
+          output_path: string | null
+          owner_id: string
+          post_id: string
+          source_path: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          output_path?: string | null
+          owner_id: string
+          post_id: string
+          source_path: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          output_path?: string | null
+          owner_id?: string
+          post_id?: string
+          source_path?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_processing_jobs_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_processing_jobs_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
         ]
@@ -1914,6 +2424,112 @@ export type Database = {
           },
         ]
       }
+      post_draft_media_items: {
+        Row: {
+          created_at: string
+          draft_id: string
+          id: string
+          media_type: string
+          mime_type: string
+          owner_id: string
+          position: number
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          draft_id: string
+          id?: string
+          media_type: string
+          mime_type: string
+          owner_id: string
+          position: number
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          draft_id?: string
+          id?: string
+          media_type?: string
+          mime_type?: string
+          owner_id?: string
+          position?: number
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_draft_media_items_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "post_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_draft_media_items_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_drafts: {
+        Row: {
+          caption: string
+          content_format: string
+          created_at: string
+          hashtags: string[]
+          id: string
+          licensed_music_track_ids: string[]
+          mentioned_user_ids: string[]
+          owner_id: string
+          soundtrack_path: string | null
+          subtitle_path: string | null
+          updated_at: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          content_format: string
+          created_at?: string
+          hashtags?: string[]
+          id?: string
+          licensed_music_track_ids?: string[]
+          mentioned_user_ids?: string[]
+          owner_id: string
+          soundtrack_path?: string | null
+          subtitle_path?: string | null
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          caption?: string
+          content_format?: string
+          created_at?: string
+          hashtags?: string[]
+          id?: string
+          licensed_music_track_ids?: string[]
+          mentioned_user_ids?: string[]
+          owner_id?: string
+          soundtrack_path?: string | null
+          subtitle_path?: string | null
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_drafts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_likes: {
         Row: {
           created_at: string
@@ -1941,6 +2557,95 @@ export type Database = {
           },
           {
             foreignKeyName: "post_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_media_items: {
+        Row: {
+          created_at: string
+          id: string
+          media_type: string
+          mime_type: string
+          owner_id: string
+          position: number
+          post_id: string
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          media_type: string
+          mime_type: string
+          owner_id: string
+          position: number
+          post_id: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          media_type?: string
+          mime_type?: string
+          owner_id?: string
+          position?: number
+          post_id?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_media_items_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_media_items_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_recommendation_feedback: {
+        Row: {
+          created_at: string
+          feedback_type: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feedback_type: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feedback_type?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_recommendation_feedback_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_recommendation_feedback_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1982,16 +2687,73 @@ export type Database = {
           },
         ]
       }
+      post_view_events: {
+        Row: {
+          completed: boolean
+          first_viewed_at: string
+          last_viewed_at: string
+          post_id: string
+          user_id: string
+          view_count: number
+          view_date: string
+          watch_ms: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          first_viewed_at?: string
+          last_viewed_at?: string
+          post_id: string
+          user_id: string
+          view_count?: number
+          view_date?: string
+          watch_ms?: number
+        }
+        Update: {
+          completed?: boolean
+          first_viewed_at?: string
+          last_viewed_at?: string
+          post_id?: string
+          user_id?: string
+          view_count?: number
+          view_date?: string
+          watch_ms?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_view_events_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_view_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           author_id: string
           body: string
+          content_format: string
           created_at: string
+          hashtags: string[]
           id: string
+          licensed_music_track_ids: string[]
           media_path: string | null
           media_type: string | null
           media_url: string | null
+          mentioned_user_ids: string[]
+          published_at: string | null
+          scheduled_at: string | null
           soundtrack_path: string | null
+          status: string
+          subtitle_path: string | null
           topic: string
           visibility: string
         }
@@ -1999,24 +2761,40 @@ export type Database = {
         Insert: {
           author_id: string
           body: string
+          content_format?: string
           created_at?: string
+          hashtags?: string[]
           id?: string
+          licensed_music_track_ids?: string[]
           media_path?: string | null
           media_type?: string | null
           media_url?: string | null
+          mentioned_user_ids?: string[]
+          published_at?: string | null
+          scheduled_at?: string | null
           soundtrack_path?: string | null
+          status?: string
+          subtitle_path?: string | null
           topic?: string
           visibility?: string
         }
         Update: {
           author_id?: string
           body?: string
+          content_format?: string
           created_at?: string
+          hashtags?: string[]
           id?: string
+          licensed_music_track_ids?: string[]
           media_path?: string | null
           media_type?: string | null
           media_url?: string | null
+          mentioned_user_ids?: string[]
+          published_at?: string | null
+          scheduled_at?: string | null
           soundtrack_path?: string | null
+          status?: string
+          subtitle_path?: string | null
           topic?: string
           visibility?: string
         }
@@ -2539,6 +3317,39 @@ export type Database = {
           },
         ]
       }
+      user_recommendation_preferences: {
+        Row: {
+          interest_topics: string[]
+          region_code: string | null
+          regional_rankings_opt_in: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          interest_topics?: string[]
+          region_code?: string | null
+          regional_rankings_opt_in?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          interest_topics?: string[]
+          region_code?: string | null
+          regional_rankings_opt_in?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_recommendation_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       verification_requests: {
         Row: {
           created_at: string
@@ -2601,32 +3412,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "verified_creator_accounts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      live_pro_accounts: {
-        Row: {
-          granted_at: string
-          granted_by: string | null
-          user_id: string
-        }
-        Insert: {
-          granted_at?: string
-          granted_by?: string | null
-          user_id: string
-        }
-        Update: {
-          granted_at?: string
-          granted_by?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "live_pro_accounts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
@@ -2754,6 +3539,76 @@ export type Database = {
           },
         ]
       }
+      wallet_sandbox_balances: {
+        Row: {
+          coins: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_sandbox_balances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_sandbox_transactions: {
+        Row: {
+          capture_id: string
+          coins: number
+          created_at: string
+          id: string
+          order_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capture_id: string
+          coins: number
+          created_at?: string
+          id?: string
+          order_id: string
+          user_id: string
+        }
+        Update: {
+          capture_id?: string
+          coins?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_sandbox_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "wallet_topup_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_sandbox_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_topup_orders: {
         Row: {
           amount: number
@@ -2783,7 +3638,7 @@ export type Database = {
           currency_code: string
           id?: string
           idempotency_key: string
-          package_id: string | null
+          package_id?: string | null
           payment_environment?: string
           provider?: string
           provider_capture_id?: string | null
@@ -2866,34 +3721,35 @@ export type Database = {
       }
       wallet_topup_settings: {
         Row: {
-          id: boolean
           currency_code: string
-          price_per_coin: number | null
-          min_custom_coins: number
-          max_custom_coins: number
           custom_enabled: boolean
-          updated_by: string | null
+          id: boolean
+          max_custom_coins: number
+          min_custom_coins: number
+          price_per_coin: number | null
           updated_at: string
+          updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          id?: boolean
           currency_code?: string
-          price_per_coin?: number | null
-          min_custom_coins?: number
-          max_custom_coins?: number
           custom_enabled?: boolean
-          updated_by?: string | null
+          id?: boolean
+          max_custom_coins?: number
+          min_custom_coins?: number
+          price_per_coin?: number | null
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          id?: boolean
           currency_code?: string
-          price_per_coin?: number | null
-          min_custom_coins?: number
-          max_custom_coins?: number
           custom_enabled?: boolean
-          updated_by?: string | null
+          id?: boolean
+          max_custom_coins?: number
+          min_custom_coins?: number
+          price_per_coin?: number | null
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -2968,60 +3824,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_list_gifter_accounts: {
-        Args: { p_search?: string }
-        Returns: {
-          user_id: string
-          email: string | null
-          display_name: string | null
-          username: string | null
-          created_at: string
-          xp: number
-          current_level: number
-          enrolled: boolean
-          badge_levels: number[]
-        }[]
-      }
-      admin_manage_gifter_badges: {
-        Args: { p_user_id: string; p_action: string; p_level?: number; p_reason?: string }
-        Returns: boolean
-      }
-      admin_list_wallet_topup_packages: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          id: string
-          label: string
-          coins: number
-          amount: number
-          currency_code: string
-          display_order: number
-          active: boolean
-          created_at: string
-          updated_at: string
-        }[]
-      }
-      admin_save_wallet_topup_package: {
-        Args: {
-          p_id: string | null
-          p_label: string
-          p_coins: number
-          p_amount: number
-          p_currency_code: string
-          p_display_order: number
-          p_active: boolean
-        }
-        Returns: string
-      }
-      admin_save_wallet_topup_settings: {
-        Args: {
-          p_currency_code: string
-          p_price_per_coin: number | null
-          p_min_custom_coins: number
-          p_max_custom_coins: number
-          p_custom_enabled: boolean
-        }
-        Returns: boolean
-      }
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_accounts: {
         Args: { p_search?: string }
@@ -3036,21 +3838,6 @@ export type Database = {
           wallet_coins: number
         }[]
       }
-      admin_list_live_pro_accounts: {
-        Args: { p_search?: string }
-        Returns: {
-          user_id: string
-          email: string
-          display_name: string
-          username: string
-          created_at: string
-          has_live_pro: boolean
-        }[]
-      }
-      admin_set_live_pro_badge: {
-        Args: { p_user_id: string; p_grant: boolean; p_reason?: string }
-        Returns: boolean
-      }
       admin_list_audit_log: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3060,6 +3847,31 @@ export type Database = {
           details: Json
           id: number
           target_user_id: string
+        }[]
+      }
+      admin_list_gifter_accounts: {
+        Args: { p_search?: string }
+        Returns: {
+          badge_levels: number[]
+          created_at: string
+          current_level: number
+          display_name: string
+          email: string
+          enrolled: boolean
+          user_id: string
+          username: string
+          xp: number
+        }[]
+      }
+      admin_list_live_pro_accounts: {
+        Args: { p_search?: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          has_live_pro: boolean
+          user_id: string
+          username: string
         }[]
       }
       admin_list_reports: {
@@ -3077,44 +3889,93 @@ export type Database = {
           status: string
         }[]
       }
+      admin_list_verification_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          evidence_url: string
+          request_id: string
+          review_note: string
+          reviewed_at: string
+          statement: string
+          status: string
+          user_id: string
+          username: string
+          verified_at: string
+        }[]
+      }
+      admin_list_wallet_topup_packages: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          amount: number
+          coins: number
+          created_at: string
+          currency_code: string
+          display_order: number
+          id: string
+          label: string
+          updated_at: string
+        }[]
+      }
+      admin_manage_gifter_badges: {
+        Args: {
+          p_action: string
+          p_level?: number
+          p_reason?: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      admin_review_verification_request: {
+        Args: { p_request_id: string; p_review_note?: string; p_status: string }
+        Returns: boolean
+      }
+      admin_save_wallet_topup_package: {
+        Args: {
+          p_active: boolean
+          p_amount: number
+          p_coins: number
+          p_currency_code: string
+          p_display_order: number
+          p_id: string | null
+          p_label: string
+        }
+        Returns: string
+      }
+      admin_save_wallet_topup_settings: {
+        Args: {
+          p_currency_code: string
+          p_custom_enabled: boolean
+          p_max_custom_coins: number
+          p_min_custom_coins: number
+          p_price_per_coin: number | null
+        }
+        Returns: boolean
+      }
+      admin_search_verification_accounts: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string }
+        Returns: {
+          display_name: string
+          email: string
+          user_id: string
+          username: string
+          verified_at: string
+        }[]
+      }
       admin_set_account_status: {
         Args: { p_reason?: string; p_status: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_set_live_pro_badge: {
+        Args: { p_grant: boolean; p_reason?: string; p_user_id: string }
         Returns: boolean
       }
       admin_set_role: {
         Args: { p_email: string; p_role: string }
         Returns: boolean
-      }
-      admin_list_verification_requests: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          request_id: string
-          user_id: string
-          email: string
-          display_name: string
-          username: string
-          evidence_url: string
-          statement: string
-          status: string
-          review_note: string
-          created_at: string
-          reviewed_at: string
-          verified_at: string
-        }[]
-      }
-      admin_review_verification_request: {
-        Args: { p_request_id: string; p_status: string; p_review_note?: string }
-        Returns: boolean
-      }
-      admin_search_verification_accounts: {
-        Args: { p_search?: string; p_limit?: number; p_offset?: number }
-        Returns: {
-          user_id: string
-          email: string
-          display_name: string
-          username: string
-          verified_at: string
-        }[]
       }
       admin_set_verified_account: {
         Args: { p_public_note?: string; p_user_id: string; p_verified: boolean }
@@ -3132,6 +3993,148 @@ export type Database = {
       can_view_tikora_live_room: {
         Args: { p_room_id: string }
         Returns: boolean
+      }
+      claim_next_tikora_media_job: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          attempts: number
+          created_at: string
+          error_message: string | null
+          id: string
+          output_path: string | null
+          owner_id: string
+          post_id: string
+          source_path: string
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "media_processing_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      claim_next_tikora_music_usage_job: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          attempts: number
+          created_at: string
+          error_message: string | null
+          id: string
+          owner_id: string
+          platform: string
+          post_id: string
+          status: string
+          track_ids: string[]
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "licensed_music_usage_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      company_assign_employee: {
+        Args: {
+          p_department_id: string
+          p_employment_status?: string
+          p_job_title_id: string
+          p_manager_user_id?: string
+          p_notes?: string
+          p_started_on?: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      company_list_departments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          description: string
+          employee_count: number
+          id: string
+          name: string
+          parent_department_id: string
+        }[]
+      }
+      company_list_employees: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          assignment_id: string
+          avatar_url: string
+          department_id: string
+          department_name: string
+          display_name: string
+          email: string
+          employment_status: string
+          job_level: string
+          job_title: string
+          job_title_id: string
+          manager_name: string
+          manager_user_id: string
+          notes: string
+          started_on: string
+          updated_at: string
+          user_id: string
+          username: string
+        }[]
+      }
+      company_list_job_titles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          department_id: string
+          department_name: string
+          description: string
+          id: string
+          level: string
+          permissions: string[]
+          title: string
+        }[]
+      }
+      company_remove_employee: {
+        Args: { p_assignment_id: string }
+        Returns: boolean
+      }
+      company_save_department: {
+        Args: {
+          p_description?: string
+          p_id?: string
+          p_name?: string
+          p_parent_department_id?: string
+        }
+        Returns: string
+      }
+      company_save_job_title: {
+        Args: {
+          p_department_id?: string
+          p_description?: string
+          p_id?: string
+          p_level?: string
+          p_permissions?: string[]
+          p_title?: string
+        }
+        Returns: string
+      }
+      company_search_users: {
+        Args: { p_search: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          email: string
+          user_id: string
+          username: string
+        }[]
+      }
+      company_set_department_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: boolean
+      }
+      create_tikora_group_conversation: {
+        Args: { p_member_ids: string[]; p_title: string }
+        Returns: string
       }
       credit_tikora_wallet_topup: {
         Args: { p_capture_id: string; p_order_id: string }
@@ -3152,6 +4155,18 @@ export type Database = {
         Returns: {
           gift_count: number
           gross_gift_coins: number
+        }[]
+      }
+      get_tikora_creator_rankings: {
+        Args: { p_limit?: number; p_period?: string; p_region_code?: string }
+        Returns: {
+          avatar_url: string
+          creator_id: string
+          display_name: string
+          period_start: string
+          ranking_position: number
+          ranking_score: number
+          username: string
         }[]
       }
       get_tikora_daily_creator_ranking_history: {
@@ -3181,6 +4196,28 @@ export type Database = {
           username: string
         }[]
       }
+      get_tikora_discovery_feed: {
+        Args: { p_feed?: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          author_id: string
+          avatar_url: string
+          body: string
+          comments_count: number
+          content_format: string
+          display_name: string
+          hashtags: string[]
+          likes_count: number
+          media_path: string
+          media_type: string
+          post_id: string
+          published_at: string
+          rank_score: number
+          reposts_count: number
+          topic: string
+          username: string
+          views_count: number
+        }[]
+      }
       get_tikora_fan_club_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3204,6 +4241,45 @@ export type Database = {
           total_gifts: number
           user_id: string
           username: string
+        }[]
+      }
+      get_tikora_gifter_rankings: {
+        Args: { p_limit?: number; p_period?: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          gift_coins: number
+          gift_count: number
+          gifter_id: string
+          ranking_position: number
+          username: string
+        }[]
+      }
+      get_tikora_host_rankings: {
+        Args: { p_limit?: number; p_period?: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          gift_coins: number
+          host_id: string
+          live_minutes: number
+          ranking_position: number
+          username: string
+        }[]
+      }
+      get_tikora_live_discovery: {
+        Args: { p_limit?: number }
+        Returns: {
+          avatar_url: string
+          gift_coins: number
+          host_display_name: string
+          host_id: string
+          host_username: string
+          room_id: string
+          room_mode: string
+          room_title: string
+          started_at: string
+          viewer_count: number
         }[]
       }
       get_tikora_live_gift_leaderboard: {
@@ -3268,6 +4344,14 @@ export type Database = {
           profile_id: string
         }[]
       }
+      get_tikora_trending_hashtags: {
+        Args: { p_days?: number; p_limit?: number }
+        Returns: {
+          engagement_count: number
+          hashtag: string
+          post_count: number
+        }[]
+      }
       get_tikora_video_gift_summary: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3317,6 +4401,10 @@ export type Database = {
         Args: { p_room_id: string }
         Returns: number
       }
+      record_tikora_post_view: {
+        Args: { p_completed?: boolean; p_post_id: string; p_watch_ms?: number }
+        Returns: boolean
+      }
       remove_tikora_live_guest: {
         Args: { p_guest_user: string; p_room_id: string }
         Returns: boolean
@@ -3324,6 +4412,10 @@ export type Database = {
       require_tikora_admin: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      reset_tikora_recommendation_preferences: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       respond_tikora_call: {
         Args: { p_action: string; p_call_id: string }
@@ -3336,6 +4428,40 @@ export type Database = {
       respond_to_tikora_guest_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string }
         Returns: string
+      }
+      search_tikora_creators: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          avatar_url: string
+          bio: string
+          creator_id: string
+          display_name: string
+          followers_count: number
+          is_live: boolean
+          username: string
+        }[]
+      }
+      search_tikora_posts: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          author_id: string
+          avatar_url: string
+          body: string
+          comments_count: number
+          content_format: string
+          display_name: string
+          hashtags: string[]
+          likes_count: number
+          media_path: string
+          media_type: string
+          post_id: string
+          published_at: string
+          rank_score: number
+          reposts_count: number
+          topic: string
+          username: string
+          views_count: number
+        }[]
       }
       send_gift: {
         Args: {
@@ -3406,16 +4532,29 @@ export type Database = {
         Args: { p_room_id: string; p_team: string }
         Returns: boolean
       }
-      set_tikora_multi_guest_layout_settings: {
-        Args: { p_layout: string; p_room_id: string; p_settings: Json }
-        Returns: Json
-      }
       set_tikora_multi_guest_layout: {
         Args: { p_layout: string; p_room_id: string }
         Returns: Json
       }
+      set_tikora_multi_guest_layout_settings: {
+        Args: { p_layout: string; p_room_id: string; p_settings: Json }
+        Returns: Json
+      }
       set_tikora_multi_guest_settings: {
         Args: { p_enabled: boolean; p_limit: number; p_room_id: string }
+        Returns: Json
+      }
+      set_tikora_post_recommendation_feedback: {
+        Args: { p_feedback_type: string; p_post_id: string }
+        Returns: boolean
+      }
+      set_tikora_recommendation_preferences: {
+        Args: {
+          p_interest_topics?: string[]
+          p_personalized_content?: boolean
+          p_region_code?: string
+          p_regional_rankings_opt_in?: boolean
+        }
         Returns: Json
       }
       start_tikora_call: {
@@ -3437,6 +4576,10 @@ export type Database = {
         Returns: string
       }
       unblock_tikora_user: { Args: { p_blocked_id: string }; Returns: boolean }
+      verify_tikora_live_room_cleanup_secret: {
+        Args: { p_secret: string }
+        Returns: boolean
+      }
       verify_tikora_stories_cleanup_secret: {
         Args: { p_secret: string }
         Returns: boolean
