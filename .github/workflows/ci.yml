@@ -34,6 +34,9 @@ jobs:
       - name: Run automated diagnostics and platform regression tests
         run: npm test
 
+      - name: Install Render backend service dependencies
+        run: npm --prefix infrastructure/rebuild-v2 install --omit=dev
+
       - name: Test unified Render backend services
         run: npm --prefix infrastructure/rebuild-v2 test
 
@@ -117,6 +120,9 @@ jobs:
       - name: Validate that new menu features never hide existing destinations
         run: npm run check:navigation-availability
 
+      - name: Validate shared UI design tokens, appearance modes and accessibility foundation
+        run: npm run check:design-system
+
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 
@@ -158,6 +164,9 @@ jobs:
 
       - name: Validate creator camera capture and post sound
         run: npm run check:creator-media
+
+      - name: Validate creator video recording, editing and render export
+        run: npm run check:media-video-editor
 
       - name: Validate durable comment reactions and Realtime updates
         run: npm run check:comment-reactions
@@ -273,3 +282,29 @@ jobs:
           path: artifacts/diagnostics/tikora-diagnostics.json
           if-no-files-found: warn
           retention-days: 14
+
+  ui-smoke:
+    name: Responsive UI browser smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies from committed lockfile
+        run: npm ci
+
+      - name: Install browser runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Verify responsive UI navigation and saved appearance modes
+        run: node scripts/ui-smoke.mjs

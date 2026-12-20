@@ -1,0 +1,18 @@
+services:
+  - type: worker
+    name: tikora-media-processor-v2
+    runtime: node
+    rootDir: infrastructure/rebuild-v2
+    plan: starter
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm run media:worker
+    envVars:
+      - key: SUPABASE_URL
+        value: https://wqakxkumflxptmhwktoz.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: EPIDEMIC_SOUND_API_KEY
+        sync: false
+      - key: MEDIA_WORKER_POLL_MS
+        value: "4000"

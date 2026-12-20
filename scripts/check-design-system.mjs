@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const main = readFileSync('src/main.tsx', 'utf8')
+const app = readFileSync('src/App.tsx', 'utf8')
+const css = readFileSync('src/design-system.css', 'utf8')
+const wallpaper = readFileSync('src/WallpaperHomeScreen.tsx', 'utf8')
+const styles = readFileSync('src/styles.css', 'utf8')
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+
+assert.ok(main.includes("import './design-system.css'"), 'Design system stylesheet must load from the application entry point.')
+assert.ok(app.includes("import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'"), 'Existing appearance preference module must remain integrated.')
+assert.ok(app.includes('applyTikoraSavedAppearance()'), 'The application must apply the saved appearance on startup.')
+assert.ok(wallpaper.includes("type Theme = 'dark' | 'amoled' | 'light'"), 'The existing dark, AMOLED and light appearance choices must remain supported.')
+assert.ok(wallpaper.includes("window.localStorage.getItem('tikora.wallpaper-home.v1')"), 'The established persisted appearance preference key must remain unchanged.')
+assert.ok(wallpaper.includes('document.documentElement.dataset.tikoraTheme = current.theme'), 'The saved theme must be applied to the document root.')
+assert.ok(wallpaper.includes('document.documentElement.dataset.tikoraLayout = current.layout'), 'The saved layout density must be applied to the document root.')
+
+for (const token of [
+  '--tk-brand-rose', '--tk-brand-violet', '--tk-brand-cyan', '--tk-brand-gold',
+  '--tk-space-1', '--tk-space-4', '--tk-space-8', '--tk-radius-lg',
+  '--tk-font-body', '--tk-font-display', '--tk-text-primary', '--tk-surface-raised',
+  '--tk-border-subtle', '--tk-focus-ring', '--bg', '--panel', '--white', '--text', '--surface', '--border',
+]) {
+  assert.ok(css.includes(token), 'Missing design token or legacy compatibility alias: ' + token)
+}
+assert.ok(css.includes('html[data-tikora-theme="light"]'), 'Light appearance token overrides are required.')
+assert.ok(css.includes('html[data-tikora-theme="amoled"]'), 'AMOLED appearance token overrides are required.')
+assert.ok(css.includes('--text: var(--tk-text-primary)'), 'Admin and infrastructure panels must use the shared semantic text token.')
+assert.ok(css.includes('--surface: var(--tk-surface-raised)'), 'Admin and infrastructure panels must use the shared semantic surface token.')
+assert.ok(css.includes('--border: var(--tk-border-subtle)'), 'Admin and infrastructure panels must use the shared semantic border token.')
+assert.ok(css.includes('html[data-tikora-theme="light"] .sidebar'), 'The application shell must adapt to the saved light appearance.')
+assert.ok(css.includes('html[data-tikora-theme="light"] .mobile-nav'), 'Mobile navigation must adapt to the saved light appearance.')
+assert.ok(/html\[data-tikora-theme="light"\]\s*:is\([\s\S]*?\.modal-card/.test(css), 'Dialogs must be included in the saved light appearance surface overrides.')
+assert.ok(css.includes('@media (pointer: coarse)'), 'Touch-first navigation sizing must be defined.')
+assert.ok(css.includes('@keyframes tk-enter') && css.includes('@keyframes tk-pulse'), 'Opt-in platform motion primitives must be available.')
+assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Reduced-motion accessibility support is required.')
+assert.ok(css.includes(':focus-visible'), 'Keyboard-visible focus indicators are required.')
+assert.ok(css.includes('env(safe-area-inset-bottom)'), 'Mobile safe-area spacing is required.')
+assert.ok(css.includes('.topbar-actions .create-control-button') && css.includes('.topbar-actions .studio-topbar-icon'), 'Narrow mobile top bar must move secondary shortcuts to the feature directory.')
+assert.ok(css.includes('@media (max-width: 680px)'), 'Compact mobile top-bar rules must apply at phone widths.')
+assert.ok(app.includes('<button type="button" className="topbar-search" aria-label="Search Tikora and explore creators"'), 'Top-bar search must remain a semantic, named keyboard-accessible button.')
+assert.ok(!app.includes('<div className="topbar-search"'), 'Top-bar search must not regress to a non-semantic clickable div.')
+assert.ok(styles.includes('.topbar-search') && styles.includes('text-align: left; appearance: none;'), 'Top-bar search button must retain its visual layout.')
+assert.ok(styles.includes('min-width: 320px'), 'The application must preserve narrow-screen viewport support.')
+assert.ok(styles.includes('.mobile-nav') && styles.includes('.sidebar'), 'Existing responsive navigation must remain intact.')
+assert.equal(pkg.scripts?.['check:design-system'], 'node scripts/check-design-system.mjs', 'Regression check must be registered.')
+console.log('Verified: design-system entry integration, persisted dark/light/AMOLED appearance flow, semantic and legacy tokens, focus visibility, reduced motion, safe areas and preserved responsive navigation.')

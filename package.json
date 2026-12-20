@@ -64,7 +64,8 @@
     "check:screen-visibility": "node scripts/check-screen-visibility.mjs",
     "check:screen-rendering": "node scripts/check-screen-rendering.mjs",
     "check:supabase-security": "node scripts/check-supabase-security.mjs",
-    "check:supabase-security": "node scripts/check-supabase-security.mjs"
+    "check:design-system": "node scripts/check-design-system.mjs",
+    "check:media-video-editor": "node scripts/check-media-video-editor.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",

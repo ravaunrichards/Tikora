@@ -42,6 +42,8 @@ import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
+import GroupMessagingCenter from './GroupMessagingCenter'
+import MediaPublishingStudio from './MediaPublishingStudio'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
@@ -96,7 +98,7 @@ type LiveTopGifter = { gifterId: string; displayName: string; username: string; 
 type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
 type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
 type LiveRankingTab = 'Top viewers' | 'Guardian'
-type StudioTab = 'Overview' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
+type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
 type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
@@ -2098,20 +2100,21 @@ function App() {
     let cancelled = false
     async function loadPersistentFeed() {
       try {
-        const { data: rows, error } = await apiClient.from('posts')
-          .select('id, author_id, body, media_path, soundtrack_path, topic, visibility, created_at')
-          .order('created_at', { ascending: false })
+        const { data: rows, error } = await (apiClient as any).from('posts')
+          .select('id, author_id, body, media_path, soundtrack_path, subtitle_path, topic, visibility, created_at, published_at')
+          .order('published_at', { ascending: false })
           .limit(60)
         if (error) throw error
         if (cancelled || !rows) return
-        const postIds = rows.map((row: { id: string }) => row.id)
-        const authorIds = [...new Set(rows.map((row: { author_id: string }) => row.author_id))]
-        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }] = await Promise.all([
+        const postIds: string[] = (rows as Array<{ id: string }>).map((row) => row.id)
+        const authorIds: string[] = Array.from(new Set((rows as Array<{ author_id: string }>).map((row) => row.author_id)))
+        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: reposts, error: repostsError }, { data: bookmarks, error: bookmarksError }, { data: postMediaItems, error: postMediaItemsError }] = await Promise.all([
           apiClient.from('profiles').select('id, username, display_name, avatar_url').in('id', authorIds),
           apiClient.from('post_likes').select('post_id, user_id').in('post_id', postIds),
           apiClient.from('comments').select('id, post_id, author_id, body, media_path, created_at').in('post_id', postIds).order('created_at', { ascending: true }),
           apiClient.from('post_reposts').select('post_id, user_id').eq('user_id', userSession.user.id),
           apiClient.from('post_bookmarks').select('post_id, user_id').eq('user_id', userSession.user.id),
+          postIds.length ? (apiClient as any).from('post_media_items').select('id,post_id,storage_path,media_type,position').in('post_id', postIds).order('position', { ascending: true }) : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
         if (profileError) throw profileError
@@ -2119,6 +2122,7 @@ function App() {
         if (commentsError) throw commentsError
         if (repostsError) throw repostsError
         if (bookmarksError) throw bookmarksError
+        if (postMediaItemsError) throw postMediaItemsError
 
         const commentIds = (comments ?? []).map((row: { id: string }) => row.id)
         const { data: commentLikes, error: commentLikesError } = commentIds.length
@@ -2135,10 +2139,12 @@ function App() {
         const commentLikeRows = commentLikes ?? []
 
         const mediaPathList: string[] = []
-        for (const row of rows as { media_path?: string | null; soundtrack_path?: string | null }[]) {
+        for (const row of rows as { media_path?: string | null; soundtrack_path?: string | null; subtitle_path?: string | null }[]) {
           if (row.media_path) mediaPathList.push(row.media_path)
           if (row.soundtrack_path) mediaPathList.push(row.soundtrack_path)
+          if (row.subtitle_path) mediaPathList.push(row.subtitle_path)
         }
+        for (const item of postMediaItems ?? []) mediaPathList.push(item.storage_path)
         for (const row of commentRows as { media_path?: string | null }[]) {
           if (row.media_path) mediaPathList.push(row.media_path)
         }
@@ -2148,7 +2154,16 @@ function App() {
           catch { /* An unavailable attachment should not hide its post or comment. */ }
         }))
 
-        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; soundtrack_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
+        const mediaItemsByPost = new Map<string, Array<{ url: string; type: 'image' | 'video' }>>()
+        for (const item of postMediaItems ?? []) {
+          const url = signedUrls.get(item.storage_path)
+          if (!url) continue
+          const current = mediaItemsByPost.get(item.post_id) ?? []
+          current.push({ url, type: item.media_type as 'image' | 'video' })
+          mediaItemsByPost.set(item.post_id, current)
+        }
+
+        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; soundtrack_path?: string | null; subtitle_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
           const profile = authorNames.get(row.author_id)
           return {
             id: row.id,
@@ -2161,7 +2176,9 @@ function App() {
             time: new Date(row.created_at).toLocaleString(),
             visibility: row.visibility,
             ...(row.media_path && signedUrls.has(row.media_path) ? { mediaUrl: signedUrls.get(row.media_path), mediaType: row.media_path.endsWith('.mp4') || row.media_path.endsWith('.webm') ? 'video' as const : 'image' as const } : {}),
+            ...(mediaItemsByPost.has(row.id) ? { mediaItems: mediaItemsByPost.get(row.id) } : {}),
             ...(row.soundtrack_path && signedUrls.has(row.soundtrack_path) ? { soundtrackUrl: signedUrls.get(row.soundtrack_path) } : {}),
+            ...(row.subtitle_path && signedUrls.has(row.subtitle_path) ? { subtitleUrl: signedUrls.get(row.subtitle_path) } : {}),
             reposts: repostRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
             shares: 0,
           }
@@ -2402,7 +2419,18 @@ function App() {
       })))
     }
     void loadPersistentNotifications()
-    return () => { cancelled = true }
+    const channel = apiClient.channel('tikora-notifications-' + userSession.user.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'user_notifications',
+        filter: 'user_id=eq.' + userSession.user.id,
+      }, () => { if (!cancelled) void loadPersistentNotifications() })
+      .subscribe()
+    return () => {
+      cancelled = true
+      void apiClient.removeChannel(channel)
+    }
   }, [session?.user.id])
 
   useEffect(() => {
@@ -5266,8 +5294,30 @@ function App() {
           <button onClick={() => { setSharePostId(post.id); setPostMenuId(null) }}>Share moment</button>
           <button disabled={!demoMode} onClick={() => { if (demoMode) setPosts((current) => current.filter((item) => item.id !== post.id)); setPostMenuId(null); if (demoMode) notify('Moment removed from this local preview') }}>Hide moment{demoMode ? '' : ' (preview only)'}</button>
         </div>}
-        {post.mediaUrl ? (
-          <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />}</div>
+        {post.mediaItems && post.mediaItems.length > 1 ? (
+          <div className="post-media-carousel" aria-label="Photo and video carousel">
+            {post.mediaItems.map((item, index) => (
+              <div className="post-media-frame" key={post.id + '-media-' + index}>
+                {item.type === 'video' ? (
+                  <video src={item.url} controls playsInline preload="metadata">
+                    {post.subtitleUrl ? <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default={true} /> : null}
+                  </video>
+                ) : (
+                  <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />
+                )}
+              </div>
+            ))}
+          </div>
+        ) : post.mediaUrl ? (
+          <div className="post-media-frame">
+            {post.mediaType === 'video' ? (
+              <video src={post.mediaUrl} controls playsInline preload="metadata">
+                {post.subtitleUrl ? <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default={true} /> : null}
+              </video>
+            ) : (
+              <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />
+            )}
+          </div>
         ) : (
           <div className={'post-art ' + post.art}>
             <div className="art-kicker">{post.topic}</div>
@@ -6254,7 +6304,7 @@ function App() {
       const searchMatch = !stickerSearch.trim() || sticker.name.toLowerCase().includes(stickerSearch.trim().toLowerCase())
       return categoryMatch && searchMatch
     })
-    const tabItems: StudioTab[] = ['Overview', 'Effects & filters', 'Stickers & GIFs', 'Fan Club', 'Livo assistant', 'Recordings', 'Camera & media']
+    const tabItems: StudioTab[] = ['Overview', 'Publishing', 'Effects & filters', 'Stickers & GIFs', 'Fan Club', 'Livo assistant', 'Recordings', 'Camera & media']
 
     return (
       <div className="page-stack">
@@ -6271,7 +6321,7 @@ function App() {
           <>
             <section className="studio-welcome panel-card">
               <div><div className="eyebrow">YOUR CREATOR WORKSPACE</div><h2>Build your next moment.</h2><p>Prepare a LIVE, shape your content and take care of your community from one place.</p></div>
-              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Camera & media')}><TikoraIcon3D name="create" size={18} /> Create content</button></div>
+              <div className="studio-welcome-actions"><button className="button button-primary" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Start LIVE</button><button className="button button-soft" onClick={() => setStudioTab('Publishing')}><TikoraIcon3D name="create" size={18} /> Create content</button></div>
             </section>
             <div className="studio-stat-grid">
               <div className="studio-stat-card"><span><TikoraIcon3D name="live" size={22} /></span><strong>30 min</strong><small>LIVE time goal</small></div>
@@ -6424,6 +6474,8 @@ function App() {
           </section>
         )}
 
+        {studioTab === 'Publishing' && <MediaPublishingStudio client={supabase} userId={session?.user.id ?? null} onNotice={notify} />}
+
         {studioTab === 'Camera & media' && (
           <div className="studio-overview-grid">
             <section className="panel-card">
@@ -6435,9 +6487,9 @@ function App() {
                 <div className="eyebrow">TRIM CLIP</div><div className="trim-range-row"><label>Start <strong>{clipStart}%</strong><input type="range" min="0" max={Math.max(0, clipEnd - 1)} value={clipStart} onChange={(event) => setClipStart(Math.min(Number(event.target.value), clipEnd - 1))} /></label><label>End <strong>{clipEnd}%</strong><input type="range" min={Math.min(100, clipStart + 1)} max="100" value={clipEnd} onChange={(event) => setClipEnd(Math.max(Number(event.target.value), clipStart + 1))} /></label></div>
                 <label className="field-label" htmlFor="creator-soundtrack">Soundtrack</label><select id="creator-soundtrack" className="text-field" value={selectedSoundtrack} onChange={(event) => setSelectedSoundtrack(event.target.value)}><option>No soundtrack</option><option>Original audio</option><option>Island mood</option><option>Creator beat</option><option>Acoustic morning</option></select>
                 <label className="field-label" htmlFor="creator-cover">Cover frame</label><select id="creator-cover" className="text-field" value={selectedCoverFrame} onChange={(event) => setSelectedCoverFrame(event.target.value)}><option>Auto</option><option>Frame 1</option><option>Frame 2</option><option>Frame 3</option><option>Frame 4</option></select>
-                <button className="button button-primary full-button" disabled={!demoMode} onClick={() => { setSelectedStickers((current) => overlayText.trim() && !current.includes('Text overlay') ? [...current, 'Text overlay'] : current); notify('Clip edit prepared in local draft preview') }}>{demoMode ? 'Prepare edited clip' : 'Editing service not connected'}</button>
+                <button className="button button-outline full-button" type="button" disabled title="Rendered video editing is not connected yet.">Video edit export not connected</button>
               </div>}
-              <div className="studio-note">Selected files can be previewed locally. Uploading, rendering, saving drafts and publishing require the connected media storage and video-processing service.</div>
+              <div className="studio-note">This panel previews local media and profile photos. Use the Publishing tab for connected post uploads, drafts, scheduling, collections and content management. Rendered video editing and transcoding are not connected yet.</div>
             </section>
             <section className="panel-card">
               <div className="eyebrow">PROFILE PHOTO</div><h2>Update your avatar</h2><p className="studio-muted">Choose a profile photo or use the Tikora default avatar.</p>
@@ -6523,7 +6575,7 @@ function App() {
       <div className="app-main">
         <header className="topbar">
           <div className="mobile-brand"><Brand /></div>
-          <div className="topbar-search" onClick={() => setScreen('discover')}><TikoraIcon3D name="search" size={20} /><span>Search Tikora</span><kbd>⌘ K</kbd></div>
+          <button type="button" className="topbar-search" aria-label="Search Tikora and explore creators" onClick={() => setScreen('discover')}><TikoraIcon3D name="search" size={20} /><span>Search Tikora</span><kbd>⌘ K</kbd></button>
           <div className="topbar-actions">
             {isAdmin && <button className="icon-button topbar-icon" onClick={() => setScreen('admin')} aria-label="Open Admin Centre" title="Admin Centre"><TikoraIcon3D name="admin" size={20} /></button>}
             <button className="icon-button topbar-icon" onClick={() => setScreen('faq')} aria-label="Frequently asked questions" title="Help & FAQs"><TikoraIcon3D name="help" size={20} /></button>
@@ -6545,7 +6597,7 @@ function App() {
           {screen === 'live' && renderLiveDirectory()}
           {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
           {screen === 'league' && renderLeague()}
-          {screen === 'inbox' && renderInbox()}
+          {screen === 'inbox' && <>{renderInbox()}<GroupMessagingCenter session={session} onNotify={notify} /></>}
           {screen === 'profile' && renderProfile()}
           {screen === 'fan-club' && <FanClub session={session} creatorDisplayName={profileDisplayName} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}
           {screen === 'studio' && renderStudio()}

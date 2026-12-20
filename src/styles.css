@@ -58,7 +58,7 @@ input, textarea { color: var(--white); }
 
 .app-main { margin-left: 248px; min-height: 100vh; }
 .topbar { position: sticky; top: 0; z-index: 20; height: 74px; display: flex; align-items: center; justify-content: space-between; padding: 0 38px; border-bottom: 1px solid var(--panel-border); background: rgba(8, 10, 21, .82); backdrop-filter: blur(22px); }
-.topbar-search { width: min(390px, 40vw); display: flex; align-items: center; gap: 11px; padding: 10px 14px; border: 1px solid rgba(190,203,255,.10); border-radius: 12px; background: rgba(255,255,255,.035); color: #7983a2; cursor: pointer; font-size: 12px; }
+.topbar-search { width: min(390px, 40vw); display: flex; align-items: center; gap: 11px; padding: 10px 14px; border: 1px solid rgba(190,203,255,.10); border-radius: 12px; background: rgba(255,255,255,.035); color: #7983a2; cursor: pointer; font-size: 12px; text-align: left; appearance: none; }
 .topbar-search > span:first-child { font-size: 19px; }
 kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.15); border-radius: 5px; color: #78819e; background: rgba(255,255,255,.035); font-size: 9px; }
 .topbar-actions { display: flex; align-items: center; gap: 16px; }

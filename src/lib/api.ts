@@ -41,3 +41,19 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   if (!response.ok) throw new Error(payload?.error || 'Tikora could not complete this request.')
   return payload as T
 }
+
+export async function tikoraApiBlob(path: string): Promise<Blob> {
+  if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  if (!apiBase || !apiEnabled) throw new Error('The Tikora Media API Gateway is not enabled for this deployment.')
+  const { data, error } = await supabase.auth.getSession()
+  if (error || !data.session?.access_token) throw new Error('Please sign in again to continue.')
+  const response = await fetch(apiBase + path, {
+    method: 'GET',
+    headers: { authorization: 'Bearer ' + data.session.access_token },
+  })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as { error?: string }
+    throw new Error(payload.error || 'Tikora could not download this media file.')
+  }
+  return response.blob()
+}

@@ -8,6 +8,10 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "media:worker": "node src/media-worker.js"
+  },
+  "dependencies": {
+    "ffmpeg-static": "5.2.0"
   }
 }
