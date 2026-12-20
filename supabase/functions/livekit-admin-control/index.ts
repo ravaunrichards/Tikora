@@ -24,7 +24,7 @@ function createApi() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
   const apiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
   const secret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
-  if (!url || isPlaceholderCredential(apiKey) || isPlaceholderCredential(secret)) throw new Error('LiveKit credentials are not configured in Supabase Edge Function secrets.')
+  if (isPlaceholderCredential(url) || isPlaceholderCredential(apiKey) || isPlaceholderCredential(secret)) throw new Error('LiveKit credentials are not configured in Supabase Edge Function secrets.')
   return new LiveKitAPI({ host: liveKitHttpUrl(url), apiKey, secret })
 }
 
@@ -62,7 +62,11 @@ Deno.serve(async (request: Request) => {
 
   try {
     if (action === 'health') {
-      const configured = Boolean(Deno.env.get('LIVEKIT_URL') && Deno.env.get('LIVEKIT_API_KEY') && Deno.env.get('LIVEKIT_API_SECRET'))
+      const liveKitUrl = Deno.env.get('LIVEKIT_URL') ?? ''
+      const liveKitApiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
+      const liveKitApiSecret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
+      const configured = Boolean(liveKitUrl && !isPlaceholderCredential(liveKitUrl) &&
+        !isPlaceholderCredential(liveKitApiKey) && !isPlaceholderCredential(liveKitApiSecret))
       if (!configured) return json({ ok: true, data: { configured: false, connected: false } })
       await createApi().room.listRooms()
       return json({ ok: true, data: { configured: true, connected: true } })
