@@ -575,7 +575,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
           {canUseMedia && <label className="media-publishing-picker"><strong>{files.length ? files.length + ' file(s) selected' : isVideoFormat ? 'Choose a video' : format === 'carousel' ? 'Choose up to 10 photos' : 'Choose a photo'}</strong><small>{isVideoFormat ? 'MP4 or WebM · up to 250 MB' : 'JPG, PNG, WebP or GIF'}</small><input type="file" multiple={format === 'carousel'} accept={isVideoFormat ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp,image/gif'} onChange={selectFiles} /></label>}
           {previewUrls.length > 0 && <div className="media-compose-previews">{previewUrls.map((url, index) => <div className="media-compose-preview" key={url}>{files[index]?.type.startsWith('video/') ? <video src={url} controls playsInline /> : <img src={url} alt={'Selected media ' + (index + 1)} />}<small>{files[index]?.name}</small></div>)}</div>}
           {isVideoFormat && <MediaVideoEditor sourceFile={files.find((file) => file.type.startsWith('video/')) ?? null} onExport={(file) => { setFiles([file]) }} onNotice={onNotice} />}
-          {!isVideoFormat && imageFiles.length > 0 && <MediaPhotoEditor files={imageFiles} onExport={(index, file) => setFiles((current) => current.map((item) => item === imageFiles[index] ? file : item))} onNotice={onNotice} />
+          {!isVideoFormat && imageFiles.length > 0 && <MediaPhotoEditor files={imageFiles} onExport={(index, file) => setFiles((current) => current.map((item) => item === imageFiles[index] ? file : item))} onNotice={onNotice} />}
           <label className="field-label">Who can see this?</label>
           <select className="text-field" value={visibility} onChange={(event) => setVisibility(event.target.value as Visibility)}><option value="public">Everyone</option><option value="followers">Followers</option><option value="private">Only me</option></select>
           <label className="field-label" htmlFor="media-schedule">Schedule publishing (optional)</label>
@@ -585,7 +585,7 @@ export default function MediaPublishingStudio({ client, userId, onNotice }: Prop
             <button type="submit" className="button button-primary" disabled={!userId || busy || (!caption.trim() && !files.length)}>{busy ? 'Uploading… ' + progress + '%' : scheduledAt ? 'Schedule post' : 'Publish now'}</button>
           </div>
           {busy && <div className="media-upload-progress" role="status"><span style={{ width: progress + '%' }} /></div>}
-          <p className="studio-note">Large video files use authenticated 6 MB resumable upload chunks. Uploaded audio is creator-supplied original/licensed audio; subtitle tracks accept WebVTT. Tikora stores the original upload; no transcoding or edit export is claimed here.</p>
+          <p className="studio-note">Large video files use authenticated 6 MB resumable upload chunks. Uploaded audio is creator-supplied original/licensed audio; subtitle tracks accept WebVTT. Tikora exports edited media files locally and stores the uploaded result. Server-side transcoding and adaptive streaming require the separately provisioned media worker.</p>
         </form>
         <aside className="panel-card media-publishing-side">
           <div className="eyebrow">CONTENT CHECKLIST</div><h3>Before you publish</h3>
