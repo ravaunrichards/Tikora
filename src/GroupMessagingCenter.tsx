@@ -24,8 +24,6 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
   const [recordingBusy, setRecordingBusy] = useState(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
-  const activeIdRef = useRef(activeId)
-  activeIdRef.current = activeId
 
   const loadGroups = useCallback(async () => {
     if (!client || !session) { setGroups([]); setActiveId(''); return }
@@ -133,6 +131,7 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
       onNotify('Voice recording is not supported by this browser or device.')
       return
     }
+    const conversationId = activeId
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
@@ -147,17 +146,17 @@ export default function GroupMessagingCenter({ session, onNotify }: { session: S
           const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
           if (!blob.size || blob.size > 15 * 1024 * 1024) throw new Error('Voice message must be between 1 byte and 15 MB.')
           const extension = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm'
-          const path = 'group-messages/' + activeId + '/' + session.user.id + '/' + crypto.randomUUID() + '.' + extension
+          const path = 'group-messages/' + conversationId + '/' + session.user.id + '/' + crypto.randomUUID() + '.' + extension
           const uploaded = await client.storage.from('tikora-media').upload(path, blob, { contentType: blob.type, upsert: false })
           if (uploaded.error) throw uploaded.error
           const inserted = await client.from('dm_group_messages').insert({
-            conversation_id: activeId, sender_id: session.user.id, body: '', media_path: path,
+            conversation_id: conversationId, sender_id: session.user.id, body: '', media_path: path,
           })
           if (inserted.error) {
             await client.storage.from('tikora-media').remove([path])
             throw inserted.error
           }
-          await loadMessages(activeId)
+          await loadMessages(conversationId)
           await loadGroups()
         } catch (error) {
           onNotify('Voice message failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
