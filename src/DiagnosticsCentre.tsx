@@ -43,6 +43,7 @@ export default function DiagnosticsCentre() {
         detail: browserAvailable ? 'Browser runtime is available.' : 'Browser runtime is unavailable.',
       })
 
+      let authenticatedUserId: string | null = null
       if (!isSupabaseConfigured || !supabase) {
         add({
           id: 'supabase-config',
@@ -60,7 +61,6 @@ export default function DiagnosticsCentre() {
           detail: 'Supabase client is configured. Credentials are not displayed.',
         })
 
-        let authenticatedUserId: string | null = null
         try {
           // getUser() verifies the current user with the Auth server; getSession() only reads local session state.
           const { data, error } = await supabase.auth.getUser()
@@ -93,7 +93,7 @@ export default function DiagnosticsCentre() {
         }
       }
 
-      if (authenticatedUserId) {
+      if (authenticatedUserId && supabase) {
         try {
           const { data, error } = await supabase.functions.invoke('provider-diagnostics', { body: {} })
           if (error) throw error
