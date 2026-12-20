@@ -91,3 +91,38 @@ The design-system check verifies stylesheet integration, semantic tokens, existi
 ## Automated regression gate
 
 The shared design-system regression check is registered as `npm run check:design-system` and runs in the GitHub Actions CI workflow. It validates the actual `WallpaperHomeScreen` persisted theme implementation and the startup integration in `App.tsx`, along with token coverage, responsive navigation preservation, focus visibility, reduced motion and mobile safe-area rules. A passing static check does not replace rendered browser and native-device accessibility review.
+
+
+## Phase 3 screen inventory and verified gaps
+
+The application route registry and existing screen renderers were inspected before making UI changes.
+
+| Area | Existing implementation found | Phase 3 treatment |
+|---|---|---|
+| Home | Home feed, For You/Following selector, event countdowns, creator rankings and LIVE entry points | Retain existing data and handlers; apply shared semantic tokens |
+| For You | Separate recommendations screen with All/Videos filters and empty state | Retain existing screen and filters |
+| Following and Friends | Home feed Following tab; Friends screen with Friends, Followers, Following, Discover people and Blocked tabs | Retain existing state and relationship handlers |
+| Explore | Creator discovery through Friends/Discover and creator search/categories | Retain existing discovery route |
+| Profiles | Own profile and opened public creator profiles | Retain existing profile components and data path |
+| Business profiles | Business account onboarding and Business Suite | Existing business account tools; no separate verified public business-profile route found |
+| Publishing | Post creation, media upload, visibility, comments, voice comments and creator media tools | Retain existing publishing flows |
+| Messaging and notifications | Inbox, preferences, calls, notifications and activity centre | Retain existing routes and handlers |
+| LIVE and co-host | LIVE studio, room, independent co-host arrangements, Multi-Guest, chat, gifts and battles | Retain existing LIVE/LiveKit implementation |
+| Wallet and gifts | Wallet top-up, PayPal checkout, gift gallery, LIVE gifting and creator earnings | Retain existing server-backed commerce flows |
+| Creator Studio | Studio dashboard, tools, media library and LIVE entry points | Retain existing studio screen |
+| Fan Clubs, verification and LIVE PRO | Fan Club workspace, verification requests/admin, LIVE PRO badge administration | Retain existing feature modules |
+| Admin Centre | Role-gated Admin Centre and provider-specific admin controls | Retain existing role-gated routes |
+| Marketplace | No marketplace route, product catalogue table, seller inventory contract or marketplace checkout API was found in the inspected application route registry or typed database schema | **Not implemented as a functional marketplace.** A decorative catalogue or fake checkout would violate the requirement that controls use real application functionality. Requires a separately approved data/API contract before a functional UI can be connected. |
+
+### Accessibility and responsive changes in this phase
+
+- The top-bar search entry is now a semantic button, so it is reachable and activatable by keyboard and assistive technology. Its existing navigation target is preserved.
+- Shared CSS applies mobile safe-area spacing, 44px navigation targets, visible keyboard focus and reduced-motion behaviour.
+- Existing responsive layouts already include breakpoints down to 390px and dedicated LIVE/creator/inbox adaptations; the new foundation does not replace them.
+- Light appearance now maps the legacy surface aliases and adds shared surface, form, navigation, messaging, profile, Creator Studio, Fan Club, wallet and modal overrides. LIVE video stages intentionally remain dark for media contrast.
+
+### Verification limits
+
+Static regression checks can confirm that the theme preference integration, tokens, accessibility CSS and navigation registry remain present. They cannot prove visual fidelity or interaction success on every Android/iOS device, browser, screen reader or viewport. No screenshot-based visual QA, physical-device test or end-to-end marketplace transaction has been completed by this phase.
+
+**Phase 3 status:** shared design-system foundation and targeted accessibility/light-theme improvements are implemented. The marketplace remains blocked by the absence of a verified marketplace backend contract, and rendered multi-device visual QA remains an outstanding completion gate.
