@@ -54,11 +54,11 @@ async function checkPayPal(appUrl: string, environment: 'live' | 'sandbox') {
       return false
     }
   })()
-  const configured = Boolean(clientId && clientSecret && apiBaseValid)
+  const configured = Boolean(!isPlaceholderCredential(clientId) && !isPlaceholderCredential(clientSecret) && apiBaseValid)
   const base = {
     configured,
     oauthConnected: false,
-    webhookIdConfigured: Boolean(webhookId),
+    webhookIdConfigured: !isPlaceholderCredential(webhookId),
     webhookRegistered: false,
     webhookCaptureEventSubscribed: false,
     checkoutReturnUrlConfigured: appUrlValid,
