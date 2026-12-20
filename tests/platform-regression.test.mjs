@@ -250,14 +250,14 @@ test('LIVE room access rejects inactive hosts and mutually blocked viewers', () 
   const end = migration.indexOf('$$;', start) + 3;
   assert.ok(start >= 0 && end > start, 'LIVE room access function replacement must exist');
   const fn = migration.slice(start, end);
-  assert.match(fn, /not public\\.is_tikora_user_blocked\\(r\\.host_id\\)/i);
+  assert.ok(fn.includes('not public.is_tikora_user_blocked(r.host_id)'));
   assert.ok(
     fn.indexOf('not public.is_tikora_user_blocked(r.host_id)') < fn.indexOf("r.status = 'live' and r.audience = 'public'"),
     'account lifecycle and mutual-block checks must run before public audience access'
   );
-  assert.match(fn, /r\\.status = 'live' and r\\.audience = 'public'/i);
-  assert.match(fn, /r\\.status = 'live' and r\\.audience = 'followers'/i);
-  assert.match(migration, /set search_path = ''/i);
-  assert.match(migration, /set row_security = off/i);
-  assert.match(migration, /grant execute on function public\\.can_view_tikora_live_room\\(uuid\\) to anon, authenticated/i);
+  assert.ok(fn.includes("r.status = 'live' and r.audience = 'public'"));
+  assert.ok(fn.includes("r.status = 'live' and r.audience = 'followers'"));
+  assert.ok(migration.includes("set search_path = ''"));
+  assert.ok(migration.includes('set row_security = off'));
+  assert.ok(migration.includes('grant execute on function public.can_view_tikora_live_room(uuid) to anon, authenticated'));
 });
