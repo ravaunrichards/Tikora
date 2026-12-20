@@ -93,7 +93,7 @@ The connected `wallet_topup_packages` table currently contains seven active USD 
 ## Android and Play Store release
 
 - The Android/website delivery workflow built the installable debug APK, unsigned release APK and unsigned Play Store AAB successfully on main.
-- The latest main-branch Android and website delivery workflow (run [50562557157](https://github.com/ravaunrichards/Tikora/actions/runs/50562557157)) completed successfully on 2026-12-20 UTC. Check that run's artifact for the exact APK/AAB outputs and signing state before distribution.
+- Use the [Android and website delivery workflow history](https://github.com/ravaunrichards/Tikora/actions/workflows/android.yml) to inspect the latest successful main-branch run and its artifact for exact APK/AAB outputs and signing state before distribution.
 - A signed Play Store release requires the owner's private keystore and these repository Actions secrets: `TIKORA_ANDROID_KEYSTORE_BASE64`, `TIKORA_ANDROID_KEYSTORE_PASSWORD`, `TIKORA_ANDROID_KEY_ALIAS` and `TIKORA_ANDROID_KEY_PASSWORD`.
 - No signing keystore was configured during the last verified build, so the release APK was unsigned. The debug APK is installable for testing but is not a Play Store release.
 - Never commit the keystore or its passwords. Keep a secure recovery copy; losing the signing key can prevent future app updates.
