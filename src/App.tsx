@@ -2114,7 +2114,7 @@ function App() {
           apiClient.from('comments').select('id, post_id, author_id, body, media_path, created_at').in('post_id', postIds).order('created_at', { ascending: true }),
           apiClient.from('post_reposts').select('post_id, user_id').eq('user_id', userSession.user.id),
           apiClient.from('post_bookmarks').select('post_id, user_id').eq('user_id', userSession.user.id),
-          postIds.length ? apiClient.from('post_media_items').select('id,post_id,storage_path,media_type,position').in('post_id', postIds).order('position', { ascending: true }) : Promise.resolve({ data: [], error: null }),
+          postIds.length ? (apiClient as any).from('post_media_items').select('id,post_id,storage_path,media_type,position').in('post_id', postIds).order('position', { ascending: true }) : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
         if (profileError) throw profileError
