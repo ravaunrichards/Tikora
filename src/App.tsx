@@ -46,6 +46,12 @@ import { TikoraIcon3D } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
 type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
+const registeredScreens: readonly Screen[] = [
+  'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
+  'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
+  'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper',
+]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -6448,12 +6454,7 @@ function App() {
           {screen === 'settings' && renderSettings()}
           {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
-          {(![
-            'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
-            'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
-            'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-            'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper',
-          ] as string[]).includes(screen) || (screen === 'admin' && !isAdmin)) && (
+          {(!registeredScreens.includes(screen) || (screen === 'admin' && !isAdmin)) && (
             <section className="screen-fallback" role="status" aria-live="polite">
               <div className="screen-fallback-icon" aria-hidden="true">◎</div>
               <p className="eyebrow">TIKORA</p>
