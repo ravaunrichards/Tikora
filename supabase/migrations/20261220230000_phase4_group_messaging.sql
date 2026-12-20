@@ -202,7 +202,7 @@ create trigger tikora_group_message_notification
   after insert on public.dm_group_messages
   for each row execute function private.notify_tikora_group_message();
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -214,7 +214,7 @@ end;
 $;
 
 -- The notification centre subscribes to the authenticated user's own rows.
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_publication_tables
