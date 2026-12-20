@@ -160,6 +160,27 @@ Deno.serve(async (request: Request) => {
     }
   }
 
+  // Revoke the participant's database authorization before disconnecting media.
+  if (isCohost) {
+    const { error: cohostRemovalError } = await admin.from('live_participants')
+      .delete()
+      .eq('room_id', room.id)
+      .eq('user_id', participantIdentity)
+      .eq('role', 'co_host')
+    if (cohostRemovalError) {
+      return jsonResponse({ error: 'Could not revoke Co-Host access; participant remains connected' }, 500)
+    }
+  }
+  if (isGuest) {
+    const { error: guestRemovalError } = await admin.from('live_guest_participants')
+      .delete()
+      .eq('room_id', room.id)
+      .eq('user_id', participantIdentity)
+    if (guestRemovalError) {
+      return jsonResponse({ error: 'Could not revoke Multi-Guest access; participant remains connected' }, 500)
+    }
+  }
+
   // Also disconnect an already-published participant from the LiveKit room.
   try {
     const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
