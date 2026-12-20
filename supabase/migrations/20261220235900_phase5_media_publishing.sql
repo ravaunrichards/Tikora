@@ -140,6 +140,13 @@ with check (
       and (storage.foldername(soundtrack_path))[2] = (select auth.uid())::text
     )
   )
+  and (
+    subtitle_path is null
+    or (
+      (storage.foldername(subtitle_path))[1] = 'posts'
+      and (storage.foldername(subtitle_path))[2] = (select auth.uid())::text
+    )
+  )
 );
 
 -- Replace overlapping permissive SELECT policies with one audience-aware rule.
