@@ -72,6 +72,14 @@ alter table public.post_media_items enable row level security;
 alter table public.post_drafts enable row level security;
 alter table public.post_draft_media_items enable row level security;
 
+revoke all on table public.post_media_items from public, anon, authenticated;
+revoke all on table public.post_drafts from public, anon, authenticated;
+revoke all on table public.post_draft_media_items from public, anon, authenticated;
+grant select, insert, delete on table public.post_media_items to authenticated;
+grant select, insert, delete on table public.post_drafts to authenticated;
+grant select, insert, delete on table public.post_draft_media_items to authenticated;
+grant usage on schema private to authenticated;
+
 create policy "creators read post media in their post audience"
 on public.post_media_items for select to authenticated
 using (
@@ -459,6 +467,10 @@ create index if not exists creator_playlist_items_order_idx
 
 alter table public.creator_playlists enable row level security;
 alter table public.creator_playlist_items enable row level security;
+revoke all on table public.creator_playlists from public, anon, authenticated;
+revoke all on table public.creator_playlist_items from public, anon, authenticated;
+grant select, insert, update, delete on table public.creator_playlists to authenticated;
+grant select, insert, delete on table public.creator_playlist_items to authenticated;
 
 create policy "playlists visible to their audience"
 on public.creator_playlists for select to authenticated
