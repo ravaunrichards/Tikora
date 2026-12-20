@@ -2101,7 +2101,7 @@ function App() {
     async function loadPersistentFeed() {
       try {
         const { data: rows, error } = await apiClient.from('posts')
-          .select('id, author_id, body, media_path, soundtrack_path, topic, visibility, created_at')
+          .select('id, author_id, body, media_path, soundtrack_path, subtitle_path, topic, visibility, created_at')
           .order('created_at', { ascending: false })
           .limit(60)
         if (error) throw error
@@ -2139,9 +2139,10 @@ function App() {
         const commentLikeRows = commentLikes ?? []
 
         const mediaPathList: string[] = []
-        for (const row of rows as { media_path?: string | null; soundtrack_path?: string | null }[]) {
+        for (const row of rows as { media_path?: string | null; soundtrack_path?: string | null; subtitle_path?: string | null }[]) {
           if (row.media_path) mediaPathList.push(row.media_path)
           if (row.soundtrack_path) mediaPathList.push(row.soundtrack_path)
+          if (row.subtitle_path) mediaPathList.push(row.subtitle_path)
         }
         for (const item of postMediaItems ?? []) mediaPathList.push(item.storage_path)
         for (const row of commentRows as { media_path?: string | null }[]) {
@@ -2162,7 +2163,7 @@ function App() {
           mediaItemsByPost.set(item.post_id, current)
         }
 
-        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; soundtrack_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
+        const mappedPosts: FeedPost[] = (rows as { id: string; author_id: string; body: string; media_path?: string | null; soundtrack_path?: string | null; subtitle_path?: string | null; topic: string; visibility: 'public' | 'followers' | 'private'; created_at: string }[]).map((row) => {
           const profile = authorNames.get(row.author_id)
           return {
             id: row.id,
@@ -2177,6 +2178,7 @@ function App() {
             ...(row.media_path && signedUrls.has(row.media_path) ? { mediaUrl: signedUrls.get(row.media_path), mediaType: row.media_path.endsWith('.mp4') || row.media_path.endsWith('.webm') ? 'video' as const : 'image' as const } : {}),
             ...(mediaItemsByPost.has(row.id) ? { mediaItems: mediaItemsByPost.get(row.id) } : {}),
             ...(row.soundtrack_path && signedUrls.has(row.soundtrack_path) ? { soundtrackUrl: signedUrls.get(row.soundtrack_path) } : {}),
+            ...(row.subtitle_path && signedUrls.has(row.subtitle_path) ? { subtitleUrl: signedUrls.get(row.subtitle_path) } : {}),
             reposts: repostRows.filter((item: { post_id: string }) => item.post_id === row.id).length,
             shares: 0,
           }
@@ -5294,10 +5296,10 @@ function App() {
         </div>}
         {post.mediaItems && post.mediaItems.length > 1 ? (
           <div className="post-media-carousel" aria-label="Photo and video carousel">
-            {post.mediaItems.map((item, index) => <div className="post-media-frame" key={post.id + '-media-' + index}>{item.type === 'video' ? <video src={item.url} controls playsInline preload="metadata" /> : <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />}</div>)}
+            {post.mediaItems.map((item, index) => <div className="post-media-frame" key={post.id + '-media-' + index}>{item.type === 'video' ? <video src={item.url} controls playsInline preload="metadata">{post.subtitleUrl && <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default />}</video> : <img src={item.url} alt={'Creator shared media ' + (index + 1)} loading="lazy" />}</div>)}
           </div>
         ) : post.mediaUrl ? (
-          <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" />}</div>
+          <div className="post-media-frame">{post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata">{post.subtitleUrl && <track kind="captions" srcLang="en" label="English" src={post.subtitleUrl} default />}</video> : <img src={post.mediaUrl} alt="Creator shared media" loading="lazy" /></div>
         ) : (
           <div className={'post-art ' + post.art}>
             <div className="art-kicker">{post.topic}</div>
