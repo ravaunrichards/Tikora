@@ -3034,10 +3034,19 @@ function App() {
       notify('Sign in to Tikora to block or unblock a registered account.')
       return
     }
-    const { error } = await supabase.rpc(currentlyBlocked ? 'unblock_tikora_user' : 'block_tikora_user', { p_blocked_id: creatorId })
-    if (error) {
-      notify((currentlyBlocked ? 'Unblock' : 'Block') + ' failed: ' + error.message)
-      return
+    if (import.meta.env.VITE_TIKORA_API_URL) {
+      try {
+        await tikoraApi('/v1/messaging/blocks/' + creatorId, { method: currentlyBlocked ? 'DELETE' : 'POST' })
+      } catch (error) {
+        notify((currentlyBlocked ? 'Unblock' : 'Block') + ' failed: ' + (error instanceof Error ? error.message : 'Please try again.'))
+        return
+      }
+    } else {
+      const { error } = await supabase.rpc(currentlyBlocked ? 'unblock_tikora_user' : 'block_tikora_user', { p_blocked_id: creatorId })
+      if (error) {
+        notify((currentlyBlocked ? 'Unblock' : 'Block') + ' failed: ' + error.message)
+        return
+      }
     }
     if (currentlyBlocked) {
       setBlockedCreatorIds((current) => current.filter((id) => id !== creatorId))
