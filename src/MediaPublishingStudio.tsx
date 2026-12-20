@@ -4,7 +4,6 @@ import type { Database } from './types/database.types'
 import MediaVideoEditor from './MediaVideoEditor'
 import MediaPhotoEditor from './MediaPhotoEditor'
 import LicensedMusicPicker from './LicensedMusicPicker'
-import { tikoraApi } from './lib/api'
 import './media-publishing.css'
 
 type Client = SupabaseClient<Database>
