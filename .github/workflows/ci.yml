@@ -30,6 +30,14 @@ jobs:
       - name: Install dependencies from committed lockfile
         run: npm ci
 
+      - name: Install browser runner for responsive UI smoke tests
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Verify responsive UI navigation and saved appearance modes
+        run: node scripts/ui-smoke.mjs
+
 
       - name: Run automated diagnostics and platform regression tests
         run: npm test
