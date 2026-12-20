@@ -76,7 +76,7 @@ revoke all on table public.post_media_items from public, anon, authenticated;
 revoke all on table public.post_drafts from public, anon, authenticated;
 revoke all on table public.post_draft_media_items from public, anon, authenticated;
 grant select, insert, delete on table public.post_media_items to authenticated;
-grant select, insert, delete on table public.post_drafts to authenticated;
+grant select, insert, update, delete on table public.post_drafts to authenticated;
 grant select, insert, delete on table public.post_draft_media_items to authenticated;
 grant usage on schema private to authenticated;
 
