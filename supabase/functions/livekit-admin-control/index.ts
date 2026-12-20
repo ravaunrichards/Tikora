@@ -24,7 +24,7 @@ function createApi() {
   const url = Deno.env.get('LIVEKIT_URL') ?? ''
   const apiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
   const secret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
-  if (!url || isPlaceholderCredential(apiKey) || isPlaceholderCredential(secret)) throw new Error('LiveKit credentials are not configured in Supabase Edge Function secrets.')
+  if (isPlaceholderCredential(url) || isPlaceholderCredential(apiKey) || isPlaceholderCredential(secret)) throw new Error('LiveKit credentials are not configured in Supabase Edge Function secrets.')
   return new LiveKitAPI({ host: liveKitHttpUrl(url), apiKey, secret })
 }
 
