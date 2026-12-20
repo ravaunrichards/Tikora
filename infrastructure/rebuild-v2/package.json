@@ -1,0 +1,13 @@
+{
+  "name": "tikora-platform-services-v2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clean-slate Tikora service foundation",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}
