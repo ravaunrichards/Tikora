@@ -52,3 +52,13 @@ test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls 
   assert.match(hub, /value="month"/)
   assert.match(hub, /value="year"/)
 })
+
+test('ranking integrity down-ranks coordinated new-account engagement without banning users', async () => {
+  const integrity = await readFile(new URL('../supabase/migrations/20261220233300_phase6_engagement_integrity.sql', import.meta.url), 'utf8')
+  assert.match(integrity, /private\\.is_tikora_suspicious_post_engagement/i)
+  assert.match(integrity, /new_actor_count/i)
+  assert.match(integrity, /early_actor_count/i)
+  assert.match(integrity, /then 0\\.10 else 1\\.0 end/i)
+  assert.match(integrity, /down-rank content, never to ban accounts/i)
+  assert.match(integrity, /and not private\\.is_tikora_suspicious_post_engagement\\(p\\.id\\)/i)
+})
