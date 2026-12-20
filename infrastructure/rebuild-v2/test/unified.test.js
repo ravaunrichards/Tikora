@@ -153,3 +153,14 @@ test("media music endpoints fail closed when the provider key is missing",async(
   assert.equal((await response.json()).error,"licensed_music_provider_not_configured");
  });
 });
+
+test("gateway preserves binary licensed music downloads byte-for-byte",async()=>{
+ const audio=Buffer.from([0x49,0x44,0x33,0x00,0xff,0x10,0x80]);
+ const env={TIKORA_SERVICE_TOKEN:"gateway-secret",MEDIA_SERVICE_URL:"https://media.example"};
+ const fetchImpl=async()=>new Response(audio,{status:200,headers:{"content-type":"audio/mpeg"}});
+ await withServer({role:"api-gateway",env,fetchImpl},async base=>{
+  const response=await fetch(base+"/v1/media/music/tracks/track-123/download",{headers:{"authorization":"Bearer user-jwt"}});
+  assert.equal(response.status,200);assert.equal(response.headers.get("content-type"),"audio/mpeg");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),audio);
+ });
+});
