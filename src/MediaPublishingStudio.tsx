@@ -41,9 +41,10 @@ function mentionedHandles(caption: string) {
 
 async function uploadMedia(client: Client, file: File, path: string, onProgress: (value: number) => void) {
   if (file.size > MAX_UPLOAD_BYTES) throw new Error('This file exceeds Tikora’s 250 MB upload limit.')
+  const contentType = file.type || (path.toLowerCase().endsWith('.vtt') ? 'text/vtt' : 'application/octet-stream')
   if (file.size <= 6 * 1024 * 1024) {
     const { error } = await client.storage.from('tikora-media').upload(path, file, {
-      contentType: file.type, cacheControl: '3600', upsert: false,
+      contentType, cacheControl: '3600', upsert: false,
     })
     if (error) throw error
     onProgress(100)
@@ -63,7 +64,7 @@ async function uploadMedia(client: Client, file: File, path: string, onProgress:
   const metadata = [
     ['bucketName', 'tikora-media'],
     ['objectName', path],
-    ['contentType', file.type],
+    ['contentType', contentType],
     ['cacheControl', '3600'],
   ].map(([key, value]) => key + ' ' + base64(value)).join(',')
   const created = await fetch(endpoint, {
