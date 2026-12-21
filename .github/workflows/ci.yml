@@ -2,7 +2,7 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final, phase14/marketplace-social-commerce-advertising]
+    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final, phase14/marketplace-social-commerce-advertising, phase14/marketplace-social-commerce-advertising-ready]
   pull_request:
     branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final]
 
