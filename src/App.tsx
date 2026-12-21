@@ -34,13 +34,15 @@ import DiscoveryHub from './DiscoveryHub'
 import Faq from './Faq'
 import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
+import RelationshipRequests from './RelationshipRequests'
 import WalletTopUp from './WalletTopUp'
 import OfflineVideos from './OfflineVideos'
 import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
-import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import { AccountLegacyCenter, AccountSecurityCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import CreatorStudio from './CreatorStudio'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
@@ -864,7 +866,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [feedTab, setFeedTab] = useState<'For You' | 'Following'>('For You')
   const [forYouTab, setForYouTab] = useState<'All' | 'Videos'>('All')
-  const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
+  const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people' | 'Requests'>('Friends')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
   const [liveAudience, setLiveAudience] = useSavedState<'Public' | 'Followers' | 'Invite only'>('tikora.live.audience', 'Public')
@@ -3271,13 +3273,29 @@ function App() {
       return
     }
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
-      const result = following
-        ? await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
-        : await supabase.from('follows').insert({ follower_id: session.user.id, followed_id: creatorId })
-      if (result.error) {
-        notify('Follow update failed: ' + result.error.message)
+      if (following) {
+        const { error } = await supabase.from('follows').delete()
+          .eq('follower_id', session.user.id).eq('followed_id', creatorId)
+        if (error) {
+          notify('Follow update failed: ' + error.message)
+          return
+        }
+        setFollowedCreators((current) => current.filter((id) => id !== creatorId))
+        notify('Creator removed from Following')
         return
       }
+      const { data: followStatus, error } = await (supabase as any).rpc('request_tikora_follow', { p_target_id: creatorId })
+      if (error) {
+        notify('Follow request failed: ' + error.message)
+        return
+      }
+      if (followStatus === 'following') {
+        setFollowedCreators((current) => current.includes(creatorId) ? current : [...current, creatorId])
+        notify('You are now following this creator')
+      } else {
+        notify('Your follow request was sent. You will be notified when it is approved.')
+      }
+      return
     }
     setFollowedCreators((current) => following ? current.filter((id) => id !== creatorId) : [...current, creatorId])
     notify(following ? 'Creator removed from Following' : 'You are now following this creator')
@@ -5623,11 +5641,12 @@ function App() {
       : friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.'
       : friendsTab === 'Blocked' ? 'Accounts you block will be listed here so you can unblock them.'
       : 'Try another search or category.'
+    if (friendsTab === 'Requests') return <div className="page-stack"><PageHeading eyebrow="YOUR CONNECTIONS" title="Requests" subtitle="Review friend invitations and private-account follow requests." /><RelationshipRequests session={session} onNotify={notify} /></div>
     return (
       <div className="page-stack">
         <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="See your followers, mutual friends, manage who you follow and discover new creators." />
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
-          {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
+          {(['Friends', 'Followers', 'Following', 'Requests', 'Discover people', 'Blocked'] as const).map((tab) => (
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
           ))}
         </div>
@@ -5935,7 +5954,7 @@ function App() {
               <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span><TikoraIcon3D name="analytics" size={24} /></span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span><TikoraIcon3D name="studio" size={24} /></span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span><TikoraIcon3D name="sparkles" size={24} /></span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Creator Studio &amp; Monetisation</strong><small>Manage publishing, performance, eligibility, verified earnings and payouts.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span><TikoraIcon3D name="shield" size={24} /></span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
             </section>
@@ -6708,7 +6727,7 @@ function App() {
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
-          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
+          {screen === 'monetization' && <CreatorStudio session={session} onNotify={notify} onOpenPublishing={() => setScreen('studio')} onOpenFanClub={() => setScreen('fan-club')} />}
           {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}

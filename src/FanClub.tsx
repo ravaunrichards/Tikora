@@ -308,9 +308,8 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     const client = supabase
     if (!client) return
     setBusy(true)
-    const { error: joinError } = await client.from('fan_club_memberships').insert({
-      fan_club_id: club.id,
-      user_id: session.user.id,
+    const { data: joinStatus, error: joinError } = await (client as any).rpc('request_tikora_fan_club_membership', {
+      p_fan_club_id: club.id,
     })
     setBusy(false)
     if (joinError) {
@@ -319,7 +318,9 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     }
     await refreshDirectory(club.id)
     setActiveTab('Overview')
-    onNotify('You joined ' + club.name + '. Welcome to the community!')
+    onNotify(joinStatus === 'requested'
+      ? 'Your request to join ' + club.name + ' was sent to the creator.'
+      : 'You joined ' + club.name + '. Welcome to the community!')
   }
 
   async function leaveClub(club: FanClub) {

@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase11/friends-followers-fan-clubs]
   pull_request:
-    branches: [main]
+    branches: [main, phase10/creator-studio-monetisation]
 
 permissions:
   contents: read
@@ -191,6 +191,12 @@ jobs:
 
       - name: Validate Recharge and wallet top-up history
         run: npm run check:wallet-topups
+
+      - name: Validate Creator Studio analytics, earnings and payout security
+        run: npm run check:creator-studio
+
+      - name: Validate Phase 11 friends, follows and Fan Club security
+        run: npm run check:phase11-relationships
 
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization
