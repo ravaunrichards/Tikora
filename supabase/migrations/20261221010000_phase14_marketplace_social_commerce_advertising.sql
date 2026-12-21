@@ -309,8 +309,16 @@ create policy marketplace_media_public_read on public.marketplace_product_media 
   or seller_id=(select auth.uid()) or public.is_tikora_admin()
 );
 create policy marketplace_cart_owner_read on public.marketplace_cart_items for select to authenticated using (user_id=(select auth.uid()));
+
+create or replace function public.marketplace_is_order_seller(p_order_id uuid)
+returns boolean language sql stable security definer set search_path=public,pg_temp as $
+ select exists(select 1 from public.marketplace_order_items i where i.order_id=p_order_id and i.seller_id=auth.uid());
+$;
+revoke all on function public.marketplace_is_order_seller(uuid) from public,anon;
+grant execute on function public.marketplace_is_order_seller(uuid) to authenticated;
+
 create policy marketplace_orders_participant_read on public.marketplace_orders for select to authenticated using (
-  buyer_id=(select auth.uid()) or exists(select 1 from public.marketplace_order_items i where i.order_id=id and i.seller_id=(select auth.uid())) or public.is_tikora_admin()
+  buyer_id=(select auth.uid()) or public.marketplace_is_order_seller(id) or public.is_tikora_admin()
 );
 create policy marketplace_order_items_participant_read on public.marketplace_order_items for select to authenticated using (
   exists(select 1 from public.marketplace_orders o where o.id=order_id and o.buyer_id=(select auth.uid()))
@@ -372,8 +380,8 @@ begin
  return v_id;
 end; $$;
 
-create or replace function public.marketplace_add_to_cart(p_product_id uuid,p_quantity integer)
-returns void language plpgsql security definer set search_path=public,pg_temp as $$
+create or replace function public.marketplace_add_to_cart(p_product_id uuid,p_quantity integer,p_referral_code text default null)
+returns void language plpgsql security definer set search_path=public,pg_temp as $
 declare v_user uuid:=auth.uid(); v_product public.marketplace_products;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
@@ -382,13 +390,13 @@ begin
  if not found or v_product.status<>'active' then raise exception 'Product is unavailable'; end if;
  if v_product.seller_id=v_user then raise exception 'You cannot purchase your own listing'; end if;
  if not exists(select 1 from public.marketplace_seller_profiles s where s.user_id=v_product.seller_id and s.account_status='active' and s.verification_status='verified') then raise exception 'Seller is not eligible for orders'; end if;
- insert into public.marketplace_cart_items(user_id,product_id,quantity) values(v_user,p_product_id,p_quantity)
- on conflict(user_id,product_id) do update set quantity=least(99,public.marketplace_cart_items.quantity+excluded.quantity),updated_at=now();
+ insert into public.marketplace_cart_items(user_id,product_id,quantity,referral_code) values(v_user,p_product_id,p_quantity,nullif(upper(trim(coalesce(p_referral_code,''))),''))
+ on conflict(user_id,product_id) do update set quantity=least(99,public.marketplace_cart_items.quantity+excluded.quantity),referral_code=coalesce(excluded.referral_code,public.marketplace_cart_items.referral_code),updated_at=now();
 end; $$;
 
 create or replace function public.marketplace_create_order(p_request_id uuid,p_shipping_address jsonb default '{}'::jsonb)
 returns public.marketplace_orders language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_user uuid:=auth.uid(); v_order public.marketplace_orders; v_currency text; v_subtotal numeric(12,2); v_item record; v_available integer;
+declare v_user uuid:=auth.uid(); v_order public.marketplace_orders; v_currency text; v_subtotal numeric(12,2); v_item record; v_available integer; v_referral text; v_affiliate uuid;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
  if p_request_id is null then raise exception 'An idempotency key is required'; end if;
@@ -400,8 +408,14 @@ begin
  from public.marketplace_cart_items c join public.marketplace_products p on p.id=c.product_id where c.user_id=v_user;
  if exists(select 1 from public.marketplace_cart_items c join public.marketplace_products p on p.id=c.product_id where c.user_id=v_user and p.currency_code<>v_currency) then raise exception 'Your cart contains multiple currencies. Check out each currency separately'; end if;
  if v_subtotal is null or v_subtotal<=0 then raise exception 'Cart total is invalid'; end if;
- insert into public.marketplace_orders(buyer_id,idempotency_key,subtotal,total_amount,currency_code,shipping_address)
- values(v_user,p_request_id,v_subtotal,v_subtotal,v_currency,p_shipping_address) returning * into v_order;
+ select count(distinct referral_code),min(referral_code) into v_available,v_referral from public.marketplace_cart_items where user_id=v_user and referral_code is not null;
+ if v_available>1 then raise exception 'Remove conflicting affiliate codes before checkout'; end if;
+ if v_referral is not null then
+  select id into v_affiliate from public.marketplace_affiliate_partnerships where referral_code=v_referral and status='active';
+  if v_affiliate is null then raise exception 'Affiliate code is invalid or inactive'; end if;
+ end if;
+ insert into public.marketplace_orders(buyer_id,idempotency_key,subtotal,total_amount,currency_code,shipping_address,affiliate_partnership_id)
+ values(v_user,p_request_id,v_subtotal,v_subtotal,v_currency,p_shipping_address,v_affiliate) returning * into v_order;
  for v_item in
   select c.product_id,c.quantity,p.seller_id,p.title,p.sku,p.price,p.currency_code
   from public.marketplace_cart_items c join public.marketplace_products p on p.id=c.product_id
@@ -428,7 +442,7 @@ end; $$;
 
 create or replace function public.marketplace_capture_order(p_order_id uuid,p_provider_order_id text,p_capture_id text,p_amount numeric,p_currency_code text)
 returns void language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_order public.marketplace_orders; v_item record;
+declare v_order public.marketplace_orders; v_item record; v_commission numeric(12,2); v_partnership public.marketplace_affiliate_partnerships;
 begin
  select * into v_order from public.marketplace_orders where id=p_order_id for update;
  if not found then raise exception 'Order not found'; end if;
@@ -437,21 +451,19 @@ begin
   raise exception 'Order was already captured with another payment reference';
  end if;
  if v_order.status<>'pending_payment' or v_order.reserved_until<=now() then raise exception 'Order reservation expired or is not payable'; end if;
- if v_order.provider_order_id<>p_provider_order_id or p_amount<>v_order.total_amount or p_currency_code<>v_order.currency_code or p_capture_id is null then raise exception 'Verified payment does not match order';
+ if v_order.provider_order_id is distinct from p_provider_order_id or p_amount is distinct from v_order.total_amount or p_currency_code is distinct from v_order.currency_code or p_capture_id is null then raise exception 'Verified payment does not match order';
  end if;
  update public.marketplace_orders set status='paid',provider_capture_id=p_capture_id,paid_at=now(),updated_at=now() where id=p_order_id;
  for v_item in select * from public.marketplace_order_items where order_id=p_order_id loop
   update public.marketplace_products set stock_quantity=stock_quantity-v_item.quantity,reserved_quantity=greatest(0,reserved_quantity-v_item.quantity),updated_at=now() where id=v_item.product_id;
-  declare v_commission numeric(12,2):=0; v_partnership public.marketplace_affiliate_partnerships;
-  begin
-   if v_order.affiliate_partnership_id is not null then
+  v_commission:=0;
+  if v_order.affiliate_partnership_id is not null then
     select * into v_partnership from public.marketplace_affiliate_partnerships where id=v_order.affiliate_partnership_id and seller_id=v_item.seller_id and status='active';
     if found then v_commission:=round(v_item.line_total*v_partnership.commission_bps/10000.0,2); end if;
-   end if;
-   insert into public.marketplace_seller_settlements(order_item_id,seller_id,gross_amount,platform_fee,affiliate_commission,net_amount,currency_code)
-   values(v_item.id,v_item.seller_id,v_item.line_total,0,v_commission,v_item.line_total-v_commission,v_item.currency_code) on conflict(order_item_id) do nothing;
-   if v_commission>0 then insert into public.marketplace_affiliate_commissions(partnership_id,order_item_id,creator_id,amount,currency_code) values(v_partnership.id,v_item.id,v_partnership.creator_id,v_commission,v_item.currency_code) on conflict(order_item_id) do nothing; end if;
-  end;
+  end if;
+  insert into public.marketplace_seller_settlements(order_item_id,seller_id,gross_amount,platform_fee,affiliate_commission,net_amount,currency_code)
+  values(v_item.id,v_item.seller_id,v_item.line_total,0,v_commission,v_item.line_total-v_commission,v_item.currency_code) on conflict(order_item_id) do nothing;
+  if v_commission>0 then insert into public.marketplace_affiliate_commissions(partnership_id,order_item_id,creator_id,amount,currency_code) values(v_partnership.id,v_item.id,v_partnership.creator_id,v_commission,v_item.currency_code) on conflict(order_item_id) do nothing; end if;
  end loop;
 end; $$;
 
@@ -570,7 +582,7 @@ end; $$;
 
 revoke all on function public.marketplace_upsert_seller_profile(text,text,text) from public,anon;
 revoke all on function public.marketplace_save_product(uuid,uuid,text,text,numeric,text,integer,text,text) from public,anon;
-revoke all on function public.marketplace_add_to_cart(uuid,integer) from public,anon;
+revoke all on function public.marketplace_add_to_cart(uuid,integer,text) from public,anon;
 revoke all on function public.marketplace_create_order(uuid,jsonb) from public,anon;
 revoke all on function public.marketplace_set_provider_order(uuid,text) from public,anon;
 revoke all on function public.marketplace_capture_order(uuid,text,text,numeric,text) from public,anon,authenticated;
@@ -583,7 +595,7 @@ revoke all on function public.marketplace_admin_review_refund(uuid,text,text) fr
 revoke all on function public.marketplace_admin_settlement_paid(uuid,text) from public,anon;
 revoke all on function public.marketplace_admin_record_dispute(uuid,text,text,text,numeric,text,jsonb) from public,anon;
 revoke all on function public.marketplace_expire_order_reservations() from public,anon,authenticated;
-grant execute on function public.marketplace_upsert_seller_profile(text,text,text),public.marketplace_save_product(uuid,uuid,text,text,numeric,text,integer,text,text),public.marketplace_add_to_cart(uuid,integer),public.marketplace_create_order(uuid,jsonb),public.marketplace_set_provider_order(uuid,text),public.marketplace_request_refund(uuid,numeric,text),public.marketplace_upsert_advertiser(text,text),public.marketplace_submit_ad_campaign(uuid,text,text,numeric,numeric,text,jsonb,timestamptz,timestamptz) to authenticated;
+grant execute on function public.marketplace_upsert_seller_profile(text,text,text),public.marketplace_save_product(uuid,uuid,text,text,numeric,text,integer,text,text),public.marketplace_add_to_cart(uuid,integer,text),public.marketplace_create_order(uuid,jsonb),public.marketplace_set_provider_order(uuid,text),public.marketplace_request_refund(uuid,numeric,text),public.marketplace_upsert_advertiser(text,text),public.marketplace_submit_ad_campaign(uuid,text,text,numeric,numeric,text,jsonb,timestamptz,timestamptz) to authenticated;
 grant execute on function public.marketplace_capture_order(uuid,text,text,numeric,text),public.marketplace_expire_order_reservations() to service_role;
 grant execute on function public.marketplace_admin_review_seller(uuid,text,text,text),public.marketplace_admin_review_campaign(uuid,text,text),public.marketplace_admin_review_refund(uuid,text,text),public.marketplace_admin_settlement_paid(uuid,text),public.marketplace_admin_record_dispute(uuid,text,text,text,numeric,text,jsonb) to authenticated;
 
@@ -605,6 +617,7 @@ using (bucket_id='tikora-marketplace-media' and (
 create policy marketplace_media_owner_delete on storage.objects for delete to authenticated
 using (bucket_id='tikora-marketplace-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
 
+create policy marketplace_product_media_public_read on public.marketplace_product_media for select to anon,authenticated using (exists(select 1 from public.marketplace_products p where p.id=product_id and p.status='active') or seller_id=(select auth.uid()) or public.is_tikora_admin());
 create policy marketplace_product_media_seller_insert on public.marketplace_product_media for insert to authenticated
 with check (seller_id=(select auth.uid()) and exists(select 1 from public.marketplace_products p where p.id=product_id and p.seller_id=(select auth.uid())));
 create policy marketplace_product_media_seller_delete on public.marketplace_product_media for delete to authenticated
@@ -708,16 +721,16 @@ begin
 end; $$;
 
 create or replace function public.marketplace_record_ad_event(p_campaign_id uuid,p_creative_id uuid,p_event_type text,p_event_key uuid,p_charged_amount numeric default 0)
-returns void language plpgsql security definer set search_path=public,pg_temp as $$
-begin
+returns void language plpgsql security definer set search_path=public,pg_temp as $
+declare v_inserted integer;
  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Service role required'; end if;
  if p_event_type not in ('impression','click','conversion') or p_event_key is null or p_charged_amount<0 then raise exception 'Invalid ad event'; end if;
  insert into public.marketplace_ad_events(campaign_id,creative_id,event_type,event_key,charged_amount)
  select p_campaign_id,p_creative_id,p_event_type,p_event_key,p_charged_amount
  where exists(select 1 from public.marketplace_ad_campaigns c where c.id=p_campaign_id and c.status='active' and c.spend_amount+p_charged_amount<=c.total_budget)
  on conflict(event_key) do nothing;
- update public.marketplace_ad_campaigns set spend_amount=spend_amount+p_charged_amount,updated_at=now()
- where id=p_campaign_id and exists(select 1 from public.marketplace_ad_events e where e.event_key=p_event_key and e.campaign_id=p_campaign_id);
+ get diagnostics v_inserted = row_count;
+ if v_inserted=1 then update public.marketplace_ad_campaigns set spend_amount=spend_amount+p_charged_amount,updated_at=now() where id=p_campaign_id; end if;
 end; $$;
 
 create or replace function public.marketplace_admin_activate_campaign(p_campaign_id uuid)
@@ -740,3 +753,16 @@ revoke all on function public.marketplace_admin_activate_campaign(uuid) from pub
 grant execute on function public.marketplace_set_seller_payout_email(text),public.marketplace_create_affiliate_partnership(uuid,text,integer),public.marketplace_tag_product(uuid,text,uuid,text),public.marketplace_seller_update_fulfillment(uuid,text,text,text),public.marketplace_cancel_order(uuid),public.marketplace_create_ad_creative(uuid,text,text,text,text,text) to authenticated;
 grant execute on function public.marketplace_admin_review_affiliate(uuid,text),public.marketplace_admin_activate_campaign(uuid) to authenticated;
 grant execute on function public.marketplace_record_ad_event(uuid,uuid,text,uuid,numeric) to service_role;
+
+
+create or replace function public.marketplace_admin_review_advertiser(p_advertiser_id uuid,p_status text,p_note text default '')
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ perform public.require_tikora_admin();
+ if p_status not in ('verified','rejected','suspended') then raise exception 'Invalid advertiser decision'; end if;
+ update public.marketplace_advertiser_accounts set verification_status=p_status,updated_at=now() where user_id=p_advertiser_id;
+ if not found then raise exception 'Advertiser not found'; end if;
+ insert into public.tikora_admin_audit_log(action,target_user_id,details) values('marketplace_advertiser_review',p_advertiser_id,jsonb_build_object('status',p_status,'note',left(coalesce(p_note,''),500)));
+end; $$;
+revoke all on function public.marketplace_admin_review_advertiser(uuid,text,text) from public,anon;
+grant execute on function public.marketplace_admin_review_advertiser(uuid,text,text) to authenticated;
