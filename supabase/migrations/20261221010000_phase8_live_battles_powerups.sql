@@ -181,6 +181,9 @@ begin
   insert into public.live_battle_participants(battle_id,room_id,user_id,team,is_captain)
   values(v_id,p_room_id,auth.uid(),'a',true)
   on conflict (battle_id,user_id) do nothing;
+  insert into public.live_battle_participants(battle_id,room_id,user_id,team)
+  select v_id,lp.room_id,lp.user_id,lp.team from public.live_participants lp where lp.room_id=p_room_id
+  on conflict (battle_id,user_id) do nothing;
   update public.live_battles set last_event_sequence=1 where id=v_id;
   insert into public.live_battle_event_log(battle_id,sequence,event_type,actor_id,payload)
   values(v_id,1,'match_created',auth.uid(),jsonb_build_object('battle_type',p_battle_type,'duration_seconds',p_duration_seconds,'status',v_status));
@@ -259,10 +262,10 @@ begin
   select host_id into v_host from public.live_rooms where id=p_room_id and status='live' for update;
   if v_host is null or v_host<>auth.uid() then raise exception 'Only the LIVE host can start a battle'; end if;
   select id,status,battle_type,duration_seconds into v_id,v_status,v_type,v_duration
-  from public.live_battles where room_id=p_room_id and status in ('scheduled','active') order by created_at desc limit 1 for update;
+  from public.live_battles where room_id=p_room_id and status in ('scheduled','active') order by started_at desc limit 1 for update;
   if v_id is not null and v_status='active' then return v_id; end if;
   if v_id is null then
-    v_id:=public.create_tikora_live_match(p_room_id,'team',300,null);
+    return public.create_tikora_live_match(p_room_id,'team',300,null);
   end if;
   select count(*) into v_count from public.live_battle_participants where battle_id=v_id;
   if v_type='individual' and v_count<>2 then raise exception 'Individual battle requires two accepted participants'; end if;
@@ -284,7 +287,9 @@ begin
   select * into v_b from public.live_battles where id=p_battle_id for update;
   if not found or v_b.status<>'active' then raise exception 'Match is not active'; end if;
   if v_b.ends_at is not null and v_b.ends_at<=now() then raise exception 'Match duration has elapsed'; end if;
-  select team into v_team from public.live_battle_participants where battle_id=p_battle_id and user_id=auth.uid();
+  select bp.team,p.creator_level into v_team,v_level
+  from public.live_battle_participants bp join public.profiles p on p.id=bp.user_id
+  where bp.battle_id=p_battle_id and bp.user_id=auth.uid();
   if v_team is null then raise exception 'Only match participants can use Power-Ups'; end if;
   select * into v_p from public.live_battle_powerups where id=p_powerup_id and enabled;
   if not found then raise exception 'Power-Up is unavailable'; end if;
