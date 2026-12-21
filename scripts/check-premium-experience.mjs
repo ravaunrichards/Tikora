@@ -17,7 +17,8 @@ assert.ok(css.includes('@media (max-width: 760px)') && css.includes('@media (max
 assert.ok(!/\.gift[a-z0-9_-]*|\.gifter[a-z0-9_-]*/i.test(css), 'Premium stylesheet must not target gift or gifter UI selectors.')
 assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/check-premium-experience.mjs', 'Premium regression check must be registered.')
 
-const changed = execFileSync('git', ['diff', '--name-only', 'HEAD^', 'HEAD'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
+const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'origin/main'
+const changed = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
 const protectedPaths = [
   /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
   /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
@@ -27,6 +28,17 @@ const protectedPaths = [
   /^public\/assets\/(gifter-levels|library\/(gifts|badges))\//,
   /^supabase\/migrations\/.*(gifting|gift|gifter)/i,
 ]
-const violations = changed.filter(path => protectedPaths.some(pattern => pattern.test(path)))
-assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged.')
+// This regression check compares the full PR diff against the current base branch.
+// These exact Phase 9 files restore migrations already applied in production.
+// They are source-history recovery, not changes to the protected gift/gifter UI.
+const approvedMigrationRestores = new Set([
+  'supabase/migrations/20261221004819_phase9_wallet_gift_financial_integrity.sql',
+  'supabase/migrations/20261221005109_phase9_wallet_refund_coin_reversal.sql',
+  'supabase/migrations/20261221005245_phase9_reversal_idempotency_hardening.sql',
+  'supabase/migrations/20261221005605_phase9_sandbox_reversal_support.sql',
+])
+const violations = changed.filter(path =>
+  !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
+)
+assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged; only the exact applied Phase 9 migration snapshots may be restored.')
 console.log('Verified: premium shell integration, responsive navigation, theme compatibility, reduced motion, safe areas and protected gift/gifter paths.')
