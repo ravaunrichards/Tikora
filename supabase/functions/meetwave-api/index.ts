@@ -344,5 +344,39 @@ Deno.serve(async (request: Request) => {
     return json({ invitation: data })
   }
 
+  if (action === 'get_settings') {
+    const { data, error } = await admin.from('meetwave_user_settings')
+      .select('preferences').eq('user_id', userId).maybeSingle()
+    if (error) return json({ error: 'Could not load MeetWave settings.' }, 500)
+    return json({ preferences: data?.preferences ?? {} })
+  }
+
+  if (action === 'save_settings') {
+    const supplied = body.preferences
+    if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied)) {
+      return json({ error: 'Settings must be provided as an object.' }, 400)
+    }
+    const allowed: Record<string, (value: unknown) => boolean> = {
+      startMuted: (value) => typeof value === 'boolean',
+      startCameraOff: (value) => typeof value === 'boolean',
+      noiseSuppression: (value) => typeof value === 'boolean',
+      echoCancellation: (value) => typeof value === 'boolean',
+      showCaptions: (value) => typeof value === 'boolean',
+      allowPrivateChat: (value) => typeof value === 'boolean',
+      meetingNotifications: (value) => typeof value === 'boolean',
+      screenShareEnabled: (value) => typeof value === 'boolean',
+    }
+    const preferences: Record<string, boolean> = {}
+    for (const [key, value] of Object.entries(supplied as Record<string, unknown>)) {
+      if (!allowed[key] || !allowed[key](value)) return json({ error: 'Unsupported or invalid setting: ' + key }, 400)
+      preferences[key] = value as boolean
+    }
+    const { error } = await admin.from('meetwave_user_settings').upsert({
+      user_id: userId, preferences, updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' })
+    if (error) return json({ error: 'Could not save MeetWave settings.' }, 500)
+    return json({ preferences })
+  }
+
   return json({ error: 'Unsupported MeetWave action.' }, 400)
 })
