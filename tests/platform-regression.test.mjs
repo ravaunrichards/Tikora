@@ -72,7 +72,7 @@ test('wallet credit requires a provider order and is protected against duplicate
 });
 
 test('admin RPCs enforce administrator authorization and audit changes', () => {
-  const migration = read('supabase/migrations/20261218071451_044_tikora_admin_centre.sql');
+  const migration = read('supabase/migrations/20261218071451_044_admin_centre.sql');
   assert.match(migration, /create or replace function public\.require_tikora_admin\(\)/i);
   assert.match(migration, /a\.role in \('admin','super_admin'\)/i);
   assert.match(migration, /perform public\.require_tikora_admin\(\)/i);
