@@ -64,7 +64,7 @@ assert.match(app, /Unfollow/, 'The follow action must expose an explicit Unfollo
 
 // Every high-traffic identity surface uses a shared avatar that recovers from broken or expired URLs.
 assert.match(profileAvatar, /failedUrl !== url[\s\S]*defaultAvatarReference[\s\S]*onError=/, 'Shared profile avatar must retry with the neutral default asset after the original URL fails')
-assert.match(profileAvatar, /setDefaultFailed\(true\)[\s\S]*initials/, 'Shared profile avatar must fall back to initials if the default asset also fails')
+assert.match(profileAvatar, /if \(\(!url \|\| failedUrl === url\) && defaultFailed\)[\s\S]*initials[\s\S]*setDefaultFailed\(true\)/, 'Shared profile avatar must fall back to initials if the default asset also fails')
 assert.match(rankings, /<ProfileAvatar name=\{name\} url=\{url\}/, 'Ranking creators and LIVE hosts must use the resilient shared avatar')
 assert.match(discovery, /<ProfileAvatar name=\{post\.display_name\} url=\{post\.avatar_url\}/, 'For You and discovery post authors must use the resilient shared avatar')
 assert.match(discovery, /className="discovery-live-avatar" fallbackClassName="discovery-live-avatar"/, 'LIVE directory host avatars must preserve their layout while using the resilient avatar')
