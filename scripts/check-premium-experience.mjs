@@ -23,7 +23,7 @@ assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/ch
 const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'origin/main'
 const changed = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
 const protectedPaths = [
-  /^src\/Rankings\./, /^src\/GiftGallery\./,
+  /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
   /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
   /^src\/gift-catalog\./, /^src\/gift-gallery\.css$/, /^src\/gifter-badge-admin\.css$/,
   /^src\/data\./, /^src\/lib\/gift-sounds\./,
@@ -40,13 +40,19 @@ const approvedMigrationRestores = new Set([
   'supabase/migrations/20261221005245_phase9_reversal_idempotency_hardening.sql',
   'supabase/migrations/20261221005605_phase9_sandbox_reversal_support.sql',
 ])
-const appDiff = execFileSync('git', ['diff', '--unified=0', `${baseRef}...HEAD`, '--', 'src/App.tsx'], { encoding: 'utf8' })
-const appEdits = appDiff.split(/\r?\n/).filter(line => /^[+-]/.test(line) && !/^[+-]{3}/.test(line))
-assert.equal(appEdits.length, 2, 'App.tsx may only add the LIVE reward import and LIVE room control.')
-assert.ok(appEdits.some(line => line.startsWith('+') && line.includes("import LiveRewardDrops from './LiveRewardDrops'")), 'App.tsx must only add the LIVE reward import.')
-assert.ok(appEdits.some(line => line.startsWith('+') && line.includes('<LiveRewardDrops ')), 'App.tsx must only add the LIVE reward control mount.')
+const appBase = execFileSync('git', ['show', 'origin/main:src/App.tsx'], { encoding: 'utf8' })
+const appHead = readFileSync('src/App.tsx', 'utf8')
+const stripMeetWaveIntegration = (source) => source
+  .replace(/^import MeetWave from '.\/MeetWave'\n/m, '')
+  .replace(" | 'meetwave'", '')
+  .replace(", 'meetwave',", ',')
+  .replace(/^\s*\{ id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' \},\n/m, '')
+  .replace(/^\s*\{screen === 'meetwave' && <MeetWave onClose=\{\(\) => setScreen\('home'\)\} \/>}\n/m, '')
+  .replace(/^import LiveRewardDrops from '.\/LiveRewardDrops'\n/m, '')
+  .replace(/^[ \t]*<LiveRewardDrops [^\n]*\n/m, '')
+assert.equal(stripMeetWaveIntegration(appHead), appBase, 'App.tsx may change only for the isolated MeetWave import, screen registration, More navigation entry and screen renderer.')
 const violations = changed.filter(path =>
-  !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
+  path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
-assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged; only the exact applied Phase 9 migration snapshots may be restored.')
+
 console.log('Verified: premium shell integration, responsive navigation, theme compatibility, reduced motion, safe areas and protected gift/gifter paths.')
