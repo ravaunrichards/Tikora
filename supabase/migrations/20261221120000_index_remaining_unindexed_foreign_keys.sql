@@ -38,7 +38,32 @@ CREATE INDEX IF NOT EXISTS post_media_items_owner_id_idx
 CREATE INDEX IF NOT EXISTS post_recommendation_feedback_post_id_idx
   ON public.post_recommendation_feedback(post_id);
 
-DO $$
+CREATE INDEX IF NOT EXISTS gift_assets_created_by_idx
+  ON public.gift_assets(created_by);
+CREATE INDEX IF NOT EXISTS gift_assets_gift_id_idx
+  ON public.gift_assets(gift_id);
+CREATE INDEX IF NOT EXISTS wallet_financial_audit_actor_user_id_idx
+  ON public.wallet_financial_audit(actor_user_id);
+CREATE INDEX IF NOT EXISTS wallet_financial_audit_case_id_idx
+  ON public.wallet_financial_audit(case_id);
+CREATE INDEX IF NOT EXISTS wallet_financial_audit_order_id_idx
+  ON public.wallet_financial_audit(order_id);
+CREATE INDEX IF NOT EXISTS wallet_financial_cases_topup_order_id_idx
+  ON public.wallet_financial_cases(topup_order_id);
+CREATE INDEX IF NOT EXISTS wallet_financial_cases_user_id_idx
+  ON public.wallet_financial_cases(user_id);
+CREATE INDEX IF NOT EXISTS wallet_gift_favorites_gift_id_idx
+  ON public.wallet_gift_favorites(gift_id);
+CREATE INDEX IF NOT EXISTS wallet_payment_events_order_id_idx
+  ON public.wallet_payment_events(order_id);
+CREATE INDEX IF NOT EXISTS wallet_payment_events_user_id_idx
+  ON public.wallet_payment_events(user_id);
+CREATE INDEX IF NOT EXISTS wallet_reversal_events_order_id_idx
+  ON public.wallet_reversal_events(order_id);
+CREATE INDEX IF NOT EXISTS wallet_reversal_events_user_id_idx
+  ON public.wallet_reversal_events(user_id);
+
+DO $
 DECLARE
   missing_count integer;
 BEGIN
@@ -61,7 +86,19 @@ BEGIN
     ('media_processing_jobs','media_processing_jobs_owner_id_idx'),
     ('post_draft_media_items','post_draft_media_items_owner_id_idx'),
     ('post_media_items','post_media_items_owner_id_idx'),
-    ('post_recommendation_feedback','post_recommendation_feedback_post_id_idx')
+    ('post_recommendation_feedback','post_recommendation_feedback_post_id_idx'),
+    ('gift_assets','gift_assets_created_by_idx'),
+    ('gift_assets','gift_assets_gift_id_idx'),
+    ('wallet_financial_audit','wallet_financial_audit_actor_user_id_idx'),
+    ('wallet_financial_audit','wallet_financial_audit_case_id_idx'),
+    ('wallet_financial_audit','wallet_financial_audit_order_id_idx'),
+    ('wallet_financial_cases','wallet_financial_cases_topup_order_id_idx'),
+    ('wallet_financial_cases','wallet_financial_cases_user_id_idx'),
+    ('wallet_gift_favorites','wallet_gift_favorites_gift_id_idx'),
+    ('wallet_payment_events','wallet_payment_events_order_id_idx'),
+    ('wallet_payment_events','wallet_payment_events_user_id_idx'),
+    ('wallet_reversal_events','wallet_reversal_events_order_id_idx'),
+    ('wallet_reversal_events','wallet_reversal_events_user_id_idx')
   ) expected(table_name,index_name)
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_indexes i
