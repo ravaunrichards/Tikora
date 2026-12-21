@@ -308,7 +308,7 @@ export function FanClub({ session, creatorDisplayName, onAuthRequired, onNotify 
     const client = supabase
     if (!client) return
     setBusy(true)
-    const { data: joinStatus, error: joinError } = await client.rpc('request_tikora_fan_club_membership', {
+    const { data: joinStatus, error: joinError } = await (client as any).rpc('request_tikora_fan_club_membership', {
       p_fan_club_id: club.id,
     })
     setBusy(false)
