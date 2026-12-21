@@ -87,6 +87,7 @@ export default function WalletTopUp({
   onPaymentReturn,
 }: Props) {
   const [packages, setPackages] = useState<WalletPackage[]>([]);
+  const [coinBuckets, setCoinBuckets] = useState<{ purchased: number; promotional: number } | null>(null);
   const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
   const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
   const [paymentEnvironment, setPaymentEnvironment] = useState<'live' | 'sandbox'>('live');
@@ -185,6 +186,24 @@ export default function WalletTopUp({
     void loadPackages();
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
+
+  useEffect(() => {
+    if (!open || !session || !supabase) {
+      setCoinBuckets(null)
+      return
+    }
+    let cancelled = false
+    void supabase.from('wallets' as any).select('purchased_coins,promotional_coins')
+      .eq('user_id', session.user.id).maybeSingle()
+      .then(({ data, error }: any) => {
+        if (cancelled || error || !data) return
+        setCoinBuckets({
+          purchased: Math.max(0, Number(data.purchased_coins) || 0),
+          promotional: Math.max(0, Number(data.promotional_coins) || 0),
+        })
+      })
+    return () => { cancelled = true }
+  }, [open, session?.user.id, coinBalance])
 
   useEffect(() => {
     if (!open || !session || !supabase) {
@@ -416,7 +435,9 @@ export default function WalletTopUp({
 
         <div className="wallet-balance-panel">
           <span><TikoraIcon3D name="wallet" size={23} /></span>
-          <div><small>AVAILABLE BALANCE</small><strong>{coinBalance.toLocaleString()} <em>coins</em></strong></div>
+          <div><small>AVAILABLE BALANCE</small><strong>{coinBalance.toLocaleString()} <em>coins</em></strong>
+            {coinBuckets && <small className="wallet-balance-breakdown">Purchased {coinBuckets.purchased.toLocaleString()} · Promotional {coinBuckets.promotional.toLocaleString()}</small>}
+          </div>
         </div>
 
         {session ? (
