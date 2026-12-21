@@ -58,3 +58,21 @@ verify_jwt = true
 [functions.provider-diagnostics]
 # The handler validates the bearer token and enforces the super_admin role.
 verify_jwt = true
+
+[functions.paypal-marketplace-create-order]
+verify_jwt = true
+
+[functions.paypal-marketplace-capture-order]
+verify_jwt = true
+
+[functions.paypal-marketplace-webhook]
+verify_jwt = false
+
+[functions.paypal-marketplace-refund]
+verify_jwt = true
+
+[functions.paypal-marketplace-payout]
+verify_jwt = true
+
+[functions.marketplace-ad-event]
+verify_jwt = true
