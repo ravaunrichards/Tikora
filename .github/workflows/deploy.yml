@@ -54,6 +54,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.target.outputs.sha }}
+          fetch-depth: 2
           submodules: false
 
       - name: Confirm deployment target is still main
@@ -177,7 +178,7 @@ jobs:
               echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
               echo "- Supabase: all repository Edge Functions deployed if the Supabase step passed."
             else
-              echo "- Production deployment: skipped safely because this commit changes only documentation, CI checks or workflow definitions."
+              echo "- Production deployment: not run because no production runtime changes were detected or a deployment preflight did not pass."
             fi
             echo "- Database migrations: intentionally not auto-applied. Production activation documentation identifies pending migrations that require review and sequencing."
             echo "- Provider credentials/configuration: remain in their provider secret stores; this workflow never copies them into source control or browser bundles."
