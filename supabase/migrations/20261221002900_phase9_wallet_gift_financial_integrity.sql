@@ -148,7 +148,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = 'off'
-as $
+as $$
 declare
   v_case public.wallet_financial_cases%rowtype;
 begin
@@ -170,7 +170,7 @@ begin
     jsonb_build_object('provider', v_case.provider, 'provider_case_id', v_case.provider_case_id, 'note', p_note));
   return true;
 end;
-$;
+$$;
 revoke all on function public.admin_update_wallet_financial_case(uuid,text,text) from public, anon;
 grant execute on function public.admin_update_wallet_financial_case(uuid,text,text) to authenticated;
 
