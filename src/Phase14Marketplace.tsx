@@ -23,6 +23,8 @@ export default function Phase14Marketplace({session,onNotify}:Props){
  const [seller,setSeller]=useState<Seller|null>(null)
  const [sellerItems,setSellerItems]=useState<any[]>([])
  const [campaigns,setCampaigns]=useState<any[]>([])
+ const [sponsoredAds,setSponsoredAds]=useState<any[]>([])
+ const [campaignMetrics,setCampaignMetrics]=useState<Record<string,any>>({})
  const [advertiser,setAdvertiser]=useState<any>(null)
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
@@ -36,7 +38,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
  const [mediaProductId,setMediaProductId]=useState('')
  const [refundReason,setRefundReason]=useState('Item not as described')
  const [advertiserDraft,setAdvertiserDraft]=useState({business_name:'',website_url:''})
- const [campaignDraft,setCampaignDraft]=useState({name:'',objective:'sales',daily_budget:'5',total_budget:'50',currency_code:'USD',region:'',language:'',age_min:'18'})
+ const [campaignDraft,setCampaignDraft]=useState({name:'',objective:'sales',billing_model:'cpm',bid_amount:'2',daily_budget:'5',total_budget:'50',currency_code:'USD',region:'',language:'',age_min:'18'})
  const [creativeDraft,setCreativeDraft]=useState({campaign_id:'',headline:'',body:'',destination_url:'',creative_type:'image'})
  const [affiliateDraft,setAffiliateDraft]=useState({seller_id:'',referral_code:'',commission_bps:'500'})
  const [tagDraft,setTagDraft]=useState({product_id:'',content_id:'',content_type:'post',promotion_type:'organic'})
@@ -66,6 +68,12 @@ export default function Phase14Marketplace({session,onNotify}:Props){
     setProductMedia(mediaMap)
    }else setProductMedia({})
    setSeller(sellerResult.data??null);setSellerItems(itemsResult.data??[]);setAdvertiser(advertiserResult.data??null);setCampaigns(campaignResult.data??[])
+   if(session){
+    const ads=await db.rpc('marketplace_get_sponsored_ads',{p_region:null,p_language:null,p_limit:3})
+    setSponsoredAds(ads.data??[])
+    const metrics=await Promise.all((campaignResult.data??[]).map(async(row:any)=>{const result=await db.rpc('marketplace_get_campaign_analytics',{p_campaign_id:row.id});return [row.id,result.data?.[0]??result.data??null]}))
+    setCampaignMetrics(Object.fromEntries(metrics))
+   }else{setSponsoredAds([]);setCampaignMetrics({})}
    if(sellerResult.data)setSellerDraft({store_name:sellerResult.data.store_name,store_slug:sellerResult.data.store_slug,bio:sellerResult.data.bio??'',paypal_email:sellerResult.data.paypal_email??''})
    if(advertiserResult.data)setAdvertiserDraft({business_name:advertiserResult.data.business_name,website_url:advertiserResult.data.website_url??''})
   }catch(e){setError(err(e))}
@@ -88,6 +96,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    .finally(()=>{if(active)setBusy(false);const clean=new URL(window.location.href);clean.searchParams.delete('marketplaceOrderId');clean.searchParams.delete('token');window.history.replaceState({},'',clean.toString())})
   return()=>{active=false}
  },[session?.user.id,load,onNotify])
+ useEffect(()=>{if(!session||!supabase)return;for(const ad of sponsoredAds){void (supabase as any).functions.invoke('marketplace-ad-event',{body:{campaignId:ad.campaign_id,creativeId:ad.creative_id,eventType:'impression'}})}},[session?.user.id,sponsoredAds])
 
  async function run(action:()=>Promise<any>,success:string){
   if(!session){setError('Sign in to use marketplace features.');return}
@@ -167,7 +176,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   e.preventDefault()
   await run(async()=>{
    const targeting={region:campaignDraft.region||undefined,language:campaignDraft.language||undefined,age_min:Math.max(18,Number(campaignDraft.age_min)||18)}
-   const {data,error}=await (supabase as any).rpc('marketplace_submit_ad_campaign',{p_campaign_id:null,p_name:campaignDraft.name,p_objective:campaignDraft.objective,p_daily_budget:Number(campaignDraft.daily_budget),p_total_budget:Number(campaignDraft.total_budget),p_currency_code:campaignDraft.currency_code,p_targeting,p_starts_at:null,p_ends_at:null})
+   const {data,error}=await (supabase as any).rpc('marketplace_submit_ad_campaign',{p_campaign_id:null,p_name:campaignDraft.name,p_objective:campaignDraft.objective,p_daily_budget:Number(campaignDraft.daily_budget),p_total_budget:Number(campaignDraft.total_budget),p_currency_code:campaignDraft.currency_code,p_billing_model:campaignDraft.billing_model,p_bid_amount:Number(campaignDraft.bid_amount),p_targeting,p_starts_at:null,p_ends_at:null})
    if(error)throw error
    setCreativeDraft({...creativeDraft,campaign_id:data})
   },'Campaign submitted for advertising review.')
@@ -200,6 +209,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   {tab==='shop'&&<section>
    <div className="phase14-search"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products and stores"/><select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
    <label className="phase14-referral">Affiliate code (optional)<input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase())} placeholder="Creator referral code"/></label>
+   {sponsoredAds.length>0&&<section className="phase14-sponsored"><div className="phase14-sponsored-heading"><strong>Sponsored</strong><span>Paid placements</span></div><div className="phase14-sponsored-grid">{sponsoredAds.map((ad:any)=><article key={ad.creative_id}><span className="phase14-sponsored-label">{ad.disclosure_label||'Sponsored'}</span><h3>{ad.headline}</h3><p>{ad.body}</p>{ad.destination_url&&<a href={ad.destination_url} target="_blank" rel="noreferrer" onClick={()=>void (supabase as any).functions.invoke('marketplace-ad-event',{body:{campaignId:ad.campaign_id,creativeId:ad.creative_id,eventType:'click'}})}>Learn more ↗</a>}</article>)}</div></section>}
    <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art">{productMedia[p.id]?.[0]?.type==='video'?<video src={productMedia[p.id][0].url} controls preload="metadata"/>:productMedia[p.id]?.[0]?.url?<img src={productMedia[p.id][0].url} alt={p.title}/>:<span>TK</span>}</div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.stock_quantity-p.reserved_quantity)} available</small><button disabled={!signedIn||busy||p.stock_quantity<=p.reserved_quantity} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
    {!filtered.length&&<div className="phase14-empty">No products match this search yet.</div>}
   </section>}
@@ -221,9 +231,9 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   {tab==='ads'&&<section className="phase14-panel"><h2>Advertising Centre</h2><p>Sponsored content must be approved and clearly labelled. Targeting is limited to non-sensitive campaign settings and adults only.</p>
    <form className="phase14-form" onSubmit={saveAdvertiser}><h3>Advertiser profile</h3><label>Business name<input required value={advertiserDraft.business_name} onChange={e=>setAdvertiserDraft({...advertiserDraft,business_name:e.target.value})}/></label><label>Business website (HTTPS)<input type="url" value={advertiserDraft.website_url} onChange={e=>setAdvertiserDraft({...advertiserDraft,website_url:e.target.value})}/></label><button disabled={busy}>Save advertiser profile</button></form>
    {advertiser&&<div className="phase14-note">Advertiser verification: <strong>{advertiser.verification_status}</strong></div>}
-   <form className="phase14-form" onSubmit={submitCampaign}><h3>Create campaign</h3><label>Campaign name<input required value={campaignDraft.name} onChange={e=>setCampaignDraft({...campaignDraft,name:e.target.value})}/></label><label>Objective<select value={campaignDraft.objective} onChange={e=>setCampaignDraft({...campaignDraft,objective:e.target.value})}><option value="reach">Reach</option><option value="traffic">Traffic</option><option value="engagement">Engagement</option><option value="sales">Sales</option></select></label><div className="phase14-form-row"><label>Daily budget<input type="number" min="1" step="0.01" value={campaignDraft.daily_budget} onChange={e=>setCampaignDraft({...campaignDraft,daily_budget:e.target.value})}/></label><label>Total budget<input type="number" min="1" step="0.01" value={campaignDraft.total_budget} onChange={e=>setCampaignDraft({...campaignDraft,total_budget:e.target.value})}/></label></div><label>Region (optional)<input value={campaignDraft.region} onChange={e=>setCampaignDraft({...campaignDraft,region:e.target.value})}/></label><label>Language (optional)<input value={campaignDraft.language} onChange={e=>setCampaignDraft({...campaignDraft,language:e.target.value})}/></label><label>Minimum age (18+)<input type="number" min="18" value={campaignDraft.age_min} onChange={e=>setCampaignDraft({...campaignDraft,age_min:e.target.value})}/></label><button disabled={busy}>Submit campaign for review</button></form>
+   <form className="phase14-form" onSubmit={submitCampaign}><h3>Create campaign</h3><label>Campaign name<input required value={campaignDraft.name} onChange={e=>setCampaignDraft({...campaignDraft,name:e.target.value})}/></label><label>Objective<select value={campaignDraft.objective} onChange={e=>setCampaignDraft({...campaignDraft,objective:e.target.value})}><option value="reach">Reach</option><option value="traffic">Traffic</option><option value="engagement">Engagement</option><option value="sales">Sales</option></select></label><div className="phase14-form-row"><label>Billing model<select value={campaignDraft.billing_model} onChange={e=>setCampaignDraft({...campaignDraft,billing_model:e.target.value})}><option value="cpm">CPM (per 1,000 impressions)</option><option value="cpc">CPC (per click)</option></select></label><label>Bid amount<input type="number" min="0.01" step="0.01" value={campaignDraft.bid_amount} onChange={e=>setCampaignDraft({...campaignDraft,bid_amount:e.target.value})}/></label><label>Daily budget<input type="number" min="1" step="0.01" value={campaignDraft.daily_budget} onChange={e=>setCampaignDraft({...campaignDraft,daily_budget:e.target.value})}/></label><label>Total budget<input type="number" min="1" step="0.01" value={campaignDraft.total_budget} onChange={e=>setCampaignDraft({...campaignDraft,total_budget:e.target.value})}/></label></div><label>Region (optional)<input value={campaignDraft.region} onChange={e=>setCampaignDraft({...campaignDraft,region:e.target.value})}/></label><label>Language (optional)<input value={campaignDraft.language} onChange={e=>setCampaignDraft({...campaignDraft,language:e.target.value})}/></label><label>Minimum age (18+)<input type="number" min="18" value={campaignDraft.age_min} onChange={e=>setCampaignDraft({...campaignDraft,age_min:e.target.value})}/></label><button disabled={busy}>Submit campaign for review</button></form>
    {creativeDraft.campaign_id&&<form className="phase14-form" onSubmit={createCreative}><h3>Campaign creative</h3><label>Headline<input required value={creativeDraft.headline} onChange={e=>setCreativeDraft({...creativeDraft,headline:e.target.value})}/></label><label>Body<textarea value={creativeDraft.body} onChange={e=>setCreativeDraft({...creativeDraft,body:e.target.value})}/></label><label>Destination URL (HTTPS)<input type="url" value={creativeDraft.destination_url} onChange={e=>setCreativeDraft({...creativeDraft,destination_url:e.target.value})}/></label><button disabled={busy}>Save creative</button></form>}
-   <h3>Your campaigns</h3>{campaigns.map(c=><article className="phase14-order" key={c.id}><strong>{c.name}</strong><span className="phase14-status">{c.status}</span><span>{money(c.spend_amount,c.currency_code)} spent / {money(c.total_budget,c.currency_code)}</span></article>)}
+   <h3>Your campaigns</h3>{campaigns.map(c=><article className="phase14-order" key={c.id}><strong>{c.name}</strong><span className="phase14-status">{c.status}</span><span>{money(c.spend_amount,c.currency_code)} spent / {money(c.total_budget,c.currency_code)}</span><small>{campaignMetrics[c.id]?.impressions??0} impressions · {campaignMetrics[c.id]?.clicks??0} clicks · {campaignMetrics[c.id]?.conversions??0} conversions</small></article>)}
   </section>}
   </>}
   <footer className="phase14-footnote">Buyer payments are verified by PayPal before an order is marked paid. Seller payouts require a verified PayPal payout account and a recorded external payout reference. Sponsored promotions are labelled separately from organic product tags.</footer>
