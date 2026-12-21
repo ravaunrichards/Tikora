@@ -1,0 +1,46 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const migration = await readFile(
+  new URL('../supabase/migrations/20261221002900_phase9_wallet_gift_financial_integrity.sql', import.meta.url),
+  'utf8',
+)
+
+test('Phase 9 preserves existing total coin balances while separating wallet buckets', () => {
+  assert.match(migration, /purchased_coins bigint not null default 0/)
+  assert.match(migration, /promotional_coins bigint not null default 0/)
+  assert.match(migration, /set purchased_coins = coins,\s*promotional_coins = 0/)
+  assert.match(migration, /coins = purchased_coins \+ promotional_coins/)
+})
+
+test('legacy wallet balance mutations reconcile buckets and spend promotional coins first', () => {
+  assert.match(migration, /create or replace function public\.tikora_reconcile_wallet_buckets/)
+  assert.match(migration, /v_promotional_spend := least\(new\.promotional_coins, abs\(v_delta\)\)/)
+  assert.match(migration, /before insert or update of coins, purchased_coins, promotional_coins/)
+})
+
+test('payment event and financial case records enforce provider-level idempotency', () => {
+  assert.match(migration, /unique\(provider, provider_event_id\)/)
+  assert.match(migration, /unique\(provider, provider_case_id\)/)
+  assert.match(migration, /payload_sha256 text not null check/)
+})
+
+test('wallet ledger cannot be directly mutated by client roles', () => {
+  assert.match(migration, /revoke insert, update, delete on public\.wallet_transactions from anon, authenticated/)
+  assert.match(migration, /grant select on public\.wallet_transactions to authenticated/)
+})
+
+test('promotional grants are admin-gated, bounded and idempotent by user and amount', () => {
+  assert.match(migration, /public\.credit_tikora_promotional_coins/)
+  assert.match(migration, /not public\.is_tikora_admin\(\)/)
+  assert.match(migration, /Idempotency key was already used for a different credit/)
+  assert.match(migration, /unique index if not exists wallet_transactions_idempotency_key_uidx/)
+})
+
+test('gift favourites are owner-scoped and gift studio assets are HTTPS-only', () => {
+  assert.match(migration, /users manage their own gift favorites/)
+  assert.match(migration, /status = 'published'/)
+  assert.match(migration, /asset_url ~ '\^https:\/\//)
+  assert.match(migration, /admin_save_gift_asset/)
+})
