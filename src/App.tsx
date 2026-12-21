@@ -47,6 +47,7 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
+import LiveRewardDrops from './LiveRewardDrops'
 import AudioLibrary from './AudioLibrary'
 import MeetWave from './MeetWave'
 import './public-profile.css'
@@ -7170,6 +7171,7 @@ function App() {
                 {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
                 <button className="room-control" disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Gifts'}</small></button>
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
+                <LiveRewardDrops roomId={activeRoom.id ?? ''} userId={session?.user.id ?? null} isHost={activeRoom.isMine} walletBalance={coinBalance} onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }} onOpenWallet={() => setWalletOpen(true)} onNotify={notify} />
                 <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
                 <div className="room-battle-launch">{!battle && <><select aria-label="Battle type" value={battleType} onChange={(event) => setBattleType(event.target.value as 'individual' | 'team')}><option value="team">Team battle</option><option value="individual">Individual battle</option></select><select aria-label="Battle duration" value={battleDurationSeconds} onChange={(event) => setBattleDurationSeconds(Number(event.target.value))}><option value={180}>3 min</option><option value={300}>5 min</option><option value={600}>10 min</option><option value={900}>15 min</option></select></>}<button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button></div>
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
