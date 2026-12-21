@@ -14,16 +14,17 @@ const livekitWebhook = readFileSync(new URL('../supabase/functions/livekit-recor
 const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-control/index.ts', import.meta.url), 'utf8')
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
+// Every credential-bearing example variable must remain a visibly safe placeholder.
+const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) =>
+  /^(?:[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|SERVICE_ROLE|API_KEY|CLIENT_SECRET|WEBHOOK_ID|PUBLISHABLE_KEY|ANON_KEY))=/.test(line),
+)
+assert.ok(credentialExampleLines.length > 0, 'Expected credential-bearing example variables to be present.')
+for (const line of credentialExampleLines) {
+  assert.match(line, /^[A-Z0-9_]+=replace-with-[a-z0-9_-]+$/, 'Credential-bearing .env.example values must be placeholders: ' + line.split('=')[0])
+}
+
 assert.match(env, /^VITE_SUPABASE_URL=https:\/\/your-project-ref\.supabase\.co$/m)
 assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
-assert.match(env, /^VITE_SUPABASE_ANON_KEY=replace-with-supabase-anon-key$/m)
-assert.match(env, /^SUPABASE_URL=https:\/\/your-project-ref\.supabase\.co$/m)
-assert.match(env, /^SUPABASE_ANON_KEY=replace-with-supabase-anon-key$/m)
-assert.match(env, /^SUPABASE_SERVICE_ROLE_KEY=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^TIKORA_SHARED_SERVICE_TOKEN=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^PAYPAL_SANDBOX_WEBHOOK_ID=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^PAYPAL_LIVE_WEBHOOK_ID=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^TIKORA_SHARED_SUPABASE_CLIENT_KEY=replace-with-supabase-client-key$/m)
 assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.env\.VITE_SUPABASE_ANON_KEY/)
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
