@@ -2998,7 +2998,7 @@ function App() {
     setPublicCreatorLoading(true)
     setPublicCreatorProfile(null)
     setPublicCreatorPosts([])
-    setPublicCreatorCounts({ followers: null, following: null, posts: null, likes: null })
+    setPublicCreatorCounts({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
 
     try {
       const profileQuery = client.from('profiles')
