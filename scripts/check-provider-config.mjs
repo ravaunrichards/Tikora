@@ -44,7 +44,7 @@ assert.ok(/^PAYPAL_LIVE_CLIENT_SECRET=replace-with-provider-secret-not-committed
 assert.ok(/^LIVEKIT_URL=wss:\/\/your-livekit-host$/m.test(env), 'Environment example must match required safe template pattern 9.')
 assert.ok(/^LIVEKIT_API_KEY=replace-with-provider-secret-not-committed$/m.test(env), 'Environment example must match required safe template pattern 10.')
 assert.ok(/^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committed$/m.test(env), 'Environment example must match required safe template pattern 11.')
-assert.doesNotMatch(env, /^PAYPAL_(?:SANDBOX|LIVE)_CLIENT_ID=(?!replace-with-provider-secret-not-committed$).+$/m)
+assert.ok(!/^PAYPAL_(?:SANDBOX|LIVE)_CLIENT_ID=(?!replace-with-provider-secret-not-committed$).+$/m.test(env), 'PayPal client IDs must not contain committed credentials.')
 assert.match(paypal, /https:\/\/api-m\.paypal\.com/)
 assert.match(paypal, /https:\/\/api-m\.sandbox\.paypal\.com/)
 assert.doesNotMatch(paypal, /https:\/\/paypal\.com/)
