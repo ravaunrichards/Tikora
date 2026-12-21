@@ -286,6 +286,36 @@ Deno.serve(async (request: Request) => {
     return json({ message: data })
   }
 
+  if (action === 'search_invitees') {
+    const meetingId = typeof body.meetingId === 'string' ? body.meetingId : ''
+    const query = typeof body.query === 'string' ? body.query.trim().replace(/^@/, '') : ''
+    if (!/^[0-9a-f-]{36}$/i.test(meetingId) || query.length < 2 || query.length > 32) {
+      return json({ error: 'A valid meeting and username search of 2–32 characters are required.' }, 400)
+    }
+    const { data: meeting } = await admin.from('meetwave_meetings')
+      .select('id,host_id').eq('id', meetingId).maybeSingle()
+    if (!meeting || meeting.host_id !== userId) return json({ error: 'Only the meeting host can search invitees.' }, 403)
+    const { data: candidates, error } = await admin.from('profiles')
+      .select('id,username,display_name')
+      .ilike('username', query + '%')
+      .neq('id', userId)
+      .order('username', { ascending: true })
+      .limit(10)
+    if (error) return json({ error: 'Could not search Tikora accounts.' }, 500)
+    const ids = (candidates ?? []).map((item) => item.id)
+    if (!ids.length) return json({ users: [] })
+    const [outgoing, incoming] = await Promise.all([
+      admin.from('blocks').select('blocked_id').eq('blocker_id', userId).in('blocked_id', ids),
+      admin.from('blocks').select('blocker_id').eq('blocked_id', userId).in('blocker_id', ids),
+    ])
+    if (outgoing.error || incoming.error) return json({ error: 'Could not verify invitation safety.' }, 500)
+    const blocked = new Set([
+      ...(outgoing.data ?? []).map((item) => item.blocked_id),
+      ...(incoming.data ?? []).map((item) => item.blocker_id),
+    ])
+    return json({ users: (candidates ?? []).filter((item) => !blocked.has(item.id)) })
+  }
+
   if (action === 'invite') {
     const meetingId = typeof body.meetingId === 'string' ? body.meetingId : ''
     const inviteeId = typeof body.inviteeId === 'string' ? body.inviteeId : ''
@@ -294,6 +324,11 @@ Deno.serve(async (request: Request) => {
     }
     const { data: meeting } = await admin.from('meetwave_meetings').select('id,host_id').eq('id', meetingId).maybeSingle()
     if (!meeting || meeting.host_id !== userId) return json({ error: 'Only the meeting host can invite participants.' }, 403)
+    const [outgoingBlock, incomingBlock] = await Promise.all([
+      admin.from('blocks').select('blocked_id').eq('blocker_id', userId).eq('blocked_id', inviteeId).maybeSingle(),
+      admin.from('blocks').select('blocker_id').eq('blocked_id', userId).eq('blocker_id', inviteeId).maybeSingle(),
+    ])
+    if (outgoingBlock.data || incomingBlock.data) return json({ error: 'You cannot invite an account involved in a block relationship.' }, 403)
     const token = crypto.randomUUID() + crypto.randomUUID()
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
     const tokenHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
