@@ -110,12 +110,15 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       .single()
     if (insertError?.code === '23505') {
       const { data: existing, error: existingError } = await admin.from('wallet_payment_events')
-        .select('id,processing_status,processing_started_at')
+        .select('id,processing_status,processing_started_at,payload_sha256')
         .eq('provider', 'paypal')
         .eq('payment_environment', environment)
         .eq('provider_event_id', event.id)
         .maybeSingle()
       if (existingError || !existing) return json({ error: 'Webhook event state could not be loaded' }, 503)
+      if (existing.payload_sha256 !== payloadHash) {
+        return json({ error: 'Webhook event ID was reused with a different payload' }, 409)
+      }
       if (existing.processing_status === 'processed' || existing.processing_status === 'ignored') {
         return json({ received: true, duplicate: true })
       }
