@@ -1,6 +1,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { AccessToken, RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
-import { isPlaceholderCredential } from '../_shared/provider-config.ts'
+
+function isPlaceholderCredential(value: string | null | undefined): boolean {
+  const normalized = value?.trim() ?? ''
+  if (!normalized) return true
+  return /^(?:replace[-_ ]with|your[-_ ]|placeholder|change[-_ ]?me|todo|example|generated[-_ ]in[-_ ]render)/i.test(normalized) || /^<[^>]+>$/.test(normalized)
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
