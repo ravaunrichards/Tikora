@@ -6,7 +6,7 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const catalog = await read('supabase/functions/audio-catalog-api/index.ts')
 const access = await read('supabase/functions/audio-asset-access/index.ts')
 const phase3 = await read('supabase/migrations/20261221130000_unified_real_audio_library.sql')
-const phase9 = await read('supabase/migrations/20261221140000_audio_asset_storage_integrity.sql')
+const phase9 = await read('supabase/migrations/20261221145000_audio_asset_storage_integrity.sql')
 const migration = await read('supabase/migrations/20261221170000_audio_security_performance.sql')
 const adminUi = await read('src/AudioAssetAdmin.tsx')
 
