@@ -3,6 +3,7 @@ import { leagueTiers } from './data'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './rankings.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import { ProfileAvatar } from './ProfileAvatar'
 
 type RankingTab = 'Daily' | 'League' | 'Popular' | 'History'
 type LeagueTierId = (typeof leagueTiers)[number]['id']
@@ -119,8 +120,7 @@ function countdownLabel(milliseconds: number) {
 }
 
 function CreatorAvatar({ name, url }: { name: string; url: string | null }) {
-  if (url) return <img className="ranking-avatar" src={url} alt="" loading="lazy" />
-  return <span className="ranking-avatar ranking-avatar-fallback" aria-hidden="true">{initials(name)}</span>
+  return <ProfileAvatar name={name} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
 }
 
 function RankingRow({

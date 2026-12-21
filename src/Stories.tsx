@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './stories.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import { ProfileAvatar } from './ProfileAvatar'
 
 type StoryRow = {
   id: string
@@ -74,17 +75,18 @@ export function Stories({ client, userId, onNotice }: Props) {
 
     const rows = (data ?? []) as StoryRow[]
     const creatorIds = [...new Set(rows.map((row) => row.creator_id))]
-    const profileMap = new Map<string, { name: string; username: string; avatarPath: string }>()
+    const profileMap = new Map<string, { name: string; username: string; avatarPath: string; avatarUrl: string }>()
     if (creatorIds.length) {
       const { data: profiles } = await client
         .from('profiles')
-        .select('id, username, display_name, avatar_path')
+        .select('id, username, display_name, avatar_url, avatar_path')
         .in('id', creatorIds)
-      for (const profile of (profiles ?? []) as { id: string; username: string | null; display_name: string | null; avatar_path: string | null }[]) {
+      for (const profile of (profiles ?? []) as { id: string; username: string | null; display_name: string | null; avatar_url: string | null; avatar_path: string | null }[]) {
         profileMap.set(profile.id, {
           name: profile.display_name || profile.username || 'Tikora creator',
           username: profile.username || 'creator',
           avatarPath: profile.avatar_path || '',
+          avatarUrl: profile.avatar_url || '',
         })
       }
     }
@@ -103,7 +105,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         mediaUrl: media?.signedUrl ?? '',
         creatorName: name,
         creatorUsername: profile?.username ?? 'creator',
-        avatarUrl: avatar.data?.signedUrl ?? '',
+        avatarUrl: avatar.data?.signedUrl ?? profile?.avatarUrl ?? '',
         initials: name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
       }
     }))
@@ -281,9 +283,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         {groups.map((group) => (
           <button className="story-person-card" key={group.creatorId} onClick={() => openGroup(group)}>
             <span className="story-ring">
-              {group.avatarUrl
-                ? <img src={group.avatarUrl} alt="" />
-                : <span>{group.initials}</span>}
+              <ProfileAvatar name={group.name} url={group.avatarUrl} />
             </span>
             <strong>{group.creatorId === userId ? 'You' : group.name}</strong>
             <small>{group.stories.length} {group.stories.length === 1 ? 'story' : 'stories'}</small>
@@ -328,7 +328,7 @@ export function Stories({ client, userId, onNotice }: Props) {
             </div>
             <div className="story-viewer-top">
               <div className="story-viewer-creator">
-                {activeGroup.avatarUrl ? <img src={activeGroup.avatarUrl} alt="" /> : <span>{activeGroup.initials}</span>}
+                <ProfileAvatar name={activeGroup.name} url={activeGroup.avatarUrl} />
                 <div><strong>{activeGroup.name}</strong><small>{new Date(activeStory.created_at).toLocaleString()}</small></div>
               </div>
               <div className="story-viewer-actions">

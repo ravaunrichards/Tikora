@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, publicProfileStyles] = await Promise.all([
+const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/data.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/ProfileAvatar.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/Rankings.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/DiscoveryHub.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/Stories.tsx', import.meta.url), 'utf8'),
 ])
 
 // Reference screenshots guide the profile presentation; they must never become live account identities.
@@ -18,6 +22,8 @@ assert.match(app, /@\{profileUsername\}/, 'Profile heading must render the accou
 assert.match(app, /\{profileBio\}/, 'Profile heading must render the account bio')
 assert.match(app, /select\('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path'\)[\s\S]{0,260}\.neq\('id', account\.user\.id\)/, 'Creator discovery must use Tikora profiles, cover media and exclude the current account')
 assert.match(data, /defaultAvatarReference = '\/assets\/reference-selected\/avatars\/default-profile-avatar-3d\.svg'/, 'Missing profile photos must use Tikora’s neutral default avatar')
+assert.match(app, /const imageUrl = avatarLoadFailed \|\| !avatarUrl \? defaultAvatarReference : avatarUrl/, 'App avatars must show the default profile picture when no user image URL is available')
+assert.match(app, /function Avatar\([\s\S]*?const \[avatarLoadFailed, setAvatarLoadFailed\] = useState\(false\)[\s\S]*?const \[fallbackLoadFailed, setFallbackLoadFailed\] = useState\(false\)[\s\S]*?src=\{imageUrl\}[\s\S]*?onError=\{\(\) => \{[\s\S]*?setAvatarLoadFailed\(true\)[\s\S]*?setFallbackLoadFailed\(true\)/, 'Every shared Avatar component must recover from broken profile image URLs using Tikora’s default avatar and then initials')
 
 const heroStart = app.indexOf("<section className={'profile-hero")
 assert.notEqual(heroStart, -1, 'Reference-matched profile hero must exist')
@@ -54,6 +60,18 @@ assert.match(app, /profile_wallpaper: profileWallpaper/, 'Profile wallpapers mus
 assert.match(app, /profileUpdate\.cover_path = nextCoverPath/, 'Profile cover images must be stored through Tikora private media')
 assert.match(app, /'Friends', 'Followers', 'Following', 'Discover people', 'Blocked'/, 'Friends, Following, Discover and Blocked lists must be independently navigable')
 assert.match(app, /Unfollow/, 'The follow action must expose an explicit Unfollow state')
+
+
+// Every high-traffic identity surface uses a shared avatar that recovers from broken or expired URLs.
+assert.match(profileAvatar, /failedUrl !== url[\s\S]*defaultAvatarReference[\s\S]*onError=/, 'Shared profile avatar must retry with the neutral default asset after the original URL fails')
+assert.match(profileAvatar, /if \(\(!url \|\| failedUrl === url\) && defaultFailed\)[\s\S]*initials[\s\S]*setDefaultFailed\(true\)/, 'Shared profile avatar must fall back to initials if the default asset also fails')
+assert.match(rankings, /<ProfileAvatar name=\{name\} url=\{url\}/, 'Ranking creators and LIVE hosts must use the resilient shared avatar')
+assert.match(discovery, /<ProfileAvatar name=\{post\.display_name\} url=\{post\.avatar_url\}/, 'For You and discovery post authors must use the resilient shared avatar')
+assert.match(discovery, /className="discovery-live-avatar" fallbackClassName="discovery-live-avatar"/, 'LIVE directory host avatars must preserve their layout while using the resilient avatar')
+assert.match(discovery, /<ProfileAvatar name=\{creator\.display_name\} url=\{creator\.avatar_url\}/, 'Creator search results must use the resilient shared avatar')
+assert.match(stories, /<ProfileAvatar name=\{group\.name\} url=\{group\.avatarUrl\}/, 'Story rail and viewer identities must use the resilient shared avatar')
+assert.match(stories, /avatar_url, avatar_path[\s\S]*avatarUrl: avatar\.data\?\.signedUrl \?\? profile\?\.avatarUrl/, 'Stories must use the signed profile image path first and the stored avatar URL as fallback')
+assert.match(app, /<ProfileAvatar name=\{profile\.displayName\} url=\{profile\.avatarUrl\}/, 'Public creator profile photos must use the resilient shared avatar')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
 

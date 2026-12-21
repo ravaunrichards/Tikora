@@ -1,4 +1,5 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
+import { ProfileAvatar } from './ProfileAvatar'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -308,9 +309,24 @@ function Avatar({
   live?: boolean
 }) {
   const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false)
+  const [fallbackLoadFailed, setFallbackLoadFailed] = useState(false)
+  const imageUrl = avatarLoadFailed || !avatarUrl ? defaultAvatarReference : avatarUrl
+  const showInitials = fallbackLoadFailed
   return (
-    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={avatarUrl ? undefined : { background: color }}>
-      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
+      {showInitials ? initials : (
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (!avatarLoadFailed) setAvatarLoadFailed(true)
+            else setFallbackLoadFailed(true)
+          }}
+        />
+      )}
     </span>
   )
 }
@@ -6220,7 +6236,7 @@ function App() {
             : relationshipList.error ? <div className="studio-empty" role="alert">{relationshipList.error}</div>
             : relationshipList.profiles.length ? <div className="relationship-list-items">{relationshipList.profiles.map((profile) => (
               <button type="button" className="relationship-list-person" key={profile.id} onClick={() => { setRelationshipList({ title: '', profiles: [], loading: false, error: '' }); void openCreatorProfile(profile.id) }}>
-                {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : <span className="relationship-list-avatar">{(profile.display_name || profile.username).slice(0, 1).toUpperCase()}</span>}
+                <ProfileAvatar name={profile.display_name || profile.username} url={profile.avatar_url} className="relationship-list-avatar" fallbackClassName="relationship-list-avatar" />
                 <span><strong>{profile.display_name}</strong><small>@{profile.username}</small></span><span className="relationship-list-arrow">View profile →</span>
               </button>
             ))}</div>
@@ -6242,7 +6258,7 @@ function App() {
           <div className={'public-profile-cover profile-wallpaper-' + profile.profileWallpaper + ' profile-theme-' + profile.profileTheme} style={profile.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profile.coverUrl.replace(/"/g, '%22') + '")' } : undefined} />
           <div className="public-profile-identity-layout">
             <div className="public-profile-avatar">
-              {profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.displayName + ' profile photo'} /> : <span>{initials}</span>}
+              <ProfileAvatar name={profile.displayName} url={profile.avatarUrl} />
             </div>
             <div className="public-profile-identity">
               <div className="public-profile-name-line">
