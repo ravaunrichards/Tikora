@@ -19,5 +19,11 @@ begin
   if has_table_privilege('authenticated','public.audio_asset_licences','UPDATE') then
     raise exception 'Authenticated users must not update licence reviews directly';
   end if;
+  if has_table_privilege('authenticated','public.audio_asset_upload_sessions','SELECT') then
+    raise exception 'Authenticated users must not read administrator upload sessions';
+  end if;
+  if has_function_privilege('authenticated','public.register_audio_asset_upload(jsonb)','EXECUTE') then
+    raise exception 'Authenticated users must not call the privileged upload registration function';
+  end if;
 end $$;
 rollback;
