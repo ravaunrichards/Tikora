@@ -12,7 +12,7 @@ const BUCKET = 'tikora-audio'
 const REQUIRED_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']
 const report = { schemaVersion: 1, phase: 18, title: 'TIKORA deep audio system troubleshooting report', startedAt: new Date().toISOString(), checks: [], assets: [], versions: [], repairs: [], limitations: [] }
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
-const safe = value => String(value?.message ?? value ?? 'unknown_error').replace(/https?:\/\/\S+/g, '[url]').replace(/(token|secret|password|authorization)\\s*[:=]\\s*\\S+/ig, '$1=[redacted]').slice(0, 240)
+const safe = value => String(value?.message ?? value ?? 'unknown_error').replace(/https?:\/\/\S+/g, '[url]').replace(/\b(token|secret|password|authorization)\b\s*[:=]\s*\S+/ig, '$1=[redacted]').slice(0, 240)
 const add = (area, id, name, status, details = {}) => report.checks.push({ area, id: id ?? null, name, status, details })
 const validHttps = value => typeof value === 'string' && /^https:\/\//i.test(value)
 const positive = value => Number.isFinite(Number(value)) && Number(value) > 0
