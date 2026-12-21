@@ -1,19 +1,27 @@
 import { readFile } from 'node:fs/promises'
+import { readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
+
+const migrationFiles = readdirSync('supabase/migrations')
+const readMigration = (suffix) => {
+  const matches = migrationFiles.filter((name) => name.endsWith('_' + suffix))
+  assert.equal(matches.length, 1, `Expected exactly one migration ending in _${suffix}; found ${matches.length}`)
+  return readFile('supabase/migrations/' + matches[0], 'utf8')
+}
 
 const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration, correctionMigration, unifiedStageMigration, phase7Migration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
-  readFile('supabase/migrations/20261216051003_019_live_participation_hardening.sql', 'utf8'),
+  readMigration('019_live_participation_hardening.sql'),
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
-  readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
-  readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
-  readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
-  readFile('supabase/migrations/20261219080152_unify_guest_stage_host_seats.sql', 'utf8'),
-  readFile('supabase/migrations/20261220235900_phase7_independent_cohost_capacity.sql', 'utf8'),
+  readMigration('20261219040000_independent_multi_guest_layout_seat_settings.sql'),
+  readMigration('multi_guest_reference_layout_capacities.sql'),
+  readMigration('correct_roundtable_one_guest_seat_capacity.sql'),
+  readMigration('unify_guest_stage_host_seats.sql'),
+  readMigration('phase7_independent_cohost_capacity.sql'),
 ])
 
 const layouts = [
