@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { audioCatalogRequest } from './lib/audio-assets'
 import { supabase } from './lib/supabase'
 import './audio-library.css'
 
@@ -15,17 +16,6 @@ type Details = {
   asset?: Asset
   version?: { version_number: number; sha256: string; file_size_bytes: number; duration_ms: number; sample_rate_hz: number; channels: number }
   licence?: { licence_name: string; licence_version: string | null; licence_url: string; attribution_required: boolean; attribution_text: string | null; copyright_owner: string | null }
-}
-type Api<T> = T & { error?: string }
-
-async function audioApi<T>(body: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error('Tikora is not connected to its audio service.')
-  const { data, error } = await supabase.functions.invoke('audio-catalog-api', { body })
-  if (error) throw new Error(error.message || 'Audio service request failed.')
-  if (!data) throw new Error('The audio service returned an empty response.')
-  const result = data as Api<T>
-  if (result.error) throw new Error(result.error)
-  return result
 }
 function durationLabel(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -61,7 +51,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
   )
 
   const loadCategories = useCallback(async () => {
-    const response = await audioApi<{ categories: Category[] }>({ action: 'categories' })
+    const response = await audioCatalogRequest<{ categories: Category[] }>({ action: 'categories' })
     setCategories(response.categories ?? [])
     setCategory(value => value || response.categories?.[0]?.category_id || '')
   }, [])
