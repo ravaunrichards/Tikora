@@ -78,7 +78,7 @@ services:
     repo: https://github.com/ravaunrichards/Tikora
     branch: feat/tikora-three-unified-services
     rootDir: .
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: node infrastructure/services/fullstack/server.cjs
     healthCheckPath: /health
     plan: free
