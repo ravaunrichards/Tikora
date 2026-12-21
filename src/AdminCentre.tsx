@@ -225,7 +225,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       <div className="admin-identity"><span className="admin-shield"><TikoraIcon3D name="admin" size={23} /></span><span><strong>{role === 'super_admin' ? 'Super Admin' : 'Administrator'}</strong><small>{session?.user.email}</small></span></div>
     </header>
     <nav className="admin-tabs" aria-label="Admin Centre sections">
-      {tabs.map(item => <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}
+      {tabs.map(item => <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.id === 'payments' ? <TikoraIcon3D name="payment-gateway" size={17} /> : null}{item.label}</button>)}
       <button className="admin-refresh" onClick={() => void load()} disabled={busy}>↻ Refresh</button>
     </nav>
     {error && <div className="admin-alert error" role="alert">{error}</div>}
