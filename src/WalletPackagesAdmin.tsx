@@ -9,11 +9,17 @@ type Pricing = {
   currency_code: string; price_per_coin: number | null; min_custom_coins: number;
   max_custom_coins: number; custom_enabled: boolean
 }
+type FinancialCase = {
+  id: string; provider: string; payment_environment: string; provider_case_id: string;
+  case_type: string; status: string; amount: number | null; currency_code: string | null;
+  coins_affected: number; reason: string | null; created_at: string
+}
 const emptyPricing: Pricing = { currency_code: 'USD', price_per_coin: null, min_custom_coins: 100, max_custom_coins: 100000, custom_enabled: false }
 const emptyPackage = { label: '', coins: '1000', amount: '', currency_code: 'USD', display_order: '0', active: false }
 
 export default function WalletPackagesAdmin() {
   const [rows,setRows] = useState<PackageRow[]>([])
+  const [financialCases,setFinancialCases] = useState<FinancialCase[]>([])
   const [pricing,setPricing] = useState<Pricing>(emptyPricing)
   const [draft,setDraft] = useState(emptyPackage)
   const [editingId,setEditingId] = useState<string | null>(null)
@@ -35,9 +41,10 @@ export default function WalletPackagesAdmin() {
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
-    const [packages,settings] = await Promise.all([
+    const [packages,settings,cases] = await Promise.all([
       supabase.rpc('admin_list_wallet_topup_packages'),
       supabase.from('wallet_topup_settings').select('currency_code,price_per_coin,min_custom_coins,max_custom_coins,custom_enabled').eq('id',true).maybeSingle(),
+      supabase.from('wallet_financial_cases' as any).select('id,provider,payment_environment,provider_case_id,case_type,status,amount,currency_code,coins_affected,reason,created_at').order('created_at', { ascending: false }).limit(100),
     ])
     if (packages.error) setError(packages.error.message)
     else setRows((packages.data ?? []) as PackageRow[])
@@ -49,9 +56,24 @@ export default function WalletPackagesAdmin() {
       custom_enabled: Boolean(settings.data.custom_enabled),
     })
     if (settings.error) setError((current) => current || settings.error.message)
+    if (cases.error) setError((current) => current || cases.error.message)
+    else setFinancialCases((cases.data ?? []) as FinancialCase[])
     setLoading(false)
   },[])
   useEffect(() => { void load() },[load])
+
+  async function updateFinancialCase(item: FinancialCase, status: string) {
+    if (!supabase || busy || item.status === status) return
+    const note = window.prompt('Optional financial review note (recorded in the audit log):')
+    if (note === null) return
+    setBusy(true); setError(''); setNotice('')
+    const { error: actionError } = await (supabase as any).rpc('admin_update_wallet_financial_case', {
+      p_case_id: item.id, p_status: status, p_note: note.trim() || null,
+    })
+    if (actionError) setError(actionError.message)
+    else { setNotice('Financial case updated.'); await load() }
+    setBusy(false)
+  }
 
   async function savePackage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -147,6 +169,13 @@ export default function WalletPackagesAdmin() {
         <label className="wallet-admin-check"><input type="checkbox" checked={pricing.custom_enabled} onChange={e=>setPricing({...pricing,custom_enabled:e.target.checked})} /> Enable custom purchases</label>
         <div className="wallet-admin-actions"><button type="submit" disabled={busy}>Save custom pricing</button></div>
       </form>
+    </section>
+    <section className="wallet-admin-panel">
+      <h3>Refunds, disputes &amp; chargebacks</h3>
+      <p>Verified PayPal notifications are recorded here for review. Status changes are audited; coin adjustments are not made automatically when a refund could exceed the user's remaining purchased balance.</p>
+      {loading ? <div className="admin-loading">Loading financial cases…</div> : financialCases.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Provider case</th><th>Type</th><th>Amount</th><th>Coins at risk</th><th>Status</th><th>Received</th><th>Review</th></tr></thead><tbody>
+        {financialCases.map(item => <tr key={item.id}><td><strong>{item.provider_case_id}</strong><small>{item.provider} · {item.payment_environment}</small><small>{item.reason || 'No provider reason supplied'}</small></td><td>{item.case_type}</td><td>{item.amount == null ? '—' : (item.currency_code || '') + ' ' + Number(item.amount).toFixed(2)}</td><td>{Number(item.coins_affected).toLocaleString()}</td><td><span className={'admin-status ' + item.status}>{item.status}</span></td><td>{new Date(item.created_at).toLocaleString()}</td><td><div className="wallet-admin-actions">{(['under_review','won','lost','refunded','reversed','closed'] as const).filter(status => status !== item.status).map(status => <button key={status} type="button" className="secondary" disabled={busy} onClick={() => void updateFinancialCase(item,status)}>{status.replace('_',' ')}</button>)}</div></td></tr>)}
+      </tbody></table></div> : <div className="admin-empty">No verified refunds, disputes or chargebacks have been received.</div>}
     </section>
   </div>
 }
