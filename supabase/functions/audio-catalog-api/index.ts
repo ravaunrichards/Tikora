@@ -39,6 +39,16 @@ function safeUrl(value: unknown): string | null {
   try { const u = new URL(v); return u.protocol === 'https:' ? u.toString() : null } catch { return null }
 }
 function mimeExtension(mime: string) { return MIME_EXT[mime] ?? null }
+function audioSignatureMatches(mime: string, bytes: Uint8Array): boolean {
+  const ascii = (start: number, value: string) => bytes.length >= start + value.length && value.split('').every((c, i) => bytes[start + i] === c.charCodeAt(0))
+  if (mime === 'audio/wav' || mime === 'audio/x-wav') return ascii(0, 'RIFF') && ascii(8, 'WAVE')
+  if (mime === 'audio/ogg') return ascii(0, 'OggS')
+  if (mime === 'audio/flac') return ascii(0, 'fLaC')
+  if (mime === 'audio/mp4' || mime === 'audio/x-m4a') return ascii(4, 'ftyp')
+  if (mime === 'audio/aac') return bytes.length > 2 && bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0
+  if (mime === 'audio/mpeg' || mime === 'audio/mp3') return ascii(0, 'ID3') || (bytes.length > 1 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)
+  return false
+}
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -156,8 +166,15 @@ Deno.serve(async (request: Request) => {
       }
       const uploadId = crypto.randomUUID()
       const path = `assets/${assetId}/${uploadId}.audio`
+      const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
+      const { error: sessionError } = await admin.from('audio_asset_upload_sessions').insert({
+        upload_id: uploadId, asset_id: assetId, version_number: versionNumber,
+        object_path: path, mime_type: mime, created_by: auth.user.id, expires_at: expiresAt,
+      })
+      if (sessionError) throw sessionError
       const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false })
       if (error || !data?.token || !data?.signedUrl) {
+        await admin.from('audio_asset_upload_sessions').delete().eq('upload_id', uploadId)
         console.error('[audio-catalog-api] Signed upload URL failed:', error?.message)
         return reply({ error: 'Could not create a secure upload session. Confirm the private audio bucket exists.' }, 503)
       }
@@ -182,7 +199,7 @@ Deno.serve(async (request: Request) => {
       const sampleRateHz = positiveInt(body.sampleRateHz, 384000)
       const channels = positiveInt(body.channels, 8)
       const categories = Array.isArray(body.categories) ? body.categories.filter((v): v is string => typeof v === 'string') : []
-      const tags = Array.isArray(body.tags) ? body.tags.filter((v): v is string => typeof v === 'string').slice(0, 30) : []
+      const tags = Array.isArray(body.tags) ? body.tags.filter((v): v is string => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= 40).slice(0, 30).map(v => v.trim()) : []
       const attributionText = textField(body.attributionText, 1000) ?? ''
       const copyrightOwner = textField(body.copyrightOwner, 160) ?? ''
       const licenceVersion = textField(body.licenceVersion, 40) ?? ''
@@ -203,6 +220,11 @@ Deno.serve(async (request: Request) => {
         return reply({ error: 'Audio file exceeds the 25 MB limit or is empty.' }, 413)
       }
       const bytes = await object.arrayBuffer()
+      const byteView = new Uint8Array(bytes)
+      if (!audioSignatureMatches(mime, byteView)) {
+        await admin.storage.from(BUCKET).remove([path])
+        return reply({ error: 'The stored file signature does not match the declared audio format.' }, 415)
+      }
       const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
         .map(v => v.toString(16).padStart(2, '0')).join('')
       const { data: duplicate, error: duplicateError } = await admin.from('audio_asset_checksums')
@@ -213,7 +235,7 @@ Deno.serve(async (request: Request) => {
         return reply({ error: 'Duplicate audio content detected.', duplicateVersionId: duplicate.version_id, sha256: digest }, 409)
       }
       const registration = {
-        assetId, versionNumber, path, originalFilename, mimeType: mime, fileSizeBytes: object.size,
+        assetId, uploadId, versionNumber, path, originalFilename, mimeType: mime, fileSizeBytes: object.size,
         durationMs, sampleRateHz, channels, sha256: digest, title,
         description: textField(body.description, 2000) ?? '', sourceName, sourcePageUrl: sourceUrl,
         downloadPageUrl: downloadUrl, categories: [...new Set(categories)], tags,
