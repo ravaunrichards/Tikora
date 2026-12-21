@@ -917,6 +917,14 @@ function App() {
   const [battleType, setBattleType] = useState<'individual' | 'team'>('team')
   const [battleDurationSeconds, setBattleDurationSeconds] = useState(300)
   const [battlePowerupBusy, setBattlePowerupBusy] = useState(false)
+  const [battleEndsAt, setBattleEndsAt] = useState<string | null>(null)
+  const [battleClock, setBattleClock] = useState(Date.now())
+  useEffect(() => {
+    if (!battle || !battleEndsAt) return
+    const timer = window.setInterval(() => setBattleClock(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [battle, battleEndsAt])
+
   const [postCaption, setPostCaption] = useState('')
   const [postTopic, setPostTopic] = useState('Community')
   const [postVisibility, setPostVisibility] = useState<'public' | 'followers' | 'private'>('public')
@@ -4249,6 +4257,7 @@ function App() {
       }
       setBattle(false)
       setBackendBattleId(null)
+      setBattleEndsAt(null)
       notify('LIVE battle ended')
       return
     }
@@ -4264,13 +4273,14 @@ function App() {
       }
       const battleId = String(data)
       const { data: battleRecord, error: battleError } = await supabase.from('live_battles')
-        .select('team_a_score, team_b_score')
+        .select('team_a_score, team_b_score, ends_at')
         .eq('id', battleId)
         .single()
       if (battleError) {
         notify('Battle started, but its scoreboard could not be loaded: ' + battleError.message)
       } else {
         setBattleScore({ a: battleRecord.team_a_score, b: battleRecord.team_b_score })
+        setBattleEndsAt(battleRecord.ends_at ?? null)
       }
       setBackendBattleId(battleId)
     } else {
@@ -6831,6 +6841,7 @@ function App() {
           {battle && (
             <div className="battle-panel">
               <div className="battle-scoreline"><strong>{battleScore.a.toLocaleString()}</strong><span>LIVE BATTLE</span><strong>{battleScore.b.toLocaleString()}</strong></div>
+              {battleEndsAt && <div className="battle-countdown">MATCH ENDS IN {Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/60000).toString().padStart(2,'0')}:{Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/1000%60).toString().padStart(2,'0')}</div>}
               <div className="battle-progress"><span style={{ width: (battleScore.a / Math.max(battleScore.a + battleScore.b, 1) * 100) + '%' }} /></div>
               <div className="battle-teams"><button className={battleTeam === 'a' ? 'active' : ''} onClick={() => void selectBattleTeam('a')}>TEAM A · BOOST</button><button className={battleTeam === 'b' ? 'active' : ''} onClick={() => void selectBattleTeam('b')}>TEAM B · BOOST</button></div>
               {backendBattleId && <div className="battle-powerups" aria-label="Match Power-Ups"><span>POWER-UPS</span><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('momentum_boost')}>⚡ Momentum +100</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('comeback_surge')}>🔥 Comeback +150</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('streak_shield')}>🛡 Streak +50</button></div>}
