@@ -77,3 +77,5 @@ BEGIN
   END IF;
 END
 $$;
+
+-- This migration is intentionally shipped through reviewed migrations and CI.
