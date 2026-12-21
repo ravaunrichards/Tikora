@@ -15,6 +15,7 @@ export type AudioAsset = {
   original_filename: string
   source_name: string
   source_page_url: string
+  download_page_url: string
   storage_path: string
   mime_type: string
   file_size_bytes: number
@@ -64,7 +65,7 @@ export async function saveAudioPreference(userId: string, category: TikoraAudioC
   if (!userId) throw new Error('Sign in before saving audio preferences.')
   if (assetId) {
     const { data, error } = await client().from('audio_assets' as never).select('id')
-      .eq('id', assetId).eq('is_active', true).eq('verification_status', 'verified').maybeSingle()
+      .eq('id', assetId).eq('is_active', true).eq('verification_status', 'verified').contains('categories', [category]).maybeSingle()
     if (error) throw error
     if (!data) throw new Error('That sound is not in the verified audio catalogue.')
   }
@@ -121,6 +122,7 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
       .eq('id', preference.asset_id)
       .eq('is_active', true)
       .eq('verification_status', 'verified')
+      .contains('categories', [category])
       .maybeSingle()
     if (assetError || !assetData) return false
     const asset = assetData as unknown as Pick<AudioAsset, 'storage_path' | 'is_active' | 'verification_status'>
