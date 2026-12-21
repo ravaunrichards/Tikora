@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './phase13-community.css'
@@ -42,7 +42,7 @@ export default function Phase13CommunityCentre({ session, onNotify }: Props) {
 
   useEffect(() => { void load() }, [load])
 
-  async function createTeam(event: React.FormEvent) {
+  async function createTeam(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !session) return
     setBusy(true); setError('')
