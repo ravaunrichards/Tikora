@@ -196,6 +196,7 @@ Deno.serve(async (request: Request) => {
           title: joined[0].meeting_title,
           roomName: joined[0].livekit_room_name,
           role: joined[0].participant_role,
+          meetingCode: code,
         },
       })
     } catch (error) {
@@ -338,7 +339,7 @@ Deno.serve(async (request: Request) => {
       expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     }, { onConflict: 'meeting_id,invitee_id' }).select('id,status,expires_at').single()
     if (error) return json({ error: 'Could not create the meeting invitation.' }, 500)
-    return json({ invitation: data, invitationToken: token })
+    return json({ invitation: data })
   }
 
   return json({ error: 'Unsupported MeetWave action.' }, 400)
