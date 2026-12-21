@@ -99,6 +99,7 @@ create table if not exists public.wallet_payment_events (
   payload_sha256 text not null check (payload_sha256 ~ '^[a-f0-9]{64}$'),
   processing_status text not null default 'received'
     check (processing_status in ('received','processing','processed','ignored','failed')),
+  processing_started_at timestamptz,
   received_at timestamptz not null default now(),
   processed_at timestamptz,
   failure_code text,
