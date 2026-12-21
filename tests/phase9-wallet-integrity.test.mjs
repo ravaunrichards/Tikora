@@ -31,8 +31,8 @@ test('wallet ledger writes automatically produce financial audit records', () =>
 })
 
 test('payment event and financial case records enforce provider-level idempotency', () => {
-  assert.match(migration, /unique\(provider, provider_event_id\)/)
-  assert.match(migration, /unique\(provider, provider_case_id\)/)
+  assert.match(migration, /unique\(provider, payment_environment, provider_event_id\)/)
+  assert.match(migration, /unique\(provider, payment_environment, provider_case_id\)/)
   assert.match(migration, /payload_sha256 text not null check/)
 })
 
