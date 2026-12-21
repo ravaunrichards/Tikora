@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './stories.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import { ProfileAvatar } from './ProfileAvatar'
 
 type StoryRow = {
   id: string
@@ -281,9 +282,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         {groups.map((group) => (
           <button className="story-person-card" key={group.creatorId} onClick={() => openGroup(group)}>
             <span className="story-ring">
-              {group.avatarUrl
-                ? <img src={group.avatarUrl} alt="" />
-                : <span>{group.initials}</span>}
+              <ProfileAvatar name={group.name} url={group.avatarUrl} />
             </span>
             <strong>{group.creatorId === userId ? 'You' : group.name}</strong>
             <small>{group.stories.length} {group.stories.length === 1 ? 'story' : 'stories'}</small>
@@ -328,7 +327,7 @@ export function Stories({ client, userId, onNotice }: Props) {
             </div>
             <div className="story-viewer-top">
               <div className="story-viewer-creator">
-                {activeGroup.avatarUrl ? <img src={activeGroup.avatarUrl} alt="" /> : <span>{activeGroup.initials}</span>}
+                <ProfileAvatar name={activeGroup.name} url={activeGroup.avatarUrl} />
                 <div><strong>{activeGroup.name}</strong><small>{new Date(activeStory.created_at).toLocaleString()}</small></div>
               </div>
               <div className="story-viewer-actions">
