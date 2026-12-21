@@ -349,12 +349,17 @@ Deno.serve(async (request: Request) => {
         .select('id,asset_id,storage_path,mime_type,file_size_bytes,sha256,version_number').eq('id', versionId).eq('asset_id', assetId).maybeSingle()
       if (versionError) throw versionError
       if (!version) return reply({ error: 'Audio version not found.' }, 404)
+      const { data: assetState, error: assetStateError } = await admin.from('audio_assets').select('current_version_id').eq('id', assetId).maybeSingle()
+      if (assetStateError) throw assetStateError
       const { data: object, error: objectError } = await admin.storage.from(BUCKET).download(version.storage_path)
       if (objectError || !object) {
         const { error: auditError } = await admin.from('audio_asset_integrity_checks').insert({ asset_id: assetId, version_id: versionId, expected_sha256: version.sha256, expected_size_bytes: version.file_size_bytes, outcome: 'missing', details: objectError?.message ?? 'Stored object not found.', checked_by: auth.user.id })
         if (auditError) throw auditError
-        await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
-        return reply({ valid: false, outcome: 'missing', error: 'Stored audio object is missing; asset has been quarantined.' }, 404)
+        if (assetState?.current_version_id === versionId) {
+          const { error: quarantineError } = await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
+          if (quarantineError) throw quarantineError
+        }
+        return reply({ valid: false, outcome: 'missing', error: assetState?.current_version_id === versionId ? 'Current stored audio object is missing; asset has been quarantined.' : 'Historical version object is missing; the current version remains unchanged.' }, 404)
       }
       const bytes = await object.arrayBuffer()
       const actualSha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('')
@@ -370,7 +375,7 @@ Deno.serve(async (request: Request) => {
         checked_by: auth.user.id,
       })
       if (auditError) throw auditError
-      if (!valid) {
+      if (!valid && assetState?.current_version_id === versionId) {
         const { error } = await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
         if (error) throw error
       }
