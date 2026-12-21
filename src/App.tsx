@@ -620,35 +620,38 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     if (!track || !container) return
 
     let disposed = false
-    let element: HTMLMediaElement | null = null
+    let attachedElement: HTMLMediaElement | null = null
     const cleanups: Array<() => void> = []
     const retryPlayback = () => {
-      if (disposed || !element || !(element instanceof HTMLVideoElement) || !element.isConnected) return
+      const video = attachedElement
+      if (disposed || !(video instanceof HTMLVideoElement) || !video.isConnected) return
       // Android WebViews may mount a subscribed track before the decoder is
       // ready. Retry on readiness/unmute and after the element is in the stage.
-      void element.play().catch(() => undefined)
+      void video.play().catch(() => undefined)
     }
 
     try {
-      element = track.attach()
+      const element = track.attach()
+      attachedElement = element
       element.setAttribute('playsinline', 'true')
       element.setAttribute('webkit-playsinline', 'true')
       element.classList.add('livekit-stage-video')
       element.autoplay = true
       if (element instanceof HTMLVideoElement) {
-        element.muted = true
-        element.playsInline = true
-        element.disablePictureInPicture = true
-        element.style.width = '100%'
-        element.style.height = '100%'
-        element.style.objectFit = 'cover'
-        element.addEventListener('loadedmetadata', retryPlayback)
-        element.addEventListener('canplay', retryPlayback)
-        element.addEventListener('playing', retryPlayback)
+        const video = element
+        video.muted = true
+        video.playsInline = true
+        video.disablePictureInPicture = true
+        video.style.width = '100%'
+        video.style.height = '100%'
+        video.style.objectFit = 'cover'
+        video.addEventListener('loadedmetadata', retryPlayback)
+        video.addEventListener('canplay', retryPlayback)
+        video.addEventListener('playing', retryPlayback)
         cleanups.push(() => {
-          element.removeEventListener('loadedmetadata', retryPlayback)
-          element.removeEventListener('canplay', retryPlayback)
-          element.removeEventListener('playing', retryPlayback)
+          video.removeEventListener('loadedmetadata', retryPlayback)
+          video.removeEventListener('canplay', retryPlayback)
+          video.removeEventListener('playing', retryPlayback)
         })
         const mediaTrack = track.mediaStreamTrack
         mediaTrack?.addEventListener('unmute', retryPlayback)
@@ -664,9 +667,10 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     return () => {
       disposed = true
       cleanups.forEach((cleanup) => cleanup())
-      if (element) {
-        track.detach(element)
-        element.remove()
+      if (attachedElement) {
+        track.detach(attachedElement)
+        attachedElement.remove()
+        attachedElement = null
       }
     }
   }, [track])
