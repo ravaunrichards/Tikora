@@ -302,14 +302,33 @@ alter table public.marketplace_ad_campaigns enable row level security;
 alter table public.marketplace_ad_creatives enable row level security;
 alter table public.marketplace_ad_events enable row level security;
 
+create or replace function public.marketplace_is_public_seller(p_seller_id uuid)
+returns boolean language sql stable security definer set search_path=public,pg_temp as $
+ select exists(select 1 from public.marketplace_seller_profiles s where s.user_id=p_seller_id and s.account_status='active' and s.verification_status='verified');
+$;
+create or replace function public.marketplace_is_public_product(p_product_id uuid)
+returns boolean language sql stable security definer set search_path=public,pg_temp as $
+ select exists(select 1 from public.marketplace_products p join public.marketplace_seller_profiles s on s.user_id=p.seller_id where p.id=p_product_id and p.status='active' and s.account_status='active' and s.verification_status='verified');
+$;
+revoke all on function public.marketplace_is_public_seller(uuid),public.marketplace_is_public_product(uuid) from public;
+grant execute on function public.marketplace_is_public_seller(uuid),public.marketplace_is_public_product(uuid) to anon,authenticated;
+
+create or replace view public.marketplace_public_seller_profiles with (security_barrier=true) as
+select user_id,store_name,store_slug,bio,logo_path,banner_path,verification_status,created_at
+from public.marketplace_seller_profiles
+where account_status='active' and verification_status='verified';
+
+create or replace view public.marketplace_public_products with (security_barrier=true) as
+select p.id,p.seller_id,p.category_id,p.title,p.description,p.price,p.currency_code,p.stock_quantity,p.created_at,p.updated_at
+from public.marketplace_products p
+where p.status='active' and public.marketplace_is_public_seller(p.seller_id);
+
+
 create policy marketplace_categories_public_read on public.marketplace_categories for select to anon,authenticated using (active);
-create policy marketplace_sellers_public_read on public.marketplace_seller_profiles for select to anon,authenticated using (account_status='active' and verification_status='verified' or user_id=(select auth.uid()) or public.is_tikora_admin());
-create policy marketplace_products_public_read on public.marketplace_products for select to anon,authenticated using (
-  status='active' and exists(select 1 from public.marketplace_seller_profiles s where s.user_id=seller_id and s.account_status='active' and s.verification_status='verified')
-  or seller_id=(select auth.uid()) or public.is_tikora_admin()
-);
+create policy marketplace_sellers_owner_read on public.marketplace_seller_profiles for select to authenticated using (user_id=(select auth.uid()) or public.is_tikora_admin());
+create policy marketplace_products_owner_read on public.marketplace_products for select to authenticated using (seller_id=(select auth.uid()) or public.is_tikora_admin());
 create policy marketplace_media_public_read on public.marketplace_product_media for select to anon,authenticated using (
-  exists(select 1 from public.marketplace_products p where p.id=product_id and p.status='active')
+  public.marketplace_is_public_product(product_id)
   or seller_id=(select auth.uid()) or public.is_tikora_admin()
 );
 create policy marketplace_cart_owner_read on public.marketplace_cart_items for select to authenticated using (user_id=(select auth.uid()));
@@ -346,7 +365,9 @@ create policy marketplace_campaign_owner_read on public.marketplace_ad_campaigns
 create policy marketplace_creative_owner_read on public.marketplace_ad_creatives for select to authenticated using (advertiser_id=(select auth.uid()) or public.is_tikora_admin());
 create policy marketplace_ad_events_admin_read on public.marketplace_ad_events for select to authenticated using (public.is_tikora_admin());
 
-grant select on public.marketplace_categories,public.marketplace_seller_profiles,public.marketplace_products,public.marketplace_product_media,public.marketplace_content_product_tags to anon,authenticated;
+grant select on public.marketplace_categories,public.marketplace_product_media,public.marketplace_content_product_tags to anon,authenticated;
+grant select on public.marketplace_public_seller_profiles,public.marketplace_public_products to anon,authenticated;
+grant select on public.marketplace_seller_profiles,public.marketplace_products to authenticated;
 grant select on public.marketplace_cart_items,public.marketplace_orders,public.marketplace_order_items,public.marketplace_refunds,public.marketplace_disputes,public.marketplace_seller_settlements,public.marketplace_affiliate_partnerships,public.marketplace_affiliate_commissions,public.marketplace_advertiser_accounts,public.marketplace_ad_campaigns,public.marketplace_ad_creatives,public.marketplace_ad_events to authenticated;
 grant all on public.marketplace_categories,public.marketplace_seller_profiles,public.marketplace_products,public.marketplace_product_media,public.marketplace_cart_items,public.marketplace_orders,public.marketplace_order_items,public.marketplace_payment_events,public.marketplace_refunds,public.marketplace_disputes,public.marketplace_seller_settlements,public.marketplace_affiliate_partnerships,public.marketplace_affiliate_commissions,public.marketplace_content_product_tags,public.marketplace_advertiser_accounts,public.marketplace_ad_campaigns,public.marketplace_ad_creatives,public.marketplace_ad_events to service_role;
 
@@ -629,7 +650,7 @@ using (bucket_id='tikora-marketplace-media' and (
 create policy marketplace_media_owner_delete on storage.objects for delete to authenticated
 using (bucket_id='tikora-marketplace-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
 
-create policy marketplace_product_media_public_read on public.marketplace_product_media for select to anon,authenticated using (exists(select 1 from public.marketplace_products p where p.id=product_id and p.status='active') or seller_id=(select auth.uid()) or public.is_tikora_admin());
+create policy marketplace_product_media_public_read on public.marketplace_product_media for select to anon,authenticated using (public.marketplace_is_public_product(product_id) or seller_id=(select auth.uid()) or public.is_tikora_admin());
 create policy marketplace_product_media_seller_insert on public.marketplace_product_media for insert to authenticated
 with check (seller_id=(select auth.uid()) and exists(select 1 from public.marketplace_products p where p.id=product_id and p.seller_id=(select auth.uid())));
 create policy marketplace_product_media_seller_delete on public.marketplace_product_media for delete to authenticated
@@ -740,7 +761,7 @@ end; $$;
 
 create or replace function public.marketplace_record_ad_event(p_campaign_id uuid,p_creative_id uuid,p_event_type text,p_event_key uuid,p_viewer_id uuid)
 returns void language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_inserted integer; v_campaign public.marketplace_ad_campaigns; v_charge numeric(12,4):=0; v_daily_spend numeric(12,2);
+declare v_inserted integer; v_campaign public.marketplace_ad_campaigns; v_charge numeric(12,4):=0; v_daily_spend numeric(12,4);
 begin
  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Service role required'; end if;
  if p_event_type not in ('impression','click','conversion') or p_event_key is null then raise exception 'Invalid ad event'; end if;
