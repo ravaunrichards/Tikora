@@ -22,7 +22,6 @@ type Question = { id: string; question: string; anonymous: boolean; status: stri
 type ParticipantRow = { user_subject: string; role: string; status: string; joined_at: string | null }
 type WaitingRow = { user_subject: string; status: string; requested_at: string }
 type JoinResult = { waiting: boolean; joined?: boolean; meetingId: string; mediaConfigured?: boolean; livekitUrl?: string; token?: string }
-type ApiError = { error?: { message?: string } }
 
 async function meetwave<T>(action: string, values: Record<string, unknown> = {}, idempotencyKey?: string): Promise<T> {
   return tikoraApi<T>('/v1/meetwave', {
