@@ -379,10 +379,10 @@ export default function WalletTopUp({
       try {
         // Do not enable checkout until PayPal has mounted all four hosted iframes.
         await Promise.all([
-          fields.NameField().render(containers.name!),
-          fields.NumberField().render(containers.number!),
-          fields.ExpiryField().render(containers.expiry!),
-          fields.CVVField().render(containers.cvv!),
+          fields.NameField().render('#tikora-card-name'),
+          fields.NumberField().render('#tikora-card-number'),
+          fields.ExpiryField().render('#tikora-card-expiry'),
+          fields.CVVField().render('#tikora-card-cvv'),
         ]);
         if (!cancelled) setCardFieldsReady(true);
       } catch (error) {
