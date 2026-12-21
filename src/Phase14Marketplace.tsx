@@ -22,6 +22,9 @@ export default function Phase14Marketplace({session,onNotify}:Props){
  const [orders,setOrders]=useState<Order[]>([])
  const [seller,setSeller]=useState<Seller|null>(null)
  const [sellerItems,setSellerItems]=useState<any[]>([])
+ const [sellerProducts,setSellerProducts]=useState<Product[]>([])
+ const [sellerSettlements,setSellerSettlements]=useState<any[]>([])
+ const [buyerOrderItems,setBuyerOrderItems]=useState<any[]>([])
  const [campaigns,setCampaigns]=useState<any[]>([])
  const [sponsoredAds,setSponsoredAds]=useState<any[]>([])
  const [campaignMetrics,setCampaignMetrics]=useState<Record<string,any>>({})
@@ -48,13 +51,15 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   const db=supabase as any
   setLoading(true);setError('')
   try{
-   const [p,c,cartResult,orderResult,sellerResult,itemsResult,advertiserResult,campaignResult]=await Promise.all([
+   const [p,c,cartResult,orderResult,sellerResult,itemsResult,productsResult,settlementsResult,advertiserResult,campaignResult]=await Promise.all([
     db.from('marketplace_products').select('*').eq('status','active').order('created_at',{ascending:false}).limit(60),
     db.from('marketplace_categories').select('id,name,slug').eq('active',true).order('sort_order'),
     session?db.from('marketplace_cart_items').select('id,product_id,quantity,referral_code,product:marketplace_products(*)').eq('user_id',session.user.id):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_orders').select('id,total_amount,currency_code,status,created_at,provider_capture_id').eq('buyer_id',session.user.id).order('created_at',{ascending:false}).limit(30):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_seller_profiles').select('*').eq('user_id',session.user.id).maybeSingle():Promise.resolve({data:null,error:null}),
     session?db.from('marketplace_order_items').select('id,order_id,title_snapshot,quantity,line_total,currency_code,fulfillment_status,tracking_number,tracking_url,marketplace_orders!inner(status,created_at,buyer_id)').eq('seller_id',session.user.id).order('created_at',{ascending:false}).limit(50):Promise.resolve({data:[],error:null}),
+    session?db.from('marketplace_products').select('*').eq('seller_id',session.user.id).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
+    session?db.from('marketplace_seller_settlements').select('*').eq('seller_id',session.user.id).order('created_at',{ascending:false}).limit(50):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_advertiser_accounts').select('*').eq('user_id',session.user.id).maybeSingle():Promise.resolve({data:null,error:null}),
     session?db.from('marketplace_ad_campaigns').select('*').eq('advertiser_id',session.user.id).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null})
    ])
@@ -67,13 +72,15 @@ export default function Phase14Marketplace({session,onNotify}:Props){
     for(const row of mediaResult.data??[]){const signed=await supabase!.storage.from('tikora-marketplace-media').createSignedUrl(row.storage_path,3600);if(signed.data?.signedUrl)(mediaMap[row.product_id]??=[]).push({url:signed.data.signedUrl,type:row.media_type})}
     setProductMedia(mediaMap)
    }else setProductMedia({})
-   setSeller(sellerResult.data??null);setSellerItems(itemsResult.data??[]);setAdvertiser(advertiserResult.data??null);setCampaigns(campaignResult.data??[])
+   setSeller(sellerResult.data??null);setSellerItems(itemsResult.data??[]);setSellerProducts(productsResult.data??[]);setSellerSettlements(settlementsResult.data??[]);setAdvertiser(advertiserResult.data??null);setCampaigns(campaignResult.data??[])
    if(session){
+    const buyerItems=orderResult.data?.length?await db.from('marketplace_order_items').select('id,order_id,title_snapshot,quantity,fulfillment_status,tracking_number,tracking_url').in('order_id',orderResult.data.map((row:any)=>row.id)): {data:[]}
+    setBuyerOrderItems(buyerItems.data??[])
     const ads=await db.rpc('marketplace_get_sponsored_ads',{p_region:null,p_language:null,p_limit:3})
     setSponsoredAds(ads.data??[])
     const metrics=await Promise.all((campaignResult.data??[]).map(async(row:any)=>{const result=await db.rpc('marketplace_get_campaign_analytics',{p_campaign_id:row.id});return [row.id,result.data?.[0]??result.data??null]}))
     setCampaignMetrics(Object.fromEntries(metrics))
-   }else{setSponsoredAds([]);setCampaignMetrics({})}
+   }else{setSponsoredAds([]);setCampaignMetrics({});setBuyerOrderItems([]);setSellerProducts([]);setSellerSettlements([])}
    if(sellerResult.data)setSellerDraft({store_name:sellerResult.data.store_name,store_slug:sellerResult.data.store_slug,bio:sellerResult.data.bio??'',paypal_email:sellerResult.data.paypal_email??''})
    if(advertiserResult.data)setAdvertiserDraft({business_name:advertiserResult.data.business_name,website_url:advertiserResult.data.website_url??''})
   }catch(e){setError(err(e))}
@@ -155,6 +162,12 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   },'Opening secure PayPal checkout.')
  }
 
+ async function openDispute(order:Order){
+  const reason=window.prompt('Describe the order issue for Tikora support:')
+  if(!reason?.trim())return
+  await run(async()=>{const {error}=await (supabase as any).rpc('marketplace_open_dispute',{p_order_id:order.id,p_reason:reason.trim()});if(error)throw error},'Dispute opened for review.')
+ }
+
  async function requestRefund(order:Order){
   const reason=window.prompt('Tell us why you are requesting a refund:',refundReason)
   if(!reason?.trim())return
@@ -216,13 +229,16 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   {tab==='cart'&&<section className="phase14-panel"><h2>Your shopping cart</h2>{cart.map(row=><div className="phase14-line" key={row.id}><span>{row.product?.title||'Unavailable product'} × {row.quantity}</span><strong>{row.product?money(Number(row.product.price)*row.quantity,row.product.currency_code):'—'}</strong></div>)}<div className="phase14-total"><span>Estimated total</span><strong>{money(cartTotal,cart[0]?.product?.currency_code||'USD')}</strong></div>
    <form className="phase14-form" onSubmit={e=>{e.preventDefault();void checkout()}}><h3>Delivery details</h3>{(['name','address','city','country','postalCode'] as const).map(k=><label key={k}>{({name:'Full name',address:'Delivery address',city:'City / Parish',country:'Country',postalCode:'Postal code'} as any)[k]}<input required={k!=='postalCode'} value={shipping[k]} onChange={e=>setShipping({...shipping,[k]:e.target.value})}/></label>)}<button disabled={!cart.length||busy||!signedIn}>Continue to secure PayPal checkout</button></form>
   </section>}
-  {tab==='orders'&&<section className="phase14-panel"><h2>Purchase history & order tracking</h2>{orders.map(order=><article className="phase14-order" key={order.id}><div><strong>Order {order.id.slice(0,8).toUpperCase()}</strong><small>{new Date(order.created_at).toLocaleString()}</small></div><span className={'phase14-status '+order.status}>{order.status.replaceAll('_',' ')}</span><strong>{money(order.total_amount,order.currency_code)}</strong>{order.status!=='pending_payment'&&order.status!=='cancelled'&&<button disabled={busy} onClick={()=>void requestRefund(order)}>Request refund</button>}</article>)}{!orders.length&&<div className="phase14-empty">Your purchases will appear here.</div>}</section>}
+  {tab==='orders'&&<section className="phase14-panel"><h2>Purchase history & order tracking</h2>{orders.map(order=><article className="phase14-order" key={order.id}><div><strong>Order {order.id.slice(0,8).toUpperCase()}</strong><small>{new Date(order.created_at).toLocaleString()}</small></div><span className={'phase14-status '+order.status}>{order.status.replaceAll('_',' ')}</span><strong>{money(order.total_amount,order.currency_code)}</strong>{order.status!=='pending_payment'&&order.status!=='cancelled'&&order.status!=='refunded'&&<><button disabled={busy} onClick={()=>void requestRefund(order)}>Request refund</button><button disabled={busy} onClick={()=>void openDispute(order)}>Open dispute</button></>}{buyerOrderItems.filter(item=>item.order_id===order.id).map(item=><small key={item.id}>{item.title_snapshot}: {item.fulfillment_status}{item.tracking_url&&<a href={item.tracking_url} target="_blank" rel="noreferrer"> · Track</a>}</small>)}</article>)}{!orders.length&&<div className="phase14-empty">Your purchases will appear here.</div>}</section>}
   {tab==='seller'&&<section className="phase14-panel"><h2>Seller Studio</h2><p>Seller approval and identity checks are separate from advertising and PayPal payout details.</p>
    <form className="phase14-form" onSubmit={saveSeller}><h3>{seller?'Store profile':'Apply to become a seller'}</h3><label>Store name<input required value={sellerDraft.store_name} onChange={e=>setSellerDraft({...sellerDraft,store_name:e.target.value})}/></label><label>Store URL slug<input required pattern="[a-z0-9][a-z0-9-]{2,39}" value={sellerDraft.store_slug} onChange={e=>setSellerDraft({...sellerDraft,store_slug:e.target.value.toLowerCase()})}/></label><label>Store description<textarea value={sellerDraft.bio} onChange={e=>setSellerDraft({...sellerDraft,bio:e.target.value})}/></label><label>PayPal payout email (not verified)<input type="email" value={sellerDraft.paypal_email} onChange={e=>setSellerDraft({...sellerDraft,paypal_email:e.target.value})}/></label><button disabled={busy}>{seller?'Save seller profile':'Submit seller application'}</button></form>
    {seller&&<div className="phase14-note">Seller status: <strong>{seller.account_status}</strong> · Verification: <strong>{seller.verification_status}</strong>. {seller.account_status!=='active'||seller.verification_status!=='verified'?'Product publishing unlocks after admin approval.':''}</div>}
    {seller?.account_status==='active'&&seller.verification_status==='verified'&&<><form className="phase14-form" onSubmit={saveProduct}><h3>Create a product listing</h3><label>Product title<input required minLength={3} maxLength={120} value={productDraft.title} onChange={e=>setProductDraft({...productDraft,title:e.target.value})}/></label><label>Category<select value={productDraft.category_id} onChange={e=>setProductDraft({...productDraft,category_id:e.target.value})}><option value="">Choose category</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Description<textarea value={productDraft.description} onChange={e=>setProductDraft({...productDraft,description:e.target.value})}/></label><div className="phase14-form-row"><label>Price<input required type="number" min="0.01" step="0.01" value={productDraft.price} onChange={e=>setProductDraft({...productDraft,price:e.target.value})}/></label><label>Currency<input maxLength={3} value={productDraft.currency_code} onChange={e=>setProductDraft({...productDraft,currency_code:e.target.value.toUpperCase()})}/></label><label>Inventory<input type="number" min="0" value={productDraft.stock} onChange={e=>setProductDraft({...productDraft,stock:e.target.value})}/></label></div><label>SKU (optional)<input value={productDraft.sku} onChange={e=>setProductDraft({...productDraft,sku:e.target.value})}/></label><button disabled={busy}>Publish listing</button></form>
     {mediaProductId&&<div className="phase14-upload"><strong>Upload product photos or video</strong><input type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" onChange={e=>void uploadMedia(e.currentTarget.files?.[0]??null)}/><small>Private storage with seller ownership checks; max 50 MB.</small></div>}
    </>}
+   <div className="phase14-seller-stats"><article><small>Active listings</small><strong>{sellerProducts.filter(p=>p.status==='active').length}</strong></article><article><small>Seller order items</small><strong>{sellerItems.length}</strong></article><article><small>Net settlement value</small><strong>{money(sellerSettlements.reduce((sum,row)=>sum+Number(row.net_amount||0),0),sellerSettlements[0]?.currency_code||'USD')}</strong></article><article><small>Pending / held</small><strong>{sellerSettlements.filter(row=>['pending','eligible','held','processing'].includes(row.status)).length}</strong></article></div>
+   <h3>Your listings</h3>{sellerProducts.map(product=><article className="phase14-order" key={product.id}><div><strong>{product.title}</strong><small>{money(product.price,product.currency_code)} · {product.stock_quantity-product.reserved_quantity} available</small></div><span className="phase14-status">{product.status}</span><button disabled={busy} onClick={()=>setProductDraft({id:product.id,category_id:product.category_id??'',title:product.title,description:product.description,price:String(product.price),currency_code:product.currency_code,stock:String(product.stock_quantity),sku:product.sku??''})}>Edit listing</button></article>)}
+   <h3>Seller settlements</h3>{sellerSettlements.map(row=><article className="phase14-order" key={row.id}><strong>{money(row.net_amount,row.currency_code)}</strong><span className="phase14-status">{row.status}</span><small>{row.provider_payout_id||'Awaiting payout'}</small></article>)}
    <h3>Seller orders</h3>{sellerItems.map(item=><article className="phase14-order" key={item.id}><div><strong>{item.title_snapshot} × {item.quantity}</strong><small>Order {item.order_id.slice(0,8)} · {item.marketplace_orders?.status}</small></div><span className="phase14-status">{item.fulfillment_status}</span><strong>{money(item.line_total,item.currency_code)}</strong>{item.fulfillment_status!=='delivered'&&<button disabled={busy} onClick={()=>void updateFulfillment(item,item.fulfillment_status==='unfulfilled'?'processing':item.fulfillment_status==='processing'?'shipped':'delivered')}>Mark {item.fulfillment_status==='unfulfilled'?'processing':item.fulfillment_status==='processing'?'shipped':'delivered'}</button>}{item.tracking_url&&<a href={item.tracking_url} target="_blank" rel="noreferrer">Track shipment</a>}</article>)}
   </section>}
   {tab==='affiliate'&&<section className="phase14-panel"><h2>Creator affiliate partnerships</h2><p>Apply to promote a verified seller’s products. Commission is tracked per paid order item and deducted from seller settlement.</p><form className="phase14-form" onSubmit={createAffiliate}><label>Seller account ID<input required value={affiliateDraft.seller_id} onChange={e=>setAffiliateDraft({...affiliateDraft,seller_id:e.target.value})}/></label><label>Referral code<input required value={affiliateDraft.referral_code} onChange={e=>setAffiliateDraft({...affiliateDraft,referral_code:e.target.value.toUpperCase()})}/></label><label>Commission (basis points)<input type="number" min="0" max="5000" value={affiliateDraft.commission_bps} onChange={e=>setAffiliateDraft({...affiliateDraft,commission_bps:e.target.value})}/></label><button disabled={busy}>Request partnership</button></form>
