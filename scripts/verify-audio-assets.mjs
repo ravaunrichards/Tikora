@@ -41,10 +41,17 @@ async function integrationChecks(categories,root=process.cwd()){
  const helper=await readFile(path.join(root,'src/lib/audio-assets.ts'),'utf8'), library=await readFile(path.join(root,'src/AudioLibrary.tsx'),'utf8')
  const libraryOk=helper.includes('export async function listVerifiedAudioAssets')&&library.includes('createAudioPreviewUrl')
  const out=[check('intended_integration',libraryOk,{target:'authenticated AudioLibrary catalogue and signed preview'},libraryOk?null:'audio_library_adapter_missing')]
+ const targets=[]
  for(const category of categories){
-  if(EVENT_CALLSITES[category]){const [file,needle]=EVENT_CALLSITES[category],src=await readFile(path.join(root,file),'utf8').catch(()=> '');out.push(check('production_event_integration',src.includes(needle),{category,target:file,expectedCallsite:needle},src.includes(needle)?null:'event_callsite_missing'))}
-  else out.push(check('production_event_integration',false,{category,target:LIBRARY_ONLY.has(category)?'catalogue-only; no event-specific callsite declared':'unmapped category'},'no_event_integration_declared'))
+  if(EVENT_CALLSITES[category]){
+   const [file,needle]=EVENT_CALLSITES[category],source=await readFile(path.join(root,file),'utf8').catch(()=> '')
+   targets.push({category,target:file,passed:source.includes(needle),expectedCallsite:needle})
+  }else{
+   targets.push({category,target:LIBRARY_ONLY.has(category)?'catalogue-only; no event-specific callsite declared':'unmapped category',passed:false})
+  }
  }
+ const eventPassed=targets.length>0&&targets.every(x=>x.passed)
+ out.push(check('production_event_integration',eventPassed,{targets},eventPassed?null:'one_or_more_production_event_callsites_missing'))
  return out
 }
 async function selfTest(){
