@@ -355,7 +355,7 @@ as $meetwave$
       and p.user_id = (select auth.uid())
       and p.status in ('invited', 'waiting', 'joined', 'left')
   );
-$;
+$meetwave$;
 
 revoke all on function public.meetwave_is_member(uuid) from public, anon;
 grant execute on function public.meetwave_is_member(uuid) to authenticated;
