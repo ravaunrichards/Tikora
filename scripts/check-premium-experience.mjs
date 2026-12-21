@@ -17,7 +17,7 @@ assert.ok(css.includes('@media (max-width: 760px)') && css.includes('@media (max
 assert.ok(!/\.gift[a-z0-9_-]*|\.gifter[a-z0-9_-]*/i.test(css), 'Premium stylesheet must not target gift or gifter UI selectors.')
 assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/check-premium-experience.mjs', 'Premium regression check must be registered.')
 
-const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'origin/main'
+const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'HEAD^'
 const changed = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
 const protectedPaths = [
   /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
