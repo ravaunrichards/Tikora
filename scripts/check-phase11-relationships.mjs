@@ -28,4 +28,6 @@ assert.match(migration, /follow_requests_participant_read[\s\S]*follower_id=\(se
 assert.match(migration, /fan_club_membership_requests_participant_read[\s\S]*user_id=\(select auth\.uid\(\)\)/)
 assert.match(migration, /where c\.enabled=true and \(c\.visibility='public' or c\.creator_id=auth\.uid\(\) or public\.is_tikora_fan_club_member\(c\.id\)\)/)
 assert.ok(app.includes("get_tikora_fan_club_directory"), 'Existing Fan Club UI should remain connected')
+assert.ok(app.includes("request_tikora_fan_club_membership"), 'Fan Club join UI must use the privacy-aware membership workflow')
+assert.ok(!app.includes("from('fan_club_memberships').insert"), 'Fan Club UI must not bypass membership requests with direct inserts')
 console.log('Phase 11 relationship and Fan Club migration contract checks passed.')
