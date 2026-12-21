@@ -15,6 +15,8 @@ Deno.serve(async(req:Request)=>{
  if(!/^[0-9a-f-]{36}$/i.test(body.campaignId??'')||!/^[0-9a-f-]{36}$/i.test(body.creativeId??'')||!['impression','click','conversion'].includes(body.eventType??''))return json({error:'Invalid ad event'},400);
  const eventKey=/^[0-9a-f-]{36}$/i.test(body.eventKey??'')?body.eventKey!:crypto.randomUUID();
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:eligibility,error:eligibilityError}=await admin.from('live_ranking_age_verification').select('is_eligible').eq('user_id',auth.user.id).maybeSingle();
+ if(eligibilityError||eligibility?.is_eligible!==true)return json({error:'Sponsored ads require verified adult eligibility'},403);
  const {error}=await admin.rpc('marketplace_record_ad_event',{p_campaign_id:body.campaignId,p_creative_id:body.creativeId,p_event_type:body.eventType,p_event_key:eventKey,p_viewer_id:auth.user.id});
  if(error)return json({error:error.message},409);
  return json({success:true,eventKey});
