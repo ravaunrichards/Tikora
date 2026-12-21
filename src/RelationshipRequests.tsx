@@ -17,6 +17,7 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
     if (!session || !supabase) { setFriends([]); setFollows([]); setLoading(false); return }
     setLoading(true)
     const db = supabase as any
+    const db = supabase as any
     const [friendResult, followResult] = await Promise.all([
       db.from('friend_requests').select('id,sender_id,recipient_id,created_at').eq('recipient_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
       db.from('follow_requests').select('id,follower_id,followed_id,created_at').eq('followed_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
