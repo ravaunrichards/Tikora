@@ -15,7 +15,7 @@ This phase hardens the Phase 9–14 audio catalogue and signed-delivery paths. I
 - A clean scan is tied to the immutable version SHA-256. The activation RPC, signed URL endpoint, catalogue metadata, preferences and Storage RLS require a matching clean scan record.
 - The `tikora-audio` bucket is explicitly kept private, has a 25 MiB limit and an audio MIME allowlist. Authenticated Storage SELECT requires the current verified version, matching checksum, clean malware scan and approved commercial/redistribution licence. No authenticated insert/update/delete policy is added.
 - Signed delivery validates the caller JWT, caps URL lifetime at 10 minutes, checks the version/licence/scan and audits URL issuance. Responses use no-store and security headers.
-- Admin asset details display malware scan status, scanner name, digest and timestamp. Storage report includes scan counts.
+- Admin asset details display malware scan status, scanner name, digest and timestamp. Administrators can rescan immutable stored versions; the operation rechecks size, signature and SHA-256 before calling the scanner, and quarantines the current asset on an infected or integrity-failed result. Storage report includes scan counts.
 - Rate-limit counters are keyed to authenticated user and action; no forwarded-IP header is trusted.
 
 ## Scanner contract and deployment configuration
