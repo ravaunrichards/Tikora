@@ -91,6 +91,7 @@ create unique index if not exists wallet_transactions_idempotency_key_uidx
 create table if not exists public.wallet_payment_events (
   id uuid primary key default gen_random_uuid(),
   provider text not null check (provider in ('paypal','apple','google','other')),
+  payment_environment text not null default 'live' check (payment_environment in ('live','sandbox')),
   provider_event_id text not null,
   event_type text not null,
   order_id uuid references public.wallet_topup_orders(id) on delete set null,
@@ -101,7 +102,7 @@ create table if not exists public.wallet_payment_events (
   received_at timestamptz not null default now(),
   processed_at timestamptz,
   failure_code text,
-  unique(provider, provider_event_id)
+  unique(provider, payment_environment, provider_event_id)
 );
 alter table public.wallet_payment_events enable row level security;
 revoke all on public.wallet_payment_events from anon, authenticated;
@@ -110,6 +111,7 @@ grant select, insert, update on public.wallet_payment_events to service_role;
 create table if not exists public.wallet_financial_cases (
   id uuid primary key default gen_random_uuid(),
   provider text not null check (provider in ('paypal','apple','google','other')),
+  payment_environment text not null default 'live' check (payment_environment in ('live','sandbox')),
   provider_case_id text not null,
   user_id uuid references public.profiles(id) on delete set null,
   topup_order_id uuid references public.wallet_topup_orders(id) on delete set null,
@@ -124,7 +126,7 @@ create table if not exists public.wallet_financial_cases (
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique(provider, provider_case_id)
+  unique(provider, payment_environment, provider_case_id)
 );
 alter table public.wallet_financial_cases enable row level security;
 revoke all on public.wallet_financial_cases from anon, authenticated;
