@@ -41,6 +41,7 @@ export default function Phase12Centre({ session, onNotify }: Props) {
   async function load() {
     if (!session || !supabase) return
     const db = supabase as any
+    await db.rpc('refresh_tikora_community_achievements')
     const [v, l, m, p] = await Promise.all([
       db.from('tikora_verification_applications').select('id,verification_type,status,created_at,review_note,appeal_reason').eq('user_id', session.user.id).order('created_at', { ascending: false }),
       (supabase as any).from('tikora_live_pro_applications').select('id,level,status,created_at,review_note').eq('user_id', session.user.id).order('created_at', { ascending: false }),
