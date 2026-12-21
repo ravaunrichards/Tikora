@@ -99,6 +99,7 @@ begin
       and a.licence_verified_at is not null
       and a.commercial_use_allowed = true
       and a.redistribution_allowed = true
+      and new.category = any(a.categories)
   ) then
     raise exception 'Audio preference must reference an active, licence-verified asset';
   end if;
