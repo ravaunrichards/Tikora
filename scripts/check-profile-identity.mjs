@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories] = await Promise.all([
+const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/data.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8'),
