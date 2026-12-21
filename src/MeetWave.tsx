@@ -238,13 +238,14 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (activeMeeting) void loadMessages()
-    // Chat is refreshed on open and after sending; realtime publication is a later integration phase.
+    // Initial history is loaded through the authenticated API; new inserts arrive through Supabase Realtime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMeeting?.id])
 
   useEffect(() => {
-    if (!activeMeeting || !supabase) return
-    const channel = supabase.channel('meetwave-chat:' + activeMeeting.id)
+    const client = supabase
+    if (!activeMeeting || !client) return
+    const channel = client.channel('meetwave-chat:' + activeMeeting.id)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -256,7 +257,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
           ? current : [...current, incoming].slice(-200))
       })
       .subscribe()
-    return () => { void supabase.removeChannel(channel) }
+    return () => { void client.removeChannel(channel) }
   }, [activeMeeting?.id])
 
   useEffect(() => () => { if (room) void room.disconnect() }, [room])
