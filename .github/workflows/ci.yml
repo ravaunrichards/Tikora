@@ -209,6 +209,9 @@ jobs:
       - name: Validate direct audio and video calling
         run: npm run check:direct-calls
 
+      - name: Validate MeetWave meeting architecture and security contracts
+        run: npm run check:meetwave
+
       - name: Validate recorded voice comment capture, storage and playback
         run: npm run check:voice-comments
 
@@ -281,6 +284,7 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+          supabase/functions/meetwave-api/index.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
