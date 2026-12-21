@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 const source = await readFile(new URL('../scripts/troubleshoot-audio-system.mjs', import.meta.url), 'utf8')
 test('Phase 18 inventories all asset and version rows, including missing links', () => {
-  assert.ok(source.includes("from('audio_assets').select('*')"))
-  assert.ok(source.includes("from('audio_asset_versions').select('*')"))
+  assert.ok(source.includes("['assets', 'audio_assets', '*']"))
+  assert.ok(source.includes("['versions', 'audio_asset_versions', '*']"))
   assert.ok(source.includes('asset_has_no_version_record'))
   assert.ok(source.includes('version_has_no_asset_record'))
 })
@@ -28,7 +28,8 @@ test('repair mode only quarantines a broken active current version and uses a co
   assert.doesNotMatch(source, /storage\.from\(BUCKET\)\.remove/)
 })
 test('unacquired versions are blocked rather than falsely marked as corrupt', () => {
-  assert.ok(source.includes("issues.includes('version_not_acquired') ? 'blocked'"))
+  assert.ok(source.includes("issues.includes('version_not_acquired') ? 'blocked' : issues.length ? 'failed' : 'passed'"))
+  assert.ok(source.includes("issue === 'version_not_acquired' ? 'blocked' : 'failed'"))
 })
 test('report discloses device and unreferenced-object limitations', () => {
   assert.ok(source.includes('Storage objects without any database reference'))
