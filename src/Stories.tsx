@@ -283,7 +283,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         {groups.map((group) => (
           <button className="story-person-card" key={group.creatorId} onClick={() => openGroup(group)}>
             <span className="story-ring">
-              <ProfileAvatar name={group.name} url={group.avatarUrl} />
+              <ProfileAvatar name={group.name} userId={group.creatorId} url={group.avatarUrl} />
             </span>
             <strong>{group.creatorId === userId ? 'You' : group.name}</strong>
             <small>{group.stories.length} {group.stories.length === 1 ? 'story' : 'stories'}</small>
@@ -328,7 +328,7 @@ export function Stories({ client, userId, onNotice }: Props) {
             </div>
             <div className="story-viewer-top">
               <div className="story-viewer-creator">
-                <ProfileAvatar name={activeGroup.name} url={activeGroup.avatarUrl} />
+                <ProfileAvatar name={activeGroup.name} userId={activeGroup.creatorId} url={activeGroup.avatarUrl} />
                 <div><strong>{activeGroup.name}</strong><small>{new Date(activeStory.created_at).toLocaleString()}</small></div>
               </div>
               <div className="story-viewer-actions">
