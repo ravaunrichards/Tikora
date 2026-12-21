@@ -21,7 +21,7 @@ const checks = [
   ['Meeting create, join, leave, end and chat actions exist', ['action === \'create\'','action === \'join\'','action === \'leave\'','action === \'end\'','action === \'send_message\''].every((s) => api.includes(s))],
   ['MeetWave screen is registered and linked from Tikora', /'meetwave'/.test(app) && /<MeetWave onClose/.test(app) && /id: 'meetwave' as Screen/.test(app) && /setScreen\(item.id\)/.test(app)],
   ['MeetWave standalone workspace is embedded from its exact deployed origin with media permissions', /https:\/\/meetwave-web\.onrender\.com/.test(ui) && /allow="camera; microphone; display-capture; autoplay; clipboard-write"/.test(ui)],
-  ['Meeting collaboration is delegated to the independent MeetWave workspace rather than a Tikora-local function', /https:\\/\\/meetwave-web\\.onrender\\.com/.test(ui) && /meetwave-embedded-frame/.test(ui) && !/supabase\\.functions\\.invoke/.test(ui)],
+  ['Meeting collaboration is delegated to the independent MeetWave workspace rather than a Tikora-local function', /https:\/\/meetwave-web\.onrender\.com/.test(ui) && /meetwave-embedded-frame/.test(ui) && !/supabase\.functions\.invoke/.test(ui)],
   ['Private meeting invitations are user-bound and expire', /meetwave_invitations/.test(migration) && migration.includes('expires_at > now()')],
   ['Invitee discovery respects Tikora block relationships', api.includes(".from('blocks')") && /incomingBlock/.test(api)],
   ['Participant removal is role-gated, audited and reconciled with LiveKit', /action === 'remove_participant'/.test(api) && /actor\?\.role !== 'co_host'/.test(api) && /removeParticipant\(/.test(api) && /participant.removed/.test(api)],
