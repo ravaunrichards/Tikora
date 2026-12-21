@@ -4527,6 +4527,7 @@ function App() {
         ? await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', session.user.id)
         : await supabase.from('comment_likes').insert({ comment_id: commentId, user_id: session.user.id })
       if (result.error) throw result.error
+      if (!wasLiked) void playPreferredAudio('voice_reactions')
     } catch (error) {
       setCommentsByPost((current) => Object.fromEntries(Object.entries(current).map(([postId, rows]) => [
         postId,
