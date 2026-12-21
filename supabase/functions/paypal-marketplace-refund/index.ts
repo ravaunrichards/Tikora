@@ -37,7 +37,7 @@ Deno.serve(async(req:Request)=>{
   const total=(paidRefunds??[]).reduce((sum:any,row:any)=>sum+Number(row.requested_amount),0);
   if(total>=Number(order.total_amount)){
    await admin.from('marketplace_orders').update({status:'refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
-   await admin.from('marketplace_seller_settlements').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]);
+   await admin.from('marketplace_seller_settlements').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]).neq('status','paid');
    await admin.from('marketplace_affiliate_commissions').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]);
   }else{
    await admin.from('marketplace_orders').update({status:'partially_refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
