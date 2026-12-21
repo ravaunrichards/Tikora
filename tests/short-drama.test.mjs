@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const component = readFileSync(new URL('../src/ShortDrama.tsx', import.meta.url), 'utf8')
-const migration = readFileSync(new URL('../supabase/migrations/20261221190000_short_drama.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261221202721_short_drama.sql', import.meta.url), 'utf8')
 
 test('Short Drama is registered and visible in Tikora navigation', () => {
   assert.match(app, /import ShortDrama from '\.\/ShortDrama'/)
@@ -33,4 +33,5 @@ test('Short Drama migration protects creator writes and scopes video uploads to 
   assert.match(migration, /creator_id = auth\.uid\(\)/i)
   assert.match(migration, /storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/i)
   assert.match(migration, /file_size_limit/)
+  assert.match(migration, /video\/mp4.*video\/webm.*video\/quicktime/)
 })
