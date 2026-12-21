@@ -34,6 +34,10 @@ verify_jwt = false
 [functions.livekit-recording]
 verify_jwt = true
 
+[functions.livekit-test-session]
+# The handler validates the caller with Supabase Auth before issuing scoped LiveKit tokens.
+verify_jwt = false
+
 [functions.livekit-recording-webhook]
 verify_jwt = false
 
