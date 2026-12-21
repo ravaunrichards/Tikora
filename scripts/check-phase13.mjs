@@ -11,10 +11,10 @@ for (const table of ['tikora_community_teams','tikora_team_memberships','tikora_
 for (const rpc of ['tikora_create_community_team','tikora_invite_team_member','tikora_respond_team_invitation','tikora_leave_community_team','tikora_apply_rangers','tikora_record_streak_activity','tikora_refresh_team_achievement_progress','tikora_admin_review_rangers','tikora_admin_publish_rangers_rules','tikora_admin_record_team_score']) {
   assert.match(migration, new RegExp('function public\\.' + rpc + '\\b'), rpc + ' RPC is missing')
 }
-assert.match(migration, /tikora_streak_events[\\s\\S]*?on conflict do nothing[\\s\\S]*?get diagnostics v_inserted = row_count/i, 'streak activity must be idempotent')
-assert.match(migration, /unique\\(competition_id,source_event_id\\)/i, 'competition score events must be idempotent')
+assert.match(migration, /tikora_streak_events[\s\S]*?on conflict do nothing[\s\S]*?get diagnostics v_inserted = row_count/i, 'streak activity must be idempotent')
+assert.match(migration, /unique\(competition_id,source_event_id\)/i, 'competition score events must be idempotent')
 assert.match(migration, /enabled boolean not null default false/i, 'Rangers programme must remain closed pending owner-approved rules')
-assert.match(migration, /perform public\\.require_tikora_admin\\(\\)/i, 'admin RPCs must enforce admin authorization')
+assert.match(migration, /perform public\.require_tikora_admin\(\)/i, 'admin RPCs must enforce admin authorization')
 assert.match(centre, /tikora_create_community_team/, 'community UI must use the server-side team creation RPC')
 assert.match(centre, /tikora_apply_rangers/, 'Rangers UI must use the server-side application RPC')
 assert.match(centre, /Awaiting approved rules/, 'Rangers UI must disclose that rules are pending approval')
