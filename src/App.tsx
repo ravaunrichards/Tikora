@@ -1637,7 +1637,7 @@ function App() {
           gift.id, gift,
         ]))
         const assetMap = new Map<string, { asset_type: '2d' | '3d' | 'cinematic' | 'fullscreen'; asset_url: string; preview_url: string | null }>()
-        for (const asset of (assetsResult.data ?? []) as { gift_id: string; asset_type: '2d' | '3d' | 'cinematic' | 'fullscreen'; asset_url: string; preview_url: string | null }[]) {
+        for (const asset of (assetsResult.data ?? []) as unknown as { gift_id: string; asset_type: '2d' | '3d' | 'cinematic' | 'fullscreen'; asset_url: string; preview_url: string | null }[]) {
           if (!assetMap.has(asset.gift_id) && /^https:\/\//i.test(asset.asset_url)) assetMap.set(asset.gift_id, asset)
         }
         const hydratedEvents = rows.map((row) => {
