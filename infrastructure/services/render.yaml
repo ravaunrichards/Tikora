@@ -60,7 +60,6 @@ services:
         source: /*
         destination: /index.html
     plan: free
-    region: ohio
     autoDeployTrigger: commit
     envVars:
       - key: VITE_TIKORA_API_ENABLED
