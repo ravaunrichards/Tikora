@@ -121,7 +121,7 @@ Deno.serve(async (request: Request) => {
       const { data: licence, error: licenceError } = await userClient.from('audio_asset_licences')
         .select('licence_name,licence_version,licence_url,attribution_required,attribution_text,copyright_owner')
         .eq('asset_id', assetId).eq('version_id', data.current_version_id).eq('review_status', 'verified')
-        .eq('commercial_use_allowed', true).eq('redistribution_allowed', true).maybeSingle()
+        .eq('commercial_use_allowed', true).eq('redistribution_allowed', true).order('verified_at', { ascending: false }).limit(1).maybeSingle()
       if (licenceError) throw licenceError
       if (!licence) return reply({ available: false, error: 'Audio licence is not approved for distribution.' }, 404)
       return reply({ available: true, asset: data, version, licence })
@@ -140,6 +140,20 @@ Deno.serve(async (request: Request) => {
       const enabled = body.enabled === undefined ? true : body.enabled
       if (!category || !/^[a-z0-9_]{2,48}$/.test(category) || (assetId !== null && !isUuid(assetId)) || typeof enabled !== 'boolean') {
         return reply({ error: 'Invalid preference fields.' }, 400)
+      }
+      const { data: categoryRow, error: categoryError } = await userClient.from('audio_asset_categories')
+        .select('category_id').eq('category_id', category).eq('is_enabled', true).maybeSingle()
+      if (categoryError) throw categoryError
+      if (!categoryRow) return reply({ error: 'Audio category is unknown or disabled.' }, 400)
+      if (assetId) {
+        const { data: selectedAsset, error: selectedAssetError } = await userClient.from('audio_assets')
+          .select('id,categories,is_active,availability_status,verification_status')
+          .eq('id', assetId).maybeSingle()
+        if (selectedAssetError) throw selectedAssetError
+        if (!selectedAsset || !selectedAsset.is_active || selectedAsset.availability_status !== 'available' ||
+            selectedAsset.verification_status !== 'verified' || !selectedAsset.categories.includes(category)) {
+          return reply({ error: 'Selected sound is not available for this category.' }, 400)
+        }
       }
       const { data, error } = await userClient.from('audio_asset_preferences').upsert({
         user_id: auth.user.id, category, asset_id: assetId, enabled, updated_at: new Date().toISOString(),
@@ -247,9 +261,9 @@ Deno.serve(async (request: Request) => {
         p_payload: registration,
       })
       if (registerError || !registered?.version_id) {
-        await admin.storage.from(BUCKET).remove([path])
-        console.error('[audio-catalog-api] Atomic registration failed:', registerError?.message ?? 'No version returned')
-        return reply({ error: 'Audio metadata could not be registered; the uploaded object was cleaned up.' }, 422)
+        const { error: cleanupError } = await admin.storage.from(BUCKET).remove([path])
+        console.error('[audio-catalog-api] Atomic registration failed:', registerError?.message ?? 'No version returned', cleanupError?.message ?? '')
+        return reply({ error: cleanupError ? 'Audio metadata registration failed; storage cleanup requires operator attention.' : 'Audio metadata registration failed and the uploaded object was removed.' }, 422)
       }
       return reply({
         accepted: true, assetId, versionId: registered.version_id, versionNumber, sha256: digest,
@@ -263,7 +277,6 @@ Deno.serve(async (request: Request) => {
       const versionId = body.versionId
       const licenceId = body.licenceId
       const decision = body.decision
-      const note = textField(body.reviewNote, 1000) ?? ''
       if (!isUuid(versionId) || !isUuid(licenceId) || !['verified', 'rejected'].includes(String(decision))) {
         return reply({ error: 'A valid licence, version and review decision are required.' }, 400)
       }
