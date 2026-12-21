@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+
+const entry = readFileSync('src/main.tsx', 'utf8')
+const css = readFileSync('src/premium-experience.css', 'utf8')
+const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
+
+assert.ok(entry.includes("import './premium-experience.css'"), 'Premium presentation layer must load from the app entry point.')
+assert.ok(css.includes('.app-frame > .sidebar') && css.includes('.app-frame > .app-main > .topbar'), 'Premium shell must cover desktop navigation and top bar.')
+assert.ok(css.includes('.app-frame .mobile-nav'), 'Premium shell must cover mobile navigation.')
+assert.ok(css.includes('html[data-tikora-theme="light"]') && css.includes('html[data-tikora-theme="amoled"]'), 'Premium shell must respect saved appearance modes.')
+assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Motion must respect reduced-motion preferences.')
+assert.ok(css.includes('env(safe-area-inset-bottom)'), 'Mobile shell must respect device safe areas.')
+assert.ok(css.includes('@media (max-width: 760px)') && css.includes('@media (max-width: 1100px)'), 'Responsive shell breakpoints must be present.')
+assert.ok(!/\.gift[a-z0-9_-]*|\.gifter[a-z0-9_-]*/i.test(css), 'Premium stylesheet must not target gift or gifter UI selectors.')
+assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/check-premium-experience.mjs', 'Premium regression check must be registered.')
+
+const changed = execFileSync('git', ['diff', '--name-only', 'HEAD^', 'HEAD'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
+const protectedPaths = [
+  /^src\/GiftGallery\./, /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
+  /^src\/gift-catalog\./, /^src\/data\./, /^src\/lib\/gift-sounds\./,
+  /^public\/assets\/gifter-levels\//, /^public\/assets\/library\/(gifts|badges)\//,
+  /^supabase\/migrations\/.*(gifting|gift|gifter)/i,
+]
+const violations = changed.filter(path => protectedPaths.some(pattern => pattern.test(path)))
+assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged.')
+console.log('Verified: premium shell integration, responsive navigation, theme compatibility, reduced motion, safe areas and protected gift/gifter paths.')
