@@ -14,6 +14,8 @@ create table if not exists public.audio_asset_upload_sessions (
   created_at timestamptz not null default now()
 );
 alter table public.audio_asset_upload_sessions enable row level security;
+-- The RPC runs as the service_role invoker; explicitly grant only the required catalogue writes.
+grant select, insert, update on public.audio_assets to service_role;
 revoke all on public.audio_asset_upload_sessions from public, anon, authenticated;
 grant all on public.audio_asset_upload_sessions to service_role;
 
