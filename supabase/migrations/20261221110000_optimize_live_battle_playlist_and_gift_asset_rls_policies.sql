@@ -31,17 +31,9 @@ CREATE POLICY "creators delete their own playlists"
   FOR DELETE TO authenticated
   USING (owner_id = (SELECT auth.uid()));
 
--- The previous two SELECT policies were permissive and therefore combined
--- with OR. Consolidate that exact predicate into one policy.
-DROP POLICY "admins can inspect gift studio assets"
-  ON public.gift_assets;
-DROP POLICY "published gift assets are readable"
-  ON public.gift_assets;
-
-CREATE POLICY "admins or published gift assets are readable"
-  ON public.gift_assets
-  FOR SELECT TO authenticated
-  USING (public.is_tikora_admin() OR status = 'published');
+-- The production database currently has gift_assets policies, but the table
+-- is absent from the repository's clean migration stack. Do not alter that
+-- production-only object until its canonical schema is restored to migrations.
 
 -- Fail the migration if the expected policy shape was not established.
 DO $$
@@ -64,16 +56,6 @@ BEGIN
       AND cmd = 'SELECT'
   ) <> 1 THEN
     RAISE EXCEPTION 'Creator playlist SELECT policy consolidation failed';
-  END IF;
-
-  IF (
-    SELECT count(*) FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'gift_assets'
-      AND roles @> ARRAY['authenticated']::name[]
-      AND cmd = 'SELECT'
-  ) <> 1 THEN
-    RAISE EXCEPTION 'Gift asset SELECT policy consolidation failed';
   END IF;
 END
 $$;
