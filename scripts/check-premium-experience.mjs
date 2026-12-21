@@ -28,6 +28,7 @@ const protectedPaths = [
   /^public\/assets\/(gifter-levels|library\/(gifts|badges))\//,
   /^supabase\/migrations\/.*(gifting|gift|gifter)/i,
 ]
+// This regression check compares the full PR diff against the current base branch.
 // These exact Phase 9 files restore migrations already applied in production.
 // They are source-history recovery, not changes to the protected gift/gifter UI.
 const approvedMigrationRestores = new Set([
