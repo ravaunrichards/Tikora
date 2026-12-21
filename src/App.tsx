@@ -3124,17 +3124,31 @@ function App() {
     const profile = publicCreatorProfile
     if (!profile) return
     const profileUrl = window.location.origin + window.location.pathname + '?profile=' + encodeURIComponent(profile.username)
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: profile.displayName + ' on Tikora', text: 'View this creator profile on Tikora.', url: profileUrl })
+        return
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+      }
+    }
     try {
       await navigator.clipboard.writeText(profileUrl)
       notify('Creator profile link copied.')
     } catch {
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: profile.displayName + ' on Tikora', text: 'View this creator profile on Tikora.', url: profileUrl })
-        } catch { /* The share sheet may be dismissed by the user. */ }
-      } else {
-        notify('Copy this Tikora profile link: ' + profileUrl)
-      }
+      notify('Sharing is unavailable on this device. Profile link: ' + profileUrl)
+    }
+  }
+
+  async function copyPublicCreatorProfileLink() {
+    const profile = publicCreatorProfile
+    if (!profile) return
+    const profileUrl = window.location.origin + window.location.pathname + '?profile=' + encodeURIComponent(profile.username)
+    try {
+      await navigator.clipboard.writeText(profileUrl)
+      notify('Creator profile link copied.')
+    } catch {
+      notify('Copy is unavailable on this device. Profile link: ' + profileUrl)
     }
   }
 
@@ -6226,9 +6240,9 @@ function App() {
               <summary aria-label="More profile actions" title="More profile actions">⋯</summary>
               <div className="public-profile-menu-panel">
                 <button type="button" onClick={() => void sharePublicCreatorProfile()}>Share profile</button>
-                <button type="button" onClick={() => void sharePublicCreatorProfile()}>Copy profile link</button>
+                <button type="button" onClick={() => void copyPublicCreatorProfileLink()}>Copy profile link</button>
                 <button type="button" onClick={() => setPublicProfileReportOpen(true)}>Report account</button>
-                <button type="button" className="danger" onClick={() => void toggleBlock(profile.id)}>{blocked ? 'Unblock account' : 'Block account'}</button>
+                <button type="button" className="danger" onClick={() => { if (blocked || window.confirm('Block ' + profile.displayName + '? They will no longer be able to interact with you through supported Tikora features.')) void toggleBlock(profile.id) }}>{blocked ? 'Unblock account' : 'Block account'}</button>
               </div>
             </details>
           </div>
