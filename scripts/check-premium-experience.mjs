@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
 const entry = readFileSync('src/main.tsx', 'utf8')
+const app = readFileSync('src/App.tsx', 'utf8')
 const css = readFileSync('src/premium-experience.css', 'utf8')
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 
 assert.ok(entry.includes("import './premium-experience.css'"), 'Premium presentation layer must load from the app entry point.')
+assert.ok(app.includes("import LiveRewardDrops from './LiveRewardDrops'"), 'LIVE reward drops must be imported by the app.')
+assert.ok(app.includes('<LiveRewardDrops '), 'LIVE reward drops must be mounted in the LIVE room controls.')
 assert.ok(css.includes('.app-frame > .sidebar') && css.includes('.app-frame > .app-main > .topbar'), 'Premium shell must cover desktop navigation and top bar.')
 assert.ok(css.includes('.app-frame .mobile-nav'), 'Premium shell must cover mobile navigation.')
 assert.ok(['.hero-banner', '.creator-discovery-card', '.live-directory-card', '.battle-panel', '.message-bubble', '.notification-row', '.studio-welcome', '.fanclub-detail-hero'].every(selector => css.includes(selector)), 'Core social, LIVE, messaging, creator and community surfaces must receive premium presentation.')
@@ -20,7 +23,7 @@ assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/ch
 const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'origin/main'
 const changed = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
 const protectedPaths = [
-  /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
+  /^src\/Rankings\./, /^src\/GiftGallery\./,
   /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
   /^src\/gift-catalog\./, /^src\/gift-gallery\.css$/, /^src\/gifter-badge-admin\.css$/,
   /^src\/data\./, /^src\/lib\/gift-sounds\./,
@@ -37,6 +40,11 @@ const approvedMigrationRestores = new Set([
   'supabase/migrations/20261221005245_phase9_reversal_idempotency_hardening.sql',
   'supabase/migrations/20261221005605_phase9_sandbox_reversal_support.sql',
 ])
+const appDiff = execFileSync('git', ['diff', '--unified=0', `${baseRef}...HEAD`, '--', 'src/App.tsx'], { encoding: 'utf8' })
+const appEdits = appDiff.split(/\r?\n/).filter(line => /^[+-]/.test(line) && !/^[+-]{3}/.test(line))
+assert.equal(appEdits.length, 2, 'App.tsx may only add the LIVE reward import and LIVE room control.')
+assert.ok(appEdits.some(line => line.startsWith('+') && line.includes("import LiveRewardDrops from './LiveRewardDrops'")), 'App.tsx must only add the LIVE reward import.')
+assert.ok(appEdits.some(line => line.startsWith('+') && line.includes('<LiveRewardDrops ')), 'App.tsx must only add the LIVE reward control mount.')
 const violations = changed.filter(path =>
   !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
