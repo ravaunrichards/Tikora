@@ -33,4 +33,4 @@ The Phase 3 catalogue's text ID is retained for existing client code but new IDs
 8. Compare stored object bytes to the database SHA-256, then remove test fixture data from the disposable project.
 
 ## Current production status
-This PR does not apply migrations, create a production bucket, upload files, or issue signed URLs. Production currently has only private `tikora-media` and `tikora-replays` buckets; `tikora-audio` is created by prerequisite PR #303. No audio recording has passed Phase 7, so actual upload/retrieval and checksum consistency tests remain pending schema deployment and a test fixture or approved asset.
+This PR does not apply migrations, create a production bucket, upload files, deploy the Edge Function, or issue production signed URLs. Production currently has only private `tikora-media` and `tikora-replays` buckets; `tikora-audio` is created by prerequisite PR #303. No audio recording has passed Phase 7, so actual upload/retrieval and checksum consistency tests remain pending schema deployment and a test fixture or approved asset.

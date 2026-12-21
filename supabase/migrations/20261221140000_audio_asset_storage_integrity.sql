@@ -217,7 +217,7 @@ returns void language plpgsql security invoker set search_path=pg_catalog,public
 declare v public.audio_asset_versions%rowtype; l public.audio_asset_licences%rowtype;
 begin
  select * into v from public.audio_asset_versions where id=p_version_id and asset_id=p_asset_id for update;
- if not found or v.verification_status<>'verified' or v.verified_at is null then
+ if not found or v.acquired_at is null or v.verification_status<>'verified' or v.verified_at is null then
   raise exception 'Audio version is missing or has not passed technical verification';
  end if;
  select * into l from public.audio_asset_licences
@@ -266,7 +266,7 @@ create policy "authenticated users read categories of active audio" on public.au
  for select to authenticated using(exists(select 1 from public.audio_assets a where a.id=asset_id and a.is_active and a.verification_status='verified' and a.availability_status='available'));
 drop policy if exists "authenticated users read current verified audio versions" on public.audio_asset_versions;
 create policy "authenticated users read current verified audio versions" on public.audio_asset_versions
- for select to authenticated using(verification_status='verified' and exists(select 1 from public.audio_assets a where a.id=asset_id and a.current_version_id=id and a.is_active and a.availability_status='available'));
+ for select to authenticated using(verification_status='verified' and exists(select 1 from public.audio_assets a where a.id=asset_id and a.current_version_id=audio_asset_versions.id and a.is_active and a.availability_status='available'));
 drop policy if exists "authenticated users read licences for active audio" on public.audio_asset_licences;
 create policy "authenticated users read licences for active audio" on public.audio_asset_licences
  for select to authenticated using(review_status='verified' and exists(select 1 from public.audio_assets a where a.id=asset_id and a.is_active and a.availability_status='available'));
