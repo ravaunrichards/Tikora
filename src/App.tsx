@@ -1084,6 +1084,9 @@ function App() {
   const [profileBio, setProfileBio] = useState(demoMode ? 'Building ideas, communities and things worth sharing. ✨' : '')
   const [publicCreatorProfile, setPublicCreatorProfile] = useState<PublicCreatorProfile | null>(null)
   const [publicCreatorPosts, setPublicCreatorPosts] = useState<PublicProfilePost[]>([])
+  const [publicCreatorReposts, setPublicCreatorReposts] = useState<PublicProfilePost[]>([])
+  const [publicCreatorLikedPosts, setPublicCreatorLikedPosts] = useState<PublicProfilePost[]>([])
+  const [publicCreatorSocialContentError, setPublicCreatorSocialContentError] = useState('')
   const [publicProfileTab, setPublicProfileTab] = useState<'Posts' | 'Videos' | 'Photos' | 'Reposts' | 'Likes'>('Posts')
   const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
   const [publicCreatorLoading, setPublicCreatorLoading] = useState(false)
@@ -2999,6 +3002,9 @@ function App() {
     setPublicCreatorLoading(true)
     setPublicCreatorProfile(null)
     setPublicCreatorPosts([])
+    setPublicCreatorReposts([])
+    setPublicCreatorLikedPosts([])
+    setPublicCreatorSocialContentError('')
     setPublicCreatorCounts({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
 
     try {
@@ -3015,7 +3021,7 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult] = await Promise.all([
+      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
         client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
         client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
         client.from('posts')
@@ -3029,6 +3035,8 @@ function App() {
         client.from('user_badges').select('badge_id').eq('user_id', profile.id).eq('badge_id', 'live_pro').maybeSingle(),
         client.rpc('get_tikora_public_profile_friend_count', { p_profile_id: profile.id }),
         client.rpc('is_tikora_profile_admin', { p_user_id: profile.id }),
+        client.from('post_reposts').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
+        client.from('post_likes').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -3045,7 +3053,7 @@ function App() {
         catch { /* Continue with the saved URL or generated wallpaper. */ }
       }
 
-      const mappedPosts: PublicProfilePost[] = await Promise.all((postsResult.data ?? []).map(async (post) => {
+      const mapPublicProfilePosts = async (sourcePosts: Array<{ id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; created_at: string }>): Promise<PublicProfilePost[]> => Promise.all(sourcePosts.map(async (post) => {
         let mediaUrl = ''
         if (post.media_path) {
           try { mediaUrl = await getTikoraSignedMediaUrl(client, post.media_path) }
@@ -3062,6 +3070,11 @@ function App() {
           } : {}),
         }
       }))
+      const mappedPosts = await mapPublicProfilePosts((postsResult.data ?? []) as Array<{ id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; created_at: string }>)
+      const repostRows = (repostsResult.data ?? []) as unknown as Array<{ posts: { id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; created_at: string } | null }>
+      const likedRows = (likedPostsResult.data ?? []) as unknown as Array<{ posts: { id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; created_at: string } | null }>
+      const mappedReposts = await mapPublicProfilePosts(repostRows.map((row) => row.posts).filter((post): post is NonNullable<typeof post> => Boolean(post)))
+      const mappedLikedPosts = await mapPublicProfilePosts(likedRows.map((row) => row.posts).filter((post): post is NonNullable<typeof post> => Boolean(post)))
       if (requestId !== publicProfileRequest.current) return
 
       const displayName = profile.display_name || profile.username || 'Tikora creator'
@@ -3079,6 +3092,9 @@ function App() {
         isAdmin: !adminResult.error && adminResult.data === true,
       })
       setPublicCreatorPosts(mappedPosts)
+      setPublicCreatorReposts(mappedReposts)
+      setPublicCreatorLikedPosts(mappedLikedPosts)
+      setPublicCreatorSocialContentError(repostsResult.error || likedPostsResult.error ? 'Some social activity could not be loaded. Please refresh and try again.' : '')
       setPublicCreatorCounts({
         friends: friendsResult.error ? null : Number(friendsResult.data ?? 0),
         subscribers: null,
@@ -3091,6 +3107,8 @@ function App() {
       if (requestId === publicProfileRequest.current) {
         setPublicCreatorProfile(null)
         setPublicCreatorPosts([])
+        setPublicCreatorReposts([])
+        setPublicCreatorLikedPosts([])
         setFriendsTab('Discover people')
         setSearch(normalizedIdentifier)
         setScreen('discover')
@@ -6314,14 +6332,17 @@ function App() {
             <div><span className="eyebrow">CREATOR CONTENT</span><h2>{publicProfileTab}</h2></div>
             <span className="muted-count">{publicProfileTab === 'Posts' ? publicCreatorPosts.length : publicProfileTab === 'Videos' ? publicCreatorPosts.filter((post) => post.mediaType === 'video').length : publicProfileTab === 'Photos' ? publicCreatorPosts.filter((post) => post.mediaType === 'image').length : '—'} {publicProfileTab === 'Posts' ? 'public posts' : publicProfileTab === 'Videos' ? 'public videos' : publicProfileTab === 'Photos' ? 'public photos' : 'items'}</span>
           </div>
-          {publicProfileTab === 'Reposts' || publicProfileTab === 'Likes'
-            ? <div className="studio-empty">{publicProfileTab === 'Reposts' ? 'Public repost history is not available for this profile yet.' : 'This creator’s liked content is not publicly available.'}</div>
-            : (() => {
-                const visiblePosts = publicProfileTab === 'Videos'
-                  ? publicCreatorPosts.filter((post) => post.mediaType === 'video')
-                  : publicProfileTab === 'Photos'
-                    ? publicCreatorPosts.filter((post) => post.mediaType === 'image')
-                    : publicCreatorPosts
+          {publicCreatorSocialContentError && (publicProfileTab === 'Reposts' || publicProfileTab === 'Likes') && <div className="studio-empty" role="status">{publicCreatorSocialContentError}</div>}
+          {(() => {
+                const visiblePosts = publicProfileTab === 'Reposts'
+                  ? publicCreatorReposts
+                  : publicProfileTab === 'Likes'
+                    ? publicCreatorLikedPosts
+                    : publicProfileTab === 'Videos'
+                      ? publicCreatorPosts.filter((post) => post.mediaType === 'video')
+                      : publicProfileTab === 'Photos'
+                        ? publicCreatorPosts.filter((post) => post.mediaType === 'image')
+                        : publicCreatorPosts
                 return visiblePosts.length ? <div className="public-profile-post-grid">
                   {visiblePosts.map((post) => (
                     <article className="public-profile-post-card" key={post.id}>
@@ -6332,7 +6353,7 @@ function App() {
                       <p>{post.caption}</p>
                     </article>
                   ))}
-                </div> : <div className="studio-empty">{publicProfileTab === 'Posts' ? 'This creator has not shared any public moments yet.' : publicProfileTab === 'Videos' ? 'This creator has not shared any public videos yet.' : 'This creator has not shared any public photos yet.'}</div>
+                </div> : <div className="studio-empty">{publicProfileTab === 'Reposts' ? 'This creator has not reposted any public moments yet.' : publicProfileTab === 'Likes' ? 'This creator has not liked any public moments yet.' : publicProfileTab === 'Posts' ? 'This creator has not shared any public moments yet.' : publicProfileTab === 'Videos' ? 'This creator has not shared any public videos yet.' : 'This creator has not shared any public photos yet.'}</div>
               })()}
         </section>
       </div>
