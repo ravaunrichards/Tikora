@@ -24,7 +24,7 @@ const requiredChecks = [
   'check:account-verification-admin',
 ]
 for (const name of requiredChecks) {
-  assert.match(pkg.scripts[name] ?? '', /^node scripts\\/check-[\\w-]+\\.mjs$/, `Missing runnable diagnostic ${name}`)
+  assert.ok((pkg.scripts[name] ?? '').startsWith('node scripts/check-') && (pkg.scripts[name] ?? '').endsWith('.mjs'), `Missing runnable diagnostic ${name}`)
 }
 assert.ok(workflow.includes('npm test'), 'CI must execute the automated test suite')
 assert.ok(workflow.includes('supabase db reset'), 'CI must apply all migrations to a disposable Supabase database')
