@@ -74,5 +74,5 @@ assert.match(admin,/paypal-marketplace-payout/,'seller payout control must call 
 assert.match(admin,/marketplace_admin_resolve_dispute/,'dispute resolution must be available to admins')
 assert.match(app,/Phase14Marketplace/,'Marketplace must be routed in the app')
 assert.match(app,/id: 'marketplace'/,'Marketplace must be present in navigation')
-assert.match(app,/Phase14CommerceAdmin/,'Admin Centre must expose commerce controls')
+assert.match(admin,/Phase14CommerceAdmin/,'Admin Centre must expose commerce controls')
 console.log('Phase 14 marketplace, payment integrity, seller settlement, affiliate, advertising and disclosure checks passed.')
