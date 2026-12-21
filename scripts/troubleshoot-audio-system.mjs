@@ -88,7 +88,8 @@ async function main() {
   const attrsByVersion = group(data.attributions, row => row.version_id)
   const scansByVersion = group(data.malwareScans, row => row.version_id)
   const installationsByVersion = group(data.installations, row => row.version_id)
-  const duplicateHashes = group(data.versions.filter(v => v.sha256), v => String(v.sha256).toLowerCase())\n  const duplicateAssetHashes = group(data.assets.filter(a => a.sha256), a => String(a.sha256).toLowerCase())
+  const duplicateHashes = group(data.versions.filter(v => v.sha256), v => String(v.sha256).toLowerCase())
+  const duplicateAssetHashes = group(data.assets.filter(a => a.sha256), a => String(a.sha256).toLowerCase())
   for (const [id, asset] of assetsById) {
     const versions = versionsByAsset.get(id) ?? []
     const current = versions.find(v => v.id === asset.current_version_id)
@@ -151,7 +152,8 @@ async function main() {
       else report.repairs.push({ assetId: asset.id, versionId: version.id, status: 'quarantined', reason: result.issues.filter(issue => issue.startsWith('physical_') || issue === 'storage_object_download_failed') })
     }
   }
-  for (const [hash, versions] of duplicateHashes) if (versions.length > 1) add('duplicate', null, 'duplicate_version_sha256', 'warning', { sha256: hash, versionIds: versions.map(v => v.id) })\n  for (const [hash, assets] of duplicateAssetHashes) if (assets.length > 1) add('duplicate', null, 'duplicate_asset_sha256', 'warning', { sha256: hash, assetIds: assets.map(a => a.id) })
+  for (const [hash, versions] of duplicateHashes) if (versions.length > 1) add('duplicate', null, 'duplicate_version_sha256', 'warning', { sha256: hash, versionIds: versions.map(v => v.id) })
+  for (const [hash, assets] of duplicateAssetHashes) if (assets.length > 1) add('duplicate', null, 'duplicate_asset_sha256', 'warning', { sha256: hash, assetIds: assets.map(a => a.id) })
   report.limitations.push('Storage objects without any database reference are not enumerated by this audit; a separate recursive bucket inventory is required.')
   report.limitations.push('Browser/OS speaker output, background notifications, Bluetooth routing and LiveKit track playback require device/event fixtures.')
   report.limitations.push('A clean malware scan and recorded licence review are attestations; this audit does not independently prove legal rights or scanner quality.')
