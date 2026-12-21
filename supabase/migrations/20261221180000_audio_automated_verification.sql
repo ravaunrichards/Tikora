@@ -50,8 +50,8 @@ begin
  if p_state in ('acquired','validated','catalogued','installed','playback_tested','production_integrated') and v.acquired_at is null then raise exception 'Audio bytes have not been acquired'; end if;
  if p_state in ('validated','catalogued','installed','playback_tested','production_integrated') then
   if p_run_id is null then raise exception 'A verification run is required'; end if;
-  select * into r from public.audio_asset_verification_runs where id=p_run_id and status='passed';
-  if not found then raise exception 'Verification run has not passed'; end if;
+  select * into r from public.audio_asset_verification_runs where id=p_run_id;
+  if not found then raise exception 'Verification run does not exist'; end if;
   if exists(select 1 from unnest(array['file_exists','file_readable','format','duration','sample_rate','channels','playback_decode','sha256','metadata','licence','storage_accessibility','intended_integration']) required(name)
     where not exists(select 1 from public.audio_asset_verification_checks c where c.run_id=p_run_id and c.version_id=v.id and c.check_name=required.name and c.passed)) then
    raise exception 'Required physical-file, licence, storage or integration checks have not all passed';
