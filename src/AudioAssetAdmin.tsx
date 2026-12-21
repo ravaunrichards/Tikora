@@ -15,7 +15,7 @@ type Detail = {
   asset: Asset
   versions: Array<{ id: string; version_number: number; original_filename: string; mime_type: string; file_size_bytes: number; duration_ms: number; sample_rate_hz: number; channels: number; sha256: string; verification_status: string; verified_at: string | null; acquired_at: string | null; created_at: string }>
   licences: Array<{ id: string; version_id: string; licence_name: string; licence_url: string; commercial_use_allowed: boolean; redistribution_allowed: boolean; review_status: string; verified_at: string | null; attribution_required: boolean; attribution_text: string | null; copyright_owner: string | null }>
-  attributions: Array<{ version_id: string; creator_name: string | null; required_credit: string | null; source_url: string; licence_url: string }>
+  attributions: Array<{ id: string; version_id: string; creator_name: string | null; required_credit: string | null; source_url: string; licence_url: string }>
   installations: Array<{ id: string; version_id: string; platform: string; install_target: string; status: string; operational_status: string; health_checked_at: string | null; health_note: string; last_error: string | null }>
   downloads: Array<{ id: string; version_id: string; event_type: string; outcome: string; created_at: string }>
   integrityChecks: Array<{ id: string; version_id: string; outcome: string; checksum_valid: boolean | null; signature_valid: boolean | null; created_at: string; details: string }>
@@ -45,6 +45,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [replacementFile, setReplacementFile] = useState<File | null>(null)
+  const [attributionEdits, setAttributionEdits] = useState<Record<string,string>>({})
   const [replacement, setReplacement] = useState({ durationMs: '', sampleRateHz: '44100', channels: '2', licenceName: '', licenceUrl: '', sourcePageUrl: '', downloadPageUrl: '', sourceName: '', commercialUseAllowed: false, redistributionAllowed: false, modificationAllowed: false, attributionRequired: true, attributionText: '', copyrightOwner: '' })
 
   const refresh = useCallback(async () => {
@@ -213,7 +214,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
             {detail.installations.length===0?<p className="studio-muted">No installation records.</p>:detail.installations.map(i=><div className="audio-admin-record" key={i.id}><span>{i.platform} / {i.install_target} · install {i.status} · health {i.operational_status} {i.health_note||i.last_error||''}</span><div>{(['operational','degraded','offline'] as const).map(health=><button type="button" key={health} disabled={busy} onClick={()=>void run('admin_installation_health_update',{installationId:i.id,operationalStatus:health,healthNote:'Admin-attested after platform verification.'},'Operational health state recorded.')}>{health}</button>)}{['removed','rolled_back','failed'].map(s=><button type="button" key={s} disabled={busy} onClick={()=>void run('admin_installation_update',{assetId:detail.asset.id,versionId:i.version_id,platform:i.platform,installTarget:i.install_target,status:s,lastError:s==='failed'?'Admin marked installation failed.':null},'Installation state updated.')}>{s}</button>)}</div></div>)}
             <h4>Integrity history</h4>{detail.integrityChecks.map(i=><div className="audio-admin-record" key={i.id}><span>{i.outcome} · checksum {String(i.checksum_valid)} · signature {String(i.signature_valid)} · {new Date(i.created_at).toLocaleString()}</span></div>)}
             <h4>Download / preview events</h4>{detail.downloads.map(i=><div className="audio-admin-record" key={i.id}><span>{i.event_type} · {i.outcome} · {new Date(i.created_at).toLocaleString()}</span></div>)}
-            <h4>Attribution records</h4>{detail.attributions.map((a,i)=><div className="audio-admin-record" key={i}><span>{a.creator_name||'Creator unspecified'} · {a.required_credit||'No explicit credit supplied'} · <a href={a.source_url} target="_blank" rel="noreferrer">source</a></span></div>)}
+            <h4>Attribution records</h4>{detail.attributions.map(a=><div className="audio-admin-record" key={a.id}><span>{a.creator_name||'Creator unspecified'} · <a href={a.source_url} target="_blank" rel="noreferrer">source</a> · <a href={a.licence_url} target="_blank" rel="noreferrer">licence</a></span><div><input aria-label="Required attribution credit" value={attributionEdits[a.id] ?? a.required_credit ?? ''} onChange={e=>setAttributionEdits(v=>({...v,[a.id]:e.target.value}))} /><button type="button" disabled={busy} onClick={()=>void run('admin_attribution_update',{attributionId:a.id,creatorName:a.creator_name??'',requiredCredit:attributionEdits[a.id]??a.required_credit??''},'Attribution record updated.')}>Save credit</button></div></div>)}
           </>}
         </div>
       </div>
