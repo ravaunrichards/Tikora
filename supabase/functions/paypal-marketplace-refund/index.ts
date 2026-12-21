@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
-import { getPayPalAccessToken, getPayPalConfig, validCurrencyAmount } from '../_shared/paypal.ts';
+import { getPayPalAccessToken, getPayPalConfig } from '../_shared/paypal.ts';
 
 const cors={ 'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,x-client-info,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS' };
 const json=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
