@@ -1084,6 +1084,7 @@ function App() {
   const [profileBio, setProfileBio] = useState(demoMode ? 'Building ideas, communities and things worth sharing. ✨' : '')
   const [publicCreatorProfile, setPublicCreatorProfile] = useState<PublicCreatorProfile | null>(null)
   const [publicCreatorPosts, setPublicCreatorPosts] = useState<PublicProfilePost[]>([])
+  const [publicProfileTab, setPublicProfileTab] = useState<'Posts' | 'Videos' | 'Photos' | 'Reposts' | 'Likes'>('Posts')
   const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
   const [publicCreatorLoading, setPublicCreatorLoading] = useState(false)
   const [publicCreatorFollowBusy, setPublicCreatorFollowBusy] = useState(false)
@@ -6304,21 +6305,35 @@ function App() {
           </section>
         </div>}
         <section className="public-profile-content" id="public-profile-posts">
-          <div className="public-profile-content-heading">
-            <div><span className="eyebrow">CREATOR CONTENT</span><h2>Posts</h2></div>
-            <span className="muted-count">{publicCreatorPosts.length} public posts</span>
-          </div>
-          {publicCreatorPosts.length ? <div className="public-profile-post-grid">
-            {publicCreatorPosts.map((post) => (
-              <article className="public-profile-post-card" key={post.id}>
-                <div className="public-profile-post-meta"><span>#{post.topic.replace(/\s+/g, '')}</span><time dateTime={post.dateLabel ? undefined : post.createdAt}>{post.dateLabel ?? new Date(post.createdAt).toLocaleDateString()}</time></div>
-                {post.mediaUrl && <div className="public-profile-post-media">
-                  {post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Public moment shared by creator" loading="lazy" />}
-                </div>}
-                <p>{post.caption}</p>
-              </article>
+          <nav className="public-profile-tabs" aria-label="Creator content">
+            {(['Posts', 'Videos', 'Photos', 'Reposts', 'Likes'] as const).map((tab) => (
+              <button key={tab} type="button" role="tab" aria-selected={publicProfileTab === tab} className={publicProfileTab === tab ? 'public-profile-tab active' : 'public-profile-tab'} onClick={() => setPublicProfileTab(tab)}>{tab}</button>
             ))}
-          </div> : <div className="studio-empty">This creator has not shared any public moments yet.</div>}
+          </nav>
+          <div className="public-profile-content-heading">
+            <div><span className="eyebrow">CREATOR CONTENT</span><h2>{publicProfileTab}</h2></div>
+            <span className="muted-count">{publicProfileTab === 'Posts' ? publicCreatorPosts.length : publicProfileTab === 'Videos' ? publicCreatorPosts.filter((post) => post.mediaType === 'video').length : publicProfileTab === 'Photos' ? publicCreatorPosts.filter((post) => post.mediaType === 'image').length : '—'} {publicProfileTab === 'Posts' ? 'public posts' : publicProfileTab === 'Videos' ? 'public videos' : publicProfileTab === 'Photos' ? 'public photos' : 'items'}</span>
+          </div>
+          {publicProfileTab === 'Reposts' || publicProfileTab === 'Likes'
+            ? <div className="studio-empty">{publicProfileTab === 'Reposts' ? 'Public repost history is not available for this profile yet.' : 'This creator’s liked content is not publicly available.'}</div>
+            : (() => {
+                const visiblePosts = publicProfileTab === 'Videos'
+                  ? publicCreatorPosts.filter((post) => post.mediaType === 'video')
+                  : publicProfileTab === 'Photos'
+                    ? publicCreatorPosts.filter((post) => post.mediaType === 'image')
+                    : publicCreatorPosts
+                return visiblePosts.length ? <div className="public-profile-post-grid">
+                  {visiblePosts.map((post) => (
+                    <article className="public-profile-post-card" key={post.id}>
+                      <div className="public-profile-post-meta"><span>#{post.topic.replace(/\s+/g, '')}</span><time dateTime={post.dateLabel ? undefined : post.createdAt}>{post.dateLabel ?? new Date(post.createdAt).toLocaleDateString()}</time></div>
+                      {post.mediaUrl && <div className="public-profile-post-media">
+                        {post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Public moment shared by creator" loading="lazy" />}
+                      </div>}
+                      <p>{post.caption}</p>
+                    </article>
+                  ))}
+                </div> : <div className="studio-empty">{publicProfileTab === 'Posts' ? 'This creator has not shared any public moments yet.' : publicProfileTab === 'Videos' ? 'This creator has not shared any public videos yet.' : 'This creator has not shared any public photos yet.'}</div>
+              })()}
         </section>
       </div>
     )
