@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d18" />
+  <meta name="description" content="Private testing console for Tikora LiveKit connections and live broadcasting." />
+  <title>Tikora LiveKit Test Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Tikora LiveKit Test Console home"><span class="brand-mark">T</span><span>TIKORA <small>LIVEKIT LAB</small></span></a>
+      <div class="top-actions"><span id="connectionBadge" class="pill neutral">Not connected</span><button id="signOutBtn" class="button quiet hidden" type="button">Sign out</button></div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">REAL-TIME VIDEO INFRASTRUCTURE</div>
+      <h1>LiveKit Test Console</h1>
+      <p>Test Tikora LIVE connections in an isolated room before using the main Tikora app. This console uses Tikora's Supabase Edge Functions and your configured LiveKit server.</p>
+    </section>
+
+    <section id="setupPanel" class="panel setup">
+      <div class="panel-heading"><div><div class="eyebrow">01 · SECURE CONNECTION</div><h2>Connect to Tikora services</h2><p>Use your Supabase project URL and public anon/publishable key. Never enter a LiveKit API secret here.</p></div><span class="step">01</span></div>
+      <div class="field-grid">
+        <label>Supabase project URL<input id="supabaseUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url" /></label>
+        <label>Supabase publishable / anon key<input id="supabaseKey" type="password" placeholder="Public project key" autocomplete="off" /></label>
+      </div>
+      <div class="field-grid">
+        <label>Email<input id="email" type="email" placeholder="Your Tikora account email" autocomplete="username" /></label>
+        <label>Password<input id="password" type="password" placeholder="Your account password" autocomplete="current-password" /></label>
+      </div>
+      <div class="button-row"><button id="saveConfigBtn" class="button secondary" type="button">Save project settings</button><button id="signInBtn" class="button primary" type="button">Sign in to Tikora</button></div>
+      <p class="fine-print">The Supabase public key and session are stored in this browser only. LiveKit server credentials remain inside Supabase Edge Function Secrets.</p>
+    </section>
+
+    <section id="workspace" class="hidden">
+      <section class="panel health-panel">
+        <div class="panel-heading"><div><div class="eyebrow">02 · SERVICE HEALTH</div><h2>Connection checks</h2><p>Run provider and production token checks against Tikora's existing backend.</p></div><span class="step">02</span></div>
+        <div class="health-grid">
+          <article class="health-card"><span class="muted">Supabase session</span><strong id="authStatus">Checking…</strong><small id="authDetail">Authenticated account status</small></article>
+          <article class="health-card"><span class="muted">LiveKit provider</span><strong id="providerStatus">Not checked</strong><small id="providerDetail">Server-side credential check</small></article>
+          <article class="health-card"><span class="muted">Tikora token service</span><strong id="tokenStatus">Not checked</strong><small id="tokenDetail">Production LIVE token endpoint</small></article>
+          <article class="health-card"><span class="muted">Browser media</span><strong id="mediaStatus">Not checked</strong><small id="mediaDetail">Camera and microphone support</small></article>
+        </div>
+        <div class="button-row"><button id="healthBtn" class="button secondary" type="button">Run service health check</button></div>
+        <div id="healthMessage" class="message hidden" role="status"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">03 · ISOLATED LIVE SESSION</div><h2>Go LIVE test</h2><p>Create a private test room or join another tester's room code. Test streams here do not create a public Tikora LIVE listing.</p></div><span class="step">03</span></div>
+        <div class="field-grid">
+          <label>Test room code<input id="roomCode" type="text" placeholder="Create a room or paste a test code" spellcheck="false" /></label>
+          <label>Display name<input id="displayName" type="text" maxlength="40" placeholder="Your test display name" /></label>
+        </div>
+        <div class="button-row"><button id="createRoomBtn" class="button primary" type="button">Create test LIVE</button><button id="joinRoomBtn" class="button secondary" type="button">Join test LIVE</button><button id="copyRoomBtn" class="button quiet" type="button" disabled>Copy room code</button></div>
+        <div id="roomMessage" class="message hidden" role="status"></div>
+        <div class="stage-wrap">
+          <div class="stage-header"><div><strong>Live stage</strong><span id="roomState" class="pill neutral">Offline</span></div><span id="participantCount" class="muted">0 participants</span></div>
+          <div id="videoGrid" class="video-grid"><div class="empty-stage"><span class="empty-icon">◎</span><strong>Your test stage is ready</strong><small>Create a test LIVE or join using a room code.</small></div></div>
+          <div class="controls">
+            <button id="cameraBtn" class="control" type="button" disabled>Enable camera</button>
+            <button id="micBtn" class="control" type="button" disabled>Enable microphone</button>
+            <button id="screenBtn" class="control" type="button" disabled>Share screen</button>
+            <button id="leaveBtn" class="control danger" type="button" disabled>Leave LIVE</button>
+            <button id="closeRoomBtn" class="control danger hidden" type="button" disabled>End test room</button>
+          </div>
+          <p class="fine-print">Camera, microphone and screen sharing require browser permissions. Use HTTPS and allow access when prompted. Screen sharing availability depends on the browser and device.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">04 · LIVE FEATURE CHECKLIST</div><h2>Test your live features</h2><p>Run these checks with a second signed-in device or browser joining the same test room.</p></div><span class="step">04</span></div>
+        <div class="feature-grid">
+          <article><b>01</b><strong>Camera broadcast</strong><span>Publish and receive live video.</span></article>
+          <article><b>02</b><strong>Microphone audio</strong><span>Publish and receive two-way audio.</span></article>
+          <article><b>03</b><strong>Co-host / multi-host</strong><span>Join with multiple signed-in accounts and verify simultaneous publishers.</span></article>
+          <article><b>04</b><strong>Screen sharing</strong><span>Share a browser tab or screen where supported.</span></article>
+          <article><b>05</b><strong>Reconnect</strong><span>Refresh or briefly disconnect, then rejoin using the same room code.</span></article>
+          <article><b>06</b><strong>Room cleanup</strong><span>End the test room and verify it disappears from LiveKit.</span></article>
+        </div>
+      </section>
+
+      <section class="panel log-panel">
+        <div class="panel-heading"><div><div class="eyebrow">05 · DIAGNOSTICS</div><h2>Test log</h2><p>Browser-side events and safe error messages. No API secrets or access tokens are logged.</p></div><button id="clearLogBtn" class="button quiet" type="button">Clear log</button></div>
+        <ol id="eventLog" class="event-log"><li><span>Ready</span><time>Waiting for connection</time></li></ol>
+      </section>
+    </section>
+    <footer> Tikora LiveKit Lab · Isolated testing utility · LiveKit credentials stay server-side </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
