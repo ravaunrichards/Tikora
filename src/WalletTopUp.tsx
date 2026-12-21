@@ -230,90 +230,172 @@ export default function WalletTopUp({
 
   useEffect(() => {
     if (!open || !session || !supabase || nativeStoreBillingRequired || effectivePaymentEnvironment !== 'live') {
-      cardFieldsRef.current = null; setPaypalSdkReady(false); setCardFieldsReady(false); return;
+      cardFieldsRef.current = null;
+      setPaypalSdkReady(false);
+      setCardFieldsReady(false);
+      setCardFieldsError('');
+      return;
     }
+
     let cancelled = false;
+    setPaypalSdkReady(false);
+    setCardFieldsReady(false);
+    setCardFieldsError('');
+
     async function loadPayPalCardSdk() {
-      let data: { clientId?: string; clientToken?: string; error?: string };
+      let data: { available?: boolean; clientId?: string; clientToken?: string; error?: string };
       try {
-        data = await tikoraApi<{ clientId?: string; clientToken?: string; error?: string }>('/v1/commerce/paypal/public-config', {
-          method: 'POST', body: { paymentEnvironment: effectivePaymentEnvironment },
+        data = await tikoraApi<{ available?: boolean; clientId?: string; clientToken?: string; error?: string }>('/v1/commerce/paypal/public-config', {
+          method: 'POST',
+          body: { paymentEnvironment: effectivePaymentEnvironment },
         });
       } catch (error) {
         if (!cancelled) setCardFieldsError(error instanceof Error ? error.message : 'Card checkout is not configured yet.');
         return;
       }
       if (cancelled) return;
-      if (!data?.clientId || typeof data.clientId !== 'string' || !data?.clientToken || typeof data.clientToken !== 'string') {
-        setCardFieldsError(data?.error ?? 'Card checkout is not configured yet.'); return;
-      }
-      const existing = document.querySelector<HTMLScriptElement>('script[data-tikora-paypal-card-sdk]');
-      if (window.paypal?.CardFields) { setPaypalSdkReady(true); return; }
-      if (existing) {
-        existing.addEventListener('load', () => { if (!cancelled) setPaypalSdkReady(true); }, { once: true });
-        existing.addEventListener('error', () => { if (!cancelled) setCardFieldsError('PayPal card checkout could not load.'); }, { once: true });
+      if (data?.available === false || !data?.clientId || typeof data.clientId !== 'string' ||
+          !data?.clientToken || typeof data.clientToken !== 'string') {
+        setCardFieldsError(data?.error ?? 'Direct card checkout is not available for this PayPal merchant account.');
         return;
       }
+
+      const markReady = () => {
+        if (cancelled) return;
+        if (window.paypal?.CardFields) setPaypalSdkReady(true);
+        else setCardFieldsError('PayPal loaded without its secure card-fields component. Please reload checkout or use PayPal checkout.');
+      };
+
+      if (window.paypal?.CardFields) {
+        markReady();
+        return;
+      }
+
+      const existing = document.querySelector<HTMLScriptElement>('script[data-tikora-paypal-card-sdk]');
+      if (existing) {
+        if (existing.dataset.tikoraLoaded === 'true') {
+          markReady();
+          return;
+        }
+        existing.addEventListener('load', markReady, { once: true });
+        existing.addEventListener('error', () => {
+          if (!cancelled) setCardFieldsError('PayPal card checkout could not load. Please use the secure PayPal checkout option.');
+        }, { once: true });
+        return;
+      }
+
       const script = document.createElement('script');
       script.dataset.tikoraPaypalCardSdk = 'true';
-      script.dataset.clientToken = data.clientToken;
-      script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(data.clientId) + '&client-token=' + encodeURIComponent(data.clientToken) + '&components=card-fields&currency=USD&intent=capture';
+      // PayPal SDK v5 expects the browser-safe token as a script data attribute,
+      // not as a client-token query parameter.
+      script.setAttribute('data-client-token', data.clientToken);
+      script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(data.clientId) +
+        '&components=card-fields&currency=USD&intent=capture';
       script.async = true;
-      script.onload = () => { if (!cancelled) setPaypalSdkReady(true); };
-      script.onerror = () => { if (!cancelled) setCardFieldsError('PayPal card checkout could not load. Please use the secure PayPal checkout option.'); };
+      script.onload = () => {
+        script.dataset.tikoraLoaded = 'true';
+        markReady();
+      };
+      script.onerror = () => {
+        if (!cancelled) setCardFieldsError('PayPal card checkout could not load. Please use the secure PayPal checkout option.');
+      };
       document.head.appendChild(script);
     }
+
     void loadPayPalCardSdk();
     return () => { cancelled = true; };
-  }, [open, session?.user.id, nativeStoreBillingRequired, paymentEnvironment]);
+  }, [open, session?.user.id, nativeStoreBillingRequired, effectivePaymentEnvironment]);
 
   useEffect(() => {
-    if (!open) { cardFieldsRef.current = null; setCardFieldsReady(false); return; }
-    if (effectivePaymentEnvironment !== 'live' || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
-    const fields = window.paypal.CardFields({
-      createOrder: async () => {
-        const selection = checkoutSelectionRef.current;
-        if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
-        const data = await tikoraApi<{ providerOrderId?: string; error?: string }>('/v1/commerce/checkout/orders', {
-          method: 'POST', body: { ...selection, checkoutMode: 'card', paymentEnvironment: effectivePaymentEnvironment, requestId: crypto.randomUUID() },
-        });
-        if (!data?.providerOrderId) throw new Error(data?.error ?? 'Could not create the card payment.');
-        return data.providerOrderId;
-      },
-      onApprove: async (data: { orderID: string }) => {
-        setCheckoutBusy(true); setCheckoutMessage('Confirming your card payment securely…');
-        let result: any;
-        try { result = await tikoraApi<any>('/v1/commerce/checkout/capture', { method: 'POST', body: { providerOrderId: data.orderID } }); }
-        catch (error) { result = { error: error instanceof Error ? error.message : 'Payment status could not be confirmed.' }; }
-        if (!result?.success || !Number.isFinite(Number(result.coins))) {
-          setCheckoutMessage(result?.error ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
-          setCheckoutError(true);
-        } else if (result.paymentEnvironment === 'sandbox') {
-          const balance = Number(result.sandboxBalance ?? result.coins);
-          setSandboxCoinBalance(balance);
-          setCheckoutMessage((result.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
-          setCheckoutError(false);
-        } else {
-          onBalanceUpdated(Number(result.coins));
-          setCheckoutMessage(result.alreadyCredited ? 'This payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
-          setCheckoutError(false);
-        }
-        setCheckoutBusy(false); setHistoryRefreshKey((current) => current + 1);
-      },
-      onError: (error: unknown) => {
-        setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be completed.');
-        setCheckoutError(true); setCheckoutBusy(false);
-      },
-    });
-    if (!fields.isEligible()) {
-      setCardFieldsError('Direct card entry is not enabled for this PayPal merchant account. You can still continue to PayPal checkout.'); return;
+    if (!open) {
+      cardFieldsRef.current = null;
+      setCardFieldsReady(false);
+      return;
     }
-    cardFieldsRef.current = fields; setCardFieldsError(''); setCardFieldsReady(true);
-    void fields.NameField().render('#tikora-card-name');
-    void fields.NumberField().render('#tikora-card-number');
-    void fields.ExpiryField().render('#tikora-card-expiry');
-    void fields.CVVField().render('#tikora-card-cvv');
-  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled, paymentEnvironment]);
+    if (effectivePaymentEnvironment !== 'live' || !paypalSdkReady || !window.paypal?.CardFields || cardFieldsRef.current) return;
+
+    let cancelled = false;
+    setCardFieldsReady(false);
+    setCardFieldsError('');
+
+    async function mountCardFields() {
+      const containers = {
+        name: document.querySelector('#tikora-card-name'),
+        number: document.querySelector('#tikora-card-number'),
+        expiry: document.querySelector('#tikora-card-expiry'),
+        cvv: document.querySelector('#tikora-card-cvv'),
+      };
+      if (Object.values(containers).some((container) => !(container instanceof HTMLElement))) {
+        setCardFieldsError('The secure card form is not ready. Close and reopen Recharge, then try again.');
+        return;
+      }
+
+      const fields = window.paypal!.CardFields({
+        createOrder: async () => {
+          const selection = checkoutSelectionRef.current;
+          if (!selection.packageId && !selection.customCoins) throw new Error('Choose a coin package or enter a valid custom amount.');
+          const data = await tikoraApi<{ providerOrderId?: string; error?: string }>('/v1/commerce/checkout/orders', {
+            method: 'POST',
+            body: { ...selection, checkoutMode: 'card', paymentEnvironment: effectivePaymentEnvironment, requestId: crypto.randomUUID() },
+          });
+          if (!data?.providerOrderId) throw new Error(data?.error ?? 'Could not create the card payment.');
+          return data.providerOrderId;
+        },
+        onApprove: async (data: { orderID: string }) => {
+          setCheckoutBusy(true);
+          setCheckoutMessage('Confirming your card payment securely…');
+          let result: any;
+          try { result = await tikoraApi<any>('/v1/commerce/checkout/capture', { method: 'POST', body: { providerOrderId: data.orderID } }); }
+          catch (error) { result = { error: error instanceof Error ? error.message : 'Payment status could not be confirmed.' }; }
+          if (!result?.success || !Number.isFinite(Number(result.coins))) {
+            setCheckoutMessage(result?.error ?? 'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
+            setCheckoutError(true);
+          } else if (result.paymentEnvironment === 'sandbox') {
+            const balance = Number(result.sandboxBalance ?? result.coins);
+            setSandboxCoinBalance(balance);
+            setCheckoutMessage((result.alreadyCredited ? 'Sandbox payment was already recorded. ' : 'Sandbox payment verified. ') + balance.toLocaleString() + ' test coins are in your Sandbox wallet. Your LIVE wallet was not changed.');
+            setCheckoutError(false);
+          } else {
+            onBalanceUpdated(Number(result.coins));
+            setCheckoutMessage(result.alreadyCredited ? 'This payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
+            setCheckoutError(false);
+          }
+          setCheckoutBusy(false);
+          setHistoryRefreshKey((current) => current + 1);
+        },
+        onError: (error: unknown) => {
+          setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be completed.');
+          setCheckoutError(true);
+          setCheckoutBusy(false);
+        },
+      });
+
+      if (!fields.isEligible()) {
+        setCardFieldsError('Direct card entry is not enabled for this PayPal merchant account. You can still continue to PayPal checkout.');
+        return;
+      }
+
+      cardFieldsRef.current = fields;
+      try {
+        // Do not enable checkout until PayPal has mounted all four hosted iframes.
+        await Promise.all([
+          fields.NameField().render('#tikora-card-name'),
+          fields.NumberField().render('#tikora-card-number'),
+          fields.ExpiryField().render('#tikora-card-expiry'),
+          fields.CVVField().render('#tikora-card-cvv'),
+        ]);
+        if (!cancelled) setCardFieldsReady(true);
+      } catch (error) {
+        cardFieldsRef.current = null;
+        if (!cancelled) {
+          setCardFieldsError(error instanceof Error ? error.message : 'The secure card fields could not be mounted. Please reload checkout.');
+        }
+      }
+    }
+
+    void mountCardFields();
+    return () => { cancelled = true; };
+  }, [open, paypalSdkReady, packages.length, topUpSettings?.custom_enabled, effectivePaymentEnvironment]);
 
   // PayPal redirects back to the app after approval. Capture it only after the
   // Supabase session is restored, then remove the query token to prevent replay.
@@ -487,15 +569,20 @@ export default function WalletTopUp({
                 </section>}
                 {!nativeStoreBillingRequired && effectivePaymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
-                  <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
-                  <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
-                  <div className="wallet-card-field-row">
-                    <div><label htmlFor="tikora-card-expiry">Expiry date</label><div id="tikora-card-expiry" className="wallet-hosted-field" /></div>
-                    <div><label htmlFor="tikora-card-cvv">Security code</label><div id="tikora-card-cvv" className="wallet-hosted-field" /></div>
-                  </div>
-                  {cardFieldsError && <p className="wallet-payment-error" role="status">{cardFieldsError}</p>}
-                  {!cardFieldsReady && !cardFieldsError && <p className="wallet-payment-status" role="status">Loading secure card form…</p>}
-                  <p className="wallet-card-privacy">By paying with your card, you acknowledge that your payment data will be processed by PayPal under the <a href="https://www.paypal.com/us/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">PayPal Privacy Statement</a>.</p>
+                  {cardFieldsError ? (
+                    <p className="wallet-payment-error" role="status">{cardFieldsError}</p>
+                  ) : (
+                    <>
+                      <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
+                      <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
+                      <div className="wallet-card-field-row">
+                        <div><label htmlFor="tikora-card-expiry">Expiry date</label><div id="tikora-card-expiry" className="wallet-hosted-field" /></div>
+                        <div><label htmlFor="tikora-card-cvv">Security code</label><div id="tikora-card-cvv" className="wallet-hosted-field" /></div>
+                      </div>
+                      {!cardFieldsReady && <p className="wallet-payment-status" role="status">Loading secure card form…</p>}
+                      <p className="wallet-card-privacy">By paying with your card, you acknowledge that your payment data will be processed by PayPal under the <a href="https://www.paypal.com/us/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">PayPal Privacy Statement</a>.</p>
+                    </>
+                  )}
                   <button className="button button-primary full-button wallet-pay-button" type="button" onClick={async () => {
                     if (!cardFieldsRef.current || !cardFieldsReady || checkoutBusy) return;
                     setCheckoutBusy(true); setCheckoutMessage('Preparing secure card payment…'); setCheckoutError(false);

@@ -7,7 +7,7 @@ const app = read('src/App.tsx')
 const client = read('src/lib/api.ts')
 
 const checks = [
-  ['MeetWave screen remains registered in Tikora navigation', app.includes("id: 'meetwave', icon: 'video', label: 'MeetWave'") && app.includes('<MeetWave onClose')],
+  ['MeetWave screen remains registered in Tikora navigation', app.includes("id: 'meetwave', icon: 'meetwave', label: 'MeetWave'") && app.includes('<MeetWave onClose')],
   ['MeetWave is rendered natively with no external iframe', ui.includes("tikoraApi<T>('/v1/meetwave'") && !ui.includes('<iframe') && !ui.includes('meetwave-embedded-frame')],
   ['MeetWave uses the existing Tikora session and does not request a second login', ui.includes('supabase.auth.getUser()') && client.includes('supabase.auth.getSession()') && !ui.includes('signInWithPassword')],
   ['MeetWave UI does not display the account email or expose a second logout action', !/\{\s*(?:user|profile)\??\.email\s*\}/i.test(ui) && !ui.includes('signOut(') && !ui.includes('Sign out')],
