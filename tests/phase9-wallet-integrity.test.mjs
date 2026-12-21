@@ -6,6 +6,10 @@ const migration = await readFile(
   new URL('../supabase/migrations/20261221002900_phase9_wallet_gift_financial_integrity.sql', import.meta.url),
   'utf8',
 )
+const reversalMigration = await readFile(
+  new URL('../supabase/migrations/20261221003000_phase9_wallet_refund_coin_reversal.sql', import.meta.url),
+  'utf8',
+)
 const webhook = await readFile(
   new URL('../supabase/functions/_shared/paypal-wallet-webhook.ts', import.meta.url),
   'utf8',
@@ -113,4 +117,17 @@ test('gift catalogue persists favourites and recently sent items', () => {
   assert.match(giftGallery, /setRecentGiftIds/)
   assert.match(giftCatalogue, /recentGiftIds/)
   assert.match(giftCatalogue, /Recently sent/)
+})
+
+test('confirmed refunds and chargebacks reverse coins idempotently and record any debt', () => {
+  assert.match(reversalMigration, /create table if not exists public\.wallet_coin_reversal_debts/)
+  assert.match(reversalMigration, /create table if not exists public\.wallet_reversal_events/)
+  assert.match(reversalMigration, /unique\(case_id\)/)
+  assert.match(reversalMigration, /public\.reverse_tikora_wallet_topup/)
+  assert.match(reversalMigration, /v_take_purchased/)
+  assert.match(reversalMigration, /v_take_promotional/)
+  assert.match(reversalMigration, /v_debt/)
+  assert.match(reversalMigration, /outstanding_coins = outstanding_coins - v_repay/)
+  assert.match(webhook, /confirmedReversal/)
+  assert.match(webhook, /reverse_tikora_wallet_topup/)
 })
