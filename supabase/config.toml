@@ -66,3 +66,7 @@ verify_jwt = false
 [functions.audio-asset-access]
 # Authenticated access is checked again in the handler; service-role access remains server-side only.
 verify_jwt = true
+
+[functions.audio-catalog-api]
+# Handler validates the Supabase user JWT and checks database-backed admin privileges.
+verify_jwt = true
