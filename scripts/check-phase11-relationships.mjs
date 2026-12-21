@@ -25,6 +25,9 @@ for (const token of [
   'drop policy if exists "users may join an enabled fan club as themselves"',
 ]) assert.ok(migration.includes(token), `Phase 11 migration is missing: ${token}`)
 
+assert.equal((migration.match(/create or replace function public\\.get_tikora_fan_club_directory/g) ?? []).length, 1, 'Fan Club directory function must be defined exactly once')
+assert.equal((migration.match(/create table if not exists public\\.fan_club_membership_requests/g) ?? []).length, 1, 'Fan Club membership request table must be defined exactly once')
+
 const fanClubColumnsAt = migration.indexOf('add column if not exists visibility text not null default \'public\'')
 const fanClubPolicyAt = migration.indexOf('create policy "fan clubs visible when enabled, owned or joined"')
 assert.ok(fanClubColumnsAt >= 0 && fanClubPolicyAt > fanClubColumnsAt, 'Fan Club privacy columns must be added before policies reference them')
