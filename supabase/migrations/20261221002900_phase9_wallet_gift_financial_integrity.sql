@@ -152,9 +152,7 @@ as $$
 declare
   v_case public.wallet_financial_cases%rowtype;
 begin
-  if auth.uid() is null or not public.is_tikora_admin() then
-    raise exception 'Administrator access required';
-  end if;
+  perform public.require_tikora_admin();
   if p_status not in ('opened','under_review','won','lost','refunded','reversed','closed') then
     raise exception 'Invalid financial case status';
   end if;
@@ -278,9 +276,7 @@ as $$
 declare
   v_id uuid;
 begin
-  if auth.uid() is null or not public.is_tikora_admin() then
-    raise exception 'Administrator access required';
-  end if;
+  perform public.require_tikora_admin();
   if p_asset_type not in ('2d','3d','cinematic','fullscreen')
      or p_status not in ('draft','published','archived')
      or p_asset_url is null or p_asset_url !~ '^https://'
@@ -334,9 +330,7 @@ declare
   v_existing_user uuid;
   v_existing_amount bigint;
 begin
-  if auth.uid() is null or not public.is_tikora_admin() then
-    raise exception 'Administrator access required';
-  end if;
+  perform public.require_tikora_admin();
   if p_user_id is null or p_coins is null or p_coins <= 0 or p_coins > 100000000
      or p_idempotency_key is null then
     raise exception 'Invalid promotional coin credit';
