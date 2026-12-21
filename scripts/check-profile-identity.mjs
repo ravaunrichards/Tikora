@@ -52,7 +52,7 @@ assert.match(app, /get_tikora_public_creator_like_counts/, 'Creator likes must b
 assert.match(app, /profile_theme: profileTheme/, 'Profile themes must be persisted in the signed-in profile row')
 assert.match(app, /profile_wallpaper: profileWallpaper/, 'Profile wallpapers must be persisted in the signed-in profile row')
 assert.match(app, /profileUpdate\.cover_path = nextCoverPath/, 'Profile cover images must be stored through Tikora private media')
-assert.match(app, /'Friends', 'Followers', 'Following', 'Discover people', 'Blocked'/, 'Friends, Following, Discover and Blocked lists must be independently navigable')
+assert.match(app, /\['Friends', 'Followers', 'Following', 'Requests', 'Discover people', 'Blocked'\]/, 'Friends, Followers, Following, Requests, Discover and Blocked lists must be independently navigable')
 assert.match(app, /Unfollow/, 'The follow action must expose an explicit Unfollow state')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
