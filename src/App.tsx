@@ -5064,7 +5064,7 @@ function App() {
         return
       }
       if (avatarChanged) {
-        if (account.user.id) invalidateCanonicalProfileAvatar(account.user.id)
+        if (session.user.id) invalidateCanonicalProfileAvatar(session.user.id)
         setProfileAvatarPath('')
         setProfileAvatarUrl(selectedProfilePhotoUrl)
       }
