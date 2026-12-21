@@ -3284,7 +3284,7 @@ function App() {
         notify('Creator removed from Following')
         return
       }
-      const { data: followStatus, error } = await supabase.rpc('request_tikora_follow', { p_target_id: creatorId })
+      const { data: followStatus, error } = await (supabase as any).rpc('request_tikora_follow', { p_target_id: creatorId })
       if (error) {
         notify('Follow request failed: ' + error.message)
         return
