@@ -75,6 +75,7 @@ create table if not exists public.marketplace_cart_items (
   product_id uuid not null references public.marketplace_products(id) on delete cascade,
   quantity integer not null check (quantity between 1 and 99),
   created_at timestamptz not null default now(),
+  referral_code text,
   updated_at timestamptz not null default now(),
   unique(user_id, product_id)
 );
@@ -89,6 +90,7 @@ create table if not exists public.marketplace_orders (
   total_amount numeric(12,2) not null check (total_amount > 0),
   currency_code text not null check (currency_code ~ '^[A-Z]{3}$'),
   status text not null default 'pending_payment' check (status in ('pending_payment','paid','processing','shipped','delivered','cancelled','partially_refunded','refunded','disputed')),
+  affiliate_partnership_id uuid,
   payment_provider text not null default 'paypal' check (payment_provider in ('paypal')),
   payment_environment text not null default 'live' check (payment_environment in ('live','sandbox')),
   provider_order_id text unique,
@@ -112,6 +114,11 @@ create table if not exists public.marketplace_order_items (
   quantity integer not null check (quantity > 0),
   line_total numeric(12,2) not null check (line_total > 0),
   currency_code text not null check (currency_code ~ '^[A-Z]{3}$'),
+  fulfillment_status text not null default 'unfulfilled' check (fulfillment_status in ('unfulfilled','processing','shipped','delivered','cancelled')),
+  tracking_number text,
+  tracking_url text,
+  shipped_at timestamptz,
+  delivered_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -185,6 +192,8 @@ create table if not exists public.marketplace_affiliate_partnerships (
   updated_at timestamptz not null default now(),
   unique(seller_id,creator_id)
 );
+
+alter table public.marketplace_orders add column if not exists affiliate_partnership_id uuid references public.marketplace_affiliate_partnerships(id);
 
 create table if not exists public.marketplace_affiliate_commissions (
   id uuid primary key default gen_random_uuid(),
@@ -433,8 +442,16 @@ begin
  update public.marketplace_orders set status='paid',provider_capture_id=p_capture_id,paid_at=now(),updated_at=now() where id=p_order_id;
  for v_item in select * from public.marketplace_order_items where order_id=p_order_id loop
   update public.marketplace_products set stock_quantity=stock_quantity-v_item.quantity,reserved_quantity=greatest(0,reserved_quantity-v_item.quantity),updated_at=now() where id=v_item.product_id;
-  insert into public.marketplace_seller_settlements(order_item_id,seller_id,gross_amount,platform_fee,net_amount,currency_code)
-  values(v_item.id,v_item.seller_id,v_item.line_total,0,v_item.line_total,v_item.currency_code) on conflict(order_item_id) do nothing;
+  declare v_commission numeric(12,2):=0; v_partnership public.marketplace_affiliate_partnerships;
+  begin
+   if v_order.affiliate_partnership_id is not null then
+    select * into v_partnership from public.marketplace_affiliate_partnerships where id=v_order.affiliate_partnership_id and seller_id=v_item.seller_id and status='active';
+    if found then v_commission:=round(v_item.line_total*v_partnership.commission_bps/10000.0,2); end if;
+   end if;
+   insert into public.marketplace_seller_settlements(order_item_id,seller_id,gross_amount,platform_fee,affiliate_commission,net_amount,currency_code)
+   values(v_item.id,v_item.seller_id,v_item.line_total,0,v_commission,v_item.line_total-v_commission,v_item.currency_code) on conflict(order_item_id) do nothing;
+   if v_commission>0 then insert into public.marketplace_affiliate_commissions(partnership_id,order_item_id,creator_id,amount,currency_code) values(v_partnership.id,v_item.id,v_partnership.creator_id,v_commission,v_item.currency_code) on conflict(order_item_id) do nothing; end if;
+  end;
  end loop;
 end; $$;
 
@@ -540,7 +557,7 @@ create or replace function public.marketplace_expire_order_reservations()
 returns integer language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_order record; v_item record; v_count integer:=0;
 begin
- if coalesce(auth.role(),'')<>'service_role' then raise exception 'Service role required'; end if;
+ if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Service role required'; end if;
  for v_order in select id from public.marketplace_orders where status='pending_payment' and reserved_until<=now() for update skip locked loop
   for v_item in select product_id,quantity from public.marketplace_order_items where order_id=v_order.id loop
    update public.marketplace_products set reserved_quantity=greatest(0,reserved_quantity-v_item.quantity),updated_at=now() where id=v_item.product_id;
@@ -564,8 +581,162 @@ revoke all on function public.marketplace_admin_review_seller(uuid,text,text,tex
 revoke all on function public.marketplace_admin_review_campaign(uuid,text,text) from public,anon;
 revoke all on function public.marketplace_admin_review_refund(uuid,text,text) from public,anon;
 revoke all on function public.marketplace_admin_settlement_paid(uuid,text) from public,anon;
-revoke all on function public.marketplace_admin_record_dispute(uuid,text,text,text,numeric,text,jsonb) from public,anon,authenticated;
+revoke all on function public.marketplace_admin_record_dispute(uuid,text,text,text,numeric,text,jsonb) from public,anon;
 revoke all on function public.marketplace_expire_order_reservations() from public,anon,authenticated;
 grant execute on function public.marketplace_upsert_seller_profile(text,text,text),public.marketplace_save_product(uuid,uuid,text,text,numeric,text,integer,text,text),public.marketplace_add_to_cart(uuid,integer),public.marketplace_create_order(uuid,jsonb),public.marketplace_set_provider_order(uuid,text),public.marketplace_request_refund(uuid,numeric,text),public.marketplace_upsert_advertiser(text,text),public.marketplace_submit_ad_campaign(uuid,text,text,numeric,numeric,text,jsonb,timestamptz,timestamptz) to authenticated;
-grant execute on function public.marketplace_capture_order(uuid,text,text,numeric,text),public.marketplace_admin_record_dispute(uuid,text,text,text,numeric,text,jsonb),public.marketplace_expire_order_reservations() to service_role;
-grant execute on function public.marketplace_admin_review_seller(uuid,text,text,text),public.marketplace_admin_review_campaign(uuid,text,text),public.marketplace_admin_review_refund(uuid,text,text),public.marketplace_admin_settlement_paid(uuid,text) to authenticated;
+grant execute on function public.marketplace_capture_order(uuid,text,text,numeric,text),public.marketplace_expire_order_reservations() to service_role;
+grant execute on function public.marketplace_admin_review_seller(uuid,text,text,text),public.marketplace_admin_review_campaign(uuid,text,text),public.marketplace_admin_review_refund(uuid,text,text),public.marketplace_admin_settlement_paid(uuid,text),public.marketplace_admin_record_dispute(uuid,text,text,text,numeric,text,jsonb) to authenticated;
+
+
+-- Seller-controlled media remains in a private bucket; signed URLs are generated only after RLS checks.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('tikora-marketplace-media','tikora-marketplace-media',false,52428800,array['image/jpeg','image/png','image/webp','image/avif','video/mp4','video/webm'])
+on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime_types=excluded.allowed_mime_types;
+
+create policy marketplace_media_upload_verified_seller on storage.objects for insert to authenticated
+with check (bucket_id='tikora-marketplace-media' and (storage.foldername(name))[1]=(select auth.uid())::text
+ and exists(select 1 from public.marketplace_seller_profiles s where s.user_id=(select auth.uid()) and s.account_status='active' and s.verification_status='verified'));
+create policy marketplace_media_owner_or_published_read on storage.objects for select to anon,authenticated
+using (bucket_id='tikora-marketplace-media' and (
+ (storage.foldername(name))[1]=(select auth.uid())::text
+ or exists(select 1 from public.marketplace_product_media m join public.marketplace_products p on p.id=m.product_id where m.storage_path=name and p.status='active')
+ or public.is_tikora_admin()
+));
+create policy marketplace_media_owner_delete on storage.objects for delete to authenticated
+using (bucket_id='tikora-marketplace-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
+
+create policy marketplace_product_media_seller_insert on public.marketplace_product_media for insert to authenticated
+with check (seller_id=(select auth.uid()) and exists(select 1 from public.marketplace_products p where p.id=product_id and p.seller_id=(select auth.uid())));
+create policy marketplace_product_media_seller_delete on public.marketplace_product_media for delete to authenticated
+using (seller_id=(select auth.uid()) or public.is_tikora_admin());
+grant insert,delete on public.marketplace_product_media to authenticated;
+
+create or replace function public.marketplace_set_seller_payout_email(p_paypal_email text)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if p_paypal_email !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then raise exception 'Enter a valid PayPal email address'; end if;
+ update public.marketplace_seller_profiles set paypal_email=lower(trim(p_paypal_email)),updated_at=now() where user_id=auth.uid();
+ if not found then raise exception 'Create a seller profile first'; end if;
+end; $$;
+
+create or replace function public.marketplace_create_affiliate_partnership(p_seller_id uuid,p_referral_code text,p_commission_bps integer default 500)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if p_seller_id=auth.uid() or p_commission_bps not between 0 and 5000 or p_referral_code !~ '^[A-Z0-9-]{4,24}$' then raise exception 'Affiliate partnership details are invalid'; end if;
+ if not exists(select 1 from public.marketplace_seller_profiles where user_id=p_seller_id and account_status='active' and verification_status='verified') then raise exception 'Seller is not eligible for affiliate partnerships'; end if;
+ insert into public.marketplace_affiliate_partnerships(seller_id,creator_id,commission_bps,referral_code)
+ values(p_seller_id,auth.uid(),p_commission_bps,p_referral_code)
+ on conflict(seller_id,creator_id) do update set commission_bps=excluded.commission_bps,referral_code=excluded.referral_code,status='pending',updated_at=now()
+ returning id into v_id;
+ return v_id;
+end; $$;
+
+create or replace function public.marketplace_admin_review_affiliate(p_partnership_id uuid,p_status text)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ perform public.require_tikora_admin();
+ if p_status not in ('active','rejected','paused','ended') then raise exception 'Invalid affiliate decision'; end if;
+ update public.marketplace_affiliate_partnerships set status=p_status,updated_at=now() where id=p_partnership_id and status in ('pending','active','paused');
+ if not found then raise exception 'Affiliate partnership not found'; end if;
+ insert into public.tikora_admin_audit_log(action,details) values('marketplace_affiliate_review',jsonb_build_object('partnership_id',p_partnership_id,'status',p_status));
+end; $$;
+
+create or replace function public.marketplace_tag_product(p_product_id uuid,p_content_type text,p_content_id uuid,p_promotion_type text default 'organic')
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid; v_disclosure text;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if p_content_type='post' then
+  if not exists(select 1 from public.posts where id=p_content_id and author_id=auth.uid()) then raise exception 'You can only tag products in your own posts'; end if;
+ elsif p_content_type='live_room' then
+  if not exists(select 1 from public.live_rooms where id=p_content_id and host_id=auth.uid()) then raise exception 'You can only tag products in your own LIVE room'; end if;
+ else raise exception 'Unsupported content type'; end if;
+ if not exists(select 1 from public.marketplace_products where id=p_product_id and status='active') then raise exception 'Product is unavailable'; end if;
+ if p_promotion_type not in ('organic','affiliate','paid') then raise exception 'Invalid promotion type'; end if;
+ if p_promotion_type='affiliate' and not exists(select 1 from public.marketplace_affiliate_partnerships a join public.marketplace_products p on p.seller_id=a.seller_id where a.creator_id=auth.uid() and a.status='active' and p.id=p_product_id) then raise exception 'An active affiliate partnership is required'; end if;
+ v_disclosure:=case when p_promotion_type='paid' then 'Paid promotion' when p_promotion_type='affiliate' then 'Affiliate link' else 'Product' end;
+ insert into public.marketplace_content_product_tags(creator_id,product_id,content_type,content_id,promotion_type,disclosure_label)
+ values(auth.uid(),p_product_id,p_content_type,p_content_id,p_promotion_type,v_disclosure)
+ on conflict(content_type,content_id,product_id) do update set promotion_type=excluded.promotion_type,disclosure_label=excluded.disclosure_label
+ returning id into v_id;
+ return v_id;
+end; $$;
+
+create or replace function public.marketplace_seller_update_fulfillment(p_order_item_id uuid,p_status text,p_tracking_number text default null,p_tracking_url text default null)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_order_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if p_status not in ('processing','shipped','delivered') then raise exception 'Invalid fulfillment status'; end if;
+ if p_tracking_url is not null and p_tracking_url !~ '^https://[^[:space:]]+$' then raise exception 'Tracking URL must use HTTPS'; end if;
+ update public.marketplace_order_items set fulfillment_status=p_status,tracking_number=left(p_tracking_number,120),tracking_url=p_tracking_url,
+ shipped_at=case when p_status='shipped' then coalesce(shipped_at,now()) else shipped_at end,
+ delivered_at=case when p_status='delivered' then coalesce(delivered_at,now()) else delivered_at end
+ where id=p_order_item_id and seller_id=auth.uid() returning order_id into v_order_id;
+ if v_order_id is null then raise exception 'Order item not found for this seller'; end if;
+ update public.marketplace_orders set status=case when p_status='delivered' then 'delivered' when p_status='shipped' then 'shipped' else 'processing' end,updated_at=now() where id=v_order_id and status in ('paid','processing','shipped');
+end; $$;
+
+create or replace function public.marketplace_cancel_order(p_order_id uuid)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_order public.marketplace_orders; v_item record;
+begin
+ select * into v_order from public.marketplace_orders where id=p_order_id and buyer_id=auth.uid() for update;
+ if not found or v_order.status<>'pending_payment' then raise exception 'Only unpaid orders can be cancelled by the buyer'; end if;
+ for v_item in select product_id,quantity from public.marketplace_order_items where order_id=p_order_id loop
+  update public.marketplace_products set reserved_quantity=greatest(0,reserved_quantity-v_item.quantity),updated_at=now() where id=v_item.product_id;
+ end loop;
+ update public.marketplace_orders set status='cancelled',updated_at=now() where id=p_order_id;
+end; $$;
+
+create or replace function public.marketplace_create_ad_creative(p_campaign_id uuid,p_headline text,p_body text,p_destination_url text,p_media_path text,p_creative_type text default 'image')
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if p_headline is null or length(trim(p_headline)) not between 3 and 100 or p_creative_type not in ('image','video','product') then raise exception 'Ad creative is invalid'; end if;
+ if p_destination_url is not null and p_destination_url !~ '^https://[^[:space:]]+$' then raise exception 'Destination URL must use HTTPS'; end if;
+ insert into public.marketplace_ad_creatives(campaign_id,advertiser_id,headline,body,destination_url,media_path,creative_type)
+ select p_campaign_id,auth.uid(),trim(p_headline),left(coalesce(p_body,''),2000),p_destination_url,p_media_path,p_creative_type
+ where exists(select 1 from public.marketplace_ad_campaigns c where c.id=p_campaign_id and c.advertiser_id=auth.uid() and c.status in ('draft','pending_review'))
+ returning id into v_id;
+ if v_id is null then raise exception 'Campaign not found or not editable'; end if;
+ return v_id;
+end; $$;
+
+create or replace function public.marketplace_record_ad_event(p_campaign_id uuid,p_creative_id uuid,p_event_type text,p_event_key uuid,p_charged_amount numeric default 0)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Service role required'; end if;
+ if p_event_type not in ('impression','click','conversion') or p_event_key is null or p_charged_amount<0 then raise exception 'Invalid ad event'; end if;
+ insert into public.marketplace_ad_events(campaign_id,creative_id,event_type,event_key,charged_amount)
+ select p_campaign_id,p_creative_id,p_event_type,p_event_key,p_charged_amount
+ where exists(select 1 from public.marketplace_ad_campaigns c where c.id=p_campaign_id and c.status='active' and c.spend_amount+p_charged_amount<=c.total_budget)
+ on conflict(event_key) do nothing;
+ update public.marketplace_ad_campaigns set spend_amount=spend_amount+p_charged_amount,updated_at=now()
+ where id=p_campaign_id and exists(select 1 from public.marketplace_ad_events e where e.event_key=p_event_key and e.campaign_id=p_campaign_id);
+end; $$;
+
+create or replace function public.marketplace_admin_activate_campaign(p_campaign_id uuid)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ perform public.require_tikora_admin();
+ update public.marketplace_ad_campaigns set status='active',updated_at=now() where id=p_campaign_id and status='approved';
+ if not found then raise exception 'Only an approved campaign can be activated'; end if;
+end; $$;
+
+revoke all on function public.marketplace_set_seller_payout_email(text) from public,anon;
+revoke all on function public.marketplace_create_affiliate_partnership(uuid,text,integer) from public,anon;
+revoke all on function public.marketplace_admin_review_affiliate(uuid,text) from public,anon;
+revoke all on function public.marketplace_tag_product(uuid,text,uuid,text) from public,anon;
+revoke all on function public.marketplace_seller_update_fulfillment(uuid,text,text,text) from public,anon;
+revoke all on function public.marketplace_cancel_order(uuid) from public,anon;
+revoke all on function public.marketplace_create_ad_creative(uuid,text,text,text,text,text) from public,anon;
+revoke all on function public.marketplace_record_ad_event(uuid,uuid,text,uuid,numeric) from public,anon,authenticated;
+revoke all on function public.marketplace_admin_activate_campaign(uuid) from public,anon;
+grant execute on function public.marketplace_set_seller_payout_email(text),public.marketplace_create_affiliate_partnership(uuid,text,integer),public.marketplace_tag_product(uuid,text,uuid,text),public.marketplace_seller_update_fulfillment(uuid,text,text,text),public.marketplace_cancel_order(uuid),public.marketplace_create_ad_creative(uuid,text,text,text,text,text) to authenticated;
+grant execute on function public.marketplace_admin_review_affiliate(uuid,text),public.marketplace_admin_activate_campaign(uuid) to authenticated;
+grant execute on function public.marketplace_record_ad_event(uuid,uuid,text,uuid,numeric) to service_role;
