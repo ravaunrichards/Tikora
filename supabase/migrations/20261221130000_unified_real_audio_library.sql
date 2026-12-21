@@ -89,7 +89,7 @@ create or replace function public.enforce_verified_audio_preference()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $audio$
 begin
   if new.asset_id is not null and not exists (
     select 1 from public.audio_assets a
@@ -104,7 +104,7 @@ begin
   end if;
   return new;
 end;
-$;
+$audio$;
 revoke all on function public.enforce_verified_audio_preference() from public, anon, authenticated;
 drop trigger if exists enforce_verified_audio_preference on public.audio_asset_preferences;
 create trigger enforce_verified_audio_preference
