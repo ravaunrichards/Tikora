@@ -6335,7 +6335,7 @@ function App() {
           </nav>
           <div className="public-profile-content-heading">
             <div><span className="eyebrow">CREATOR CONTENT</span><h2>{publicProfileTab}</h2></div>
-            <span className="muted-count">{publicProfileTab === 'Posts' ? publicCreatorPosts.length : publicProfileTab === 'Videos' ? publicCreatorPosts.filter((post) => post.mediaType === 'video').length : publicProfileTab === 'Photos' ? publicCreatorPosts.filter((post) => post.mediaType === 'image').length : '—'} {publicProfileTab === 'Posts' ? 'public posts' : publicProfileTab === 'Videos' ? 'public videos' : publicProfileTab === 'Photos' ? 'public photos' : 'items'}</span>
+            <span className="muted-count">{publicProfileTab === 'Posts' ? publicCreatorPosts.length : publicProfileTab === 'Videos' ? publicCreatorPosts.filter((post) => post.mediaType === 'video').length : publicProfileTab === 'Photos' ? publicCreatorPosts.filter((post) => post.mediaType === 'image').length : publicProfileTab === 'Reposts' ? publicCreatorReposts.length : publicCreatorLikedPosts.length} {publicProfileTab === 'Posts' ? 'public posts' : publicProfileTab === 'Videos' ? 'public videos' : publicProfileTab === 'Photos' ? 'public photos' : publicProfileTab === 'Reposts' ? 'public reposts' : 'public likes'}</span>
           </div>
           {(() => {
                 const visiblePosts = publicProfileTab === 'Reposts'
