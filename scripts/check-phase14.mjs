@@ -21,7 +21,7 @@ for(const rpc of [
  'marketplace_upsert_seller_profile','marketplace_save_product','marketplace_add_to_cart','marketplace_create_order',
  'marketplace_set_provider_order','marketplace_capture_order','marketplace_request_refund','marketplace_open_dispute',
  'marketplace_seller_update_fulfillment','marketplace_create_affiliate_partnership','marketplace_tag_product',
- 'marketplace_submit_ad_campaign','marketplace_get_sponsored_ads','marketplace_get_campaign_analytics',
+ 'marketplace_submit_ad_campaign','marketplace_create_ad_creative','marketplace_is_public_seller','marketplace_is_public_product','marketplace_is_public_ad_media','marketplace_get_sponsored_ads','marketplace_get_campaign_analytics',
  'marketplace_record_ad_event','marketplace_admin_review_seller','marketplace_admin_review_advertiser',
  'marketplace_admin_review_campaign','marketplace_admin_review_refund','marketplace_admin_resolve_dispute',
  'marketplace_admin_settlement_paid','marketplace_admin_activate_campaign','marketplace_expire_order_reservations'
@@ -44,6 +44,7 @@ const sellerView=migration.slice(migration.indexOf('create or replace view publi
 assert.doesNotMatch(sellerView,/paypal_email|payout/i,'seller payout contact data must not be public')
 assert.match(migration,/billing_model in \('cpm','cpc'\)/i,'ad billing model is missing')
 assert.match(migration,/create policy marketplace_media_upload_verified_seller/i,'private seller media upload policy is missing')
+assert.match(migration,/create policy marketplace_media_upload_verified_advertiser/i,'private advertiser media upload policy is missing')
 assert.match(migration,/bucket_id='tikora-marketplace-media'/i,'private marketplace media bucket is missing')
 assert.match(migration,/revoke all on function public\.marketplace_capture_order[\s\S]*?from public,anon,authenticated/i,'payment capture RPC must not be callable by clients')
 assert.match(migration,/grant execute on function public\.marketplace_capture_order[\s\S]*?to service_role/i,'payment capture RPC must be service-role only')
@@ -72,6 +73,8 @@ assert.match(marketplace,/paypal-marketplace-capture-order/,'buyer checkout must
 assert.match(marketplace,/marketplace_get_sponsored_ads/,'marketplace must render approved sponsored content')
 assert.match(marketplace,/disclosure_label/,'sponsored placements must show a disclosure label')
 assert.match(marketplace,/marketplace_tag_product/,'social posts and LIVE product tagging must use an RPC')
+assert.match(marketplace,/marketplace_create_ad_creative/,'advertisers must be able to submit a creative')
+assert.match(marketplace,/uploadAdMedia/,'advertisers must be able to upload creative media')
 assert.match(marketplace,/marketplace_seller_update_fulfillment/,'seller order tracking must use server validation')
 assert.match(admin,/marketplace_admin_review_seller/,'seller review must be available to admins')
 assert.match(admin,/marketplace_admin_review_campaign/,'advertising review must be available to admins')
