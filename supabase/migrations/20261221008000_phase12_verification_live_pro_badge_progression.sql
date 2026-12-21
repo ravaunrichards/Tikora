@@ -73,7 +73,8 @@ begin
  insert into public.tikora_verification_applications(user_id,verification_type,statement,evidence_url,legal_name,public_name)
  values(auth.uid(),p_type,trim(p_statement),nullif(trim(p_evidence_url),''),nullif(trim(p_legal_name),''),nullif(trim(p_public_name),'')) returning id into v_id;
  return v_id;
-end $$;
+end;
+$;
 revoke all on function public.submit_tikora_verification_application(text,text,text,text,text) from public,anon;
 grant execute on function public.submit_tikora_verification_application(text,text,text,text,text) to authenticated;
 
@@ -90,7 +91,8 @@ begin
  insert into public.tikora_verification_documents(application_id,user_id,object_path,document_kind,mime_type,byte_size)
  values(p_application_id,auth.uid(),p_object_path,p_document_kind,p_mime_type,p_byte_size) returning id into v_id;
  return v_id;
-end $$;
+end;
+$;
 revoke all on function public.register_tikora_verification_document(uuid,text,text,text,integer) from public,anon;
 grant execute on function public.register_tikora_verification_document(uuid,text,text,text,integer) to authenticated;
 
@@ -101,7 +103,8 @@ begin
  where id=p_application_id and user_id=auth.uid() and status='rejected' and char_length(trim(coalesce(p_reason,''))) between 20 and 2000;
  if not found then raise exception 'Rejected application or valid appeal reason not found'; end if;
  return true;
-end $$;
+end;
+$;
 revoke all on function public.appeal_tikora_verification_decision(uuid,text) from public,anon;
 grant execute on function public.appeal_tikora_verification_decision(uuid,text) to authenticated;
 
@@ -114,7 +117,8 @@ begin
  (select count(*) from public.tikora_verification_documents d where d.application_id=a.id)
  from public.tikora_verification_applications a
  where p_status='all' or a.status=p_status order by a.created_at;
-end $$;
+end;
+$;
 revoke all on function public.admin_list_tikora_verification_applications(text) from public,anon;
 grant execute on function public.admin_list_tikora_verification_applications(text) to authenticated;
 
@@ -184,7 +188,8 @@ begin
  if p_level='elite' and v_followers<2000 then raise exception 'Elite eligibility requires at least 2,000 followers'; end if;
  insert into public.tikora_live_pro_applications(user_id,level,statement) values(auth.uid(),p_level,trim(p_statement)) returning id into v_id;
  return v_id;
-end $$;
+end;
+$;
 revoke all on function public.submit_tikora_live_pro_application(text,text) from public,anon;
 grant execute on function public.submit_tikora_live_pro_application(text,text) to authenticated;
 
@@ -195,7 +200,8 @@ begin
  where id=p_application_id and user_id=auth.uid() and status='rejected' and char_length(trim(coalesce(p_reason,''))) between 20 and 2000;
  if not found then raise exception 'Rejected application or valid appeal reason not found'; end if;
  return true;
-end $$;
+end;
+$;
 revoke all on function public.appeal_tikora_live_pro_decision(uuid,text) from public,anon;
 grant execute on function public.appeal_tikora_live_pro_decision(uuid,text) to authenticated;
 
@@ -219,7 +225,8 @@ begin
  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
  values(auth.uid(),'live_pro_application_'||case when p_approve then 'approved' else 'rejected' end,v_user,jsonb_build_object('application_id',p_application_id,'level',v_level,'note',left(coalesce(p_note,''),2000)));
  return true;
-end $$;
+end;
+$;
 revoke all on function public.admin_review_tikora_live_pro_application(uuid,boolean,text,timestamptz) from public,anon;
 grant execute on function public.admin_review_tikora_live_pro_application(uuid,boolean,text,timestamptz) to authenticated;
 
@@ -233,7 +240,8 @@ begin
  if p_status<>'active' then delete from public.user_badges where user_id=p_user_id and badge_id='live_pro'; else insert into public.user_badges(user_id,badge_id,awarded_at) values(p_user_id,'live_pro',now()) on conflict(user_id,badge_id) do nothing; end if;
  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details) values(auth.uid(),'live_pro_membership_'||p_status,p_user_id,jsonb_build_object('reason',left(coalesce(p_reason,''),1000)));
  return true;
-end $$;
+end;
+$;
 revoke all on function public.admin_set_tikora_live_pro_status(uuid,text,text,timestamptz) from public,anon;
 grant execute on function public.admin_set_tikora_live_pro_status(uuid,text,text,timestamptz) to authenticated;
 
@@ -310,7 +318,8 @@ begin
  on conflict(user_id,achievement_key) do update set progress_value=excluded.progress_value,earned_at=case when excluded.progress_value>=v_target then coalesce(tikora_user_community_achievements.earned_at,now()) else null end,updated_at=now();
  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details) values(auth.uid(),'community_achievement_progress_updated',p_user_id,jsonb_build_object('achievement',p_key,'progress',p_progress));
  return true;
-end $$;
+end;
+$;
 revoke all on function public.admin_set_tikora_community_achievement(uuid,text,bigint) from public,anon;
 grant execute on function public.admin_set_tikora_community_achievement(uuid,text,bigint) to authenticated;
 
