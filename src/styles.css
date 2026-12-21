@@ -1336,6 +1336,29 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   filter: drop-shadow(0 10px 18px var(--gift-glow));
   animation: tikoraGiftHeroBounce 1.15s cubic-bezier(.35,.1,.2,1) infinite alternate;
 }
+.gift-celebration-media {
+  display: block;
+  width: min(260px, 70vw);
+  max-height: min(42vh, 300px);
+  object-fit: contain;
+  margin: 2px auto;
+  border-radius: 18px;
+  filter: drop-shadow(0 10px 18px var(--gift-glow));
+  animation: tikoraGiftHeroBounce 1.15s cubic-bezier(.35,.1,.2,1) infinite alternate;
+}
+.gift-celebration-media-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 0;
+  background: rgba(0,0,0,.82);
+}
+.gift-celebration-card { position: relative; z-index: 1; }
+
 .gift-celebration-card > strong {
   color: #fff;
   font-size: clamp(15px,2vw,20px);
