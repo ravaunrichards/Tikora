@@ -371,13 +371,24 @@ Deno.serve(async (request: Request) => {
       return reply({ assets: data ?? [], total: count ?? 0, limit, offset })
     }
 
+
+    if (action === 'admin_verification_reports') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const limit = positiveInt(body.limit, 50) ?? 20
+      const { data, error } = await admin.from('audio_asset_verification_runs')
+        .select('id,trigger_source,status,started_at,completed_at,assets_examined,assets_passed,assets_failed,report')
+        .order('started_at', { ascending: false }).limit(limit)
+      if (error) throw error
+      return reply({ runs: data ?? [] })
+    }
+
     if (action === 'admin_asset_details') {
       if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
       const assetId = body.assetId
       if (!isUuid(assetId)) return reply({ error: 'A valid audio asset ID is required.' }, 400)
       const [assetResult, versionsResult, licencesResult, attributionsResult, installationsResult, eventsResult, checksResult] = await Promise.all([
         admin.from('audio_assets').select('id,title,description,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,tags,licence_name,licence_version,licence_url,attribution_text,copyright_owner,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,verification_status,is_active,availability_status,asset_version,current_version_id,downloaded_at,verified_at,created_at,updated_at').eq('id', assetId).maybeSingle(),
-        admin.from('audio_asset_versions').select('id,version_number,original_filename,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,verification_status,verified_at,acquired_at,parent_version_id,created_at').eq('asset_id', assetId).order('version_number', { ascending: false }),
+        admin.from('audio_asset_versions').select('id,version_number,original_filename,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,verification_status,verified_at,acquired_at,parent_version_id,created_at,lifecycle_status,last_verification_at').eq('asset_id', assetId).order('version_number', { ascending: false }),
         admin.from('audio_asset_licences').select('id,version_id,licence_name,licence_version,licence_url,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,attribution_text,copyright_owner,review_status,verified_at,reviewed_by,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }),
         admin.from('audio_asset_attributions').select('id,version_id,creator_name,asset_title,source_url,licence_name,licence_url,required_credit,modifications_description,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }),
         admin.from('audio_asset_installations').select('id,version_id,platform,install_target,status,operational_status,health_checked_at,health_note,installed_at,last_error,created_at,updated_at').eq('asset_id', assetId).order('updated_at', { ascending: false }),
