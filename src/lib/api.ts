@@ -38,8 +38,11 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
     },
     ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
   })
-  const payload = await response.json().catch(() => ({})) as T & { error?: string }
-  if (!response.ok) throw new Error(payload?.error || 'Tikora could not complete this request.')
+  const payload = await response.json().catch(() => ({})) as T & { error?: string | { message?: string } }
+  if (!response.ok) {
+    const message = typeof payload?.error === 'string' ? payload.error : payload?.error?.message
+    throw new Error(message || 'Tikora could not complete this request.')
+  }
   return payload as T
 }
 
