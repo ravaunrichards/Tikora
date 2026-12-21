@@ -78,7 +78,7 @@ async function live(){
   try{
    const [ar,lr,cr,ir,tr]=await Promise.all([
     db.from('audio_assets').select('id,title,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,current_version_id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,is_active,verification_status').eq('id',v.asset_id).maybeSingle(),
-    db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,review_status,verified_at').eq('version_id',v.id).order('created_at',{ascending:false}),
+    db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,attribution_text,review_status,verified_at').eq('version_id',v.id).order('created_at',{ascending:false}),
     db.from('audio_asset_category_links').select('category_id').eq('asset_id',v.asset_id),
     db.from('audio_asset_installations').select('id,platform,install_target,status').eq('version_id',v.id),
     db.from('audio_asset_attributions').select('required_credit,source_url,licence_url').eq('version_id',v.id)
