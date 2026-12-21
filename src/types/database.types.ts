@@ -1630,6 +1630,7 @@ export type Database = {
       live_battles: {
         Row: {
           ended_at: string | null
+          ends_at: string | null
           id: string
           room_id: string
           started_at: string
@@ -1642,6 +1643,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ended_at?: string | null
+          ends_at?: string | null
           id?: string
           room_id: string
           started_at?: string
@@ -1653,6 +1655,7 @@ export type Database = {
         }
         Update: {
           ended_at?: string | null
+          ends_at?: string | null
           id?: string
           room_id?: string
           started_at?: string
