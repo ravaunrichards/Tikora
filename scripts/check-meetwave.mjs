@@ -24,6 +24,7 @@ const checks = [
   ['Meeting chat is published through Supabase Realtime', /postgres_changes/.test(ui) && migration.includes('alter publication supabase_realtime add table public.meetwave_messages')],
   ['Private meeting invitations are user-bound and expire', /meetwave_invitations/.test(migration) && migration.includes('expires_at > now()')],
   ['Invitee discovery respects Tikora block relationships', api.includes(".from('blocks')") && /incomingBlock/.test(api)],
+  ['MeetWave preferences are validated and persisted per user', /action === 'get_settings'/.test(api) && /action === 'save_settings'/.test(api) && /meetwave_user_settings/.test(api) && /setMicrophoneEnabled\(true, \{ echoCancellation: preferences\.echoCancellation, noiseSuppression: preferences\.noiseSuppression \}\)/.test(ui)],
   ['Edge function has an explicit handler-authenticated JWT setting', /\[functions\.meetwave-api\][\s\S]*?verify_jwt = false/.test(config)],
   ['CI type-checks the MeetWave Edge Function', /supabase\/functions\/meetwave-api\/index\.ts/.test(workflow)],
 ]
