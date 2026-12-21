@@ -25,7 +25,7 @@ create or replace function public.create_tikora_live_match(
   p_duration_seconds integer default 300, p_scheduled_at timestamptz default null
 ) returns uuid
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_host uuid; v_id uuid; v_status text;
@@ -60,7 +60,7 @@ $$;
 create or replace function public.start_tikora_live_battle(p_room_id uuid)
 returns uuid
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_host uuid; v_id uuid; v_status text; v_type text; v_count integer; v_duration integer; v_scheduled timestamptz;
@@ -87,7 +87,7 @@ $$;
 create or replace function public.use_tikora_live_battle_powerup(p_battle_id uuid,p_powerup_id text)
 returns jsonb
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_p public.live_battle_powerups%rowtype;
@@ -130,7 +130,7 @@ $$;
 create or replace function public.complete_expired_tikora_live_battles()
 returns integer
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_winner text; v_snapshot jsonb; v_seq bigint; v_count integer:=0;
@@ -177,7 +177,7 @@ $$;
 create or replace function public.admin_manage_tikora_live_battle(p_battle_id uuid,p_action text)
 returns jsonb
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_winner text; v_snapshot jsonb; v_seq bigint;
@@ -211,7 +211,7 @@ $$;
 create or replace function public.update_tikora_goals_and_battles_from_gift()
 returns trigger
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_team text; v_seq bigint; v_points bigint; v_next_a bigint; v_next_b bigint;
