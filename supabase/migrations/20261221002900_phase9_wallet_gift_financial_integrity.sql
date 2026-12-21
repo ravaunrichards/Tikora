@@ -153,7 +153,7 @@ declare
   v_case public.wallet_financial_cases%rowtype;
 begin
   perform public.require_tikora_admin();
-  if p_status not in ('opened','under_review','won','lost','refunded','reversed','closed') then
+  if p_status not in ('opened','under_review','won','lost','reversed','closed') then
     raise exception 'Invalid financial case status';
   end if;
   update public.wallet_financial_cases
