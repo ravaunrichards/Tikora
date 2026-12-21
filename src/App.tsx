@@ -2504,13 +2504,17 @@ function App() {
         schema: 'public',
         table: 'user_notifications',
         filter: 'user_id=eq.' + userSession.user.id,
-      }, () => { if (!cancelled) void loadPersistentNotifications() })
+      }, (payload) => {
+        if (cancelled) return
+        if (payload.eventType === 'INSERT' && pushNotificationsEnabled) void playPreferredAudio('notifications')
+        void loadPersistentNotifications()
+      })
       .subscribe()
     return () => {
       cancelled = true
       void apiClient.removeChannel(channel)
     }
-  }, [session?.user.id])
+  }, [session?.user.id, pushNotificationsEnabled])
 
   useEffect(() => {
     const client = supabase
