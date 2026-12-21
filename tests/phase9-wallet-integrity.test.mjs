@@ -10,6 +10,10 @@ const reversalMigration = await readFile(
   new URL('../supabase/migrations/20261221003000_phase9_wallet_refund_coin_reversal.sql', import.meta.url),
   'utf8',
 )
+const sandboxReversalMigration = await readFile(
+  new URL('../supabase/migrations/20261221003200_phase9_sandbox_reversal_support.sql', import.meta.url),
+  'utf8',
+)
 const hardeningMigration = await readFile(
   new URL('../supabase/migrations/20261221003100_phase9_reversal_idempotency_hardening.sql', import.meta.url),
   'utf8',
@@ -141,4 +145,13 @@ test('PayPal event identifiers cannot be replayed with altered payloads', () => 
   assert.match(webhook, /reused with a different payload/)
   assert.match(reversalMigration, /where case_id = p_case_id/)
   assert.match(hardeningMigration, /Reversal event ID was already used for a different case or order/)
+})
+
+test('sandbox refunds reverse only sandbox balances and never create real-wallet debt', () => {
+  assert.match(sandboxReversalMigration, /payment_environment = 'sandbox'/)
+  assert.match(sandboxReversalMigration, /wallet_sandbox_balances/)
+  assert.match(sandboxReversalMigration, /coins = coins - v_reverse/)
+  assert.match(sandboxReversalMigration, /-- Sandbox balances never create real-wallet debt/)
+  assert.match(sandboxReversalMigration, /if v_order\.payment_environment = 'live' then/)
+  assert.doesNotMatch(sandboxReversalMigration, /wallet_coin_reversal_debts\([^)]*sandbox/i)
 })
