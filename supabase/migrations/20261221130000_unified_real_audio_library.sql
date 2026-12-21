@@ -9,6 +9,7 @@ create table if not exists public.audio_assets (
   original_filename text not null,
   source_name text not null,
   source_page_url text not null check (source_page_url ~ '^https://'),
+  download_page_url text not null check (download_page_url ~ '^https://'),
   storage_path text not null unique,
   mime_type text not null check (mime_type in ('audio/mpeg','audio/mp3','audio/ogg','audio/wav','audio/x-wav','audio/flac','audio/mp4','audio/x-m4a','audio/aac')),
   file_size_bytes bigint not null check (file_size_bytes > 0),
@@ -82,6 +83,33 @@ create policy "users manage own audio preferences"
   on public.audio_asset_preferences for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
+
+-- Enforce verified-asset selection in the database, not only in the client helper.
+create or replace function public.enforce_verified_audio_preference()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.asset_id is not null and not exists (
+    select 1 from public.audio_assets a
+    where a.id = new.asset_id
+      and a.is_active = true
+      and a.verification_status = 'verified'
+      and a.licence_verified_at is not null
+      and a.commercial_use_allowed = true
+      and a.redistribution_allowed = true
+  ) then
+    raise exception 'Audio preference must reference an active, licence-verified asset';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.enforce_verified_audio_preference() from public, anon, authenticated;
+drop trigger if exists enforce_verified_audio_preference on public.audio_asset_preferences;
+create trigger enforce_verified_audio_preference
+  before insert or update of asset_id on public.audio_asset_preferences
+  for each row execute function public.enforce_verified_audio_preference();
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
