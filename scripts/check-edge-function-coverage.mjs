@@ -27,6 +27,7 @@ const expectedJwt = {
   'delete-tikora-account': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,
+  'livekit-test-session': false,
   'livekit-token': false,
   'manage-live-participant': false,
   'paypal-capture-order': true,
@@ -55,7 +56,7 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
 }
 
 
-for (const name of ['livekit-token', 'manage-live-participant']) {
+for (const name of ['livekit-token', 'livekit-test-session', 'manage-live-participant']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')
