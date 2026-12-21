@@ -47,17 +47,18 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
+import MeetWave from './MeetWave'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -5897,6 +5898,7 @@ function App() {
     const featureItems = [
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
       ...navigation.filter((item) => item.id !== 'more'),
+      { id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' },
       { id: 'wallpaper' as Screen, icon: 'sparkles', label: 'Wallpaper & Home Screen' },
     ]
 
@@ -6773,6 +6775,7 @@ function App() {
             <>
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
+          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
