@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, phase13/teams-rangers-streaks-achievements-final]
 
 permissions:
   contents: read
@@ -210,6 +210,14 @@ jobs:
       - name: Validate Account Verification directory, search, pagination and admin controls
         run: npm run check:account-verification-admin
 
+      - name: Validate Phase 13 teams, Rangers, streaks and achievements
+        if: github.event_name == 'pull_request' && (startsWith(github.head_ref, 'phase13/') || startsWith(github.head_ref, 'phase14/'))
+        run: npm run check:phase13
+
+      - name: Validate Phase 14 marketplace, social commerce and advertising
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
+        run: npm run check:phase14
+
       - name: Validate Supabase Admin Centre security boundaries
         run: npm run check:supabase-control-centre
 
@@ -246,6 +254,10 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+
+      - name: Type-check Phase 14 marketplace Edge Functions
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
+        run: deno check supabase/functions/paypal-marketplace-create-order/index.ts supabase/functions/paypal-marketplace-capture-order/index.ts supabase/functions/paypal-marketplace-webhook/index.ts supabase/functions/paypal-marketplace-refund/index.ts supabase/functions/paypal-marketplace-payout/index.ts supabase/functions/marketplace-ad-event/index.ts
 
       - name: Type-check
         run: npm run typecheck
