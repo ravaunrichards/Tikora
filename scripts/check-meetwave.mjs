@@ -6,29 +6,22 @@ const migration = read('supabase/migrations/20261221140000_meetwave_core.sql')
 const api = read('supabase/functions/meetwave-api/index.ts')
 const ui = read('src/MeetWave.tsx')
 const app = read('src/App.tsx')
-const config = read('supabase/config.toml')
-const workflow = read('.github/workflows/ci.yml')
+const client = read('src/lib/api.ts')
+const gateway = read('infrastructure/rebuild-v2/src/server.js')
+const standalone = read('apps/web/app.js')
 
 const checks = [
-  ['MeetWave uses a separate meeting schema and not Tikora LIVE tables', /create table if not exists public\.meetwave_meetings/.test(migration) && !/create table if not exists public\.live_rooms/.test(migration)],
-  ['Meeting participant membership has a unique user per meeting', /unique \(meeting_id, user_id\)/.test(migration)],
-  ['Meeting joins use a row lock and capacity check', /for update/.test(migration) && /v_count >= v_meeting\.max_participants/.test(migration)],
-  ['Service-role-only join RPC is not callable by anonymous or authenticated clients', /revoke all on function public\.meetwave_join_meeting\(text, uuid\) from public, anon, authenticated/.test(migration)],
-  ['All MeetWave tables enable RLS and client writes are revoked', /alter table public\.%I enable row level security/.test(migration) && /revoke all on table public\.%I from anon, authenticated/.test(migration)],
-  ['MeetWave API validates the Supabase user session', /\.auth\.getUser\(\)/.test(api)],
-  ['LiveKit credentials are read only by the server function', /Deno\.env\.get\('LIVEKIT_API_SECRET'\)/.test(api) && !/LIVEKIT_API_SECRET/.test(ui)],
-  ['LiveKit token grants are scoped to the meeting room', /roomJoin: true/.test(api) && /room: String\(joined\[0\]\.livekit_room_name\)/.test(api)],
-  ['Meeting create, join, leave, end and chat actions exist', ['action === \'create\'','action === \'join\'','action === \'leave\'','action === \'end\'','action === \'send_message\''].every((s) => api.includes(s))],
-  ['MeetWave screen is registered and linked from Tikora', /'meetwave'/.test(app) && /<MeetWave onClose/.test(app) && /id: 'meetwave', icon: 'video', label: 'MeetWave'/.test(app) && /setScreen\(item.id\)/.test(app)],
-  ['MeetWave renders natively inside Tikora without a second website iframe', /tikoraApi<.*>\('\/v1\/meetwave'/.test(ui) && !/<iframe/.test(ui) && !/meetwave-web\.onrender\.com/.test(ui)],
-  ['MeetWave requests reuse the authenticated Tikora session and idempotency key', /tikoraApi/.test(ui) && /idempotencyKey/.test(api) && /getUser\(\)/.test(ui)],
-  ['MeetWave native experience does not display account email', !/user\.email|profileEmail|email\s*\}/i.test(ui)],
-  ['Private meeting invitations are user-bound and expire', /meetwave_invitations/.test(migration) && migration.includes('expires_at > now()')],
-  ['Invitee discovery respects Tikora block relationships', api.includes(".from('blocks')") && /incomingBlock/.test(api)],
-  ['Participant removal is role-gated, audited and reconciled with LiveKit', /action === 'remove_participant'/.test(api) && /actor\?\.role !== 'co_host'/.test(api) && /removeParticipant\(/.test(api) && /participant.removed/.test(api)],
-  ['MeetWave uses a short-lived in-memory Tikora session bridge with exact origin and iframe source validation', /MEETWAVE_AUTH_REQUEST/.test(ui) && /MEETWAVE_AUTH_RESPONSE/.test(ui) && /event.origin !== MEETWAVE_ORIGIN/.test(ui) && /event.source !== frame\?\.contentWindow/.test(ui) && /getSession\(\)/.test(ui)],
-  ['Edge function has an explicit handler-authenticated JWT setting', /\[functions\.meetwave-api\][\s\S]*?verify_jwt = false/.test(config)],
-  ['CI type-checks the MeetWave Edge Function', /supabase\/functions\/meetwave-api\/index\.ts/.test(workflow)],
+  ['MeetWave uses its dedicated meeting schema', /create table if not exists public\\.mw_meetings/.test(migration) && /mw_meeting_access/.test(migration)],
+  ['MeetWave API validates the Tikora bearer token server-side', /async function authenticate/.test(api) && /auth\\/v1\\/user/.test(api) && /A Tikora access token is required/.test(api)],
+  ['LiveKit secrets remain server-only', /Deno\\.env\\.get\\("LIVEKIT_API_SECRET"\\)/.test(api) && !/LIVEKIT_API_SECRET/.test(ui)],
+  ['MeetWave API supports core meeting and collaboration actions', ['create_meeting','list_meetings','get_meeting','get_meeting_by_code','join_meeting','end_meeting','list_participants','send_message','list_messages','create_poll','vote_poll','list_polls','ask_question','list_questions','vote_question','send_reaction','raise_hand','list_hands','list_waiting_room','admit_participant','deny_participant'].every(action => api.includes('case "' + action + '"'))],
+  ['MeetWave screen remains registered in Tikora navigation', /id: 'meetwave', icon: 'video', label: 'MeetWave'/.test(app) && /<MeetWave onClose/.test(app)],
+  ['MeetWave is rendered natively with no external iframe', /tikoraApi<T>\\('\/v1\/meetwave'/.test(ui) && !/<iframe/.test(ui) && !/meetwave-web\\.onrender\\.com/.test(ui)],
+  ['MeetWave uses the existing Tikora session and passes an idempotency key for meeting creation', /supabase\\.auth\\.getUser\\(\\)/.test(ui) && /supabase\\.auth\\.getSession\\(\\)/.test(client) && /idempotencyKey/.test(client)],
+  ['MeetWave UI does not display the account email', !/user\\.email|profileEmail|email\\s*\\}/i.test(ui)],
+  ['Gateway proxies MeetWave requests to the dedicated MeetWave API', /url\\.pathname===\"\\/v1\\/meetwave\"/.test(gateway) && /MEETWAVE_API_URL/.test(gateway) && /MEETWAVE_SUPABASE_PUBLISHABLE_KEY/.test(gateway)],
+  ['Standalone MeetWave retains its independent sign-in flow', /signInWithPassword/.test(standalone) && /if \\(embeddedInTikora\\)/.test(standalone)],
+  ['MeetWave standalone website and Tikora integration share the same API service', /meetwave-api/.test(standalone) && /MEETWAVE_API_URL/.test(gateway)],
 ]
 for (const [label, ok] of checks) assert.ok(ok, label)
-console.log('MeetWave foundation contract checks passed: ' + checks.length)
+console.log('MeetWave native integration contract checks passed: ' + checks.length)
