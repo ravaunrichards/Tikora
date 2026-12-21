@@ -204,6 +204,10 @@ jobs:
       - name: Validate Phase 13 teams, Rangers, streaks and achievements
         run: npm run check:phase13
 
+      - name: Validate Phase 14 marketplace, social commerce and advertising
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
+        run: npm run check:phase14
+
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization
 
