@@ -101,9 +101,9 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean; isAdmin: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
-type PublicProfileCounts = { followers: number | null; following: number | null; posts: number | null; likes: number | null }
+type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
 type FeatureCountdownDefinition = { key: CountdownFeatureKey; title: string; description: string; accent: string }
 type FeatureCountdownSchedule = { feature_key: CountdownFeatureKey; title: string; description: string; starts_at: string | null; ends_at: string | null }
@@ -1083,9 +1083,13 @@ function App() {
   const [profileBio, setProfileBio] = useState(demoMode ? 'Building ideas, communities and things worth sharing. ✨' : '')
   const [publicCreatorProfile, setPublicCreatorProfile] = useState<PublicCreatorProfile | null>(null)
   const [publicCreatorPosts, setPublicCreatorPosts] = useState<PublicProfilePost[]>([])
-  const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ followers: null, following: null, posts: null, likes: null })
+  const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
   const [publicCreatorLoading, setPublicCreatorLoading] = useState(false)
   const [publicCreatorFollowBusy, setPublicCreatorFollowBusy] = useState(false)
+  const [publicProfileReportOpen, setPublicProfileReportOpen] = useState(false)
+  const [publicProfileReportReason, setPublicProfileReportReason] = useState('Spam or unwanted messages')
+  const [publicProfileReportDetails, setPublicProfileReportDetails] = useState('')
+  const [publicProfileReportBusy, setPublicProfileReportBusy] = useState(false)
   const [relationshipList, setRelationshipList] = useState<{ title: string; profiles: Array<{ id: string; username: string; display_name: string; avatar_url?: string | null }>; loading: boolean; error: string }>({ title: '', profiles: [], loading: false, error: '' })
   const publicProfileRequest = useRef(0)
   const [profilePrivate, setProfilePrivate] = useSavedState('tikora.privacy.profilePrivate', false)
@@ -2965,6 +2969,7 @@ function App() {
         profileWallpaper: 'aurora',
         verified: Boolean(creator.verified),
         livePro: false,
+        isAdmin: false,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
@@ -3008,7 +3013,7 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult] = await Promise.all([
+      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult] = await Promise.all([
         client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
         client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
         client.from('posts')
@@ -3020,6 +3025,8 @@ function App() {
         client.from('verified_creator_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
         client.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: [profile.id] }),
         client.from('user_badges').select('badge_id').eq('user_id', profile.id).eq('badge_id', 'live_pro').maybeSingle(),
+        client.rpc('get_tikora_public_profile_friend_count', { p_profile_id: profile.id }),
+        client.rpc('is_tikora_profile_admin', { p_user_id: profile.id }),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -3067,9 +3074,12 @@ function App() {
         profileWallpaper: (profile.profile_wallpaper ?? 'aurora') as PublicCreatorProfile['profileWallpaper'],
         verified: Boolean(verificationResult.data),
         livePro: Boolean(liveProResult.data),
+        isAdmin: !adminResult.error && adminResult.data === true,
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorCounts({
+        friends: friendsResult.error ? null : Number(friendsResult.data ?? 0),
+        subscribers: null,
         followers: followersResult.error ? null : followersResult.count ?? 0,
         following: followingResult.error ? null : followingResult.count ?? 0,
         posts: postsResult.count ?? 0,
@@ -4724,7 +4734,7 @@ function App() {
     if (error) notify('Conversation preferences could not be synchronized: ' + error.message)
   }
 
-  async function reportChatUser(targetId: string, reason: string, details: string) {
+  async function reportChatUser(targetId: string, reason: string, details: string, source = 'inbox') {
     if (!supabase || !session) throw new Error('Sign in to submit an account report.')
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(targetId)) throw new Error('Reports are available for registered Tikora accounts only.')
     if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
@@ -4732,7 +4742,7 @@ function App() {
         reported_user_id: targetId,
         reason,
         details: details.trim() || null,
-        source: 'inbox',
+        source,
       } })
       if (typeof reportId !== 'string' || !reportId) throw new Error('Tikora did not confirm the report submission.')
       notify('Report submitted. Tikora moderation can review it.')
@@ -4742,7 +4752,7 @@ function App() {
       p_reported_user_id: targetId,
       p_reason: reason,
       p_details: details.trim() || undefined,
-      p_source: 'inbox',
+      p_source: source,
     })
     if (error) throw new Error('Report could not be submitted: ' + error.message)
     if (typeof data !== 'string' || !data) throw new Error('Tikora did not confirm the report submission.')
@@ -6120,7 +6130,7 @@ function App() {
     )
   }
 
-  async function openRelationshipList(profileId: string, listType: 'Followers' | 'Following', profileName: string) {
+  async function openRelationshipList(profileId: string, listType: 'Friends' | 'Followers' | 'Following', profileName: string) {
     const client = supabase
     if (!client) {
       notify('Connect to Tikora to view registered followers and following lists.')
@@ -6131,12 +6141,18 @@ function App() {
       const idColumn = listType === 'Followers' ? 'follower_id' : 'followed_id'
       const ownerColumn = listType === 'Followers' ? 'followed_id' : 'follower_id'
       const relationshipIds: string[] = []
-      for (let from = 0; ; from += 500) {
-        const page = await client.from('follows').select(idColumn).eq(ownerColumn, profileId).range(from, from + 499)
-        if (page.error) throw page.error
-        const rows = (page.data ?? []) as Array<Record<string, string>>
-        relationshipIds.push(...rows.map((row) => row[idColumn]).filter((id): id is string => Boolean(id)))
-        if (rows.length < 500) break
+      if (listType === 'Friends') {
+        const { data, error } = await client.rpc('get_tikora_public_profile_friends', { p_profile_id: profileId })
+        if (error) throw error
+        relationshipIds.push(...(data ?? []).map((row: { friend_id: string }) => row.friend_id))
+      } else {
+        for (let from = 0; ; from += 500) {
+          const page = await client.from('follows').select(idColumn).eq(ownerColumn, profileId).range(from, from + 499)
+          if (page.error) throw page.error
+          const rows = (page.data ?? []) as Array<Record<string, string>>
+          relationshipIds.push(...rows.map((row) => row[idColumn]).filter((id): id is string => Boolean(id)))
+          if (rows.length < 500) break
+        }
       }
       const uniqueIds = [...new Set(relationshipIds)].filter((id) => id !== profileId && !blockedCreatorIds.includes(id))
       const profiles: Array<{ id: string; username: string; display_name: string; avatar_url?: string | null; avatar_path?: string | null }> = []
@@ -6202,7 +6218,7 @@ function App() {
               <p className="public-profile-handle">@{profile.username}</p>
               <div className="public-profile-badges">
                 {profile.livePro && <span className="public-profile-live-pro">LIVE PRO</span>}
-                <span className="public-profile-role-note">Tikora creator</span>
+                {profile.isAdmin && <span className="public-profile-admin-badge">ADMIN</span>}
               </div>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
             </div>
@@ -6211,16 +6227,17 @@ function App() {
               <div className="public-profile-menu-panel">
                 <button type="button" onClick={() => void sharePublicCreatorProfile()}>Share profile</button>
                 <button type="button" onClick={() => void sharePublicCreatorProfile()}>Copy profile link</button>
+                <button type="button" onClick={() => setPublicProfileReportOpen(true)}>Report account</button>
                 <button type="button" className="danger" onClick={() => void toggleBlock(profile.id)}>{blocked ? 'Unblock account' : 'Block account'}</button>
               </div>
             </details>
           </div>
           <div className="public-profile-stats-wrap" aria-label="Profile statistics">
             <div className="public-profile-stats">
-              <div><strong>—</strong><span>Friends</span></div>
+              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Friends', profile.displayName)}><strong>{publicCreatorCounts.friends === null ? '—' : publicCreatorCounts.friends.toLocaleString()}</strong><span>Friends</span></button>
               <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Followers', profile.displayName)}><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></button>
               <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Following', profile.displayName)}><strong>{publicCreatorCounts.following === null ? '—' : publicCreatorCounts.following.toLocaleString()}</strong><span>Following</span></button>
-              <div><strong>—</strong><span>Subscribers</span></div>
+              <div title="Creator subscriptions are not yet available in the current data model"><strong>—</strong><span>Subscribers</span></div>
               <div><strong>{publicCreatorCounts.likes === null ? '—' : publicCreatorCounts.likes.toLocaleString()}</strong><span>Likes</span></div>
             </div>
           </div>
@@ -6234,6 +6251,43 @@ function App() {
           </div>
         </section>
         {renderRelationshipListDialog()}
+        {publicProfileReportOpen && <div className="relationship-list-backdrop" role="presentation" onClick={() => !publicProfileReportBusy && setPublicProfileReportOpen(false)}>
+          <section className="relationship-list-dialog public-profile-report-dialog" role="dialog" aria-modal="true" aria-labelledby="public-profile-report-title" onClick={(event) => event.stopPropagation()}>
+            <div className="eyebrow">TIKORA SAFETY</div>
+            <h2 id="public-profile-report-title">Report {profile.displayName}</h2>
+            <p className="muted-copy">Choose the reason that best describes the concern. Reports are sent to Tikora moderation for review.</p>
+            <form onSubmit={async (event) => {
+              event.preventDefault()
+              if (publicProfileReportBusy) return
+              setPublicProfileReportBusy(true)
+              try {
+                await reportChatUser(profile.id, publicProfileReportReason, publicProfileReportDetails, 'profile')
+                setPublicProfileReportOpen(false)
+                setPublicProfileReportDetails('')
+              } catch (error) {
+                notify(error instanceof Error ? error.message : 'The report could not be submitted.')
+              } finally {
+                setPublicProfileReportBusy(false)
+              }
+            }}>
+              <label className="field-label" htmlFor="public-profile-report-reason">Reason</label>
+              <select id="public-profile-report-reason" value={publicProfileReportReason} onChange={(event) => setPublicProfileReportReason(event.target.value)}>
+                <option>Spam or unwanted messages</option>
+                <option>Harassment or bullying</option>
+                <option>Hate or abusive content</option>
+                <option>Impersonation</option>
+                <option>Scam or fraud</option>
+                <option>Other safety concern</option>
+              </select>
+              <label className="field-label" htmlFor="public-profile-report-details">Additional details (optional)</label>
+              <textarea id="public-profile-report-details" maxLength={2000} rows={4} value={publicProfileReportDetails} onChange={(event) => setPublicProfileReportDetails(event.target.value)} placeholder="Share any helpful context for the moderation team." />
+              <div className="profile-report-actions">
+                <button type="button" className="button button-outline" disabled={publicProfileReportBusy} onClick={() => setPublicProfileReportOpen(false)}>Cancel</button>
+                <button type="submit" className="button button-follow" disabled={publicProfileReportBusy}>{publicProfileReportBusy ? 'Submitting…' : 'Submit report'}</button>
+              </div>
+            </form>
+          </section>
+        </div>}
         <section className="public-profile-content" id="public-profile-posts">
           <div className="public-profile-content-heading">
             <div><span className="eyebrow">CREATOR CONTENT</span><h2>Posts</h2></div>
