@@ -117,18 +117,41 @@ grant execute on function public.set_current_audio_asset_version(text,uuid) to s
 
 -- All authenticated reads of audio catalogue metadata, versions, licences and objects
 -- are restricted to current active versions with a matching clean scan.
+
+-- Security-definer predicate avoids recursive RLS when audio_assets and
+-- audio_asset_versions policies refer to one another.
+create or replace function public.is_clean_audio_asset_version(
+  p_asset_id text,
+  p_version_id uuid,
+  p_sha256 text
+) returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+  select exists (
+    select 1
+    from public.audio_asset_versions v
+    join public.audio_asset_malware_scans s
+      on s.version_id = v.id and s.sha256 = v.sha256 and s.status = 'clean'
+    where v.id = p_version_id
+      and v.asset_id = p_asset_id
+      and v.sha256 = p_sha256
+      and v.verification_status = 'verified'
+      and v.verified_at is not null
+  );
+$function$;
+revoke all on function public.is_clean_audio_asset_version(text,uuid,text) from public, anon;
+grant execute on function public.is_clean_audio_asset_version(text,uuid,text) to authenticated, service_role;
+
 drop policy if exists "authenticated users read verified active audio assets" on public.audio_assets;
 create policy "authenticated users read verified active audio assets"
   on public.audio_assets for select to authenticated
   using (
     is_active = true and availability_status = 'available'
     and verification_status = 'verified'
-    and exists (
-      select 1 from public.audio_asset_versions v
-      join public.audio_asset_malware_scans s on s.version_id=v.id and s.sha256=v.sha256 and s.status='clean'
-      where v.id=audio_assets.current_version_id and v.asset_id=audio_assets.id
-        and v.verification_status='verified' and v.verified_at is not null
-    )
+    and public.is_clean_audio_asset_version(id, current_version_id, sha256)
   );
 
 drop policy if exists "authenticated users read categories of active audio" on public.audio_asset_category_links;
@@ -136,18 +159,19 @@ create policy "authenticated users read categories of active audio"
   on public.audio_asset_category_links for select to authenticated
   using (exists (
     select 1 from public.audio_assets a
-    join public.audio_asset_malware_scans s on s.version_id=a.current_version_id and s.sha256=a.sha256 and s.status='clean'
-    where a.id=asset_id and a.is_active and a.verification_status='verified' and a.availability_status='available'
+    where a.id=asset_id and a.is_active and a.verification_status='verified'
+      and a.availability_status='available'
+      and public.is_clean_audio_asset_version(a.id, a.current_version_id, a.sha256)
   ));
 
 drop policy if exists "authenticated users read current verified audio versions" on public.audio_asset_versions;
 create policy "authenticated users read current verified audio versions"
   on public.audio_asset_versions for select to authenticated
   using (
-    verification_status='verified' and exists (
+    verification_status='verified'
+    and public.is_clean_audio_asset_version(asset_id, id, sha256)
+    and exists (
       select 1 from public.audio_assets a
-      join public.audio_asset_malware_scans s on s.version_id=audio_asset_versions.id
-        and s.sha256=audio_asset_versions.sha256 and s.status='clean'
       where a.id=asset_id and a.current_version_id=audio_asset_versions.id
         and a.is_active and a.availability_status='available'
     )
@@ -159,10 +183,9 @@ create policy "authenticated users read licences for active audio"
   using (
     review_status='verified' and exists (
       select 1 from public.audio_assets a
-      join public.audio_asset_malware_scans s on s.version_id=a.current_version_id
-        and s.sha256=a.sha256 and s.status='clean'
       where a.id=asset_id and a.current_version_id=version_id
         and a.is_active and a.availability_status='available'
+        and public.is_clean_audio_asset_version(a.id, a.current_version_id, a.sha256)
     )
   );
 
@@ -172,10 +195,9 @@ create policy "authenticated users read attribution for active audio"
   using (
     exists (
       select 1 from public.audio_assets a
-      join public.audio_asset_malware_scans s on s.version_id=a.current_version_id
-        and s.sha256=a.sha256 and s.status='clean'
       where a.id=asset_id and a.current_version_id=version_id
         and a.is_active and a.availability_status='available'
+        and public.is_clean_audio_asset_version(a.id, a.current_version_id, a.sha256)
     )
   );
 
@@ -203,8 +225,8 @@ create policy "authenticated users read active licensed audio"
       select 1 from public.audio_assets a
       join public.audio_asset_versions v on v.id=a.current_version_id and v.asset_id=a.id
       join public.audio_asset_licences l on l.asset_id=a.id and l.version_id=v.id
-      join public.audio_asset_malware_scans s on s.version_id=v.id and s.sha256=v.sha256 and s.status='clean'
       where a.storage_path=storage.objects.name and v.storage_path=storage.objects.name
+        and public.is_clean_audio_asset_version(a.id, v.id, v.sha256)
         and v.sha256=a.sha256 and v.verification_status='verified' and v.verified_at is not null
         and a.is_active and a.availability_status='available' and a.verification_status='verified'
         and l.review_status='verified' and l.verified_at is not null
