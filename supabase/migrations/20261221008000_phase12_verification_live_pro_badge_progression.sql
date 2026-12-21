@@ -129,10 +129,10 @@ begin
  end if;
  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
  values(auth.uid(),'verification_application_'||case when p_approve then 'approved' else 'rejected' end,v_user,jsonb_build_object('application_id',p_application_id,'type',v_type,'note',left(coalesce(p_note,''),2000)));
- insert into public.user_notifications(user_id,title,body,created_at)
- values(v_user,'Verification application update',case when p_approve then 'Your Tikora verification application was approved.' else 'Your Tikora verification application was rejected. You may appeal the decision.' end,now());
+ insert into public.user_notifications(user_id,title,body,notification_type,reference_id,created_at)
+ values(v_user,'Verification application update',case when p_approve then 'Your Tikora verification application was approved.' else 'Your Tikora verification application was rejected. You may appeal the decision.' end,'verification',p_application_id::text,now());
  return true;
-end $$;
+end $;
 revoke all on function public.admin_review_tikora_verification_application(uuid,boolean,text) from public,anon;
 grant execute on function public.admin_review_tikora_verification_application(uuid,boolean,text) to authenticated;
 
@@ -167,14 +167,13 @@ create policy tikora_live_pro_membership_owner_read on public.tikora_live_pro_me
 
 create or replace function public.submit_tikora_live_pro_application(p_level text,p_statement text)
 returns uuid language plpgsql security definer set search_path='' as $$
-declare v_id uuid; v_followers bigint; v_live_count bigint;
+declare v_id uuid; v_followers bigint;
 begin
  if auth.uid() is null then raise exception 'Sign in to apply'; end if;
  if p_level not in ('starter','pro','studio','elite') then raise exception 'Invalid Live Pro level'; end if;
  if char_length(trim(coalesce(p_statement,'')))<20 or char_length(p_statement)>2000 then raise exception 'Provide a statement between 20 and 2000 characters'; end if;
  if exists(select 1 from public.tikora_live_pro_applications where user_id=auth.uid() and status in ('pending','appealed')) then raise exception 'An application is already awaiting review'; end if;
  select count(*) into v_followers from public.follows where followed_id=auth.uid();
- select count(*) into v_live_count from public.live_sessions where host_id=auth.uid();
  if p_level='pro' and v_followers<100 then raise exception 'Pro eligibility requires at least 100 followers'; end if;
  if p_level='studio' and v_followers<500 then raise exception 'Studio eligibility requires at least 500 followers'; end if;
  if p_level='elite' and v_followers<2000 then raise exception 'Elite eligibility requires at least 2,000 followers'; end if;
