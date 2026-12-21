@@ -170,7 +170,7 @@ begin
   on conflict (idempotency_key) where idempotency_key is not null do nothing;
   return new;
 end;
-$;
+$$;
 drop trigger if exists tikora_wallet_financial_audit on public.wallet_transactions;
 create trigger tikora_wallet_financial_audit
 after insert on public.wallet_transactions
