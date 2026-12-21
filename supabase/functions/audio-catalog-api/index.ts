@@ -78,7 +78,8 @@ function ratePolicy(action: string) {
   if (action.startsWith('admin_')) return { max: 60, window: 60 }
   return { max: 120, window: 60 }
 }
-async function scanUploadedAudio(bytes: ArrayBuffer, mime: string, digest: string) {
+type AudioMalwareScanResult = { status: 'clean' | 'infected' | 'not_scanned'; scanner: string; reportSha256: string | null }
+async function scanUploadedAudio(bytes: ArrayBuffer, mime: string, digest: string): Promise<AudioMalwareScanResult> {
   const endpoint = Deno.env.get('AUDIO_MALWARE_SCAN_URL') ?? ''
   const token = Deno.env.get('AUDIO_MALWARE_SCAN_TOKEN') ?? ''
   if (!endpoint || !token) return { status: 'not_scanned' as const, scanner: 'not-configured', reportSha256: null }
@@ -91,7 +92,7 @@ async function scanUploadedAudio(bytes: ArrayBuffer, mime: string, digest: strin
   const status = (result as { status?: unknown }).status
   if (status !== 'clean' && status !== 'infected') throw new Error('Malware scanner did not return a definitive result')
   const reportSha256 = (result as { reportSha256?: unknown }).reportSha256
-  return { status, scanner: (Deno.env.get('AUDIO_MALWARE_SCAN_NAME') ?? 'configured-scanner').slice(0, 80), reportSha256: typeof reportSha256 === 'string' && /^[a-f0-9]{64}$/.test(reportSha256) ? reportSha256 : null }
+  return { status: status as 'clean' | 'infected', scanner: (Deno.env.get('AUDIO_MALWARE_SCAN_NAME') ?? 'configured-scanner').slice(0, 80), reportSha256: typeof reportSha256 === 'string' && /^[a-f0-9]{64}$/.test(reportSha256) ? reportSha256 : null }
 }
 
 Deno.serve(async (request: Request) => {
@@ -316,7 +317,7 @@ Deno.serve(async (request: Request) => {
       const byteView = new Uint8Array(bytes)
       const storedMime = (object.type || '').toLowerCase().split(';')[0].trim()
       const mimeAliases: Record<string, string[]> = { 'audio/mpeg':['audio/mpeg','audio/mp3'], 'audio/mp3':['audio/mp3','audio/mpeg'], 'audio/ogg':['audio/ogg'], 'audio/wav':['audio/wav','audio/x-wav'], 'audio/x-wav':['audio/wav','audio/x-wav'], 'audio/flac':['audio/flac'], 'audio/mp4':['audio/mp4','audio/x-m4a'], 'audio/x-m4a':['audio/mp4','audio/x-m4a'], 'audio/aac':['audio/aac'] }
-      if (!storedMime || !mimeAliases[mime]?.includes(storedMime)) { await admin.storage.from(BUCKET).remove([path]); return reply({ error: 'Stored object MIME metadata does not match the upload session.' }, 415) }
+      if (!mime || !storedMime || !mimeAliases[mime]?.includes(storedMime)) { await admin.storage.from(BUCKET).remove([path]); return reply({ error: 'Stored object MIME metadata does not match the upload session.' }, 415) }
       if (!mime || !audioSignatureMatches(mime, byteView)) {
         await admin.storage.from(BUCKET).remove([path])
         return reply({ error: 'The stored file signature does not match the declared audio format.' }, 415)
