@@ -44,7 +44,7 @@ const stripMeetWaveIntegration = (source) => source
   .replace(" | 'meetwave'", '')
   .replace(", 'meetwave',", ',')
   .replace(/^\s*\{ id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' \},\n/m, '')
-  .replace(/^\s*\{screen === 'meetwave' && <MeetWave onClose=\{\(\) => setScreen\('home'\)\} \/> \}\n/m, '')
+  .replace(/^\s*\{screen === 'meetwave' && <MeetWave onClose=\{\(\) => setScreen\('home'\)\} \/>}\n/m, '')
 assert.equal(stripMeetWaveIntegration(appHead), appBase, 'App.tsx may change only for the isolated MeetWave import, screen registration, More navigation entry and screen renderer.')
 const violations = changed.filter(path =>
   path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
