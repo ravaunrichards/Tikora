@@ -20,8 +20,10 @@ const changed = execFileSync('git', ['diff', '--name-only', 'HEAD^', 'HEAD'], { 
 const protectedPaths = [
   /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
   /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
-  /^src\/gift-catalog\./, /^src\/data\./, /^src\/lib\/gift-sounds\./,
-  /^public\/assets\/gifter-levels\//, /^public\/assets\/library\/(gifts|badges)\//,
+  /^src\/gift-catalog\./, /^src\/gift-gallery\.css$/, /^src\/gifter-badge-admin\.css$/,
+  /^src\/data\./, /^src\/lib\/gift-sounds\./,
+  /^scripts\/check-(gift|gifter|gifting)/i,
+  /^public\/assets\/(gifter-levels|library\/(gifts|badges))\//,
   /^supabase\/migrations\/.*(gifting|gift|gifter)/i,
 ]
 const violations = changed.filter(path => protectedPaths.some(pattern => pattern.test(path)))
