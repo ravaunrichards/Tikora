@@ -6185,66 +6185,66 @@ function App() {
     if (!profile) return null
     const initials = profile.displayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR'
     const following = followedCreators.includes(profile.id)
+    const blocked = blockedCreatorIds.includes(profile.id)
     return (
       <div className="page-stack public-profile-page">
-        <PageHeading
-          eyebrow="TIKORA CREATOR"
-          title={profile.displayName}
-          subtitle={'@' + profile.username + ' · Public creator profile'}
-          action={<div className="profile-heading-actions">
-            <button className="button button-soft" onClick={() => { setFriendsTab('Discover people'); setScreen('discover') }}>Back to discovery</button>
-            <button className="button button-outline" onClick={() => void sharePublicCreatorProfile()}>Share profile ↗</button>
-          </div>}
-        />
-        <section className="public-profile-hero">
+        <section className="public-profile-card">
           <div className={'public-profile-cover profile-wallpaper-' + profile.profileWallpaper + ' profile-theme-' + profile.profileTheme} style={profile.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profile.coverUrl.replace(/"/g, '%22') + '")' } : undefined} />
-          <div className="public-profile-main">
+          <div className="public-profile-identity-layout">
             <div className="public-profile-avatar">
-              {profile.avatarUrl
-                ? <img src={profile.avatarUrl} alt={profile.displayName + ' profile photo'} />
-                : <span>{initials}</span>}
+              {profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.displayName + ' profile photo'} /> : <span>{initials}</span>}
             </div>
             <div className="public-profile-identity">
-              <h2>{profile.displayName} {profile.verified && <span className="public-profile-verified" aria-label="Tikora verified creator" title="Tikora verified creator">✓</span>} {profile.livePro && <span className="public-profile-live-pro" aria-label="Tikora Live Pro creator" title="Tikora Live Pro">LIVE PRO</span>}</h2>
-              <p className="public-profile-handle">@{profile.username}</p>
-              <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
-              <div className="public-profile-stats">
-                <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Followers', profile.displayName)}><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></button>
-                <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Following', profile.displayName)}><strong>{publicCreatorCounts.following === null ? '—' : publicCreatorCounts.following.toLocaleString()}</strong><span>Following</span></button>
-                <div><strong>{publicCreatorCounts.posts === null ? '—' : publicCreatorCounts.posts.toLocaleString()}</strong><span>Public posts</span></div>
-                <div><strong>{publicCreatorCounts.likes === null ? '—' : publicCreatorCounts.likes.toLocaleString()}</strong><span>Likes</span></div>
+              <div className="public-profile-name-line">
+                <h1>{profile.displayName}</h1>
+                {profile.verified && <span className="public-profile-verified" aria-label="Tikora verified creator" title="Tikora verified creator">✓</span>}
               </div>
+              <p className="public-profile-handle">@{profile.username}</p>
+              <div className="public-profile-badges">
+                {profile.livePro && <span className="public-profile-live-pro">LIVE PRO</span>}
+                <span className="public-profile-role-note">Tikora creator</span>
+              </div>
+              <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
             </div>
-            <div className="public-profile-actions">
-              <button
-                className={following ? 'button button-outline' : 'button button-follow'}
-                onClick={() => void togglePublicCreatorFollow()}
-                disabled={publicCreatorFollowBusy || session?.user.id === profile.id || blockedCreatorIds.includes(profile.id)}
-              >
-                {publicCreatorFollowBusy ? 'Updating…' : following ? 'Unfollow' : 'Follow'}
-              </button>
-              {!blockedCreatorIds.includes(profile.id) ? <>
-                <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'audio')}>Voice call</button>
-                <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'video')}>Video call</button>
-                <button className="button button-soft" onClick={() => void toggleBlock(profile.id)}>Block</button>
-              </> : <button className="button button-follow" onClick={() => void toggleBlock(profile.id)}>Unblock</button>}
+            <details className="public-profile-menu">
+              <summary aria-label="More profile actions" title="More profile actions">⋯</summary>
+              <div className="public-profile-menu-panel">
+                <button type="button" onClick={() => void sharePublicCreatorProfile()}>Share profile</button>
+                <button type="button" onClick={() => void sharePublicCreatorProfile()}>Copy profile link</button>
+                <button type="button" className="danger" onClick={() => void toggleBlock(profile.id)}>{blocked ? 'Unblock account' : 'Block account'}</button>
+              </div>
+            </details>
+          </div>
+          <div className="public-profile-stats-wrap" aria-label="Profile statistics">
+            <div className="public-profile-stats">
+              <div><strong>—</strong><span>Friends</span></div>
+              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Followers', profile.displayName)}><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></button>
+              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Following', profile.displayName)}><strong>{publicCreatorCounts.following === null ? '—' : publicCreatorCounts.following.toLocaleString()}</strong><span>Following</span></button>
+              <div><strong>—</strong><span>Subscribers</span></div>
+              <div><strong>{publicCreatorCounts.likes === null ? '—' : publicCreatorCounts.likes.toLocaleString()}</strong><span>Likes</span></div>
             </div>
+          </div>
+          <div className="public-profile-actions">
+            <button className={following ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
+              {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : 'Follow'}
+            </button>
+            <button className="button button-soft" onClick={() => { setActiveChat(profile.id); setScreen('inbox') }} disabled={blocked}>Message</button>
+            <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'audio')} disabled={blocked}>Voice call</button>
+            <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'video')} disabled={blocked}>Video call</button>
           </div>
         </section>
         {renderRelationshipListDialog()}
-        <section className="public-profile-posts">
-          <div className="section-heading-row">
-            <div><div className="eyebrow">PUBLIC MOMENTS</div><h2>Posts by {profile.displayName}</h2></div>
-            <span className="muted-count">{publicCreatorPosts.length} shown</span>
+        <section className="public-profile-content" id="public-profile-posts">
+          <div className="public-profile-content-heading">
+            <div><span className="eyebrow">CREATOR CONTENT</span><h2>Posts</h2></div>
+            <span className="muted-count">{publicCreatorPosts.length} public posts</span>
           </div>
           {publicCreatorPosts.length ? <div className="public-profile-post-grid">
             {publicCreatorPosts.map((post) => (
               <article className="public-profile-post-card" key={post.id}>
                 <div className="public-profile-post-meta"><span>#{post.topic.replace(/\s+/g, '')}</span><time dateTime={post.dateLabel ? undefined : post.createdAt}>{post.dateLabel ?? new Date(post.createdAt).toLocaleDateString()}</time></div>
                 {post.mediaUrl && <div className="public-profile-post-media">
-                  {post.mediaType === 'video'
-                    ? <video src={post.mediaUrl} controls playsInline preload="metadata" />
-                    : <img src={post.mediaUrl} alt="Public moment shared by creator" loading="lazy" />}
+                  {post.mediaType === 'video' ? <video src={post.mediaUrl} controls playsInline preload="metadata" /> : <img src={post.mediaUrl} alt="Public moment shared by creator" loading="lazy" />}
                 </div>}
                 <p>{post.caption}</p>
               </article>
