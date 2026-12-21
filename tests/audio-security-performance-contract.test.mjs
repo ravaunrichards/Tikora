@@ -48,7 +48,7 @@ test('malware scanning fails closed and only clean scan attestations unlock asse
 })
 
 test('private storage, version integrity, licensing and user preference isolation remain enforced', () => {
-  assert.match(phase3, /public=false/)
+  assert.match(phase3, /values \([\s\S]{0,100}'tikora-audio'[\s\S]{0,100}false/)
   assert.match(phase3, /users manage own audio preferences/)
   assert.match(phase3, /user_id = \(select auth\.uid\(\)\)/)
   assert.match(phase9, /authenticated users read active licensed audio/)
