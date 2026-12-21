@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './phase14-marketplace.css'
 
-type Product = { id:string; seller_id:string; category_id:string|null; title:string; description:string; price:number; currency_code:string; stock_quantity:number; reserved_quantity:number; status:string; created_at:string }
+type Product = { id:string; seller_id:string; category_id:string|null; title:string; description:string; price:number; currency_code:string; stock_quantity:number; reserved_quantity?:number; available_quantity?:number; status?:string; created_at:string }
 type Category = { id:string; name:string; slug:string }
 type CartRow = { id:string; product_id:string; quantity:number; referral_code:string|null; product:Product|null }
 type Order = { id:string; total_amount:number; currency_code:string; status:string; created_at:string; provider_capture_id:string|null }
@@ -52,9 +52,9 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   setLoading(true);setError('')
   try{
    const [p,c,cartResult,orderResult,sellerResult,itemsResult,productsResult,settlementsResult,advertiserResult,campaignResult]=await Promise.all([
-    db.from('marketplace_products').select('*').eq('status','active').order('created_at',{ascending:false}).limit(60),
+    db.from('marketplace_public_products').select('*').order('created_at',{ascending:false}).limit(60),
     db.from('marketplace_categories').select('id,name,slug').eq('active',true).order('sort_order'),
-    session?db.from('marketplace_cart_items').select('id,product_id,quantity,referral_code,product:marketplace_products(*)').eq('user_id',session.user.id):Promise.resolve({data:[],error:null}),
+    session?db.from('marketplace_cart_items').select('id,product_id,quantity,referral_code').eq('user_id',session.user.id):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_orders').select('id,total_amount,currency_code,status,created_at,provider_capture_id').eq('buyer_id',session.user.id).order('created_at',{ascending:false}).limit(30):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_seller_profiles').select('*').eq('user_id',session.user.id).maybeSingle():Promise.resolve({data:null,error:null}),
     session?db.from('marketplace_order_items').select('id,order_id,title_snapshot,quantity,line_total,currency_code,fulfillment_status,tracking_number,tracking_url,marketplace_orders!inner(status,created_at,buyer_id)').eq('seller_id',session.user.id).order('created_at',{ascending:false}).limit(50):Promise.resolve({data:[],error:null}),
@@ -64,7 +64,11 @@ export default function Phase14Marketplace({session,onNotify}:Props){
     session?db.from('marketplace_ad_campaigns').select('*').eq('advertiser_id',session.user.id).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null})
    ])
    if(p.error)throw p.error
-   setProducts(p.data??[]);setCategories(c.data??[]);setCart(cartResult.data??[]);setOrders(orderResult.data??[])
+   setProducts(p.data??[]);setCategories(c.data??[]);setOrders(orderResult.data??[])
+   const cartProductIds=(cartResult.data??[]).map((row:any)=>row.product_id)
+   const cartProducts=cartProductIds.length?await db.from('marketplace_public_products').select('*').in('id',cartProductIds):{data:[]}
+   const cartProductMap=Object.fromEntries((cartProducts.data??[]).map((row:any)=>[row.id,row]))
+   setCart((cartResult.data??[]).map((row:any)=>({...row,product:cartProductMap[row.product_id]??null})))
    const productIds=(p.data??[]).map((row:any)=>row.id)
    if(productIds.length){
     const mediaResult=await db.from('marketplace_product_media').select('product_id,storage_path,media_type,position').in('product_id',productIds).order('position')
@@ -223,7 +227,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    <div className="phase14-search"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products and stores"/><select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
    <label className="phase14-referral">Affiliate code (optional)<input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase())} placeholder="Creator referral code"/></label>
    {sponsoredAds.length>0&&<section className="phase14-sponsored"><div className="phase14-sponsored-heading"><strong>Sponsored</strong><span>Paid placements</span></div><div className="phase14-sponsored-grid">{sponsoredAds.map((ad:any)=><article key={ad.creative_id}><span className="phase14-sponsored-label">{ad.disclosure_label||'Sponsored'}</span><h3>{ad.headline}</h3><p>{ad.body}</p>{ad.destination_url&&<a href={ad.destination_url} target="_blank" rel="noreferrer" onClick={()=>void (supabase as any).functions.invoke('marketplace-ad-event',{body:{campaignId:ad.campaign_id,creativeId:ad.creative_id,eventType:'click'}})}>Learn more ↗</a>}</article>)}</div></section>}
-   <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art">{productMedia[p.id]?.[0]?.type==='video'?<video src={productMedia[p.id][0].url} controls preload="metadata"/>:productMedia[p.id]?.[0]?.url?<img src={productMedia[p.id][0].url} alt={p.title}/>:<span>TK</span>}</div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.stock_quantity-p.reserved_quantity)} available</small><button disabled={!signedIn||busy||p.stock_quantity<=p.reserved_quantity} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
+   <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art">{productMedia[p.id]?.[0]?.type==='video'?<video src={productMedia[p.id][0].url} controls preload="metadata"/>:productMedia[p.id]?.[0]?.url?<img src={productMedia[p.id][0].url} alt={p.title}/>:<span>TK</span>}</div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.available_quantity??(p.stock_quantity-(p.reserved_quantity??0)))} available</small><button disabled={!signedIn||busy||(p.available_quantity??(p.stock_quantity-(p.reserved_quantity??0)))<=0} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
    {!filtered.length&&<div className="phase14-empty">No products match this search yet.</div>}
   </section>}
   {tab==='cart'&&<section className="phase14-panel"><h2>Your shopping cart</h2>{cart.map(row=><div className="phase14-line" key={row.id}><span>{row.product?.title||'Unavailable product'} × {row.quantity}</span><strong>{row.product?money(Number(row.product.price)*row.quantity,row.product.currency_code):'—'}</strong></div>)}<div className="phase14-total"><span>Estimated total</span><strong>{money(cartTotal,cart[0]?.product?.currency_code||'USD')}</strong></div>
