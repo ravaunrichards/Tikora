@@ -1069,6 +1069,28 @@ function App() {
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [giftRecipientId, setGiftRecipientId] = useState('')
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
+  useEffect(() => {
+    if (!session || !supabase) return
+    let cancelled = false
+    const localFavorites = favoriteGifts
+    void supabase.from('wallet_gift_favorites' as any).select('gift_id')
+      .eq('user_id', session.user.id)
+      .then(({ data, error }: any) => {
+        if (cancelled || error) return
+        const remoteFavorites = (data ?? []).map((row: { gift_id: string }) => row.gift_id)
+        const merged = Array.from(new Set([...remoteFavorites, ...localFavorites]))
+        setFavoriteGifts(merged)
+        if (localFavorites.length) {
+          void supabase!.from('wallet_gift_favorites' as any).upsert(
+            localFavorites.map((gift_id) => ({ user_id: session.user.id, gift_id })),
+            { onConflict: 'user_id,gift_id', ignoreDuplicates: true },
+          )
+        }
+      })
+    return () => { cancelled = true }
+  // Load once per authenticated account; local favourites are merged into the server collection.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user.id])
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [liveRecordingStatus, setLiveRecordingStatus] = useState<'idle' | 'starting' | 'recording' | 'stopping'>('idle')
   const [liveRecordings, setLiveRecordings] = useState<TikoraLiveRecording[]>([])
@@ -4184,7 +4206,19 @@ function App() {
   }
 
   function toggleFavoriteGift(giftId: string) {
-    setFavoriteGifts((current) => current.includes(giftId) ? current.filter((id) => id !== giftId) : [...current, giftId])
+    const removing = favoriteGifts.includes(giftId)
+    setFavoriteGifts((current) => removing ? current.filter((id) => id !== giftId) : [...current, giftId])
+    if (!session || !supabase) return
+    const request = removing
+      ? supabase.from('wallet_gift_favorites' as any).delete()
+          .eq('user_id', session.user.id).eq('gift_id', giftId)
+      : supabase.from('wallet_gift_favorites' as any).upsert(
+          { user_id: session.user.id, gift_id: giftId },
+          { onConflict: 'user_id,gift_id', ignoreDuplicates: true },
+        )
+    void request.then(({ error }: any) => {
+      if (error) notify('Gift favourite could not be synced. It remains saved on this device.')
+    })
   }
 
   async function saveGiftGoal(event: FormEvent<HTMLFormElement>) {
