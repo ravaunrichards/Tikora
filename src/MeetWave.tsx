@@ -88,6 +88,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [roomVersion, setRoomVersion] = useState(0)
   const [tab, setTab] = useState<'chat' | 'people' | 'polls' | 'qa'>('chat')
   const [handRaised, setHandRaised] = useState(false)
+  const [waitingForAdmission, setWaitingForAdmission] = useState(false)
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -135,7 +136,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   }, [loadMeetings])
 
   useEffect(() => {
-    if (!meeting) return
+    if (!meeting || waitingForAdmission) return
     void refreshRoom(meeting.id).catch(err => setError(err instanceof Error ? err.message : 'Could not refresh meeting.'))
     pollTimer.current = setInterval(() => {
       void refreshRoom(meeting.id).catch(() => undefined)
@@ -144,7 +145,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       if (pollTimer.current) clearInterval(pollTimer.current)
       pollTimer.current = null
     }
-  }, [meeting?.id, refreshRoom])
+  }, [meeting?.id, waitingForAdmission, refreshRoom])
 
   useEffect(() => {
     if (!room) return
@@ -174,14 +175,23 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       setMeeting(details.meeting); setRole(details.role || '')
       const joined = await meetwave<JoinResult>('join_meeting', { meetingId: target.id })
       if (joined.waiting) {
+        setWaitingForAdmission(true)
         setNotice('Your request is in the waiting room. The host must admit you before you can enter.')
         return
       }
+      setWaitingForAdmission(false)
       if (joined.mediaConfigured && joined.livekitUrl && joined.token) {
         const nextRoom = new Room({ adaptiveStream: true, dynacast: true })
-        await nextRoom.connect(joined.livekitUrl, joined.token)
-        await nextRoom.localParticipant.enableCameraAndMicrophone()
-        setRoom(nextRoom); setMediaAvailable(true)
+        try {
+          await nextRoom.connect(joined.livekitUrl, joined.token)
+          setRoom(nextRoom); setMediaAvailable(true)
+          try { await nextRoom.localParticipant.enableCameraAndMicrophone() }
+          catch { setNotice('You joined the meeting, but camera or microphone permission was not granted. You can enable devices from the meeting controls.') }
+        } catch {
+          await nextRoom.disconnect()
+          setMediaAvailable(false)
+          setNotice('You joined the meeting, but the media connection failed. Chat and collaboration remain available.')
+        }
       } else {
         setMediaAvailable(false)
         setNotice('Meeting controls, chat and collaboration are available. Audio and video are unavailable because LiveKit is not configured for this meeting.')
@@ -222,7 +232,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     try {
       if (endForAll) await meetwave('end_meeting', { meetingId: meeting.id })
       await room?.disconnect()
-      setRoom(null); setMeeting(null); setRole(''); setParticipants([]); setMessages([]); setWaiting([])
+      setRoom(null); setMeeting(null); setRole(''); setParticipants([]); setMessages([]); setWaiting([]); setWaitingForAdmission(false)
       await loadMeetings()
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not leave meeting.') }
     finally { setBusy(false) }
@@ -323,7 +333,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
           <div className="meetwave-section-heading"><h2>Your meetings</h2><button className="meetwave-refresh" onClick={() => void loadMeetings()}>Refresh</button></div>
           <div className="meetwave-meeting-list">{meetings.length ? meetings.map(item => <article className="meetwave-meeting-row" key={item.id}><div><strong>{item.title}</strong><span>{item.status} · Code {item.meeting_code}</span><span>{item.scheduled_at ? new Date(item.scheduled_at).toLocaleString() : new Date(item.created_at).toLocaleString()}</span></div><button disabled={busy} onClick={() => void openMeeting(item)}>Open</button></article>) : <p className="meetwave-empty">No current or upcoming meetings.</p>}</div>
         </section>
-      </div> : <div className="meetwave-live-layout">
+      </div> : waitingForAdmission ? <section className="meetwave-panel meetwave-waiting-card"><span className="meetwave-kicker">WAITING ROOM</span><h2>Waiting for the host</h2><p>Your request has been sent. When the host admits you, check again to enter the meeting.</p><button className="meetwave-primary" disabled={busy} onClick={() => void openMeeting(meeting)}>{busy ? 'Checking…' : 'Check admission status'}</button><button className="meetwave-refresh" onClick={() => void leaveMeeting(false)}>Back to meetings</button></section> : <div className="meetwave-live-layout">
         <section className="meetwave-stage">
           <div className="meetwave-panel"><div className="meetwave-section-heading"><div><span className="meetwave-kicker">MEETING ROOM · {meeting.meeting_code}</span><h2>{meeting.title}</h2></div><span className="meetwave-live-indicator">{mediaAvailable ? 'LIVE MEDIA' : 'COLLABORATION'}</span></div>
             {mediaAvailable ? <div className="meetwave-video-grid">{tiles.map((participant, index) => <ParticipantTile key={participant.identity || index} participant={participant} local={participant === room?.localParticipant} />)}</div> : <div className="meetwave-empty">You are connected to the meeting workspace. Media status is shown above.</div>}
