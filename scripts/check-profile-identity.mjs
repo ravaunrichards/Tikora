@@ -22,6 +22,7 @@ assert.match(app, /@\{profileUsername\}/, 'Profile heading must render the accou
 assert.match(app, /\{profileBio\}/, 'Profile heading must render the account bio')
 assert.match(app, /select\('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path'\)[\s\S]{0,260}\.neq\('id', account\.user\.id\)/, 'Creator discovery must use Tikora profiles, cover media and exclude the current account')
 assert.match(data, /defaultAvatarReference = '\/assets\/reference-selected\/avatars\/default-profile-avatar-3d\.svg'/, 'Missing profile photos must use Tikora’s neutral default avatar')
+assert.match(app, /const imageUrl = avatarLoadFailed \|\| !avatarUrl \? defaultAvatarReference : avatarUrl/, 'App avatars must show the default profile picture when no user image URL is available')
 assert.match(app, /function Avatar\([\s\S]*?const \[avatarLoadFailed, setAvatarLoadFailed\] = useState\(false\)[\s\S]*?const \[fallbackLoadFailed, setFallbackLoadFailed\] = useState\(false\)[\s\S]*?src=\{imageUrl\}[\s\S]*?onError=\{\(\) => \{[\s\S]*?setAvatarLoadFailed\(true\)[\s\S]*?setFallbackLoadFailed\(true\)/, 'Every shared Avatar component must recover from broken profile image URLs using Tikora’s default avatar and then initials')
 
 const heroStart = app.indexOf("<section className={'profile-hero")
