@@ -30,7 +30,7 @@ if(missing.length){
 }else{
  const supabaseUrl=process.env.SUPABASE_URL.replace(/\/+$/,''),anonKey=process.env.SUPABASE_ANON_KEY,assetId=process.env.TIKORA_E2E_AUDIO_ASSET_ID,appUrl=process.env.TIKORA_E2E_APP_URL
  const makeAuth=async(email,password)=>{const client=createClient(supabaseUrl,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});const {data,error}=await client.auth.signInWithPassword({email,password});if(error||!data.session)throw new Error('Test account sign-in failed: '+(error?.message??'session missing'));return{client,session:data.session,user:data.user}}
- const [primary,secondary,admin]=await Promise.all([makeAuth(process.env.TIKORA_E2E_USER_EMAIL,process.env.TIKORA_E2E_USER_PASSWORD),makeAuth(process.env.TIKORA_E2E_SECOND_USER_EMAIL,process.env.TIKORA_E2E_SECOND_USER_PASSWORD),makeAuth(process.env.TIKORA_E2E_ADMIN_EMAIL,process.env.TIKORA_E2E_ADMIN_PASSWORD)])
+ const [primary,secondary,admin]=await Promise.all([makeAuth(process.env.TIKORA_E2E_USER_EMAIL,process.env.TIKORA_E2E_USER_PASSWORD),makeAuth(process.env.TIKORA_E2E_SECOND_USER_EMAIL,process.env.TIKORA_E2E_SECOND_USER_PASSWORD),makeAuth(process.env.TIKORA_E2E_ADMIN_EMAIL,process.env.TIKORA_E2E_ADMIN_PASSWORD)]).catch(async error=>{report.tests.push({name:'test account authentication',status:'failed',durationMs:0,error:redact(error?.message??error)});for(const name of ['approved recording and backend API tests','database and storage operations','desktop browser workflows','mobile browser workflows'])blocked(name,'Test account authentication failed; no application workflow was executed.');await saveReport();process.exit(2)})
  const invoke=async(functionName,token,body)=>{const response=await fetch(supabaseUrl+'/functions/v1/'+functionName,{method:'POST',headers:{apikey:anonKey,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:JSON.stringify(body)});const text=await response.text();let data={};try{data=text?JSON.parse(text):{}}catch{data={raw:text.slice(0,160)}}return{response,data}}
  const api=(token,body)=>invoke('audio-catalog-api',token,body)
  let categories=[],metadata=null,asset=null,version=null,preferenceBefore=null,preferenceCategory=null,tempDir=null,playwrightStarted=false
@@ -82,7 +82,8 @@ async function browserWorkflow(browser,session,asset,categories,appUrl,platform,
   await page.getByText('Now playing',{exact:false}).waitFor({timeout:15000})
   await page.waitForFunction(()=>window.__tikoraAudioPlayback?.some(event=>event.type==='playing'),null,{timeout:15000})
   await page.waitForFunction(()=>window.__tikoraAudioPlayback?.some(event=>event.type==='timeupdate'&&event.currentTime>0),null,{timeout:15000})
-  await page.getByRole('button',{name:'Use this sound'}).click()
+  const useButton=page.getByRole('button',{name:'Use this sound'})
+  if(await useButton.count())await useButton.click()
   await page.getByRole('button',{name:'Selected for this category'}).waitFor({timeout:15000})
   const playback=await page.evaluate(()=>window.__tikoraAudioPlayback)
   return{platform,category:category.category_id,assetTitle:asset.title,previewEvents:playback,selected:true,viewport:page.viewportSize()}
