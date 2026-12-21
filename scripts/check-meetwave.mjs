@@ -19,7 +19,7 @@ const checks = [
   ['LiveKit credentials are read only by the server function', /Deno\.env\.get\('LIVEKIT_API_SECRET'\)/.test(api) && !/LIVEKIT_API_SECRET/.test(ui)],
   ['LiveKit token grants are scoped to the meeting room', /roomJoin: true/.test(api) && /room: String\(joined\[0\]\.livekit_room_name\)/.test(api)],
   ['Meeting create, join, leave, end and chat actions exist', ['action === \'create\'','action === \'join\'','action === \'leave\'','action === \'end\'','action === \'send_message\''].every((s) => api.includes(s))],
-  ['MeetWave screen is registered and linked from Tikora', /'meetwave'/.test(app) && /<MeetWave onClose/.test(app) && /setScreen\('meetwave'\)/.test(app)],
+  ['MeetWave screen is registered and linked from Tikora', /'meetwave'/.test(app) && /<MeetWave onClose/.test(app) && /id: 'meetwave' as Screen/.test(app) && /setScreen\(item.id\)/.test(app)],
   ['Screen sharing is implemented through LiveKit publisher controls', /setScreenShareEnabled/.test(ui) && /Share screen/.test(ui)],
   ['Meeting chat is published through Supabase Realtime', /postgres_changes/.test(ui) && migration.includes('alter publication supabase_realtime add table public.meetwave_messages')],
   ['Private meeting invitations are user-bound and expire', /meetwave_invitations/.test(migration) && migration.includes('expires_at > now()')],
