@@ -13,6 +13,7 @@ const webhook = await readFile(
 const walletUi = await readFile(new URL('../src/WalletTopUp.tsx', import.meta.url), 'utf8')
 const giftStudio = await readFile(new URL('../src/GiftAnimationStudio.tsx', import.meta.url), 'utf8')
 const giftGallery = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const giftCatalogue = await readFile(new URL('../src/GiftGallery.tsx', import.meta.url), 'utf8')
 
 test('Phase 9 preserves existing total coin balances while separating wallet buckets', () => {
   assert.match(migration, /purchased_coins bigint not null default 0/)
@@ -105,4 +106,11 @@ test('published gift animation assets are loaded and rendered during LIVE celebr
   assert.match(giftGallery, /status', 'published'/)
   assert.match(giftGallery, /animationUrl/)
   assert.match(giftGallery, /gift-celebration-media/)
+})
+
+test('gift catalogue persists favourites and recently sent items', () => {
+  assert.match(giftGallery, /tikora\.recentGiftIds/)
+  assert.match(giftGallery, /setRecentGiftIds/)
+  assert.match(giftCatalogue, /recentGiftIds/)
+  assert.match(giftCatalogue, /Recently sent/)
 })
