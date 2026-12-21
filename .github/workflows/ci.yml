@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase11/friends-followers-fan-clubs]
   pull_request:
-    branches: [main]
+    branches: [main, phase10/creator-studio-monetisation]
 
 permissions:
   contents: read
