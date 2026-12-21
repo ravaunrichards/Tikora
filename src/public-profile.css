@@ -159,3 +159,10 @@
  .public-profile-actions .button{flex:1 1 calc(50% - 7px);min-width:0}
 }
 @media(max-width:420px){.public-profile-name-line h1{font-size:17px}.public-profile-identity-layout{grid-template-columns:66px minmax(0,1fr) 36px}.public-profile-identity-layout .public-profile-avatar{width:66px;height:66px;flex-basis:66px}}
+
+
+.public-profile-admin-badge{display:inline-flex;align-items:center;padding:3px 7px;border:1px solid rgba(147,197,253,.35);border-radius:6px;background:rgba(37,99,235,.16);color:#bfdbfe;font-size:9px;font-weight:850;letter-spacing:.08em}
+.public-profile-report-dialog form{display:grid;gap:10px;margin-top:16px}
+.public-profile-report-dialog select,.public-profile-report-dialog textarea{width:100%;border:1px solid rgba(190,203,255,.2);border-radius:10px;background:#111827;color:#f3f5ff;padding:11px;font:inherit}
+.public-profile-report-dialog textarea{resize:vertical}
+.profile-report-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:8px}
