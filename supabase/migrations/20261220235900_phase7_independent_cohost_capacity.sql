@@ -187,7 +187,7 @@ create or replace function public.set_tikora_multi_guest_settings(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare

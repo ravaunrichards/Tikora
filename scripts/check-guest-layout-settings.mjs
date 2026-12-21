@@ -59,6 +59,7 @@ assert.ok(phase7Migration.includes("elsif tg_table_name = 'live_guest_participan
 assert.ok(phase7Migration.includes('v_active + v_pending >= greatest(v_capacity - 1, 0)'), 'Guest capacity must remain host-inclusive without counting Co-Hosts')
 assert.ok(!phase7Migration.includes('v_cohosts') && !phase7Migration.includes('v_pending_cohosts'), 'Multi-Guest seat accounting must not count Co-Hosts or their invitations')
 assert.ok(phase7Migration.includes('if p_enabled and p_limit - 1 < v_guests + v_pending then'), 'Multi-Guest settings must validate only guest occupancy')
+assert.equal((phase7Migration.match(/set search_path = ''/g) || []).length, 3, 'All Phase 7 SECURITY DEFINER functions must pin an empty search path')
 assert.ok(!phase7Migration.includes('v_current_hosts + v_pending_invites + v_active_guests + v_pending_guest_invites'), 'Co-Host invitations must not consume Multi-Guest capacity')
 assert.ok(data.includes("name: 'Roundtable 1', detail: 'Eight balanced seats in two columns of four', slots: 8"), 'Roundtable 1 catalogue must match its eight-seat reference')
 assert.ok(data.includes("name: 'Side by Side'") && data.includes('slots: 10'), 'Side by Side must expose ten total seats')
