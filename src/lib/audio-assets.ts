@@ -43,59 +43,50 @@ const client = () => {
   return supabase
 }
 
+export type AudioPreference = { category: TikoraAudioCategory; asset_id: string | null; enabled: boolean; updated_at: string }
+
+export async function audioCatalogRequest<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await client().functions.invoke('audio-catalog-api', { body })
+  if (error) throw new Error(error.message || 'Audio service request failed.')
+  if (!data) throw new Error('The audio service returned an empty response.')
+  const result = data as T & { error?: string }
+  if (result.error) throw new Error(result.error)
+  return result
+}
+
 export async function listVerifiedAudioAssets(category?: TikoraAudioCategory, search = '') {
-  let query = client().from('audio_assets' as never).select('*').eq('is_active', true).eq('verification_status', 'verified')
-  if (category) query = query.contains('categories', [category])
-  if (search.trim()) query = query.ilike('title', `%${search.trim().replace(/[%_]/g, '')}%`)
-  const { data, error } = await query.order('title', { ascending: true })
-  if (error) throw error
-  return (data ?? []) as unknown as AudioAsset[]
+  const result = await audioCatalogRequest<{ assets: AudioAsset[]; total: number }>({
+    action: 'search', category: category ?? '', query: search.trim(), limit: 50, offset: 0,
+  })
+  return result.assets ?? []
 }
 
 async function requestAudioAssetUrl(assetId: string, action: 'preview' | 'download', expiresIn = 300): Promise<string> {
   const { data, error } = await client().functions.invoke('audio-asset-access', {
     body: { assetId, action, expiresIn },
   })
-  if (error) throw error
+  if (error) throw new Error(error.message || 'Audio access request failed.')
   const url = (data as { url?: string } | null)?.url
   if (!url) throw new Error('Audio access service did not return a signed URL.')
   return url
 }
 
 export async function createAudioPreviewUrl(asset: AudioAsset, expiresIn = 300) {
-  if (!asset.is_active || asset.verification_status !== 'verified') {
-    throw new Error('Only verified, active audio assets can be previewed.')
-  }
+  if (!asset.id) throw new Error('A valid audio asset ID is required.')
   return requestAudioAssetUrl(asset.id, 'preview', expiresIn)
 }
 
 export async function saveAudioPreference(userId: string, category: TikoraAudioCategory, assetId: string | null, enabled = true) {
   if (!userId) throw new Error('Sign in before saving audio preferences.')
-  if (assetId) {
-    const { data, error } = await client().from('audio_assets' as never).select('id')
-      .eq('id', assetId).eq('is_active', true).eq('verification_status', 'verified').contains('categories', [category]).maybeSingle()
-    if (error) throw error
-    if (!data) throw new Error('That sound is not in the verified audio catalogue.')
-  }
-  const preferencesTable = (client().from as unknown as (table: string) => {
-    upsert: (
-      values: Record<string, unknown>,
-      options: { onConflict: string },
-    ) => PromiseLike<{ error: { message: string } | null }>
-  })('audio_asset_preferences')
-  const { error } = await preferencesTable.upsert(
-    { user_id: userId, category, asset_id: assetId, enabled, updated_at: new Date().toISOString() },
-    { onConflict: 'user_id,category' },
-  )
-  if (error) throw new Error(error.message)
+  await audioCatalogRequest<{ preference: AudioPreference }>({
+    action: 'preferences_set', category, assetId, enabled,
+  })
 }
 
 export async function loadAudioPreferences(userId: string) {
   if (!userId) return []
-  const { data, error } = await client().from('audio_asset_preferences' as never)
-    .select('category,asset_id,enabled,updated_at').eq('user_id', userId)
-  if (error) throw error
-  return (data ?? []) as unknown as Array<{category:TikoraAudioCategory;asset_id:string|null;enabled:boolean;updated_at:string}>
+  const result = await audioCatalogRequest<{ preferences: AudioPreference[] }>({ action: 'preferences_get' })
+  return result.preferences ?? []
 }
 
 export function validateAudioFileMetadata(file: File) {
@@ -111,41 +102,28 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
   try {
     const db = client()
     const { data: authData, error: authError } = await db.auth.getUser()
-    const user = authData.user
-    if (authError || !user) return false
+    if (authError || !authData.user) return false
 
-    const { data: preferenceData, error: preferenceError } = await db
-      .from('audio_asset_preferences' as never)
-      .select('asset_id,enabled')
-      .eq('user_id', user.id)
-      .eq('category', category)
-      .maybeSingle()
-    if (preferenceError || !preferenceData) return false
-    const preference = preferenceData as unknown as { asset_id: string | null; enabled: boolean }
-    if (!preference.enabled || !preference.asset_id) return false
+    const { preferences } = await audioCatalogRequest<{ preferences: AudioPreference[] }>({ action: 'preferences_get' })
+    const preference = preferences.find(item => item.category === category)
+    if (!preference?.enabled || !preference.asset_id) return false
 
-    const { data: assetData, error: assetError } = await db
-      .from('audio_assets' as never)
-      .select('id,storage_path,is_active,verification_status')
-      .eq('id', preference.asset_id)
-      .eq('is_active', true)
-      .eq('verification_status', 'verified')
-      .contains('categories', [category])
-      .maybeSingle()
-    if (assetError || !assetData) return false
-    const asset = assetData as unknown as Pick<AudioAsset, 'id' | 'storage_path' | 'is_active' | 'verification_status'>
-    if (!asset.is_active || asset.verification_status !== 'verified') return false
+    const details = await audioCatalogRequest<{
+      available: boolean
+      asset?: { id: string; categories: string[] }
+    }>({ action: 'metadata', assetId: preference.asset_id })
+    if (!details.available || !details.asset?.categories?.includes(category)) return false
 
-    const signedUrl = await requestAudioAssetUrl(asset.id, 'preview', 120)
-
+    const signedUrl = await requestAudioAssetUrl(details.asset.id, 'preview', 120)
     activeAudioPlayer?.pause()
     const player = new Audio(signedUrl)
     activeAudioPlayer = player
     player.onended = () => { if (activeAudioPlayer === player) activeAudioPlayer = null }
+    player.onerror = () => { if (activeAudioPlayer === player) activeAudioPlayer = null }
     await player.play()
     return true
   } catch {
-    // Audio is optional: never interrupt messaging, calls or gifting if playback is unavailable.
+    // Optional audio must never interrupt notifications, messages, calls or gifting.
     return false
   }
 }
