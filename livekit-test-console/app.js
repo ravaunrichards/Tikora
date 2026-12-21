@@ -1,11 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.1'
-import { Room, RoomEvent, Track, ConnectionState } from 'https://esm.sh/livekit-client@2.26.3'
+import { Room, RoomEvent, ConnectionState } from 'https://esm.sh/livekit-client@2.26.3'
 
 const $ = (id) => document.getElementById(id)
 const state = { supabase: null, room: null, roomCode: '', owner: false, camera: false, microphone: false, screen: false, localTracks: new Map() }
 const configKey = 'tikora-livekit-lab-config'
 const saved = (() => { try { return JSON.parse(localStorage.getItem(configKey) || '{}') } catch { return {} } })()
-$('supabaseUrl').value = saved.url || ''
+$('supabaseUrl').value = saved.url || 'https://wqakxkumflxptmhwktoz.supabase.co'
 $('supabaseKey').value = saved.key || ''
 $('displayName').value = localStorage.getItem('tikora-livekit-lab-name') || ''
 
@@ -42,6 +42,7 @@ function saveConfig() {
 function updateButtons(connected) {
   for (const id of ['cameraBtn','micBtn','screenBtn','leaveBtn']) $(id).disabled = !connected
   $('closeRoomBtn').disabled = !connected || !state.owner
+  $('sendChatBtn').disabled = !connected
   $('copyRoomBtn').disabled = !state.roomCode
   $('createRoomBtn').disabled = connected
   $('joinRoomBtn').disabled = connected
@@ -75,6 +76,25 @@ function updateParticipants() {
   const room = state.room
   $('participantCount').textContent = room ? (room.remoteParticipants.size + 1) + ' participant(s)' : '0 participants'
 }
+function appendChat(sender, text) {
+  const container = $('chatMessages')
+  if (container.querySelector('.muted')) container.replaceChildren()
+  const line = document.createElement('div'); line.className = 'chat-message'
+  const name = document.createElement('b'); name.textContent = sender + ':'
+  const message = document.createElement('span'); message.textContent = text
+  line.append(name, message); container.append(line); container.scrollTop = container.scrollHeight
+}
+async function sendChatMessage() {
+  const text = $('chatInput').value.trim()
+  if (!text || !state.room) return
+  await state.room.localParticipant.publishData(
+    new TextEncoder().encode(JSON.stringify({ type: 'tikora-livekit-test-chat', text })),
+    { reliable: true },
+  )
+  appendChat('You', text)
+  $('chatInput').value = ''
+  log('Sent LiveKit data-channel message.', 'success')
+}
 async function invokeFunction(name, body) {
   const { data, error } = await client().functions.invoke(name, { body })
   if (error) {
@@ -96,6 +116,13 @@ async function connectRoom(action, roomName = '') {
   room.on(RoomEvent.TrackUnsubscribed, (track) => { detachTrack(track); log('A remote media track was removed.') })
   room.on(RoomEvent.ParticipantConnected, (participant) => { updateParticipants(); log(participant.identity + ' joined the test room.', 'success') })
   room.on(RoomEvent.ParticipantDisconnected, (participant) => { updateParticipants(); log(participant.identity + ' left the test room.') })
+  room.on(RoomEvent.DataReceived, (payload, participant) => {
+    try {
+      const message = JSON.parse(new TextDecoder().decode(payload))
+      if (message?.type !== 'tikora-livekit-test-chat' || typeof message.text !== 'string') return
+      appendChat(participant?.identity || 'Participant', message.text)
+    } catch { log('Received an unreadable data-channel message.', 'error') }
+  })
   room.on(RoomEvent.LocalTrackPublished, (publication) => { if (publication.track) attachTrack(publication.track, room.localParticipant, true); log('Published local ' + publication.kind + ' track.', 'success') })
   room.on(RoomEvent.LocalTrackUnpublished, (publication) => { if (publication.track) detachTrack(publication.track) })
   room.on(RoomEvent.ConnectionStateChanged, (connectionState) => { log('LiveKit connection state: ' + connectionState); setBadge(connectionState === ConnectionState.Connected ? 'LiveKit connected' : connectionState, connectionState === ConnectionState.Connected ? 'good' : 'neutral') })
@@ -118,6 +145,7 @@ function cleanupRoomUi() {
   state.camera = false; state.microphone = false; state.screen = false
   $('cameraBtn').textContent = 'Enable camera'; $('micBtn').textContent = 'Enable microphone'; $('screenBtn').textContent = 'Share screen'
   $('closeRoomBtn').classList.add('hidden'); $('videoGrid').replaceChildren(); renderEmpty()
+  $('chatMessages').replaceChildren(); const emptyChat=document.createElement('span'); emptyChat.className='muted'; emptyChat.textContent='No test messages yet.'; $('chatMessages').append(emptyChat)
   updateButtons(false); updateParticipants(); setBadge('Not connected','neutral')
 }
 async function requireMediaSupport() {
@@ -199,6 +227,8 @@ async function leaveRoom(closeOwned) {
 }
 $('leaveBtn').addEventListener('click', async () => { try { await leaveRoom(false) } catch(e) { log(e.message,'error') } })
 $('closeRoomBtn').addEventListener('click', async () => { try { await leaveRoom(true) } catch(e) { log(e.message,'error') } })
+$('sendChatBtn').addEventListener('click', async () => { try { await sendChatMessage() } catch(e) { log('Chat send failed: '+e.message,'error') } })
+$('chatInput').addEventListener('keydown', (event) => { if(event.key === 'Enter') void sendChatMessage().catch(e=>log('Chat send failed: '+e.message,'error')) })
 $('clearLogBtn').addEventListener('click', () => $('eventLog').replaceChildren())
 const productionField=document.createElement('div'); productionField.className='field-grid production-field'; productionField.innerHTML='<label>Active production LIVE room name (optional)<input id="productionRoom" type="text" placeholder="Enter an active room you host or co-host" spellcheck="false" /></label><div class="field-note">This check uses the existing Tikora livekit-token endpoint. It does not join or publish to the production room.</div>'
 $('healthBtn').parentElement.before(productionField)
