@@ -198,9 +198,9 @@ export default function WalletPackagesAdmin() {
       <h3>Promotional coin grants</h3>
       <p>Grant non-purchased promotional coins to an account. Each request uses a stable idempotency key so retrying after a network timeout cannot credit the same grant twice.</p>
       <form className="wallet-admin-form" onSubmit={grantPromotionalCoins}>
-        <label>Recipient account ID<input required value={grantUserId} onChange={event=>setGrantUserId(event.target.value)} placeholder="Supabase user UUID" /></label>
-        <label>Promotional coins<input required type="number" min="1" max="100000000" step="1" value={grantCoins} onChange={event=>setGrantCoins(event.target.value)} /></label>
-        <label>Reason / audit note<input maxLength={240} value={grantNote} onChange={event=>setGrantNote(event.target.value)} placeholder="Creator reward, event bonus…" /></label>
+        <label>Recipient account ID<input required value={grantUserId} onChange={event=>{setGrantUserId(event.target.value);setGrantRequestId(null)}} placeholder="Supabase user UUID" /></label>
+        <label>Promotional coins<input required type="number" min="1" max="100000000" step="1" value={grantCoins} onChange={event=>{setGrantCoins(event.target.value);setGrantRequestId(null)}} /></label>
+        <label>Reason / audit note<input maxLength={240} value={grantNote} onChange={event=>{setGrantNote(event.target.value);setGrantRequestId(null)}} placeholder="Creator reward, event bonus…" /></label>
         <div className="wallet-admin-actions"><button type="submit" disabled={busy || !grantUserId.trim() || !Number.isSafeInteger(Number(grantCoins)) || Number(grantCoins) < 1}>{busy ? 'Processing…' : 'Grant promotional coins'}</button></div>
       </form>
     </section>
