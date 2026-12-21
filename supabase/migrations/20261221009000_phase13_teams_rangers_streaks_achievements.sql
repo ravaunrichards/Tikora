@@ -53,6 +53,15 @@ create table if not exists public.tikora_team_competition_entries (
  updated_at timestamptz not null default now(),
  primary key(competition_id,team_id)
 );
+create table if not exists public.tikora_team_competition_score_events (
+ id uuid primary key default gen_random_uuid(),
+ competition_id uuid not null references public.tikora_team_competitions(id) on delete cascade,
+ team_id uuid not null references public.tikora_community_teams(id) on delete cascade,
+ source_event_id text not null,
+ points bigint not null check(points between 0 and 1000000),
+ created_at timestamptz not null default now(),
+ unique(competition_id,source_event_id)
+);
 create table if not exists public.tikora_team_powerup_events (
  id uuid primary key default gen_random_uuid(),
  competition_id uuid references public.tikora_team_competitions(id) on delete set null,
@@ -70,8 +79,9 @@ alter table public.tikora_team_invitations enable row level security;
 alter table public.tikora_team_competitions enable row level security;
 alter table public.tikora_team_competition_entries enable row level security;
 alter table public.tikora_team_powerup_events enable row level security;
+alter table public.tikora_team_competition_score_events enable row level security;
 revoke all on public.tikora_community_teams,public.tikora_team_memberships,public.tikora_team_invitations,
- public.tikora_team_competitions,public.tikora_team_competition_entries,public.tikora_team_powerup_events from public,anon,authenticated;
+ public.tikora_team_competitions,public.tikora_team_competition_entries,public.tikora_team_powerup_events,public.tikora_team_competition_score_events from public,anon,authenticated;
 grant select on public.tikora_community_teams,public.tikora_team_memberships,public.tikora_team_invitations,
  public.tikora_team_competitions,public.tikora_team_competition_entries to authenticated;
 create policy tikora_teams_visible on public.tikora_community_teams for select to authenticated using(status='active');
@@ -224,13 +234,15 @@ create policy tikora_streak_owner_read on public.tikora_streaks for select to au
 
 create or replace function public.tikora_record_streak_activity(p_partner_id uuid,p_streak_type text,p_event_key text)
 returns integer language plpgsql security definer set search_path='' as $$
-declare v_today date:=(now() at time zone 'utc')::date; v_current integer; v_last date; v_longest integer;
+declare v_today date:=(now() at time zone 'utc')::date; v_current integer; v_last date; v_longest integer; v_inserted integer;
 begin
  if auth.uid() is null then raise exception 'Sign in required'; end if;
  if p_streak_type not in ('friendship','live','messaging','community') then raise exception 'Invalid streak type'; end if;
  if p_event_key is null or char_length(p_event_key) not between 1 and 160 then raise exception 'Invalid activity event'; end if;
  if p_partner_id is not null and not exists(select 1 from public.profiles where id=p_partner_id) then raise exception 'Partner not found'; end if;
  insert into public.tikora_streak_events(actor_id,partner_id,streak_type,event_key) values(auth.uid(),p_partner_id,p_streak_type,p_event_key) on conflict do nothing;
+ get diagnostics v_inserted = row_count;
+ if v_inserted=0 then select current_count into v_current from public.tikora_streaks where owner_id=auth.uid() and partner_id is not distinct from p_partner_id and streak_type=p_streak_type; return coalesce(v_current,0); end if;
  insert into public.tikora_streaks(owner_id,partner_id,streak_type,current_count,longest_count,last_activity_date)
  values(auth.uid(),p_partner_id,p_streak_type,1,1,v_today)
  on conflict(owner_id,partner_id,streak_type) do update set
@@ -350,11 +362,15 @@ grant execute on function public.tikora_admin_publish_rangers_rules(boolean,json
 
 create or replace function public.tikora_admin_record_team_score(p_competition_id uuid,p_team_id uuid,p_points bigint,p_source_event_id text)
 returns bigint language plpgsql security definer set search_path='' set row_security=off as $$
-declare v_score bigint;
+declare v_score bigint; v_inserted integer;
 begin
  perform public.require_tikora_admin();
  if p_points<0 or p_points>1000000 or char_length(coalesce(p_source_event_id,'')) not between 1 and 160 then raise exception 'Invalid competition score event'; end if;
  if not exists(select 1 from public.tikora_team_competitions where id=p_competition_id and status='active' and now() between starts_at and ends_at) then raise exception 'Competition is not active'; end if;
+ insert into public.tikora_team_competition_score_events(competition_id,team_id,source_event_id,points)
+ values(p_competition_id,p_team_id,p_source_event_id,p_points) on conflict(competition_id,source_event_id) do nothing;
+ get diagnostics v_inserted = row_count;
+ if v_inserted=0 then select score into v_score from public.tikora_team_competition_entries where competition_id=p_competition_id and team_id=p_team_id; return coalesce(v_score,0); end if;
  insert into public.tikora_team_competition_entries(competition_id,team_id,score)
  values(p_competition_id,p_team_id,p_points)
  on conflict(competition_id,team_id) do update set score=tikora_team_competition_entries.score+excluded.score,updated_at=now()
