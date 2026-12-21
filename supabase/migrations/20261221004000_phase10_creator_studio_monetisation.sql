@@ -272,6 +272,7 @@ begin
     ),
     'monetization', jsonb_build_object(
       'status', v_status,
+      'account_standing', case when public.is_tikora_account_active(v_user) then 'active' else 'restricted' end,
       'compliance_status', coalesce(v_profile.compliance_status,'pending'),
       'application_note', v_profile.application_note,
       'review_note', v_profile.review_note,
@@ -365,10 +366,27 @@ begin
     p_idempotency_key,p_currency_code,p_gross_amount_minor,p_platform_fee_minor,
     p_gross_amount_minor-p_platform_fee_minor,p_status,now(),case when p_status='available' then now() else null end
   )
-  on conflict (idempotency_key) do nothing
+  on conflict do nothing
   returning id into v_id;
   if v_id is null then
-    select id into v_id from public.creator_cash_ledger where idempotency_key=p_idempotency_key;
+    select id into v_id
+    from public.creator_cash_ledger
+    where idempotency_key=p_idempotency_key
+       or (nullif(trim(p_provider_transaction_id),'') is not null
+           and provider=left(p_provider,40)
+           and provider_transaction_id=nullif(trim(p_provider_transaction_id),''))
+    order by created_at
+    limit 1;
+    if v_id is null then raise exception 'Duplicate creator earning could not be reconciled'; end if;
+    if not exists (
+      select 1 from public.creator_cash_ledger
+      where id=v_id and creator_id=p_creator_id and source_type=p_source_type
+        and source_reference=left(p_source_reference,200)
+        and currency_code=p_currency_code and gross_amount_minor=p_gross_amount_minor
+        and platform_fee_minor=p_platform_fee_minor
+    ) then
+      raise exception 'Earning idempotency or provider transaction was reused for different financial data';
+    end if;
   end if;
   return v_id;
 end;
