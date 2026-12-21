@@ -205,7 +205,7 @@ function makeServer(options={}){
    return send(res,configured&&healthy===ROLES.length?200:503,{platform:"Tikora",architecture:"unified-api-gateway",services:checks,healthyServices:healthy,totalServices:ROLES.length,status:configured&&healthy===ROLES.length?"healthy":"degraded"},id);
   }
   if(url.pathname==="/v1/meetwave"&&req.method==="POST"){
-   const target=String(env.MEETWAVE_API_URL||"").replace(/\\/+$/,"");
+   const target=String(env.MEETWAVE_API_URL||"").replace(/\/+$/,"");
    const publishableKey=env.MEETWAVE_SUPABASE_PUBLISHABLE_KEY||"";
    const authorization=req.headers.authorization||"";
    if(!target||!publishableKey)return send(res,503,{error:"meetwave_gateway_not_configured",requestId:id},id);
