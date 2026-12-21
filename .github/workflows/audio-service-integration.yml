@@ -18,6 +18,7 @@ on:
       - 'scripts/test-audio-e2e.mjs'
       - '.github/workflows/audio-end-to-end.yml'
       - 'docs/audio/PHASE_16_AUTOMATED_VERIFICATION.md'
+      - 'docs/audio/PHASE_17_END_TO_END_TESTING.md'
       - 'docs/audio/PHASE_15_SECURITY_PERFORMANCE.md'
       - 'src/App.tsx'
       - 'src/CallCenter.tsx'
@@ -53,6 +54,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Run synthetic physical-audio verification
         run: npm run audio:verify:self-test
+      - name: Syntax-check live E2E runner
+        run: node --check scripts/test-audio-e2e.mjs
       - name: Run audio service contract tests
         run: node --test tests/audio-service-contract.test.mjs tests/audio-playback-contract.test.mjs tests/audio-asset-management-contract.test.mjs tests/audio-security-performance-contract.test.mjs tests/audio-verification-contract.test.mjs tests/audio-e2e-contract.test.mjs
       - name: Type-check application
