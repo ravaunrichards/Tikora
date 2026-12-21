@@ -322,9 +322,7 @@ begin
   ) values (
     p_user_id, 'promotional_credit', p_coins, left(coalesce(p_note, 'Promotional reward'), 240), p_idempotency_key
   );
-  insert into public.wallet_financial_audit(actor_user_id, action, idempotency_key, details)
-  values (auth.uid(), 'promotional_coin_credit', p_idempotency_key,
-    jsonb_build_object('user_id', p_user_id, 'coins', p_coins));
+  -- The wallet_transactions AFTER INSERT trigger writes the corresponding financial audit record.
   return v_balance;
 end;
 $$;
