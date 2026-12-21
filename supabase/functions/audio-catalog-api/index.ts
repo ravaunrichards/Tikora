@@ -226,7 +226,16 @@ Deno.serve(async (request: Request) => {
           categories.length < 1 || categories.length > 10 || categories.some(c => !/^[a-z0-9_]{2,48}$/.test(c))) {
         return reply({ error: 'Upload metadata is incomplete or invalid.' }, 400)
       }
-      const path = `assets/${assetId}/${uploadId}.audio`
+      const { data: uploadSession, error: sessionLookupError } = await admin.from('audio_asset_upload_sessions')
+        .select('upload_id,asset_id,version_number,object_path,mime_type,created_by,expires_at,completed_at')
+        .eq('upload_id', uploadId).eq('asset_id', assetId).eq('version_number', versionNumber)
+        .eq('created_by', auth.user.id).maybeSingle()
+      if (sessionLookupError) throw sessionLookupError
+      if (!uploadSession || uploadSession.completed_at || new Date(uploadSession.expires_at).getTime() <= Date.now()) {
+        return reply({ error: 'Upload session is missing, expired, already completed or belongs to another administrator.' }, 409)
+      }
+      if (uploadSession.mime_type !== mime) return reply({ error: 'MIME type does not match the upload session.' }, 400)
+      const path = uploadSession.object_path
       const { data: object, error: downloadError } = await admin.storage.from(BUCKET).download(path)
       if (downloadError || !object) return reply({ error: 'Uploaded audio file is missing or not yet available.' }, 404)
       if (object.size <= 0 || object.size > MAX_UPLOAD_BYTES) {
