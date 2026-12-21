@@ -25,6 +25,8 @@ export default function Phase14Marketplace({session,onNotify}:Props){
  const [sellerItems,setSellerItems]=useState<any[]>([])
  const [sellerProducts,setSellerProducts]=useState<Product[]>([])
  const [sellerSettlements,setSellerSettlements]=useState<any[]>([])
+ const [affiliateCommissions,setAffiliateCommissions]=useState<any[]>([])
+ const [affiliatePartnerships,setAffiliatePartnerships]=useState<any[]>([])
  const [buyerOrderItems,setBuyerOrderItems]=useState<any[]>([])
  const [campaigns,setCampaigns]=useState<any[]>([])
  const [sponsoredAds,setSponsoredAds]=useState<any[]>([])
@@ -84,6 +86,14 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    if(session){
     const buyerItems=orderResult.data?.length?await db.from('marketplace_order_items').select('id,order_id,title_snapshot,quantity,fulfillment_status,tracking_number,tracking_url').in('order_id',orderResult.data.map((row:any)=>row.id)): {data:[]}
     setBuyerOrderItems(buyerItems.data??[])
+    const [commissionResult,creatorPartnershipResult,sellerPartnershipResult]=await Promise.all([
+     db.from('marketplace_affiliate_commissions').select('*').eq('creator_id',session.user.id).order('created_at',{ascending:false}).limit(50),
+     db.from('marketplace_affiliate_partnerships').select('*').eq('creator_id',session.user.id).order('created_at',{ascending:false}).limit(50),
+     db.from('marketplace_affiliate_partnerships').select('*').eq('seller_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+    ])
+    setAffiliateCommissions(commissionResult.data??[])
+    const partnerships=[...(creatorPartnershipResult.data??[]),...(sellerPartnershipResult.data??[])]
+    setAffiliatePartnerships(Array.from(new Map(partnerships.map((row:any)=>[row.id,row])).values()))
     const ads=await db.rpc('marketplace_get_sponsored_ads',{p_region:null,p_language:(navigator.language||'en').split('-')[0],p_limit:3})
     setSponsoredAds(ads.data??[])
     const adMedia:Record<string,{url:string;type:string}>={}
@@ -91,7 +101,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
     setSponsoredAdMedia(adMedia)
     const metrics=await Promise.all((campaignResult.data??[]).map(async(row:any)=>{const result=await db.rpc('marketplace_get_campaign_analytics',{p_campaign_id:row.id});return [row.id,result.data?.[0]??result.data??null]}))
     setCampaignMetrics(Object.fromEntries(metrics))
-   }else{setSponsoredAds([]);setSponsoredAdMedia({});setCampaignMetrics({});setBuyerOrderItems([]);setSellerProducts([]);setSellerSettlements([])}
+   }else{setSponsoredAds([]);setSponsoredAdMedia({});setCampaignMetrics({});setBuyerOrderItems([]);setSellerProducts([]);setSellerSettlements([]);setAffiliateCommissions([]);setAffiliatePartnerships([])}
    if(sellerResult.data)setSellerDraft({store_name:sellerResult.data.store_name,store_slug:sellerResult.data.store_slug,bio:sellerResult.data.bio??'',paypal_email:sellerResult.data.paypal_email??''})
    if(advertiserResult.data)setAdvertiserDraft({business_name:advertiserResult.data.business_name,website_url:advertiserResult.data.website_url??''})
   }catch(e){setError(err(e))}
@@ -258,6 +268,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    <h3>Seller orders</h3>{sellerItems.map(item=><article className="phase14-order" key={item.id}><div><strong>{item.title_snapshot} × {item.quantity}</strong><small>Order {item.order_id.slice(0,8)} · {item.marketplace_orders?.status}</small></div><span className="phase14-status">{item.fulfillment_status}</span><strong>{money(item.line_total,item.currency_code)}</strong>{item.fulfillment_status!=='delivered'&&<button disabled={busy} onClick={()=>void updateFulfillment(item,item.fulfillment_status==='unfulfilled'?'processing':item.fulfillment_status==='processing'?'shipped':'delivered')}>Mark {item.fulfillment_status==='unfulfilled'?'processing':item.fulfillment_status==='processing'?'shipped':'delivered'}</button>}{item.tracking_url&&<a href={item.tracking_url} target="_blank" rel="noreferrer">Track shipment</a>}</article>)}
   </section>}
   {tab==='affiliate'&&<section className="phase14-panel"><h2>Creator affiliate partnerships</h2><p>Apply to promote a verified seller’s products. Commission is tracked per paid order item and deducted from seller settlement.</p><form className="phase14-form" onSubmit={createAffiliate}><label>Seller account ID<input required value={affiliateDraft.seller_id} onChange={e=>setAffiliateDraft({...affiliateDraft,seller_id:e.target.value})}/></label><label>Referral code<input required value={affiliateDraft.referral_code} onChange={e=>setAffiliateDraft({...affiliateDraft,referral_code:e.target.value.toUpperCase()})}/></label><label>Commission (basis points)<input type="number" min="0" max="5000" value={affiliateDraft.commission_bps} onChange={e=>setAffiliateDraft({...affiliateDraft,commission_bps:e.target.value})}/></label><button disabled={busy}>Request partnership</button></form>
+   <div className="phase14-seller-stats"><article><small>Tracked commissions</small><strong>{money(affiliateCommissions.reduce((sum,row)=>sum+Number(row.amount||0),0),affiliateCommissions[0]?.currency_code||'USD')}</strong></article><article><small>Pending commissions</small><strong>{affiliateCommissions.filter(row=>row.status==='pending'||row.status==='eligible').length}</strong></article><article><small>Partnerships</small><strong>{affiliatePartnerships.length}</strong></article></div><h3>Your affiliate partnerships</h3>{affiliatePartnerships.map(row=><article className="phase14-order" key={row.id}><strong>{row.referral_code}</strong><span>{(Number(row.commission_bps)/100).toFixed(2)}%</span><span className="phase14-status">{row.status}</span><small>{row.creator_id===session?.user.id?'Creator':'Seller'} partnership</small></article>)}<h3>Your commission history</h3>{affiliateCommissions.map(row=><article className="phase14-order" key={row.id}><strong>{money(row.amount,row.currency_code)}</strong><span className="phase14-status">{row.status}</span><small>{new Date(row.created_at).toLocaleDateString()}</small></article>)}
    <form className="phase14-form" onSubmit={tagProduct}><h3>Tag a product in your post or LIVE</h3><label>Product ID<input required value={tagDraft.product_id} onChange={e=>setTagDraft({...tagDraft,product_id:e.target.value})}/></label><label>Post / LIVE room ID<input required value={tagDraft.content_id} onChange={e=>setTagDraft({...tagDraft,content_id:e.target.value})}/></label><label>Content type<select value={tagDraft.content_type} onChange={e=>setTagDraft({...tagDraft,content_type:e.target.value})}><option value="post">Post</option><option value="live_room">LIVE room</option></select></label><label>Promotion type<select value={tagDraft.promotion_type} onChange={e=>setTagDraft({...tagDraft,promotion_type:e.target.value})}><option value="organic">Product mention</option><option value="affiliate">Affiliate promotion</option><option value="paid">Paid promotion</option></select></label><button disabled={busy}>Tag product with disclosure</button></form>
   </section>}
   {tab==='ads'&&<section className="phase14-panel"><h2>Advertising Centre</h2><p>Sponsored content must be approved and clearly labelled. Targeting is limited to non-sensitive campaign settings and adults only.</p>
