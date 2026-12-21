@@ -344,6 +344,46 @@ Deno.serve(async (request: Request) => {
     return json({ invitation: data })
   }
 
+  if (action === 'remove_participant') {
+    const meetingId = typeof body.meetingId === 'string' ? body.meetingId : ''
+    const participantId = typeof body.participantId === 'string' ? body.participantId : ''
+    if (!/^[0-9a-f-]{36}$/i.test(meetingId) || !/^[0-9a-f-]{36}$/i.test(participantId)) {
+      return json({ error: 'Valid meeting and participant IDs are required.' }, 400)
+    }
+    const { data: meeting } = await admin.from('meetwave_meetings')
+      .select('id,host_id,livekit_room_name').eq('id', meetingId).maybeSingle()
+    const { data: actor } = await admin.from('meetwave_participants')
+      .select('role').eq('meeting_id', meetingId).eq('user_id', userId).eq('status', 'joined').maybeSingle()
+    if (!meeting || (meeting.host_id !== userId && actor?.role !== 'co_host')) {
+      return json({ error: 'Only the host or an authorized co-host can remove participants.' }, 403)
+    }
+    if (participantId === meeting.host_id || participantId === userId) {
+      return json({ error: 'The host cannot remove themselves or another host account.' }, 400)
+    }
+    const { data: target } = await admin.from('meetwave_participants')
+      .select('id,role').eq('meeting_id', meetingId).eq('user_id', participantId).maybeSingle()
+    if (!target || target.role === 'host') return json({ error: 'Participant was not found or cannot be removed.' }, 404)
+    const timestamp = new Date().toISOString()
+    const { error } = await admin.from('meetwave_participants').update({
+      status: 'removed', left_at: timestamp, updated_at: timestamp,
+    }).eq('id', target.id)
+    if (error) return json({ error: 'Could not update participant access.' }, 500)
+    try {
+      const config = getLiveKitConfig()
+      const livekit = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)
+      await livekit.removeParticipant(meeting.livekit_room_name, participantId)
+    } catch (error) {
+      console.error('[meetwave-api] Participant removal from media room failed:', errorMessage(error))
+      return json({ error: 'Participant access was revoked, but the media room could not be updated. Retry after checking LiveKit.' }, 502)
+    }
+    await admin.from('meetwave_attendance').update({ left_at: timestamp })
+      .eq('meeting_id', meetingId).is('left_at', null)
+    await admin.from('meetwave_audit_logs').insert({
+      meeting_id: meetingId, actor_id: userId, action: 'participant.removed', metadata: { participant_id: participantId },
+    })
+    return json({ success: true })
+  }
+
   if (action === 'get_settings') {
     const { data, error } = await admin.from('meetwave_user_settings')
       .select('preferences').eq('user_id', userId).maybeSingle()
