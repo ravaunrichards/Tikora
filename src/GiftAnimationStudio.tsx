@@ -45,7 +45,7 @@ export default function GiftAnimationStudio() {
     if (giftResult.error) setError(giftResult.error.message)
     else setGifts((giftResult.data ?? []) as GiftOption[])
     if (assetResult.error) setError((current) => current || assetResult.error.message)
-    else setAssets((assetResult.data ?? []) as GiftAsset[])
+    else setAssets((assetResult.data ?? []) as unknown as GiftAsset[])
     setLoading(false)
   }, [])
 
