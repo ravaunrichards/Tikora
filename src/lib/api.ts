@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 
-export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
+export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; idempotencyKey?: string } = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   if (!apiBase || !apiEnabled) {
     // Preserve existing production deployments until their gateway cutover is enabled.
@@ -34,6 +34,7 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
     headers: {
       authorization: 'Bearer ' + data.session.access_token,
       'content-type': 'application/json',
+      ...(options.idempotencyKey ? { 'idempotency-key': options.idempotencyKey } : {}),
     },
     ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
   })
