@@ -207,7 +207,7 @@ begin
   if v_room is null or v_host<>auth.uid() then raise exception 'Only the LIVE host can invite participants'; end if;
   if v_status not in ('scheduled','active') then raise exception 'Match is not accepting invitations'; end if;
   if p_invitee_id=auth.uid() then raise exception 'You cannot invite yourself'; end if;
-  if not exists(select 1 from public.profiles where id=p_invitee_id) then raise exception 'Invitee not found'; end if;
+  if not exists(select 1 from public.live_participants where room_id=v_room and user_id=p_invitee_id and role='co_host') then raise exception 'Invitee must be an active independent LIVE co-host'; end if;
   insert into public.live_battle_invitations(battle_id,room_id,inviter_id,invitee_id,team)
   values(p_battle_id,v_room,auth.uid(),p_invitee_id,p_team)
   on conflict(battle_id,invitee_id) do update set
@@ -237,6 +237,9 @@ begin
   select battle_type into v_type from public.live_battles where id=v_inv.battle_id and status in ('scheduled','active') for update;
   if not found then raise exception 'Match is no longer available'; end if;
   if p_accept then
+    if not exists(select 1 from public.live_participants where room_id=v_inv.room_id and user_id=auth.uid() and role='co_host') then
+      raise exception 'Only an active independent LIVE co-host can accept this battle invitation';
+    end if;
     select count(*) into v_count from public.live_battle_participants where battle_id=v_inv.battle_id;
     if v_type='individual' and v_count>=2 then raise exception 'Individual matches allow exactly two participants'; end if;
     insert into public.live_battle_participants(battle_id,room_id,user_id,team)
