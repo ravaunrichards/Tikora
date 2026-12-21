@@ -281,6 +281,151 @@ Deno.serve(async (request: Request) => {
       }, 201)
     }
 
+    if (action === 'admin_catalogue') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const query = textField(body.query, 80) ?? ''
+      const category = textField(body.category, 48) ?? ''
+      const status = textField(body.status, 24) ?? 'all'
+      const limit = Math.min(100, positiveInt(body.limit ?? 50, 100) ?? 50)
+      const offsetValue = body.offset === undefined ? 0 : Number(body.offset)
+      const offset = Number.isSafeInteger(offsetValue) && offsetValue >= 0 ? Math.min(5000, offsetValue) : 0
+      if (category && !/^[a-z0-9_]{2,48}$/.test(category)) return reply({ error: 'Invalid category.' }, 400)
+      if (!['all','pending','verified','rejected','active','inactive','quarantined','withdrawn','unavailable'].includes(status)) return reply({ error: 'Invalid asset status filter.' }, 400)
+      let q = admin.from('audio_assets').select('id,title,description,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,tags,licence_name,licence_version,licence_url,attribution_text,copyright_owner,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,verification_status,is_active,availability_status,asset_version,current_version_id,downloaded_at,verified_at,created_at,updated_at', { count: 'exact' })
+      if (query) q = q.or('title.ilike.%' + query.replace(/[%,()]/g, '') + '%,source_name.ilike.%' + query.replace(/[%,()]/g, '') + '%')
+      if (category) q = q.contains('categories', [category])
+      if (status === 'pending' || status === 'verified' || status === 'rejected') q = q.eq('verification_status', status)
+      if (status === 'active') q = q.eq('is_active', true)
+      if (status === 'inactive') q = q.eq('is_active', false)
+      if (status === 'quarantined' || status === 'withdrawn' || status === 'unavailable') q = q.eq('availability_status', status)
+      const { data, error, count } = await q.order('updated_at', { ascending: false }).range(offset, offset + limit - 1)
+      if (error) throw error
+      return reply({ assets: data ?? [], total: count ?? 0, limit, offset })
+    }
+
+    if (action === 'admin_asset_details') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const assetId = body.assetId
+      if (!isUuid(assetId)) return reply({ error: 'A valid audio asset ID is required.' }, 400)
+      const [assetResult, versionsResult, licencesResult, attributionsResult, installationsResult, eventsResult, checksResult] = await Promise.all([
+        admin.from('audio_assets').select('id,title,description,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,tags,licence_name,licence_version,licence_url,attribution_text,copyright_owner,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,verification_status,is_active,availability_status,asset_version,current_version_id,downloaded_at,verified_at,created_at,updated_at').eq('id', assetId).maybeSingle(),
+        admin.from('audio_asset_versions').select('id,version_number,original_filename,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,verification_status,verified_at,acquired_at,parent_version_id,created_at').eq('asset_id', assetId).order('version_number', { ascending: false }),
+        admin.from('audio_asset_licences').select('id,version_id,licence_name,licence_version,licence_url,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,attribution_text,copyright_owner,review_status,verified_at,reviewed_by,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }),
+        admin.from('audio_asset_attributions').select('id,version_id,creator_name,asset_title,source_url,licence_name,licence_url,required_credit,modifications_description,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }),
+        admin.from('audio_asset_installations').select('id,version_id,platform,install_target,status,installed_at,last_error,created_at,updated_at').eq('asset_id', assetId).order('updated_at', { ascending: false }),
+        admin.from('audio_asset_download_events').select('id,version_id,event_type,outcome,created_at,metadata').eq('asset_id', assetId).order('created_at', { ascending: false }).limit(100),
+        admin.from('audio_asset_integrity_checks').select('id,version_id,expected_sha256,actual_sha256,expected_size_bytes,actual_size_bytes,signature_valid,checksum_valid,outcome,details,checked_by,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }).limit(20),
+      ])
+      for (const result of [assetResult, versionsResult, licencesResult, attributionsResult, installationsResult, eventsResult, checksResult]) if (result.error) throw result.error
+      if (!assetResult.data) return reply({ error: 'Audio asset not found.' }, 404)
+      return reply({ asset: assetResult.data, versions: versionsResult.data ?? [], licences: licencesResult.data ?? [], attributions: attributionsResult.data ?? [], installations: installationsResult.data ?? [], downloads: eventsResult.data ?? [], integrityChecks: checksResult.data ?? [] })
+    }
+
+    if (action === 'admin_categories') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const { data, error } = await admin.from('audio_asset_categories').select('category_id,display_name,description,sort_order,is_enabled,created_at').order('sort_order')
+      if (error) throw error
+      return reply({ categories: data ?? [] })
+    }
+
+    if (action === 'admin_category_update') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const categoryId = textField(body.categoryId, 48, true)
+      const displayName = textField(body.displayName, 80, true)
+      const description = textField(body.description, 500) ?? ''
+      const enabled = body.enabled
+      if (!categoryId || !/^[a-z0-9_]{2,48}$/.test(categoryId) || !displayName || typeof enabled !== 'boolean') return reply({ error: 'Invalid category fields.' }, 400)
+      const { data, error } = await admin.from('audio_asset_categories').update({ display_name: displayName, description, is_enabled: enabled }).eq('category_id', categoryId).select('category_id,display_name,description,sort_order,is_enabled').single()
+      if (error) throw error
+      return reply({ category: data })
+    }
+
+    if (action === 'admin_file_check') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const assetId = body.assetId
+      const versionId = body.versionId
+      if (!isUuid(assetId) || !isUuid(versionId)) return reply({ error: 'A valid asset and version ID are required.' }, 400)
+      const { data: version, error: versionError } = await admin.from('audio_asset_versions')
+        .select('id,asset_id,storage_path,mime_type,file_size_bytes,sha256,version_number').eq('id', versionId).eq('asset_id', assetId).maybeSingle()
+      if (versionError) throw versionError
+      if (!version) return reply({ error: 'Audio version not found.' }, 404)
+      const { data: object, error: objectError } = await admin.storage.from(BUCKET).download(version.storage_path)
+      if (objectError || !object) {
+        const { error: auditError } = await admin.from('audio_asset_integrity_checks').insert({ asset_id: assetId, version_id: versionId, expected_sha256: version.sha256, expected_size_bytes: version.file_size_bytes, outcome: 'missing', details: objectError?.message ?? 'Stored object not found.', checked_by: auth.user.id })
+        if (auditError) throw auditError
+        await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
+        return reply({ valid: false, outcome: 'missing', error: 'Stored audio object is missing; asset has been quarantined.' }, 404)
+      }
+      const bytes = await object.arrayBuffer()
+      const actualSha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('')
+      const signatureValid = audioSignatureMatches(version.mime_type, new Uint8Array(bytes))
+      const checksumValid = actualSha256 === version.sha256
+      const sizeValid = object.size === Number(version.file_size_bytes)
+      const valid = signatureValid && checksumValid && sizeValid
+      const { error: auditError } = await admin.from('audio_asset_integrity_checks').insert({
+        asset_id: assetId, version_id: versionId, expected_sha256: version.sha256, actual_sha256: actualSha256,
+        expected_size_bytes: version.file_size_bytes, actual_size_bytes: object.size, signature_valid: signatureValid,
+        checksum_valid: checksumValid, outcome: valid ? 'passed' : 'failed',
+        details: valid ? 'Stored bytes match registered SHA-256, size and declared container signature. This does not replace FFmpeg/FFprobe codec and duration validation.' : 'Stored bytes failed checksum, size or signature verification.',
+        checked_by: auth.user.id,
+      })
+      if (auditError) throw auditError
+      if (!valid) {
+        const { error } = await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
+        if (error) throw error
+      }
+      return reply({ valid, outcome: valid ? 'passed' : 'failed', sha256: actualSha256, fileSizeBytes: object.size, signatureValid, checksumValid, sizeValid, note: 'Byte integrity and file signature only; technical codec/duration verification requires FFmpeg/FFprobe.' }, valid ? 200 : 422)
+    }
+
+    if (action === 'admin_asset_activation') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const assetId = body.assetId
+      const versionId = body.versionId
+      const activate = body.activate
+      if (!isUuid(assetId) || typeof activate !== 'boolean' || (activate && !isUuid(versionId))) return reply({ error: 'A valid asset, activation state and (when activating) version are required.' }, 400)
+      if (!activate) {
+        const { data, error } = await admin.from('audio_assets').update({ is_active: false, availability_status: 'withdrawn', updated_at: new Date().toISOString() }).eq('id', assetId).select('id,is_active,availability_status').single()
+        if (error) throw error
+        return reply({ asset: data, note: 'Asset withdrawn. Historical versions and user references are retained.' })
+      }
+      const { error } = await admin.rpc('set_current_audio_asset_version', { p_asset_id: assetId, p_version_id: versionId })
+      if (error) return reply({ error: 'Activation blocked: version must be acquired, technically verified and covered by a verified commercial redistribution licence.' }, 422)
+      const { data, error: readError } = await admin.from('audio_assets').select('id,is_active,availability_status,current_version_id,asset_version').eq('id', assetId).single()
+      if (readError) throw readError
+      return reply({ asset: data })
+    }
+
+    if (action === 'admin_installation_update') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const assetId = body.assetId
+      const versionId = body.versionId
+      const platform = body.platform
+      const target = textField(body.installTarget, 120, true)
+      const status = body.status
+      const lastError = textField(body.lastError, 1000) ?? null
+      if (!isUuid(assetId) || !isUuid(versionId) || !['web','android','ios','backend'].includes(String(platform)) || !target || !['pending','installed','failed','removed','rolled_back'].includes(String(status))) return reply({ error: 'Invalid installation record.' }, 400)
+      if (status === 'installed') {
+        const { data: asset, error } = await admin.from('audio_assets').select('id,is_active,availability_status,current_version_id').eq('id', assetId).maybeSingle()
+        if (error) throw error
+        if (!asset || !asset.is_active || asset.availability_status !== 'available' || asset.current_version_id !== versionId) return reply({ error: 'Only the currently active, approved version can be recorded as installed.' }, 422)
+      }
+      const { data, error } = await admin.from('audio_asset_installations').upsert({
+        asset_id: assetId, version_id: versionId, platform, install_target: target, status,
+        installed_by: auth.user.id, installed_at: status === 'installed' ? new Date().toISOString() : null,
+        last_error: lastError, updated_at: new Date().toISOString(),
+      }, { onConflict: 'asset_id,version_id,platform,install_target' }).select('id,asset_id,version_id,platform,install_target,status,installed_at,last_error,updated_at').single()
+      if (error) throw error
+      return reply({ installation: data })
+    }
+
+    if (action === 'admin_download_history') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const limit = Math.min(200, positiveInt(body.limit ?? 100, 200) ?? 100)
+      const { data, error } = await admin.from('audio_asset_download_events').select('id,asset_id,version_id,user_id,event_type,outcome,created_at,metadata').order('created_at', { ascending: false }).limit(limit)
+      if (error) throw error
+      return reply({ downloads: data ?? [] })
+    }
+
     if (action === 'admin_review_licence') {
       if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
       const versionId = body.versionId
