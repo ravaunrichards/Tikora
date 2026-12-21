@@ -1072,20 +1072,13 @@ function App() {
   useEffect(() => {
     if (!session || !supabase) return
     let cancelled = false
-    const localFavorites = favoriteGifts
     void supabase.from('wallet_gift_favorites' as any).select('gift_id')
       .eq('user_id', session.user.id)
       .then(({ data, error }: any) => {
         if (cancelled || error) return
-        const remoteFavorites = (data ?? []).map((row: { gift_id: string }) => row.gift_id)
-        const merged = Array.from(new Set([...remoteFavorites, ...localFavorites]))
-        setFavoriteGifts(merged)
-        if (localFavorites.length) {
-          void supabase!.from('wallet_gift_favorites' as any).upsert(
-            localFavorites.map((gift_id) => ({ user_id: session.user.id, gift_id })),
-            { onConflict: 'user_id,gift_id', ignoreDuplicates: true },
-          )
-        }
+        // Signed-in accounts use their own server-side favourites; never merge another
+        // account's device-local list into the newly authenticated account.
+        setFavoriteGifts((data ?? []).map((row: { gift_id: string }) => row.gift_id))
       })
     return () => { cancelled = true }
   // Load once per authenticated account; local favourites are merged into the server collection.
