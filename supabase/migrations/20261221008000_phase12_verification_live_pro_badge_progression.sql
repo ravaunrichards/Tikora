@@ -40,6 +40,8 @@ alter table public.tikora_verification_documents enable row level security;
 revoke all on public.tikora_verification_documents from public,anon,authenticated;
 grant select on public.tikora_verification_documents to authenticated;
 create policy tikora_verification_documents_owner_read on public.tikora_verification_documents for select to authenticated using(user_id=(select auth.uid()));
+create policy tikora_verification_documents_admin_read on public.tikora_verification_documents for select to authenticated
+ using(exists(select 1 from public.tikora_admins a where a.user_id=(select auth.uid())));
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('tikora-verification-private','tikora-verification-private',false,10485760,array['image/jpeg','image/png','application/pdf'])
@@ -51,6 +53,9 @@ with check(bucket_id='tikora-verification-private' and (storage.foldername(name)
 drop policy if exists tikora_verification_docs_owner_read on storage.objects;
 create policy tikora_verification_docs_owner_read on storage.objects for select to authenticated
 using(bucket_id='tikora-verification-private' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists tikora_verification_docs_admin_read on storage.objects;
+create policy tikora_verification_docs_admin_read on storage.objects for select to authenticated
+using(bucket_id='tikora-verification-private' and exists(select 1 from public.tikora_admins a where a.user_id=(select auth.uid())));
 drop policy if exists tikora_verification_docs_owner_delete on storage.objects;
 create policy tikora_verification_docs_owner_delete on storage.objects for delete to authenticated
 using(bucket_id='tikora-verification-private' and (storage.foldername(name))[1]=auth.uid()::text);
@@ -308,5 +313,17 @@ begin
 end $$;
 revoke all on function public.admin_set_tikora_community_achievement(uuid,text,bigint) from public,anon;
 grant execute on function public.admin_set_tikora_community_achievement(uuid,text,bigint) to authenticated;
+
+
+create or replace function public.admin_list_tikora_live_pro_applications(p_status text default 'pending')
+returns table(id uuid,user_id uuid,level text,status text,statement text,created_at timestamptz,review_note text)
+language plpgsql stable security definer set search_path='' set row_security=off as $
+begin
+ perform public.require_tikora_admin();
+ return query select a.id,a.user_id,a.level,a.status,a.statement,a.created_at,a.review_note
+ from public.tikora_live_pro_applications a where p_status='all' or a.status=p_status order by a.created_at;
+end $;
+revoke all on function public.admin_list_tikora_live_pro_applications(text) from public,anon;
+grant execute on function public.admin_list_tikora_live_pro_applications(text) to authenticated;
 
 commit;
