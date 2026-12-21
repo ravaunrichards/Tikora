@@ -20,7 +20,6 @@ type Detail = {
   downloads: Array<{ id: string; version_id: string; event_type: string; outcome: string; created_at: string }>
   integrityChecks: Array<{ id: string; version_id: string; outcome: string; checksum_valid: boolean | null; signature_valid: boolean | null; created_at: string; details: string }>
   malwareScans: Array<{ id: string; version_id: string; sha256: string; status: string; scanner_name: string; report_sha256: string | null; created_at: string }>
-  verificationReports: Array<{ id: string; status: string; assets_examined: number; assets_passed: number; assets_failed: number; started_at: string; completed_at: string | null }>
 }
 const api = async <T,>(body: Record<string, unknown>): Promise<T> => {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -42,7 +41,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState<Detail | null>(null)
   const [downloads, setDownloads] = useState<Array<Record<string, unknown>>>([])
-  const [verificationReports, setVerificationReports] = useState<Array<{id:string;trigger_source:string;status:string;started_at:string;completed_at:string|null;assets_examined:number;assets_passed:number;assets_failed:number;report:{assets?:Array<{assetId:string;title:string;status:string;lifecycleStatus:string;checks:Array<{name:string;status:string;errorCode:string|null}>}>}}>>([])
+  const [verificationReports, setVerificationReports] = useState<Array<{id:string;trigger_source:string;status:string;started_at:string;completed_at:string|null;assets_examined:number;assets_passed:number;assets_failed:number;report:{assets?:Array<{assetId:string;versionId:string;title:string;status:string;lifecycleStatus:string;checks:Array<{name:string;status:string;errorCode:string|null}>}>}}>>([])
   const [tab, setTab] = useState<'assets'|'categories'|'downloads'|'verification'>('assets')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
