@@ -54,7 +54,7 @@ export default function PaymentMerchantAdmin() {
   }
 
   return <section className="admin-content payment-merchant-admin">
-    <div className="admin-section-title"><div><h2><TikoraIcon3D name="wallet" size={24} /> Payment merchants</h2><p>Choose merchant preferences and inspect provider activation evidence.</p></div></div>
+    <div className="admin-section-title"><div><h2><TikoraIcon3D name="payment-gateway" size={24} /> Payment merchants</h2><p>Choose merchant preferences and inspect provider activation evidence.</p></div></div>
     {error && <div className="admin-alert error" role="alert">{error}</div>}
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     {loading ? <div className="admin-loading">Loading payment configuration…</div> : <>
