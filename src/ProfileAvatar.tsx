@@ -14,7 +14,7 @@ type ProfileAvatarProps = {
 export function ProfileAvatar({ name, userId, url, className, fallbackClassName, loading = 'lazy' }: ProfileAvatarProps) {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(userId ? null : (url || null))
   const [failed, setFailed] = useState(false)
-  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase() || 'TK'
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase() || 'TK'
   useEffect(() => {
     let active = true
     setFailed(false)
