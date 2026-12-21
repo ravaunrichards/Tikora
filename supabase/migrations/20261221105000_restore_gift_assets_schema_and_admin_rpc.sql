@@ -13,6 +13,11 @@ CREATE TABLE IF NOT EXISTS public.gift_assets (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS gift_assets_gift_id_idx
+  ON public.gift_assets(gift_id);
+CREATE INDEX IF NOT EXISTS gift_assets_created_by_idx
+  ON public.gift_assets(created_by);
+
 ALTER TABLE public.gift_assets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.gift_assets FROM PUBLIC;
 REVOKE ALL ON TABLE public.gift_assets FROM anon, authenticated;
