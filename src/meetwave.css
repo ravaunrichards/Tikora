@@ -69,3 +69,5 @@
 .meetwave-bridge-status{display:inline-block;margin-top:8px;color:var(--muted);font-size:11px}
 .meetwave-embedded-frame{display:block;width:100%;height:min(82vh,1100px);min-height:680px;border:1px solid var(--panel-border);border-radius:18px;background:#f4f7fb}
 @media(max-width:700px){.meetwave-embedded-shell{padding:12px;grid-template-rows:auto minmax(650px,1fr)}.meetwave-embedded-header{align-items:flex-start;flex-direction:column}.meetwave-embedded-frame{height:78vh;min-height:650px}}
+
+.meetwave-shell{min-width:0}.meetwave-danger{border-color:rgba(255,90,110,.35)!important;background:rgba(255,70,90,.12)!important;color:#ffb7c0!important}.meetwave-live-layout{align-items:start}.meetwave-chat-history article{display:grid;gap:5px}.meetwave-chat-history article button{margin-top:6px}.meetwave-controls button:disabled{opacity:.45;cursor:not-allowed}
