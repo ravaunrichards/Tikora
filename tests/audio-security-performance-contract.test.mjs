@@ -44,7 +44,11 @@ test('malware scanning fails closed and only clean scan attestations unlock asse
   assert.match(access, /\.eq\('status', 'clean'\)/)
   assert.match(migration, /status='clean'/)
   assert.match(migration, /blocked until a clean malware scan/)
+  assert.match(catalog, /action === 'admin_malware_rescan'/)
+  assert.match(catalog, /pre-scan-integrity-check/)
+  assert.match(adminUi, /Scan for malware/)
   assert.match(adminUi, /Malware scan history/)
+  assert.doesNotMatch(migration, /unique\(version_id\)/)
 })
 
 test('private storage, version integrity, licensing and user preference isolation remain enforced', () => {
