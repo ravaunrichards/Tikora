@@ -314,7 +314,7 @@ revoke all on function public.marketplace_is_public_seller(uuid),public.marketpl
 grant execute on function public.marketplace_is_public_seller(uuid),public.marketplace_is_public_product(uuid) to anon,authenticated;
 
 create or replace function public.marketplace_is_public_ad_media(p_storage_path text)
-returns boolean language sql stable security definer set search_path=public,pg_temp as $
+returns boolean language sql stable security definer set search_path=public,pg_temp as $$
  select exists(
   select 1 from public.marketplace_ad_creatives cr
   join public.marketplace_ad_campaigns c on c.id=cr.campaign_id
@@ -322,7 +322,7 @@ returns boolean language sql stable security definer set search_path=public,pg_t
   where cr.media_path=p_storage_path and c.status='active' and a.verification_status='verified'
    and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
  );
-$;
+$$;
 revoke all on function public.marketplace_is_public_ad_media(text) from public;
 grant execute on function public.marketplace_is_public_ad_media(text) to anon,authenticated;
 
