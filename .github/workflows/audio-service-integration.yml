@@ -15,6 +15,9 @@ on:
       - 'scripts/verify-audio-assets.mjs'
       - 'tests/audio-verification-contract.test.mjs'
       - 'tests/audio-e2e-contract.test.mjs'
+      - 'scripts/troubleshoot-audio-system.mjs'
+      - 'tests/audio-troubleshooting-contract.test.mjs'
+      - 'docs/audio/PHASE_18_DEEP_TROUBLESHOOTING.md'
       - 'scripts/test-audio-e2e.mjs'
       - '.github/workflows/audio-end-to-end.yml'
       - 'docs/audio/PHASE_16_AUTOMATED_VERIFICATION.md'
@@ -56,7 +59,9 @@ jobs:
         run: npm run audio:verify:self-test
       - name: Syntax-check live E2E runner
         run: node --check scripts/test-audio-e2e.mjs
+      - name: Syntax-check Phase 18 troubleshooting runner
+        run: node --check scripts/troubleshoot-audio-system.mjs
       - name: Run audio service contract tests
-        run: node --test tests/audio-service-contract.test.mjs tests/audio-playback-contract.test.mjs tests/audio-asset-management-contract.test.mjs tests/audio-security-performance-contract.test.mjs tests/audio-verification-contract.test.mjs tests/audio-e2e-contract.test.mjs
+        run: node --test tests/audio-service-contract.test.mjs tests/audio-playback-contract.test.mjs tests/audio-asset-management-contract.test.mjs tests/audio-security-performance-contract.test.mjs tests/audio-verification-contract.test.mjs tests/audio-e2e-contract.test.mjs tests/audio-troubleshooting-contract.test.mjs
       - name: Type-check application
         run: npm run typecheck
