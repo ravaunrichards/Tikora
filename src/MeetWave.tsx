@@ -232,7 +232,13 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     if (!meeting) return
     setBusy(true)
     try {
-      if (endForAll) await meetwave('end_meeting', { meetingId: meeting.id })
+      if (waitingForAdmission) {
+        // A waiting-room request has no meeting membership to leave yet.
+      } else if (endForAll) {
+        await meetwave('end_meeting', { meetingId: meeting.id })
+      } else {
+        await meetwave('leave_meeting', { meetingId: meeting.id })
+      }
       await room?.disconnect()
       setRoom(null); setMeeting(null); setRole(''); setParticipants([]); setMessages([]); setWaiting([]); setWaitingForAdmission(false)
       await loadMeetings()
@@ -358,7 +364,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
               <button onClick={() => void toggleHand()}>{handRaised ? 'Lower hand' : 'Raise hand'}</button>
               {['👏','👍','❤️','😂','🎉'].map(reaction => <button key={reaction} onClick={() => void sendReaction(reaction)}>{reaction}</button>)}
               {isHost && <button className="meetwave-danger" onClick={() => void leaveMeeting(true)}>End for everyone</button>}
-              <button onClick={() => void leaveMeeting(false)}>Leave meeting</button>
+              {!isHost && <button onClick={() => void leaveMeeting(false)}>Leave meeting</button>}
             </div>
           </div>
           {isHost && <section className="meetwave-panel meetwave-invite-panel"><h2>Invite someone</h2><p>Send a private meeting invitation. The invitee opens it in standalone MeetWave.</p><div className="meetwave-join-row"><input type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="Invitee email address" /><button disabled={!inviteEmail.trim()} onClick={() => void inviteParticipant()}>Create invitation</button></div>{inviteLink && <div className="meetwave-join-row"><input value={inviteLink} readOnly aria-label="Meeting invitation link" /><button onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy link</button></div>}</section>}
