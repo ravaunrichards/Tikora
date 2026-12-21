@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main, phase11/friends-followers-fan-clubs]
+    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression]
   pull_request:
-    branches: [main, phase10/creator-studio-monetisation]
+    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs]
 
 permissions:
   contents: read
@@ -197,6 +197,9 @@ jobs:
 
       - name: Validate Phase 11 friends, follows and Fan Club security
         run: npm run check:phase11-relationships
+
+      - name: Validate Phase 12 verification, LIVE PRO and badge progression
+        run: npm run check:phase12
 
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization

@@ -12,6 +12,7 @@ import GiftAnimationStudio from './GiftAnimationStudio'
 import CreatorMonetizationAdmin from './CreatorMonetizationAdmin'
 import LiveProBadgeAdmin from './LiveProBadgeAdmin'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
+import Phase12Admin from './Phase12Admin'
 import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
@@ -257,7 +258,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       <p className="admin-footnote">Account bans are recorded with a reason and enforced by Tikora’s existing account-lifecycle checks. Super Admin accounts cannot be banned from this screen.</p>
     </div>}
 
-    {tab === 'livepro' && <LiveProBadgeAdmin />}
+    {tab === 'livepro' && <Phase12Admin mode="livepro" />}
     {tab === 'gifter' && <GifterBadgeAdmin />}
 
     {tab === 'reports' && <div className="admin-content">
@@ -295,6 +296,6 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'wallet' && <WalletPackagesAdmin />}
     {tab === 'gift-studio' && <GiftAnimationStudio />}
     {tab === 'creator-monetization' && <CreatorMonetizationAdmin />}
-    {tab === 'verification' && <VerificationAdmin />}
+    {tab === 'verification' && <><VerificationAdmin /><Phase12Admin mode="verification" /></>}
   </section>
 }

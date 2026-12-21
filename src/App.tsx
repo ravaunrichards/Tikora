@@ -41,7 +41,8 @@ import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
-import { AccountLegacyCenter, AccountSecurityCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import { AccountLegacyCenter, AccountSecurityCenter, VerifiedCreatorMark } from './AccountCenter'
+import Phase12Centre from './Phase12Centre'
 import CreatorStudio from './CreatorStudio'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
@@ -6728,7 +6729,7 @@ function App() {
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
           {screen === 'monetization' && <CreatorStudio session={session} onNotify={notify} onOpenPublishing={() => setScreen('studio')} onOpenFanClub={() => setScreen('fan-club')} />}
-          {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
+          {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><Phase12Centre session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
