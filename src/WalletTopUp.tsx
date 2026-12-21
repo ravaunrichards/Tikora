@@ -257,7 +257,7 @@ export default function WalletTopUp({
       const script = document.createElement('script');
       script.dataset.tikoraPaypalCardSdk = 'true';
       script.dataset.clientToken = data.clientToken;
-      script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(data.clientId) + '&components=card-fields&currency=USD&intent=capture';
+      script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(data.clientId) + '&client-token=' + encodeURIComponent(data.clientToken) + '&components=card-fields&currency=USD&intent=capture';
       script.async = true;
       script.onload = () => { if (!cancelled) setPaypalSdkReady(true); };
       script.onerror = () => { if (!cancelled) setCardFieldsError('PayPal card checkout could not load. Please use the secure PayPal checkout option.'); };
