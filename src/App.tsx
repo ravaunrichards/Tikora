@@ -2544,9 +2544,11 @@ function App() {
       else if (liveBattle) {
         setBackendBattleId(liveBattle.id)
         setBattleScore({ a: liveBattle.team_a_score, b: liveBattle.team_b_score })
+        setBattleEndsAt(liveBattle.ends_at ?? null)
         setBattle(true)
       } else {
         setBackendBattleId(null)
+        setBattleEndsAt(null)
         setBattle(false)
         setBattleScore({ a: 0, b: 0 })
       }
