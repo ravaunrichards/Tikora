@@ -9,7 +9,7 @@ const migration = await read('supabase/migrations/20261221160000_audio_asset_man
 const app = await read('src/App.tsx')
 
 test('all privileged management routes enforce database-backed admin authorization', () => {
-  for (const action of ['admin_catalogue','admin_asset_details','admin_categories','admin_category_update','admin_file_check','admin_asset_activation','admin_installation_update','admin_download_history']) {
+  for (const action of ['admin_catalogue','admin_asset_details','admin_categories','admin_category_update','admin_file_check','admin_asset_activation','admin_installation_update','admin_installation_health_update','admin_download_history']) {
     const i = api.indexOf("action === '" + action + "'")
     assert.notEqual(i, -1, action + ' route exists')
     assert.match(api.slice(i, i + 300), /requireAdmin\(\)/, action + ' requires admin')
@@ -52,6 +52,8 @@ test('activation is delegated to the verified version and commercial licence gat
 
 test('installation and download histories are auditable and mounted only in settings', () => {
   assert.match(api, /admin_installation_update/)
+  assert.match(api, /admin_installation_health_update/)
+  assert.match(migration, /operational_status in \\('unknown','operational','degraded','offline'\\)/)
   assert.match(api, /admin_download_history/)
   assert.match(admin, /Installation records/)
   assert.match(admin, /Download \/ preview events/)
