@@ -59,7 +59,7 @@ async function selfTest(){
  try{
   const file=path.join(dir,'fixture.wav')
   await execFile('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','sine=frequency=440:duration=1','-ar','44100','-ac','2','-c:a','pcm_s16le','-y',file],{timeout:30000})
-  const bytes=await readFile(file), expected={mime_type:'audio/wav',duration_ms:1000,sample_rate_hz:44100,channels:2,sha256:digest(bytes)}
+  const bytes=await readFile(file), expected={mime_type:'audio/wav',file_size_bytes:bytes.length,duration_ms:1000,sample_rate_hz:44100,channels:2,sha256:digest(bytes)}
   const result=await inspectBytes(bytes,expected,dir), failed=result.checks.filter(x=>!x.passed)
   if(failed.length)throw new Error('Self-test failed: '+failed.map(x=>x.check_name).join(', '))
   const corrupt=Buffer.from(bytes);corrupt[44]^=0xff;if(digest(corrupt)===expected.sha256)throw new Error('Corruption checksum guard failed')
