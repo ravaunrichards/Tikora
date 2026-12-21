@@ -10,6 +10,10 @@ const reversalMigration = await readFile(
   new URL('../supabase/migrations/20261221003000_phase9_wallet_refund_coin_reversal.sql', import.meta.url),
   'utf8',
 )
+const hardeningMigration = await readFile(
+  new URL('../supabase/migrations/20261221003100_phase9_reversal_idempotency_hardening.sql', import.meta.url),
+  'utf8',
+)
 const webhook = await readFile(
   new URL('../supabase/functions/_shared/paypal-wallet-webhook.ts', import.meta.url),
   'utf8',
@@ -136,5 +140,5 @@ test('PayPal event identifiers cannot be replayed with altered payloads', () => 
   assert.match(webhook, /payload_sha256/)
   assert.match(webhook, /reused with a different payload/)
   assert.match(reversalMigration, /where case_id = p_case_id/)
-  assert.match(reversalMigration, /Reversal event ID was already used for a different case or order/)
+  assert.match(hardeningMigration, /Reversal event ID was already used for a different case or order/)
 })
