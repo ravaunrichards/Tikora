@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const port = Number(process.env.PORT || 10000);
 const rawApi = String(process.env.API_BASE_URL || "").trim();
-const apiBase = rawApi ? (rawApi.startsWith("http://") || rawApi.startsWith("https://") ? rawApi : "https://" + rawApi) : "";
+const apiBase = rawApi ? (rawApi.startsWith("http://") || rawApi.startsWith("https://") ? rawApi : "http://" + rawApi) : "";
 const root = path.resolve(process.cwd(), process.env.FRONTEND_DIST_DIR || "dist");
 const mime = {
   ".html": "text/html; charset=utf-8",
