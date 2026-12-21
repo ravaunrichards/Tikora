@@ -16,7 +16,7 @@ Test rooms use a `tikora-test-` prefix, are not inserted into Tikora's public `l
 
 For Render Static Site:
 - Repository: `https://github.com/ravaunrichards/Tikora`
-- Branch: `feature/livekit-test-console`
+- Branch: `main`
 - Root Directory: `livekit-test-console`
 - Build Command: `echo "Static LiveKit test console - no build required"`
 - Publish Directory: `.`
