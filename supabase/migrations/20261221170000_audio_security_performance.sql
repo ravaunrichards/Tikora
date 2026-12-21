@@ -63,11 +63,12 @@ create table if not exists public.audio_asset_malware_scans (
   status text not null check (status in ('clean','infected','error','not_scanned')),
   scanner_name text not null,
   report_sha256 text check (report_sha256 is null or report_sha256 ~ '^[a-f0-9]{64}$'),
-  created_at timestamptz not null default now(),
-  unique(version_id)
+  created_at timestamptz not null default now()
 );
 create index if not exists audio_asset_malware_scans_status_idx
   on public.audio_asset_malware_scans(status, created_at desc);
+create index if not exists audio_asset_malware_scans_version_idx
+  on public.audio_asset_malware_scans(version_id, sha256, status, created_at desc);
 alter table public.audio_asset_malware_scans enable row level security;
 revoke all on public.audio_asset_malware_scans from public, anon, authenticated;
 grant select, insert on public.audio_asset_malware_scans to service_role;
