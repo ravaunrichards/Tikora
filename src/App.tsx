@@ -199,7 +199,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'meetwave', icon: 'video', label: 'MeetWave' },
-  { id: 'short-drama', icon: 'film', label: 'Short Drama' },
+  { id: 'short-drama', icon: 'video', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
