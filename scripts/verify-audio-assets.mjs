@@ -90,18 +90,23 @@ async function live(){
    checks.push(...await integrationChecks(categories,root))
    const passed=REQUIRED.every(n=>checks.find(c=>c.check_name===n)?.passed===true)
    const {error:saveErr}=await db.from('audio_asset_verification_checks').insert(checks.map(c=>({run_id:run.id,version_id:v.id,...c})));if(saveErr)throw saveErr
-   let lifecycle=licenceOk?'licence_approved':'licence_pending'
+   let lifecycle=v.acquired_at?'acquired':'discovered'
+   if(licenceOk){const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'licence_approved',p_run_id:null});if(error)throw error;lifecycle='licence_approved'}
+   else if(licence){const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'licence_pending',p_run_id:null});if(error)throw error;lifecycle='licence_pending'}
    if(passed){
-    lifecycle='validated';await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'validated',p_run_id:run.id})
-    await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'catalogued',p_run_id:run.id});lifecycle='catalogued'
+    for(const state of ['validated','catalogued']){
+     const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:state,p_run_id:run.id});if(error)throw error;lifecycle=state
+    }
+    const {error:verifiedError}=await db.from('audio_asset_versions').update({verification_status:'verified',verified_at:v.verified_at??new Date().toISOString()}).eq('id',v.id);if(verifiedError)throw verifiedError
     if(inst.some(x=>x.status==='installed')){
-     await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'installed',p_run_id:run.id});lifecycle='installed'
-     await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'playback_tested',p_run_id:run.id});lifecycle='playback_tested'
+     for(const state of ['installed','playback_tested']){
+      const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:state,p_run_id:run.id});if(error)throw error;lifecycle=state
+     }
      const eventChecks=checks.filter(c=>c.check_name==='production_event_integration')
-     if(eventChecks.length&&eventChecks.every(c=>c.passed)){await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'production_integrated',p_run_id:run.id});lifecycle='production_integrated'}
+     if(eventChecks.length&&eventChecks.every(c=>c.passed)){const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'production_integrated',p_run_id:run.id});if(error)throw error;lifecycle='production_integrated'}
     }
    }
-   await db.from('audio_asset_versions').update({lifecycle_status:lifecycle,verification_status:passed?'verified':v.verification_status,verified_at:passed?(v.verified_at??new Date().toISOString()):v.verified_at,last_verification_run_id:run.id,last_verification_at:new Date().toISOString()}).eq('id',v.id)
+   const {error:statusError}=await db.from('audio_asset_versions').update({lifecycle_status:lifecycle,last_verification_run_id:run.id,last_verification_at:new Date().toISOString()}).eq('id',v.id);if(statusError)throw statusError
    results.push({assetId:v.asset_id,versionId:v.id,title:asset?.title??v.original_filename,status:passed?'passed':'failed',lifecycleStatus:lifecycle,checks:checks.map(c=>({name:c.check_name,status:c.passed?'passed':'failed',observed:c.observed,errorCode:c.error_code})),error:downloadError})
   }catch(e){results.push({assetId:v.asset_id,versionId:v.id,title:asset?.title??v.original_filename,status:'failed',lifecycleStatus:'acquired',checks:checks.map(c=>({name:c.check_name,status:c.passed?'passed':'failed',observed:c.observed,errorCode:c.error_code})),error:safeError(e)})}
   finally{await rm(dir,{recursive:true,force:true})}
