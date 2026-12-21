@@ -17,6 +17,9 @@ function coins(value: number) {
 export default function AdminPromotionalGifts() {
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [recipients, setRecipients] = useState<Recipient[]>([])
+  const [activeUserCount, setActiveUserCount] = useState(0)
+  const [bulkCoins, setBulkCoins] = useState(100)
+  const [bulkNote, setBulkNote] = useState('')
   const [gifts, setGifts] = useState<Gift[]>([])
   const [recipientSearch, setRecipientSearch] = useState('')
   const [status, setStatus] = useState('active')
@@ -55,17 +58,24 @@ export default function AdminPromotionalGifts() {
     if (selectedRecipient && !rows.some(row => row.user_id === selectedRecipient.user_id)) setSelectedRecipient(null)
   }, [recipientSearch, status, selectedRecipient?.user_id])
 
+  const loadActiveUserCount = useCallback(async () => {
+    if (!supabase) return
+    const { data, error: resultError } = await supabase.rpc('admin_count_active_promotional_coin_recipients')
+    if (resultError) throw resultError
+    setActiveUserCount(Number(data ?? 0))
+  }, [])
+
   const refresh = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      await Promise.all([loadWalletAndGifts(), loadRecipients()])
+      await Promise.all([loadWalletAndGifts(), loadRecipients(), loadActiveUserCount()])
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load promotional gifting data.')
     } finally {
       setLoading(false)
     }
-  }, [loadWalletAndGifts, loadRecipients])
+  }, [loadWalletAndGifts, loadRecipients, loadActiveUserCount])
 
   useEffect(() => { void refresh() }, [refresh])
 
@@ -84,6 +94,8 @@ export default function AdminPromotionalGifts() {
   }), [gifts, giftSearch, giftCategory])
   const total = selectedGift ? selectedGift.coin_cost * quantity : 0
   const canSend = Boolean(selectedRecipient && selectedGift && selectedRecipient.account_status === 'active' && wallet && wallet.promotional_coins >= total && total > 0)
+  const bulkTotal = activeUserCount * bulkCoins
+  const canSendBulk = Boolean(wallet && activeUserCount > 0 && Number.isSafeInteger(bulkCoins) && bulkCoins >= 1 && bulkCoins <= 1000000000 && bulkTotal <= wallet.promotional_coins)
 
   async function refillReserve() {
     if (!supabase || busy) return
@@ -97,6 +109,30 @@ export default function AdminPromotionalGifts() {
       setNotice(result?.credited ? `Promotional reserve refilled by ${coins(result.credited)} coins.` : 'Promotional reserve is already at its maximum balance.')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Promotional reserve refill failed.')
+    } finally { setBusy(false) }
+  }
+
+  async function sendPromotionalCoinsToAll() {
+    if (!supabase || !canSendBulk || busy) return
+    const message = `Send ${coins(bulkCoins)} promotional coins to all ${coins(activeUserCount)} active users? Total reserve cost: ${coins(bulkTotal)} coins. This cannot be undone.`
+    if (!window.confirm(message)) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const { data, error: rpcError } = await supabase.rpc('admin_send_promotional_coins_to_all', {
+        p_campaign_id: crypto.randomUUID(),
+        p_coins_per_user: bulkCoins,
+        p_note: bulkNote.trim() || null,
+      })
+      if (rpcError) throw rpcError
+      const result = data as { recipient_count: number; coins_per_user: number; total_coins: number; already_processed?: boolean } | null
+      if (!result) throw new Error('The database did not confirm the promotional coin campaign.')
+      setNotice(result.already_processed
+        ? `This campaign was already processed: ${coins(result.recipient_count)} users received ${coins(result.coins_per_user)} coins each.`
+        : `Successfully credited ${coins(result.coins_per_user)} promotional coins to ${coins(result.recipient_count)} active users. Total distributed: ${coins(result.total_coins)} coins.`)
+      setBulkNote('')
+      await Promise.all([loadWalletAndGifts(), loadRecipients(), loadActiveUserCount()])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The promotional coin campaign could not be completed.')
     } finally { setBusy(false) }
   }
 
@@ -137,6 +173,23 @@ export default function AdminPromotionalGifts() {
       <div><strong>Administrator promotional reserve</strong><p>Refill restores the promotional bucket to its configured maximum without changing purchased coins.</p></div>
       <button type="button" onClick={() => void refillReserve()} disabled={busy || loading || (wallet?.promotional_coins ?? 0) >= RESERVE_LIMIT}>{busy ? 'Processing…' : 'Refill to maximum'}</button>
     </div>
+
+    <section className="apg-panel apg-bulk-panel">
+      <div className="apg-panel-heading"><div><h3>Send promotional coins to all users</h3><p>Run a platform-wide coin campaign from the official promotional reserve.</p></div><span>{coins(activeUserCount)} eligible users</span></div>
+      <div className="apg-bulk-summary">
+        <div><span>Eligible recipients</span><strong>{coins(activeUserCount)}</strong><small>Active accounts only; the sending administrator is excluded.</small></div>
+        <div><span>Promotional reserve</span><strong>{coins(wallet?.promotional_coins ?? 0)}</strong><small>Purchased coins are never used.</small></div>
+        <div><span>Campaign total</span><strong>{coins(bulkTotal)}</strong><small>{coins(bulkCoins)} coins × {coins(activeUserCount)} users</small></div>
+      </div>
+      <div className="apg-bulk-fields">
+        <label>Coins per user<input type="number" min={1} max={1000000000} step={1} value={bulkCoins} onChange={event => setBulkCoins(Number(event.target.value || 0))} /></label>
+        <label>Campaign note (optional)<input maxLength={240} value={bulkNote} onChange={event => setBulkNote(event.target.value)} placeholder="e.g. Tikora launch celebration" /></label>
+      </div>
+      {bulkTotal > (wallet?.promotional_coins ?? 0) && <p className="apg-insufficient">The campaign requires more promotional coins than the available reserve.</p>}
+      {activeUserCount === 0 && <p className="apg-footnote">There are currently no eligible active member accounts. The campaign will remain unavailable until users are eligible.</p>}
+      <button type="button" className="apg-send-button apg-bulk-button" onClick={() => void sendPromotionalCoinsToAll()} disabled={!canSendBulk || busy || loading}>{busy ? 'Processing platform-wide campaign…' : 'Send promotional coins to all active users'}</button>
+      <small className="apg-footnote">Each eligible user receives the same amount in their promotional wallet, a wallet ledger entry and an in-app notification. Banned, deactivated and suspended accounts are excluded. Campaign IDs prevent duplicate credits if a request is retried.</small>
+    </section>
 
     <div className="apg-workspace">
       <section className="apg-panel">

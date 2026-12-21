@@ -4616,6 +4616,14 @@ export type Database = {
         Args: { p_note?: string | null; p_quantity?: number; p_recipient_id: string; p_gift_id: string }
         Returns: Json
       }
+      admin_count_active_promotional_coin_recipients: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      admin_send_promotional_coins_to_all: {
+        Args: { p_campaign_id: string; p_coins_per_user: number; p_note?: string | null }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
