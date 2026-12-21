@@ -158,3 +158,5 @@ jobs:
             echo "- Database migrations: intentionally not auto-applied. Production activation documentation identifies pending migrations that require review and sequencing."
             echo "- Provider credentials/configuration: remain in their provider secret stores; this workflow never copies them into source control or browser bundles."
           } >> "$GITHUB_STEP_SUMMARY"
+
+# Branch-alignment preflight is intentionally required before production deploys.
