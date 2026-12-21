@@ -40,6 +40,7 @@ import OfflineVideos from './OfflineVideos'
 import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
+import { playPreferredAudio } from './lib/audio-assets'
 import VideoGiftTray from './VideoGiftTray'
 import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
@@ -47,6 +48,7 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
+import AudioLibrary from './AudioLibrary'
 import MeetWave from './MeetWave'
 import './public-profile.css'
 import './create-control.css'
@@ -1667,7 +1669,7 @@ function App() {
           setActiveGiftCelebration(hydratedEvents[0])
           // The sender already played the success cue in sendGift; only remote viewers play it here.
           if (giftSoundEnabled && hydratedEvents[0].senderId !== account?.user?.id) {
-            playTikoraGiftSound(hydratedEvents[0].coinsSpent, hydratedEvents[0].comboCount)
+            void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(hydratedEvents[0].coinsSpent, hydratedEvents[0].comboCount) })
           }
         }
       }
@@ -2504,13 +2506,17 @@ function App() {
         schema: 'public',
         table: 'user_notifications',
         filter: 'user_id=eq.' + userSession.user.id,
-      }, () => { if (!cancelled) void loadPersistentNotifications() })
+      }, (payload) => {
+        if (cancelled) return
+        if (payload.eventType === 'INSERT' && pushNotificationsEnabled) void playPreferredAudio('notifications')
+        void loadPersistentNotifications()
+      })
       .subscribe()
     return () => {
       cancelled = true
       void apiClient.removeChannel(channel)
     }
-  }, [session?.user.id])
+  }, [session?.user.id, pushNotificationsEnabled])
 
   useEffect(() => {
     const client = supabase
@@ -2930,6 +2936,7 @@ function App() {
   )
 
   function notify(message: string) {
+    void playPreferredAudio('interface_feedback')
     setToast(message)
     // Give users enough time to read connection and permission failures.
     window.setTimeout(() => setToast(''), 6500)
@@ -4138,7 +4145,7 @@ function App() {
         }
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
-        if (giftSoundEnabled) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1))
+        if (giftSoundEnabled) void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1)) })
         setGiftOpen(false)
         notify(
           gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent' +
@@ -4526,6 +4533,7 @@ function App() {
         ? await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', session.user.id)
         : await supabase.from('comment_likes').insert({ comment_id: commentId, user_id: session.user.id })
       if (result.error) throw result.error
+      if (!wasLiked) void playPreferredAudio('voice_reactions')
     } catch (error) {
       setCommentsByPost((current) => Object.fromEntries(Object.entries(current).map(([postId, rows]) => [
         postId,
@@ -5996,6 +6004,7 @@ function App() {
           </div>
           <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
+        <AudioLibrary session={session} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">GIFTING CONTROLS</div><h2>LIVE gift preferences</h2></div><span className="period-chip">Account-level</span></div>
           <div className="settings-toggle-list">
