@@ -72,7 +72,8 @@
     "check:phase12": "node scripts/check-phase12.mjs",
     "check:phase13": "node scripts/check-phase13.mjs",
     "check:phase14": "node scripts/check-phase14.mjs",
-    "check:phase15": "node scripts/check-phase15.mjs"
+    "check:phase15": "node scripts/check-phase15.mjs",
+    "check:phase16": "node scripts/check-phase16.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",

@@ -211,7 +211,18 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
     const standardAdminGuard = /perform\s+public\.require_tikora_admin\s*\(\s*\)/i.test(definition.body);
     const superAdminGuard = /role\s*=\s*'super_admin'/i.test(definition.body) &&
       /auth\.uid\s*\(\s*\)/i.test(definition.body);
-    assert.ok(standardAdminGuard || superAdminGuard, name + ' must enforce administrator or Super Admin authorization');
+    // Department-scoped RPCs may delegate authorization to the shared checker.
+    // Verify that the checker itself is a SECURITY DEFINER function with an
+    // authenticated-user check, a Super Admin bypass, and a department ACL lookup.
+    const departmentGuard = /public\.admin_check_department_access\s*\(/i.test(definition.body);
+    const helper = latest.get('admin_check_department_access');
+    const verifiedDepartmentGuard = departmentGuard && helper &&
+      /security\s+definer/i.test(helper.header) &&
+      /auth\.uid\s*\(\s*\)\s+is\s+null/i.test(helper.body) &&
+      /role\s*=\s*'super_admin'/i.test(helper.body) &&
+      /tikora_admin_department_access/i.test(helper.body);
+    assert.ok(standardAdminGuard || superAdminGuard || verifiedDepartmentGuard,
+      name + ' must enforce administrator, Super Admin, or verified department authorization');
 
     assert.match(definition.migration, new RegExp(String.raw`revoke\s+all\s+on\s+function\s+public\.${name}\(`, 'i'),
       name + ' must revoke default PUBLIC/anon execution');
