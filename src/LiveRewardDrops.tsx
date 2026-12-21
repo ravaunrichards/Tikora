@@ -87,10 +87,10 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
     onNotify(createType === 'goody_bag' ? 'Goody Bag launched. Viewers can enter before the draw closes.' : 'Treasure Box launched. Viewers can claim available rewards first-come, first-served.')
   }
 
-  async function act(drop: Drop, action: 'enter' | 'claim' | 'draw') {
+  async function act(drop: Drop, action: 'enter' | 'claim' | 'draw' | 'expire') {
     if (!supabase || !userId) { onNotify('Sign in to participate in LIVE rewards.'); return }
     setBusyId(drop.id)
-    const fn = action === 'enter' ? 'enter_tikora_live_goody_bag' : action === 'claim' ? 'claim_tikora_live_treasure_box' : 'draw_tikora_live_goody_bag_winners'
+    const fn = action === 'enter' ? 'enter_tikora_live_goody_bag' : action === 'claim' ? 'claim_tikora_live_treasure_box' : action === 'expire' ? 'expire_tikora_live_treasure_box' : 'draw_tikora_live_goody_bag_winners'
     const { data, error } = await (supabase as any).rpc(fn, { p_drop_id: drop.id })
     setBusyId('')
     if (error) { onNotify('LIVE reward action failed: ' + error.message); return }
@@ -128,7 +128,7 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
             ? isHost
               ? <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) > 0} onClick={() => void act(drop, 'draw')}>{remaining(drop) > 0 ? 'Draw available when timer ends' : 'Draw winners'}</button>
               : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0} onClick={() => void act(drop, 'enter')}>{busyId === drop.id ? 'Entering…' : 'Enter Goody Bag'}</button>
-            : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0 || Number(drop.claimed_count ?? 0) >= drop.winner_count} onClick={() => void act(drop, 'claim')}>{busyId === drop.id ? 'Claiming…' : Number(drop.claimed_count ?? 0) >= drop.winner_count ? 'All rewards claimed' : 'Open Treasure Box'}</button>}
+            : isHost && remaining(drop) <= 0\n              ? <button type="button" className="button button-primary full-button" disabled={busyId === drop.id} onClick={() => void act(drop, 'expire')}>{busyId === drop.id ? 'Closing…' : 'Close & refund unclaimed coins'}</button>\n              : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0 || Number(drop.claimed_count ?? 0) >= drop.winner_count} onClick={() => void act(drop, 'claim')}>{busyId === drop.id ? 'Claiming…' : Number(drop.claimed_count ?? 0) >= drop.winner_count ? 'All rewards claimed' : 'Open Treasure Box'}</button>}
         </article>)}
         <footer className="live-reward-footer"><span>Rewards are funded and settled by Tikora's server-side coin ledger.</span><button type="button" onClick={onOpenWallet}>◈ Wallet</button></footer>
       </section>
