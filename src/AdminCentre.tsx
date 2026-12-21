@@ -213,7 +213,8 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'livekit' as const, label: 'LiveKit Control' },
       { id: 'render' as const, label: 'Render Control' },
     ] : []),
-    { id: 'wallet', label: 'Wallet & coins' }, { id: 'promotional-gifts', label: 'Promotional Coins & Gifts' },
+    { id: 'wallet', label: 'Wallet & coins' },
+    ...(role === 'super_admin' ? [{ id: 'promotional-gifts' as const, label: 'Promotional Coins & Gifts' }] : []),
   ]
 
   return <section className="admin-centre">
