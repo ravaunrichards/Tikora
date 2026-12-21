@@ -5,7 +5,7 @@
 The live worker enumerates every immutable audio version with `acquired_at` set. It downloads each private object using the Supabase service client, writes it to a private temporary file, and independently checks:
 
 1. Object/file exists and is non-empty.
-2. Local file can be read completely.
+2. Local file can be read completely and matches the registered byte size.
 3. FFprobe identifies an audio stream and a container compatible with the declared MIME type.
 4. Actual duration matches stored duration within max(500 ms, 2%).
 5. Actual sample rate matches stored sample rate.
@@ -13,7 +13,7 @@ The live worker enumerates every immutable audio version with `acquired_at` set.
 7. FFmpeg decodes the entire audio stream with `-xerror` to a null output.
 8. SHA-256 of the downloaded bytes matches the immutable version digest.
 9. Catalogue metadata, immutable version metadata, provenance fields and category links are consistent.
-10. A licence record is verified, has a verification timestamp, and permits commercial use and redistribution.
+10. A licence record is verified, has a verification timestamp, permits commercial use and redistribution, and has required attribution evidence.
 11. The private Storage object can be downloaded by the trusted verification worker.
 12. The AudioLibrary adapter exists; event-specific production integration is checked against known callsites for telephone/video-call ringtones, notifications, messages, voice reactions, virtual gifts and interface feedback.
 
@@ -57,15 +57,11 @@ npm run audio:verify
 
 Run this only from a trusted worker/administrator environment. Never place the service-role key in frontend configuration, commit it, or paste it into chat. The worker requires `ffprobe` and `ffmpeg` on PATH. It creates a run record, saves individual check evidence, updates lifecycle state only after required evidence passes, and prints/stores a JSON report. A non-zero exit code indicates one or more failed assets or a missing live configuration.
 
-## Reporting
+## Reporting and scheduling
 
-The database stores:
-- Run status, start/end timestamps and aggregate counts.
-- Per-asset/per-version check result, observed values and sanitized error codes.
-- Full JSON report for inspection and export.
-- Latest lifecycle state and verification timestamp on each immutable version.
+The database stores run status, start/end timestamps, aggregate counts, per-asset/per-version check results, observed values, sanitized error codes, full JSON report and latest lifecycle state. The admin console exposes recent run reports.
 
-The admin console exposes recent run reports. No secrets, signed URLs or raw audio bytes are included in reports.
+A daily GitHub Actions workflow is scheduled at 04:17 UTC. It runs the live scan only when repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured; otherwise it explicitly skips and records a workflow notice. When configured, it uploads the JSON report as a 30-day workflow artifact. The schedule does not deploy the migration or create missing production assets.
 
 ## Integration scope and known gaps
 
