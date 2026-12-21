@@ -37,7 +37,7 @@ The migration is not applied to production in this delivery. The repository main
 - Authenticated meeting lifecycle API: create, list, join, leave, end.
 - Server-side LiveKit project credential check before a join token is issued.
 - Room-scoped, 30-minute LiveKit participant token.
-- Microphone and camera controls, participant video tiles, meeting chat.
+- Microphone, camera and screen-sharing controls, participant video/screen-share tiles, meeting chat with Realtime updates.
 - Database schema and RLS baseline, including a service-role-only row-locked join RPC.
 - CI Deno type-check registration and MeetWave contract checks.
 
@@ -48,7 +48,7 @@ The migration is not applied to production in this delivery. The repository main
 - The migration is committed but not applied to production pending migration-history sequencing.
 - The meeting API function must be deployed only after its migration is applied.
 - The first screen does not yet provide a complete invitation management UI, waiting-room moderation UI, recording consent workflow, recording processing, captions, transcription, webinar registration, breakout controls, whiteboard collaboration, organization administration, billing entitlements or comprehensive MeetWave settings.
-- The current chat endpoint supports authenticated send/list operations but has no Supabase Realtime subscription yet.
+- Meeting chat supports authenticated send/list operations and Supabase Realtime INSERT delivery for active meeting members.
 - No end-to-end encryption claim is made.
 - No Render service is created or deployed by this foundation branch. A dedicated service should be justified by measured traffic and isolation requirements, not created before there is a stable backend workload.
 
