@@ -330,6 +330,28 @@ revoke all on function public.tikora_refresh_team_achievement_progress() from pu
 grant execute on function public.tikora_refresh_team_achievement_progress() to authenticated;
 
 -- All privileged review, scoring and reward writes are server-side/admin-only.
+create or replace function public.tikora_admin_get_rangers_config()
+returns table(enabled boolean,eligibility_rules jsonb,responsibilities jsonb,progression_rules jsonb,reward_rules jsonb,rules_version integer,approved_at timestamptz)
+language plpgsql stable security definer set search_path='' set row_security=off as $
+begin
+ perform public.require_tikora_admin();
+ return query select c.enabled,c.eligibility_rules,c.responsibilities,c.progression_rules,c.reward_rules,c.rules_version,c.approved_at
+ from public.tikora_rangers_programme_config c where c.id=true;
+end $;
+revoke all on function public.tikora_admin_get_rangers_config() from public,anon;
+grant execute on function public.tikora_admin_get_rangers_config() to authenticated;
+
+create or replace function public.tikora_admin_list_rangers_applications(p_status text default 'pending')
+returns table(id uuid,user_id uuid,statement text,status text,created_at timestamptz,review_note text)
+language plpgsql stable security definer set search_path='' set row_security=off as $
+begin
+ perform public.require_tikora_admin();
+ return query select a.id,a.user_id,a.statement,a.status,a.created_at,a.review_note
+ from public.tikora_rangers_applications a where p_status='all' or a.status=p_status order by a.created_at;
+end $;
+revoke all on function public.tikora_admin_list_rangers_applications(text) from public,anon;
+grant execute on function public.tikora_admin_list_rangers_applications(text) to authenticated;
+
 create or replace function public.tikora_admin_review_rangers(p_application_id uuid,p_approve boolean,p_role text default 'ranger',p_note text default null)
 returns boolean language plpgsql security definer set search_path='' set row_security=off as $$
 declare v_app public.tikora_rangers_applications%rowtype;
