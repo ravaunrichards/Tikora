@@ -46,6 +46,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
   const [error, setError] = useState('')
   const [replacementFile, setReplacementFile] = useState<File | null>(null)
   const [attributionEdits, setAttributionEdits] = useState<Record<string,string>>({})
+  const [categoryEdits, setCategoryEdits] = useState<Record<string,{name:string;description:string}>>({})
   const [replacement, setReplacement] = useState({ durationMs: '', sampleRateHz: '44100', channels: '2', licenceName: '', licenceUrl: '', sourcePageUrl: '', downloadPageUrl: '', sourceName: '', commercialUseAllowed: false, redistributionAllowed: false, modificationAllowed: false, attributionRequired: true, attributionText: '', copyrightOwner: '' })
 
   const refresh = useCallback(async () => {
@@ -219,7 +220,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
         </div>
       </div>
     </>}
-    {tab==='categories' && <div className="audio-admin-category-list">{categories.map(c=><div className="audio-admin-record" key={c.category_id}><div><strong>{c.display_name}</strong><small>{c.category_id} · {c.description}</small></div><label><input type="checkbox" checked={c.is_enabled} onChange={e=>void run('admin_category_update',{categoryId:c.category_id,displayName:c.display_name,description:c.description,enabled:e.target.checked},'Category setting updated.')} /> Enabled</label></div>)}</div>}
+    {tab==='categories' && <div className="audio-admin-category-list">{categories.map(c=><div className="audio-admin-record" key={c.category_id}><div className="audio-admin-category-edit"><strong>{c.category_id}</strong><input aria-label={'Category display name '+c.category_id} value={categoryEdits[c.category_id]?.name??c.display_name} onChange={e=>setCategoryEdits(v=>({...v,[c.category_id]:{name:e.target.value,description:v[c.category_id]?.description??c.description}}))} /><input aria-label={'Category description '+c.category_id} value={categoryEdits[c.category_id]?.description??c.description} onChange={e=>setCategoryEdits(v=>({...v,[c.category_id]:{name:v[c.category_id]?.name??c.display_name,description:e.target.value}}))} /><button type="button" disabled={busy} onClick={()=>void run('admin_category_update',{categoryId:c.category_id,displayName:categoryEdits[c.category_id]?.name??c.display_name,description:categoryEdits[c.category_id]?.description??c.description,enabled:c.is_enabled},'Category metadata updated.')}>Save details</button></div><label><input type="checkbox" checked={c.is_enabled} onChange={e=>void run('admin_category_update',{categoryId:c.category_id,displayName:categoryEdits[c.category_id]?.name??c.display_name,description:categoryEdits[c.category_id]?.description??c.description,enabled:e.target.checked},'Category availability updated.')} /> Enabled</label></div>)}</div>}
     {tab==='downloads' && <div className="audio-admin-category-list">{downloads.length===0?<p className="studio-muted">No preview/download URL events recorded.</p>:downloads.map((d,i)=><div className="audio-admin-record" key={String(d.id??i)}><span>{String(d.event_type)} · {String(d.outcome)} · asset {String(d.asset_id)} · {new Date(String(d.created_at)).toLocaleString()}</span></div>)}</div>}
   </section>
 }
