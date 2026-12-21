@@ -238,7 +238,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       )}
       {tab === 'LIVE' && <div className="discovery-live-list">
         {liveRows.map((room) => <article className="discovery-live-row" key={room.room_id}>
-          <div className="discovery-live-avatar"><ProfileAvatar name={room.host_display_name} url={room.avatar_url} /></div>
+          <ProfileAvatar name={room.host_display_name} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
           <div><strong>{room.room_title}</strong><small>@{room.host_username} · {room.room_mode.replaceAll('_',' ')}</small><small>{Number(room.viewer_count).toLocaleString()} viewers · {Number(room.gift_coins).toLocaleString()} gift coins</small></div>
           <button onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
         </article>)}
