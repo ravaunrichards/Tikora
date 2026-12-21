@@ -41,10 +41,10 @@ Use categories `ringtones`, `video_call_ringtones`, `notifications`, and `messag
 
 ### Secure upload sequence
 
-1. Admin calls `upload_init` and receives `assetId`, `uploadId`, object `path`, signed upload `token` and `signedUrl`.
+1. Admin calls `upload_init` and receives `assetId`, `uploadId`, object `path`, signed upload `token` and `signedUrl`. A server-side, two-hour, single-use upload session binds the asset, version, MIME type, object path and administrator identity.
 2. Admin client uploads bytes to the private bucket using `supabase.storage.from('tikora-audio').uploadToSignedUrl(path, token, file, { contentType: mimeType })`.
 3. Admin calls `upload_complete` with the session identifiers and provenance/licence/technical metadata.
-4. The function reads the stored object with server credentials, calculates SHA-256 from the actual bytes, checks duplicates, and writes pending records.
+4. The function reads the stored object with server credentials, validates the audio file signature, calculates SHA-256 from the actual bytes, checks duplicates, and calls a service-role-only SQL function that atomically registers pending asset/version/licence/category/attribution records and consumes the upload session. If registration fails, the object is removed; cleanup failures are surfaced for operator attention.
 5. Assets remain unavailable. Licence review alone does not mark the recording technically verified or activate it. A trusted FFmpeg/FFprobe validation workflow must verify duration, sample rate, channels, codec and file integrity before the Phase 9 service-role activation procedure can be used.
 
 Upload paths are unique per version and are never overwritten. The signed upload token is a temporary bearer capability; treat it as a secret and do not log or share it.
