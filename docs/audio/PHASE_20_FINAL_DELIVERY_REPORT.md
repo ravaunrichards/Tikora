@@ -41,7 +41,7 @@ This is an acceptance report only. It does not contain implementation code, acqu
 ## CI and test evidence
 
 - Phase 17 workflow run #27 was previously reported successful for its synthetic audio verification, contract checks and TypeScript checks. The manual real-asset E2E workflow was not run with approved production audio and dedicated test identities.
-- Phase 18 workflow run #31 previously failed during JavaScript syntax validation. The Phase 18 branch was subsequently changed in commits `70d5588bce02a255adbe35d79e4fa59c8f047abf` and `d3c0d28f3555338d2719478542a759296abcf5e1`. No successful complete workflow rerun was found for the latest Phase 18 head.
+- Phase 18 workflow run #31 previously failed during JavaScript syntax validation. The Phase 18 branch was subsequently changed in commits `70d5588bce02a255adbe35d79e4fa59c8f047abf` and `d3c0d28f3555338d2719478542a759296abcf5e1`. The next run (#50794995303) passed both syntax checks but failed two Phase 18 contract assertions: the tests expected direct query strings instead of the table registry actually used, and expected unacquired versions to be classified as blocked. I corrected the implementation so unacquired versions are explicitly blocked rather than treated as corrupt, corrected duplicate-group summary handling, and aligned the contract tests with the actual table registry. These changes are in commits `2b93402c9327f6b0e7d9b5cf43e5f2401f9af7f1` and `05d9ae14cc5139f564fd8be366449e45175a87bf`. The full rerun #50795383898 is queued; no pass is claimed yet.
 - Phase 19 PR #320 had one completed successful browser-smoke check, while the build and Android APK checks were still in progress at the time of inspection. Do not treat the PR as fully green until every required check has completed successfully.
 - No evidence was established for a complete backend build, production database migration, live Storage/RLS acceptance, malware scanner integration, real approved asset playback, or receiver-side event-delivery suite.
 
@@ -94,13 +94,15 @@ These are existing live deployments, not deployments of the Phase 16–19 audio 
 |---|---|
 | Phase 20 release review report | Prepared in this branch |
 | Feature branch | Created |
-| Commit and push | Report committed to GitHub branch |
-| Phase 20 pull request | To be created from this branch |
+| Commit and push | Report committed and pushed; head `43f4610f06e7304881911ad13426c6053f8d3a85` at PR creation |
+| Phase 20 pull request | [#321 — open](https://github.com/ravaunrichards/Tikora/pull/321) |
 | Phase 9–18 integration PRs | Open; stacked dependencies |
 | Phase 19 PR #320 | Open; documentation-only |
 | Merge | Not performed |
 | Production deployment | Not performed |
 | Production audio verification | Not performed |
 | Production release authorization | **HOLD / NO-GO** |
+
+**Phase 20 PR #321:** https://github.com/ravaunrichards/Tikora/pull/321. Its initial CI runs were still in progress during this assessment; a later report-only commit will trigger updated checks. The Phase 18 full CI rerun #50795383898 is queued.
 
 **Final decision:** Do not merge the stacked audio PRs as a batch and do not deploy the audio system to production until the release blockers above are closed with inspectable evidence. This report does not claim the system is complete or 100% operational.
