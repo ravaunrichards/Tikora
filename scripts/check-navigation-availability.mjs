@@ -11,7 +11,7 @@ const styles = readFileSync('src/styles.css', 'utf8')
 const navigationBlock = app.match(/const navigation:\s*\{[\s\S]*?\}\[\]\s*=\s*\[([\s\S]*?)\n\]/)
 if (!navigationBlock) fail('The primary navigation registry could not be found.')
 
-for (const id of ['home', 'discover', 'league', 'gifts', 'inbox', 'profile', 'more']) {
+for (const id of ['home', 'discover', 'league', 'gifts', 'inbox', 'profile', 'more', 'short-drama']) {
   if (!navigationBlock[1].includes(`id: '${id}'`)) {
     fail(`Existing primary destination "${id}" was removed from the menu registry.`)
   }
