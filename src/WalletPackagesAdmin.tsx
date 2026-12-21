@@ -20,6 +20,10 @@ const emptyPackage = { label: '', coins: '1000', amount: '', currency_code: 'USD
 export default function WalletPackagesAdmin() {
   const [rows,setRows] = useState<PackageRow[]>([])
   const [financialCases,setFinancialCases] = useState<FinancialCase[]>([])
+  const [grantUserId,setGrantUserId] = useState('')
+  const [grantCoins,setGrantCoins] = useState('100')
+  const [grantNote,setGrantNote] = useState('')
+  const [grantRequestId,setGrantRequestId] = useState<string | null>(null)
   const [pricing,setPricing] = useState<Pricing>(emptyPricing)
   const [draft,setDraft] = useState(emptyPackage)
   const [editingId,setEditingId] = useState<string | null>(null)
@@ -61,6 +65,26 @@ export default function WalletPackagesAdmin() {
     setLoading(false)
   },[])
   useEffect(() => { void load() },[load])
+
+  async function grantPromotionalCoins(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || busy) return
+    const requestId = grantRequestId ?? crypto.randomUUID()
+    setGrantRequestId(requestId)
+    setBusy(true); setError(''); setNotice('')
+    const { data, error: grantError } = await (supabase as any).rpc('credit_tikora_promotional_coins', {
+      p_user_id: grantUserId.trim(),
+      p_coins: Number(grantCoins),
+      p_idempotency_key: requestId,
+      p_note: grantNote.trim() || 'Tikora promotional reward',
+    })
+    if (grantError) setError(grantError.message)
+    else {
+      setNotice('Promotional coins credited. New total balance: ' + Number(data).toLocaleString() + ' coins.')
+      setGrantUserId(''); setGrantCoins('100'); setGrantNote(''); setGrantRequestId(null)
+    }
+    setBusy(false)
+  }
 
   async function updateFinancialCase(item: FinancialCase, status: string) {
     if (!supabase || busy || item.status === status) return
@@ -168,6 +192,16 @@ export default function WalletPackagesAdmin() {
         <label>Maximum coins<input required type="number" min="1" step="1" value={pricing.max_custom_coins} onChange={e=>setPricing({...pricing,max_custom_coins:Number(e.target.value)})} /></label>
         <label className="wallet-admin-check"><input type="checkbox" checked={pricing.custom_enabled} onChange={e=>setPricing({...pricing,custom_enabled:e.target.checked})} /> Enable custom purchases</label>
         <div className="wallet-admin-actions"><button type="submit" disabled={busy}>Save custom pricing</button></div>
+      </form>
+    </section>
+    <section className="wallet-admin-panel">
+      <h3>Promotional coin grants</h3>
+      <p>Grant non-purchased promotional coins to an account. Each request uses a stable idempotency key so retrying after a network timeout cannot credit the same grant twice.</p>
+      <form className="wallet-admin-form" onSubmit={grantPromotionalCoins}>
+        <label>Recipient account ID<input required value={grantUserId} onChange={event=>setGrantUserId(event.target.value)} placeholder="Supabase user UUID" /></label>
+        <label>Promotional coins<input required type="number" min="1" max="100000000" step="1" value={grantCoins} onChange={event=>setGrantCoins(event.target.value)} /></label>
+        <label>Reason / audit note<input maxLength={240} value={grantNote} onChange={event=>setGrantNote(event.target.value)} placeholder="Creator reward, event bonus…" /></label>
+        <div className="wallet-admin-actions"><button type="submit" disabled={busy || !grantUserId.trim() || !Number.isSafeInteger(Number(grantCoins)) || Number(grantCoins) < 1}>{busy ? 'Processing…' : 'Grant promotional coins'}</button></div>
       </form>
     </section>
     <section className="wallet-admin-panel">
