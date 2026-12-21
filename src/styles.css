@@ -2913,12 +2913,15 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .livekit-participant-video video,
 .livekit-stage-video {
   display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
   object-fit: cover;
   object-position: center;
+  background: #070914;
 }
 .livekit-participant-video video {
   position: absolute;
