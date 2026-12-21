@@ -75,3 +75,9 @@ test('refund, reversal and dispute notifications are stored as auditable cases',
   assert.match(webhook, /wallet_financial_cases/)
   assert.match(webhook, /wallet_financial_audit/)
 })
+
+test('financial cases are admin-readable and admin status changes are audited', () => {
+  assert.match(migration, /admins can inspect wallet financial cases/)
+  assert.match(migration, /admin_update_wallet_financial_case/)
+  assert.match(migration, /financial_case_/)
+})
