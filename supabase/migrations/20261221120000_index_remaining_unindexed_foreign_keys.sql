@@ -61,7 +61,7 @@ BEGIN
     ('media_processing_jobs','media_processing_jobs_owner_id_idx'),
     ('post_draft_media_items','post_draft_media_items_owner_id_idx'),
     ('post_media_items','post_media_items_owner_id_idx'),
-    ('post_recommendation_feedback','post_recommendation_feedback_post_id_idx'),
+    ('post_recommendation_feedback','post_recommendation_feedback_post_id_idx')
   ) expected(table_name,index_name)
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_indexes i
