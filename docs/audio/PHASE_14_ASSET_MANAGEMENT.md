@@ -10,7 +10,7 @@ Adds an administrator-only audio asset management console to Settings and extend
 - **Categories:** view the category registry and enable/disable existing categories or update their display name and description. Stable category IDs and historical asset links are retained.
 - **Asset details:** source/provenance, categories, current version, technical metadata, checksum, licence permissions, attribution, review status and timestamps.
 - **Licence review:** administrators can approve or reject a licence record. Approval requires both commercial-use and redistribution permissions. Licence review does not technically verify or activate the recording.
-- **Attribution:** displays per-version attribution records and required credit alongside licence/source references.
+- **Attribution:** displays and edits per-version creator/required-credit records alongside immutable source and licence references.
 - **Duplicate detection:** SHA-256 duplicate lookup is available; upload completion also hashes stored bytes and rejects duplicate content before registration.
 - **File integrity / broken-file checks:** administrator-triggered check downloads the stored object server-side, computes SHA-256 from actual bytes, checks expected size and declared container signature, and records an immutable audit row. A missing/corrupt current version is quarantined and deactivated. A failed historical version check does not disable a different current version.
 - **Downloads:** administrator can inspect preview/download URL issuance and confirmed-download event records. An issued signed URL is not represented as a completed download.
