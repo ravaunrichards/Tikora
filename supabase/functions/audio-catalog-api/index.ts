@@ -81,7 +81,8 @@ Deno.serve(async (request: Request) => {
       const query = textField(body.query, 80) ?? ''
       const category = textField(body.category, 48) ?? ''
       const limit = Math.min(50, positiveInt(body.limit ?? 20, 50) ?? 20)
-      const offset = Math.min(500, positiveInt(body.offset ?? 1, 500) ? Number(body.offset) : 1) - 1
+      const offsetValue = body.offset === undefined ? 0 : Number(body.offset)
+      const offset = Number.isSafeInteger(offsetValue) && offsetValue >= 0 ? Math.min(500, offsetValue) : 0
       if (category && !/^[a-z0-9_]{2,48}$/.test(category)) return reply({ error: 'Invalid category.' }, 400)
       let q = userClient.from('audio_assets').select(PUBLIC_ASSET_FIELDS, { count: 'exact' })
         .eq('is_active', true).eq('availability_status', 'available').eq('verification_status', 'verified')
@@ -154,7 +155,7 @@ Deno.serve(async (request: Request) => {
         versionNumber = (versions?.[0]?.version_number ?? 0) + 1
       }
       const uploadId = crypto.randomUUID()
-      const path = `assets/${assetId}/${uploadId}.${ext}`
+      const path = `assets/${assetId}/${uploadId}.audio`
       const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false })
       if (error || !data?.token || !data?.signedUrl) {
         console.error('[audio-catalog-api] Signed upload URL failed:', error?.message)
@@ -194,7 +195,7 @@ Deno.serve(async (request: Request) => {
           categories.length < 1 || categories.length > 10 || categories.some(c => !/^[a-z0-9_]{2,48}$/.test(c))) {
         return reply({ error: 'Upload metadata is incomplete or invalid.' }, 400)
       }
-      const path = `assets/${assetId}/${uploadId}.${ext}`
+      const path = `assets/${assetId}/${uploadId}.audio`
       const { data: object, error: downloadError } = await admin.storage.from(BUCKET).download(path)
       if (downloadError || !object) return reply({ error: 'Uploaded audio file is missing or not yet available.' }, 404)
       if (object.size <= 0 || object.size > MAX_UPLOAD_BYTES) {
@@ -211,68 +212,25 @@ Deno.serve(async (request: Request) => {
         await admin.storage.from(BUCKET).remove([path])
         return reply({ error: 'Duplicate audio content detected.', duplicateVersionId: duplicate.version_id, sha256: digest }, 409)
       }
-      const { data: knownAsset, error: assetLookupError } = await admin.from('audio_assets').select('id,title')
-        .eq('id', assetId).maybeSingle()
-      if (assetLookupError) throw assetLookupError
-      if ((versionNumber === 1 && knownAsset) || (versionNumber > 1 && !knownAsset)) {
-        await admin.storage.from(BUCKET).remove([path])
-        return reply({ error: 'Asset/version state does not match this upload session.' }, 409)
+      const registration = {
+        assetId, versionNumber, path, originalFilename, mimeType: mime, fileSizeBytes: object.size,
+        durationMs, sampleRateHz, channels, sha256: digest, title,
+        description: textField(body.description, 2000) ?? '', sourceName, sourcePageUrl: sourceUrl,
+        downloadPageUrl: downloadUrl, categories: [...new Set(categories)], tags,
+        licenceName, licenceVersion, licenceUrl, commercialUseAllowed: commercial,
+        redistributionAllowed: redistribution, modificationAllowed: modification,
+        attributionRequired, attributionText, copyrightOwner, createdBy: auth.user.id,
       }
-      const { data: categoryRows, error: categoryError } = await admin.from('audio_asset_categories')
-        .select('category_id').in('category_id', categories).eq('is_enabled', true)
-      if (categoryError) throw categoryError
-      if ((categoryRows?.length ?? 0) !== new Set(categories).size) {
-        await admin.storage.from(BUCKET).remove([path])
-        return reply({ error: 'One or more audio categories are unknown or disabled.' }, 400)
-      }
-      const createdAt = new Date().toISOString()
-      if (!knownAsset) {
-        const { error } = await admin.from('audio_assets').insert({
-          id: assetId, title, description: textField(body.description, 2000) ?? '',
-          original_filename: originalFilename, source_name: sourceName, source_page_url: sourceUrl,
-          download_page_url: downloadUrl, storage_path: path, mime_type: mime, file_size_bytes: object.size,
-          duration_ms: durationMs, sample_rate_hz: sampleRateHz, channels, sha256: digest,
-          categories, tags, licence_name: licenceName, licence_version: licenceVersion || null,
-          licence_url: licenceUrl, attribution_text: attributionText || null, copyright_owner: copyrightOwner || null,
-          commercial_use_allowed: commercial, redistribution_allowed: redistribution, modification_allowed: modification,
-          attribution_required: attributionRequired, verification_status: 'pending', is_active: false,
-        })
-        if (error) throw error
-      }
-      const { data: parentRows, error: parentError } = await admin.from('audio_asset_versions')
-        .select('id').eq('asset_id', assetId).order('version_number', { ascending: false }).limit(1)
-      if (parentError) throw parentError
-      const { data: version, error: versionInsertError } = await admin.from('audio_asset_versions').insert({
-        asset_id: assetId, version_number: versionNumber, storage_path: path, original_filename: originalFilename,
-        mime_type: mime, file_size_bytes: object.size, duration_ms: durationMs, sample_rate_hz: sampleRateHz,
-        channels, sha256: digest, verification_status: 'pending', acquired_at: createdAt,
-        parent_version_id: parentRows?.[0]?.id ?? null, created_by: auth.user.id,
-      }).select('id').single()
-      if (versionInsertError || !version) throw versionInsertError ?? new Error('Version metadata insert failed.')
-      const { error: checksumError } = await admin.from('audio_asset_checksums').insert({
-        version_id: version.id, digest, verified_at: createdAt,
+      const { data: registered, error: registerError } = await admin.rpc('register_audio_asset_upload', {
+        p_payload: registration,
       })
-      if (checksumError) throw checksumError
-      const { error: licenceError } = await admin.from('audio_asset_licences').insert({
-        asset_id: assetId, version_id: version.id, licence_name: licenceName, licence_version: licenceVersion || null,
-        licence_url: licenceUrl, commercial_use_allowed: commercial, redistribution_allowed: redistribution,
-        modification_allowed: modification, attribution_required: attributionRequired,
-        attribution_text: attributionText || null, copyright_owner: copyrightOwner || null, review_status: 'pending',
-      })
-      if (licenceError) throw licenceError
-      const links = categories.map(category_id => ({ asset_id: assetId, category_id }))
-      const { error: linkError } = await admin.from('audio_asset_category_links').insert(links)
-      if (linkError) throw linkError
-      if (attributionText || copyrightOwner) {
-        const { error } = await admin.from('audio_asset_attributions').insert({
-          asset_id: assetId, version_id: version.id, creator_name: copyrightOwner || null,
-          asset_title: title, source_url: sourceUrl, licence_name: licenceName, licence_url: licenceUrl,
-          required_credit: attributionText || null,
-        })
-        if (error) throw error
+      if (registerError || !registered?.version_id) {
+        await admin.storage.from(BUCKET).remove([path])
+        console.error('[audio-catalog-api] Atomic registration failed:', registerError?.message ?? 'No version returned')
+        return reply({ error: 'Audio metadata could not be registered; the uploaded object was cleaned up.' }, 422)
       }
       return reply({
-        accepted: true, assetId, versionId: version.id, versionNumber, sha256: digest,
+        accepted: true, assetId, versionId: registered.version_id, versionNumber, sha256: digest,
         fileSizeBytes: object.size, status: 'pending_verification',
         note: 'The byte checksum was computed from the stored object. Technical metadata and licence claims remain pending review; this asset is not available to users.',
       }, 201)
