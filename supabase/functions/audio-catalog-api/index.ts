@@ -401,6 +401,21 @@ Deno.serve(async (request: Request) => {
       return reply({ asset: data })
     }
 
+    if (action === 'admin_attribution_update') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const attributionId = body.attributionId
+      const creatorName = textField(body.creatorName, 160) ?? ''
+      const requiredCredit = textField(body.requiredCredit, 1000) ?? ''
+      const modificationsDescription = textField(body.modificationsDescription, 1000) ?? ''
+      if (!isUuid(attributionId)) return reply({ error: 'A valid attribution record ID is required.' }, 400)
+      const { data, error } = await admin.from('audio_asset_attributions').update({
+        creator_name: creatorName || null, required_credit: requiredCredit || null,
+        modifications_description: modificationsDescription || null,
+      }).eq('id', attributionId).select('id,asset_id,version_id,creator_name,required_credit,modifications_description,source_url,licence_url').single()
+      if (error) throw error
+      return reply({ attribution: data })
+    }
+
     if (action === 'admin_installation_update') {
       if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
       const assetId = body.assetId
