@@ -66,6 +66,11 @@
             <button id="leaveBtn" class="control danger" type="button" disabled>Leave LIVE</button>
             <button id="closeRoomBtn" class="control danger hidden" type="button" disabled>End test room</button>
           </div>
+          <div class="chat-test">
+            <div class="chat-heading"><strong>LiveKit data-channel chat</strong><span class="muted">Messages are sent directly through the LiveKit room.</span></div>
+            <div id="chatMessages" class="chat-messages"><span class="muted">No test messages yet.</span></div>
+            <div class="chat-compose"><input id="chatInput" type="text" maxlength="500" placeholder="Send a test message to everyone in this room" /><button id="sendChatBtn" class="button secondary" type="button" disabled>Send</button></div>
+          </div>
           <p class="fine-print">Camera, microphone and screen sharing require browser permissions. Use HTTPS and allow access when prompted. Screen sharing availability depends on the browser and device.</p>
         </div>
       </section>
