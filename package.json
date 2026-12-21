@@ -71,7 +71,9 @@
     "test:audio-integration": "node scripts/test-audio-service-integration.mjs",
     "audio:verify": "node scripts/verify-audio-assets.mjs --live",
     "audio:verify:self-test": "node scripts/verify-audio-assets.mjs --self-test",
-    "test:e2e:audio": "node scripts/test-audio-e2e.mjs"
+    "test:e2e:audio": "node scripts/test-audio-e2e.mjs",
+    "audio:troubleshoot": "node scripts/troubleshoot-audio-system.mjs",
+    "audio:troubleshoot:repair": "node scripts/troubleshoot-audio-system.mjs --repair"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
