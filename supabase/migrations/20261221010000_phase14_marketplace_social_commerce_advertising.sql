@@ -1499,3 +1499,29 @@ begin
 end; $$;
 revoke all on function public.marketplace_open_dispute(uuid,text) from public,anon;
 grant execute on function public.marketplace_open_dispute(uuid,text) to authenticated;
+
+
+alter table public.marketplace_disputes add column if not exists reviewed_by uuid references public.profiles(id);
+alter table public.marketplace_disputes add column if not exists reviewed_at timestamptz;
+alter table public.marketplace_disputes add column if not exists review_note text;
+
+create or replace function public.marketplace_admin_resolve_dispute(p_dispute_id uuid,p_status text,p_note text default '')
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_order_id uuid;
+begin
+ perform public.require_tikora_admin();
+ if p_status not in ('won','lost','resolved','closed') then raise exception 'Invalid dispute resolution'; end if;
+ update public.marketplace_disputes set status=p_status,reviewed_by=auth.uid(),reviewed_at=now(),review_note=left(coalesce(p_note,''),2000),updated_at=now()
+ where id=p_dispute_id and status in ('open','under_review') returning order_id into v_order_id;
+ if v_order_id is null then raise exception 'Dispute is not open'; end if;
+ if p_status='lost' then
+  update public.marketplace_seller_settlements set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status<>'paid';
+  update public.marketplace_affiliate_commissions set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id);
+ elsif not exists(select 1 from public.marketplace_disputes where order_id=v_order_id and status in ('open','under_review')) then
+  update public.marketplace_seller_settlements set status='pending' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status='held';
+  update public.marketplace_orders set status=case when not exists(select 1 from public.marketplace_order_items where order_id=v_order_id and fulfillment_status<>'delivered') then 'delivered' else 'paid' end,updated_at=now() where id=v_order_id and status='disputed';
+ end if;
+ insert into public.tikora_admin_audit_log(action,target_record_id,details) values('marketplace_dispute_resolution',p_dispute_id,jsonb_build_object('order_id',v_order_id,'status',p_status,'note',left(coalesce(p_note,''),500)));
+end; $$;
+revoke all on function public.marketplace_admin_resolve_dispute(uuid,text,text) from public,anon;
+grant execute on function public.marketplace_admin_resolve_dispute(uuid,text,text) to authenticated;
