@@ -83,7 +83,7 @@ async function scanUploadedAudio(bytes: ArrayBuffer, mime: string, digest: strin
   const token = Deno.env.get('AUDIO_MALWARE_SCAN_TOKEN') ?? ''
   if (!endpoint || !token) return { status: 'not_scanned' as const, scanner: 'not-configured', reportSha256: null }
   const scannerUrl = new URL(endpoint)
-  if (scannerUrl.protocol !== 'https:') throw new Error('Malware scanner endpoint must use HTTPS')
+  if (scannerUrl.protocol !== 'https:' || scannerUrl.username || scannerUrl.password) throw new Error('Malware scanner endpoint must use HTTPS without embedded credentials')
   const response = await fetch(scannerUrl, { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': mime, 'X-Content-SHA256': digest }, body: bytes, signal: AbortSignal.timeout(15000), redirect: 'error' })
   if (!response.ok) throw new Error('Malware scanner returned HTTP ' + response.status)
   const result: unknown = await response.json()
@@ -465,6 +465,7 @@ Deno.serve(async (request: Request) => {
       if (!version) return reply({ error: 'Audio version not found.' }, 404)
       const { data: object, error: objectError } = await admin.storage.from(BUCKET).download(version.storage_path)
       if (objectError || !object) return reply({ error: 'Stored audio object is missing.' }, 404)
+      if (object.size <= 0 || object.size > MAX_UPLOAD_BYTES) return reply({ error: 'Stored object exceeds the audio scan size limit.' }, 413)
       const bytes = await object.arrayBuffer()
       const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('')
       const signatureValid = audioSignatureMatches(version.mime_type, new Uint8Array(bytes))
