@@ -186,8 +186,8 @@ begin
   v_total := v_cost::bigint * p_quantity::bigint;
 
   update public.wallets
-  set coins=coins-v_total, updated_at=now()
-  where user_id=v_sender_id and coins>=v_total
+  set coins=coins-v_total, promotional_coins=promotional_coins-v_total, updated_at=now()
+  where user_id=v_sender_id and promotional_coins>=v_total
   returning wallets.coins,wallets.promotional_coins into v_remaining,v_promotional;
   if v_remaining is null then raise exception 'Insufficient promotional coin reserve'; end if;
 
