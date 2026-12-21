@@ -151,7 +151,7 @@ create or replace function public.record_tikora_wallet_financial_audit()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   insert into public.wallet_financial_audit(
     actor_user_id, order_id, action, idempotency_key, details
