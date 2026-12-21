@@ -1,3 +1,4 @@
+// Phase 14 CI validation entrypoint.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
