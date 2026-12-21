@@ -51,3 +51,5 @@
 .meetwave-invite-result span{display:grid;gap:3px;min-width:0}
 .meetwave-invite-result small{color:var(--muted);font-size:11px}
 .meetwave-invite-result button{border:1px solid var(--panel-border);border-radius:9px;padding:7px 10px;background:rgba(74,213,223,.1);color:var(--cyan);font-weight:800}
+
+.meetwave-code-copy{display:inline-flex;margin-top:8px;border:0;padding:4px 0;background:transparent;color:var(--cyan);font-size:11px;font-weight:750;text-align:left}
