@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 const read = (path) => readFileSync(path, 'utf8')
+const migrationNames = readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql'))
+assert.ok(migrationNames.length > 0, 'Supabase migrations must exist.')
+assert.ok(
+  migrationNames.every((name) => !/tikora/i.test(name)),
+  'Supabase migration filenames must not contain the product name.'
+)
 const migration = read('supabase/migrations/20261219231301_081_harden_public_function_default_privileges.sql')
 const privacyMigration = read('supabase/migrations/20261219232312_082_respect_private_profiles_in_discovery.sql')
 const workflow = read('.github/workflows/ci.yml')
