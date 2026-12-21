@@ -262,6 +262,12 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+          supabase/functions/paypal-marketplace-create-order/index.ts
+          supabase/functions/paypal-marketplace-capture-order/index.ts
+          supabase/functions/paypal-marketplace-webhook/index.ts
+          supabase/functions/paypal-marketplace-refund/index.ts
+          supabase/functions/paypal-marketplace-payout/index.ts
+          supabase/functions/marketplace-ad-event/index.ts
 
       - name: Type-check
         run: npm run typecheck
