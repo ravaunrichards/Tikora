@@ -3832,6 +3832,7 @@ export type Database = {
       respond_tikora_live_match_invitation: { Args: { p_accept: boolean; p_invitation_id: string }; Returns: Json }
       use_tikora_live_battle_powerup: { Args: { p_battle_id: string; p_powerup_id: string }; Returns: Json }
 
+      admin_check_department_access: { Args: { p_action?: string; p_department: string }; Returns: boolean }
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_accounts: {
         Args: { p_search?: string }
@@ -3855,6 +3856,20 @@ export type Database = {
           details: Json
           id: number
           target_user_id: string
+        }[]
+      }
+      admin_list_department_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_manage: boolean
+          can_view: boolean
+          created_at: string
+          department: string
+          department_role: string
+          email: string
+          granted_by: string | null
+          updated_at: string
+          user_id: string
         }[]
       }
       admin_list_gifter_accounts: {
@@ -3975,6 +3990,16 @@ export type Database = {
       }
       admin_set_account_status: {
         Args: { p_reason?: string; p_status: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_set_department_access: {
+        Args: {
+          p_can_manage?: boolean
+          p_can_view?: boolean
+          p_department: string
+          p_department_role: string
+          p_email: string
+        }
         Returns: boolean
       }
       admin_set_live_pro_badge: {
