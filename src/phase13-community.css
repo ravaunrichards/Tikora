@@ -1,0 +1,26 @@
+.phase13-shell{max-width:1120px;margin:0 auto;padding:28px 20px 64px;color:var(--text-primary,#f8f8f8)}
+.phase13-heading{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
+.phase13-heading h1{font-size:clamp(28px,4vw,42px);margin:8px 0}
+.phase13-heading p,.phase13-panel p{color:var(--text-secondary,#a7a7ad);line-height:1.55}
+.phase13-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--accent,#a78bfa)}
+.phase13-panel{background:var(--surface,#17171c);border:1px solid var(--border,#303039);border-radius:18px;padding:22px;margin:18px 0}
+.phase13-section-title{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.phase13-section-title h2{font-size:22px;margin:5px 0}
+.phase13-section-title>span{font-size:12px;color:var(--text-secondary,#aaa)}
+.phase13-team-grid,.phase13-achievement-grid,.phase13-streak-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.phase13-team-card,.phase13-achievement-grid article,.phase13-streak-grid article{border:1px solid var(--border,#303039);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.phase13-team-card h3{margin:0}.phase13-team-card p{margin:0;flex:1}.phase13-team-card small,.phase13-muted,.phase13-achievement-grid small,.phase13-streak-grid small{color:var(--text-secondary,#aaa)}
+.phase13-team-card button,.phase13-invite button,.phase13-form button{border:0;border-radius:10px;padding:10px 14px;background:var(--accent,#8b5cf6);color:white;font-weight:700;cursor:pointer}
+.phase13-form{display:grid;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--border,#303039)}
+.phase13-form h3{margin:0}
+.phase13-form label{display:grid;gap:7px;font-size:13px;font-weight:650}
+.phase13-form input,.phase13-form textarea{width:100%;box-sizing:border-box;background:var(--input-bg,#101014);border:1px solid var(--border,#393943);border-radius:10px;padding:12px;color:inherit;font:inherit}
+.phase13-form textarea{min-height:88px;resize:vertical}
+.phase13-primary{justify-self:start}
+.phase13-secondary{background:transparent!important;border:1px solid var(--border)!important;color:inherit!important}
+.phase13-invite{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#303039)}
+.phase13-invite>div{display:flex;gap:8px}
+.phase13-status-live{color:#22c55e!important}.phase13-status-pending{color:#f59e0b!important}
+.phase13-streak-grid article strong{font-size:30px}.phase13-streak-grid article span{text-transform:capitalize}
+.phase13-achievement-grid article strong{text-transform:capitalize}.phase13-error{background:#7f1d1d22;border:1px solid #ef4444;color:#fca5a5;padding:12px;border-radius:10px;margin-bottom:16px}
+@media(max-width:600px){.phase13-shell{padding:20px 14px 48px}.phase13-panel{padding:16px}.phase13-invite{align-items:flex-start;flex-direction:column}.phase13-heading{align-items:flex-start}}
