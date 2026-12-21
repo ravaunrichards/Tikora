@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase'
 import './audio-asset-admin.css'
 
 type Asset = {
-  id: string; title: string; source_name: string; mime_type: string; file_size_bytes: number
+  id: string; title: string; source_name: string; source_page_url: string; mime_type: string; file_size_bytes: number
   duration_ms: number; sha256: string; categories: string[]; verification_status: string
   is_active: boolean; availability_status: string; asset_version: number; current_version_id: string | null
   licence_name: string; licence_url: string; commercial_use_allowed: boolean; redistribution_allowed: boolean
