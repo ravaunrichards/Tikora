@@ -41,7 +41,7 @@ Deno.serve(async(req:Request)=>{
   const result=await response.json().catch(()=>({}));
   if(!response.ok||typeof result.batch_header?.payout_batch_id!=='string')return json({error:result.message||'PayPal did not accept the payout. Check Payouts API permission and account funding.'},502);
   const batchId=result.batch_header.payout_batch_id;
-  const {error:updateError}=await admin.from('marketplace_seller_settlements').update({status:result.batch_header.batch_status==='SUCCESS'?'paid':'processing',provider_payout_id:batchId,paid_at:result.batch_header.batch_status==='SUCCESS'?new Date().toISOString():null}).eq('id',settlement.id).in('status',['pending','eligible']);
+  const {error:updateError}=await admin.from('marketplace_seller_settlements').update({status:'processing',provider_payout_id:batchId,paid_at:null}).eq('id',settlement.id).in('status',['pending','eligible']);
   if(updateError)return json({error:'PayPal accepted the payout but Tikora reconciliation failed. Do not submit another payout; contact support.'},503);
   return json({success:true,payoutBatchId:batchId,payoutStatus:result.batch_header.batch_status});
  }catch(e){return json({error:e instanceof Error?e.message:'PayPal payout service unavailable'},503)}
