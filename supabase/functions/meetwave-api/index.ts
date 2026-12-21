@@ -206,7 +206,7 @@ Deno.serve(async (request: Request) => {
         status: 'left', left_at: failedAt, updated_at: failedAt,
       }).eq('meeting_id', joined[0].meeting_id).eq('user_id', userId)
       await admin.from('meetwave_attendance').update({ left_at: failedAt })
-        .eq('meeting_id', joined[0].meeting_id).is('left_at', null)
+        .eq('meeting_id', joined[0].meeting_id).eq('participant_id', joined[0].participant_id).is('left_at', null)
       const { count } = await admin.from('meetwave_participants')
         .select('id', { count: 'exact', head: true })
         .eq('meeting_id', joined[0].meeting_id).eq('status', 'joined')
