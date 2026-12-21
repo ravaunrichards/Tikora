@@ -125,7 +125,7 @@ begin
     nullif(p_payload->>'attributionText',''),nullif(p_payload->>'copyrightOwner',''),'pending'
   );
   insert into public.audio_asset_category_links(asset_id,category_id)
-   select v_asset_id, unnest(v_categories);
+   select v_asset_id, unnest(v_categories) on conflict(asset_id,category_id) do nothing;
   if nullif(p_payload->>'attributionText','') is not null or nullif(p_payload->>'copyrightOwner','') is not null then
     insert into public.audio_asset_attributions(
       asset_id,version_id,creator_name,asset_title,source_url,licence_name,licence_url,required_credit
