@@ -73,7 +73,7 @@ async function readJsonBody(request: Request, maxBytes: number): Promise<Record<
   return parsed as Record<string, unknown>
 }
 function ratePolicy(action: string) {
-  if (action === 'upload_init' || action === 'upload_complete') return { max: 5, window: 3600 }
+  if (action === 'upload_init' || action === 'upload_complete' || action === 'admin_malware_rescan') return { max: 5, window: 3600 }
   if (action === 'preferences_set') return { max: 30, window: 60 }
   if (action.startsWith('admin_')) return { max: 60, window: 60 }
   return { max: 120, window: 60 }
@@ -175,7 +175,7 @@ Deno.serve(async (request: Request) => {
         .eq('id', data.current_version_id).eq('asset_id', assetId).maybeSingle()
       if (versionError) throw versionError
       if (!version || version.verification_status !== 'verified') return reply({ available: false }, 404)
-      const { data: malwareScan, error: malwareError } = await admin.from('audio_asset_malware_scans').select('id').eq('version_id', version.id).eq('sha256', version.sha256).eq('status', 'clean').maybeSingle()
+      const { data: malwareScan, error: malwareError } = await admin.from('audio_asset_malware_scans').select('id').eq('version_id', version.id).eq('sha256', version.sha256).eq('status', 'clean').limit(1).maybeSingle()
       if (malwareError) throw malwareError
       if (!malwareScan) return reply({ available: false, error: 'Audio asset has not passed malware scanning.' }, 404)
       const { data: licence, error: licenceError } = await userClient.from('audio_asset_licences')
@@ -451,6 +451,59 @@ Deno.serve(async (request: Request) => {
         if (error) throw error
       }
       return reply({ valid, outcome: valid ? 'passed' : 'failed', sha256: actualSha256, fileSizeBytes: object.size, signatureValid, checksumValid, sizeValid, note: 'Byte integrity and file signature only; technical codec/duration verification requires FFmpeg/FFprobe.' }, valid ? 200 : 422)
+    }
+
+
+    if (action === 'admin_malware_rescan') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const assetId = body.assetId
+      const versionId = body.versionId
+      if (!isUuid(assetId) || !isUuid(versionId)) return reply({ error: 'A valid asset and version ID are required.' }, 400)
+      const { data: version, error: versionError } = await admin.from('audio_asset_versions')
+        .select('id,asset_id,storage_path,mime_type,file_size_bytes,sha256').eq('id', versionId).eq('asset_id', assetId).maybeSingle()
+      if (versionError) throw versionError
+      if (!version) return reply({ error: 'Audio version not found.' }, 404)
+      const { data: object, error: objectError } = await admin.storage.from(BUCKET).download(version.storage_path)
+      if (objectError || !object) return reply({ error: 'Stored audio object is missing.' }, 404)
+      const bytes = await object.arrayBuffer()
+      const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('')
+      const signatureValid = audioSignatureMatches(version.mime_type, new Uint8Array(bytes))
+      const sizeValid = object.size > 0 && object.size <= MAX_UPLOAD_BYTES && object.size === Number(version.file_size_bytes)
+      if (!sizeValid || digest !== version.sha256 || !signatureValid) {
+        const { error: recordError } = await admin.from('audio_asset_malware_scans').insert({
+          version_id: version.id, sha256: version.sha256, status: 'error', scanner_name: 'pre-scan-integrity-check',
+        })
+        if (recordError) throw recordError
+        const { data: current } = await admin.from('audio_assets').select('current_version_id').eq('id', assetId).maybeSingle()
+        if (current?.current_version_id === versionId) {
+          const { error } = await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
+          if (error) throw error
+        }
+        return reply({ clean: false, error: 'File failed size, SHA-256 or signature verification before malware scanning; current asset was quarantined when applicable.' }, 422)
+      }
+      let result: { status: 'clean' | 'infected' | 'not_scanned'; scanner: string; reportSha256: string | null }
+      try { result = await scanUploadedAudio(bytes, version.mime_type, digest) }
+      catch {
+        const { error } = await admin.from('audio_asset_malware_scans').insert({ version_id: version.id, sha256: version.sha256, status: 'error', scanner_name: 'scanner-error' })
+        if (error) throw error
+        console.error('[audio-catalog-api] Malware rescan failed closed')
+        return reply({ clean: false, error: 'Malware scanner failed; the version remains blocked.' }, 503)
+      }
+      const { error: scanRecordError } = await admin.from('audio_asset_malware_scans').insert({
+        version_id: version.id, sha256: version.sha256, status: result.status,
+        scanner_name: result.scanner, report_sha256: result.reportSha256,
+      })
+      if (scanRecordError) throw scanRecordError
+      if (result.status === 'infected') {
+        const { data: current } = await admin.from('audio_assets').select('current_version_id').eq('id', assetId).maybeSingle()
+        if (current?.current_version_id === versionId) {
+          const { error } = await admin.from('audio_assets').update({ is_active: false, availability_status: 'quarantined', updated_at: new Date().toISOString() }).eq('id', assetId)
+          if (error) throw error
+        }
+        return reply({ clean: false, status: 'infected', error: 'Malware scanner detected unsafe content; current asset was quarantined when applicable.' }, 422)
+      }
+      if (result.status !== 'clean') return reply({ clean: false, status: 'not_scanned', error: 'No malware scanner is configured. The version remains blocked.' }, 503)
+      return reply({ clean: true, status: 'clean', scanner: result.scanner, versionId })
     }
 
     if (action === 'admin_asset_activation') {
