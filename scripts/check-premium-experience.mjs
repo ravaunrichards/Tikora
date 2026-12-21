@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
 const entry = readFileSync('src/main.tsx', 'utf8')
+const app = readFileSync('src/App.tsx', 'utf8')
 const css = readFileSync('src/premium-experience.css', 'utf8')
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 
 assert.ok(entry.includes("import './premium-experience.css'"), 'Premium presentation layer must load from the app entry point.')
+assert.ok(app.includes("import LiveRewardDrops from './LiveRewardDrops'"), 'LIVE reward drops must be imported by the app.')
+assert.ok(app.includes('<LiveRewardDrops '), 'LIVE reward drops must be mounted in the LIVE room controls.')
 assert.ok(css.includes('.app-frame > .sidebar') && css.includes('.app-frame > .app-main > .topbar'), 'Premium shell must cover desktop navigation and top bar.')
 assert.ok(css.includes('.app-frame .mobile-nav'), 'Premium shell must cover mobile navigation.')
 assert.ok(['.hero-banner', '.creator-discovery-card', '.live-directory-card', '.battle-panel', '.message-bubble', '.notification-row', '.studio-welcome', '.fanclub-detail-hero'].every(selector => css.includes(selector)), 'Core social, LIVE, messaging, creator and community surfaces must receive premium presentation.')
@@ -39,13 +42,10 @@ const approvedMigrationRestores = new Set([
 ])
 const appBase = execFileSync('git', ['show', 'origin/main:src/App.tsx'], { encoding: 'utf8' })
 const appHead = readFileSync('src/App.tsx', 'utf8')
-const stripMeetWaveIntegration = (source) => source
-  .replace(/^import MeetWave from '.\/MeetWave'\n/m, '')
-  .replace(" | 'meetwave'", '')
-  .replace(", 'meetwave',", ',')
-  .replace(/^\s*\{ id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' \},\n/m, '')
-  .replace(/^\s*\{screen === 'meetwave' && <MeetWave onClose=\{\(\) => setScreen\('home'\)\} \/>}\n/m, '')
-assert.equal(stripMeetWaveIntegration(appHead), appBase, 'App.tsx may change only for the isolated MeetWave import, screen registration, More navigation entry and screen renderer.')
+const stripLiveRewardIntegration = (source) => source
+  .replace(/^import LiveRewardDrops from '.\/LiveRewardDrops'\n/m, '')
+  .replace(/^[ \t]*<LiveRewardDrops [^\n]*\n/m, '')
+assert.equal(stripLiveRewardIntegration(appHead), appBase, 'App.tsx may change only for the LIVE reward import and LIVE room control.')
 const violations = changed.filter(path =>
   path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
