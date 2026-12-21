@@ -129,7 +129,7 @@ create table if not exists public.meetwave_polls (
   meeting_id uuid not null references public.meetwave_meetings(id) on delete cascade,
   creator_id uuid not null references public.profiles(id) on delete cascade,
   question text not null check (char_length(btrim(question)) between 1 and 1000),
-  options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 20),
+  options jsonb not null check (case when jsonb_typeof(options) = 'array' then jsonb_array_length(options) between 2 and 20 else false end),
   status text not null default 'open' check (status in ('draft', 'open', 'closed')),
   created_at timestamptz not null default now(),
   closed_at timestamptz
@@ -340,37 +340,40 @@ $$;
 
 grant select on public.meetwave_meetings, public.meetwave_participants, public.meetwave_messages,
   public.meetwave_user_settings to authenticated;
+grant usage, select on sequence public.meetwave_audit_logs_id_seq to service_role;
+
+create or replace function public.meetwave_is_member(p_meeting_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.meetwave_participants p
+    where p.meeting_id = p_meeting_id
+      and p.user_id = (select auth.uid())
+      and p.status in ('invited', 'waiting', 'joined', 'left')
+  );
+$;
+
+revoke all on function public.meetwave_is_member(uuid) from public, anon;
+grant execute on function public.meetwave_is_member(uuid) to authenticated;
 
 create policy "MeetWave members can read meetings"
 on public.meetwave_meetings for select to authenticated
 using (
   host_id = (select auth.uid())
-  or exists (
-    select 1 from public.meetwave_participants p
-    where p.meeting_id = meetwave_meetings.id and p.user_id = (select auth.uid())
-  )
+  or public.meetwave_is_member(id)
 );
 
 create policy "MeetWave participants can read participants"
 on public.meetwave_participants for select to authenticated
-using (
-  exists (
-    select 1 from public.meetwave_participants self
-    where self.meeting_id = meetwave_participants.meeting_id
-      and self.user_id = (select auth.uid())
-  )
-);
+using (public.meetwave_is_member(meeting_id));
 
 create policy "MeetWave members can read meeting chat"
 on public.meetwave_messages for select to authenticated
-using (
-  exists (
-    select 1 from public.meetwave_participants p
-    where p.meeting_id = meetwave_messages.meeting_id
-      and p.user_id = (select auth.uid())
-      and p.status in ('joined', 'left')
-  )
-);
+using (public.meetwave_is_member(meeting_id));
 
 create policy "Users can read their MeetWave settings"
 on public.meetwave_user_settings for select to authenticated
