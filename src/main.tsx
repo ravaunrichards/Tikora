@@ -6,6 +6,7 @@ import App from './App'
 import './styles.css'
 import './account-tools.css'
 import './design-system.css'
+import './premium-experience.css'
 
 if (Capacitor.isNativePlatform()) {
   void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined)
