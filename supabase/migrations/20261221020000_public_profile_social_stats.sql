@@ -26,7 +26,17 @@ as $$
       where (b.blocker_id = p_profile_id and b.blocked_id = outgoing.followed_id)
          or (b.blocker_id = outgoing.followed_id and b.blocked_id = p_profile_id)
     )
-    and public.is_tikora_account_active(p_profile_id);
+    and public.is_tikora_account_active(p_profile_id)
+    and not public.is_tikora_user_blocked(p_profile_id)
+    and (
+      not coalesce((select ap.profile_private from public.account_preferences ap where ap.user_id = p_profile_id), false)
+      or auth.uid() = p_profile_id
+      or exists (
+        select 1 from public.follows viewer_follow
+        where viewer_follow.follower_id = auth.uid()
+          and viewer_follow.followed_id = p_profile_id
+      )
+    );
 $$;
 revoke all on function public.get_tikora_public_profile_friend_count(uuid) from public;
 grant execute on function public.get_tikora_public_profile_friend_count(uuid) to authenticated;
@@ -54,6 +64,16 @@ as $$
          or (b.blocker_id = outgoing.followed_id and b.blocked_id = p_profile_id)
     )
     and public.is_tikora_account_active(p_profile_id)
+    and not public.is_tikora_user_blocked(p_profile_id)
+    and (
+      not coalesce((select ap.profile_private from public.account_preferences ap where ap.user_id = p_profile_id), false)
+      or auth.uid() = p_profile_id
+      or exists (
+        select 1 from public.follows viewer_follow
+        where viewer_follow.follower_id = auth.uid()
+          and viewer_follow.followed_id = p_profile_id
+      )
+    )
   order by outgoing.created_at desc;
 $$;
 revoke all on function public.get_tikora_public_profile_friends(uuid) from public;
