@@ -84,7 +84,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    if(session){
     const buyerItems=orderResult.data?.length?await db.from('marketplace_order_items').select('id,order_id,title_snapshot,quantity,fulfillment_status,tracking_number,tracking_url').in('order_id',orderResult.data.map((row:any)=>row.id)): {data:[]}
     setBuyerOrderItems(buyerItems.data??[])
-    const ads=await db.rpc('marketplace_get_sponsored_ads',{p_region:null,p_language:null,p_limit:3})
+    const ads=await db.rpc('marketplace_get_sponsored_ads',{p_region:null,p_language:(navigator.language||'en').split('-')[0],p_limit:3})
     setSponsoredAds(ads.data??[])
     const adMedia:Record<string,{url:string;type:string}>={}
     for(const ad of ads.data??[]){if(ad.media_path){const signed=await supabase!.storage.from('tikora-marketplace-media').createSignedUrl(ad.media_path,3600);if(signed.data?.signedUrl)adMedia[ad.creative_id]={url:signed.data.signedUrl,type:ad.media_path.match(/\.(mp4|webm)$/i)?'video':'image'}}}
