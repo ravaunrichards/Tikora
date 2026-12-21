@@ -8,8 +8,8 @@ const hub = await readFile(new URL('../src/DiscoveryHub.tsx', import.meta.url), 
 test('Phase 5 schema migration is ordered before Phase 6 ranking functions', async () => {
   const { readdir } = await import('node:fs/promises')
   const files = await readdir(new URL('../supabase/migrations/', import.meta.url))
-  const phase5 = files.find((name) => name.endsWith('_phase5_media_publishing.sql'))
-  const phase6 = files.find((name) => name.endsWith('_phase6_discovery_ranking_engine.sql'))
+  const phase5 = files.find((name) => name.endsWith('_090_media_publishing.sql'))
+  const phase6 = files.find((name) => name.endsWith('_091_discovery_ranking_engine.sql'))
   assert.ok(phase5)
   assert.ok(phase6)
   assert.ok(phase5.localeCompare(phase6) < 0, 'Phase 5 must add posts.status and media columns before Phase 6 reads them')
