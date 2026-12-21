@@ -233,8 +233,8 @@ function makeServer(options={}){
  }
  const server=http.createServer(async(req,res)=>{
   const id=req.headers["x-request-id"]||crypto.randomUUID(),url=new URL(req.url||"/","http://localhost");
-  const origins=String(env.CORS_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),origin=req.headers.origin,meetwaveOrigin=String(env.MEETWAVE_CORS_ORIGIN||"").trim();
-  if(origin&&(origins.includes("*")||origins.includes(origin)||origin===meetwaveOrigin)){res.setHeader("access-control-allow-origin",origin);res.setHeader("vary","Origin");}
+  const origins=String(env.CORS_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),origin=req.headers.origin,meetwaveOrigin=String(env.MEETWAVE_CORS_ORIGIN||"").trim(),tikoraAppOrigin=String(env.TIKORA_APP_ORIGIN||"").trim();
+  if(origin&&(origins.includes("*")||origins.includes(origin)||(origin===meetwaveOrigin||origin===tikoraAppOrigin))){res.setHeader("access-control-allow-origin",origin);res.setHeader("vary","Origin");}
   else if(!origin&&!origins.length)res.setHeader("access-control-allow-origin","*");
   res.setHeader("access-control-allow-headers","authorization, apikey, content-type, x-request-id, idempotency-key");
   res.setHeader("access-control-allow-methods","GET, POST, PATCH, DELETE, OPTIONS");
