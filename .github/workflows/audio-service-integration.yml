@@ -11,7 +11,6 @@ on:
       - 'supabase/migrations/20261221170000_audio_security_performance.sql'
       - 'supabase/functions/audio-asset-access/index.ts'
       - 'tests/audio-security-performance-contract.test.mjs'
-      - 'tests/audio-verification-contract.test.mjs'
       - 'supabase/migrations/20261221180000_audio_automated_verification.sql'
       - 'scripts/verify-audio-assets.mjs'
       - 'tests/audio-verification-contract.test.mjs'
