@@ -198,6 +198,9 @@ jobs:
       - name: Validate Phase 11 friends, follows and Fan Club security
         run: npm run check:phase11-relationships
 
+      - name: Validate Phase 12 verification, LIVE PRO and badge progression
+        run: npm run check:phase12
+
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization
 
