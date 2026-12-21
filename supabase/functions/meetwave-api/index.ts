@@ -250,6 +250,8 @@ Deno.serve(async (request: Request) => {
     if (updateError) return json({ error: 'Could not end the meeting in the database.' }, 500)
     await admin.from('meetwave_participants').update({ status: 'left', left_at: endedAt, updated_at: endedAt })
       .eq('meeting_id', meetingId).eq('status', 'joined')
+    await admin.from('meetwave_attendance').update({ left_at: endedAt })
+      .eq('meeting_id', meetingId).is('left_at', null)
     await admin.from('meetwave_audit_logs').insert({ meeting_id: meetingId, actor_id: userId, action: 'meeting.ended' })
     let providerCleanup = 'not_configured'
     try {
