@@ -23,7 +23,7 @@ import {
   type Gift,
 } from './data'
 import { useSavedState } from './lib/storage'
-import { useCanonicalProfileAvatar } from './lib/profile-avatar'
+import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { tikoraApi } from './lib/api'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
@@ -5063,6 +5063,7 @@ function App() {
         return
       }
       if (avatarChanged) {
+        if (account.user.id) invalidateCanonicalProfileAvatar(account.user.id)
         setProfileAvatarPath('')
         setProfileAvatarUrl(selectedProfilePhotoUrl)
       }
