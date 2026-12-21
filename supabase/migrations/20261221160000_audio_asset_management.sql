@@ -21,6 +21,13 @@ create index if not exists audio_asset_integrity_checks_asset_idx
 create index if not exists audio_asset_integrity_checks_version_idx
   on public.audio_asset_integrity_checks(version_id,created_at desc);
 
+alter table public.audio_asset_installations
+  add column if not exists operational_status text not null default 'unknown'
+    check(operational_status in ('unknown','operational','degraded','offline')),
+  add column if not exists health_checked_at timestamptz,
+  add column if not exists health_checked_by uuid references public.profiles(id) on delete set null,
+  add column if not exists health_note text not null default '';
+
 alter table public.audio_asset_integrity_checks enable row level security;
 revoke all on public.audio_asset_integrity_checks from public, anon, authenticated;
 grant all on public.audio_asset_integrity_checks to service_role;
