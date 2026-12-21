@@ -41,6 +41,7 @@ The migration is not applied to production in this delivery. A direct comparison
 - Database schema and RLS baseline, including a service-role-only row-locked join RPC.
 - CI Deno type-check registration and MeetWave contract checks.
 - Persistent, server-validated user preferences for microphone start state, camera start state, noise suppression, echo cancellation and screen-share availability; the saved media preferences are applied when joining.
+- Host/co-host participant removal with server-side authorization, LiveKit room removal, participant/attendance state updates and audit logging.
 
 ## Known implementation limits and release gates
 
@@ -64,7 +65,7 @@ The migration is not applied to production in this delivery. A direct comparison
 | 05 LiveKit authentication and connectivity repair | Code path validates provider; provider credentials still blocked |
 | 06 Meeting creation, joining and lifecycle | Core create/list/join/leave/end authored; not live-verified |
 | 07 Audio and video conferencing | Client media controls authored; real media test pending |
-| 08 Participant, host and co-host management | Basic host/participant role foundation; moderation/co-host controls pending |
+| 08 Participant, host and co-host management | Host/co-host-authorized participant removal and audit logging implemented; co-host assignment, waiting-room, mute and camera moderation pending |
 | 09 Screen sharing and presentations | Screen share control and track rendering implemented; presentation tools pending |
 | 10 Meeting chat and file sharing | Authenticated text chat API/UI and Realtime INSERT delivery implemented; attachments and file sharing pending |
 | 11 Scheduling, invitations and notifications | Basic scheduling and username-based private invitations implemented; acceptance notifications and calendar integration pending |
