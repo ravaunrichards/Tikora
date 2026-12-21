@@ -308,9 +308,24 @@ function Avatar({
   live?: boolean
 }) {
   const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false)
+  const [fallbackLoadFailed, setFallbackLoadFailed] = useState(false)
+  const imageUrl = avatarLoadFailed ? defaultAvatarReference : avatarUrl
+  const showInitials = !avatarUrl || fallbackLoadFailed
   return (
-    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={avatarUrl ? undefined : { background: color }}>
-      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
+      {showInitials ? initials : (
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (!avatarLoadFailed) setAvatarLoadFailed(true)
+            else setFallbackLoadFailed(true)
+          }}
+        />
+      )}
     </span>
   )
 }
