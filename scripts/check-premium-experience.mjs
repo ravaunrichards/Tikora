@@ -44,7 +44,13 @@ assert.ok(appHead.includes('<AudioAssetAdmin session={session} />'), 'Audio asse
 const stripAudioAdminIntegration = (source) => source
   .replace(/^import AudioAssetAdmin from '.\/AudioAssetAdmin'\n/m, '')
   .replace(/^[ \t]*<AudioAssetAdmin session=\{session\} \/>\n/m, '')
-assert.equal(stripAudioAdminIntegration(appHead), appBase, 'App.tsx may change only to mount the admin audio asset controls.')
+const baseAlreadyHasAudioAdmin = appBase.includes("import AudioAssetAdmin from './AudioAssetAdmin'") &&
+  appBase.includes('<AudioAssetAdmin session={session} />')
+if (baseAlreadyHasAudioAdmin) {
+  assert.equal(appHead, appBase, 'App.tsx must not introduce unrelated changes when audio asset administration is already present on the base branch.')
+} else {
+  assert.equal(stripAudioAdminIntegration(appHead), appBase, 'App.tsx may change only to mount the admin audio asset controls.')
+}
 const violations = changed.filter(path =>
   path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
