@@ -7,19 +7,19 @@ type Config = { enabled: boolean; eligibility_rules: unknown; responsibilities: 
 export default function Phase13RangersAdmin() {
  const [config,setConfig]=useState<Config|null>(null)
  const [applications,setApplications]=useState<Application[]>([])
- const [eligibility,setEligibility]=useState('{
+ const [eligibility,setEligibility]=useState(`{
   "minimum_account_age_days": null,
   "minimum_activity": null
-}')
- const [responsibilities,setResponsibilities]=useState('[
+}`)
+ const [responsibilities,setResponsibilities]=useState(`[
   "Pending project owner approval"
-]')
- const [progression,setProgression]=useState('[
+]`)
+ const [progression,setProgression]=useState(`[
   "Pending project owner approval"
-]')
- const [rewards,setRewards]=useState('[
+]`)
+ const [rewards,setRewards]=useState(`[
   "Pending project owner approval"
-]')
+]`)
  const [enabled,setEnabled]=useState(false)
  const [ownerApproved,setOwnerApproved]=useState(false)
  const [busy,setBusy]=useState(false)
