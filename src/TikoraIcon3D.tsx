@@ -18,7 +18,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'calendar', label: 'Calendar', category: 'Tools' }, { name: 'flag', label: 'Report', category: 'Safety' },
   { name: 'qr', label: 'QR Code', category: 'Tools' }, { name: 'analytics', label: 'Analytics', category: 'Creator' },
   { name: 'image', label: 'Image', category: 'Creation' }, { name: 'notifications', label: 'Notifications', category: 'Communication' },
-  { name: 'help', label: 'Help', category: 'Support' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' },
+  { name: 'help', label: 'Help', category: 'Support' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' }, { name: 'payment-gateway', label: 'Payment Gateway', category: 'Business' },
   { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
   { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
   { name: 'pin', label: 'Pin', category: 'Engagement' }, { name: 'mute', label: 'Mute', category: 'Live' },
@@ -31,7 +31,7 @@ export type TikoraIconName =
   | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'short-drama' | 'sparkles'
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
-  | 'wallet' | 'studio' | 'create' | 'business' | 'star'
+  | 'wallet' | 'payment-gateway' | 'studio' | 'create' | 'business' | 'star'
   | 'pin' | 'mute' | 'emoji' | 'check'
 
 type Props = { name: TikoraIconName | string; size?: number; label?: string; className?: string }
@@ -72,6 +72,7 @@ const paths: Record<string, ReactNode> = {
   notifications: <><path d="M10 28V17a10 10 0 0 1 20 0v11l4 4H6z" fill="var(--icon-gold)"/><path d="M14 14c1.5-3 4-4 7-4" stroke="#fff8d9" strokeWidth="2" strokeLinecap="round" fill="none"/><path d="M16 33c1 4 7 4 8 0" fill="none" stroke="#f3c16a" strokeWidth="3" strokeLinecap="round"/><circle cx="30" cy="9" r="4" fill="#c28a24" stroke="#fff0b8" strokeWidth="1.2"/></>,
   help: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="#101010" stroke="#e7c36b" strokeWidth="1.5"/><text x="20" y="27" fill="#fff" fontSize="21" fontWeight="800" textAnchor="middle">?</text><circle cx="31" cy="9" r="3" fill="var(--icon-gold)"/></>,
   wallet: <><rect x="5" y="10" width="30" height="23" rx="5" fill="var(--icon-front)"/><path d="M7 13h24v5H7z" fill="var(--icon-shine)"/><path d="M24 19h12v9H24a4.5 4.5 0 0 1 0-9Z" fill="var(--icon-gold)"/><circle cx="28" cy="23.5" r="1.7" fill="#fff"/><path d="M11 27h8" stroke="#fff" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round"/></>,
+  'payment-gateway': <><rect x="4" y="8" width="32" height="24" rx="5" fill="var(--icon-front)"/><path d="M5 14h30v5H5z" fill="var(--icon-shine)"/><path d="m13 25 4 4 9-9" fill="none" stroke="var(--icon-gold)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="31" cy="9" r="4" fill="var(--icon-gold)" stroke="#fff0bd" strokeWidth="1"/></>,
   studio: <><path d="M5 14 31 7l4 7-26 7z" fill="var(--icon-shine)"/><rect x="5" y="15" width="30" height="19" rx="3" fill="var(--icon-front)"/><path d="M12 20h5v8h-5zm11 0h5v8h-5z" fill="#101010"/><path d="m20 18 7-12 5 3-7 12" fill="none" stroke="#f7e6b0" strokeWidth="2" strokeLinecap="round"/></>,
   create: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="var(--icon-front)"/><path d="M20 12v16m-8-8h16" stroke="#fff" strokeWidth="4" strokeLinecap="round"/><path d="M12 9c2-2 4-3 7-3" stroke="#fff" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"/></>,
   business: <><path d="M6 34V12l14-7 14 7v22z" fill="var(--icon-front)"/><path d="M6 12h28v6H6z" fill="var(--icon-shine)"/><path d="M12 22h5v5h-5zm11 0h5v5h-5z" fill="#101010"/><path d="M17 34v-7h6v7" fill="var(--icon-gold)"/></>,
