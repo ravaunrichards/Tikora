@@ -5897,6 +5897,7 @@ function App() {
     const featureItems = [
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
       ...navigation.filter((item) => item.id !== 'more'),
+      { id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' },
       { id: 'wallpaper' as Screen, icon: 'sparkles', label: 'Wallpaper & Home Screen' },
     ]
 
@@ -6765,7 +6766,6 @@ function App() {
             <button className="icon-button topbar-icon" onClick={() => setScreen('activity-center')} aria-label="Open Activity Center" title="Activity"><TikoraIcon3D name="notifications" size={20} /><i /></button>
             <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio"><TikoraIcon3D name="studio" size={20} /></button>
             <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span><TikoraIcon3D name="wallet" size={18} /></span>{coinBalance.toLocaleString()}<small>coins</small></button>
-            <button className="button button-soft" onClick={() => setScreen('meetwave')}>MeetWave</button>
             <button className="button button-primary topbar-live" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Go LIVE</button>
           </div>
         </header>
