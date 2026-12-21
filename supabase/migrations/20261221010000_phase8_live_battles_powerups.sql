@@ -105,7 +105,7 @@ create table if not exists public.live_battle_results (
   completed_at timestamptz not null default now()
 );
 
-create index if not exists live_battle_invites_inbox_idx
+create unique index if not exists one_open_battle_per_live_room\n  on public.live_battles(room_id) where status in ('active','scheduled');\ncreate index if not exists live_battle_invites_inbox_idx
   on public.live_battle_invitations(invitee_id,status,expires_at);
 create index if not exists live_battle_history_room_idx
   on public.live_battles(room_id,started_at desc);
@@ -337,16 +337,13 @@ begin
   v_points:=greatest(new.coins_spent,0);
   if v_points=0 then return new; end if;
 
-  update public.live_battles set last_event_sequence=last_event_sequence+1
-  where id=v_b.id returning last_event_sequence into v_seq;
+  v_seq:=v_b.last_event_sequence+1;
   insert into public.live_battle_score_events(battle_id,room_id,gift_event_id,sender_id,recipient_id,team,points,sequence)
   values(v_b.id,new.room_id,new.id,new.sender_id,new.recipient_id,v_team,v_points,v_seq)
   on conflict(gift_event_id) do nothing;
-  if not found then
-    update public.live_battles set last_event_sequence=greatest(last_event_sequence-1,0) where id=v_b.id;
-    return new;
-  end if;
+  if not found then return new; end if;
   update public.live_battles set
+    last_event_sequence=v_seq,
     team_a_score=team_a_score+case when v_team='a' then v_points else 0 end,
     team_b_score=team_b_score+case when v_team='b' then v_points else 0 end,
     comeback_count=comeback_count+case when (v_team='a' and v_b.team_a_score<v_b.team_b_score) or (v_team='b' and v_b.team_b_score<v_b.team_a_score) then 1 else 0 end
@@ -402,3 +399,26 @@ revoke all on function public.respond_tikora_live_match_invitation(uuid,boolean)
 revoke all on function public.start_tikora_live_battle(uuid) from public, anon;
 revoke all on function public.use_tikora_live_battle_powerup(uuid,text) from public, anon;
 revoke all on function public.end_tikora_live_battle(uuid) from public, anon;
+
+-- Read-only aggregate views for public battle and team leaderboards.
+create or replace view public.live_battle_leaderboard
+with (security_invoker=true) as
+select bp.user_id, count(*) filter(where b.status='completed')::bigint as matches_played,
+       count(*) filter(where b.status='completed' and
+         ((bp.team='a' and b.winner_team='a') or (bp.team='b' and b.winner_team='b')))::bigint as matches_won,
+       coalesce(sum(bp.individual_score),0)::bigint as total_points
+from public.live_battle_participants bp
+join public.live_battles b on b.id=bp.battle_id
+group by bp.user_id;
+
+create or replace view public.live_battle_team_leaderboard
+with (security_invoker=true) as
+select team, count(*)::bigint as matches_played,
+       count(*) filter(where (team='a' and winner_team='a') or (team='b' and winner_team='b'))::bigint as matches_won,
+       coalesce(sum(case when team='a' then team_a_score else team_b_score end),0)::bigint as total_points
+from public.live_battles
+cross join (values('a'::text),('b'::text)) t(team)
+where status='completed'
+group by team;
+
+grant select on public.live_battle_leaderboard,public.live_battle_team_leaderboard to authenticated;
