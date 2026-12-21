@@ -21,8 +21,8 @@ test('legacy wallet balance mutations reconcile buckets and spend promotional co
 })
 
 test('wallet ledger writes automatically produce financial audit records', () => {
-  assert.match(migration, /create or replace function public\\.record_tikora_wallet_financial_audit/)
-  assert.match(migration, /after insert on public\\.wallet_transactions/)
+  assert.match(migration, /create or replace function public\.record_tikora_wallet_financial_audit/)
+  assert.match(migration, /after insert on public\.wallet_transactions/)
   assert.match(migration, /wallet_financial_audit_idempotency_uidx/)
 })
 
