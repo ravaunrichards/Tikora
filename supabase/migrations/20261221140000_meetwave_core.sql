@@ -388,7 +388,7 @@ on public.meetwave_user_settings for update to authenticated
 using (user_id = (select auth.uid()))
 with check (user_id = (select auth.uid()));
 
-do $
+do $meetwave_pub$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -399,7 +399,7 @@ begin
     alter publication supabase_realtime add table public.meetwave_messages;
   end if;
 end;
-$;
+$meetwave_pub$;
 
 comment on table public.meetwave_meetings is 'MeetWave meetings, separate from Tikora LIVE rooms and direct calls.';
 comment on table public.meetwave_participants is 'MeetWave meeting membership and per-participant role state.';
