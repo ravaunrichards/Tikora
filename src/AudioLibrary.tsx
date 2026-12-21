@@ -56,14 +56,14 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
   }, [])
   const loadPreferences = useCallback(async () => {
     if (!session) { setPreferences([]); return }
-    const response = await audioApi<{ preferences: Preference[] }>({ action: 'preferences_get' })
+    const response = await audioCatalogRequest<{ preferences: Preference[] }>({ action: 'preferences_get' })
     setPreferences(response.preferences ?? [])
   }, [session])
   const loadAssets = useCallback(async (searchText: string, categoryId: string) => {
     setLoading(true)
     setError('')
     try {
-      const response = await audioApi<{ assets: Asset[]; total: number }>({
+      const response = await audioCatalogRequest<{ assets: Asset[]; total: number }>({
         action: 'search', query: searchText.trim(), category: categoryId, limit: 50, offset: 0,
       })
       setAssets(response.assets ?? [])
@@ -102,7 +102,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
     if (!selected) { setDetails(null); return }
     let active = true
     setDetailsLoading(true)
-    void audioApi<Details>({ action: 'metadata', assetId: selected.id })
+    void audioCatalogRequest<Details>({ action: 'metadata', assetId: selected.id })
       .then(result => { if (active) setDetails(result) })
       .catch(() => { if (active) setDetails({ available: false }) })
       .finally(() => { if (active) setDetailsLoading(false) })
@@ -146,7 +146,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
     setSaving(true)
     setError('')
     try {
-      const response = await audioApi<{ preference: Preference }>({
+      const response = await audioCatalogRequest<{ preference: Preference }>({
         action: 'preferences_set', category: activeCategory, assetId: asset.id, enabled: true,
       })
       setPreferences(current => [...current.filter(item => item.category !== activeCategory), response.preference])
