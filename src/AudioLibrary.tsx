@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './lib/supabase'
+import { audioCatalogRequest, createAudioPreviewUrl } from './lib/audio-assets'
 import './audio-library.css'
 
 type Category = { category_id: string; display_name: string; description: string | null; sort_order: number }
@@ -15,17 +15,6 @@ type Details = {
   asset?: Asset
   version?: { version_number: number; sha256: string; file_size_bytes: number; duration_ms: number; sample_rate_hz: number; channels: number }
   licence?: { licence_name: string; licence_version: string | null; licence_url: string; attribution_required: boolean; attribution_text: string | null; copyright_owner: string | null }
-}
-type Api<T> = T & { error?: string }
-
-async function audioApi<T>(body: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error('Tikora is not connected to its audio service.')
-  const { data, error } = await supabase.functions.invoke('audio-catalog-api', { body })
-  if (error) throw new Error(error.message || 'Audio service request failed.')
-  if (!data) throw new Error('The audio service returned an empty response.')
-  const result = data as Api<T>
-  if (result.error) throw new Error(result.error)
-  return result
 }
 function durationLabel(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -61,20 +50,20 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
   )
 
   const loadCategories = useCallback(async () => {
-    const response = await audioApi<{ categories: Category[] }>({ action: 'categories' })
+    const response = await audioCatalogRequest<{ categories: Category[] }>({ action: 'categories' })
     setCategories(response.categories ?? [])
     setCategory(value => value || response.categories?.[0]?.category_id || '')
   }, [])
   const loadPreferences = useCallback(async () => {
     if (!session) { setPreferences([]); return }
-    const response = await audioApi<{ preferences: Preference[] }>({ action: 'preferences_get' })
+    const response = await audioCatalogRequest<{ preferences: Preference[] }>({ action: 'preferences_get' })
     setPreferences(response.preferences ?? [])
   }, [session])
   const loadAssets = useCallback(async (searchText: string, categoryId: string) => {
     setLoading(true)
     setError('')
     try {
-      const response = await audioApi<{ assets: Asset[]; total: number }>({
+      const response = await audioCatalogRequest<{ assets: Asset[]; total: number }>({
         action: 'search', query: searchText.trim(), category: categoryId, limit: 50, offset: 0,
       })
       setAssets(response.assets ?? [])
@@ -113,7 +102,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
     if (!selected) { setDetails(null); return }
     let active = true
     setDetailsLoading(true)
-    void audioApi<Details>({ action: 'metadata', assetId: selected.id })
+    void audioCatalogRequest<Details>({ action: 'metadata', assetId: selected.id })
       .then(result => { if (active) setDetails(result) })
       .catch(() => { if (active) setDetails({ available: false }) })
       .finally(() => { if (active) setDetailsLoading(false) })
@@ -134,13 +123,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
     playerRef.current?.pause()
     setPlayingId('')
     try {
-      if (!supabase) throw new Error('Tikora is not connected to its audio service.')
-      const { data, error: accessError } = await supabase.functions.invoke('audio-asset-access', {
-        body: { assetId: asset.id, action: 'preview', expiresIn: 300 },
-      })
-      if (accessError) throw accessError
-      const url = (data as { url?: string } | null)?.url
-      if (!url) throw new Error('The secure preview service did not return an audio URL.')
+      const url = await createAudioPreviewUrl(asset.id, 300)
       const player = new Audio(url)
       player.volume = volume
       player.preload = 'metadata'
@@ -163,7 +146,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
     setSaving(true)
     setError('')
     try {
-      const response = await audioApi<{ preference: Preference }>({
+      const response = await audioCatalogRequest<{ preference: Preference }>({
         action: 'preferences_set', category: activeCategory, assetId: asset.id, enabled: true,
       })
       setPreferences(current => [...current.filter(item => item.category !== activeCategory), response.preference])
