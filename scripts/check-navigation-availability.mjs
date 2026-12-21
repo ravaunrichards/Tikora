@@ -51,4 +51,32 @@ if (!/\.sidebar-account\s*\{[^}]*flex-shrink:\s*0/s.test(styles)) {
   fail('The account footer must retain its natural height while the navigation scrolls.')
 }
 
-console.log('Verified: existing primary destinations are preserved, new primary destinations flow into the mobile feature directory, Admin Centre remains role-gated, and the desktop sidebar can scroll without compressing menu rows.')
+const iconLibrary = readFileSync('src/TikoraIcon3D.tsx', 'utf8')
+const iconLibraryStart = iconLibrary.indexOf('export const TIKORA_ICON_LIBRARY = [')
+const iconLibraryEnd = iconLibrary.indexOf('\n] as const', iconLibraryStart)
+if (iconLibraryStart < 0 || iconLibraryEnd < 0) fail('The central Tikora icon library could not be found.')
+const iconLibraryEntries = iconLibrary.slice(iconLibraryStart, iconLibraryEnd)
+
+const registeredIcons = new Set(
+  [...iconLibraryEntries.matchAll(/name:\s*'([^']+)'/g)].map((match) => match[1]),
+)
+const iconPathsBlock = iconLibrary.match(/const paths:\s*Record<string, ReactNode> = \{([\s\S]*?)\n\}/)
+if (!iconPathsBlock) fail('The icon artwork registry could not be found.')
+
+const implementedIcons = new Set(
+  [...iconPathsBlock[1].matchAll(/^\s*'?([a-z][a-z0-9-]*)'?:\s*</gm)].map((match) => match[1]),
+)
+const navigationEntries = [...navigationBlock[1].matchAll(/\{\s*id:\s*'([^']+)'\s*,\s*icon:\s*'([^']+)'\s*,\s*label:\s*'([^']+)'\s*\}/g)]
+if (!navigationEntries.length) fail('No primary navigation entries could be validated.')
+
+const iconOwners = new Map()
+for (const [, id, icon] of navigationEntries) {
+  if (iconOwners.has(icon)) {
+    fail(`Navigation icon "${icon}" is reused by "${iconOwners.get(icon)}" and "${id}". Every destination must have its own icon.`)
+  }
+  iconOwners.set(icon, id)
+  if (!registeredIcons.has(icon)) fail(`Navigation destination "${id}" uses unregistered icon "${icon}". Add it to TIKORA_ICON_LIBRARY.`)
+  if (!implementedIcons.has(icon)) fail(`Navigation destination "${id}" uses icon "${icon}" without dedicated SVG artwork.`)
+}
+
+console.log('Verified: primary navigation destinations have unique icons, and every assigned icon is registered and has dedicated SVG artwork. Existing navigation availability checks also passed.')
