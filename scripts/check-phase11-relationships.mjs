@@ -23,6 +23,11 @@ for (const token of [
   'drop policy if exists "users may join an enabled fan club as themselves"',
 ]) assert.ok(migration.includes(token), `Phase 11 migration is missing: ${token}`)
 
+const fanClubColumnsAt = migration.indexOf('add column if not exists visibility text not null default \'public\'')
+const fanClubPolicyAt = migration.indexOf('create policy "fan clubs visible when enabled, owned or joined"')
+assert.ok(fanClubColumnsAt >= 0 && fanClubPolicyAt > fanClubColumnsAt, 'Fan Club privacy columns must be added before policies reference them')
+assert.match(migration, /get_tikora_fan_club_directory\(\)[\\s\\S]*?set row_security=off as \\$\\$[\\s\\S]*?\\$\\$;/, 'Fan Club directory SQL function must use valid dollar-quoted body syntax')
+
 assert.match(migration, /friend_requests_participant_read[\s\S]*sender_id=\(select auth\.uid\(\)\) or recipient_id=\(select auth\.uid\(\)\)/)
 assert.match(migration, /follow_requests_participant_read[\s\S]*follower_id=\(select auth\.uid\(\)\) or followed_id=\(select auth\.uid\(\)\)/)
 assert.match(migration, /fan_club_membership_requests_participant_read[\s\S]*user_id=\(select auth\.uid\(\)\)/)
