@@ -284,6 +284,8 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+          supabase/functions/audio-asset-access/index.ts
+          supabase/functions/audio-catalog-api/index.ts
           supabase/functions/meetwave-api/index.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions
