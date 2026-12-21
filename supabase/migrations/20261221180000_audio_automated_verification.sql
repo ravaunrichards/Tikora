@@ -36,7 +36,7 @@ grant select,insert on public.audio_asset_verification_checks to service_role;
 update public.audio_asset_versions v set lifecycle_status=case
  when exists(select 1 from public.audio_asset_licences l where l.version_id=v.id and l.review_status='verified' and l.commercial_use_allowed and l.redistribution_allowed and l.verified_at is not null) and v.acquired_at is not null then 'acquired'
  when exists(select 1 from public.audio_asset_licences l where l.version_id=v.id and l.review_status='verified' and l.commercial_use_allowed and l.redistribution_allowed and l.verified_at is not null) then 'licence_approved'
- when exists(select 1 from public.audio_asset_licences l where l.version_id=v.id) then 'licence_pending'
+ when exists(select 1 from public.audio_asset_licences l where l.version_id=v.id and l.review_status='pending') then 'licence_pending'
  when v.acquired_at is not null then 'acquired' else 'discovered' end;
 create or replace function public.advance_audio_asset_lifecycle(p_version_id uuid,p_state text,p_run_id uuid default null)
 returns void language plpgsql security invoker set search_path=pg_catalog,public as $function$
