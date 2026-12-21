@@ -18,6 +18,8 @@ export default function Phase13CommunityCentre({ session, onNotify }: Props) {
   const [teamName, setTeamName] = useState('')
   const [teamSlug, setTeamSlug] = useState('')
   const [teamDescription, setTeamDescription] = useState('')
+  const [teamInviteTarget, setTeamInviteTarget] = useState('')
+  const [teamInviteId, setTeamInviteId] = useState('')
   const [rangersStatement, setRangersStatement] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,6 +27,7 @@ export default function Phase13CommunityCentre({ session, onNotify }: Props) {
   const load = useCallback(async () => {
     if (!supabase || !session) return
     const db = supabase as any
+    await db.rpc('tikora_refresh_team_achievement_progress')
     const [teamResult, inviteResult, achievementResult, streakResult, rangerResult] = await Promise.all([
       db.from('tikora_team_memberships').select('team_id,tikora_community_teams(id,name,slug,description,created_at)').eq('user_id', session.user.id).eq('status', 'active'),
       db.from('tikora_team_invitations').select('id,team_id,inviter_id,created_at').eq('invitee_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
@@ -54,6 +57,19 @@ export default function Phase13CommunityCentre({ session, onNotify }: Props) {
     setTeamName(''); setTeamSlug(''); setTeamDescription('')
     onNotify?.('Team created successfully.')
     await load()
+  }
+
+  async function inviteMember(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !session || !teamInviteId || !teamInviteTarget.trim()) return
+    setBusy(true); setError('')
+    const db = supabase as any
+    const { data: target, error: lookupError } = await db.from('profiles').select('id').eq('username', teamInviteTarget.trim().replace(/^@/, '')).maybeSingle()
+    if (lookupError || !target?.id) { setBusy(false); setError(lookupError?.message || 'Tikora account not found.'); return }
+    const { error: rpcError } = await db.rpc('tikora_invite_team_member', { p_team_id: teamInviteId, p_invitee: target.id })
+    setBusy(false)
+    if (rpcError) setError(rpcError.message)
+    else { setTeamInviteTarget(''); onNotify?.('Team invitation sent.'); await load() }
   }
 
   async function respondInvite(id: string, accept: boolean) {
@@ -96,6 +112,12 @@ export default function Phase13CommunityCentre({ session, onNotify }: Props) {
         {teams.map(team => <article className="phase13-team-card" key={team.id}><h3>{team.name}</h3><p>{team.description || 'A Tikora community team.'}</p><small>/{team.slug}</small><button type="button" disabled={busy} onClick={() => void leaveTeam(team.id)}>Leave team</button></article>)}
         {!teams.length && <p className="phase13-muted">You have not joined a team yet. Create one or accept an invitation.</p>}
       </div>
+      <form className="phase13-form" onSubmit={inviteMember}>
+        <h3>Invite a member</h3>
+        <label>Choose team<select required value={teamInviteId} onChange={e => setTeamInviteId(e.target.value)}><option value="">Select your team</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+        <label>Tikora username<input required value={teamInviteTarget} onChange={e => setTeamInviteTarget(e.target.value)} placeholder="@username" /></label>
+        <button className="phase13-primary" type="submit" disabled={busy || !teams.length}>{busy ? 'Please wait…' : 'Send invitation'}</button>
+      </form>
       <form className="phase13-form" onSubmit={createTeam}>
         <h3>Create a team</h3>
         <label>Team name<input required minLength={2} maxLength={40} value={teamName} onChange={e => setTeamName(e.target.value)} placeholder="e.g. Island Creators" /></label>
