@@ -175,7 +175,7 @@ create table if not exists public.marketplace_seller_settlements (
   affiliate_commission numeric(12,2) not null default 0 check (affiliate_commission >= 0),
   net_amount numeric(12,2) not null check (net_amount >= 0),
   currency_code text not null check (currency_code ~ '^[A-Z]{3}$'),
-  status text not null default 'pending' check (status in ('pending','eligible','paid','held','reversed')),
+  status text not null default 'pending' check (status in ('pending','eligible','processing','paid','held','reversed')),
   provider_payout_id text,
   paid_at timestamptz,
   created_at timestamptz not null default now()
@@ -256,6 +256,7 @@ create table if not exists public.marketplace_ad_creatives (
   destination_url text,
   media_path text,
   creative_type text not null default 'image' check (creative_type in ('image','video','product')),
+  disclosure_label text not null default 'Sponsored',
   created_at timestamptz not null default now()
 );
 
@@ -501,6 +502,8 @@ begin
  if p_daily_budget<=0 or p_total_budget<p_daily_budget or p_currency_code !~ '^[A-Z]{3}$' or p_objective not in ('reach','traffic','engagement','sales') then raise exception 'Campaign budget or objective is invalid'; end if;
  if p_starts_at is not null and p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Campaign end must follow its start'; end if;
  if jsonb_typeof(coalesce(p_targeting,'{}'::jsonb))<>'object' or octet_length(coalesce(p_targeting,'{}'::jsonb)::text)>4000 then raise exception 'Targeting options are invalid'; end if;
+ if exists(select 1 from jsonb_object_keys(coalesce(p_targeting,'{}'::jsonb)) k where k not in ('region','language','age_min')) then raise exception 'Only region, language and minimum age targeting are permitted'; end if;
+ if coalesce((p_targeting->>'age_min')::integer,18)<18 then raise exception 'Advertising targeting is restricted to adults aged 18 or older'; end if;
  if p_campaign_id is null then
   insert into public.marketplace_ad_campaigns(advertiser_id,name,objective,daily_budget,total_budget,currency_code,targeting,starts_at,ends_at,status)
   values(auth.uid(),trim(p_name),p_objective,p_daily_budget,p_total_budget,p_currency_code,p_targeting,p_starts_at,p_ends_at,'pending_review') returning id into v_id;
@@ -727,7 +730,7 @@ declare v_inserted integer;
  if p_event_type not in ('impression','click','conversion') or p_event_key is null or p_charged_amount<0 then raise exception 'Invalid ad event'; end if;
  insert into public.marketplace_ad_events(campaign_id,creative_id,event_type,event_key,charged_amount)
  select p_campaign_id,p_creative_id,p_event_type,p_event_key,p_charged_amount
- where exists(select 1 from public.marketplace_ad_campaigns c where c.id=p_campaign_id and c.status='active' and c.spend_amount+p_charged_amount<=c.total_budget)
+ where exists(select 1 from public.marketplace_ad_campaigns c where c.id=p_campaign_id and c.status='active' and c.spend_amount+p_charged_amount<=c.total_budget and (select coalesce(sum(e.charged_amount),0) from public.marketplace_ad_events e where e.campaign_id=c.id and e.created_at>=date_trunc('day',now()))+p_charged_amount<=c.daily_budget)
  on conflict(event_key) do nothing;
  get diagnostics v_inserted = row_count;
  if v_inserted=1 then update public.marketplace_ad_campaigns set spend_amount=spend_amount+p_charged_amount,updated_at=now() where id=p_campaign_id; end if;
