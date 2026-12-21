@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/20261221004000_phase10_creator_studio_monetisation.sql')
+const migration = read('supabase/migrations/20261221006000_phase10_creator_studio_monetisation.sql')
 const studio = read('src/CreatorStudio.tsx')
 const admin = read('src/CreatorMonetizationAdmin.tsx')
 const app = read('src/App.tsx')
@@ -21,7 +21,7 @@ const checks = [
   ['payout and monetisation admin actions are audited', /creator_payout_'\|\|p_status/.test(migration) && /creator_monetization_'\|\|p_status/.test(migration)],
   ['Creator Studio loads server-calculated metrics, payout history and cash ledger', /get_tikora_creator_studio_overview/.test(studio) && /creator_payout_requests/.test(studio) && /creator_cash_ledger/.test(studio)],
   ['gift coins are explicitly kept separate from withdrawable cash', /Gift coins are support activity, not cash earnings or withdrawable funds/.test(studio) && /Gross gift coins/.test(studio)],
-  ['brand partnership deal tracker is owner-scoped and integrated in Creator Studio', /creator_brand_partnerships/.test(read('supabase/migrations/20261221004100_phase10_creator_brand_partnerships.sql')) && /Brand partnership tracker/.test(studio)],
+  ['brand partnership deal tracker is owner-scoped and integrated in Creator Studio', /creator_brand_partnerships/.test(read('supabase/migrations/20261221006100_phase10_creator_brand_partnerships.sql')) && /Brand partnership tracker/.test(studio)],
   ['creator account standing is returned from the platform account-status check', /account_standing/.test(migration) && /account_standing/.test(studio)],
   ['demographics are not fabricated when the platform does not collect them', /not_collected/.test(migration) && /does not currently collect verified age or regional audience demographics/.test(migration)],
   ['Creator Studio is wired to the existing publishing and Fan Club routes', /onOpenPublishing=\{\(\) => setScreen\('studio'\)\}/.test(app) && /onOpenFanClub=\{\(\) => setScreen\('fan-club'\)\}/.test(app) && /CreatorStudio/.test(app)],
