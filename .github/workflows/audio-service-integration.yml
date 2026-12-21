@@ -28,6 +28,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/audio-service-integration.yml'
+      - '.github/workflows/audio-resource-verification.yml'
   workflow_dispatch:
 
 permissions:
