@@ -30,7 +30,9 @@ async function callMeetWave<T>(action: string, values: Record<string, unknown> =
 function ParticipantTile({ participant, local }: { participant: Participant; local: boolean }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const videoTrack = participant.getTrackPublication(Track.Source.Camera)?.track
+  const cameraTrack = participant.getTrackPublication(Track.Source.Camera)?.track
+  const screenTrack = participant.getTrackPublication(Track.Source.ScreenShare)?.track
+  const videoTrack = screenTrack || cameraTrack
   const audioTrack = participant.getTrackPublication(Track.Source.Microphone)?.track
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [messageDraft, setMessageDraft] = useState('')
   const [micEnabled, setMicEnabled] = useState(false)
   const [cameraEnabled, setCameraEnabled] = useState(false)
+  const [screenShareEnabled, setScreenShareEnabled] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -156,6 +159,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       setMessages([])
       setMicEnabled(false)
       setCameraEnabled(false)
+      setScreenShareEnabled(false)
       await refreshMeetings()
       setNotice(endForEveryone ? 'Meeting ended.' : 'You left the meeting.')
     } catch (err) {
@@ -182,6 +186,15 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     } catch (err) { setError(err instanceof Error ? err.message : 'Camera permission failed.') }
   }
 
+  const toggleScreenShare = async () => {
+    if (!room) return
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenShareEnabled)
+      setScreenShareEnabled(!screenShareEnabled)
+      syncParticipants(room)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Screen sharing is unavailable or permission was denied.') }
+  }
+
   const loadMessages = async () => {
     if (!activeMeeting) return
     try {
@@ -203,6 +216,23 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     if (activeMeeting) void loadMessages()
     // Chat is refreshed on open and after sending; realtime publication is a later integration phase.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMeeting?.id])
+
+  useEffect(() => {
+    if (!activeMeeting || !supabase) return
+    const channel = supabase.channel('meetwave-chat:' + activeMeeting.id)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'meetwave_messages',
+        filter: 'meeting_id=eq.' + activeMeeting.id,
+      }, (payload) => {
+        const incoming = payload.new as Message
+        setMessages((current) => current.some((item) => item.id === incoming.id)
+          ? current : [...current, incoming].slice(-200))
+      })
+      .subscribe()
+    return () => { void supabase.removeChannel(channel) }
   }, [activeMeeting?.id])
 
   useEffect(() => () => { if (room) void room.disconnect() }, [room])
@@ -268,6 +298,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
             <div className="meetwave-controls">
               <button className={micEnabled ? 'is-active' : ''} onClick={() => void toggleMic()}>{micEnabled ? 'Mute microphone' : 'Turn on microphone'}</button>
               <button className={cameraEnabled ? 'is-active' : ''} onClick={() => void toggleCamera()}>{cameraEnabled ? 'Turn off camera' : 'Turn on camera'}</button>
+              <button className={screenShareEnabled ? 'is-active' : ''} onClick={() => void toggleScreenShare()}>{screenShareEnabled ? 'Stop sharing' : 'Share screen'}</button>
               <button className="meetwave-danger" disabled={busy} onClick={() => void leaveMeeting(activeMeeting?.role === 'host')}>{activeMeeting?.role === 'host' ? 'End meeting' : 'Leave meeting'}</button>
             </div>
           </section>
