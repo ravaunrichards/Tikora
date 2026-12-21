@@ -115,7 +115,7 @@ Deno.serve(async (request: Request) => {
   return json({ error: 'Unsupported test action. Use create, join, or close.' }, 400)
 })
 
-function issueToken(roomName: string, userId: string, apiKey: string, apiSecret: string, url: string, owner: boolean) {
+async function issueToken(roomName: string, userId: string, apiKey: string, apiSecret: string, url: string, owner: boolean) {
   const token = new AccessToken(apiKey, apiSecret, {
     identity: userId + '-' + crypto.randomUUID().slice(0, 8),
     ttl: '30m',
@@ -128,8 +128,5 @@ function issueToken(roomName: string, userId: string, apiKey: string, apiSecret:
     canSubscribe: true,
     canPublishData: true,
   })
-  return json({ url, token: awaitableToken(token), roomName, owner })
-}
-async function awaitableToken(token: AccessToken) {
-  return await token.toJwt()
+  return json({ url, token: await token.toJwt(), roomName, owner })
 }
