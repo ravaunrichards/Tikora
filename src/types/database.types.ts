@@ -3822,6 +3822,20 @@ export type Database = {
           },
         ]
       }
+      short_drama_series: {
+        Row: { id: string; creator_id: string; title: string; synopsis: string; genre: string; cover_url: string | null; published: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; creator_id: string; title: string; synopsis?: string; genre?: string; cover_url?: string | null; published?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; creator_id?: string; title?: string; synopsis?: string; genre?: string; cover_url?: string | null; published?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      short_drama_episodes: {
+        Row: { id: string; series_id: string; creator_id: string; title: string; description: string; episode_number: number; video_url: string; thumbnail_url: string | null; duration_seconds: number | null; published: boolean; created_at: string }
+        Insert: { id?: string; series_id: string; creator_id: string; title: string; description?: string; episode_number: number; video_url: string; thumbnail_url?: string | null; duration_seconds?: number | null; published?: boolean; created_at?: string }
+        Update: { id?: string; series_id?: string; creator_id?: string; title?: string; description?: string; episode_number?: number; video_url?: string; thumbnail_url?: string | null; duration_seconds?: number | null; published?: boolean; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "short_drama_episodes_series_id_fkey"; columns: ["series_id"]; isOneToOne: false; referencedRelation: "short_drama_series"; referencedColumns: ["id"] },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

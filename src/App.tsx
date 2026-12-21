@@ -51,17 +51,18 @@ import MediaPublishingStudio from './MediaPublishingStudio'
 import AudioLibrary from './AudioLibrary'
 import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
+import ShortDrama from './ShortDrama'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'short-drama'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'short-drama',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -198,6 +199,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'meetwave', icon: 'video', label: 'MeetWave' },
+  { id: 'short-drama', icon: 'video', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -6787,6 +6789,7 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
