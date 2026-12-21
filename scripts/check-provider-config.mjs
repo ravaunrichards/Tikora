@@ -20,7 +20,7 @@ const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) 
 )
 assert.ok(credentialExampleLines.length > 0, 'Expected credential-bearing example variables to be present.')
 for (const line of credentialExampleLines) {
-  assert.match(line, /^[A-Z0-9_]+=replace-with-[a-z0-9-]+$/, 'Credential-bearing .env.example values must be placeholders: ' + line.split('=')[0])
+  assert.match(line, /^[A-Z0-9_]+=replace-with-[a-z0-9_-]+$/, 'Credential-bearing .env.example values must be placeholders: ' + line.split('=')[0])
 }
 
 assert.match(env, /^VITE_SUPABASE_URL=https:\/\/your-project-ref\.supabase\.co$/m)
