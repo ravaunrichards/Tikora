@@ -110,15 +110,18 @@ async function main() {
     const cleanScan = scans.some(row => row.status === 'clean' && String(row.sha256 ?? '').toLowerCase() === String(version.sha256 ?? '').toLowerCase())
     const issues = []
     if (!asset) issues.push('version_has_no_asset_record')
-    if (!version.acquired_at) issues.push('version_not_acquired')
-    if (!version.storage_path || version.storage_path.startsWith('/') || version.storage_path.includes('..')) issues.push('storage_reference_invalid')
-    if (!positive(version.file_size_bytes) || !positive(version.duration_ms) || !positive(version.sample_rate_hz) || !positive(version.channels) || !/^[a-f0-9]{64}$/i.test(version.sha256 ?? '')) issues.push('version_metadata_invalid')
-    if (!licences.length) issues.push('licence_record_missing')
-    else if (!licence) issues.push('commercial_redistribution_licence_not_verified')
-    if (licence?.attribution_required && !licence.attribution_text && !(attrsByVersion.get(version.id) ?? []).some(row => row.required_credit && validHttps(row.source_url) && validHttps(row.licence_url))) issues.push('required_attribution_missing')
-    if (!cleanScan) issues.push('clean_malware_scan_for_current_digest_missing')
-    const duplicateGroup = duplicateHashes.get(String(version.sha256 ?? '').toLowerCase()) ?? []
-    if (duplicateGroup.length > 1) issues.push('duplicate_sha256_versions_review_required')
+    if (!version.acquired_at) {
+      issues.push('version_not_acquired')
+    } else {
+      if (!version.storage_path || version.storage_path.startsWith('/') || version.storage_path.includes('..')) issues.push('storage_reference_invalid')
+      if (!positive(version.file_size_bytes) || !positive(version.duration_ms) || !positive(version.sample_rate_hz) || !positive(version.channels) || !/^[a-f0-9]{64}$/i.test(version.sha256 ?? '')) issues.push('version_metadata_invalid')
+      if (!licences.length) issues.push('licence_record_missing')
+      else if (!licence) issues.push('commercial_redistribution_licence_not_verified')
+      if (licence?.attribution_required && !licence.attribution_text && !(attrsByVersion.get(version.id) ?? []).some(row => row.required_credit && validHttps(row.source_url) && validHttps(row.licence_url))) issues.push('required_attribution_missing')
+      if (!cleanScan) issues.push('clean_malware_scan_for_current_digest_missing')
+      const duplicateGroup = duplicateHashes.get(String(version.sha256 ?? '').toLowerCase()) ?? []
+      if (duplicateGroup.length > 1) issues.push('duplicate_sha256_versions_review_required')
+    }
     const result = { versionId: version.id, assetId: version.asset_id, title: asset?.title ?? version.original_filename ?? null, status: issues.length ? 'failed' : 'passed', issues, physical: null }
     if (version.acquired_at && version.storage_path && positive(version.file_size_bytes) && /^[a-f0-9]{64}$/i.test(version.sha256 ?? '')) {
       const dir = await mkdtemp(path.join(os.tmpdir(), 'tikora-audio-phase18-'))
@@ -142,10 +145,10 @@ async function main() {
     } else {
       add('physical_file', version.id, 'inspection', 'blocked', { reason: 'Version is not acquired or lacks safe inspection metadata.' })
     }
-    result.status = issues.length ? 'failed' : 'passed'
+    result.status = issues.includes('version_not_acquired') ? 'blocked' : issues.length ? 'failed' : 'passed'
     result.issues = [...new Set(issues)]
     report.versions.push(result)
-    for (const issue of result.issues) add('version', version.id, issue, 'failed')
+    for (const issue of result.issues) add('version', version.id, issue, issue === 'version_not_acquired' ? 'blocked' : 'failed')
     if (process.argv.includes('--repair') && result.issues.some(issue => issue.startsWith('physical_') || issue === 'storage_object_download_failed') && asset?.current_version_id === version.id && asset.is_active) {
       const { error } = await db.from('audio_assets').update({ is_active: false, availability_status: 'unavailable', verification_status: 'pending', verified_at: null, updated_at: new Date().toISOString() }).eq('id', asset.id).eq('current_version_id', version.id)
       if (error) { report.repairs.push({ assetId: asset.id, versionId: version.id, status: 'failed', error: safe(error) }) }
@@ -160,7 +163,8 @@ async function main() {
   const failed = report.checks.filter(item => item.status === 'failed').length
   const blocked = report.checks.filter(item => item.status === 'blocked').length
   const passed = report.checks.filter(item => item.status === 'passed').length
-  report.summary = { status: failed ? 'failed' : blocked ? 'partial' : 'passed', passed, failed, blocked, assetsExamined: report.assets.length, versionsExamined: report.versions.length, duplicateHashGroups: [...duplicateHashes.values()].filter(rows => rows.length > 1).length, repairs: report.repairs.length }
+  const duplicateHashGroups = [...duplicateHashes.values()].filter(rows => rows.length > 1).length
+  report.summary = { status: failed ? 'failed' : blocked || duplicateHashGroups ? 'partial' : 'passed', passed, failed, blocked, assetsExamined: report.assets.length, versionsExamined: report.versions.length, duplicateHashGroups, repairs: report.repairs.length }
   await save()
   if (failed || blocked || duplicateHashGroups) process.exitCode = 1
 }
@@ -170,6 +174,6 @@ async function save() {
   const target = path.resolve(process.env.TIKORA_AUDIO_TROUBLESHOOT_REPORT ?? 'artifacts/audio-phase-18-troubleshooting.json')
   await mkdir(path.dirname(target), { recursive: true })
   await writeFile(target, JSON.stringify(report, null, 2), { mode: 0o600 })
-  process.stdout.write(JSON.stringify(report, null, 2) + '\\n')
+  process.stdout.write(JSON.stringify(report, null, 2) + '\n')
 }
 main().catch(async error => { fail('fatal', { error: safe(error) }); report.summary = { status: 'failed', fatal: true }; await save(); process.exitCode = 1 })
