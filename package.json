@@ -68,7 +68,8 @@
     "check:design-system": "node scripts/check-design-system.mjs",
     "check:media-video-editor": "node scripts/check-media-video-editor.mjs",
     "check:creator-studio": "node scripts/check-creator-studio.mjs",
-    "check:phase11-relationships": "node scripts/check-phase11-relationships.mjs"
+    "check:phase11-relationships": "node scripts/check-phase11-relationships.mjs",
+    "check:phase12": "node scripts/check-phase12.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
