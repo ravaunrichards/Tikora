@@ -70,3 +70,6 @@ verify_jwt = false
 
 [functions.paypal-marketplace-refund]
 verify_jwt = true
+
+[functions.paypal-marketplace-payout]
+verify_jwt = true
