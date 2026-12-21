@@ -150,7 +150,7 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
   try {
     const db = client()
     const { data: authData, error: authError } = await db.auth.getUser()
-    if (errorOrNoUser(authError, authData?.user)) return false
+    if (authError || !authData?.user?.id) return false
     const userId = authData.user.id
 
     let preferences: AudioPreference[]
