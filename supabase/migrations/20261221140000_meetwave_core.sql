@@ -228,7 +228,8 @@ returns table (
   livekit_room_name text,
   meeting_title text,
   participant_role text,
-  max_participants integer
+  max_participants integer,
+  participant_id uuid
 )
 language plpgsql
 security definer
@@ -311,7 +312,7 @@ begin
   values (v_meeting.id, v_participant.id, now());
 
   return query select v_meeting.id, v_meeting.host_id, v_meeting.livekit_room_name,
-    v_meeting.title, v_participant.role, v_meeting.max_participants;
+    v_meeting.title, v_participant.role, v_meeting.max_participants, v_participant.id;
 end;
 $$;
 
