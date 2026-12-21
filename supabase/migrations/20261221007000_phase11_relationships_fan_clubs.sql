@@ -197,7 +197,28 @@ alter table public.fan_clubs
  add column if not exists visibility text not null default 'public' check(visibility in ('public','private')),
  add column if not exists rules text not null default '' check(char_length(rules)<=5000),
  add column if not exists banner_url text,
- add column if not exists accent_color text not null default '#6D5DFB' check(accent_color ~ '^#[0-9A-Fa-f]{6}
+ add column if not exists accent_color text not null default '#6D5DFB' check(accent_color ~ '^#[0-9A-Fa-f]{6}$'),
+ add column if not exists allow_member_discussions boolean not null default true;
+
+-- Private clubs are visible only to their creator and approved members.
+drop policy if exists "fan clubs visible when enabled, owned or joined" on public.fan_clubs;
+create policy "fan clubs visible when enabled, owned or joined" on public.fan_clubs for select to authenticated
+ using(enabled=true and (visibility='public' or creator_id=(select auth.uid()) or public.is_tikora_fan_club_member(id)));
+
+create or replace function public.get_tikora_fan_club_directory()
+returns table(id uuid,creator_id uuid,name text,description text,creator_name text,username text,avatar_url text,member_count bigint,is_member boolean,enabled boolean)
+language sql stable security definer set search_path='' set row_security=off as $$
+ select c.id,c.creator_id,c.name,c.description,p.display_name,p.username,p.avatar_url,
+  (select count(*) from public.fan_club_memberships m where m.fan_club_id=c.id),
+  exists(select 1 from public.fan_club_memberships mine where mine.fan_club_id=c.id and mine.user_id=auth.uid()),c.enabled
+ from public.fan_clubs c join public.profiles p on p.id=c.creator_id
+ where c.enabled=true and (c.visibility='public' or c.creator_id=auth.uid() or public.is_tikora_fan_club_member(c.id))
+ order by c.created_at desc;
+$$;
+revoke all on function public.get_tikora_fan_club_directory() from public,anon;
+grant execute on function public.get_tikora_fan_club_directory() to authenticated;
+
+create table if not exists public.fan_club_membership_requests(
  id uuid primary key default gen_random_uuid(),
  fan_club_id uuid not null references public.fan_clubs(id) on delete cascade,
  user_id uuid not null references public.profiles(id) on delete cascade,
