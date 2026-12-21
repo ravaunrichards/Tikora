@@ -2,6 +2,21 @@
 -- Depends on Phase 3 audio catalogue and Phase 9 immutable version/licence schema.
 begin;
 
+create table if not exists public.audio_asset_upload_sessions (
+  upload_id uuid primary key,
+  asset_id text not null,
+  version_number integer not null check(version_number > 0),
+  object_path text not null unique,
+  mime_type text not null,
+  created_by uuid not null references public.profiles(id) on delete restrict,
+  expires_at timestamptz not null,
+  completed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.audio_asset_upload_sessions enable row level security;
+revoke all on public.audio_asset_upload_sessions from public, anon, authenticated;
+grant all on public.audio_asset_upload_sessions to service_role;
+
 create or replace function public.register_audio_asset_upload(p_payload jsonb)
 returns jsonb
 language plpgsql
@@ -16,6 +31,7 @@ declare
   v_parent_version_id uuid;
   v_version_id uuid;
   v_existing boolean;
+  v_session public.audio_asset_upload_sessions%rowtype;
   v_category_count integer;
 begin
   if v_asset_id is null or v_asset_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
@@ -28,6 +44,15 @@ begin
      or (p_payload->>'fileSizeBytes')::bigint > 26214400 then
     raise exception 'Invalid uploaded object metadata' using errcode='22023';
   end if;
+
+  select * into v_session from public.audio_asset_upload_sessions
+   where upload_id=(p_payload->>'uploadId')::uuid
+     and asset_id=v_asset_id and version_number=v_version_number
+     and object_path=p_payload->>'path' and mime_type=p_payload->>'mimeType'
+     and created_by=(p_payload->>'createdBy')::uuid
+     and completed_at is null and expires_at > now()
+   for update;
+  if not found then raise exception 'Upload session is invalid, expired, already completed or belongs to another administrator' using errcode='42501'; end if;
 
   select coalesce(array_agg(value), '{}') into v_categories
   from jsonb_array_elements_text(coalesce(p_payload->'categories','[]'::jsonb)) as c(value);
@@ -110,6 +135,7 @@ begin
       nullif(p_payload->>'attributionText','')
     );
   end if;
+  update public.audio_asset_upload_sessions set completed_at=now() where upload_id=v_session.upload_id;
   return jsonb_build_object('asset_id',v_asset_id,'version_id',v_version_id,'version_number',v_version_number);
 end;
 $function$;
@@ -117,6 +143,7 @@ $function$;
 revoke all on function public.register_audio_asset_upload(jsonb) from public, anon, authenticated;
 grant execute on function public.register_audio_asset_upload(jsonb) to service_role;
 
+comment on table public.audio_asset_upload_sessions is 'Short-lived, single-use administrator upload sessions; only service-role code can read or write them.';
 comment on function public.register_audio_asset_upload(jsonb) is
   'Atomically registers an admin-uploaded audio object as pending; it never verifies or activates the asset.';
 
