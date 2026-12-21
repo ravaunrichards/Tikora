@@ -90,7 +90,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
 
   async function run(action: string, payload: Record<string, unknown>, success: string) {
     setBusy(true); setError(''); setNotice('')
-    try { await api({ action, ...payload }); setNotice(success); await refresh(); if (selectedId) await loadDetail(selectedId) }
+    try { await api({ action, ...payload }); setNotice(success); await refresh(); if (action === 'admin_category_update') { const result = await api<{ categories: Category[] }>({ action: 'admin_categories' }); setCategories(result.categories ?? []) } if (action === 'admin_download_history') { const result = await api<{ downloads: Array<Record<string, unknown>> }>({ action: 'admin_download_history', limit: 100 }); setDownloads(result.downloads ?? []) } if (selectedId) await loadDetail(selectedId) }
     catch (e) { setError(e instanceof Error ? e.message : 'The management action failed.') }
     finally { setBusy(false) }
   }
