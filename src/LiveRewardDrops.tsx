@@ -128,7 +128,9 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
             ? isHost
               ? <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) > 0} onClick={() => void act(drop, 'draw')}>{remaining(drop) > 0 ? 'Draw available when timer ends' : 'Draw winners'}</button>
               : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0} onClick={() => void act(drop, 'enter')}>{busyId === drop.id ? 'Entering…' : 'Enter Goody Bag'}</button>
-            : isHost && remaining(drop) <= 0\n              ? <button type="button" className="button button-primary full-button" disabled={busyId === drop.id} onClick={() => void act(drop, 'expire')}>{busyId === drop.id ? 'Closing…' : 'Close & refund unclaimed coins'}</button>\n              : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0 || Number(drop.claimed_count ?? 0) >= drop.winner_count} onClick={() => void act(drop, 'claim')}>{busyId === drop.id ? 'Claiming…' : Number(drop.claimed_count ?? 0) >= drop.winner_count ? 'All rewards claimed' : 'Open Treasure Box'}</button>}
+            : isHost && remaining(drop) <= 0
+              ? <button type="button" className="button button-primary full-button" disabled={busyId === drop.id} onClick={() => void act(drop, 'expire')}>{busyId === drop.id ? 'Closing…' : 'Close & refund unclaimed coins'}</button>
+              : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0 || Number(drop.claimed_count ?? 0) >= drop.winner_count} onClick={() => void act(drop, 'claim')}>{busyId === drop.id ? 'Claiming…' : Number(drop.claimed_count ?? 0) >= drop.winner_count ? 'All rewards claimed' : 'Open Treasure Box'}</button>}
         </article>)}
         <footer className="live-reward-footer"><span>Rewards are funded and settled by Tikora's server-side coin ledger.</span><button type="button" onClick={onOpenWallet}>◈ Wallet</button></footer>
       </section>
