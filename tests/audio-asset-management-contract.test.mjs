@@ -10,7 +10,7 @@ const app = await read('src/App.tsx')
 
 test('all privileged management routes enforce database-backed admin authorization', () => {
   for (const action of ['admin_catalogue','admin_asset_details','admin_categories','admin_category_update','admin_file_check','admin_attribution_update','admin_asset_activation','admin_installation_update','admin_installation_health_update','admin_download_history','admin_malware_rescan']) {
-    const i = api.indexOf("action === '" + action + "'")
+    const i = api.indexOf("if (action === '" + action + "')")
     assert.notEqual(i, -1, action + ' route exists')
     assert.match(api.slice(i, i + 300), /requireAdmin\(\)/, action + ' requires admin')
   }
