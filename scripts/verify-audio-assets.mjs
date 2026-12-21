@@ -99,7 +99,7 @@ async function live(){
    const {error:saveErr}=await db.from('audio_asset_verification_checks').insert(checks.map(c=>({run_id:run.id,version_id:v.id,...c})));if(saveErr)throw saveErr
    let lifecycle=v.acquired_at?'acquired':'discovered'
    if(licenceOk){const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'licence_approved',p_run_id:null});if(error)throw error;lifecycle='licence_approved'}
-   else if(licence){const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'licence_pending',p_run_id:null});if(error)throw error;lifecycle='licence_pending'}
+   else if(licenceRecords.some(x=>x.review_status==='pending')){const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'licence_pending',p_run_id:null});if(error)throw error;lifecycle='licence_pending'}
    if(passed){
     for(const state of ['validated','catalogued']){
      const {error}=await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:state,p_run_id:run.id});if(error)throw error;lifecycle=state
