@@ -315,9 +315,9 @@ create policy marketplace_media_public_read on public.marketplace_product_media 
 create policy marketplace_cart_owner_read on public.marketplace_cart_items for select to authenticated using (user_id=(select auth.uid()));
 
 create or replace function public.marketplace_is_order_seller(p_order_id uuid)
-returns boolean language sql stable security definer set search_path=public,pg_temp as $
+returns boolean language sql stable security definer set search_path=public,pg_temp as $$
  select exists(select 1 from public.marketplace_order_items i where i.order_id=p_order_id and i.seller_id=auth.uid());
-$;
+$$;
 revoke all on function public.marketplace_is_order_seller(uuid) from public,anon;
 grant execute on function public.marketplace_is_order_seller(uuid) to authenticated;
 
@@ -385,7 +385,7 @@ begin
 end; $$;
 
 create or replace function public.marketplace_add_to_cart(p_product_id uuid,p_quantity integer,p_referral_code text default null)
-returns void language plpgsql security definer set search_path=public,pg_temp as $
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_user uuid:=auth.uid(); v_product public.marketplace_products;
 begin
  if v_user is null then raise exception 'Authentication required'; end if;
@@ -691,7 +691,7 @@ begin
 end; $$;
 
 create or replace function public.marketplace_seller_update_fulfillment(p_order_item_id uuid,p_status text,p_tracking_number text default null,p_tracking_url text default null)
-returns void language plpgsql security definer set search_path=public,pg_temp as $
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_order_id uuid; v_current text;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
