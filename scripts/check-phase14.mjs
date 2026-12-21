@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const migration=readFileSync('supabase/migrations/20261221010000_phase14_marketplace_social_commerce_advertising.sql','utf8')
+const migration=readFileSync('supabase/migrations/20261221011000_phase14_marketplace_social_commerce_advertising.sql','utf8')
 const marketplace=readFileSync('src/Phase14Marketplace.tsx','utf8')
 const admin=readFileSync('src/Phase14CommerceAdmin.tsx','utf8')
 const app=readFileSync('src/App.tsx','utf8')
