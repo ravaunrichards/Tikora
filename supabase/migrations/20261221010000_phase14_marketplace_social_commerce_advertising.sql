@@ -303,13 +303,13 @@ alter table public.marketplace_ad_creatives enable row level security;
 alter table public.marketplace_ad_events enable row level security;
 
 create or replace function public.marketplace_is_public_seller(p_seller_id uuid)
-returns boolean language sql stable security definer set search_path=public,pg_temp as $
+returns boolean language sql stable security definer set search_path=public,pg_temp as $$
  select exists(select 1 from public.marketplace_seller_profiles s where s.user_id=p_seller_id and s.account_status='active' and s.verification_status='verified');
-$;
+$$;
 create or replace function public.marketplace_is_public_product(p_product_id uuid)
-returns boolean language sql stable security definer set search_path=public,pg_temp as $
+returns boolean language sql stable security definer set search_path=public,pg_temp as $$
  select exists(select 1 from public.marketplace_products p join public.marketplace_seller_profiles s on s.user_id=p.seller_id where p.id=p_product_id and p.status='active' and s.account_status='active' and s.verification_status='verified');
-$;
+$$;
 revoke all on function public.marketplace_is_public_seller(uuid),public.marketplace_is_public_product(uuid) from public;
 grant execute on function public.marketplace_is_public_seller(uuid),public.marketplace_is_public_product(uuid) to anon,authenticated;
 
