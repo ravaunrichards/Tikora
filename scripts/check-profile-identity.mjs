@@ -69,6 +69,7 @@ assert.match(discovery, /<ProfileAvatar name=\{post\.display_name\} url=\{post\.
 assert.match(discovery, /className="discovery-live-avatar" fallbackClassName="discovery-live-avatar"/, 'LIVE directory host avatars must preserve their layout while using the resilient avatar')
 assert.match(discovery, /<ProfileAvatar name=\{creator\.display_name\} url=\{creator\.avatar_url\}/, 'Creator search results must use the resilient shared avatar')
 assert.match(stories, /<ProfileAvatar name=\{group\.name\} url=\{group\.avatarUrl\}/, 'Story rail and viewer identities must use the resilient shared avatar')
+assert.match(stories, /avatar_url, avatar_path[\s\S]*avatarUrl: avatar\.data\?\.signedUrl \?\? profile\?\.avatarUrl/, 'Stories must use the signed profile image path first and the stored avatar URL as fallback')
 assert.match(app, /<ProfileAvatar name=\{profile\.displayName\} url=\{profile\.avatarUrl\}/, 'Public creator profile photos must use the resilient shared avatar')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
