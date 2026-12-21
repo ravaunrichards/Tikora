@@ -290,11 +290,11 @@ Deno.serve(async (request: Request) => {
       const offsetValue = body.offset === undefined ? 0 : Number(body.offset)
       const offset = Number.isSafeInteger(offsetValue) && offsetValue >= 0 ? Math.min(5000, offsetValue) : 0
       if (category && !/^[a-z0-9_]{2,48}$/.test(category)) return reply({ error: 'Invalid category.' }, 400)
-      if (!['all','pending','verified','rejected','active','inactive','quarantined','withdrawn','unavailable'].includes(status)) return reply({ error: 'Invalid asset status filter.' }, 400)
+      if (!['all','pending','approved','verified','rejected','active','inactive','quarantined','withdrawn','unavailable'].includes(status)) return reply({ error: 'Invalid asset status filter.' }, 400)
       let q = admin.from('audio_assets').select('id,title,description,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,tags,licence_name,licence_version,licence_url,attribution_text,copyright_owner,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,verification_status,is_active,availability_status,asset_version,current_version_id,downloaded_at,verified_at,created_at,updated_at', { count: 'exact' })
       if (query) q = q.or('title.ilike.%' + query.replace(/[%,()]/g, '') + '%,source_name.ilike.%' + query.replace(/[%,()]/g, '') + '%')
       if (category) q = q.contains('categories', [category])
-      if (status === 'pending' || status === 'verified' || status === 'rejected') q = q.eq('verification_status', status)
+      if (status === 'pending' || status === 'approved' || status === 'verified' || status === 'rejected') q = q.eq('verification_status', status)
       if (status === 'active') q = q.eq('is_active', true)
       if (status === 'inactive') q = q.eq('is_active', false)
       if (status === 'quarantined' || status === 'withdrawn' || status === 'unavailable') q = q.eq('availability_status', status)
