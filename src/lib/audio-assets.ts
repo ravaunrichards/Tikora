@@ -68,9 +68,17 @@ export async function saveAudioPreference(userId: string, category: TikoraAudioC
     if (error) throw error
     if (!data) throw new Error('That sound is not in the verified audio catalogue.')
   }
-  const { error } = await client().from('audio_asset_preferences' as never)
-    .upsert({ user_id: userId, category, asset_id: assetId, enabled, updated_at: new Date().toISOString() }, { onConflict: 'user_id,category' })
-  if (error) throw error
+  const preferencesTable = (client().from as unknown as (table: string) => {
+    upsert: (
+      values: Record<string, unknown>,
+      options: { onConflict: string },
+    ) => PromiseLike<{ error: { message: string } | null }>
+  })('audio_asset_preferences')
+  const { error } = await preferencesTable.upsert(
+    { user_id: userId, category, asset_id: assetId, enabled, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id,category' },
+  )
+  if (error) throw new Error(error.message)
 }
 
 export async function loadAudioPreferences(userId: string) {
