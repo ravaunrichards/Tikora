@@ -1069,6 +1069,7 @@ function App() {
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [giftRecipientId, setGiftRecipientId] = useState('')
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
+  const [recentGiftIds, setRecentGiftIds] = useSavedState<string[]>('tikora.recentGiftIds', [])
   useEffect(() => {
     if (!session || !supabase) return
     let cancelled = false
@@ -4102,6 +4103,7 @@ function App() {
         }
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
+        setRecentGiftIds((current) => [gift.id, ...current.filter((id) => id !== gift.id)].slice(0, 20))
         if (giftSoundEnabled) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1))
         setGiftOpen(false)
         notify(
@@ -6693,7 +6695,7 @@ function App() {
           {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}
-          {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
+          {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} recentGiftIds={recentGiftIds} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
           {screen === 'league' && renderLeague()}
           {screen === 'inbox' && <>{renderInbox()}<GroupMessagingCenter session={session} onNotify={notify} /></>}
           {screen === 'profile' && renderProfile()}
