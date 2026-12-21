@@ -70,14 +70,14 @@ async function live(){
   const dir=await mkdtemp(path.join(os.tmpdir(),'tikora-audio-verify-'));let asset=null,checks=[],downloadError=null
   try{
    const [ar,lr,cr,ir]=await Promise.all([
-    db.from('audio_assets').select('id,title,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,is_active,verification_status').eq('id',v.asset_id).maybeSingle(),
-    db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,review_status,verified_at').eq('version_id',v.id).order('created_at',{ascending:false}).limit(1),
+    db.from('audio_assets').select('id,title,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,current_version_id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,is_active,verification_status').eq('id',v.asset_id).maybeSingle(),
+    db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,review_status,verified_at').eq('version_id',v.id).eq('review_status','verified').eq('commercial_use_allowed',true).eq('redistribution_allowed',true).not('verified_at','is',null).order('verified_at',{ascending:false}).limit(1),
     db.from('audio_asset_category_links').select('category_id').eq('asset_id',v.asset_id),
     db.from('audio_asset_installations').select('id,platform,install_target,status').eq('version_id',v.id)
    ])
    if(ar.error||lr.error||cr.error||ir.error)throw ar.error??lr.error??cr.error??ir.error
    asset=ar.data;const licence=lr.data?.[0]??null,categories=(cr.data??[]).map(x=>x.category_id),inst=ir.data??[]
-   const metaOk=Boolean(asset?.title&&asset.original_filename&&asset.source_name&&asset.source_page_url?.startsWith('https://')&&asset.download_page_url?.startsWith('https://')&&asset.mime_type===v.mime_type&&Number(asset.file_size_bytes)===Number(v.file_size_bytes)&&Number(asset.duration_ms)===Number(v.duration_ms)&&Number(asset.sample_rate_hz)===Number(v.sample_rate_hz)&&Number(asset.channels)===Number(v.channels)&&asset.sha256===v.sha256&&categories.length)
+   const metaOk=Boolean(asset?.title&&asset.original_filename&&asset.source_name&&asset.source_page_url?.startsWith('https://')&&asset.download_page_url?.startsWith('https://')&&Number(v.file_size_bytes)>0&&Number(v.duration_ms)>0&&Number(v.sample_rate_hz)>0&&Number(v.channels)>=1&&Number(v.channels)<=8&&(!asset.current_version_id||asset.current_version_id!==v.id||(asset.mime_type===v.mime_type&&Number(asset.file_size_bytes)===Number(v.file_size_bytes)&&Number(asset.duration_ms)===Number(v.duration_ms)&&Number(asset.sample_rate_hz)===Number(v.sample_rate_hz)&&Number(asset.channels)===Number(v.channels)&&asset.sha256===v.sha256))&&categories.length)
    checks.push(check('metadata',metaOk,{assetFound:Boolean(asset),categoryCount:categories.length,versionMetadataMatches:metaOk},metaOk?null:'metadata_missing_or_mismatch'))
    const licenceOk=Boolean(licence?.review_status==='verified'&&licence.verified_at&&licence.commercial_use_allowed&&licence.redistribution_allowed&&licence.licence_url?.startsWith('https://'))
    checks.push(check('licence',licenceOk,{recordFound:Boolean(licence),status:licence?.review_status??'missing',commercialUse:licence?.commercial_use_allowed??false,redistribution:licence?.redistribution_allowed??false},licenceOk?null:'licence_not_approved'))
@@ -85,7 +85,7 @@ async function live(){
    const bytes=storageErr||!blob?null:new Uint8Array(await blob.arrayBuffer())
    if(storageErr||!blob)downloadError=safeError(storageErr??'empty storage response')
    checks.push(check('storage_accessibility',Boolean(bytes?.length),{bucket:BUCKET,downloadedBytes:bytes?.length??0},bytes?.length?null:'storage_download_failed'))
-   if(bytes)checks.push(...(await inspectBytes(bytes,v,dir)).checks)
+   if(bytes){try{checks.push(...(await inspectBytes(bytes,v,dir)).checks)}catch(e){for(const n of ['file_exists','file_readable','format','duration','sample_rate','channels','playback_decode','sha256'])checks.push(check(n,false,{},'file_inspection_failed'));downloadError=safeError(e)}}
    else for(const n of ['file_exists','file_readable','format','duration','sample_rate','channels','playback_decode','sha256'])checks.push(check(n,false,{},'storage_download_failed'))
    checks.push(...await integrationChecks(categories,root))
    const passed=REQUIRED.every(n=>checks.find(c=>c.check_name===n)?.passed===true)
@@ -101,12 +101,12 @@ async function live(){
      if(eventChecks.length&&eventChecks.every(c=>c.passed)){await db.rpc('advance_audio_asset_lifecycle',{p_version_id:v.id,p_state:'production_integrated',p_run_id:run.id});lifecycle='production_integrated'}
     }
    }
-   await db.from('audio_asset_versions').update({lifecycle_status:lifecycle,last_verification_run_id:run.id,last_verification_at:new Date().toISOString()}).eq('id',v.id)
+   await db.from('audio_asset_versions').update({lifecycle_status:lifecycle,verification_status:passed?'verified':v.verification_status,verified_at:passed?(v.verified_at??new Date().toISOString()):v.verified_at,last_verification_run_id:run.id,last_verification_at:new Date().toISOString()}).eq('id',v.id)
    results.push({assetId:v.asset_id,versionId:v.id,title:asset?.title??v.original_filename,status:passed?'passed':'failed',lifecycleStatus:lifecycle,checks:checks.map(c=>({name:c.check_name,status:c.passed?'passed':'failed',observed:c.observed,errorCode:c.error_code})),error:downloadError})
   }catch(e){results.push({assetId:v.asset_id,versionId:v.id,title:asset?.title??v.original_filename,status:'failed',lifecycleStatus:'acquired',checks:checks.map(c=>({name:c.check_name,status:c.passed?'passed':'failed',observed:c.observed,errorCode:c.error_code})),error:safeError(e)})}
   finally{await rm(dir,{recursive:true,force:true})}
  }
- const passed=results.filter(x=>x.status==='passed').length,failed=results.length-passed,status=failed===0?'passed':passed===0?'failed':'partial'
+ const passed=results.filter(x=>x.status==='passed').length,failed=results.length-passed,status=results.length===0?'partial':failed===0?'passed':passed===0?'failed':'partial'
  const report={runId:run.id,completedAt:new Date().toISOString(),status,assetsExamined:results.length,assetsPassed:passed,assetsFailed:failed,assets:results}
  const {error:finishErr}=await db.from('audio_asset_verification_runs').update({status,completed_at:report.completedAt,assets_passed:passed,assets_failed:failed,report}).eq('id',run.id);if(finishErr)throw finishErr
  console.log(JSON.stringify(report,null,2));if(failed)process.exitCode=1
