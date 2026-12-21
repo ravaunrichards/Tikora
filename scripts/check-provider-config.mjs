@@ -15,9 +15,12 @@ const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-c
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
 // Every credential-bearing example variable must remain a visibly safe placeholder.
-const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) =>
-  /^(?:[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|SERVICE_ROLE|API_KEY|CLIENT_SECRET|WEBHOOK_ID|PUBLISHABLE_KEY|ANON_KEY))=/.test(line),
-)
+const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) => {
+  const key = line.split('=')[0]
+  // This is a non-secret routing selector, not a Supabase service-role credential.
+  if (key === 'TIKORA_API_GATEWAY_SERVICE_ROLE') return false
+  return /^(?:[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|SERVICE_ROLE|API_KEY|CLIENT_SECRET|WEBHOOK_ID|PUBLISHABLE_KEY|ANON_KEY))=/.test(line)
+})
 assert.ok(credentialExampleLines.length > 0, 'Expected credential-bearing example variables to be present.')
 for (const line of credentialExampleLines) {
   assert.match(line, /^[A-Z0-9_]+=replace-with-[a-z0-9_-]+$/, 'Credential-bearing .env.example values must be placeholders: ' + line.split('=')[0])
