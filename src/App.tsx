@@ -104,6 +104,7 @@ type NotificationItem = { id: string; title: string; detail: string; time: strin
 type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean; isAdmin: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
+// Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
 type CountdownFeatureKey = 'noticeboard' | 'guest_showdown' | 'live_show'
 type FeatureCountdownDefinition = { key: CountdownFeatureKey; title: string; description: string; accent: string }
 type FeatureCountdownSchedule = { feature_key: CountdownFeatureKey; title: string; description: string; starts_at: string | null; ends_at: string | null }
