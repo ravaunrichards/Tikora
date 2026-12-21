@@ -18,7 +18,7 @@ type Meeting = {
 }
 type Message = { id: string; sender_id: string; body: string; created_at: string }
 type Invitee = { id: string; username: string; display_name: string }
-type ActiveMeeting = { id: string; title: string; role: string; roomName: string }
+type ActiveMeeting = { id: string; title: string; role: string; roomName: string; meetingCode: string }
 
 async function callMeetWave<T>(action: string, values: Record<string, unknown> = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora is not connected to Supabase.')
@@ -321,7 +321,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       ) : (
         <div className="meetwave-live-layout">
           <section className="meetwave-panel meetwave-stage">
-            <div className="meetwave-section-heading"><div><span className="meetwave-kicker">LIVE MEETING</span><h2>{activeMeeting?.title}</h2></div><span className="meetwave-live-indicator">CONNECTED</span></div>
+            <div className="meetwave-section-heading"><div><span className="meetwave-kicker">LIVE MEETING</span><h2>{activeMeeting?.title}</h2><button className="meetwave-code-copy" onClick={() => { if (activeMeeting?.meetingCode) void navigator.clipboard.writeText(activeMeeting.meetingCode).then(() => setNotice('Meeting code copied.')).catch(() => setError('Could not copy the meeting code.')) }}>Meeting code: {activeMeeting?.meetingCode} · Copy</button></div><span className="meetwave-live-indicator">CONNECTED</span></div>
             <div className="meetwave-video-grid">
               {participants.map((participant) => <ParticipantTile key={participant.identity} participant={participant} local={participant.identity === room.localParticipant.identity} />)}
             </div>
