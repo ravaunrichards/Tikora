@@ -696,7 +696,20 @@ declare v_order_id uuid; v_current text;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  if p_status not in ('processing','shipped','delivered') then raise exception 'Invalid fulfillment status'; end if;
- if p_tracking_url is not null and p_tracking_url !~ '^https://[^[:space:]]+
+ if p_tracking_url is not null and left(p_tracking_url,8)<>'https://' then raise exception 'Tracking URL must use HTTPS'; end if;
+ select order_id,fulfillment_status into v_order_id,v_current from public.marketplace_order_items where id=p_order_item_id and seller_id=auth.uid() for update;
+ if v_order_id is null then raise exception 'Order item not found for this seller'; end if;
+ if not ((v_current='unfulfilled' and p_status='processing') or (v_current='processing' and p_status='shipped') or (v_current='shipped' and p_status='delivered')) then raise exception 'Invalid fulfillment transition'; end if;
+ update public.marketplace_order_items set fulfillment_status=p_status,tracking_number=coalesce(left(p_tracking_number,120),tracking_number),tracking_url=coalesce(p_tracking_url,tracking_url),
+ shipped_at=case when p_status='shipped' then coalesce(shipped_at,now()) else shipped_at end,
+ delivered_at=case when p_status='delivered' then coalesce(delivered_at,now()) else delivered_at end
+ where id=p_order_item_id;
+ update public.marketplace_orders o set status=case
+  when not exists(select 1 from public.marketplace_order_items i where i.order_id=v_order_id and i.fulfillment_status<>'delivered') then 'delivered'
+  when not exists(select 1 from public.marketplace_order_items i where i.order_id=v_order_id and i.fulfillment_status not in ('shipped','delivered')) then 'shipped'
+  when exists(select 1 from public.marketplace_order_items i where i.order_id=v_order_id and i.fulfillment_status='processing') then 'processing'
+  else 'paid' end,updated_at=now() where o.id=v_order_id and o.status in ('paid','processing','shipped','delivered');
+end; $$;
 
 create or replace function public.marketplace_cancel_order(p_order_id uuid)
 returns void language plpgsql security definer set search_path=public,pg_temp as $$
