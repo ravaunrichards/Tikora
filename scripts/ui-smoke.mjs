@@ -36,7 +36,13 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
   page.on('console', (message) => { if (message.type() === 'error') failures.push('console: ' + message.text()) })
-  page.on('requestfailed', (request) => failures.push('request failed: ' + request.url() + ' · ' + (request.failure()?.errorText ?? 'unknown')))
+  page.on('requestfailed', (request) => {
+    const errorText = request.failure()?.errorText ?? 'unknown'
+    // Chromium can cancel lazy-loaded third-party gift images when the smoke test navigates or reloads.
+    // A cancelled image request is not an application runtime failure; all other failed requests remain fatal.
+    if (request.resourceType() === 'image' && errorText === 'net::ERR_ABORTED') return
+    failures.push('request failed: ' + request.url() + ' · ' + errorText)
+  })
   page.on('response', async (response) => {
     if (response.status() >= 400) {
       const body = await response.text().catch(() => '')
