@@ -83,7 +83,7 @@ export default function AdminPromotionalGifts() {
     return matchesSearch && matchesCategory
   }), [gifts, giftSearch, giftCategory])
   const total = selectedGift ? selectedGift.coin_cost * quantity : 0
-  const canSend = Boolean(selectedRecipient && selectedGift && selectedRecipient.account_status === 'active' && wallet && wallet.coins >= total && total > 0)
+  const canSend = Boolean(selectedRecipient && selectedGift && selectedRecipient.account_status === 'active' && wallet && wallet.promotional_coins >= total && total > 0)
 
   async function refillReserve() {
     if (!supabase || busy) return
@@ -147,7 +147,7 @@ export default function AdminPromotionalGifts() {
           <label>Sort by<select value={sort} onChange={event => setSort(event.target.value)}><option value="newest">Newest members</option><option value="username">Username A–Z</option><option value="highest-balance">Highest coin balance</option></select></label>
         </div>
         <div className="apg-recipient-list">
-          {filteredRecipients.map(recipient => <button type="button" key={recipient.user_id} className={selectedRecipient?.user_id === recipient.user_id ? 'apg-recipient selected' : 'apg-recipient'} onClick={() => setSelectedRecipient(recipient)} disabled={recipient.account_status !== 'active' || recipient.user_id === '607d1647-5198-4bd9-ad88-d4d7be021dd6'}>
+          {filteredRecipients.map(recipient => <button type="button" key={recipient.user_id} className={selectedRecipient?.user_id === recipient.user_id ? 'apg-recipient selected' : 'apg-recipient'} onClick={() => setSelectedRecipient(recipient)} disabled={recipient.account_status !== 'active' || recipient.username === 'tikora.administrator'}>
             <span className="apg-avatar">{recipient.avatar_url ? <img src={recipient.avatar_url} alt="" /> : (recipient.display_name || recipient.username || 'T').slice(0,1).toUpperCase()}</span>
             <span className="apg-recipient-copy"><strong>{recipient.display_name || 'Tikora member'}</strong><small>@{recipient.username || 'username unavailable'} · {recipient.account_status}</small></span>
             {recipient.admin_role && <span className="apg-role">{recipient.admin_role.replace('_',' ')}</span>}
@@ -179,7 +179,7 @@ export default function AdminPromotionalGifts() {
           </div>
           <div className="apg-send-summary"><span>Selected recipient</span><strong>{selectedRecipient ? `@${selectedRecipient.username || selectedRecipient.display_name}` : 'Choose a member'}</strong><span>Gift total</span><strong>{selectedGift ? `${coins(total)} coins` : 'Choose a gift'}</strong></div>
           <button type="button" className="apg-send-button" onClick={() => void sendGift()} disabled={!canSend || busy || loading}>{busy ? 'Processing securely…' : 'Send official gift'}</button>
-          {selectedGift && wallet && total > wallet.coins && <p className="apg-insufficient">The selected gift quantity exceeds the available wallet balance.</p>}
+          {selectedGift && wallet && total > wallet.promotional_coins && <p className="apg-insufficient">The selected gift quantity exceeds the available wallet balance.</p>}
           <small className="apg-footnote">Each gift is debited from the administrator's promotional balance, recorded in the wallet ledger and audit log, and delivered as an in-app notification. Official gifts do not create creator cash-payout earnings.</small>
         </div>
       </section>
