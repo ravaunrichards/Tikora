@@ -68,6 +68,7 @@ create policy follow_list_members_owner_all on public.follow_list_members for al
  using(owner_id=(select auth.uid())) with check(owner_id=(select auth.uid()));
 
 -- Private follow requests never create a follows row until the target accepts.
+drop policy if exists "active accounts can create follows" on public.follows;
 drop policy if exists "users can follow from their own account" on public.follows;
 create policy "users can follow from their own account" on public.follows for insert to authenticated
  with check(follower_id=(select auth.uid()) and follower_id<>followed_id
@@ -172,6 +173,26 @@ revoke all on function public.get_tikora_mutual_friends(uuid) from public,anon;
 grant execute on function public.get_tikora_mutual_friends(uuid) to authenticated;
 
 -- Fan Club privacy, branding and creator-managed events build on the existing club system.
+-- Remove direct membership insertion so private clubs cannot be joined by bypassing requests.
+drop policy if exists "users may join an enabled fan club as themselves" on public.fan_club_memberships;
+
+-- Private clubs are visible only to their creator and approved members.
+drop policy if exists "fan clubs visible when enabled, owned or joined" on public.fan_clubs;
+create policy "fan clubs visible when enabled, owned or joined" on public.fan_clubs for select to authenticated
+ using(enabled=true and (visibility='public' or creator_id=(select auth.uid()) or public.is_tikora_fan_club_member(id)));
+
+create or replace function public.get_tikora_fan_club_directory()
+returns table(id uuid,creator_id uuid,name text,description text,creator_name text,username text,avatar_url text,member_count bigint,is_member boolean,enabled boolean)
+language sql stable security definer set search_path='' set row_security=off as $
+ select c.id,c.creator_id,c.name,c.description,p.display_name,p.username,p.avatar_url,
+  (select count(*) from public.fan_club_memberships m where m.fan_club_id=c.id),
+  exists(select 1 from public.fan_club_memberships mine where mine.fan_club_id=c.id and mine.user_id=auth.uid()),c.enabled
+ from public.fan_clubs c join public.profiles p on p.id=c.creator_id
+ where c.enabled=true and (c.visibility='public' or c.creator_id=auth.uid() or public.is_tikora_fan_club_member(c.id))
+ order by c.created_at desc;
+$;
+revoke all on function public.get_tikora_fan_club_directory() from public,anon;
+grant execute on function public.get_tikora_fan_club_directory() to authenticated;
 alter table public.fan_clubs
  add column if not exists visibility text not null default 'public' check(visibility in ('public','private')),
  add column if not exists rules text not null default '' check(char_length(rules)<=5000),
@@ -212,8 +233,8 @@ alter table public.fan_club_events enable row level security;
 revoke all on public.fan_club_events from public,anon,authenticated;
 grant select,insert,update,delete on public.fan_club_events to authenticated;
 create policy fan_club_events_read_member on public.fan_club_events for select to authenticated
- using(exists(select 1 from public.fan_club_memberships m where m.fan_club_id=fan_club_id and m.user_id=(select auth.uid()))
-   or exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid()) and c.visibility='public'));
+ using(exists(select 1 from public.fan_club_memberships m where m.fan_club_id=fan_club_events.fan_club_id and m.user_id=(select auth.uid()))
+   or exists(select 1 from public.fan_clubs c where c.id=fan_club_events.fan_club_id and c.creator_id=(select auth.uid())));
 create policy fan_club_events_owner_write on public.fan_club_events for all to authenticated
  using(exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())))
  with check(exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())));
