@@ -140,6 +140,25 @@ end $$;
 revoke all on function public.tikora_respond_team_invitation(uuid,boolean) from public,anon;
 grant execute on function public.tikora_respond_team_invitation(uuid,boolean) to authenticated;
 
+create or replace function public.tikora_manage_team_member(p_team_id uuid,p_user_id uuid,p_action text,p_role text default 'member')
+returns boolean language plpgsql security definer set search_path='' as $
+declare v_actor_role text; v_target_role text;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select role into v_actor_role from public.tikora_team_memberships where team_id=p_team_id and user_id=auth.uid() and status='active' for update;
+ if v_actor_role not in ('leader','moderator') then raise exception 'Team management permission required'; end if;
+ select role into v_target_role from public.tikora_team_memberships where team_id=p_team_id and user_id=p_user_id and status='active' for update;
+ if not found then raise exception 'Active team member not found'; end if;
+ if v_target_role='leader' then raise exception 'Team leader cannot be removed or demoted here'; end if;
+ if v_actor_role='moderator' and v_target_role in ('moderator','captain') then raise exception 'Only the team leader can manage moderators and captains'; end if;
+ if p_action='remove' then update public.tikora_team_memberships set status='removed' where team_id=p_team_id and user_id=p_user_id;
+ elsif p_action='set_role' and v_actor_role='leader' and p_role in ('moderator','captain','member') then update public.tikora_team_memberships set role=p_role where team_id=p_team_id and user_id=p_user_id;
+ else raise exception 'Invalid team membership action or permission'; end if;
+ return true;
+end $;
+revoke all on function public.tikora_manage_team_member(uuid,uuid,text,text) from public,anon;
+grant execute on function public.tikora_manage_team_member(uuid,uuid,text,text) to authenticated;
+
 create or replace function public.tikora_leave_community_team(p_team_id uuid)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
@@ -224,7 +243,7 @@ create table if not exists public.tikora_streaks (
  longest_count integer not null default 0 check(longest_count>=0),
  last_activity_date date,
  updated_at timestamptz not null default now(),
- unique(owner_id,partner_id,streak_type)
+ unique nulls not distinct(owner_id,partner_id,streak_type)
 );
 alter table public.tikora_streak_events enable row level security;
 alter table public.tikora_streaks enable row level security;
@@ -232,30 +251,30 @@ revoke all on public.tikora_streak_events,public.tikora_streaks from public,anon
 grant select on public.tikora_streaks to authenticated;
 create policy tikora_streak_owner_read on public.tikora_streaks for select to authenticated using(owner_id=(select auth.uid()) or partner_id=(select auth.uid()));
 
-create or replace function public.tikora_record_streak_activity(p_partner_id uuid,p_streak_type text,p_event_key text)
+create or replace function public.tikora_record_streak_activity(p_actor_id uuid,p_partner_id uuid,p_streak_type text,p_event_key text)
 returns integer language plpgsql security definer set search_path='' as $$
-declare v_today date:=(now() at time zone 'utc')::date; v_current integer; v_last date; v_longest integer; v_inserted integer;
+declare v_today date:=(now() at time zone 'utc')::date; v_current integer; v_inserted integer;
 begin
- if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if p_actor_id is null or not exists(select 1 from public.profiles where id=p_actor_id) then raise exception 'Valid activity owner required'; end if;
  if p_streak_type not in ('friendship','live','messaging','community') then raise exception 'Invalid streak type'; end if;
  if p_event_key is null or char_length(p_event_key) not between 1 and 160 then raise exception 'Invalid activity event'; end if;
  if p_partner_id is not null and not exists(select 1 from public.profiles where id=p_partner_id) then raise exception 'Partner not found'; end if;
- insert into public.tikora_streak_events(actor_id,partner_id,streak_type,event_key) values(auth.uid(),p_partner_id,p_streak_type,p_event_key) on conflict do nothing;
+ insert into public.tikora_streak_events(actor_id,partner_id,streak_type,event_key) values(p_actor_id,p_partner_id,p_streak_type,p_event_key) on conflict do nothing;
  get diagnostics v_inserted = row_count;
- if v_inserted=0 then select current_count into v_current from public.tikora_streaks where owner_id=auth.uid() and partner_id is not distinct from p_partner_id and streak_type=p_streak_type; return coalesce(v_current,0); end if;
+ if v_inserted=0 then select current_count into v_current from public.tikora_streaks where owner_id=p_actor_id and partner_id is not distinct from p_partner_id and streak_type=p_streak_type; return coalesce(v_current,0); end if;
  insert into public.tikora_streaks(owner_id,partner_id,streak_type,current_count,longest_count,last_activity_date)
- values(auth.uid(),p_partner_id,p_streak_type,1,1,v_today)
+ values(p_actor_id,p_partner_id,p_streak_type,1,1,v_today)
  on conflict(owner_id,partner_id,streak_type) do update set
   current_count=case when tikora_streaks.last_activity_date=v_today then tikora_streaks.current_count
     when tikora_streaks.last_activity_date=v_today-1 then tikora_streaks.current_count+1 else 1 end,
   longest_count=greatest(tikora_streaks.longest_count,case when tikora_streaks.last_activity_date=v_today then tikora_streaks.current_count
     when tikora_streaks.last_activity_date=v_today-1 then tikora_streaks.current_count+1 else 1 end),
   last_activity_date=v_today,updated_at=now()
- returning current_count,last_activity_date,longest_count into v_current,v_last,v_longest;
+ returning current_count into v_current;
  return v_current;
 end $$;
-revoke all on function public.tikora_record_streak_activity(uuid,text,text) from public,anon;
-grant execute on function public.tikora_record_streak_activity(uuid,text,text) to authenticated;
+revoke all on function public.tikora_record_streak_activity(uuid,uuid,text,text) from public,anon,authenticated;
+grant execute on function public.tikora_record_streak_activity(uuid,uuid,text,text) to service_role;
 
 create table if not exists public.tikora_achievement_catalog (
  achievement_key text primary key,
