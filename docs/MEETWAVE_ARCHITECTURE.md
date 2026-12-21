@@ -27,7 +27,7 @@ MeetWave is a video-conferencing and collaboration feature inside Tikora. Tikora
 
 meetwave_meetings, meetwave_participants, meetwave_invitations, meetwave_messages, meetwave_attachments, meetwave_recordings, meetwave_transcripts, meetwave_breakout_rooms, meetwave_breakout_assignments, meetwave_whiteboards, meetwave_polls, meetwave_poll_responses, meetwave_webinars, meetwave_webinar_registrations, meetwave_attendance, meetwave_organizations, meetwave_teams, meetwave_organization_members, meetwave_user_settings and meetwave_audit_logs.
 
-The migration is not applied to production in this delivery. The repository maintenance record identifies two pre-existing repository migrations that remain pending in the hosted migration history. Do not apply a new migration until that sequence is deliberately reconciled and the complete migration chain has passed the disposable local Supabase replay.
+The migration is not applied to production in this delivery. A direct comparison of the hosted supabase_migrations.schema_migrations history against the main-branch migration files found four repository migrations not applied to the hosted project (20261221100000, 20261221110000, 20261221120000 and 20261221130000) and two hosted-only applied versions absent from the repository (20261221100750 and 20261221100848). This creates an out-of-order history condition: the hosted database has later 10:07/10:08 versions applied while the repository still contains a 10:00 migration. Do not apply a new migration until the missing history is recovered/reconciled, the repository is synchronized, and the full migration chain has passed the disposable local Supabase replay.
 
 ## Implemented in the foundation branch
 
