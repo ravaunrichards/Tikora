@@ -130,8 +130,8 @@ Deno.serve(async (request: Request) => {
       const code = randomMeetingCode()
       const result = await admin.from('meetwave_meetings').insert({
         id, host_id: userId, title, description, meeting_code: code,
-        livekit_room_name: roomName, visibility, status: scheduledAt ? 'scheduled' : 'active',
-        scheduled_at: scheduledAt, started_at: scheduledAt ? null : new Date().toISOString(),
+        livekit_room_name: roomName, visibility, status: 'scheduled',
+        scheduled_at: scheduledAt, started_at: null,
         max_participants: maxParticipants,
       }).select('id,host_id,title,meeting_code,visibility,status,scheduled_at,started_at,max_participants,created_at').single()
       if (!result.error) inserted = result.data as Record<string, unknown>
@@ -139,8 +139,8 @@ Deno.serve(async (request: Request) => {
     }
     if (!inserted) return json({ error: 'Could not allocate a unique meeting code. Try again.' }, 503)
     const { error: hostError } = await admin.from('meetwave_participants').insert({
-      meeting_id: id, user_id: userId, role: 'host', status: scheduledAt ? 'invited' : 'joined',
-      joined_at: scheduledAt ? null : new Date().toISOString(),
+      meeting_id: id, user_id: userId, role: 'host', status: 'invited',
+      joined_at: null,
     })
     if (hostError) {
       await admin.from('meetwave_meetings').delete().eq('id', id)
@@ -200,6 +200,23 @@ Deno.serve(async (request: Request) => {
       })
     } catch (error) {
       console.error('[meetwave-api] LiveKit provider connection failed:', errorMessage(error))
+      const failedAt = new Date().toISOString()
+      await admin.from('meetwave_participants').update({
+        status: 'left', left_at: failedAt, updated_at: failedAt,
+      }).eq('meeting_id', joined[0].meeting_id).eq('user_id', userId)
+      await admin.from('meetwave_attendance').update({ left_at: failedAt })
+        .eq('meeting_id', joined[0].meeting_id).is('left_at', null)
+      const { count } = await admin.from('meetwave_participants')
+        .select('id', { count: 'exact', head: true })
+        .eq('meeting_id', joined[0].meeting_id).eq('status', 'joined')
+      if ((count ?? 0) === 0) {
+        await admin.from('meetwave_meetings').update({
+          status: 'scheduled', started_at: null, updated_at: failedAt,
+        }).eq('id', joined[0].meeting_id).eq('status', 'active')
+      }
+      await admin.from('meetwave_audit_logs').insert({
+        meeting_id: joined[0].meeting_id, actor_id: userId, action: 'meeting.join_failed',
+      })
       return json({ error: 'LiveKit is not ready. Verify that LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET belong to the same LiveKit project.' }, 503)
     }
   }
