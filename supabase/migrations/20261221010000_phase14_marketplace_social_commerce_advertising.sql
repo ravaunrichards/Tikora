@@ -481,6 +481,7 @@ begin
  select coalesce(sum(requested_amount),0) into v_refunded from public.marketplace_refunds where order_id=p_order_id and status in ('requested','approved','processing','completed');
  if v_refunded+p_amount>v_order.total_amount then raise exception 'Refund requests exceed the paid order amount'; end if;
  insert into public.marketplace_refunds(order_id,buyer_id,requested_amount,currency_code,reason) values(p_order_id,auth.uid(),p_amount,v_order.currency_code,left(trim(p_reason),2000)) returning id into v_refund;
+ update public.marketplace_seller_settlements set status='held' where order_item_id in (select id from public.marketplace_order_items where order_id=p_order_id) and status in ('pending','eligible');
  return v_refund;
 end; $$;
 
@@ -544,6 +545,9 @@ begin
  if p_status not in ('approved','rejected') then raise exception 'Invalid refund decision'; end if;
  update public.marketplace_refunds set status=p_status,reviewed_by=auth.uid(),reviewed_at=now(),review_note=left(coalesce(p_note,''),2000),updated_at=now() where id=p_refund_id and status='requested';
  if not found then raise exception 'Refund request not found or already reviewed'; end if;
+ if p_status='rejected' and not exists(select 1 from public.marketplace_refunds r where r.order_id=(select order_id from public.marketplace_refunds where id=p_refund_id) and r.status in ('requested','approved','processing')) and not exists(select 1 from public.marketplace_disputes d where d.order_id=(select order_id from public.marketplace_refunds where id=p_refund_id) and d.status in ('open','under_review')) then
+  update public.marketplace_seller_settlements set status='pending' where order_item_id in (select i.id from public.marketplace_order_items i join public.marketplace_refunds r on r.order_id=i.order_id where r.id=p_refund_id) and status='held';
+ end if;
  insert into public.tikora_admin_audit_log(action,details) values('marketplace_refund_review',jsonb_build_object('refund_id',p_refund_id,'status',p_status));
 end; $$;
 
