@@ -163,11 +163,18 @@ Deno.serve(async (request: Request) => {
     if (action === 'metadata' || action === 'availability') {
       const assetId = body.assetId
       if (!isUuid(assetId)) return reply({ error: 'A valid audio asset ID is required.' }, 400)
-      const { data, error } = await userClient.from('audio_assets')
+      const { data: rawAsset, error } = await userClient.from('audio_assets')
         .select(PUBLIC_ASSET_FIELDS + ',availability_status,is_active,verification_status,current_version_id')
         .eq('id', assetId).maybeSingle()
       if (error) throw error
-      if (!data || !data.is_active || data.availability_status !== 'available' || data.verification_status !== 'verified') {
+      const data = rawAsset as unknown as {
+        is_active: boolean
+        availability_status: string
+        verification_status: string
+        current_version_id: string | null
+        [key: string]: unknown
+      } | null
+      if (!data || !data.is_active || data.availability_status !== 'available' || data.verification_status !== 'verified' || !data.current_version_id) {
         return reply({ available: false, error: 'Audio asset is not available.' }, 404)
       }
       const { data: version, error: versionError } = await userClient.from('audio_asset_versions')
@@ -310,7 +317,7 @@ Deno.serve(async (request: Request) => {
       const storedMime = (object.type || '').toLowerCase().split(';')[0].trim()
       const mimeAliases: Record<string, string[]> = { 'audio/mpeg':['audio/mpeg','audio/mp3'], 'audio/mp3':['audio/mp3','audio/mpeg'], 'audio/ogg':['audio/ogg'], 'audio/wav':['audio/wav','audio/x-wav'], 'audio/x-wav':['audio/wav','audio/x-wav'], 'audio/flac':['audio/flac'], 'audio/mp4':['audio/mp4','audio/x-m4a'], 'audio/x-m4a':['audio/mp4','audio/x-m4a'], 'audio/aac':['audio/aac'] }
       if (!storedMime || !mimeAliases[mime]?.includes(storedMime)) { await admin.storage.from(BUCKET).remove([path]); return reply({ error: 'Stored object MIME metadata does not match the upload session.' }, 415) }
-      if (!audioSignatureMatches(mime, byteView)) {
+      if (!mime || !audioSignatureMatches(mime, byteView)) {
         await admin.storage.from(BUCKET).remove([path])
         return reply({ error: 'The stored file signature does not match the declared audio format.' }, 415)
       }
