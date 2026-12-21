@@ -312,7 +312,7 @@ Deno.serve(async (request: Request) => {
         admin.from('audio_asset_versions').select('id,version_number,original_filename,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,verification_status,verified_at,acquired_at,parent_version_id,created_at').eq('asset_id', assetId).order('version_number', { ascending: false }),
         admin.from('audio_asset_licences').select('id,version_id,licence_name,licence_version,licence_url,commercial_use_allowed,redistribution_allowed,modification_allowed,attribution_required,attribution_text,copyright_owner,review_status,verified_at,reviewed_by,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }),
         admin.from('audio_asset_attributions').select('id,version_id,creator_name,asset_title,source_url,licence_name,licence_url,required_credit,modifications_description,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }),
-        admin.from('audio_asset_installations').select('id,version_id,platform,install_target,status,installed_at,last_error,created_at,updated_at').eq('asset_id', assetId).order('updated_at', { ascending: false }),
+        admin.from('audio_asset_installations').select('id,version_id,platform,install_target,status,operational_status,health_checked_at,health_note,installed_at,last_error,created_at,updated_at').eq('asset_id', assetId).order('updated_at', { ascending: false }),
         admin.from('audio_asset_download_events').select('id,version_id,event_type,outcome,created_at,metadata').eq('asset_id', assetId).order('created_at', { ascending: false }).limit(100),
         admin.from('audio_asset_integrity_checks').select('id,version_id,expected_sha256,actual_sha256,expected_size_bytes,actual_size_bytes,signature_valid,checksum_valid,outcome,details,checked_by,created_at').eq('asset_id', assetId).order('created_at', { ascending: false }).limit(20),
       ])
@@ -421,6 +421,20 @@ Deno.serve(async (request: Request) => {
       }, { onConflict: 'asset_id,version_id,platform,install_target' }).select('id,asset_id,version_id,platform,install_target,status,installed_at,last_error,updated_at').single()
       if (error) throw error
       return reply({ installation: data })
+    }
+
+    if (action === 'admin_installation_health_update') {
+      if (!await requireAdmin()) return reply({ error: 'Administrator access required.' }, 403)
+      const installationId = body.installationId
+      const operationalStatus = body.operationalStatus
+      const healthNote = textField(body.healthNote, 1000) ?? ''
+      if (!isUuid(installationId) || !['operational','degraded','offline'].includes(String(operationalStatus))) return reply({ error: 'A valid installation and operational health state are required.' }, 400)
+      const { data, error } = await admin.from('audio_asset_installations').update({
+        operational_status: operationalStatus, health_checked_at: new Date().toISOString(),
+        health_checked_by: auth.user.id, health_note: healthNote, updated_at: new Date().toISOString(),
+      }).eq('id', installationId).select('id,asset_id,version_id,platform,install_target,status,operational_status,health_checked_at,health_note').single()
+      if (error) throw error
+      return reply({ installation: data, note: 'Operational status is an administrator-attested health check, not an automated device probe.' })
     }
 
     if (action === 'admin_download_history') {
