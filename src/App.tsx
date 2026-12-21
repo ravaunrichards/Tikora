@@ -197,6 +197,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
+  { id: 'meetwave', icon: 'video', label: 'MeetWave' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -5907,7 +5908,6 @@ function App() {
     const featureItems = [
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
       ...navigation.filter((item) => item.id !== 'more'),
-      { id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' },
       { id: 'wallpaper' as Screen, icon: 'sparkles', label: 'Wallpaper & Home Screen' },
     ]
 
