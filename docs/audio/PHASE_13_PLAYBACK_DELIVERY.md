@@ -19,6 +19,7 @@ A new cue replaces the previous cue. A sequence token prevents slower earlier ne
 - Incoming audio calls → ringtones.
 - Incoming video calls → video_call_ringtones.
 - Direct-message alerts → messages (existing alert-tone Off/mute checks remain in force).
+- Realtime inserted user notifications → notifications (respects the existing push-notifications preference).
 - Virtual gifts → virtual_gifts; the existing local gift cue remains a fallback.
 - Comment reactions → voice_reactions.
 - In-app toast/interface feedback → interface_feedback.
