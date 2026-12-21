@@ -34,10 +34,6 @@ verify_jwt = false
 [functions.livekit-recording]
 verify_jwt = true
 
-[functions.livekit-test-session]
-# The handler validates the caller with Supabase Auth before issuing scoped LiveKit tokens.
-verify_jwt = false
-
 [functions.livekit-recording-webhook]
 verify_jwt = false
 
@@ -62,3 +58,12 @@ verify_jwt = true
 [functions.provider-diagnostics]
 # The handler validates the bearer token and enforces the super_admin role.
 verify_jwt = true
+
+[functions.livekit-test-session]
+# The handler validates the Supabase user JWT with auth.getUser().
+verify_jwt = false
+
+
+[functions.meetwave-api]
+# The handler validates the caller's Supabase session with auth.getUser().
+verify_jwt = false
