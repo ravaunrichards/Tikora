@@ -198,6 +198,214 @@ alter table public.fan_clubs
  add column if not exists rules text not null default '' check(char_length(rules)<=5000),
  add column if not exists banner_url text,
  add column if not exists accent_color text not null default '#6D5DFB' check(accent_color ~ '^#[0-9A-Fa-f]{6}
+ id uuid primary key default gen_random_uuid(),
+ fan_club_id uuid not null references public.fan_clubs(id) on delete cascade,
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ status text not null default 'pending' check(status in ('pending','approved','rejected','cancelled')),
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ unique(fan_club_id,user_id)
+);
+create index if not exists fan_club_membership_requests_status_idx on public.fan_club_membership_requests(fan_club_id,status,created_at desc);
+alter table public.fan_club_membership_requests enable row level security;
+revoke all on public.fan_club_membership_requests from public,anon,authenticated;
+grant select on public.fan_club_membership_requests to authenticated;
+create policy fan_club_membership_requests_participant_read on public.fan_club_membership_requests for select to authenticated
+ using(user_id=(select auth.uid()) or exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())));
+
+create table if not exists public.fan_club_events(
+ id uuid primary key default gen_random_uuid(),
+ fan_club_id uuid not null references public.fan_clubs(id) on delete cascade,
+ created_by uuid not null references public.profiles(id) on delete cascade,
+ title text not null check(char_length(trim(title)) between 1 and 140),
+ description text not null default '' check(char_length(description)<=3000),
+ starts_at timestamptz not null,
+ ends_at timestamptz,
+ event_type text not null default 'community' check(event_type in ('community','competition','live','battle')),
+ created_at timestamptz not null default now(),
+ check(ends_at is null or ends_at>starts_at)
+);
+create index if not exists fan_club_events_schedule_idx on public.fan_club_events(fan_club_id,starts_at);
+alter table public.fan_club_events enable row level security;
+revoke all on public.fan_club_events from public,anon,authenticated;
+grant select,insert,update,delete on public.fan_club_events to authenticated;
+create policy fan_club_events_read_member on public.fan_club_events for select to authenticated
+ using(exists(select 1 from public.fan_club_memberships m where m.fan_club_id=fan_club_events.fan_club_id and m.user_id=(select auth.uid()))
+   or exists(select 1 from public.fan_clubs c where c.id=fan_club_events.fan_club_id and c.creator_id=(select auth.uid())));
+create policy fan_club_events_owner_write on public.fan_club_events for all to authenticated
+ using(exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())))
+ with check(exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())));
+
+create or replace function public.request_tikora_fan_club_membership(p_fan_club_id uuid)
+returns text language plpgsql security definer set search_path='' set row_security=off as $$
+declare v_user uuid:=auth.uid(); v_creator uuid; v_visibility text;
+begin
+ if v_user is null then raise exception 'Sign in to join a Fan Club'; end if;
+ select creator_id,visibility into v_creator,v_visibility from public.fan_clubs where id=p_fan_club_id and enabled=true;
+ if not found or v_creator=v_user or public.is_tikora_user_blocked(v_creator) then raise exception 'This Fan Club is unavailable'; end if;
+ if exists(select 1 from public.fan_club_memberships where fan_club_id=p_fan_club_id and user_id=v_user) then return 'member'; end if;
+ if v_visibility='public' then
+   insert into public.fan_club_memberships(fan_club_id,user_id) values(p_fan_club_id,v_user) on conflict do nothing;
+   insert into public.user_notifications(user_id,notification_type,title,body,reference_id)
+   values(v_creator,'fan_club_member','New Fan Club member','Someone joined your Fan Club.',p_fan_club_id);
+   return 'member';
+ end if;
+ insert into public.fan_club_membership_requests(fan_club_id,user_id,status,updated_at)
+ values(p_fan_club_id,v_user,'pending',now())
+ on conflict(fan_club_id,user_id) do update set status='pending',updated_at=now()
+ where public.fan_club_membership_requests.status in ('rejected','cancelled');
+ return 'requested';
+end $$;
+revoke all on function public.request_tikora_fan_club_membership(uuid) from public,anon;
+grant execute on function public.request_tikora_fan_club_membership(uuid) to authenticated;
+
+create or replace function public.respond_tikora_fan_club_membership(p_request_id uuid,p_accept boolean)
+returns boolean language plpgsql security definer set search_path='' set row_security=off as $$
+declare v_req public.fan_club_membership_requests%rowtype; v_creator uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ select r.* into v_req from public.fan_club_membership_requests r
+ join public.fan_clubs c on c.id=r.fan_club_id
+ where r.id=p_request_id and c.creator_id=auth.uid() and r.status='pending' for update of r;
+ if not found then raise exception 'Membership request not found or already handled'; end if;
+ update public.fan_club_membership_requests set status=case when p_accept then 'approved' else 'rejected' end,updated_at=now() where id=p_request_id;
+ if p_accept then
+  insert into public.fan_club_memberships(fan_club_id,user_id) values(v_req.fan_club_id,v_req.user_id) on conflict do nothing;
+ end if;
+ insert into public.user_notifications(user_id,notification_type,title,body,reference_id)
+ values(v_req.user_id,'fan_club_membership',case when p_accept then 'Fan Club request approved' else 'Fan Club request declined' end,
+ case when p_accept then 'Your request to join the Fan Club was approved.' else 'Your request to join the Fan Club was declined.' end,v_req.fan_club_id);
+ return true;
+end $$;
+revoke all on function public.respond_tikora_fan_club_membership(uuid,boolean) from public,anon;
+grant execute on function public.respond_tikora_fan_club_membership(uuid,boolean) to authenticated;
+
+commit;
+),
+ add column if not exists allow_member_discussions boolean not null default true;
+
+-- Private clubs are visible only to their creator and approved members.
+drop policy if exists "fan clubs visible when enabled, owned or joined" on public.fan_clubs;
+create policy "fan clubs visible when enabled, owned or joined" on public.fan_clubs for select to authenticated
+ using(enabled=true and (visibility='public' or creator_id=(select auth.uid()) or public.is_tikora_fan_club_member(id)));
+
+create or replace function public.get_tikora_fan_club_directory()
+returns table(id uuid,creator_id uuid,name text,description text,creator_name text,username text,avatar_url text,member_count bigint,is_member boolean,enabled boolean)
+language sql stable security definer set search_path='' set row_security=off as $
+ select c.id,c.creator_id,c.name,c.description,p.display_name,p.username,p.avatar_url,
+  (select count(*) from public.fan_club_memberships m where m.fan_club_id=c.id),
+  exists(select 1 from public.fan_club_memberships mine where mine.fan_club_id=c.id and mine.user_id=auth.uid()),c.enabled
+ from public.fan_clubs c join public.profiles p on p.id=c.creator_id
+ where c.enabled=true and (c.visibility='public' or c.creator_id=auth.uid() or public.is_tikora_fan_club_member(c.id))
+ order by c.created_at desc;
+$;
+revoke all on function public.get_tikora_fan_club_directory() from public,anon;
+grant execute on function public.get_tikora_fan_club_directory() to authenticated;
+
+create table if not exists public.fan_club_membership_requests(
+ id uuid primary key default gen_random_uuid(),
+ fan_club_id uuid not null references public.fan_clubs(id) on delete cascade,
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ status text not null default 'pending' check(status in ('pending','approved','rejected','cancelled')),
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ unique(fan_club_id,user_id)
+);
+create index if not exists fan_club_membership_requests_status_idx on public.fan_club_membership_requests(fan_club_id,status,created_at desc);
+alter table public.fan_club_membership_requests enable row level security;
+revoke all on public.fan_club_membership_requests from public,anon,authenticated;
+grant select on public.fan_club_membership_requests to authenticated;
+create policy fan_club_membership_requests_participant_read on public.fan_club_membership_requests for select to authenticated
+ using(user_id=(select auth.uid()) or exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())));
+
+create table if not exists public.fan_club_events(
+ id uuid primary key default gen_random_uuid(),
+ fan_club_id uuid not null references public.fan_clubs(id) on delete cascade,
+ created_by uuid not null references public.profiles(id) on delete cascade,
+ title text not null check(char_length(trim(title)) between 1 and 140),
+ description text not null default '' check(char_length(description)<=3000),
+ starts_at timestamptz not null,
+ ends_at timestamptz,
+ event_type text not null default 'community' check(event_type in ('community','competition','live','battle')),
+ created_at timestamptz not null default now(),
+ check(ends_at is null or ends_at>starts_at)
+);
+create index if not exists fan_club_events_schedule_idx on public.fan_club_events(fan_club_id,starts_at);
+alter table public.fan_club_events enable row level security;
+revoke all on public.fan_club_events from public,anon,authenticated;
+grant select,insert,update,delete on public.fan_club_events to authenticated;
+create policy fan_club_events_read_member on public.fan_club_events for select to authenticated
+ using(exists(select 1 from public.fan_club_memberships m where m.fan_club_id=fan_club_events.fan_club_id and m.user_id=(select auth.uid()))
+   or exists(select 1 from public.fan_clubs c where c.id=fan_club_events.fan_club_id and c.creator_id=(select auth.uid())));
+create policy fan_club_events_owner_write on public.fan_club_events for all to authenticated
+ using(exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())))
+ with check(exists(select 1 from public.fan_clubs c where c.id=fan_club_id and c.creator_id=(select auth.uid())));
+
+create or replace function public.request_tikora_fan_club_membership(p_fan_club_id uuid)
+returns text language plpgsql security definer set search_path='' set row_security=off as $$
+declare v_user uuid:=auth.uid(); v_creator uuid; v_visibility text;
+begin
+ if v_user is null then raise exception 'Sign in to join a Fan Club'; end if;
+ select creator_id,visibility into v_creator,v_visibility from public.fan_clubs where id=p_fan_club_id and enabled=true;
+ if not found or v_creator=v_user or public.is_tikora_user_blocked(v_creator) then raise exception 'This Fan Club is unavailable'; end if;
+ if exists(select 1 from public.fan_club_memberships where fan_club_id=p_fan_club_id and user_id=v_user) then return 'member'; end if;
+ if v_visibility='public' then
+   insert into public.fan_club_memberships(fan_club_id,user_id) values(p_fan_club_id,v_user) on conflict do nothing;
+   insert into public.user_notifications(user_id,notification_type,title,body,reference_id)
+   values(v_creator,'fan_club_member','New Fan Club member','Someone joined your Fan Club.',p_fan_club_id);
+   return 'member';
+ end if;
+ insert into public.fan_club_membership_requests(fan_club_id,user_id,status,updated_at)
+ values(p_fan_club_id,v_user,'pending',now())
+ on conflict(fan_club_id,user_id) do update set status='pending',updated_at=now()
+ where public.fan_club_membership_requests.status in ('rejected','cancelled');
+ return 'requested';
+end $$;
+revoke all on function public.request_tikora_fan_club_membership(uuid) from public,anon;
+grant execute on function public.request_tikora_fan_club_membership(uuid) to authenticated;
+
+create or replace function public.respond_tikora_fan_club_membership(p_request_id uuid,p_accept boolean)
+returns boolean language plpgsql security definer set search_path='' set row_security=off as $$
+declare v_req public.fan_club_membership_requests%rowtype; v_creator uuid;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ select r.* into v_req from public.fan_club_membership_requests r
+ join public.fan_clubs c on c.id=r.fan_club_id
+ where r.id=p_request_id and c.creator_id=auth.uid() and r.status='pending' for update of r;
+ if not found then raise exception 'Membership request not found or already handled'; end if;
+ update public.fan_club_membership_requests set status=case when p_accept then 'approved' else 'rejected' end,updated_at=now() where id=p_request_id;
+ if p_accept then
+  insert into public.fan_club_memberships(fan_club_id,user_id) values(v_req.fan_club_id,v_req.user_id) on conflict do nothing;
+ end if;
+ insert into public.user_notifications(user_id,notification_type,title,body,reference_id)
+ values(v_req.user_id,'fan_club_membership',case when p_accept then 'Fan Club request approved' else 'Fan Club request declined' end,
+ case when p_accept then 'Your request to join the Fan Club was approved.' else 'Your request to join the Fan Club was declined.' end,v_req.fan_club_id);
+ return true;
+end $$;
+revoke all on function public.respond_tikora_fan_club_membership(uuid,boolean) from public,anon;
+grant execute on function public.respond_tikora_fan_club_membership(uuid,boolean) to authenticated;
+
+commit;
+),
+ add column if not exists allow_member_discussions boolean not null default true;
+
+-- Private clubs are visible only to their creator and approved members.
+drop policy if exists "fan clubs visible when enabled, owned or joined" on public.fan_clubs;
+create policy "fan clubs visible when enabled, owned or joined" on public.fan_clubs for select to authenticated
+ using(enabled=true and (visibility='public' or creator_id=(select auth.uid()) or public.is_tikora_fan_club_member(id)));
+
+create or replace function public.get_tikora_fan_club_directory()
+returns table(id uuid,creator_id uuid,name text,description text,creator_name text,username text,avatar_url text,member_count bigint,is_member boolean,enabled boolean)
+language sql stable security definer set search_path='' set row_security=off as $
+ select c.id,c.creator_id,c.name,c.description,p.display_name,p.username,p.avatar_url,
+  (select count(*) from public.fan_club_memberships m where m.fan_club_id=c.id),
+  exists(select 1 from public.fan_club_memberships mine where mine.fan_club_id=c.id and mine.user_id=auth.uid()),c.enabled
+ from public.fan_clubs c join public.profiles p on p.id=c.creator_id
+ where c.enabled=true and (c.visibility='public' or c.creator_id=auth.uid() or public.is_tikora_fan_club_member(c.id))
+ order by c.created_at desc;
+$;
+revoke all on function public.get_tikora_fan_club_directory() from public,anon;
+grant execute on function public.get_tikora_fan_club_directory() to authenticated;
 
 create table if not exists public.fan_club_membership_requests(
  id uuid primary key default gen_random_uuid(),
