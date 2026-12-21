@@ -38,6 +38,8 @@ test('calls, messages, gifts, reactions and interface feedback request category 
   assert.match(inbox, /playPreferredAudio\\('messages'\\)/)
   assert.match(app, /playPreferredAudio\\('virtual_gifts'\\)/)
   assert.match(app, /playPreferredAudio\\('voice_reactions'\\)/)
+  assert.match(app, /playPreferredAudio\\('notifications'\\)/)
+  assert.match(app, /payload\\.eventType === 'INSERT' && pushNotificationsEnabled/)
   assert.match(app, /playPreferredAudio\\('interface_feedback'\\)/)
 })
 
