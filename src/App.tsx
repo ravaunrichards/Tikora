@@ -311,8 +311,8 @@ function Avatar({
   const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false)
   const [fallbackLoadFailed, setFallbackLoadFailed] = useState(false)
-  const imageUrl = avatarLoadFailed ? defaultAvatarReference : avatarUrl
-  const showInitials = !avatarUrl || fallbackLoadFailed
+  const imageUrl = avatarLoadFailed || !avatarUrl ? defaultAvatarReference : avatarUrl
+  const showInitials = fallbackLoadFailed
   return (
     <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
       {showInitials ? initials : (
