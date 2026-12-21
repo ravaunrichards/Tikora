@@ -141,7 +141,7 @@ revoke all on function public.tikora_respond_team_invitation(uuid,boolean) from 
 grant execute on function public.tikora_respond_team_invitation(uuid,boolean) to authenticated;
 
 create or replace function public.tikora_manage_team_member(p_team_id uuid,p_user_id uuid,p_action text,p_role text default 'member')
-returns boolean language plpgsql security definer set search_path='' as $
+returns boolean language plpgsql security definer set search_path='' as $$
 declare v_actor_role text; v_target_role text;
 begin
  if auth.uid() is null then raise exception 'Sign in required'; end if;
@@ -155,7 +155,7 @@ begin
  elsif p_action='set_role' and v_actor_role='leader' and p_role in ('moderator','captain','member') then update public.tikora_team_memberships set role=p_role where team_id=p_team_id and user_id=p_user_id;
  else raise exception 'Invalid team membership action or permission'; end if;
  return true;
-end $;
+end $$;
 revoke all on function public.tikora_manage_team_member(uuid,uuid,text,text) from public,anon;
 grant execute on function public.tikora_manage_team_member(uuid,uuid,text,text) to authenticated;
 
@@ -351,23 +351,23 @@ grant execute on function public.tikora_refresh_team_achievement_progress() to a
 -- All privileged review, scoring and reward writes are server-side/admin-only.
 create or replace function public.tikora_admin_get_rangers_config()
 returns table(enabled boolean,eligibility_rules jsonb,responsibilities jsonb,progression_rules jsonb,reward_rules jsonb,rules_version integer,approved_at timestamptz)
-language plpgsql stable security definer set search_path='' set row_security=off as $
+language plpgsql stable security definer set search_path='' set row_security=off as $$
 begin
  perform public.require_tikora_admin();
  return query select c.enabled,c.eligibility_rules,c.responsibilities,c.progression_rules,c.reward_rules,c.rules_version,c.approved_at
  from public.tikora_rangers_programme_config c where c.id=true;
-end $;
+end $$;
 revoke all on function public.tikora_admin_get_rangers_config() from public,anon;
 grant execute on function public.tikora_admin_get_rangers_config() to authenticated;
 
 create or replace function public.tikora_admin_list_rangers_applications(p_status text default 'pending')
 returns table(id uuid,user_id uuid,statement text,status text,created_at timestamptz,review_note text)
-language plpgsql stable security definer set search_path='' set row_security=off as $
+language plpgsql stable security definer set search_path='' set row_security=off as $$
 begin
  perform public.require_tikora_admin();
  return query select a.id,a.user_id,a.statement,a.status,a.created_at,a.review_note
  from public.tikora_rangers_applications a where p_status='all' or a.status=p_status order by a.created_at;
-end $;
+end $$;
 revoke all on function public.tikora_admin_list_rangers_applications(text) from public,anon;
 grant execute on function public.tikora_admin_list_rangers_applications(text) to authenticated;
 
