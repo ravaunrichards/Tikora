@@ -34,6 +34,7 @@ import DiscoveryHub from './DiscoveryHub'
 import Faq from './Faq'
 import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
+import RelationshipRequests from './RelationshipRequests'
 import WalletTopUp from './WalletTopUp'
 import OfflineVideos from './OfflineVideos'
 import YourQrCode from './YourQrCode'
@@ -865,7 +866,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [feedTab, setFeedTab] = useState<'For You' | 'Following'>('For You')
   const [forYouTab, setForYouTab] = useState<'All' | 'Videos'>('All')
-  const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
+  const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people' | 'Requests'>('Friends')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
   const [liveAudience, setLiveAudience] = useSavedState<'Public' | 'Followers' | 'Invite only'>('tikora.live.audience', 'Public')
@@ -5640,11 +5641,12 @@ function App() {
       : friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.'
       : friendsTab === 'Blocked' ? 'Accounts you block will be listed here so you can unblock them.'
       : 'Try another search or category.'
+    if (friendsTab === 'Requests') return <div className="page-stack"><PageHeading eyebrow="YOUR CONNECTIONS" title="Requests" subtitle="Review friend invitations and private-account follow requests." /><RelationshipRequests session={session} onNotify={notify} /></div>
     return (
       <div className="page-stack">
         <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="See your followers, mutual friends, manage who you follow and discover new creators." />
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
-          {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
+          {(['Friends', 'Followers', 'Following', 'Requests', 'Discover people', 'Blocked'] as const).map((tab) => (
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
           ))}
         </div>
