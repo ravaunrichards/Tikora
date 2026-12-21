@@ -725,7 +725,7 @@ begin
  return v_id;
 end; $$;
 
-create or replace function public.marketplace_record_ad_event(p_campaign_id uuid,p_creative_id uuid,p_event_type text,p_event_key uuid)
+create or replace function public.marketplace_record_ad_event(p_campaign_id uuid,p_creative_id uuid,p_event_type text,p_event_key uuid,p_viewer_id uuid)
 returns void language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_inserted integer; v_campaign public.marketplace_ad_campaigns; v_charge numeric(12,2):=0; v_daily_spend numeric(12,2);
 begin
@@ -734,13 +734,15 @@ begin
  select * into v_campaign from public.marketplace_ad_campaigns where id=p_campaign_id for update;
  if not found or v_campaign.status<>'active' or (v_campaign.starts_at is not null and v_campaign.starts_at>now()) or (v_campaign.ends_at is not null and v_campaign.ends_at<=now()) then raise exception 'Campaign is not delivering'; end if;
  if p_creative_id is not null and not exists(select 1 from public.marketplace_ad_creatives where id=p_creative_id and campaign_id=p_campaign_id) then raise exception 'Creative does not belong to campaign'; end if;
+ if p_viewer_id is not null and (select count(*) from public.marketplace_ad_events where viewer_id=p_viewer_id and created_at>now()-interval '1 minute')>=20 then raise exception 'Ad event rate limit exceeded'; end if;
+ if p_event_type='impression' and p_viewer_id is not null and exists(select 1 from public.marketplace_ad_events where viewer_id=p_viewer_id and creative_id=p_creative_id and event_type='impression' and created_at>now()-interval '24 hours') then return; end if;
  if v_campaign.billing_model='cpc' and p_event_type='click' then v_charge:=v_campaign.bid_amount;
  elsif v_campaign.billing_model='cpm' and p_event_type='impression' then v_charge:=round(v_campaign.bid_amount/1000.0,2);
  end if;
  select coalesce(sum(charged_amount),0) into v_daily_spend from public.marketplace_ad_events where campaign_id=p_campaign_id and created_at>=date_trunc('day',now());
  if v_campaign.spend_amount+v_charge>v_campaign.total_budget or v_daily_spend+v_charge>v_campaign.daily_budget then raise exception 'Campaign budget limit reached'; end if;
- insert into public.marketplace_ad_events(campaign_id,creative_id,event_type,event_key,charged_amount)
- values(p_campaign_id,p_creative_id,p_event_type,p_event_key,v_charge) on conflict(event_key) do nothing;
+ insert into public.marketplace_ad_events(campaign_id,creative_id,event_type,event_key,charged_amount,viewer_id)
+ values(p_campaign_id,p_creative_id,p_event_type,p_event_key,v_charge,p_viewer_id) on conflict(event_key) do nothing;
  get diagnostics v_inserted = row_count;
  if v_inserted=1 then update public.marketplace_ad_campaigns set spend_amount=spend_amount+v_charge,updated_at=now() where id=p_campaign_id; end if;
 end; $$;
@@ -788,13 +790,13 @@ revoke all on function public.marketplace_tag_product(uuid,text,uuid,text) from 
 revoke all on function public.marketplace_seller_update_fulfillment(uuid,text,text,text) from public,anon;
 revoke all on function public.marketplace_cancel_order(uuid) from public,anon;
 revoke all on function public.marketplace_create_ad_creative(uuid,text,text,text,text,text) from public,anon;
-revoke all on function public.marketplace_record_ad_event(uuid,uuid,text,uuid) from public,anon,authenticated;
+revoke all on function public.marketplace_record_ad_event(uuid,uuid,text,uuid,uuid) from public,anon,authenticated;
 revoke all on function public.marketplace_get_sponsored_ads(text,text,integer) from public,anon;
 revoke all on function public.marketplace_get_campaign_analytics(uuid) from public,anon;
 revoke all on function public.marketplace_admin_activate_campaign(uuid) from public,anon;
 grant execute on function public.marketplace_set_seller_payout_email(text),public.marketplace_create_affiliate_partnership(uuid,text,integer),public.marketplace_tag_product(uuid,text,uuid,text),public.marketplace_seller_update_fulfillment(uuid,text,text,text),public.marketplace_cancel_order(uuid),public.marketplace_create_ad_creative(uuid,text,text,text,text,text) to authenticated;
 grant execute on function public.marketplace_admin_review_affiliate(uuid,text),public.marketplace_admin_activate_campaign(uuid) to authenticated;
-grant execute on function public.marketplace_record_ad_event(uuid,uuid,text,uuid) to service_role;
+grant execute on function public.marketplace_record_ad_event(uuid,uuid,text,uuid,uuid) to service_role;
 grant execute on function public.marketplace_get_sponsored_ads(text,text,integer),public.marketplace_get_campaign_analytics(uuid) to authenticated;
 
 
