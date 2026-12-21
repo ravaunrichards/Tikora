@@ -1,0 +1,94 @@
+# Three additional, independently deployable Tikora application services.
+# Existing Tikora services are referenced by URL and are not adopted or modified.
+services:
+  - type: web
+    name: tikora-backend-v2
+    runtime: node
+    repo: https://github.com/ravaunrichards/Tikora
+    branch: feat/tikora-three-unified-services
+    rootDir: infrastructure/rebuild-v2
+    plan: free
+    region: ohio
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVICE_ROLE
+        value: api-gateway
+      - key: SERVICE_NAME
+        value: tikora-backend-v2
+      - key: TIKORA_SHARED_SERVICE_TOKEN
+        sync: false
+      - key: TIKORA_SHARED_SUPABASE_URL
+        sync: false
+      - key: TIKORA_SHARED_SUPABASE_CLIENT_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://tikora-frontend-v2.onrender.com,https://tikora-fullstack-v2.onrender.com
+      - key: IDENTITY_SERVICE_URL
+        value: https://tikora-identity-v2-qec5.onrender.com
+      - key: SOCIAL_SERVICE_URL
+        value: https://tikora-social-v2-qec5.onrender.com
+      - key: LIVE_SERVICE_URL
+        value: https://tikora-live-v2-qec5.onrender.com
+      - key: MESSAGING_SERVICE_URL
+        value: https://tikora-messaging-v2-qec5.onrender.com
+      - key: MEDIA_SERVICE_URL
+        value: https://tikora-media-v2-qec5.onrender.com
+      - key: COMMERCE_SERVICE_URL
+        value: https://tikora-commerce-v2-qec5.onrender.com
+      - key: NOTIFICATIONS_SERVICE_URL
+        value: https://tikora-notifications-v2-qec5.onrender.com
+      - key: MODERATION_SERVICE_URL
+        value: https://tikora-moderation-v2-qec5.onrender.com
+      - key: ADMIN_SERVICE_URL
+        value: https://tikora-admin-v2-qec5.onrender.com
+
+  - type: web
+    name: tikora-frontend-v2
+    runtime: static
+    repo: https://github.com/ravaunrichards/Tikora
+    branch: feat/tikora-three-unified-services
+    rootDir: .
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    plan: free
+    region: ohio
+    autoDeploy: true
+    envVars:
+      - key: VITE_TIKORA_API_ENABLED
+        value: "true"
+      - key: VITE_TIKORA_API_URL
+        value: https://tikora-backend-v2.onrender.com
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_LIVEKIT_URL
+        sync: false
+
+  - type: web
+    name: tikora-fullstack-v2
+    runtime: node
+    repo: https://github.com/ravaunrichards/Tikora
+    branch: feat/tikora-three-unified-services
+    rootDir: .
+    buildCommand: npm ci && npm run build
+    startCommand: node infrastructure/services/fullstack/server.cjs
+    healthCheckPath: /health
+    plan: free
+    region: ohio
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_BASE_URL
+        fromService:
+          type: web
+          name: tikora-backend-v2
+          property: host
+      - key: FRONTEND_DIST_DIR
+        value: dist
