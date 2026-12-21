@@ -660,7 +660,7 @@ with check (bucket_id='tikora-marketplace-media' and (storage.foldername(name))[
 create policy marketplace_media_owner_or_published_read on storage.objects for select to anon,authenticated
 using (bucket_id='tikora-marketplace-media' and (
  (storage.foldername(name))[1]=(select auth.uid())::text
- or exists(select 1 from public.marketplace_product_media m join public.marketplace_products p on p.id=m.product_id where m.storage_path=name and p.status='active')
+ or exists(select 1 from public.marketplace_product_media m where m.storage_path=name and public.marketplace_is_public_product(m.product_id))
  or public.marketplace_is_public_ad_media(name)
  or public.is_tikora_admin()
 ));
