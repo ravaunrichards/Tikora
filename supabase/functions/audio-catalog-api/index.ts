@@ -84,7 +84,7 @@ async function scanUploadedAudio(bytes: ArrayBuffer, mime: string, digest: strin
   if (!endpoint || !token) return { status: 'not_scanned' as const, scanner: 'not-configured', reportSha256: null }
   const scannerUrl = new URL(endpoint)
   if (scannerUrl.protocol !== 'https:') throw new Error('Malware scanner endpoint must use HTTPS')
-  const response = await fetch(scannerUrl, { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': mime, 'X-Content-SHA256': digest }, body: bytes, signal: AbortSignal.timeout(15000) })
+  const response = await fetch(scannerUrl, { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': mime, 'X-Content-SHA256': digest }, body: bytes, signal: AbortSignal.timeout(15000), redirect: 'error' })
   if (!response.ok) throw new Error('Malware scanner returned HTTP ' + response.status)
   const result: unknown = await response.json()
   if (!result || typeof result !== 'object' || !('status' in result)) throw new Error('Malformed malware scanner response')
@@ -95,8 +95,17 @@ async function scanUploadedAudio(bytes: ArrayBuffer, mime: string, digest: strin
 }
 
 Deno.serve(async (request: Request) => {
+  const requestStartedAt = performance.now()
+  const respond = (body: Record<string, unknown>, status = 200) => {
+    const response = reply(body, status)
+    const headers = new Headers(response.headers)
+    const duration = Math.max(0, performance.now() - requestStartedAt).toFixed(1)
+    headers.set('Server-Timing', 'app;dur=' + duration)
+    headers.set('X-Response-Time-ms', duration)
+    return new Response(response.body, { status: response.status, headers })
+  }
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405)
+  if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405)
 
   const authorization = request.headers.get('Authorization') ?? ''
   if (!authorization.startsWith('Bearer ')) return reply({ error: 'Authentication required.' }, 401)
@@ -246,7 +255,7 @@ Deno.serve(async (request: Request) => {
         console.error('[audio-catalog-api] Signed upload URL failed:', error?.message)
         return reply({ error: 'Could not create a secure upload session. Confirm the private audio bucket exists.' }, 503)
       }
-      return reply({ uploadId, assetId, versionNumber, path, token: data.token, signedUrl: data.signedUrl, expiresInSeconds: 7200 }, 201)
+      return reply({ uploadId, assetId, versionNumber, path, token: data.token, expiresInSeconds: 7200 }, 201)
     }
 
     if (action === 'upload_complete') {
@@ -300,7 +309,7 @@ Deno.serve(async (request: Request) => {
       const byteView = new Uint8Array(bytes)
       const storedMime = (object.type || '').toLowerCase().split(';')[0].trim()
       const mimeAliases: Record<string, string[]> = { 'audio/mpeg':['audio/mpeg','audio/mp3'], 'audio/mp3':['audio/mp3','audio/mpeg'], 'audio/ogg':['audio/ogg'], 'audio/wav':['audio/wav','audio/x-wav'], 'audio/x-wav':['audio/wav','audio/x-wav'], 'audio/flac':['audio/flac'], 'audio/mp4':['audio/mp4','audio/x-m4a'], 'audio/x-m4a':['audio/mp4','audio/x-m4a'], 'audio/aac':['audio/aac'] }
-      if (storedMime && !mimeAliases[mime]?.includes(storedMime)) { await admin.storage.from(BUCKET).remove([path]); return reply({ error: 'Stored object MIME metadata does not match the upload session.' }, 415) }
+      if (!storedMime || !mimeAliases[mime]?.includes(storedMime)) { await admin.storage.from(BUCKET).remove([path]); return reply({ error: 'Stored object MIME metadata does not match the upload session.' }, 415) }
       if (!audioSignatureMatches(mime, byteView)) {
         await admin.storage.from(BUCKET).remove([path])
         return reply({ error: 'The stored file signature does not match the declared audio format.' }, 415)
