@@ -1,11 +1,16 @@
 import { readFile } from 'node:fs/promises'
+import { readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
+
+const migrationFiles = readdirSync('supabase/migrations')
+const migrationFile = migrationFiles.filter((name) => name.endsWith('_048_livekit_egress_recordings.sql'))
+assert.equal(migrationFile.length, 1, `Expected exactly one LiveKit Egress migration; found ${migrationFile.length}`)
 
 const app = await readFile('src/App.tsx', 'utf8')
 const databaseTypes = await readFile('src/types/database.types.ts', 'utf8')
 const recording = await readFile('supabase/functions/livekit-recording/index.ts', 'utf8')
 const webhook = await readFile('supabase/functions/livekit-recording-webhook/index.ts', 'utf8')
-const migration = await readFile('supabase/migrations/20261218193706_042_livekit_egress_recordings.sql', 'utf8')
+const migration = await readFile('supabase/migrations/' + migrationFile[0], 'utf8')
 const config = await readFile('supabase/config.toml', 'utf8')
 const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
 const docs = await readFile('docs/LIVE_STUDIO.md', 'utf8')
