@@ -360,4 +360,17 @@ end $;
 revoke all on function public.refresh_tikora_community_achievements() from public,anon;
 grant execute on function public.refresh_tikora_community_achievements() to authenticated;
 
+
+create or replace function public.admin_list_tikora_live_pro_memberships()
+returns table(user_id uuid,username text,display_name text,level text,status text,expires_at timestamptz,suspension_reason text)
+language plpgsql stable security definer set search_path='' set row_security=off as $
+begin
+ perform public.require_tikora_admin();
+ return query select m.user_id,p.username,p.display_name,m.level,m.status,m.expires_at,m.suspension_reason
+ from public.tikora_live_pro_memberships m join public.profiles p on p.id=m.user_id
+ order by m.updated_at desc;
+end $;
+revoke all on function public.admin_list_tikora_live_pro_memberships() from public,anon;
+grant execute on function public.admin_list_tikora_live_pro_memberships() to authenticated;
+
 commit;
