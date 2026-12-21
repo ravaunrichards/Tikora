@@ -1,3 +1,15 @@
+export function hasProductionSupabaseConfig(env = {}) {
+  const supabaseUrl = env.VITE_SUPABASE_URL ?? '';
+  const publicKey = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? '';
+  const placeholderPattern = /placeholder|example|your[_-]|replace[_-]?with/i;
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(supabaseUrl) &&
+    !placeholderPattern.test(supabaseUrl) &&
+    Boolean(publicKey) &&
+    !placeholderPattern.test(publicKey) &&
+    !/service_role|sb_secret_/i.test(publicKey) &&
+    env.VITE_TIKORA_DEMO_MODE === 'false';
+}
+
 export function discoverChecks(packageJson) {
   return Object.entries(packageJson.scripts ?? {})
     .filter(([name, command]) => name.startsWith('check:') && /^node scripts\/check-[\w-]+\.mjs$/.test(command))
