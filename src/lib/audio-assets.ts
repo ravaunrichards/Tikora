@@ -81,11 +81,13 @@ export async function saveAudioPreference(userId: string, category: TikoraAudioC
   await audioCatalogRequest<{ preference: AudioPreference }>({
     action: 'preferences_set', category, assetId, enabled,
   })
+  preferenceCache = null
 }
 
 export async function loadAudioPreferences(userId: string) {
   if (!userId) return []
   const result = await audioCatalogRequest<{ preferences: AudioPreference[] }>({ action: 'preferences_get' })
+  preferenceCache = { userId, preferences: result.preferences ?? [], expiresAt: Date.now() + 20_000 }
   return result.preferences ?? []
 }
 
@@ -96,39 +98,118 @@ export function validateAudioFileMetadata(file: File) {
   return { mimeType: file.type, sizeBytes: file.size, originalFilename: file.name }
 }
 
-let activeAudioPlayer: HTMLAudioElement | null = null
+const AUDIO_MIME_TYPES: Record<string, string[]> = {
+  'audio/mpeg': ['.mp3'], 'audio/mp3': ['.mp3'],
+  'audio/ogg': ['.ogg', '.oga'], 'application/ogg': ['.ogg', '.oga'],
+  'audio/wav': ['.wav'], 'audio/x-wav': ['.wav'],
+  'audio/flac': ['.flac'], 'audio/x-flac': ['.flac'],
+  'audio/mp4': ['.m4a', '.mp4'], 'audio/x-m4a': ['.m4a'],
+  'audio/aac': ['.aac'],
+}
 
+export function isAudioFormatSupported(mimeType: string, audio?: HTMLAudioElement): boolean {
+  if (!audio || typeof audio.canPlayType !== 'function') return false
+  const normalized = mimeType.toLowerCase().split(';')[0].trim()
+  const candidates = AUDIO_MIME_TYPES[normalized]
+  if (!candidates) return false
+  const type = normalized === 'audio/x-m4a' ? 'audio/mp4' : normalized
+  return candidates.length > 0 && audio.canPlayType(type) !== ''
+}
+
+type CachedPreferences = { userId: string; preferences: AudioPreference[]; expiresAt: number }
+let preferenceCache: CachedPreferences | null = null
+let activeAudioPlayer: HTMLAudioElement | null = null
+let playbackSequence = 0
+let activeCategory: TikoraAudioCategory | null = null
+
+function getAudioPlayer(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null
+  if (!activeAudioPlayer) {
+    activeAudioPlayer = new Audio()
+    activeAudioPlayer.preload = 'auto'
+    activeAudioPlayer.autoplay = false
+    activeAudioPlayer.volume = 1
+    activeAudioPlayer.addEventListener('ended', () => {
+      activeCategory = null
+      activeAudioPlayer?.removeAttribute('src')
+      activeAudioPlayer?.load()
+    })
+    activeAudioPlayer.addEventListener('error', () => { activeCategory = null })
+  }
+  return activeAudioPlayer
+}
+
+/**
+ * Plays the user's approved sound for an event. One shared media element is
+ * deliberately used so a new event replaces, rather than overlaps, old audio.
+ * Call from a user gesture where possible; browser autoplay policy may reject
+ * background or gesture-free playback.
+ */
 export async function playPreferredAudio(category: TikoraAudioCategory): Promise<boolean> {
+  const sequence = ++playbackSequence
   try {
     const db = client()
     const { data: authData, error: authError } = await db.auth.getUser()
-    if (authError || !authData.user) return false
+    if (authError || !authData?.user?.id) return false
+    const userId = authData.user.id
 
-    const { preferences } = await audioCatalogRequest<{ preferences: AudioPreference[] }>({ action: 'preferences_get' })
+    let preferences: AudioPreference[]
+    if (preferenceCache?.userId === userId && preferenceCache.expiresAt > Date.now()) {
+      preferences = preferenceCache.preferences
+    } else {
+      const result = await audioCatalogRequest<{ preferences: AudioPreference[] }>({ action: 'preferences_get' })
+      preferences = result.preferences ?? []
+      preferenceCache = { userId, preferences, expiresAt: Date.now() + 20_000 }
+    }
+    if (sequence !== playbackSequence) return false
+
     const preference = preferences.find(item => item.category === category)
     if (!preference?.enabled || !preference.asset_id) return false
 
     const details = await audioCatalogRequest<{
       available: boolean
-      asset?: { id: string; categories: string[] }
+      asset?: { id: string; categories: string[]; mime_type?: string }
     }>({ action: 'metadata', assetId: preference.asset_id })
-    if (!details.available || !details.asset?.categories?.includes(category)) return false
+    if (sequence !== playbackSequence || !details.available || !details.asset?.categories?.includes(category)) return false
+
+    const player = getAudioPlayer()
+    if (!player || (details.asset.mime_type && !isAudioFormatSupported(details.asset.mime_type, player))) return false
 
     const signedUrl = await requestAudioAssetUrl(details.asset.id, 'preview', 120)
-    activeAudioPlayer?.pause()
-    const player = new Audio(signedUrl)
-    activeAudioPlayer = player
-    player.onended = () => { if (activeAudioPlayer === player) activeAudioPlayer = null }
-    player.onerror = () => { if (activeAudioPlayer === player) activeAudioPlayer = null }
+    if (sequence !== playbackSequence) return false
+
+    // Reuse one element and explicitly reset it before replacing its source.
+    player.pause()
+    try { player.currentTime = 0 } catch { /* metadata may not have loaded yet */ }
+    player.src = signedUrl
+    player.load()
+    activeCategory = category
     await player.play()
+    // A newer request owns the shared element now; never pause its playback.
+    if (sequence !== playbackSequence) return false
     return true
   } catch {
-    // Optional audio must never interrupt notifications, messages, calls or gifting.
+    // Optional cues never block a message, notification, gift, or call action.
     return false
   }
 }
 
+function errorOrNoUser(error: unknown, user: unknown): boolean {
+  return Boolean(error || !user)
+}
+
+/** Stop the current cue immediately (e.g. when a call is answered or dismissed). */
 export function stopPreferredAudio() {
-  activeAudioPlayer?.pause()
-  activeAudioPlayer = null
+  playbackSequence += 1
+  activeCategory = null
+  if (!activeAudioPlayer) return
+  activeAudioPlayer.pause()
+  try { activeAudioPlayer.currentTime = 0 } catch { /* safe before metadata */ }
+  activeAudioPlayer.removeAttribute('src')
+  activeAudioPlayer.load()
+}
+
+/** The category currently occupying the shared player, useful to event owners. */
+export function getActivePreferredAudioCategory(): TikoraAudioCategory | null {
+  return activeCategory
 }

@@ -4,8 +4,12 @@ on:
   pull_request:
     paths:
       - 'src/AudioLibrary.tsx'
+      - 'src/App.tsx'
+      - 'src/CallCenter.tsx'
+      - 'src/InboxTools.tsx'
       - 'src/lib/audio-assets.ts'
       - 'tests/audio-service-contract.test.mjs'
+      - 'tests/audio-playback-contract.test.mjs'
       - 'scripts/test-audio-service-integration.mjs'
       - 'package.json'
       - 'package-lock.json'
