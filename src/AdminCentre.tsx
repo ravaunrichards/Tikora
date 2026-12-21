@@ -14,6 +14,7 @@ import GifterBadgeAdmin from './GifterBadgeAdmin'
 import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
+import PaymentMerchantAdmin from './PaymentMerchantAdmin'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -53,7 +54,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -212,6 +213,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'supabase' as const, label: 'Supabase Control' },
       { id: 'livekit' as const, label: 'LiveKit Control' },
       { id: 'render' as const, label: 'Render Control' },
+      { id: 'payments' as const, label: 'Payment Merchants' },
     ] : []),
     { id: 'wallet', label: 'Wallet & coins' },
     ...(role === 'super_admin' ? [{ id: 'promotional-gifts' as const, label: 'Promotional Coins & Gifts' }] : []),
@@ -293,6 +295,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'livekit' && role === 'super_admin' && <LiveKitControlCentre />}
     {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
+    {tab === 'payments' && role === 'super_admin' && <PaymentMerchantAdmin />}
     {tab === 'promotional-gifts' && <AdminPromotionalGifts />}
     {tab === 'verification' && <VerificationAdmin />}
   </section>
