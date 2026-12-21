@@ -24,6 +24,8 @@ test('catalogue management exposes filters and full licence/version state', () =
   assert.match(admin, /Search title or source/)
   assert.match(admin, /Filter status/)
   assert.match(admin, /Licence review/)
+  assert.match(admin, /Category display name/)
+  assert.match(admin, /Category description/)
   assert.match(admin, /Save credit/)
   assert.match(admin, /Immutable versions/)
 })
