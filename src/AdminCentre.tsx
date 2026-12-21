@@ -9,6 +9,7 @@ import LiveKitControlCentre from './LiveKitControlCentre'
 import RenderControlCentre from './RenderControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
 import GiftAnimationStudio from './GiftAnimationStudio'
+import CreatorMonetizationAdmin from './CreatorMonetizationAdmin'
 import LiveProBadgeAdmin from './LiveProBadgeAdmin'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
 import VerificationAdmin from './VerificationAdmin'
@@ -53,7 +54,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'diagnostics' | 'gift-studio'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'diagnostics' | 'gift-studio' | 'creator-monetization'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -213,7 +214,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'livekit' as const, label: 'LiveKit Control' },
       { id: 'render' as const, label: 'Render Control' },
     ] : []),
-    { id: 'wallet', label: 'Wallet & coins' }, { id: 'gift-studio', label: 'Gift Animation Studio' },
+    { id: 'wallet', label: 'Wallet & coins' }, { id: 'gift-studio', label: 'Gift Animation Studio' }, { id: 'creator-monetization', label: 'Creator Monetisation & Payouts' },
   ]
 
   return <section className="admin-centre">
@@ -293,6 +294,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
     {tab === 'gift-studio' && <GiftAnimationStudio />}
+    {tab === 'creator-monetization' && <CreatorMonetizationAdmin />}
     {tab === 'verification' && <VerificationAdmin />}
   </section>
 }

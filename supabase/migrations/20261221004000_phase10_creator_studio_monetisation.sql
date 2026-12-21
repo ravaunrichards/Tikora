@@ -128,11 +128,15 @@ declare
   v_policy public.creator_studio_policy%rowtype;
   v_status text := 'not_applied';
   v_followers bigint := 0;
+  v_followers_30d bigint := 0;
   v_posts bigint := 0;
   v_views bigint := 0;
   v_likes bigint := 0;
   v_comments bigint := 0;
   v_reposts bigint := 0;
+  v_likes_30d bigint := 0;
+  v_comments_30d bigint := 0;
+  v_reposts_30d bigint := 0;
   v_scheduled bigint := 0;
   v_live_sessions bigint := 0;
   v_live_minutes numeric := 0;
@@ -140,6 +144,8 @@ declare
   v_live_watch_seconds bigint := 0;
   v_gift_coins bigint := 0;
   v_gift_count bigint := 0;
+  v_video_gift_coins bigint := 0;
+  v_video_gift_count bigint := 0;
   v_fan_members bigint := 0;
   v_cash_available bigint := 0;
   v_cash_pending bigint := 0;
@@ -158,7 +164,8 @@ begin
   if v_created_at is null then raise exception 'Creator profile was not found'; end if;
   v_age_days := greatest(0, floor(extract(epoch from (now() - v_created_at)) / 86400)::integer);
 
-  select count(*) into v_followers from public.follows where followed_id = v_user;
+  select count(*), count(*) filter (where created_at >= now() - interval '30 days')
+    into v_followers, v_followers_30d from public.follows where followed_id = v_user;
   select count(*) filter (where status = 'published'),
          count(*) filter (where status = 'scheduled')
     into v_posts, v_scheduled
@@ -169,9 +176,12 @@ begin
   join public.posts p on p.id = v.post_id
   where p.author_id = v_user and v.view_date >= current_date - 29;
 
-  select count(*) into v_likes from public.post_likes l join public.posts p on p.id = l.post_id where p.author_id = v_user;
-  select count(*) into v_comments from public.comments c join public.posts p on p.id = c.post_id where p.author_id = v_user;
-  select count(*) into v_reposts from public.post_reposts r join public.posts p on p.id = r.post_id where p.author_id = v_user;
+  select count(*), count(*) filter (where l.created_at >= now() - interval '30 days')
+    into v_likes, v_likes_30d from public.post_likes l join public.posts p on p.id = l.post_id where p.author_id = v_user;
+  select count(*), count(*) filter (where c.created_at >= now() - interval '30 days')
+    into v_comments, v_comments_30d from public.comments c join public.posts p on p.id = c.post_id where p.author_id = v_user;
+  select count(*), count(*) filter (where r.created_at >= now() - interval '30 days')
+    into v_reposts, v_reposts_30d from public.post_reposts r join public.posts p on p.id = r.post_id where p.author_id = v_user;
 
   select count(*),
          coalesce(sum(greatest(0, extract(epoch from (coalesce(ended_at, now()) - started_at)) / 60)),0)
@@ -188,6 +198,9 @@ begin
   select coalesce(sum(gross_gift_coins),0), count(*)
     into v_gift_coins, v_gift_count
   from public.creator_gift_earnings where creator_id = v_user;
+  select coalesce(sum(coins_spent),0), count(*)
+    into v_video_gift_coins, v_video_gift_count
+  from public.video_gift_events where recipient_id = v_user;
 
   select count(distinct m.user_id) into v_fan_members
   from public.fan_club_memberships m
@@ -243,18 +256,19 @@ begin
   return jsonb_build_object(
     'currency_code', v_policy.currency_code,
     'metrics', jsonb_build_object(
-      'followers', v_followers, 'published_posts', v_posts, 'scheduled_posts', v_scheduled,
+      'followers', v_followers, 'followers_30d', v_followers_30d, 'published_posts', v_posts, 'scheduled_posts', v_scheduled,
       'views_30d', v_views, 'likes', v_likes, 'comments', v_comments, 'reposts', v_reposts,
-      'engagement_rate', case when v_views > 0 then round(((v_likes + v_comments + v_reposts)::numeric / v_views) * 100,2) else 0 end,
+      'engagement_rate', case when v_views > 0 then round(((v_likes_30d + v_comments_30d + v_reposts_30d)::numeric / v_views) * 100,2) else 0 end,
       'live_sessions_30d', v_live_sessions, 'live_minutes_30d', round(v_live_minutes,1),
       'live_unique_viewers_30d', v_live_viewers, 'live_watch_seconds_30d', v_live_watch_seconds,
       'live_gift_coins', v_gift_coins, 'live_gift_transactions', v_gift_count,
+      'video_gift_coins', v_video_gift_coins, 'video_gift_transactions', v_video_gift_count,
       'fan_club_members', v_fan_members
     ),
     'earnings', jsonb_build_object(
       'currency_code', v_policy.currency_code, 'available_minor', v_cash_available,
       'pending_minor', v_cash_pending, 'paid_minor', v_cash_paid,
-      'gift_coins_gross', v_gift_coins, 'revenue_breakdown', v_breakdown
+      'gift_coins_gross', v_gift_coins + v_video_gift_coins, 'revenue_breakdown', v_breakdown
     ),
     'monetization', jsonb_build_object(
       'status', v_status,
@@ -333,7 +347,7 @@ as $$
 declare v_id uuid;
 begin
   if auth.role() <> 'service_role' then raise exception 'Trusted payment service required'; end if;
-  if p_creator_id is null or p_source_type not in ('gift_settlement','subscription','fan_club','brand_partnership','ad_revenue','adjustment')
+  if p_creator_id is null or p_source_type is null or p_currency_code is null or p_status is null or p_source_type not in ('gift_settlement','subscription','fan_club','brand_partnership','ad_revenue','adjustment')
     or p_source_reference is null or length(trim(p_source_reference))=0
     or p_provider is null or length(trim(p_provider))=0
     or p_idempotency_key is null or length(trim(p_idempotency_key))<8

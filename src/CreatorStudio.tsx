@@ -10,7 +10,7 @@ type Props = {
   onOpenFanClub: () => void
 }
 type Metrics = {
-  followers: number; published_posts: number; scheduled_posts: number; views_30d: number
+  followers: number; followers_30d: number; published_posts: number; scheduled_posts: number; views_30d: number
   likes: number; comments: number; reposts: number; engagement_rate: number
   live_sessions_30d: number; live_minutes_30d: number; live_unique_viewers_30d: number
   live_watch_seconds_30d: number; live_gift_coins: number; live_gift_transactions: number
@@ -26,6 +26,7 @@ type Overview = {
   audience_demographics: { status: string; message: string }
 }
 type Payout = { id: string; currency_code: string; amount_minor: number; status: string; requested_at: string; provider_payout_id: string | null; admin_note: string | null }
+type CashEntry = { id:string; source_type:string; currency_code:string; gross_amount_minor:number; platform_fee_minor:number; net_amount_minor:number; status:string; verified_at:string }
 
 const money = (minor: number, currency: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format((minor || 0) / 100)
 const count = (value: number) => Number(value || 0).toLocaleString()
@@ -34,6 +35,7 @@ const titleCase = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g,
 export default function CreatorStudio({ session, onNotify, onOpenPublishing, onOpenFanClub }: Props) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [payouts, setPayouts] = useState<Payout[]>([])
+  const [cashEntries, setCashEntries] = useState<CashEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -42,17 +44,20 @@ export default function CreatorStudio({ session, onNotify, onOpenPublishing, onO
   const [payoutAmount, setPayoutAmount] = useState('')
 
   const load = useCallback(async () => {
-    if (!supabase || !session) { setOverview(null); setPayouts([]); setLoading(false); return }
+    if (!supabase || !session) { setOverview(null); setPayouts([]); setCashEntries([]); setLoading(false); return }
     setLoading(true); setError('')
     const db = supabase as any
-    const [summary, history] = await Promise.all([
+    const [summary, history, ledger] = await Promise.all([
       db.rpc('get_tikora_creator_studio_overview'),
       db.from('creator_payout_requests').select('id,currency_code,amount_minor,status,requested_at,provider_payout_id,admin_note').eq('creator_id', session.user.id).order('requested_at', { ascending: false }).limit(50),
+      db.from('creator_cash_ledger').select('id,source_type,currency_code,gross_amount_minor,platform_fee_minor,net_amount_minor,status,verified_at').eq('creator_id', session.user.id).order('verified_at', { ascending: false }).limit(100),
     ])
     if (summary.error) setError('Creator analytics could not be loaded: ' + summary.error.message)
     else setOverview(summary.data as Overview)
     if (history.error) setError((current) => current || 'Payout history could not be loaded: ' + history.error.message)
     else setPayouts((history.data ?? []) as Payout[])
+    if (ledger.error) setError((current) => current || 'Earnings ledger could not be loaded: ' + ledger.error.message)
+    else setCashEntries((ledger.data ?? []) as CashEntry[])
     setLoading(false)
   }, [session?.user.id])
 
@@ -112,7 +117,7 @@ export default function CreatorStudio({ session, onNotify, onOpenPublishing, onO
           </div>
           <div className="creator-studio-grid">
             <section className="panel-card"><span className="eyebrow">LIVE PERFORMANCE</span><h3>{count(m.live_sessions_30d)} LIVE sessions</h3><div className="creator-studio-stat-row"><span>Broadcast minutes</span><strong>{count(Math.round(m.live_minutes_30d))}</strong></div><div className="creator-studio-stat-row"><span>Unique viewers</span><strong>{count(m.live_unique_viewers_30d)}</strong></div><div className="creator-studio-stat-row"><span>Watch time</span><strong>{(m.live_watch_seconds_30d / 3600).toFixed(1)} hours</strong></div></section>
-            <section className="panel-card"><span className="eyebrow">COMMUNITY SUPPORT</span><h3>{count(m.fan_club_members)} Fan Club members</h3><div className="creator-studio-stat-row"><span>LIVE gift coins received</span><strong>{count(m.live_gift_coins)}</strong></div><div className="creator-studio-stat-row"><span>Gift transactions</span><strong>{count(m.live_gift_transactions)}</strong></div><p className="creator-studio-disclaimer">Gift coins are support activity, not cash earnings or withdrawable funds.</p></section>
+            <section className="panel-card"><span className="eyebrow">COMMUNITY SUPPORT</span><h3>{count(m.fan_club_members)} Fan Club members</h3><div className="creator-studio-stat-row"><span>LIVE gift coins received</span><strong>{count(m.live_gift_coins)}</strong></div><div className="creator-studio-stat-row"><span>Video gift coins received</span><strong>{count(m.video_gift_coins)}</strong></div><div className="creator-studio-stat-row"><span>Gift transactions</span><strong>{count(m.live_gift_transactions + m.video_gift_transactions)}</strong></div><p className="creator-studio-disclaimer">Gift coins are support activity, not cash earnings or withdrawable funds.</p></section>
           </div>
         </>}
         {tab === 'analytics' && <>
@@ -128,6 +133,7 @@ export default function CreatorStudio({ session, onNotify, onOpenPublishing, onO
             <article><span>Gross gift coins</span><strong>{count(e.gift_coins_gross)}</strong><small>Not cash; not withdrawable</small></article>
           </div>
           <section className="panel-card"><span className="eyebrow">REVENUE BREAKDOWN</span><h3>Verified cash by source</h3>{revenue.length ? <div className="creator-studio-table-wrap"><table><thead><tr><th>Source</th><th>Currency</th><th>Available</th><th>Pending</th></tr></thead><tbody>{revenue.map((line,index)=><tr key={line.source_type+'-'+line.currency_code+'-'+index}><td>{titleCase(line.source_type)}</td><td>{line.currency_code}</td><td>{money(line.available_minor,line.currency_code)}</td><td>{money(line.pending_minor,line.currency_code)}</td></tr>)}</tbody></table></div> : <p className="studio-muted">No verified cash settlements have been recorded. Coin gifts remain separate until a settlement provider confirms a cash amount.</p>}</section>
+          <section className="panel-card"><span className="eyebrow">VERIFIED EARNINGS LEDGER</span><h3>Financial history</h3>{cashEntries.length?<div className="creator-studio-table-wrap"><table><thead><tr><th>Verified</th><th>Source</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr></thead><tbody>{cashEntries.map(item=><tr key={item.id}><td>{new Date(item.verified_at).toLocaleString()}</td><td>{titleCase(item.source_type)}</td><td>{money(item.gross_amount_minor,item.currency_code)}</td><td>{money(item.platform_fee_minor,item.currency_code)}</td><td>{money(item.net_amount_minor,item.currency_code)}</td><td>{titleCase(item.status)}</td></tr>)}</tbody></table></div>:<p className="studio-muted">No verified cash earning entries yet.</p>}</section>
         </>}
         {tab === 'monetization' && <>
           <section className="panel-card"><span className="eyebrow">CREATOR ELIGIBILITY</span><h3>Account standing: {titleCase(overview.monetization.status)}</h3><p className="studio-muted">Applications are checked against real account activity and then reviewed for compliance by Tikora.</p>
