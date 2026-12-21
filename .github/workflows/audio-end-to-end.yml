@@ -1,0 +1,50 @@
+name: TIKORA Audio End-to-End Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-asset-end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install application dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run real-asset desktop and mobile audio workflows
+        env:
+          TIKORA_E2E_APP_URL: ${{ secrets.TIKORA_E2E_APP_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          TIKORA_E2E_AUDIO_ASSET_ID: ${{ secrets.TIKORA_E2E_AUDIO_ASSET_ID }}
+          TIKORA_E2E_USER_EMAIL: ${{ secrets.TIKORA_E2E_USER_EMAIL }}
+          TIKORA_E2E_USER_PASSWORD: ${{ secrets.TIKORA_E2E_USER_PASSWORD }}
+          TIKORA_E2E_SECOND_USER_EMAIL: ${{ secrets.TIKORA_E2E_SECOND_USER_EMAIL }}
+          TIKORA_E2E_SECOND_USER_PASSWORD: ${{ secrets.TIKORA_E2E_SECOND_USER_PASSWORD }}
+          TIKORA_E2E_ADMIN_EMAIL: ${{ secrets.TIKORA_E2E_ADMIN_EMAIL }}
+          TIKORA_E2E_ADMIN_PASSWORD: ${{ secrets.TIKORA_E2E_ADMIN_PASSWORD }}
+          TIKORA_E2E_REPORT_PATH: artifacts/audio-e2e-report.json
+        run: npm run test:e2e:audio
+      - name: Upload per-test E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tikora-phase-17-audio-e2e-report
+          path: artifacts/audio-e2e-report.json
+          if-no-files-found: warn
+          retention-days: 30
