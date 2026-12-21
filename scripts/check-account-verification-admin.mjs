@@ -10,7 +10,7 @@ const cleanupMigration = read('supabase/migrations/20261219091209_remove_obsolet
 const workflowMigration = read('supabase/migrations/20261219091159_repair_tikora_admin_verification_workflow_contracts.sql')
 
 assert.match(admin, /id: 'verification', label: 'Verification Accounts/)
-assert.match(admin, /tab === 'verification' && <>\\s*<VerificationAdmin\\s*\\/>/)
+assert.match(admin, /tab === 'verification' && <>\s*<VerificationAdmin\s*\/>/)
 assert.match(verification, /admin_list_verification_requests/)
 assert.match(verification, /admin_search_verification_accounts/)
 assert.match(verification, /p_search: searchText\.trim\(\), p_limit: pageSize, p_offset: pageNumber \* pageSize/)
