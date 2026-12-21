@@ -85,6 +85,7 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+  let eventRowId: string | null = null
 
   try {
     const config = getPayPalConfig(environment, true)
@@ -106,11 +107,37 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       })
       .select('id')
       .single()
-    if (insertError?.code === '23505') return json({ received: true, duplicate: true })
-    if (insertError || !received) return json({ error: 'Webhook event could not be recorded' }, 503)
-
-    const eventRowId = received.id
-    await admin.from('wallet_payment_events').update({ processing_status: 'processing' }).eq('id', eventRowId)
+    if (insertError?.code === '23505') {
+      const { data: existing, error: existingError } = await admin.from('wallet_payment_events')
+        .select('id,processing_status')
+        .eq('provider', 'paypal')
+        .eq('payment_environment', environment)
+        .eq('provider_event_id', event.id)
+        .maybeSingle()
+      if (existingError || !existing) return json({ error: 'Webhook event state could not be loaded' }, 503)
+      if (existing.processing_status === 'processed' || existing.processing_status === 'ignored') {
+        return json({ received: true, duplicate: true })
+      }
+      if (existing.processing_status === 'processing') return json({ error: 'Webhook event is already being processed' }, 503)
+      const { data: claimed, error: claimError } = await admin.from('wallet_payment_events')
+        .update({ processing_status: 'processing', failure_code: null })
+        .eq('id', existing.id)
+        .in('processing_status', ['received', 'failed'])
+        .select('id')
+        .maybeSingle()
+      if (claimError || !claimed) return json({ error: 'Webhook event retry could not be claimed' }, 503)
+      eventRowId = claimed.id
+    } else {
+      if (insertError || !received) return json({ error: 'Webhook event could not be recorded' }, 503)
+      const { data: claimed, error: claimError } = await admin.from('wallet_payment_events')
+        .update({ processing_status: 'processing' })
+        .eq('id', received.id)
+        .eq('processing_status', 'received')
+        .select('id')
+        .single()
+      if (claimError || !claimed) return json({ error: 'Webhook event could not be claimed for processing' }, 503)
+      eventRowId = claimed.id
+    }
 
     const resource = (event.resource ?? {}) as JsonObject
     const eventType = event.event_type
@@ -143,7 +170,9 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       eventType === 'PAYMENT.CAPTURE.REVERSED' ||
       eventType.startsWith('CUSTOMER.DISPUTE.')
     ) {
-      const captureId = captureIdFromResource(resource)
+      const captureId = eventType === 'PAYMENT.CAPTURE.REVERSED'
+        ? String(resource.id ?? '')
+        : captureIdFromResource(resource)
       order = await findOrderByCapture(admin, environment, captureId)
       const disputeId = String(resource.dispute_id ?? resource.id ?? event.id)
       const isRefund = eventType === 'PAYMENT.CAPTURE.REFUNDED'
@@ -191,17 +220,25 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       ignored = true
     }
 
-    await admin.from('wallet_payment_events').update({
+    const { error: finishError } = await admin.from('wallet_payment_events').update({
       processing_status: ignored ? 'ignored' : 'processed',
       processed_at: new Date().toISOString(),
       order_id: order?.id ?? null,
       user_id: order?.user_id ?? null,
+      failure_code: null,
     }).eq('id', eventRowId)
+    if (finishError) throw new Error('webhook_event_finalize_failed')
 
     return json({ received: true, processed: !ignored, ignored, environment })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'webhook_processing_failed'
     console.error('PayPal webhook processing failed:', message)
+    if (eventRowId) {
+      await admin.from('wallet_payment_events').update({
+        processing_status: 'failed',
+        failure_code: message.slice(0, 120),
+      }).eq('id', eventRowId)
+    }
     return json({ error: 'Verified webhook could not be processed; provider retry is required' }, 503)
   }
 }
