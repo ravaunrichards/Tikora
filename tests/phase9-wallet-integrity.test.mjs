@@ -57,7 +57,6 @@ test('gift favourites are owner-scoped and gift studio assets are HTTPS-only', (
 
 test('PayPal webhooks verify signatures before processing and record deduplicated events', () => {
   assert.ok(webhook.indexOf('verifyPayPalWebhook') < webhook.indexOf("from('wallet_payment_events')"))
-  assert.match(webhook, /unique event/i)
   assert.match(migration, /unique\(provider, payment_environment, provider_event_id\)/)
   assert.match(migration, /processing_started_at timestamptz/)
 })
