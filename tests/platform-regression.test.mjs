@@ -125,12 +125,14 @@ test('PayPal capture verifies the authenticated owner and provider payment befor
 });
 
 test('PayPal webhook rejects unverified and mismatched payment events', () => {
-  const source = read('supabase/functions/paypal-webhook/index.ts');
+  const endpoint = read('supabase/functions/paypal-webhook/index.ts');
+  const source = read('supabase/functions/_shared/paypal-wallet-webhook.ts');
+  assert.match(endpoint, /handlePayPalWalletWebhook/);
   assert.match(source, /verifyPayPalWebhook\(/);
-  assert.match(source, /if \(!verified\)/);
+  assert.match(source, /if \(!await verifyPayPalWebhook/);
   assert.match(source, /Webhook signature verification failed/);
   assert.match(source, /validCurrencyAmount\(/);
-  assert.match(source, /payment event does not match a Tikora order/i);
+  assert.match(source, /verified_capture_does_not_match_tikora_order/);
   assert.match(source, /credit_tikora_wallet_topup/);
 });
 
@@ -204,7 +206,7 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
   for (const [name, definition] of latest) {
     assert.match(definition.header, /security definer/i, name + ' must declare its privileged execution mode');
     assert.match(definition.header, /set\s+search_path\s*=\s*''/i, name + ' must use an empty search_path');
-    assert.match(definition.header, /set\s+row_security\s*=\s*off/i, name + ' must explicitly define its RLS execution context');
+    assert.match(definition.header, /set\s+row_security\s*=\s*'?off'?/i, name + ' must explicitly define its RLS execution context');
 
     const standardAdminGuard = /perform\s+public\.require_tikora_admin\s*\(\s*\)/i.test(definition.body);
     const superAdminGuard = /role\s*=\s*'super_admin'/i.test(definition.body) &&
