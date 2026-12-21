@@ -52,13 +52,21 @@ export async function listVerifiedAudioAssets(category?: TikoraAudioCategory, se
   return (data ?? []) as unknown as AudioAsset[]
 }
 
+async function requestAudioAssetUrl(assetId: string, action: 'preview' | 'download', expiresIn = 300): Promise<string> {
+  const { data, error } = await client().functions.invoke('audio-asset-access', {
+    body: { assetId, action, expiresIn },
+  })
+  if (error) throw error
+  const url = (data as { url?: string } | null)?.url
+  if (!url) throw new Error('Audio access service did not return a signed URL.')
+  return url
+}
+
 export async function createAudioPreviewUrl(asset: AudioAsset, expiresIn = 300) {
   if (!asset.is_active || asset.verification_status !== 'verified') {
     throw new Error('Only verified, active audio assets can be previewed.')
   }
-  const { data, error } = await client().storage.from('tikora-audio').createSignedUrl(asset.storage_path, expiresIn)
-  if (error) throw error
-  return data.signedUrl
+  return requestAudioAssetUrl(asset.id, 'preview', expiresIn)
 }
 
 export async function saveAudioPreference(userId: string, category: TikoraAudioCategory, assetId: string | null, enabled = true) {
@@ -125,16 +133,13 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
       .contains('categories', [category])
       .maybeSingle()
     if (assetError || !assetData) return false
-    const asset = assetData as unknown as Pick<AudioAsset, 'storage_path' | 'is_active' | 'verification_status'>
+    const asset = assetData as unknown as Pick<AudioAsset, 'id' | 'storage_path' | 'is_active' | 'verification_status'>
     if (!asset.is_active || asset.verification_status !== 'verified') return false
 
-    const { data: signed, error: signedError } = await db.storage
-      .from('tikora-audio')
-      .createSignedUrl(asset.storage_path, 120)
-    if (signedError) return false
+    const signedUrl = await requestAudioAssetUrl(asset.id, 'preview', 120)
 
     activeAudioPlayer?.pause()
-    const player = new Audio(signed.signedUrl)
+    const player = new Audio(signedUrl)
     activeAudioPlayer = player
     player.onended = () => { if (activeAudioPlayer === player) activeAudioPlayer = null }
     await player.play()

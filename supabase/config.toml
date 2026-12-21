@@ -62,3 +62,7 @@ verify_jwt = true
 [functions.livekit-test-session]
 # The handler validates the Supabase user JWT with auth.getUser().
 verify_jwt = false
+
+[functions.audio-asset-access]
+# Authenticated access is checked again in the handler; service-role access remains server-side only.
+verify_jwt = true
