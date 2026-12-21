@@ -63,7 +63,7 @@ CREATE INDEX IF NOT EXISTS wallet_reversal_events_order_id_idx
 CREATE INDEX IF NOT EXISTS wallet_reversal_events_user_id_idx
   ON public.wallet_reversal_events(user_id);
 
-DO $
+DO $$
 DECLARE
   missing_count integer;
 BEGIN
