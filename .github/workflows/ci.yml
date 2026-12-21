@@ -61,20 +61,20 @@ jobs:
           def set_value(section, key, value):
               global config
               section_pattern = re.compile(
-                  rf"(?ms)^\\[{re.escape(section)}\\]\\s*\\n(.*?)(?=^\\[|\\Z)"
+                  rf"(?ms)^\[{re.escape(section)}\]\s*\n(.*?)(?=^\[|\Z)"
               )
               match = section_pattern.search(config)
-              assignment = re.compile(rf"(?m)^\\s*{re.escape(key)}\\s*=.*$")
+              assignment = re.compile(rf"(?m)^\s*{re.escape(key)}\s*=.*$")
               line = f"{key} = {value}"
               if match:
                   body = match.group(1)
                   if assignment.search(body):
                       body = assignment.sub(line, body, count=1)
                   else:
-                      body = body.rstrip() + "\\n" + line + "\\n"
+                      body = body.rstrip() + "\n" + line + "\n"
                   config = config[:match.start(1)] + body + config[match.end(1):]
               else:
-                  config = config.rstrip() + f"\\n\\n[{section}]\\n{line}\\n"
+                  config = config.rstrip() + f"\n\n[{section}]\n{line}\n"
 
           def free_port():
               with socket.socket() as sock:
