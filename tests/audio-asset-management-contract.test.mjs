@@ -54,7 +54,7 @@ test('activation is delegated to the verified version and commercial licence gat
 test('installation and download histories are auditable and mounted only in settings', () => {
   assert.match(api, /admin_installation_update/)
   assert.match(api, /admin_installation_health_update/)
-  assert.match(migration, /operational_status in \\('unknown','operational','degraded','offline'\\)/)
+  assert.match(migration, /operational_status in \('unknown','operational','degraded','offline'\)/)
   assert.match(api, /admin_download_history/)
   assert.match(admin, /Installation records/)
   assert.match(admin, /Download \/ preview events/)
