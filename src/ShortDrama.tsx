@@ -31,7 +31,7 @@ export default function ShortDrama({ session }: { session: Session | null }) {
       supabase.from('short_drama_series').select('*').eq('published', true).order('created_at', { ascending: false }),
       supabase.from('short_drama_episodes').select('*').eq('published', true).order('created_at', { ascending: false }),
     ])
-    if (seriesResult.error || episodeResult.error) setNotice('Short Drama is not ready yet. Apply migration 042 and verify its storage policies.')
+    if (seriesResult.error || episodeResult.error) setNotice('Short Drama is not ready yet. Apply the Short Drama Supabase migration and verify its storage policies.')
     else {
       setSeries((seriesResult.data ?? []) as Series[])
       setEpisodes((episodeResult.data ?? []) as Episode[])
