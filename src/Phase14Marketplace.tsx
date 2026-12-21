@@ -18,6 +18,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
  const [products,setProducts]=useState<Product[]>([])
  const [productMedia,setProductMedia]=useState<Record<string,{url:string;type:string}[]>>({})
  const [categories,setCategories]=useState<Category[]>([])
+ const [sellerDirectory,setSellerDirectory]=useState<Record<string,{store_name:string;store_slug:string}>>({})
  const [cart,setCart]=useState<CartRow[]>([])
  const [orders,setOrders]=useState<Order[]>([])
  const [seller,setSeller]=useState<Seller|null>(null)
@@ -51,9 +52,10 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   const db=supabase as any
   setLoading(true);setError('')
   try{
-   const [p,c,cartResult,orderResult,sellerResult,itemsResult,productsResult,settlementsResult,advertiserResult,campaignResult]=await Promise.all([
+   const [p,c,sellerDirectoryResult,cartResult,orderResult,sellerResult,itemsResult,productsResult,settlementsResult,advertiserResult,campaignResult]=await Promise.all([
     db.from('marketplace_public_products').select('*').order('created_at',{ascending:false}).limit(60),
     db.from('marketplace_categories').select('id,name,slug').eq('active',true).order('sort_order'),
+    db.from('marketplace_public_seller_profiles').select('user_id,store_name,store_slug'),
     session?db.from('marketplace_cart_items').select('id,product_id,quantity,referral_code').eq('user_id',session.user.id):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_orders').select('id,total_amount,currency_code,status,created_at,provider_capture_id').eq('buyer_id',session.user.id).order('created_at',{ascending:false}).limit(30):Promise.resolve({data:[],error:null}),
     session?db.from('marketplace_seller_profiles').select('*').eq('user_id',session.user.id).maybeSingle():Promise.resolve({data:null,error:null}),
@@ -65,6 +67,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    ])
    if(p.error)throw p.error
    setProducts(p.data??[]);setCategories(c.data??[]);setOrders(orderResult.data??[])
+   setSellerDirectory(Object.fromEntries((sellerDirectoryResult.data??[]).map((row:any)=>[row.user_id,{store_name:row.store_name,store_slug:row.store_slug}])))
    const cartProductIds=(cartResult.data??[]).map((row:any)=>row.product_id)
    const cartProducts=cartProductIds.length?await db.from('marketplace_public_products').select('*').in('id',cartProductIds):{data:[]}
    const cartProductMap=Object.fromEntries((cartProducts.data??[]).map((row:any)=>[row.id,row]))
@@ -227,7 +230,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    <div className="phase14-search"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products and stores"/><select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
    <label className="phase14-referral">Affiliate code (optional)<input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase())} placeholder="Creator referral code"/></label>
    {sponsoredAds.length>0&&<section className="phase14-sponsored"><div className="phase14-sponsored-heading"><strong>Sponsored</strong><span>Paid placements</span></div><div className="phase14-sponsored-grid">{sponsoredAds.map((ad:any)=><article key={ad.creative_id}><span className="phase14-sponsored-label">{ad.disclosure_label||'Sponsored'}</span><h3>{ad.headline}</h3><p>{ad.body}</p>{ad.destination_url&&<a href={ad.destination_url} target="_blank" rel="noreferrer" onClick={()=>void (supabase as any).functions.invoke('marketplace-ad-event',{body:{campaignId:ad.campaign_id,creativeId:ad.creative_id,eventType:'click'}})}>Learn more ↗</a>}</article>)}</div></section>}
-   <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art">{productMedia[p.id]?.[0]?.type==='video'?<video src={productMedia[p.id][0].url} controls preload="metadata"/>:productMedia[p.id]?.[0]?.url?<img src={productMedia[p.id][0].url} alt={p.title}/>:<span>TK</span>}</div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.available_quantity??(p.stock_quantity-(p.reserved_quantity??0)))} available</small><button disabled={!signedIn||busy||(p.available_quantity??(p.stock_quantity-(p.reserved_quantity??0)))<=0} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
+   <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art">{productMedia[p.id]?.[0]?.type==='video'?<video src={productMedia[p.id][0].url} controls preload="metadata"/>:productMedia[p.id]?.[0]?.url?<img src={productMedia[p.id][0].url} alt={p.title}/>:<span>TK</span>}</div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><small>by {sellerDirectory[p.seller_id]?.store_name||'Verified seller'}</small><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.available_quantity??(p.stock_quantity-(p.reserved_quantity??0)))} available</small><button disabled={!signedIn||busy||(p.available_quantity??(p.stock_quantity-(p.reserved_quantity??0)))<=0} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
    {!filtered.length&&<div className="phase14-empty">No products match this search yet.</div>}
   </section>}
   {tab==='cart'&&<section className="phase14-panel"><h2>Your shopping cart</h2>{cart.map(row=><div className="phase14-line" key={row.id}><span>{row.product?.title||'Unavailable product'} × {row.quantity}</span><strong>{row.product?money(Number(row.product.price)*row.quantity,row.product.currency_code):'—'}</strong></div>)}<div className="phase14-total"><span>Estimated total</span><strong>{money(cartTotal,cart[0]?.product?.currency_code||'USD')}</strong></div>
