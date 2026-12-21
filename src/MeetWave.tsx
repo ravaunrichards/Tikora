@@ -77,6 +77,11 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [preferences, setPreferences] = useState({
+    startMuted: true, startCameraOff: true, noiseSuppression: true, echoCancellation: true,
+    showCaptions: false, allowPrivateChat: true, meetingNotifications: true, screenShareEnabled: true,
+  })
+  const [settingsSaving, setSettingsSaving] = useState(false)
 
   const refreshMeetings = useCallback(async () => {
     const result = await callMeetWave<{ meetings: Meeting[] }>('list')
@@ -86,6 +91,13 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     void refreshMeetings().catch((err) => setError(err instanceof Error ? err.message : 'Unable to load meetings.'))
   }, [refreshMeetings])
+  useEffect(() => {
+    let mounted = true
+    void callMeetWave<{ preferences: Record<string, boolean> }>('get_settings').then((result) => {
+      if (mounted && result.preferences) setPreferences((current) => ({ ...current, ...result.preferences }))
+    }).catch(() => { /* Keep safe defaults when settings are unavailable. */ })
+    return () => { mounted = false }
+  }, [])
 
   const syncParticipants = useCallback((current: Room) => {
     setParticipants([current.localParticipant, ...Array.from(current.remoteParticipants.values())])
@@ -124,6 +136,17 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       setBusy(false)
     }
   }, [refreshMeetings, syncParticipants])
+
+  const savePreferences = async () => {
+    setSettingsSaving(true)
+    setError('')
+    try {
+      const result = await callMeetWave<{ preferences: typeof preferences }>('save_settings', { preferences })
+      setPreferences((current) => ({ ...current, ...result.preferences }))
+      setNotice('MeetWave preferences saved.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save preferences.') }
+    finally { setSettingsSaving(false) }
+  }
 
   const createMeeting = async () => {
     setBusy(true)
@@ -301,6 +324,24 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
               <input aria-label="Meeting code" placeholder="Enter meeting code" value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} maxLength={16} />
               <button disabled={busy || joinCode.trim().length < 10} onClick={() => void join(joinCode)}>Join</button>
             </div>
+          </section>
+          <section className="meetwave-panel meetwave-settings-panel">
+            <div className="meetwave-section-heading"><div><span className="meetwave-kicker">PREFERENCES</span><h2>MeetWave settings</h2></div></div>
+            <div className="meetwave-settings-grid">
+              {([
+                ['startMuted', 'Start meetings muted'],
+                ['startCameraOff', 'Start camera off'],
+                ['noiseSuppression', 'Noise suppression preference'],
+                ['echoCancellation', 'Echo cancellation preference'],
+                ['showCaptions', 'Show captions when available'],
+                ['allowPrivateChat', 'Allow private meeting chat'],
+                ['meetingNotifications', 'Meeting notifications'],
+                ['screenShareEnabled', 'Enable screen sharing'],
+              ] as const).map(([key, label]) => <label className="meetwave-setting" key={key}>
+                <span>{label}</span><input type="checkbox" checked={preferences[key]} onChange={(event) => setPreferences((current) => ({ ...current, [key]: event.target.checked }))} />
+              </label>)}
+            </div>
+            <button className="meetwave-primary" disabled={settingsSaving} onClick={() => void savePreferences()}>{settingsSaving ? 'Saving…' : 'Save preferences'}</button>
           </section>
           <section className="meetwave-panel">
             <div className="meetwave-section-heading">
