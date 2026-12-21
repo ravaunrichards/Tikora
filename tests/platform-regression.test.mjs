@@ -204,7 +204,7 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
   for (const [name, definition] of latest) {
     assert.match(definition.header, /security definer/i, name + ' must declare its privileged execution mode');
     assert.match(definition.header, /set\s+search_path\s*=\s*''/i, name + ' must use an empty search_path');
-    assert.match(definition.header, /set\s+row_security\s*=\s*off/i, name + ' must explicitly define its RLS execution context');
+    assert.match(definition.header, /set\s+row_security\s*=\s*'?off'?/i, name + ' must explicitly define its RLS execution context');
 
     const standardAdminGuard = /perform\s+public\.require_tikora_admin\s*\(\s*\)/i.test(definition.body);
     const superAdminGuard = /role\s*=\s*'super_admin'/i.test(definition.body) &&
