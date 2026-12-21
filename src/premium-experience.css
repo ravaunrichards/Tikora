@@ -1,0 +1,181 @@
+/* Universal premium presentation layer.
+   Intentionally limited to the application shell and non-gifting product surfaces.
+   Gift catalogue, gift effects, gifter badges/progression and their data paths are excluded. */
+
+:root {
+  --tk-premium-glass: rgba(15, 19, 38, .78);
+  --tk-premium-line: rgba(190, 203, 255, .15);
+  --tk-premium-glow: 0 18px 48px rgba(5, 8, 22, .24);
+  --tk-premium-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+.app-frame {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 82% 2%, rgba(156, 117, 255, .075), transparent 34%),
+    radial-gradient(ellipse at 18% 22%, rgba(74, 213, 223, .035), transparent 30%);
+}
+
+.app-frame > .sidebar {
+  background: linear-gradient(180deg, rgba(13, 17, 36, .98), rgba(9, 12, 27, .97));
+  border-right-color: var(--tk-premium-line);
+  box-shadow: 14px 0 44px rgba(0, 0, 0, .12);
+}
+
+.app-frame .brand-lockup { margin-bottom: 38px; }
+.app-frame .brand-word { letter-spacing: -1.65px; text-shadow: 0 4px 24px rgba(156, 117, 255, .16); }
+.app-frame .sidebar-label { letter-spacing: .19em; }
+
+.app-frame .sidebar-nav { gap: 7px; }
+.app-frame .sidebar .nav-item {
+  min-height: 46px;
+  border-radius: 14px;
+  border-color: transparent;
+  transition: background var(--tk-motion-standard) var(--tk-premium-ease),
+    border-color var(--tk-motion-standard) var(--tk-premium-ease),
+    color var(--tk-motion-standard) var(--tk-premium-ease),
+    transform var(--tk-motion-standard) var(--tk-premium-ease);
+}
+.app-frame .sidebar .nav-item:hover {
+  transform: translateX(2px);
+  background: rgba(255, 255, 255, .055);
+  border-color: rgba(190, 203, 255, .09);
+}
+.app-frame .sidebar .nav-item.active {
+  background: linear-gradient(105deg, rgba(255, 77, 134, .19), rgba(156, 117, 255, .15));
+  border-color: rgba(255, 128, 172, .24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045), 0 8px 24px rgba(102, 55, 140, .12);
+}
+.app-frame .sidebar-account {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top-color: var(--tk-premium-line);
+}
+
+.app-frame > .app-main > .topbar {
+  background: var(--tk-premium-glass);
+  border-bottom-color: var(--tk-premium-line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .08);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+.app-frame .topbar-search {
+  min-height: 42px;
+  border-color: var(--tk-premium-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .045);
+  transition: border-color var(--tk-motion-standard) var(--tk-premium-ease),
+    background var(--tk-motion-standard) var(--tk-premium-ease),
+    box-shadow var(--tk-motion-standard) var(--tk-premium-ease);
+}
+.app-frame .topbar-search:hover,
+.app-frame .topbar-search:focus-visible {
+  border-color: rgba(74, 213, 223, .38);
+  background: rgba(255, 255, 255, .065);
+  box-shadow: 0 0 0 3px rgba(74, 213, 223, .07);
+}
+.app-frame .topbar-actions { gap: clamp(8px, 1.15vw, 16px); }
+.app-frame .topbar-actions > .icon-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  transition: color var(--tk-motion-standard) var(--tk-premium-ease),
+    background var(--tk-motion-standard) var(--tk-premium-ease);
+}
+.app-frame .topbar-actions > .icon-button:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.app-frame .topbar-actions > .wallet-pill {
+  min-height: 40px;
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.app-frame .topbar-actions > .topbar-live { min-height: 42px; border-radius: 13px; }
+
+.app-frame > .app-main > .main-content {
+  padding-top: clamp(24px, 3vw, 38px);
+  padding-bottom: max(72px, env(safe-area-inset-bottom));
+}
+.app-frame .section-heading-row { gap: 16px; }
+.app-frame :is(.section-heading-row h2, .profile-name h2, .fanclub-page-heading h1) {
+  letter-spacing: -.035em;
+}
+.app-frame :is(.post-card, .side-card, .panel-card, .profile-hero,
+  .studio-stat-card, .studio-module-card, .studio-library-panel,
+  .fanclub-directory, .fanclub-detail, .fanclub-content-panel,
+  .fanclub-owner-settings, .conversation-panel, .notification-panel,
+  .wallet-balance-panel, .wallet-checkout, .wallet-history,
+  .public-profile-hero, .public-profile-post-card, .relationship-list-dialog,
+  .account-tool-entry, .offline-video-card, .business-metric-card,
+  .qr-profile-card, .admin-centre, .admin-stat, .admin-report,
+  .admin-table-wrap, .admin-role-form, .rcc-panel, .rcc-row,
+  .scc-card, .scc-wide-card, .scc-provider, .lkcc-panel, .lkcc-toolbar,
+  .lkcc-row, .company-panel, .company-form, .company-employee-list,
+  .company-org-department, .diagnostics-check, .diagnostics-summary) {
+  border-color: var(--tk-border-subtle);
+  box-shadow: var(--tk-shadow-card);
+}
+.app-frame :is(.post-card, .side-card, .panel-card, .profile-hero,
+  .studio-stat-card, .studio-module-card, .studio-library-panel,
+  .fanclub-directory, .fanclub-detail, .fanclub-content-panel,
+  .conversation-panel, .notification-panel, .wallet-balance-panel,
+  .wallet-checkout, .wallet-history, .public-profile-hero,
+  .public-profile-post-card, .relationship-list-dialog,
+  .account-tool-entry, .offline-video-card, .business-metric-card,
+  .qr-profile-card, .admin-centre, .admin-stat, .admin-report,
+  .rcc-panel, .scc-card, .scc-wide-card, .lkcc-panel, .company-panel,
+  .diagnostics-check, .diagnostics-summary) {
+  border-radius: var(--tk-radius-lg);
+}
+
+.app-frame .mobile-nav {
+  border-top-color: var(--tk-premium-line);
+  background: rgba(10, 13, 28, .94);
+  box-shadow: 0 -12px 36px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+.app-frame .mobile-nav-item {
+  transition: color var(--tk-motion-standard) var(--tk-premium-ease),
+    transform var(--tk-motion-standard) var(--tk-premium-ease);
+}
+.app-frame .mobile-nav-item:active { transform: scale(.96); }
+
+html[data-tikora-theme="light"] .app-frame > .sidebar {
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 10px 0 36px rgba(31, 42, 71, .06);
+}
+html[data-tikora-theme="light"] .app-frame > .app-main > .topbar {
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 8px 26px rgba(31, 42, 71, .05);
+}
+html[data-tikora-theme="light"] .app-frame .sidebar .nav-item:hover {
+  background: rgba(31, 42, 71, .045);
+  border-color: rgba(31, 42, 71, .08);
+}
+html[data-tikora-theme="light"] .app-frame .sidebar .nav-item.active {
+  background: linear-gradient(105deg, rgba(255, 77, 134, .11), rgba(156, 117, 255, .10));
+}
+html[data-tikora-theme="light"] .app-frame .mobile-nav {
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 -10px 30px rgba(31, 42, 71, .07);
+}
+html[data-tikora-theme="amoled"] .app-frame > .sidebar,
+html[data-tikora-theme="amoled"] .app-frame > .app-main > .topbar,
+html[data-tikora-theme="amoled"] .app-frame .mobile-nav { background: rgba(0, 0, 0, .94); }
+
+@media (min-width: 1500px) {
+  .app-frame > .app-main > .main-content { padding-inline: clamp(38px, 3.2vw, 64px); }
+}
+@media (max-width: 1100px) {
+  .app-frame > .sidebar { width: 218px; padding-inline: 14px; }
+  .app-frame > .app-main { margin-left: 218px; }
+}
+@media (max-width: 760px) {
+  .app-frame > .sidebar { display: none; }
+  .app-frame > .app-main { margin-left: 0; }
+  .app-frame > .app-main > .topbar { min-height: 66px; }
+  .app-frame > .app-main > .main-content { padding-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-frame .sidebar .nav-item,
+  .app-frame .topbar-search,
+  .app-frame .topbar-actions > .icon-button,
+  .app-frame .mobile-nav-item { transition: none; }
+}
