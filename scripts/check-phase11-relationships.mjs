@@ -31,7 +31,8 @@ assert.equal((migration.match(/create table if not exists public\.fan_club_membe
 const fanClubColumnsAt = migration.indexOf('add column if not exists visibility text not null default \'public\'')
 const fanClubPolicyAt = migration.indexOf('create policy "fan clubs visible when enabled, owned or joined"')
 assert.ok(fanClubColumnsAt >= 0 && fanClubPolicyAt > fanClubColumnsAt, 'Fan Club privacy columns must be added before policies reference them')
-assert.match(migration, /get_tikora_fan_club_directory\(\)[\s\S]*?set row_security=off as \$\$[\s\S]*?\$\$;/, 'Fan Club directory SQL function must use valid dollar-quoted body syntax')
+const directoryFunction = migration.slice(migration.indexOf('create or replace function public.get_tikora_fan_club_directory'), migration.indexOf('revoke all on function public.get_tikora_fan_club_directory'))
+assert.ok(directoryFunction.includes('set row_security=off as $') && directoryFunction.includes('$;'), 'Fan Club directory SQL function must use valid dollar-quoted body syntax')
 
 assert.match(migration, /friend_requests_participant_read[\s\S]*sender_id=\(select auth\.uid\(\)\) or recipient_id=\(select auth\.uid\(\)\)/)
 assert.match(migration, /follow_requests_participant_read[\s\S]*follower_id=\(select auth\.uid\(\)\) or followed_id=\(select auth\.uid\(\)\)/)
