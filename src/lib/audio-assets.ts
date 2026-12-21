@@ -150,8 +150,8 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
   try {
     const db = client()
     const { data: authData, error: authError } = await db.auth.getUser()
-    if (errorOrNoUser(authError, authData?.user)) return false
-    const userId = authData.user.id
+    const userId = authData?.user?.id
+    if (authError || !userId) return false
 
     let preferences: AudioPreference[]
     if (preferenceCache?.userId === userId && preferenceCache.expiresAt > Date.now()) {
@@ -194,9 +194,6 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
   }
 }
 
-function errorOrNoUser(error: unknown, user: unknown): boolean {
-  return Boolean(error || !user)
-}
 
 /** Stop the current cue immediately (e.g. when a call is answered or dismissed). */
 export function stopPreferredAudio() {
