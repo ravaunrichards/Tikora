@@ -94,7 +94,7 @@ type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
-type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string }
+type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; animationUrl?: string; animationType?: '2d' | '3d' | 'cinematic' | 'fullscreen'; createdAt: string }
 type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number }
 type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
 type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
@@ -1624,12 +1624,16 @@ function App() {
         }[]
         const profileIds = [...new Set(rows.flatMap((row) => [row.sender_id, row.recipient_id]))]
         const giftIds = [...new Set(rows.map((row) => row.gift_id))]
-        const [profilesResult, giftsResult] = await Promise.all([
+        const [profilesResult, giftsResult, assetsResult] = await Promise.all([
           profileIds.length
             ? apiClient.from('profiles').select('id, display_name, username').in('id', profileIds)
             : Promise.resolve({ data: [], error: null }),
           giftIds.length
             ? apiClient.from('gifts').select('id, name, emoji').in('id', giftIds)
+            : Promise.resolve({ data: [], error: null }),
+          giftIds.length
+            ? apiClient.from('gift_assets' as any).select('gift_id, asset_type, asset_url, preview_url')
+                .in('gift_id', giftIds).eq('status', 'published').order('updated_at', { ascending: false })
             : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
@@ -1639,8 +1643,13 @@ function App() {
         const giftMap = new Map((giftsResult.data ?? []).map((gift: { id: string; name: string; emoji: string }) => [
           gift.id, gift,
         ]))
+        const assetMap = new Map<string, { asset_type: '2d' | '3d' | 'cinematic' | 'fullscreen'; asset_url: string; preview_url: string | null }>()
+        for (const asset of (assetsResult.data ?? []) as { gift_id: string; asset_type: '2d' | '3d' | 'cinematic' | 'fullscreen'; asset_url: string; preview_url: string | null }[]) {
+          if (!assetMap.has(asset.gift_id) && /^https:\/\//i.test(asset.asset_url)) assetMap.set(asset.gift_id, asset)
+        }
         const hydratedEvents = rows.map((row) => {
           const gift = giftMap.get(row.gift_id)
+          const asset = assetMap.get(row.gift_id)
           return {
             id: row.id,
             senderId: row.sender_id,
@@ -1654,6 +1663,8 @@ function App() {
             coinsSpent: Number(row.coins_spent),
             comboCount: Number(row.combo_count ?? 1),
             animationKey: row.animation_key || 'gift-pop',
+            animationUrl: asset?.preview_url && /^https:\/\//i.test(asset.preview_url) ? asset.preview_url : asset?.asset_url,
+            animationType: asset?.asset_type,
             createdAt: row.created_at,
           }
         })
@@ -6894,7 +6905,11 @@ function App() {
                 <div className="gift-celebration-halo" />
                 <div className="gift-celebration-card">
                   <span className="gift-celebration-overline">{activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× GIFT COMBO' : 'LIVE GIFT'}</span>
-                  <span className="gift-celebration-emoji">{activeGiftCelebration.emoji}</span>
+                  {activeGiftCelebration.animationUrl && /\.(mp4|webm|mov)(\?|$)/i.test(activeGiftCelebration.animationUrl)
+                    ? <video className={'gift-celebration-media gift-celebration-media-' + (activeGiftCelebration.animationType ?? '2d')} src={activeGiftCelebration.animationUrl} autoPlay muted playsInline loop />
+                    : activeGiftCelebration.animationUrl
+                      ? <img className={'gift-celebration-media gift-celebration-media-' + (activeGiftCelebration.animationType ?? '2d')} src={activeGiftCelebration.animationUrl} alt="" />
+                      : <span className="gift-celebration-emoji">{activeGiftCelebration.emoji}</span>}
                   <strong>{activeGiftCelebration.giftName}{activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : ''}</strong>
                   <span>{activeGiftCelebration.senderName} sent this to {activeGiftCelebration.recipientName}</span>
                   <small>◈ {activeGiftCelebration.coinsSpent.toLocaleString()} coins</small>
