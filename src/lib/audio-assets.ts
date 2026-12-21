@@ -95,3 +95,55 @@ export function validateAudioFileMetadata(file: File) {
   if (file.size <= 0 || file.size > 25 * 1024 * 1024) throw new Error('Audio file must be between 1 byte and 25 MB.')
   return { mimeType: file.type, sizeBytes: file.size, originalFilename: file.name }
 }
+
+let activeAudioPlayer: HTMLAudioElement | null = null
+
+export async function playPreferredAudio(category: TikoraAudioCategory): Promise<boolean> {
+  try {
+    const db = client()
+    const { data: authData, error: authError } = await db.auth.getUser()
+    const user = authData.user
+    if (authError || !user) return false
+
+    const { data: preferenceData, error: preferenceError } = await db
+      .from('audio_asset_preferences' as never)
+      .select('asset_id,enabled')
+      .eq('user_id', user.id)
+      .eq('category', category)
+      .maybeSingle()
+    if (preferenceError || !preferenceData) return false
+    const preference = preferenceData as unknown as { asset_id: string | null; enabled: boolean }
+    if (!preference.enabled || !preference.asset_id) return false
+
+    const { data: assetData, error: assetError } = await db
+      .from('audio_assets' as never)
+      .select('id,storage_path,is_active,verification_status')
+      .eq('id', preference.asset_id)
+      .eq('is_active', true)
+      .eq('verification_status', 'verified')
+      .maybeSingle()
+    if (assetError || !assetData) return false
+    const asset = assetData as unknown as Pick<AudioAsset, 'storage_path' | 'is_active' | 'verification_status'>
+    if (!asset.is_active || asset.verification_status !== 'verified') return false
+
+    const { data: signed, error: signedError } = await db.storage
+      .from('tikora-audio')
+      .createSignedUrl(asset.storage_path, 120)
+    if (signedError) return false
+
+    activeAudioPlayer?.pause()
+    const player = new Audio(signed.signedUrl)
+    activeAudioPlayer = player
+    player.onended = () => { if (activeAudioPlayer === player) activeAudioPlayer = null }
+    await player.play()
+    return true
+  } catch {
+    // Audio is optional: never interrupt messaging, calls or gifting if playback is unavailable.
+    return false
+  }
+}
+
+export function stopPreferredAudio() {
+  activeAudioPlayer?.pause()
+  activeAudioPlayer = null
+}
