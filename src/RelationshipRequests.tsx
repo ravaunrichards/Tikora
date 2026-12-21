@@ -16,9 +16,10 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
   const refresh = useCallback(async () => {
     if (!session || !supabase) { setFriends([]); setFollows([]); setLoading(false); return }
     setLoading(true)
+    const db = supabase as any
     const [friendResult, followResult] = await Promise.all([
-      supabase.from('friend_requests').select('id,sender_id,recipient_id,created_at').eq('recipient_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
-      supabase.from('follow_requests').select('id,follower_id,followed_id,created_at').eq('followed_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
+      db.from('friend_requests').select('id,sender_id,recipient_id,created_at').eq('recipient_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
+      db.from('follow_requests').select('id,follower_id,followed_id,created_at').eq('followed_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
     ])
     if (friendResult.error || followResult.error) {
       notifyRef.current('Relationship requests could not be loaded: ' + (friendResult.error?.message ?? followResult.error?.message))
@@ -28,7 +29,7 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
     const friendRows = (friendResult.data ?? []) as RequestRow[]
     const followRows = (followResult.data ?? []) as RequestRow[]
     const ids = [...new Set([...friendRows.map(row => row.sender_id), ...followRows.map(row => row.follower_id)].filter((id): id is string => Boolean(id)))]
-    const profiles = ids.length ? await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', ids) : { data: [], error: null }
+    const profiles = ids.length ? await db.from('profiles').select('id,display_name,username,avatar_url').in('id', ids) : { data: [], error: null }
     if (profiles.error) notifyRef.current('Request profiles could not be loaded: ' + profiles.error.message)
     const byId = new Map(((profiles.data ?? []) as RequestProfile[]).map(profile => [profile.id, profile]))
     setFriends(friendRows.flatMap(request => { const profile = byId.get(request.sender_id ?? ''); return profile ? [{ request, profile }] : [] }))
@@ -41,7 +42,7 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
   async function respond(kind: 'friend' | 'follow', id: string, accept: boolean) {
     if (!supabase) return
     setBusyId(id)
-    const { error } = await supabase.rpc(kind === 'friend' ? 'respond_tikora_friend_request' : 'respond_tikora_follow_request', {
+    const { error } = await (supabase as any).rpc(kind === 'friend' ? 'respond_tikora_friend_request' : 'respond_tikora_follow_request', {
       p_request_id: id, p_accept: accept,
     })
     setBusyId('')
