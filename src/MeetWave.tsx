@@ -78,6 +78,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [questions, setQuestions] = useState<Question[]>([])
   const [chatInput, setChatInput] = useState('')
   const [questionInput, setQuestionInput] = useState('')
+  const [inviteEmail, setInviteEmail] = useState('')
   const [pollQuestion, setPollQuestion] = useState('')
   const [pollOptions, setPollOptions] = useState('Yes,No')
   const [busy, setBusy] = useState(false)
@@ -266,6 +267,17 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     } catch (err) { setError(err instanceof Error ? err.message : 'Poll could not be created.') }
   }
 
+  const inviteParticipant = async () => {
+    if (!meeting || !inviteEmail.trim()) return
+    try {
+      const result = await meetwave<{ inviteToken: string }>('create_invitation', { meetingId: meeting.id, email: inviteEmail.trim() })
+      const inviteUrl = 'https://meetwave-web.onrender.com/?invite=' + encodeURIComponent(result.inviteToken)
+      await navigator.clipboard.writeText(inviteUrl)
+      setInviteEmail('')
+      setNotice('A secure invitation link was copied. The invited person can open it in standalone MeetWave.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not create the invitation.') }
+  }
+
   const sendReaction = async (reaction: string) => {
     if (!meeting) return
     try { await meetwave('send_reaction', { meetingId: meeting.id, reaction }); setNotice('Reaction sent.') }
@@ -347,6 +359,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
               <button onClick={() => void leaveMeeting(false)}>Leave meeting</button>
             </div>
           </div>
+          {isHost && <section className="meetwave-panel meetwave-invite-panel"><h2>Invite someone</h2><p>Send a private meeting invitation. The invitee opens it in standalone MeetWave.</p><div className="meetwave-join-row"><input type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="Invitee email address" /><button disabled={!inviteEmail.trim()} onClick={() => void inviteParticipant()}>Copy invite link</button></div></section>}
           {waiting.length > 0 && canModerate && <section className="meetwave-panel"><h2>Waiting room</h2>{waiting.map(item => <div className="meetwave-meeting-row" key={item.user_subject}><span>{item.user_subject.slice(0, 12)}</span><div><button onClick={() => void reviewWaiting(item.user_subject, 'admit_participant')}>Admit</button><button onClick={() => void reviewWaiting(item.user_subject, 'deny_participant')}>Deny</button></div></div>)}</section>}
         </section>
         <aside className="meetwave-panel meetwave-chat">
