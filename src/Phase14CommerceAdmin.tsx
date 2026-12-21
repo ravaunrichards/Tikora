@@ -1,5 +1,6 @@
 import { useCallback,useEffect,useState } from 'react'
 import { supabase } from './lib/supabase'
+import './phase14-admin.css'
 
 type Props={onNotify?:(message:string)=>void}
 const money=(amount:number,currency:string)=>new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(Number(amount||0))
