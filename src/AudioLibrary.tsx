@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { audioCatalogRequest } from './lib/audio-assets'
-import { supabase } from './lib/supabase'
+import { audioCatalogRequest, createAudioPreviewUrl } from './lib/audio-assets'
 import './audio-library.css'
 
 type Category = { category_id: string; display_name: string; description: string | null; sort_order: number }
@@ -124,13 +123,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
     playerRef.current?.pause()
     setPlayingId('')
     try {
-      if (!supabase) throw new Error('Tikora is not connected to its audio service.')
-      const { data, error: accessError } = await supabase.functions.invoke('audio-asset-access', {
-        body: { assetId: asset.id, action: 'preview', expiresIn: 300 },
-      })
-      if (accessError) throw accessError
-      const url = (data as { url?: string } | null)?.url
-      if (!url) throw new Error('The secure preview service did not return an audio URL.')
+      const url = await createAudioPreviewUrl(asset.id, 300)
       const player = new Audio(url)
       player.volume = volume
       player.preload = 'metadata'
