@@ -43,8 +43,8 @@ export default function Phase12Centre({ session, onNotify }: Props) {
     const db = supabase as any
     const [v, l, m, p] = await Promise.all([
       db.from('tikora_verification_applications').select('id,verification_type,status,created_at,review_note,appeal_reason').eq('user_id', session.user.id).order('created_at', { ascending: false }),
-      supabase.from('tikora_live_pro_applications').select('id,level,status,created_at,review_note').eq('user_id', session.user.id).order('created_at', { ascending: false }),
-      supabase.from('tikora_live_pro_memberships').select('level,status,expires_at,permissions').eq('user_id', session.user.id).maybeSingle(),
+      (supabase as any).from('tikora_live_pro_applications').select('id,level,status,created_at,review_note').eq('user_id', session.user.id).order('created_at', { ascending: false }),
+      (supabase as any).from('tikora_live_pro_memberships').select('level,status,expires_at,permissions').eq('user_id', session.user.id).maybeSingle(),
       db.rpc('get_tikora_badge_progression'),
     ])
     if (v.error) setError(v.error.message)
@@ -65,7 +65,7 @@ export default function Phase12Centre({ session, onNotify }: Props) {
     const db = supabase as any
     setBusy(true); setError('')
     try {
-      const { data: id, error: applyError } = await supabase.rpc('submit_tikora_verification_application', {
+      const { data: id, error: applyError } = await (supabase as any).rpc('submit_tikora_verification_application', {
         p_type: verificationType, p_statement: statement.trim(), p_evidence_url: evidenceUrl.trim() || null,
         p_legal_name: legalName.trim() || null, p_public_name: publicName.trim() || null,
       })
@@ -77,7 +77,7 @@ export default function Phase12Centre({ session, onNotify }: Props) {
         const path = session.user.id + '/' + crypto.randomUUID() + '.' + ext
         const { error: uploadError } = await db.storage.from('tikora-verification-private').upload(path, documentFile, { contentType: documentFile.type, upsert: false })
         if (uploadError) throw uploadError
-        const { error: registerError } = await supabase.rpc('register_tikora_verification_document', {
+        const { error: registerError } = await (supabase as any).rpc('register_tikora_verification_document', {
           p_application_id: id, p_object_path: path, p_document_kind: documentKind,
           p_mime_type: documentFile.type, p_byte_size: documentFile.size,
         })
@@ -95,7 +95,7 @@ export default function Phase12Centre({ session, onNotify }: Props) {
     if (!session || !supabase || busy) return
     setBusy(true); setError('')
     try {
-      const { error: applyError } = await supabase.rpc('submit_tikora_live_pro_application', { p_level: liveLevel, p_statement: liveStatement.trim() })
+      const { error: applyError } = await (supabase as any).rpc('submit_tikora_live_pro_application', { p_level: liveLevel, p_statement: liveStatement.trim() })
       if (applyError) throw applyError
       setLiveStatement('')
       onNotify('LIVE PRO application submitted. Membership remains inactive until approval.')
@@ -108,7 +108,7 @@ export default function Phase12Centre({ session, onNotify }: Props) {
     if (!supabase || busy) return
     const db = supabase as any
     setBusy(true); setError('')
-    const { error: appealError } = await supabase.rpc('appeal_tikora_verification_decision', { p_application_id: id, p_reason: appealText[id]?.trim() ?? '' })
+    const { error: appealError } = await (supabase as any).rpc('appeal_tikora_verification_decision', { p_application_id: id, p_reason: appealText[id]?.trim() ?? '' })
     if (appealError) setError(appealError.message)
     else { onNotify('Verification appeal submitted.'); await load() }
     setBusy(false)
@@ -117,7 +117,7 @@ export default function Phase12Centre({ session, onNotify }: Props) {
   async function appealLivePro(id: string) {
     if (!supabase || busy) return
     setBusy(true); setError('')
-    const { error: appealError } = await supabase.rpc('appeal_tikora_live_pro_decision', { p_application_id: id, p_reason: appealText[id]?.trim() ?? '' })
+    const { error: appealError } = await (supabase as any).rpc('appeal_tikora_live_pro_decision', { p_application_id: id, p_reason: appealText[id]?.trim() ?? '' })
     if (appealError) setError(appealError.message)
     else { onNotify('LIVE PRO appeal submitted.'); await load() }
     setBusy(false)
