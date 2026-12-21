@@ -187,9 +187,11 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       const outcome = String(resource.dispute_outcome?.outcome_code ?? '').toUpperCase()
       const status = isRefund && resource.status === 'COMPLETED'
         ? 'refunded'
-        : eventType === 'CUSTOMER.DISPUTE.RESOLVED'
-          ? outcome.includes('SELLER_FAVOUR') ? 'won' : outcome.includes('BUYER_FAVOUR') ? 'lost' : 'closed'
-          : 'under_review'
+        : eventType === 'PAYMENT.CAPTURE.REVERSED'
+          ? 'reversed'
+          : eventType === 'CUSTOMER.DISPUTE.RESOLVED'
+            ? outcome.includes('SELLER_FAVOUR') ? 'won' : outcome.includes('BUYER_FAVOUR') ? 'lost' : 'closed'
+            : 'under_review'
       const amountValue = Number(resource.amount?.value ?? resource.disputed_transactions?.[0]?.gross_amount?.value)
       const currencyCode = String(resource.amount?.currency_code ?? resource.disputed_transactions?.[0]?.gross_amount?.currency_code ?? '')
       const coinsAffected = order && Number.isFinite(amountValue) && amountValue > 0 && amountValue <= Number(order.amount)
@@ -215,13 +217,28 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
         .select('id')
         .single()
       if (caseError || !financialCase) throw new Error('financial_case_upsert_failed')
-      await admin.from('wallet_financial_audit').insert({
+      const { error: auditError } = await admin.from('wallet_financial_audit').insert({
         actor_user_id: order?.user_id ?? null,
         order_id: order?.id ?? null,
         case_id: financialCase.id,
         action: 'paypal_' + eventType.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
         details: { event_id: event.id, amount: amountValue, currency_code: currencyCode, coins_affected: coinsAffected, status },
       })
+      if (auditError) throw new Error('financial_case_audit_failed')
+
+      const confirmedReversal = (isRefund && resource.status === 'COMPLETED') ||
+        isChargeback ||
+        (eventType === 'CUSTOMER.DISPUTE.RESOLVED' && status === 'lost')
+      if (confirmedReversal && order && coinsAffected > 0) {
+        const { error: reversalError } = await admin.rpc('reverse_tikora_wallet_topup', {
+          p_order_id: order.id,
+          p_provider_event_id: event.id,
+          p_case_id: financialCase.id,
+          p_coins: coinsAffected,
+          p_reason: caseType === 'refund' ? 'refund' : 'chargeback',
+        })
+        if (reversalError) throw new Error('confirmed_payment_reversal_failed')
+      }
     } else {
       ignored = true
     }
