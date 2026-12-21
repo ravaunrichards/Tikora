@@ -45,7 +45,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [replacementFile, setReplacementFile] = useState<File | null>(null)
-  const [replacement, setReplacement] = useState({ durationMs: '', sampleRateHz: '44100', channels: '2', licenceName: '', licenceUrl: '', sourcePageUrl: '', downloadPageUrl: '', sourceName: '' })
+  const [replacement, setReplacement] = useState({ durationMs: '', sampleRateHz: '44100', channels: '2', licenceName: '', licenceUrl: '', sourcePageUrl: '', downloadPageUrl: '', sourceName: '', commercialUseAllowed: false, redistributionAllowed: false, modificationAllowed: false, attributionRequired: true, attributionText: '', copyrightOwner: '' })
 
   const refresh = useCallback(async () => {
     const result = await api<{ assets: Asset[] }>({ action: 'admin_catalogue', query, category: category === 'all' ? '' : category, status, limit: 100 })
@@ -130,9 +130,9 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
         sourcePageUrl:replacement.sourcePageUrl, downloadPageUrl:replacement.downloadPageUrl,
         licenceName:replacement.licenceName, licenceUrl:replacement.licenceUrl,
         durationMs:Number(replacement.durationMs), sampleRateHz:Number(replacement.sampleRateHz), channels:Number(replacement.channels),
-        categories:detail.asset.categories, tags:[], commercialUseAllowed:false, redistributionAllowed:false,
-        modificationAllowed:false, attributionRequired:true, attributionText:detail.asset.attribution_text ?? '',
-        copyrightOwner:detail.asset.copyright_owner ?? '',
+        categories:detail.asset.categories, tags:[], commercialUseAllowed:replacement.commercialUseAllowed, redistributionAllowed:replacement.redistributionAllowed,
+        modificationAllowed:replacement.modificationAllowed, attributionRequired:replacement.attributionRequired,
+        attributionText:replacement.attributionText, copyrightOwner:replacement.copyrightOwner,
       })
       setReplacementFile(null)
       setNotice('Replacement uploaded as version ' + init.versionNumber + ' (' + completed.status + '). It is pending independent licence and technical verification; the current version remains unchanged.')
@@ -197,6 +197,12 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
               <label>Download page URL<input value={replacement.downloadPageUrl} onChange={e=>setReplacement(v=>({...v,downloadPageUrl:e.target.value}))} /></label>
               <label>Licence name<input value={replacement.licenceName} onChange={e=>setReplacement(v=>({...v,licenceName:e.target.value}))} /></label>
               <label>Licence URL<input value={replacement.licenceUrl} onChange={e=>setReplacement(v=>({...v,licenceUrl:e.target.value}))} /></label>
+              <label>Copyright owner<input value={replacement.copyrightOwner} onChange={e=>setReplacement(v=>({...v,copyrightOwner:e.target.value}))} /></label>
+              <label>Attribution text<input value={replacement.attributionText} onChange={e=>setReplacement(v=>({...v,attributionText:e.target.value}))} /></label>
+              <label><input type="checkbox" checked={replacement.commercialUseAllowed} onChange={e=>setReplacement(v=>({...v,commercialUseAllowed:e.target.checked}))} /> Commercial use allowed</label>
+              <label><input type="checkbox" checked={replacement.redistributionAllowed} onChange={e=>setReplacement(v=>({...v,redistributionAllowed:e.target.checked}))} /> Redistribution allowed</label>
+              <label><input type="checkbox" checked={replacement.modificationAllowed} onChange={e=>setReplacement(v=>({...v,modificationAllowed:e.target.checked}))} /> Modification allowed</label>
+              <label><input type="checkbox" checked={replacement.attributionRequired} onChange={e=>setReplacement(v=>({...v,attributionRequired:e.target.checked}))} /> Attribution required</label>
             </div>
             <button type="button" className="button button-primary" disabled={busy||!replacementFile} onClick={()=>void replaceAsset()}>{busy?'Uploading…':'Upload replacement version'}</button>
             <h4>Installation records</h4>{detail.installations.length===0?<p className="studio-muted">No installation records.</p>:detail.installations.map(i=><div className="audio-admin-record" key={i.id}><span>{i.platform} / {i.install_target} · {i.status} {i.last_error||''}</span></div>)}
