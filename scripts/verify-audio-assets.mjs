@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { execFile as execFileCb } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 const execFile=promisify(execFileCb), BUCKET='tikora-audio'
@@ -121,6 +121,7 @@ async function live(){
  const passed=results.filter(x=>x.status==='passed').length,failed=results.length-passed,status=results.length===0?'partial':failed===0?'passed':passed===0?'failed':'partial'
  const report={runId:run.id,completedAt:new Date().toISOString(),status,assetsExamined:results.length,assetsPassed:passed,assetsFailed:failed,assets:results}
  const {error:finishErr}=await db.from('audio_asset_verification_runs').update({status,completed_at:report.completedAt,assets_passed:passed,assets_failed:failed,report}).eq('id',run.id);if(finishErr)throw finishErr
+ const reportPath=process.env.TIKORA_AUDIO_REPORT_PATH;if(reportPath){await mkdir(path.dirname(reportPath),{recursive:true});await writeFile(reportPath,JSON.stringify(report,null,2),{mode:0o600})}
  console.log(JSON.stringify(report,null,2));if(failed)process.exitCode=1
 }
 if(process.argv.includes('--self-test'))await selfTest();else if(process.argv.includes('--live'))await live();else{console.error('Usage: node scripts/verify-audio-assets.mjs --self-test | --live');process.exitCode=2}
