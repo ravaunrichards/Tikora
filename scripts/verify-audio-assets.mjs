@@ -71,7 +71,7 @@ async function live(){
  if(!url||!key)throw new Error('Live verification requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.')
  const root=process.env.TIKORA_REPO_ROOT??process.cwd(), db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})
  const {data:versions,error}=await db.from('audio_asset_versions').select('*').not('acquired_at','is',null).order('created_at',{ascending:true});if(error)throw error
- const {data:run,error:runErr}=await db.from('audio_asset_verification_runs').insert({trigger_source:'manual',status:'running',assets_examined:versions.length,report:{}}).select('id').single();if(runErr)throw runErr
+ const {data:run,error:runErr}=await db.from('audio_asset_verification_runs').insert({trigger_source:process.env.GITHUB_EVENT_NAME==='schedule'?'scheduled':'manual',status:'running',assets_examined:versions.length,report:{}}).select('id').single();if(runErr)throw runErr
  const results=[]
  for(const v of versions){
   const dir=await mkdtemp(path.join(os.tmpdir(),'tikora-audio-verify-'));let asset=null,checks=[],downloadError=null
