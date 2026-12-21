@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final, phase14/marketplace-social-commerce-advertising, phase14/marketplace-social-commerce-advertising-ready, phase14/marketplace-social-commerce-advertising-ci, phase15/admin-centre-rbac, phase16/platform-integration-release-gate]
   pull_request:
-    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final, phase14/marketplace-social-commerce-advertising-ci, phase15/admin-centre-rbac, phase16/platform-integration-release-gate]
+    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final, phase14/marketplace-social-commerce-advertising-ci, phase15/admin-centre-rbac]
 
 permissions:
   contents: read
@@ -229,6 +229,9 @@ jobs:
 
       - name: Validate Supabase Admin Centre security boundaries
         run: npm run check:supabase-control-centre
+
+      - name: Validate Phase 16 integration and release gate coverage
+        run: npm run check:phase16
 
       - name: Validate LiveKit Admin Centre role gates and API coverage
         run: npm run check:livekit-admin-centre
