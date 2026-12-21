@@ -35,7 +35,14 @@ Deno.serve(async(req:Request)=>{
   if(updateError) return json({error:'PayPal refund succeeded but Tikora needs refund reconciliation. Contact support.'},503);
   const {data:paidRefunds}=await admin.from('marketplace_refunds').select('requested_amount').eq('order_id',order.id).eq('status','completed');
   const total=(paidRefunds??[]).reduce((sum:any,row:any)=>sum+Number(row.requested_amount),0);
-  await admin.from('marketplace_orders').update({status:total>=Number(order.total_amount)?'refunded':'partially_refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
+  if(total>=Number(order.total_amount)){
+   await admin.from('marketplace_orders').update({status:'refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
+   await admin.from('marketplace_seller_settlements').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]);
+   await admin.from('marketplace_affiliate_commissions').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]);
+  }else{
+   await admin.from('marketplace_orders').update({status:'partially_refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
+   await admin.from('marketplace_seller_settlements').update({status:'held'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]).neq('status','paid');
+  }
   return json({success:true,refundId:refund.id,providerRefundId:result.id});
  }catch(e){return json({error:e instanceof Error?e.message:'Refund provider unavailable'},503)}
 });
