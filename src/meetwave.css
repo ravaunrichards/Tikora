@@ -59,3 +59,6 @@
 .meetwave-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--panel-border);border-radius:12px;color:var(--white);font-size:13px}
 .meetwave-setting input{width:18px;height:18px;accent-color:var(--cyan)}
 @media(max-width:560px){.meetwave-settings-grid{grid-template-columns:1fr}}
+
+.meetwave-participant-wrap{min-width:0;display:grid;gap:6px}
+.meetwave-remove-participant{justify-self:start;border:1px solid rgba(255,95,116,.35);border-radius:8px;padding:6px 9px;background:rgba(255,95,116,.08);color:#ff8293;font-size:11px;font-weight:750}
