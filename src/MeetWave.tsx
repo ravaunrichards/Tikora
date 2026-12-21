@@ -1,0 +1,283 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Room, RoomEvent, Track, type Participant } from 'livekit-client'
+import { supabase } from './lib/supabase'
+import './meetwave.css'
+
+type Meeting = {
+  id: string
+  host_id: string
+  title: string
+  meeting_code: string
+  visibility: 'private' | 'unlisted' | 'public'
+  status: 'scheduled' | 'active' | 'ended' | 'cancelled'
+  scheduled_at: string | null
+  started_at: string | null
+  ended_at: string | null
+  max_participants: number
+  created_at: string
+}
+type Message = { id: string; sender_id: string; body: string; created_at: string }
+type ActiveMeeting = { id: string; title: string; role: string; roomName: string }
+
+async function callMeetWave<T>(action: string, values: Record<string, unknown> = {}): Promise<T> {
+  if (!supabase) throw new Error('Tikora is not connected to Supabase.')
+  const { data, error } = await supabase.functions.invoke('meetwave-api', { body: { action, ...values } })
+  if (error) throw new Error(error.message || 'MeetWave request failed.')
+  if (data?.error) throw new Error(String(data.error))
+  return data as T
+}
+
+function ParticipantTile({ participant, local }: { participant: Participant; local: boolean }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const videoTrack = participant.getTrackPublication(Track.Source.Camera)?.track
+  const audioTrack = participant.getTrackPublication(Track.Source.Microphone)?.track
+
+  useEffect(() => {
+    if (!videoTrack || !videoRef.current) return
+    videoTrack.attach(videoRef.current)
+    return () => { if (videoRef.current) videoTrack.detach(videoRef.current) }
+  }, [videoTrack])
+
+  useEffect(() => {
+    if (!audioTrack || !audioRef.current) return
+    audioTrack.attach(audioRef.current)
+    return () => { if (audioRef.current) audioTrack.detach(audioRef.current) }
+  }, [audioTrack])
+
+  return (
+    <article className="meetwave-participant-tile">
+      <video ref={videoRef} autoPlay playsInline muted className="meetwave-video" />
+      <audio ref={audioRef} autoPlay />
+      {!videoTrack && <div className="meetwave-avatar">{(participant.name || participant.identity).slice(0, 1).toUpperCase()}</div>}
+      <span className="meetwave-participant-name">{participant.name || participant.identity}{local ? ' · You' : ''}</span>
+    </article>
+  )
+}
+
+export default function MeetWave({ onClose }: { onClose: () => void }) {
+  const [meetings, setMeetings] = useState<Meeting[]>([])
+  const [title, setTitle] = useState('Quick meeting')
+  const [scheduleAt, setScheduleAt] = useState('')
+  const [joinCode, setJoinCode] = useState('')
+  const [activeMeeting, setActiveMeeting] = useState<ActiveMeeting | null>(null)
+  const [room, setRoom] = useState<Room | null>(null)
+  const [participants, setParticipants] = useState<Participant[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
+  const [messageDraft, setMessageDraft] = useState('')
+  const [micEnabled, setMicEnabled] = useState(false)
+  const [cameraEnabled, setCameraEnabled] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const refreshMeetings = useCallback(async () => {
+    const result = await callMeetWave<{ meetings: Meeting[] }>('list')
+    setMeetings(result.meetings || [])
+  }, [])
+
+  useEffect(() => {
+    void refreshMeetings().catch((err) => setError(err instanceof Error ? err.message : 'Unable to load meetings.'))
+  }, [refreshMeetings])
+
+  const syncParticipants = useCallback((current: Room) => {
+    setParticipants([current.localParticipant, ...Array.from(current.remoteParticipants.values())])
+  }, [])
+
+  const join = useCallback(async (code: string) => {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await callMeetWave<{ url: string; token: string; meeting: ActiveMeeting }>('join', { meetingCode: code })
+      const nextRoom = new Room({ adaptiveStream: true, dynacast: true })
+      nextRoom.on(RoomEvent.ParticipantConnected, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.ParticipantDisconnected, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.TrackSubscribed, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.TrackUnsubscribed, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.TrackPublished, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.TrackUnpublished, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.Disconnected, () => {
+        setRoom(null)
+        setActiveMeeting(null)
+        setParticipants([])
+        setMicEnabled(false)
+        setCameraEnabled(false)
+      })
+      await nextRoom.connect(result.url, result.token)
+      setRoom(nextRoom)
+      setActiveMeeting(result.meeting)
+      syncParticipants(nextRoom)
+      setJoinCode('')
+      setNotice('Connected to MeetWave. Your microphone and camera are off until you enable them.')
+      void refreshMeetings()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not join this meeting.')
+    } finally {
+      setBusy(false)
+    }
+  }, [refreshMeetings, syncParticipants])
+
+  const createMeeting = async () => {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await callMeetWave<{ meeting: Meeting }>('create', {
+        title,
+        scheduledAt: scheduleAt ? new Date(scheduleAt).toISOString() : null,
+        visibility: 'unlisted',
+        maxParticipants: 100,
+      })
+      setNotice('Meeting created. Share this meeting code: ' + result.meeting.meeting_code)
+      await refreshMeetings()
+      if (!scheduleAt) await join(result.meeting.meeting_code)
+      setScheduleAt('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create the meeting.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const leaveMeeting = async (endForEveryone: boolean) => {
+    if (!room || !activeMeeting) return
+    setBusy(true)
+    try {
+      if (endForEveryone && activeMeeting.role === 'host') {
+        await callMeetWave('end', { meetingId: activeMeeting.id })
+      } else {
+        await callMeetWave('leave', { meetingId: activeMeeting.id })
+      }
+      await room.disconnect()
+      setRoom(null)
+      setActiveMeeting(null)
+      setParticipants([])
+      setMessages([])
+      setMicEnabled(false)
+      setCameraEnabled(false)
+      await refreshMeetings()
+      setNotice(endForEveryone ? 'Meeting ended.' : 'You left the meeting.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to leave the meeting cleanly.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleMic = async () => {
+    if (!room) return
+    try {
+      await room.localParticipant.setMicrophoneEnabled(!micEnabled)
+      setMicEnabled(!micEnabled)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Microphone permission failed.') }
+  }
+
+  const toggleCamera = async () => {
+    if (!room) return
+    try {
+      await room.localParticipant.setCameraEnabled(!cameraEnabled)
+      setCameraEnabled(!cameraEnabled)
+      syncParticipants(room)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Camera permission failed.') }
+  }
+
+  const loadMessages = async () => {
+    if (!activeMeeting) return
+    try {
+      const result = await callMeetWave<{ messages: Message[] }>('list_messages', { meetingId: activeMeeting.id })
+      setMessages(result.messages || [])
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not load meeting chat.') }
+  }
+
+  const sendMessage = async () => {
+    if (!activeMeeting || !messageDraft.trim()) return
+    try {
+      await callMeetWave('send_message', { meetingId: activeMeeting.id, message: messageDraft })
+      setMessageDraft('')
+      await loadMessages()
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not send message.') }
+  }
+
+  useEffect(() => {
+    if (activeMeeting) void loadMessages()
+    // Chat is refreshed on open and after sending; realtime publication is a later integration phase.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMeeting?.id])
+
+  useEffect(() => () => { if (room) void room.disconnect() }, [room])
+
+  return (
+    <section className="meetwave-shell">
+      <header className="meetwave-header">
+        <div>
+          <p className="meetwave-eyebrow">TIKORA COLLABORATION</p>
+          <h1>MeetWave</h1>
+          <p>Video meetings, team conversations and shared sessions inside Tikora.</p>
+        </div>
+        <button className="meetwave-close" onClick={onClose}>Back to Tikora</button>
+      </header>
+
+      {error && <div className="meetwave-alert meetwave-error" role="alert">{error}</div>}
+      {notice && <div className="meetwave-alert meetwave-notice" role="status">{notice}</div>}
+
+      {!room ? (
+        <div className="meetwave-dashboard">
+          <section className="meetwave-panel meetwave-create-panel">
+            <span className="meetwave-kicker">START OR SCHEDULE</span>
+            <h2>Bring everyone together</h2>
+            <label>Meeting name
+              <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} />
+            </label>
+            <label>Schedule for later (optional)
+              <input type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} />
+            </label>
+            <button className="meetwave-primary" disabled={busy || !title.trim()} onClick={() => void createMeeting()}>
+              {busy ? 'Working…' : scheduleAt ? 'Schedule meeting' : 'Start instant meeting'}
+            </button>
+            <div className="meetwave-divider"><span>OR JOIN WITH A CODE</span></div>
+            <div className="meetwave-join-row">
+              <input aria-label="Meeting code" placeholder="Enter meeting code" value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} maxLength={16} />
+              <button disabled={busy || joinCode.trim().length < 10} onClick={() => void join(joinCode)}>Join</button>
+            </div>
+          </section>
+          <section className="meetwave-panel">
+            <div className="meetwave-section-heading">
+              <div><span className="meetwave-kicker">YOUR WORKSPACE</span><h2>Meetings</h2></div>
+              <button className="meetwave-refresh" onClick={() => void refreshMeetings()}>Refresh</button>
+            </div>
+            {meetings.length === 0 ? <p className="meetwave-empty">Your scheduled and recent meetings will appear here.</p> : (
+              <div className="meetwave-meeting-list">
+                {meetings.map((meeting) => (
+                  <article className="meetwave-meeting-row" key={meeting.id}>
+                    <div><strong>{meeting.title}</strong><span>{meeting.status} · {meeting.scheduled_at ? new Date(meeting.scheduled_at).toLocaleString() : 'Instant meeting'}</span><code>{meeting.meeting_code}</code></div>
+                    {meeting.status !== 'ended' && meeting.status !== 'cancelled' && <button disabled={busy} onClick={() => void join(meeting.meeting_code)}>Join</button>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="meetwave-live-layout">
+          <section className="meetwave-panel meetwave-stage">
+            <div className="meetwave-section-heading"><div><span className="meetwave-kicker">LIVE MEETING</span><h2>{activeMeeting?.title}</h2></div><span className="meetwave-live-indicator">CONNECTED</span></div>
+            <div className="meetwave-video-grid">
+              {participants.map((participant) => <ParticipantTile key={participant.identity} participant={participant} local={participant.identity === room.localParticipant.identity} />)}
+            </div>
+            <div className="meetwave-controls">
+              <button className={micEnabled ? 'is-active' : ''} onClick={() => void toggleMic()}>{micEnabled ? 'Mute microphone' : 'Turn on microphone'}</button>
+              <button className={cameraEnabled ? 'is-active' : ''} onClick={() => void toggleCamera()}>{cameraEnabled ? 'Turn off camera' : 'Turn on camera'}</button>
+              <button className="meetwave-danger" disabled={busy} onClick={() => void leaveMeeting(activeMeeting?.role === 'host')}>{activeMeeting?.role === 'host' ? 'End meeting' : 'Leave meeting'}</button>
+            </div>
+          </section>
+          <aside className="meetwave-panel meetwave-chat">
+            <span className="meetwave-kicker">MEETING CHAT</span><h2>Conversation</h2>
+            <div className="meetwave-chat-history">{messages.map((message) => <article key={message.id}><small>{message.sender_id === room.localParticipant.identity ? 'You' : message.sender_id.slice(0, 8)}</small><p>{message.body}</p></article>)}</div>
+            <div className="meetwave-chat-compose"><input value={messageDraft} onChange={(event) => setMessageDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void sendMessage() }} placeholder="Message participants…" maxLength={8000} /><button onClick={() => void sendMessage()} disabled={!messageDraft.trim()}>Send</button></div>
+          </aside>
+        </div>
+      )}
+    </section>
+  )
+}
