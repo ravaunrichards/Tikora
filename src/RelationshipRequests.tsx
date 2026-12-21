@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 
@@ -10,6 +10,8 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
   const [follows, setFollows] = useState<Array<{ request: RequestRow; profile: RequestProfile }>>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+  const notifyRef = useRef(onNotify)
+  useEffect(() => { notifyRef.current = onNotify }, [onNotify])
 
   const refresh = useCallback(async () => {
     if (!session || !supabase) { setFriends([]); setFollows([]); setLoading(false); return }
@@ -19,7 +21,7 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
       supabase.from('follow_requests').select('id,follower_id,followed_id,created_at').eq('followed_id', session.user.id).eq('status', 'pending').order('created_at', { ascending: false }),
     ])
     if (friendResult.error || followResult.error) {
-      onNotify('Relationship requests could not be loaded: ' + (friendResult.error?.message ?? followResult.error?.message))
+      notifyRef.current('Relationship requests could not be loaded: ' + (friendResult.error?.message ?? followResult.error?.message))
       setLoading(false)
       return
     }
@@ -27,12 +29,12 @@ export default function RelationshipRequests({ session, onNotify }: { session: S
     const followRows = (followResult.data ?? []) as RequestRow[]
     const ids = [...new Set([...friendRows.map(row => row.sender_id), ...followRows.map(row => row.follower_id)].filter((id): id is string => Boolean(id)))]
     const profiles = ids.length ? await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', ids) : { data: [], error: null }
-    if (profiles.error) onNotify('Request profiles could not be loaded: ' + profiles.error.message)
+    if (profiles.error) notifyRef.current('Request profiles could not be loaded: ' + profiles.error.message)
     const byId = new Map(((profiles.data ?? []) as RequestProfile[]).map(profile => [profile.id, profile]))
     setFriends(friendRows.flatMap(request => { const profile = byId.get(request.sender_id ?? ''); return profile ? [{ request, profile }] : [] }))
     setFollows(followRows.flatMap(request => { const profile = byId.get(request.follower_id ?? ''); return profile ? [{ request, profile }] : [] }))
     setLoading(false)
-  }, [session?.user.id, onNotify])
+  }, [session?.user.id])
 
   useEffect(() => { void refresh() }, [refresh])
 
