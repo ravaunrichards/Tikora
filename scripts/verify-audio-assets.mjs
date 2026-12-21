@@ -71,15 +71,15 @@ async function live(){
   try{
    const [ar,lr,cr,ir]=await Promise.all([
     db.from('audio_assets').select('id,title,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,current_version_id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,is_active,verification_status').eq('id',v.asset_id).maybeSingle(),
-    db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,review_status,verified_at').eq('version_id',v.id).eq('review_status','verified').eq('commercial_use_allowed',true).eq('redistribution_allowed',true).not('verified_at','is',null).order('verified_at',{ascending:false}).limit(1),
+    db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,review_status,verified_at').eq('version_id',v.id).order('created_at',{ascending:false}),
     db.from('audio_asset_category_links').select('category_id').eq('asset_id',v.asset_id),
     db.from('audio_asset_installations').select('id,platform,install_target,status').eq('version_id',v.id)
    ])
    if(ar.error||lr.error||cr.error||ir.error)throw ar.error??lr.error??cr.error??ir.error
-   asset=ar.data;const licence=lr.data?.[0]??null,categories=(cr.data??[]).map(x=>x.category_id),inst=ir.data??[]
+   asset=ar.data;const licenceRecords=lr.data??[],licence=licenceRecords.find(x=>x.review_status==='verified'&&x.verified_at&&x.commercial_use_allowed&&x.redistribution_allowed&&x.licence_url?.startsWith('https://'))??licenceRecords[0]??null,categories=(cr.data??[]).map(x=>x.category_id),inst=ir.data??[]
    const metaOk=Boolean(asset?.title&&asset.original_filename&&asset.source_name&&asset.source_page_url?.startsWith('https://')&&asset.download_page_url?.startsWith('https://')&&Number(v.file_size_bytes)>0&&Number(v.duration_ms)>0&&Number(v.sample_rate_hz)>0&&Number(v.channels)>=1&&Number(v.channels)<=8&&(!asset.current_version_id||asset.current_version_id!==v.id||(asset.mime_type===v.mime_type&&Number(asset.file_size_bytes)===Number(v.file_size_bytes)&&Number(asset.duration_ms)===Number(v.duration_ms)&&Number(asset.sample_rate_hz)===Number(v.sample_rate_hz)&&Number(asset.channels)===Number(v.channels)&&asset.sha256===v.sha256))&&categories.length)
    checks.push(check('metadata',metaOk,{assetFound:Boolean(asset),categoryCount:categories.length,versionMetadataMatches:metaOk},metaOk?null:'metadata_missing_or_mismatch'))
-   const licenceOk=Boolean(licence?.review_status==='verified'&&licence.verified_at&&licence.commercial_use_allowed&&licence.redistribution_allowed&&licence.licence_url?.startsWith('https://'))
+   const licenceOk=Boolean(licenceRecords.some(x=>x.review_status==='verified'&&x.verified_at&&x.commercial_use_allowed&&x.redistribution_allowed&&x.licence_url?.startsWith('https://')))
    checks.push(check('licence',licenceOk,{recordFound:Boolean(licence),status:licence?.review_status??'missing',commercialUse:licence?.commercial_use_allowed??false,redistribution:licence?.redistribution_allowed??false},licenceOk?null:'licence_not_approved'))
    const {data:blob,error:storageErr}=await db.storage.from(BUCKET).download(v.storage_path)
    const bytes=storageErr||!blob?null:new Uint8Array(await blob.arrayBuffer())
