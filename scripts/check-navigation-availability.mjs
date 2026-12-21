@@ -52,13 +52,13 @@ if (!/\.sidebar-account\s*\{[^}]*flex-shrink:\s*0/s.test(styles)) {
 }
 
 const iconLibrary = readFileSync('src/TikoraIcon3D.tsx', 'utf8')
-const iconLibraryBlock = iconLibrary.match(/export const TIKORA_ICON_LIBRARY = \[([\\s\\S]*?)\n\] as const/)
+const iconLibraryBlock = iconLibrary.match(/export const TIKORA_ICON_LIBRARY = \[([\s\S]*?)\n\] as const/)
 if (!iconLibraryBlock) fail('The central Tikora icon library could not be found.')
 
 const registeredIcons = new Set(
   [...iconLibraryBlock[1].matchAll(/name:\s*'([^']+)'/g)].map((match) => match[1]),
 )
-const iconPathsBlock = iconLibrary.match(/const paths:\s*Record<string, ReactNode> = \{([\\s\\S]*?)\n\}/)
+const iconPathsBlock = iconLibrary.match(/const paths:\s*Record<string, ReactNode> = \{([\s\S]*?)\n\}/)
 if (!iconPathsBlock) fail('The icon artwork registry could not be found.')
 
 const implementedIcons = new Set(
