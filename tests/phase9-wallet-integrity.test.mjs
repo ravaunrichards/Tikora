@@ -131,3 +131,10 @@ test('confirmed refunds and chargebacks reverse coins idempotently and record an
   assert.match(webhook, /confirmedReversal/)
   assert.match(webhook, /reverse_tikora_wallet_topup/)
 })
+
+test('PayPal event identifiers cannot be replayed with altered payloads', () => {
+  assert.match(webhook, /payload_sha256/)
+  assert.match(webhook, /reused with a different payload/)
+  assert.match(reversalMigration, /where case_id = p_case_id/)
+  assert.match(reversalMigration, /Reversal event ID was already used for a different case or order/)
+})
