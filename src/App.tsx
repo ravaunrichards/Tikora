@@ -46,6 +46,8 @@ import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPref
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
+import AudioLibrary from './AudioLibrary'
+import './audio-library.css'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
@@ -5993,6 +5995,7 @@ function App() {
           </div>
           <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
+        <AudioLibrary session={session} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">GIFTING CONTROLS</div><h2>LIVE gift preferences</h2></div><span className="period-chip">Account-level</span></div>
           <div className="settings-toggle-list">
