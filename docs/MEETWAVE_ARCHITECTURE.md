@@ -40,6 +40,7 @@ The migration is not applied to production in this delivery. A direct comparison
 - Microphone, camera and screen-sharing controls, participant video/screen-share tiles, meeting chat with Realtime updates.
 - Database schema and RLS baseline, including a service-role-only row-locked join RPC.
 - CI Deno type-check registration and MeetWave contract checks.
+- Persistent, server-validated user preferences for microphone start state, camera start state, noise suppression, echo cancellation and screen-share availability; the saved media preferences are applied when joining.
 
 ## Known implementation limits and release gates
 
@@ -71,7 +72,7 @@ The migration is not applied to production in this delivery. A direct comparison
 | 13 Recording, storage and playback | Schema foundation only; Egress integration pending |
 | 14 Webinars, events and classrooms | Schema foundation only; runtime pending |
 | 15 Captions, transcription and AI | Schema foundation only; provider integration pending |
-| 16 Settings and preferences | Settings schema foundation only; settings UI/persistence pending |
+| 16 Settings and preferences | Persistent preferences API and responsive UI implemented for microphone, camera, noise suppression, echo cancellation and screen sharing; broader device, privacy, captions and notification settings pending |
 | 17 Enterprise administration and analytics | Schema foundation only; admin UI and analytics pending |
 | 18 Tikora integration and monetization | Basic app navigation and profile identity; integrations/entitlements pending |
 | 19 Security, performance and end-to-end QA | Static contract checks authored; full test suite and real provider QA pending |
