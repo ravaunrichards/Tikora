@@ -18,7 +18,8 @@ assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/ch
 
 const changed = execFileSync('git', ['diff', '--name-only', 'HEAD^', 'HEAD'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
 const protectedPaths = [
-  /^src\/GiftGallery\./, /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
+  /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
+  /^src\/VideoGiftTray\./, /^src\/GifterBadgeAdmin\./,
   /^src\/gift-catalog\./, /^src\/data\./, /^src\/lib\/gift-sounds\./,
   /^public\/assets\/gifter-levels\//, /^public\/assets\/library\/(gifts|badges)\//,
   /^supabase\/migrations\/.*(gifting|gift|gifter)/i,
