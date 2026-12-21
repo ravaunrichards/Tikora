@@ -13,8 +13,8 @@ import CreatorMonetizationAdmin from './CreatorMonetizationAdmin'
 import LiveProBadgeAdmin from './LiveProBadgeAdmin'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
 import Phase12Admin from './Phase12Admin'
-import VerificationAdmin from './VerificationAdmin'
 import Phase13RangersAdmin from './Phase13RangersAdmin'
+import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 
@@ -298,6 +298,5 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'gift-studio' && <GiftAnimationStudio />}
     {tab === 'creator-monetization' && <CreatorMonetizationAdmin />}
     {tab === 'verification' && <><VerificationAdmin /><Phase12Admin mode="verification" /></>}
-    {tab === 'rangers' && <Phase13RangersAdmin />}
   </section>
 }
