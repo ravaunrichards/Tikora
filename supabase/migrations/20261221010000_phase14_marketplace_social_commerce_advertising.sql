@@ -193,7 +193,8 @@ create table if not exists public.marketplace_affiliate_partnerships (
   unique(seller_id,creator_id)
 );
 
-alter table public.marketplace_orders add column if not exists affiliate_partnership_id uuid references public.marketplace_affiliate_partnerships(id);
+alter table public.marketplace_orders add constraint marketplace_orders_affiliate_partnership_id_fkey foreign key (affiliate_partnership_id) references public.marketplace_affiliate_partnerships(id);
+create unique index if not exists marketplace_seller_settlements_provider_payout_unique on public.marketplace_seller_settlements(provider_payout_id) where provider_payout_id is not null;
 
 create table if not exists public.marketplace_affiliate_commissions (
   id uuid primary key default gen_random_uuid(),
