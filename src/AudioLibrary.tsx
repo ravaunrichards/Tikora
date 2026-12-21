@@ -28,17 +28,30 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
 
   useEffect(() => {
     let active = true
-    void Promise.all([
-      listVerifiedAudioAssets().catch(() => [] as AudioAsset[]),
-      session ? loadAudioPreferences(session.user.id).catch(() => []) : Promise.resolve([]),
-    ]).then(([rows, saved]) => {
-      if (!active) return
-      setAssets(rows)
-      setPreferences(Object.fromEntries(saved.filter((item) => item.asset_id).map((item) => [item.category, item.asset_id as string])))
-      setNotice(rows.length ? '' : 'No licensed, verified recordings have been published yet. Assets remain unavailable until their individual licences and files pass verification.')
-    })
+    if (!session) {
+      setAssets([])
+      setPreferences({})
+      setNotice('Sign in to browse verified recordings and save your sound preferences.')
+      return () => { active = false }
+    }
+    void (async () => {
+      try {
+        const rows = await listVerifiedAudioAssets()
+        const saved = await loadAudioPreferences(session.user.id).catch(() => [])
+        if (!active) return
+        setAssets(rows)
+        setPreferences(Object.fromEntries(saved.filter((item) => item.asset_id).map((item) => [item.category, item.asset_id as string])))
+        setNotice(rows.length ? '' : 'No licensed, verified recordings have been published yet. Assets remain unavailable until their individual licences and files pass verification.')
+      } catch (error) {
+        if (!active) return
+        setAssets([])
+        setNotice(error instanceof Error
+          ? 'Audio catalogue is unavailable. The database migration may still be pending: ' + error.message
+          : 'Audio catalogue is unavailable until its database setup is complete.')
+      }
+    })()
     return () => { active = false }
-  }, [session?.user.id])
+  }, [session])
 
   useEffect(() => () => { audio?.pause(); if (audio) audio.src = '' }, [audio])
 
