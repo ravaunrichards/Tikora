@@ -352,7 +352,7 @@ begin
     or p_source_reference is null or length(trim(p_source_reference))=0
     or p_provider is null or length(trim(p_provider))=0
     or p_idempotency_key is null or length(trim(p_idempotency_key))<8
-    or p_currency_code !~ '^[A-Z]{3}$'
+    or length(p_currency_code) <> 3 or p_currency_code <> upper(p_currency_code)
     or p_gross_amount_minor is null or p_gross_amount_minor < 0
     or p_platform_fee_minor is null or p_platform_fee_minor < 0 or p_platform_fee_minor > p_gross_amount_minor
     or p_status not in ('pending','available') then
@@ -415,8 +415,12 @@ declare
   v_existing public.creator_payout_requests%rowtype;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
-  if p_amount_minor is null or p_amount_minor <= 0 or p_idempotency_key is null
-     or p_currency_code is null or p_currency_code !~ '^[A-Z]{3}$' then raise exception 'Invalid payout request'; end if;
+  if p_amount_minor is null or p_amount_minor <= 0 or p_idempotency_key is null then
+    raise exception 'Invalid payout request';
+  end if;
+  if p_currency_code is null or length(p_currency_code) <> 3 or p_currency_code <> upper(p_currency_code) then
+    raise exception 'Invalid payout currency';
+  end if;
 
   select status into v_status from public.creator_monetization_profiles where user_id=v_user for update;
   if not public.is_tikora_account_active(v_user) then raise exception 'An active account is required'; end if;
