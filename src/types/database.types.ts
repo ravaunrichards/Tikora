@@ -4383,6 +4383,9 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      get_tikora_public_profile_friend_count: { Args: { p_profile_id: string }; Returns: number }
+      get_tikora_public_profile_friends: { Args: { p_profile_id: string }; Returns: { friend_id: string }[] }
+      is_tikora_profile_admin: { Args: { p_user_id: string }; Returns: boolean }
       is_tikora_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_tikora_fan_club_member: {
         Args: { p_fan_club_id: string }
