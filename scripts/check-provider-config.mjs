@@ -15,7 +15,7 @@ const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-c
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
 // Every credential-bearing example variable must remain a visibly safe placeholder.
-const credentialExampleLines = env.split(/\\r?\\n/).filter((line) =>
+const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) =>
   /^(?:[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|SERVICE_ROLE|API_KEY|CLIENT_SECRET|WEBHOOK_ID|PUBLISHABLE_KEY|ANON_KEY))=/.test(line),
 )
 assert.ok(credentialExampleLines.length > 0, 'Expected credential-bearing example variables to be present.')
