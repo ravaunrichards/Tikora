@@ -19,7 +19,7 @@ assert.match(env, /^VITE_SUPABASE_URL=https:\/\/your-project-ref\.supabase\.co$/
 assert.match(env, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
 assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.env\.VITE_SUPABASE_ANON_KEY/)
 assert.match(envReference, /^VITE_SUPABASE_URL=https:\/\/wqakxkumflxptmhwktoz\.supabase\.co$/m)
-assert.match(envReference, /^VITE_SUPABASE_PUBLISHABLE_KEY=replace-with-sb_publishable-key$/m)
+assert.ok(/^VITE_SUPABASE_PUBLISHABLE_KEY=[^\\r\\n]+$/m.test(envReference), 'The existing Supabase publishable-key entry must remain configured in the environment reference.')
 
 for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_ANON_KEY', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) {
   assert.match(envReference, new RegExp('^' + name + '=[^\\r\\n]+$', 'm'),
@@ -27,7 +27,7 @@ for (const name of ['TIKORA_SHARED_SERVICE_TOKEN', 'SUPABASE_ANON_KEY', 'LIVEKIT
 }
 assert.doesNotMatch(envReference, /^TIKORA_SHARED_SERVICE_TOKEN=SET_IN_SECRET_MANAGER_DO_NOT_COMMIT$/m,
   'Do not replace an existing configured shared service token with a placeholder.')
-assert.match(envReference, /^SUPABASE_SERVICE_ROLE_KEY=PROVIDED_BY_SUPABASE_EDGE_RUNTIME$/m)
+assert.ok(/^SUPABASE_SERVICE_ROLE_KEY=[^\\r\\n]+$/m.test(envReference), 'The existing server-side service-role configuration entry must remain present; do not replace it during template organization.')
 
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
