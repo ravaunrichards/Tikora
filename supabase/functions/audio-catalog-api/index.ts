@@ -290,6 +290,7 @@ Deno.serve(async (request: Request) => {
       }
       const { data, error } = await admin.from('audio_asset_licences').update({
         review_status: decision, verified_at: decision === 'verified' ? new Date().toISOString() : null,
+        reviewed_by: auth.user.id,
       }).eq('id', licenceId).select('id,review_status,verified_at').single()
       if (error) throw error
       return reply({ licence: data, note: 'Licence approval does not technically verify or activate the audio version.' })
