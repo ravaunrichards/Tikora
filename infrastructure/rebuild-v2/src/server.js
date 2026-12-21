@@ -204,6 +204,20 @@ function makeServer(options={}){
    const healthy=checks.filter(x=>x.status==="healthy").length, configured=checks.every(x=>x.status!=="not_configured");
    return send(res,configured&&healthy===ROLES.length?200:503,{platform:"Tikora",architecture:"unified-api-gateway",services:checks,healthyServices:healthy,totalServices:ROLES.length,status:configured&&healthy===ROLES.length?"healthy":"degraded"},id);
   }
+  if(url.pathname==="/v1/meetwave"&&req.method==="POST"){
+   const target=String(env.MEETWAVE_API_URL||"").replace(/\\/+$/,"");
+   const publishableKey=env.MEETWAVE_SUPABASE_PUBLISHABLE_KEY||"";
+   const authorization=req.headers.authorization||"";
+   if(!target||!publishableKey)return send(res,503,{error:"meetwave_gateway_not_configured",requestId:id},id);
+   if(!authorization.startsWith("Bearer "))return send(res,401,{error:"Authentication required",requestId:id},id);
+   const body=await bodyOf(req);
+   const headers={apikey:publishableKey,authorization,"content-type":req.headers["content-type"]||"application/json","x-request-id":id};
+   if(req.headers["idempotency-key"])headers["idempotency-key"]=req.headers["idempotency-key"];
+   const upstream=await fetcher(target,{method:"POST",headers,body,signal:AbortSignal.timeout(20000)});
+   const bytes=Buffer.from(await upstream.arrayBuffer());
+   res.writeHead(upstream.status,{"content-type":upstream.headers.get("content-type")||"application/json","cache-control":"no-store","x-request-id":id});
+   return res.end(bytes);
+  }
   const match=url.pathname.match(/^\/v1\/(identity|social|live|messaging|media|commerce|notifications|moderation|admin)(\/.*)?$/);
   if(!match)return send(res,404,{error:"route_not_found",requestId:id},id);
   if(!["GET","POST","PATCH","DELETE"].includes(req.method))return send(res,405,{error:"method_not_allowed",requestId:id},id);
@@ -219,10 +233,10 @@ function makeServer(options={}){
  }
  const server=http.createServer(async(req,res)=>{
   const id=req.headers["x-request-id"]||crypto.randomUUID(),url=new URL(req.url||"/","http://localhost");
-  const origins=String(env.CORS_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),origin=req.headers.origin;
-  if(origin&&(origins.includes("*")||origins.includes(origin))){res.setHeader("access-control-allow-origin",origin);res.setHeader("vary","Origin");}
+  const origins=String(env.CORS_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),origin=req.headers.origin,meetwaveOrigin=String(env.MEETWAVE_CORS_ORIGIN||"").trim();
+  if(origin&&(origins.includes("*")||origins.includes(origin)||origin===meetwaveOrigin)){res.setHeader("access-control-allow-origin",origin);res.setHeader("vary","Origin");}
   else if(!origin&&!origins.length)res.setHeader("access-control-allow-origin","*");
-  res.setHeader("access-control-allow-headers","authorization, apikey, content-type, x-request-id");
+  res.setHeader("access-control-allow-headers","authorization, apikey, content-type, x-request-id, idempotency-key");
   res.setHeader("access-control-allow-methods","GET, POST, PATCH, DELETE, OPTIONS");
   if(req.method==="OPTIONS"){res.writeHead(204);return res.end();}
   try{

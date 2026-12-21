@@ -164,3 +164,24 @@ test("gateway preserves binary licensed music downloads byte-for-byte",async()=>
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),audio);
  });
 });
+
+test("gateway proxies MeetWave actions with the caller JWT and MeetWave publishable key",async()=>{
+ let seen;
+ const env={TIKORA_SERVICE_TOKEN:"gateway-secret",MEETWAVE_API_URL:"https://meetwave-project.supabase.co/functions/v1/meetwave-api",MEETWAVE_SUPABASE_PUBLISHABLE_KEY:"meetwave-public-key"};
+ const fetchImpl=async(url,init)=>{seen={url,init};return new Response('{"ok":true}',{status:200,headers:{"content-type":"application/json"}});};
+ await withServer({role:"api-gateway",env,fetchImpl},async base=>{
+  const response=await fetch(base+"/v1/meetwave",{method:"POST",headers:{authorization:"Bearer tikora-user-jwt","content-type":"application/json","idempotency-key":"request-123"},body:JSON.stringify({action:"list_meetings"})});
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{ok:true});
+  assert.equal(seen.url,env.MEETWAVE_API_URL);
+  assert.equal(seen.init.headers.apikey,env.MEETWAVE_SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(seen.init.headers.authorization,"Bearer tikora-user-jwt");
+  assert.equal(seen.init.headers["idempotency-key"],"request-123");
+  assert.deepEqual(JSON.parse(seen.init.body),{action:"list_meetings"});
+ });
+});
+test("gateway MeetWave proxy fails closed when its public API configuration is missing",async()=>{
+ await withServer({role:"api-gateway",env:{TIKORA_SERVICE_TOKEN:"gateway-secret"}},async base=>{
+  const response=await fetch(base+"/v1/meetwave",{method:"POST",headers:{authorization:"Bearer user-jwt","content-type":"application/json"},body:"{}"});
+  assert.equal(response.status,503);assert.equal((await response.json()).error,"meetwave_gateway_not_configured");
+ });
+});
