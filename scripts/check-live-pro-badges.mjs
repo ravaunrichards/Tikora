@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const migration = (suffix) => {
+  const directory = new URL('../supabase/migrations/', import.meta.url)
+  const matches = readdirSync(directory).filter((name) => name.endsWith(`_${suffix}`))
+  assert.equal(matches.length, 1, `Expected exactly one migration ending in ${suffix}; found ${matches.length}`)
+  return `supabase/migrations/${matches[0]}`
+}
 const admin = read('src/AdminCentre.tsx')
 const badgeAdmin = read('src/LiveProBadgeAdmin.tsx')
 const app = read('src/App.tsx')
 const profileCss = read('src/public-profile.css')
-const badgeMigration = read('supabase/migrations/20261219082114_admin_manage_live_pro_badges.sql')
-const cleanupMigration = read('supabase/migrations/20261219082440_retire_legacy_live_pro_badge_storage.sql')
-const grantsMigration = read('supabase/migrations/20261219082140_secure_live_pro_badge_table_grants.sql')
+const badgeMigration = read(migration('admin_manage_live_pro_badges.sql'))
+const cleanupMigration = read(migration('retire_legacy_live_pro_badge_storage.sql'))
+const grantsMigration = read(migration('secure_live_pro_badge_table_grants.sql'))
 const types = read('src/types/database.types.ts')
 
 assert.match(admin, /LiveProBadgeAdmin/)
