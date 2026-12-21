@@ -131,7 +131,7 @@ revoke all on public.wallet_financial_cases from anon, authenticated;
 grant select, insert, update on public.wallet_financial_cases to service_role;
 
 create table if not exists public.wallet_financial_audit (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   actor_user_id uuid references public.profiles(id) on delete set null,
   order_id uuid references public.wallet_topup_orders(id) on delete set null,
   case_id uuid references public.wallet_financial_cases(id) on delete set null,
@@ -146,6 +146,35 @@ grant select, insert on public.wallet_financial_audit to service_role;
 create unique index if not exists wallet_financial_audit_idempotency_uidx
   on public.wallet_financial_audit(idempotency_key)
   where idempotency_key is not null;
+
+create or replace function public.record_tikora_wallet_financial_audit()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  insert into public.wallet_financial_audit(
+    actor_user_id, order_id, action, idempotency_key, details
+  ) values (
+    new.user_id,
+    case when new.transaction_type = 'purchase' then new.reference_id else null end,
+    'wallet_' || new.transaction_type,
+    new.idempotency_key,
+    jsonb_build_object(
+      'transaction_id', new.id,
+      'amount', new.amount,
+      'reference_id', new.reference_id,
+      'note', new.note
+    )
+  )
+  on conflict (idempotency_key) where idempotency_key is not null do nothing;
+  return new;
+end;
+$;
+drop trigger if exists tikora_wallet_financial_audit on public.wallet_transactions;
+create trigger tikora_wallet_financial_audit
+after insert on public.wallet_transactions
+for each row execute function public.record_tikora_wallet_financial_audit();
 
 create table if not exists public.wallet_gift_favorites (
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -180,6 +209,10 @@ drop policy if exists "published gift assets are readable" on public.gift_assets
 create policy "published gift assets are readable"
   on public.gift_assets for select to authenticated
   using (status = 'published');
+drop policy if exists "admins can inspect gift studio assets" on public.gift_assets;
+create policy "admins can inspect gift studio assets"
+  on public.gift_assets for select to authenticated
+  using (public.is_tikora_admin());
 revoke insert, update, delete on public.gift_assets from anon, authenticated;
 grant select on public.gift_assets to authenticated;
 
