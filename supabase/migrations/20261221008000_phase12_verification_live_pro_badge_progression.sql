@@ -74,7 +74,7 @@ begin
  values(auth.uid(),p_type,trim(p_statement),nullif(trim(p_evidence_url),''),nullif(trim(p_legal_name),''),nullif(trim(p_public_name),'')) returning id into v_id;
  return v_id;
 end;
-$;
+$$;
 revoke all on function public.submit_tikora_verification_application(text,text,text,text,text) from public,anon;
 grant execute on function public.submit_tikora_verification_application(text,text,text,text,text) to authenticated;
 
@@ -92,7 +92,7 @@ begin
  values(p_application_id,auth.uid(),p_object_path,p_document_kind,p_mime_type,p_byte_size) returning id into v_id;
  return v_id;
 end;
-$;
+$$;
 revoke all on function public.register_tikora_verification_document(uuid,text,text,text,integer) from public,anon;
 grant execute on function public.register_tikora_verification_document(uuid,text,text,text,integer) to authenticated;
 
@@ -104,7 +104,7 @@ begin
  if not found then raise exception 'Rejected application or valid appeal reason not found'; end if;
  return true;
 end;
-$;
+$$;
 revoke all on function public.appeal_tikora_verification_decision(uuid,text) from public,anon;
 grant execute on function public.appeal_tikora_verification_decision(uuid,text) to authenticated;
 
@@ -118,7 +118,7 @@ begin
  from public.tikora_verification_applications a
  where p_status='all' or a.status=p_status order by a.created_at;
 end;
-$;
+$$;
 revoke all on function public.admin_list_tikora_verification_applications(text) from public,anon;
 grant execute on function public.admin_list_tikora_verification_applications(text) to authenticated;
 
@@ -141,7 +141,7 @@ begin
  insert into public.user_notifications(user_id,title,body,notification_type,reference_id,created_at)
  values(v_user,'Verification application update',case when p_approve then 'Your Tikora verification application was approved.' else 'Your Tikora verification application was rejected. You may appeal the decision.' end,'verification',p_application_id::text,now());
  return true;
-end $;
+end $$;
 revoke all on function public.admin_review_tikora_verification_application(uuid,boolean,text) from public,anon;
 grant execute on function public.admin_review_tikora_verification_application(uuid,boolean,text) to authenticated;
 
@@ -189,7 +189,7 @@ begin
  insert into public.tikora_live_pro_applications(user_id,level,statement) values(auth.uid(),p_level,trim(p_statement)) returning id into v_id;
  return v_id;
 end;
-$;
+$$;
 revoke all on function public.submit_tikora_live_pro_application(text,text) from public,anon;
 grant execute on function public.submit_tikora_live_pro_application(text,text) to authenticated;
 
@@ -201,7 +201,7 @@ begin
  if not found then raise exception 'Rejected application or valid appeal reason not found'; end if;
  return true;
 end;
-$;
+$$;
 revoke all on function public.appeal_tikora_live_pro_decision(uuid,text) from public,anon;
 grant execute on function public.appeal_tikora_live_pro_decision(uuid,text) to authenticated;
 
@@ -226,7 +226,7 @@ begin
  values(auth.uid(),'live_pro_application_'||case when p_approve then 'approved' else 'rejected' end,v_user,jsonb_build_object('application_id',p_application_id,'level',v_level,'note',left(coalesce(p_note,''),2000)));
  return true;
 end;
-$;
+$$;
 revoke all on function public.admin_review_tikora_live_pro_application(uuid,boolean,text,timestamptz) from public,anon;
 grant execute on function public.admin_review_tikora_live_pro_application(uuid,boolean,text,timestamptz) to authenticated;
 
@@ -241,7 +241,7 @@ begin
  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details) values(auth.uid(),'live_pro_membership_'||p_status,p_user_id,jsonb_build_object('reason',left(coalesce(p_reason,''),1000)));
  return true;
 end;
-$;
+$$;
 revoke all on function public.admin_set_tikora_live_pro_status(uuid,text,text,timestamptz) from public,anon;
 grant execute on function public.admin_set_tikora_live_pro_status(uuid,text,text,timestamptz) to authenticated;
 
@@ -319,26 +319,26 @@ begin
  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details) values(auth.uid(),'community_achievement_progress_updated',p_user_id,jsonb_build_object('achievement',p_key,'progress',p_progress));
  return true;
 end;
-$;
+$$;
 revoke all on function public.admin_set_tikora_community_achievement(uuid,text,bigint) from public,anon;
 grant execute on function public.admin_set_tikora_community_achievement(uuid,text,bigint) to authenticated;
 
 
 create or replace function public.admin_list_tikora_live_pro_applications(p_status text default 'pending')
 returns table(id uuid,user_id uuid,level text,status text,statement text,created_at timestamptz,review_note text)
-language plpgsql stable security definer set search_path='' set row_security=off as $
+language plpgsql stable security definer set search_path='' set row_security=off as $$
 begin
  perform public.require_tikora_admin();
  return query select a.id,a.user_id,a.level,a.status,a.statement,a.created_at,a.review_note
  from public.tikora_live_pro_applications a where p_status='all' or a.status=p_status order by a.created_at;
-end $;
+end $$;
 revoke all on function public.admin_list_tikora_live_pro_applications(text) from public,anon;
 grant execute on function public.admin_list_tikora_live_pro_applications(text) to authenticated;
 
 
 -- Recalculate non-spending achievements from durable platform activity.
 create or replace function public.refresh_tikora_community_achievements()
-returns integer language plpgsql security definer set search_path='' as $
+returns integer language plpgsql security definer set search_path='' as $$
 declare v_user uuid:=auth.uid(); v_posts bigint; v_comments bigint; v_days bigint; v_lives bigint; v_friends bigint; v_club_days bigint; v_changed integer:=0; r record;
 begin
  if v_user is null then raise exception 'Sign in required'; end if;
@@ -365,20 +365,20 @@ begin
   v_changed:=v_changed+1;
  end loop;
  return v_changed;
-end $;
+end $$;
 revoke all on function public.refresh_tikora_community_achievements() from public,anon;
 grant execute on function public.refresh_tikora_community_achievements() to authenticated;
 
 
 create or replace function public.admin_list_tikora_live_pro_memberships()
 returns table(user_id uuid,username text,display_name text,level text,status text,expires_at timestamptz,suspension_reason text)
-language plpgsql stable security definer set search_path='' set row_security=off as $
+language plpgsql stable security definer set search_path='' set row_security=off as $$
 begin
  perform public.require_tikora_admin();
  return query select m.user_id,p.username,p.display_name,m.level,m.status,m.expires_at,m.suspension_reason
  from public.tikora_live_pro_memberships m join public.profiles p on p.id=m.user_id
  order by m.updated_at desc;
-end $;
+end $$;
 revoke all on function public.admin_list_tikora_live_pro_memberships() from public,anon;
 grant execute on function public.admin_list_tikora_live_pro_memberships() to authenticated;
 
