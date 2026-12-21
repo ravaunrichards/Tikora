@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression]
+    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements]
   pull_request:
-    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs]
+    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression]
 
 permissions:
   contents: read
