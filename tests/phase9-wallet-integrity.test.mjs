@@ -10,6 +10,9 @@ const webhook = await readFile(
   new URL('../supabase/functions/_shared/paypal-wallet-webhook.ts', import.meta.url),
   'utf8',
 )
+const walletUi = await readFile(new URL('../src/WalletTopUp.tsx', import.meta.url), 'utf8')
+const giftStudio = await readFile(new URL('../src/GiftAnimationStudio.tsx', import.meta.url), 'utf8')
+const giftGallery = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
 
 test('Phase 9 preserves existing total coin balances while separating wallet buckets', () => {
   assert.match(migration, /purchased_coins bigint not null default 0/)
@@ -83,4 +86,16 @@ test('financial cases are admin-readable and admin status changes are audited', 
   assert.match(migration, /admins can inspect wallet financial cases/)
   assert.match(migration, /admin_update_wallet_financial_case/)
   assert.match(migration, /financial_case_/)
+})
+
+test('wallet UI displays separate purchased and promotional balances', () => {
+  assert.match(walletUi, /purchased_coins,promotional_coins/)
+  assert.match(walletUi, /Purchased/)
+  assert.match(walletUi, /Promotional/)
+})
+
+test('gift animation studio and cross-device favourites are wired to secure database operations', () => {
+  assert.match(giftStudio, /admin_save_gift_asset/)
+  assert.match(giftStudio, /https:\/\//)
+  assert.match(giftGallery, /wallet_gift_favorites/)
 })
