@@ -504,7 +504,7 @@ begin
  if p_daily_budget<=0 or p_total_budget<p_daily_budget or p_bid_amount<=0 or p_currency_code !~ '^[A-Z]{3}
  if p_starts_at is not null and p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Campaign end must follow its start'; end if;
  if jsonb_typeof(coalesce(p_targeting,'{}'::jsonb))<>'object' or octet_length(coalesce(p_targeting,'{}'::jsonb)::text)>4000 then raise exception 'Targeting options are invalid'; end if;
- if exists(select 1 from jsonb_object_keys(coalesce(p_targeting,'{}'::jsonb)) k where k not in ('region','language','age_min')) then raise exception 'Only region, language and minimum age targeting are permitted'; end if;
+ if exists(select 1 from jsonb_object_keys(coalesce(p_targeting,'{}'::jsonb)) as keys(key_name) where key_name not in ('region','language','age_min')) then raise exception 'Only region, language and minimum age targeting are permitted'; end if;
  if coalesce((p_targeting->>'age_min')::integer,18)<18 then raise exception 'Advertising targeting is restricted to adults aged 18 or older'; end if;
  if p_campaign_id is null then
   insert into public.marketplace_ad_campaigns(advertiser_id,name,objective,daily_budget,billing_model,bid_amount,total_budget,currency_code,targeting,starts_at,ends_at,status)
@@ -758,6 +758,7 @@ begin
  join public.marketplace_ad_campaigns c on c.id=cr.campaign_id
  join public.marketplace_advertiser_accounts a on a.user_id=c.advertiser_id
  where c.status='active' and a.verification_status='verified'
+ and exists(select 1 from public.live_ranking_age_verification av where av.user_id=auth.uid() and av.is_eligible=true)
  and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
  and c.spend_amount<c.total_budget
  and (c.targeting->>'region' is null or c.targeting->>'region'=p_region)
