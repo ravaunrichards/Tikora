@@ -66,6 +66,9 @@ test('PayPal webhooks only credit completed captures after order and amount matc
   assert.match(webhook, /resource.status !== 'COMPLETED'/)
   assert.match(webhook, /validCurrencyAmount/)
   assert.match(webhook, /credit_tikora_wallet_topup/)
+  assert.match(webhook, /processing_status === 'processed'/)
+  assert.match(webhook, /processing_started_at/)
+  assert.match(webhook, /provider retry is required/)
 })
 
 test('refund, reversal and dispute notifications are stored as auditable cases', () => {
