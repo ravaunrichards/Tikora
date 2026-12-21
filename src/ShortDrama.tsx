@@ -26,6 +26,7 @@ export default function ShortDrama({ session, onAuthRequired, onNotify }: { sess
   const [video, setVideo] = useState<File | null>(null)
 
   async function load() {
+    if (!db) { setError('Connect Tikora to Supabase to load Short Drama.'); setLoading(false); return }
     setLoading(true); setError('')
     const result = await db.from('short_drama_series').select('id,title,synopsis,category,cover_path').eq('is_published', true).order('created_at', { ascending: false }).limit(60)
     if (result.error) setError('Short Drama database setup is pending. The feature will appear after its migration is applied.')
