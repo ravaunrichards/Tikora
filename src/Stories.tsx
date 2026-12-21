@@ -75,17 +75,18 @@ export function Stories({ client, userId, onNotice }: Props) {
 
     const rows = (data ?? []) as StoryRow[]
     const creatorIds = [...new Set(rows.map((row) => row.creator_id))]
-    const profileMap = new Map<string, { name: string; username: string; avatarPath: string }>()
+    const profileMap = new Map<string, { name: string; username: string; avatarPath: string; avatarUrl: string }>()
     if (creatorIds.length) {
       const { data: profiles } = await client
         .from('profiles')
-        .select('id, username, display_name, avatar_path')
+        .select('id, username, display_name, avatar_url, avatar_path')
         .in('id', creatorIds)
-      for (const profile of (profiles ?? []) as { id: string; username: string | null; display_name: string | null; avatar_path: string | null }[]) {
+      for (const profile of (profiles ?? []) as { id: string; username: string | null; display_name: string | null; avatar_url: string | null; avatar_path: string | null }[]) {
         profileMap.set(profile.id, {
           name: profile.display_name || profile.username || 'Tikora creator',
           username: profile.username || 'creator',
           avatarPath: profile.avatar_path || '',
+          avatarUrl: profile.avatar_url || '',
         })
       }
     }
@@ -104,7 +105,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         mediaUrl: media?.signedUrl ?? '',
         creatorName: name,
         creatorUsername: profile?.username ?? 'creator',
-        avatarUrl: avatar.data?.signedUrl ?? '',
+        avatarUrl: avatar.data?.signedUrl ?? profile?.avatarUrl ?? '',
         initials: name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
       }
     }))
