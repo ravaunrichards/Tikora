@@ -31,7 +31,7 @@ export default function Phase12Admin({ mode }: Props) {
       }))
       setDocs(Object.fromEntries(results))
     } else {
-      const { data, error: e } = await supabase.rpc('admin_list_tikora_live_pro_applications', { p_status: filter })
+      const { data, error: e } = await (supabase as any).rpc('admin_list_tikora_live_pro_applications', { p_status: filter })
       if (e) setError(e.message)
       else setLive((data ?? []) as LiveApplication[])
     }
@@ -46,7 +46,7 @@ export default function Phase12Admin({ mode }: Props) {
     const args = mode === 'verification'
       ? { p_application_id: id, p_approve: approve, p_note: notes[id] ?? '' }
       : { p_application_id: id, p_approve: approve, p_note: notes[id] ?? '', p_expires_at: null }
-    const { error: e } = await supabase.rpc(rpc, args)
+    const { error: e } = await (supabase as any).rpc(rpc, args)
     if (e) setError(e.message)
     else { setNotice(approve ? 'Application approved.' : 'Application rejected.'); await load() }
     setBusy('')
