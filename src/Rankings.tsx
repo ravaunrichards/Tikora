@@ -119,8 +119,8 @@ function countdownLabel(milliseconds: number) {
   return [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-function CreatorAvatar({ name, url }: { name: string; url: string | null }) {
-  return <ProfileAvatar name={name} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
+function CreatorAvatar({ name, url, userId }: { name: string; url: string | null; userId?: string | null }) {
+  return <ProfileAvatar name={name} userId={userId} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
 }
 
 function RankingRow({
@@ -128,6 +128,7 @@ function RankingRow({
   name,
   username,
   avatarUrl,
+  userId,
   score,
   scoreLabel,
   extra,
@@ -136,6 +137,7 @@ function RankingRow({
   name: string
   username: string
   avatarUrl: string | null
+  userId?: string | null
   score: number
   scoreLabel: string
   extra?: string
@@ -144,7 +146,7 @@ function RankingRow({
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
       <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
-      <CreatorAvatar name={name} url={avatarUrl} />
+      <CreatorAvatar name={name} url={avatarUrl} userId={userId} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
         <small>@{username.replace(/^@/, '')}</small>
@@ -289,7 +291,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 {dailyRows.slice(0, 3).map((row) => (
                   <article className={'ranking-podium-card ranking-podium-' + row.ranking_position} key={row.creator_id}>
                     <span className="ranking-podium-place">No. {row.ranking_position}</span>
-                    <CreatorAvatar name={row.display_name} url={row.avatar_url} />
+                    <CreatorAvatar name={row.display_name} url={row.avatar_url} userId={row.creator_id} />
                     <strong>{row.display_name}</strong>
                     <small>@{row.username.replace(/^@/, '')}</small>
                     <span className="ranking-podium-score">{number(row.gift_coins)} coins</span>
@@ -298,7 +300,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               </div>
               {dailyRows.length > 3 && (
                 <div className="ranking-list">
-                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
                 </div>
               )}
             </>
@@ -322,7 +324,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             <p className="ranking-explainer">Weekly League points follow the existing Tikora gift ledger: gift-coin value received by each creator. This is separate from LIVE viewer points and Guardian standings.</p>
             {loading ? <p className="ranking-empty">Loading League standings…</p> : leagueRows.length ? (
               <div className="ranking-list">
-                {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.league_points)} scoreLabel="League points" />)}
+                {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.league_points)} scoreLabel="League points" />)}
               </div>
             ) : <p className="ranking-empty">No weekly League points have been recorded for this cycle yet.</p>}
           </section>
@@ -372,7 +374,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             <div className="ranking-live-list">
               {popularLiveRows.map((room) => (
                 <div className="ranking-live-row" key={room.room_id}>
-                  <CreatorAvatar name={room.host_name} url={room.host_avatar_url} />
+                  <CreatorAvatar name={room.host_name} url={room.host_avatar_url} userId={room.host_id} />
                   <div className="ranking-live-copy">
                     <strong>{room.room_title}</strong>
                     <span>{room.host_name} · @{room.host_username.replace(/^@/, '')}</span>
@@ -411,7 +413,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 <details className="ranking-history-day" key={date} open={historyGroups[0][0] === date}>
                   <summary><strong>{jamaicaDateLabel(date)}</strong><span>{rows.length} ranked creators</span></summary>
                   <div className="ranking-list">
-                    {rows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                    {rows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
                   </div>
                 </details>
               ))}
