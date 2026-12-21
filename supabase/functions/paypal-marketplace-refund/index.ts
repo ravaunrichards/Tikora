@@ -38,7 +38,7 @@ Deno.serve(async(req:Request)=>{
   if(total>=Number(order.total_amount)){
    await admin.from('marketplace_orders').update({status:'refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
    await admin.from('marketplace_seller_settlements').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]).neq('status','paid');
-   await admin.from('marketplace_affiliate_commissions').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]);
+   await admin.from('marketplace_affiliate_commissions').update({status:'reversed'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]).neq('status','paid');
   }else{
    await admin.from('marketplace_orders').update({status:'partially_refunded',updated_at:new Date().toISOString()}).eq('id',order.id);
    await admin.from('marketplace_seller_settlements').update({status:'held'}).in('order_item_id',(await admin.from('marketplace_order_items').select('id').eq('order_id',order.id)).data?.map((row:any)=>row.id)??[]).neq('status','paid');
