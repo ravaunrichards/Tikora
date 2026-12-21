@@ -119,8 +119,8 @@ function countdownLabel(milliseconds: number) {
   return [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-function CreatorAvatar({ name, url }: { name: string; url: string | null }) {
-  return <ProfileAvatar name={name} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
+function CreatorAvatar({ name, url, userId }: { name: string; url: string | null; userId?: string | null }) {
+  return <ProfileAvatar name={name} userId={userId} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
 }
 
 function RankingRow({
@@ -128,6 +128,7 @@ function RankingRow({
   name,
   username,
   avatarUrl,
+  userId,
   score,
   scoreLabel,
   extra,
@@ -136,6 +137,7 @@ function RankingRow({
   name: string
   username: string
   avatarUrl: string | null
+  userId?: string | null
   score: number
   scoreLabel: string
   extra?: string
@@ -144,7 +146,7 @@ function RankingRow({
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
       <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
-      <CreatorAvatar name={name} url={avatarUrl} />
+      <CreatorAvatar name={name} url={avatarUrl} userId={userId} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
         <small>@{username.replace(/^@/, '')}</small>
@@ -298,7 +300,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               </div>
               {dailyRows.length > 3 && (
                 <div className="ranking-list">
-                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
                 </div>
               )}
             </>
