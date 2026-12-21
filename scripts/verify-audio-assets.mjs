@@ -28,7 +28,7 @@ async function inspectBytes(bytes,expected,dir){
  const actual=digest(reread)
  return {file,checks:[
   check('file_exists',st.isFile()&&st.size>0,{exists:st.isFile(),size:st.size}),
-  check('file_readable',reread.length===st.size&&reread.length>0,{bytesRead:reread.length}),
+  check('file_readable',reread.length===st.size&&reread.length>0&&reread.length===Number(expected.file_size_bytes),{bytesRead:reread.length,expectedBytes:Number(expected.file_size_bytes)}),
   check('format',formatOk,{mime:expected.mime_type,container:names,codec:stream?.codec_name??null},formatOk?null:'format_mismatch'),
   check('duration',durationOk,{expectedMs:Number(expected.duration_ms),actualMs:Math.round(durationMs),toleranceMs:Math.round(tolerance)},durationOk?null:'duration_mismatch'),
   check('sample_rate',rateOk,{expectedHz:Number(expected.sample_rate_hz),actualHz:Number(stream?.sample_rate??0)},rateOk?null:'sample_rate_mismatch'),
@@ -47,7 +47,7 @@ async function integrationChecks(categories,root=process.cwd()){
    const [file,needle]=EVENT_CALLSITES[category],source=await readFile(path.join(root,file),'utf8').catch(()=> '')
    targets.push({category,target:file,passed:source.includes(needle),expectedCallsite:needle})
   }else{
-   targets.push({category,target:LIBRARY_ONLY.has(category)?'catalogue-only; no event-specific callsite declared':'unmapped category',passed:false})
+   targets.push({category,target:LIBRARY_ONLY.has(category)?'catalogue-only; no event-specific callsite declared':'unmapped category',reason:LIBRARY_ONLY.has(category)?'no_event_integration_declared':'integration_target_missing',passed:false})
   }
  }
  const eventPassed=targets.length>0&&targets.every(x=>x.passed)
@@ -76,17 +76,18 @@ async function live(){
  for(const v of versions){
   const dir=await mkdtemp(path.join(os.tmpdir(),'tikora-audio-verify-'));let asset=null,checks=[],downloadError=null
   try{
-   const [ar,lr,cr,ir]=await Promise.all([
+   const [ar,lr,cr,ir,tr]=await Promise.all([
     db.from('audio_assets').select('id,title,original_filename,source_name,source_page_url,download_page_url,mime_type,file_size_bytes,duration_ms,sample_rate_hz,channels,sha256,categories,current_version_id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,is_active,verification_status').eq('id',v.asset_id).maybeSingle(),
     db.from('audio_asset_licences').select('id,licence_name,licence_url,commercial_use_allowed,redistribution_allowed,attribution_required,review_status,verified_at').eq('version_id',v.id).order('created_at',{ascending:false}),
     db.from('audio_asset_category_links').select('category_id').eq('asset_id',v.asset_id),
-    db.from('audio_asset_installations').select('id,platform,install_target,status').eq('version_id',v.id)
+    db.from('audio_asset_installations').select('id,platform,install_target,status').eq('version_id',v.id),
+    db.from('audio_asset_attributions').select('required_credit,source_url,licence_url').eq('version_id',v.id)
    ])
-   if(ar.error||lr.error||cr.error||ir.error)throw ar.error??lr.error??cr.error??ir.error
-   asset=ar.data;const licenceRecords=lr.data??[],licence=licenceRecords.find(x=>x.review_status==='verified'&&x.verified_at&&x.commercial_use_allowed&&x.redistribution_allowed&&x.licence_url?.startsWith('https://'))??licenceRecords[0]??null,categories=(cr.data??[]).map(x=>x.category_id),inst=ir.data??[]
+   if(ar.error||lr.error||cr.error||ir.error||tr.error)throw ar.error??lr.error??cr.error??ir.error??tr.error
+   asset=ar.data;const licenceRecords=lr.data??[],licence=licenceRecords.find(x=>x.review_status==='verified'&&x.verified_at&&x.commercial_use_allowed&&x.redistribution_allowed&&x.licence_url?.startsWith('https://'))??licenceRecords[0]??null,categories=(cr.data??[]).map(x=>x.category_id),inst=ir.data??[],attributions=tr.data??[]
    const metaOk=Boolean(asset?.title&&asset.original_filename&&asset.source_name&&asset.source_page_url?.startsWith('https://')&&asset.download_page_url?.startsWith('https://')&&Number(v.file_size_bytes)>0&&Number(v.duration_ms)>0&&Number(v.sample_rate_hz)>0&&Number(v.channels)>=1&&Number(v.channels)<=8&&(!asset.current_version_id||asset.current_version_id!==v.id||(asset.mime_type===v.mime_type&&Number(asset.file_size_bytes)===Number(v.file_size_bytes)&&Number(asset.duration_ms)===Number(v.duration_ms)&&Number(asset.sample_rate_hz)===Number(v.sample_rate_hz)&&Number(asset.channels)===Number(v.channels)&&asset.sha256===v.sha256))&&categories.length)
    checks.push(check('metadata',metaOk,{assetFound:Boolean(asset),categoryCount:categories.length,versionMetadataMatches:metaOk},metaOk?null:'metadata_missing_or_mismatch'))
-   const licenceOk=Boolean(licenceRecords.some(x=>x.review_status==='verified'&&x.verified_at&&x.commercial_use_allowed&&x.redistribution_allowed&&x.licence_url?.startsWith('https://')))
+   const licenceOk=Boolean(licenceRecords.some(x=>x.review_status==='verified'&&x.verified_at&&x.commercial_use_allowed&&x.redistribution_allowed&&x.licence_url?.startsWith('https://')&&(!x.attribution_required||Boolean(x.attribution_text||attributions.some(a=>a.required_credit&&a.source_url?.startsWith('https://')&&a.licence_url?.startsWith('https://'))))))
    checks.push(check('licence',licenceOk,{recordFound:Boolean(licence),status:licence?.review_status??'missing',commercialUse:licence?.commercial_use_allowed??false,redistribution:licence?.redistribution_allowed??false},licenceOk?null:'licence_not_approved'))
    const {data:blob,error:storageErr}=await db.storage.from(BUCKET).download(v.storage_path)
    const bytes=storageErr||!blob?null:new Uint8Array(await blob.arrayBuffer())
