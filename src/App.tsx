@@ -40,7 +40,8 @@ import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import VideoGiftTray from './VideoGiftTray'
-import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import { AccountLegacyCenter, AccountSecurityCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import CreatorStudio from './CreatorStudio'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
@@ -5935,7 +5936,7 @@ function App() {
               <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span><TikoraIcon3D name="analytics" size={24} /></span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span><TikoraIcon3D name="studio" size={24} /></span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span><TikoraIcon3D name="sparkles" size={24} /></span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Creator Studio &amp; Monetisation</strong><small>Manage publishing, performance, eligibility, verified earnings and payouts.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span><TikoraIcon3D name="shield" size={24} /></span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
             </section>
@@ -6708,7 +6709,7 @@ function App() {
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
-          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
+          {screen === 'monetization' && <CreatorStudio session={session} onNotify={notify} onOpenPublishing={() => setScreen('studio')} onOpenFanClub={() => setScreen('fan-club')} />}
           {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
