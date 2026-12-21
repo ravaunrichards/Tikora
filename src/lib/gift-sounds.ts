@@ -1,5 +1,3 @@
-import { playPreferredAudio } from './audio-assets'
-
 let sharedAudioContext: AudioContext | null = null
 
 function getContext(): AudioContext | null {
@@ -44,7 +42,7 @@ function addTone(
  * Light gifts get a bright three-note sparkle; premium gifts get a fuller bell;
  * repeated gifts get a rising combo flourish. No external audio assets needed.
  */
-function playSyntheticGiftSound(totalCoins: number, comboCount = 1) {
+export function playTikoraGiftSound(totalCoins: number, comboCount = 1) {
   const context = getContext()
   if (!context) return
   if (context.state === 'suspended') void context.resume().catch(() => undefined)
@@ -73,15 +71,4 @@ function playSyntheticGiftSound(totalCoins: number, comboCount = 1) {
   addTone(context, 659.25, start, 0.2, 0.065, 'triangle')
   addTone(context, 830.61, start + 0.055, 0.23, 0.06, 'sine')
   addTone(context, 987.77, start + 0.11, 0.32, 0.05, 'sine')
-}
-
-
-/**
- * Prefer the user's verified, licensed recording. Preserve the original local
- * cue as a fallback until a real asset is selected and successfully played.
- */
-export function playTikoraGiftSound(totalCoins: number, comboCount = 1) {
-  void playPreferredAudio('virtual_gifts').then((played) => {
-    if (!played) playSyntheticGiftSound(totalCoins, comboCount)
-  }).catch(() => playSyntheticGiftSound(totalCoins, comboCount))
 }
