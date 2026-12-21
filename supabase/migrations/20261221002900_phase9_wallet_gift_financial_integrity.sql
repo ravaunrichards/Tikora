@@ -130,8 +130,49 @@ create table if not exists public.wallet_financial_cases (
   unique(provider, payment_environment, provider_case_id)
 );
 alter table public.wallet_financial_cases enable row level security;
-revoke all on public.wallet_financial_cases from anon, authenticated;
+drop policy if exists "admins can inspect wallet financial cases" on public.wallet_financial_cases;
+create policy "admins can inspect wallet financial cases"
+  on public.wallet_financial_cases for select to authenticated
+  using (public.is_tikora_admin());
+revoke insert, update, delete on public.wallet_financial_cases from anon, authenticated;
+grant select on public.wallet_financial_cases to authenticated;
 grant select, insert, update on public.wallet_financial_cases to service_role;
+
+create or replace function public.admin_update_wallet_financial_case(
+  p_case_id uuid,
+  p_status text,
+  p_note text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+set row_security = 'off'
+as $
+declare
+  v_case public.wallet_financial_cases%rowtype;
+begin
+  if auth.uid() is null or not public.is_tikora_admin() then
+    raise exception 'Administrator access required';
+  end if;
+  if p_status not in ('opened','under_review','won','lost','refunded','reversed','closed') then
+    raise exception 'Invalid financial case status';
+  end if;
+  update public.wallet_financial_cases
+  set status = p_status,
+      reason = case when nullif(trim(p_note), '') is null then reason else left(coalesce(reason || E'\n', '') || trim(p_note), 1000) end,
+      updated_at = now()
+  where id = p_case_id
+  returning * into v_case;
+  if not found then raise exception 'Financial case was not found'; end if;
+  insert into public.wallet_financial_audit(actor_user_id, case_id, order_id, action, details)
+  values (auth.uid(), v_case.id, v_case.topup_order_id, 'financial_case_' || p_status,
+    jsonb_build_object('provider', v_case.provider, 'provider_case_id', v_case.provider_case_id, 'note', p_note));
+  return true;
+end;
+$;
+revoke all on function public.admin_update_wallet_financial_case(uuid,text,text) from public, anon;
+grant execute on function public.admin_update_wallet_financial_case(uuid,text,text) to authenticated;
 
 create table if not exists public.wallet_financial_audit (
   id uuid primary key default gen_random_uuid(),
