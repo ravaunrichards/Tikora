@@ -99,3 +99,10 @@ test('gift animation studio and cross-device favourites are wired to secure data
   assert.match(giftStudio, /https:\/\//)
   assert.match(giftGallery, /wallet_gift_favorites/)
 })
+
+test('published gift animation assets are loaded and rendered during LIVE celebrations', () => {
+  assert.match(giftGallery, /from\('gift_assets' as any\)/)
+  assert.match(giftGallery, /status', 'published'/)
+  assert.match(giftGallery, /animationUrl/)
+  assert.match(giftGallery, /gift-celebration-media/)
+})
