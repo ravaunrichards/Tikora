@@ -91,6 +91,6 @@ services:
         fromService:
           type: web
           name: tikora-backend-v2
-          property: host
+          property: hostport
       - key: FRONTEND_DIST_DIR
         value: dist
