@@ -36,16 +36,8 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const frameUrl = `${MEETWAVE_ORIGIN}/?parentOrigin=${encodeURIComponent(window.location.origin)}`
 
   return (
-    <section className="meetwave-shell meetwave-embedded-shell" aria-label="MeetWave meetings">
-      <header className="meetwave-header meetwave-embedded-header">
-        <div>
-          <p className="meetwave-eyebrow">TIKORA COLLABORATION</p>
-          <h1>MeetWave</h1>
-          <p>Zoom-inspired meetings, connected to your Tikora identity.</p>
-          <span className="meetwave-bridge-status" role="status">{bridgeStatus}</span>
-        </div>
-        <button className="meetwave-close" onClick={onClose}>Back to Tikora</button>
-      </header>
+    <section className="meetwave-shell meetwave-embedded-shell" aria-label="MeetWave meetings" data-auth-status={bridgeStatus}>
+
       <iframe
         ref={frameRef}
         className="meetwave-embedded-frame"
