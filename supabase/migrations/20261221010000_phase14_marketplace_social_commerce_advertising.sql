@@ -812,7 +812,7 @@ begin
  and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
  and c.spend_amount<c.total_budget
  and (select coalesce(sum(e.charged_amount),0) from public.marketplace_ad_events e where e.campaign_id=c.id and e.created_at>=date_trunc('day',now()))<c.daily_budget
- and (c.targeting->>'region' is null or c.targeting->>'region'=p_region)
+ and (c.targeting->>'region' is null or c.targeting->>'region'=coalesce(p_region,(select av.region_code from public.live_ranking_age_verification av where av.user_id=auth.uid() and av.is_eligible=true)))
  and (c.targeting->>'language' is null or c.targeting->>'language'=p_language)
  order by c.created_at desc
  limit greatest(1,least(coalesce(p_limit,3),10));
