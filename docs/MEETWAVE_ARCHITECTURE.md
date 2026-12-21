@@ -31,9 +31,9 @@ The migration is not applied to production in this delivery. The repository main
 
 ## Implemented in the foundation branch
 
-- Dedicated MeetWave screen and Tikora topbar entry.
+- Dedicated MeetWave screen and a responsive entry in Tikora's More feature directory.
 - Instant meeting and scheduled meeting creation.
-- Meeting list and code-based joining.
+- Meeting list, public/unlisted/private access modes, code-based joining, username-based host invitations and block-aware invitee discovery.
 - Authenticated meeting lifecycle API: create, list, join, leave, end.
 - Server-side LiveKit project credential check before a join token is issued.
 - Room-scoped, 30-minute LiveKit participant token.
@@ -47,7 +47,7 @@ The migration is not applied to production in this delivery. The repository main
 - The foundation does not claim production audio/video validation. A real two-account join and bidirectional publish/subscribe test is still required.
 - The migration is committed but not applied to production pending migration-history sequencing.
 - The meeting API function must be deployed only after its migration is applied.
-- The first screen does not yet provide a complete invitation management UI, waiting-room moderation UI, recording consent workflow, recording processing, captions, transcription, webinar registration, breakout controls, whiteboard collaboration, organization administration, billing entitlements or comprehensive MeetWave settings.
+- The first screen does not yet provide invitation acceptance/notification workflows, waiting-room moderation, host/co-host role management, recording consent and processing, captions, transcription, webinar registration, breakout controls, whiteboard collaboration, organization administration, billing entitlements or comprehensive MeetWave settings.
 - Meeting chat supports authenticated send/list operations and Supabase Realtime INSERT delivery for active meeting members.
 - No end-to-end encryption claim is made.
 - No Render service is created or deployed by this foundation branch. A dedicated service should be justified by measured traffic and isolation requirements, not created before there is a stable backend workload.
@@ -64,9 +64,9 @@ The migration is not applied to production in this delivery. The repository main
 | 06 Meeting creation, joining and lifecycle | Core create/list/join/leave/end authored; not live-verified |
 | 07 Audio and video conferencing | Client media controls authored; real media test pending |
 | 08 Participant, host and co-host management | Basic host/participant role foundation; moderation/co-host controls pending |
-| 09 Screen sharing and presentations | Pending |
-| 10 Meeting chat and file sharing | Text chat API/UI foundation; attachments and realtime pending |
-| 11 Scheduling, invitations and notifications | Basic scheduling and invitation API foundation; calendar and notifications pending |
+| 09 Screen sharing and presentations | Screen share control and track rendering implemented; presentation tools pending |
+| 10 Meeting chat and file sharing | Authenticated text chat API/UI and Realtime INSERT delivery implemented; attachments and file sharing pending |
+| 11 Scheduling, invitations and notifications | Basic scheduling and username-based private invitations implemented; acceptance notifications and calendar integration pending |
 | 12 Breakout rooms and collaboration | Schema foundation only; runtime pending |
 | 13 Recording, storage and playback | Schema foundation only; Egress integration pending |
 | 14 Webinars, events and classrooms | Schema foundation only; runtime pending |
