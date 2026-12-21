@@ -105,7 +105,9 @@ create table if not exists public.live_battle_results (
   completed_at timestamptz not null default now()
 );
 
-create unique index if not exists one_open_battle_per_live_room\n  on public.live_battles(room_id) where status in ('active','scheduled');\ncreate index if not exists live_battle_invites_inbox_idx
+create unique index if not exists one_open_battle_per_live_room
+  on public.live_battles(room_id) where status in ('active','scheduled');
+create index if not exists live_battle_invites_inbox_idx
   on public.live_battle_invitations(invitee_id,status,expires_at);
 create index if not exists live_battle_history_room_idx
   on public.live_battles(room_id,started_at desc);
