@@ -37,8 +37,17 @@ const approvedMigrationRestores = new Set([
   'supabase/migrations/20261221005245_phase9_reversal_idempotency_hardening.sql',
   'supabase/migrations/20261221005605_phase9_sandbox_reversal_support.sql',
 ])
+const appBase = execFileSync('git', ['show', 'origin/main:src/App.tsx'], { encoding: 'utf8' })
+const appHead = readFileSync('src/App.tsx', 'utf8')
+const stripMeetWaveIntegration = (source) => source
+  .replace(/^import MeetWave from '.\\/MeetWave'\\n/m, '')
+  .replace(" | 'meetwave'", '')
+  .replace(", 'meetwave',", ',')
+  .replace(/^\\s*\\{ id: 'meetwave' as Screen, icon: 'video', label: 'MeetWave' \\},\\n/m, '')
+  .replace(/^\\s*\\{screen === 'meetwave' && <MeetWave onClose=\\{\\(\\) => setScreen\\('home'\\)\\} \\/>\\}\\n/m, '')
+assert.equal(stripMeetWaveIntegration(appHead), appBase, 'App.tsx may change only for the isolated MeetWave import, screen registration, More navigation entry and screen renderer.')
 const violations = changed.filter(path =>
-  !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
+  path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
-assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged; only the exact applied Phase 9 migration snapshots may be restored.')
+assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged; only the exact applied Phase 9 migration snapshots and isolated MeetWave navigation may be added.')
 console.log('Verified: premium shell integration, responsive navigation, theme compatibility, reduced motion, safe areas and protected gift/gifter paths.')
