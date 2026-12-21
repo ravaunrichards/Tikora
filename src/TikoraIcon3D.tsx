@@ -10,7 +10,8 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
   { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'search', label: 'Search', category: 'Navigation' },
   { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
-  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
+  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' },
+  { name: 'short-drama', label: 'Short Drama', category: 'Entertainment' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
   { name: 'phone', label: 'Phone', category: 'Communication' }, { name: 'chat', label: 'Chat', category: 'Communication' },
   { name: 'share', label: 'Share', category: 'Engagement' }, { name: 'repost', label: 'Repost', category: 'Engagement' },
   { name: 'bookmark', label: 'Bookmark', category: 'Engagement' }, { name: 'audio', label: 'Audio', category: 'Creation' },
@@ -27,7 +28,7 @@ export const TIKORA_ICON_LIBRARY = [
 export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
-  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'sparkles'
+  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'short-drama' | 'sparkles'
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
   | 'wallet' | 'studio' | 'create' | 'business' | 'star'
@@ -53,6 +54,8 @@ const paths: Record<string, ReactNode> = {
   settings: <><path d="m17 4 6 0 1.2 4.2 3 1.7 4.1-1.2 3 5.2-3 3 .1 3.5 3 3-3 5.2-4.1-1.2-3 1.7L23 34h-6l-1.2-4.2-3-1.7-4.1 1.2-3-5.2 3-3-.1-3.5-3-3 3-5.2 4.1 1.2 3-1.7z" fill="var(--icon-front)"/><circle cx="20" cy="20" r="6" fill="#101010" stroke="#f5df9b" strokeWidth="2"/></>,
   shield: <><path d="m20 4 14 7v10c0 8-5.7 13-14 15C11.7 34 6 29 6 21V11z" fill="var(--icon-front)"/><path d="m13 20 5 5 10-11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></>,
   video: <><rect x="4" y="9" width="25" height="23" rx="5" fill="var(--icon-front)"/><path d="m29 16 8-5v19l-8-5z" fill="var(--icon-shine)"/><path d="m14 15 8 5.5-8 5.5z" fill="#fff"/></>,
+  meetwave: <><rect x="3.5" y="8" width="27" height="22" rx="6" fill="var(--icon-front)"/><path d="m30.5 14 7-4v18l-7-4z" fill="var(--icon-shine)"/><path d="M10 18c2-3 4 3 6 0s4 3 6 0" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/><path d="M8 34h24" stroke="var(--icon-gold)" strokeWidth="3" strokeLinecap="round"/><circle cx="33" cy="7" r="4" fill="var(--icon-gold)"/></>,
+  'short-drama': <><path d="M7 6h26l-2 9H5z" fill="var(--icon-front)"/><path d="m9 7 5 7m3-7 5 7m3-7 5 7" stroke="#fff0c5" strokeWidth="2.5"/><rect x="6" y="15" width="28" height="21" rx="3" fill="var(--icon-shine)"/><path d="m17 20 10 5.5L17 31z" fill="#fff"/><path d="M9 33h22" stroke="var(--icon-gold)" strokeWidth="2" strokeLinecap="round"/></>,
   sparkles: <><path d="m20 4 3.8 11.2L35 19l-11.2 3.8L20 34l-3.8-11.2L5 19l11.2-3.8z" fill="var(--icon-shine)"/><path d="m32 4 1.8 4.2L38 10l-4.2 1.8L32 16l-1.8-4.2L26 10l4.2-1.8z" fill="var(--icon-gold)"/></>,
 
   phone: <><path d="M10 5c2-1 6 4 6 6l-3 3c2.1 4.3 5 7.2 9.3 9.3l3-3c2-1 7 3 7 5l-2 7c-.5 1.8-2.3 2.7-4.2 2.1C14.4 31.6 6.4 23.6 3.6 11.9 3.1 10 4 8.2 5.8 7.7z" fill="var(--icon-front)"/><path d="M8 9c1.1 3.7 3.1 6.8 5.8 9.4" stroke="#fff" strokeOpacity=".72" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
