@@ -3272,13 +3272,29 @@ function App() {
       return
     }
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
-      const result = following
-        ? await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
-        : await supabase.from('follows').insert({ follower_id: session.user.id, followed_id: creatorId })
-      if (result.error) {
-        notify('Follow update failed: ' + result.error.message)
+      if (following) {
+        const { error } = await supabase.from('follows').delete()
+          .eq('follower_id', session.user.id).eq('followed_id', creatorId)
+        if (error) {
+          notify('Follow update failed: ' + error.message)
+          return
+        }
+        setFollowedCreators((current) => current.filter((id) => id !== creatorId))
+        notify('Creator removed from Following')
         return
       }
+      const { data: followStatus, error } = await supabase.rpc('request_tikora_follow', { p_target_id: creatorId })
+      if (error) {
+        notify('Follow request failed: ' + error.message)
+        return
+      }
+      if (followStatus === 'following') {
+        setFollowedCreators((current) => current.includes(creatorId) ? current : [...current, creatorId])
+        notify('You are now following this creator')
+      } else {
+        notify('Your follow request was sent. You will be notified when it is approved.')
+      }
+      return
     }
     setFollowedCreators((current) => following ? current.filter((id) => id !== creatorId) : [...current, creatorId])
     notify(following ? 'Creator removed from Following' : 'You are now following this creator')
