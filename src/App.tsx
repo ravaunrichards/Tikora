@@ -159,7 +159,7 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
   return { data: rows, error: new Error('Gift catalogue exceeded the configured paging safety limit.') }
 }
 
-type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
+type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
 type Participant = {
   id: string
@@ -2257,6 +2257,7 @@ function App() {
           const profile = authorNames.get(row.author_id)
           const comment: PostComment = {
             id: row.id,
+            authorId: row.author_id,
             author: '@' + (profile?.username ?? 'creator'),
             text: row.body,
             time: new Date(row.created_at).toLocaleString(),
@@ -6958,7 +6959,7 @@ function App() {
             exitLabel={activeRoom.isMine ? 'End LIVE and close' : 'Leave LIVE'}
           >
           <div className="room-topbar">
-            <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
+            <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} userId={activeRoom.isMine ? session?.user.id : (creators.find((creator) => creator.name === activeRoom.name)?.id ?? null)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
@@ -7305,7 +7306,7 @@ function App() {
       {commentsOpen && <div className="modal-backdrop comment-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card comment-sheet">
         <div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>{activeCommentPostId ? (commentsByPost[activeCommentPostId] ?? []).length + ' comments' : 'Keep the conversation thoughtful.'}</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div>
         <div className="comment-list-scroll">
-          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}{comment.audioUrl && <audio className="comment-audio-player" controls preload="none" src={comment.audioUrl}>Your browser does not support audio playback.</audio>}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
+          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" userId={comment.authorId} /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}{comment.audioUrl && <audio className="comment-audio-player" controls preload="none" src={comment.audioUrl}>Your browser does not support audio playback.</audio>}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
           {!activeCommentPostId && <div className="studio-empty">Select a post to view its comments.</div>}
           {activeCommentPostId && !(commentsByPost[activeCommentPostId] ?? []).length && <div className="studio-empty">No comments yet. Start the conversation.</div>}
         </div>
