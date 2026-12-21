@@ -541,8 +541,7 @@ begin
  if p_daily_budget<=0 or p_total_budget<p_daily_budget or p_bid_amount<=0 or p_currency_code !~ '^[A-Z]{3}$' or p_objective not in ('reach','traffic','engagement','sales') or p_billing_model not in ('cpm','cpc') then raise exception 'Campaign budget, bid or objective is invalid'; end if;
  if p_starts_at is not null and p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Campaign end must follow its start'; end if;
  if jsonb_typeof(coalesce(p_targeting,'{}'::jsonb))<>'object' or octet_length(coalesce(p_targeting,'{}'::jsonb)::text)>4000 then raise exception 'Targeting options are invalid'; end if;
- if exists(select 1 from jsonb_object_keys(coalesce(p_targeting,'{}'::jsonb)) as keys(key_name) where key_name not in ('region','language','age_min')) then raise exception 'Only region, language and minimum age targeting are permitted'; end if;
- if coalesce((p_targeting->>'age_min')::integer,18)<18 then raise exception 'Advertising targeting is restricted to adults aged 18 or older'; end if;
+ if exists(select 1 from jsonb_object_keys(coalesce(p_targeting,'{}'::jsonb)) as keys(key_name) where key_name not in ('region','language')) then raise exception 'Only region, language and minimum age targeting are permitted'; end if;
  if p_campaign_id is null then
   insert into public.marketplace_ad_campaigns(advertiser_id,name,objective,daily_budget,billing_model,bid_amount,total_budget,currency_code,targeting,starts_at,ends_at,status)
   values(auth.uid(),trim(p_name),p_objective,p_daily_budget,p_billing_model,p_bid_amount,p_total_budget,p_currency_code,p_targeting,p_starts_at,p_ends_at,'pending_review') returning id into v_id;
