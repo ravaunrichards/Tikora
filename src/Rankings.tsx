@@ -324,7 +324,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             <p className="ranking-explainer">Weekly League points follow the existing Tikora gift ledger: gift-coin value received by each creator. This is separate from LIVE viewer points and Guardian standings.</p>
             {loading ? <p className="ranking-empty">Loading League standings…</p> : leagueRows.length ? (
               <div className="ranking-list">
-                {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.league_points)} scoreLabel="League points" />)}
+                {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.league_points)} scoreLabel="League points" />)}
               </div>
             ) : <p className="ranking-empty">No weekly League points have been recorded for this cycle yet.</p>}
           </section>
@@ -413,7 +413,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 <details className="ranking-history-day" key={date} open={historyGroups[0][0] === date}>
                   <summary><strong>{jamaicaDateLabel(date)}</strong><span>{rows.length} ranked creators</span></summary>
                   <div className="ranking-list">
-                    {rows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                    {rows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
                   </div>
                 </details>
               ))}
