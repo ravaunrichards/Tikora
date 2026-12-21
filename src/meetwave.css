@@ -43,3 +43,11 @@
 .meetwave-chat-compose{display:flex;gap:8px;margin-top:auto}
 @media(max-width:900px){.meetwave-dashboard,.meetwave-live-layout{grid-template-columns:1fr}.meetwave-chat{min-height:320px}}
 @media(max-width:560px){.meetwave-shell{padding:12px}.meetwave-header{align-items:flex-start;flex-direction:column;padding:18px}.meetwave-join-row{flex-direction:column}.meetwave-video-grid{grid-template-columns:1fr}.meetwave-controls button.meetwave-danger{margin-left:0}}
+
+.meetwave-create-panel select{width:100%;border:1px solid var(--panel-border);border-radius:12px;padding:12px 13px;background:#0a0e1d;color:var(--white)}
+.meetwave-invite-panel{display:grid;gap:10px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--panel-border)}
+.meetwave-invite-panel h2{margin:0 0 4px}
+.meetwave-invite-result{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;background:var(--panel-soft)}
+.meetwave-invite-result span{display:grid;gap:3px;min-width:0}
+.meetwave-invite-result small{color:var(--muted);font-size:11px}
+.meetwave-invite-result button{border:1px solid var(--panel-border);border-radius:9px;padding:7px 10px;background:rgba(74,213,223,.1);color:var(--cyan);font-weight:800}
