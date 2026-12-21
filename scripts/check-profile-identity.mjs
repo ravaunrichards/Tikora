@@ -57,7 +57,7 @@ assert.match(app, /Unfollow/, 'The follow action must expose an explicit Unfollo
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
 
-assert.match(app, /openRelationshipList\(profileId: string, listType: 'Followers' \| 'Following'/, 'Profiles must expose a real follower/following list loader')
-assert.match(app, /onClick=\{\(\) => void openRelationshipList\(profile\.id, 'Followers'/, 'Public profile follower counts must open the follower list')
-assert.match(app, /onClick=\{\(\) => void openRelationshipList\(profile\.id, 'Following'/, 'Public profile following counts must open the following list')
+assert.match(app, /openRelationshipList\(profileId: string, listType: 'Friends' \| 'Followers' \| 'Following', profileName: string\)/, 'Profiles must expose a real friends/follower/following list loader')
+assert.match(app, /onClick=\{\(\) => void openRelationshipList\(profile\.id, 'Followers', profile\.displayName\)\}/, 'Public profile follower counts must open the selected creator’s follower list')
+assert.match(app, /onClick=\{\(\) => void openRelationshipList\(profile\.id, 'Following', profile\.displayName\)\}/, 'Public profile following counts must open the selected creator’s following list')
 assert.match(app, /renderRelationshipListDialog\(\)/, 'Follower and following lists must render in an accessible dialog')
