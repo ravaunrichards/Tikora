@@ -254,6 +254,8 @@ set row_security = 'off'
 as $$
 declare
   v_balance bigint;
+  v_existing_user uuid;
+  v_existing_amount bigint;
 begin
   if auth.uid() is null or not public.is_tikora_admin() then
     raise exception 'Administrator access required';
@@ -263,7 +265,13 @@ begin
     raise exception 'Invalid promotional coin credit';
   end if;
 
-  if exists (select 1 from public.wallet_transactions where idempotency_key = p_idempotency_key) then
+  select user_id, amount into v_existing_user, v_existing_amount
+  from public.wallet_transactions
+  where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing_user <> p_user_id or v_existing_amount <> p_coins then
+      raise exception 'Idempotency key was already used for a different credit';
+    end if;
     select coins into v_balance from public.wallets where user_id = p_user_id;
     return coalesce(v_balance, 0);
   end if;
