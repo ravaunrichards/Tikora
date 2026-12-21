@@ -27,7 +27,7 @@ MeetWave is a video-conferencing and collaboration feature inside Tikora. Tikora
 
 meetwave_meetings, meetwave_participants, meetwave_invitations, meetwave_messages, meetwave_attachments, meetwave_recordings, meetwave_transcripts, meetwave_breakout_rooms, meetwave_breakout_assignments, meetwave_whiteboards, meetwave_polls, meetwave_poll_responses, meetwave_webinars, meetwave_webinar_registrations, meetwave_attendance, meetwave_organizations, meetwave_teams, meetwave_organization_members, meetwave_user_settings and meetwave_audit_logs.
 
-The migration is not applied to production in this delivery. A direct comparison of the hosted supabase_migrations.schema_migrations history against the main-branch migration files found four repository migrations not applied to the hosted project (20261221100000, 20261221110000, 20261221120000 and 20261221130000) and two hosted-only applied versions absent from the repository (20261221100750 and 20261221100848). This creates an out-of-order history condition: the hosted database has later 10:07/10:08 versions applied while the repository still contains a 10:00 migration. Do not apply a new migration until the missing history is recovered/reconciled, the repository is synchronized, and the full migration chain has passed the disposable local Supabase replay.
+The MeetWave migration is not applied to production. Live Supabase migration history shows four repository migrations missing from the hosted history (20261221100000, 20261221110000, 20261221120000 and 20261221130000) and two hosted-only applied versions absent from Git (20261221100750 and 20261221100848). A read-only live-schema audit confirmed the effects of 20261221100000 (trigger-function client EXECUTE revokes), 20261221110000 (battle invitation and creator playlist RLS policy changes), and 20261221120000 (all 29 expected indexes) are already present, so those three are history-reconciliation candidates rather than missing schema changes. The effects of 20261221130000 are not present: the audio catalogue tables and private tikora-audio bucket are absent. The two hosted-only promotional coin campaign migrations need their source recovered and committed before local/remote migration history is reconciled. Do not apply the MeetWave migration until the migration chain is synchronized and the complete local replay passes.
 
 ## Implemented in the foundation branch
 
@@ -60,8 +60,8 @@ The migration is not applied to production in this delivery. A direct comparison
 |---|---|
 | 01 Repository and architecture audit | Initial inspection complete; additional release inventory required |
 | 02 Technical planning and dependency mapping | Foundation architecture documented |
-| 03 Database architecture and migrations | Migration authored; hosted application blocked pending reconciliation |
-| 04 Backend APIs and service architecture | Core API authored; not deployed |
+| 03 Database architecture and migrations | MeetWave migration authored and passes local replay on current CI run; production application blocked by two hosted-only migration files and an unapplied audio-library migration; three other history gaps have verified schema effects and can be reconciled |
+| 04 Backend APIs and service architecture | Core API, invitation search, moderation and persistent settings actions authored; production Edge Function not deployed |
 | 05 LiveKit authentication and connectivity repair | Code path validates provider; provider credentials still blocked |
 | 06 Meeting creation, joining and lifecycle | Core create/list/join/leave/end authored; not live-verified |
 | 07 Audio and video conferencing | Client media controls authored; real media test pending |
@@ -76,8 +76,8 @@ The migration is not applied to production in this delivery. A direct comparison
 | 16 Settings and preferences | Persistent preferences API and responsive UI implemented for microphone, camera, noise suppression, echo cancellation and screen sharing; broader device, privacy, captions and notification settings pending |
 | 17 Enterprise administration and analytics | Schema foundation only; admin UI and analytics pending |
 | 18 Tikora integration and monetization | Basic app navigation and profile identity; integrations/entitlements pending |
-| 19 Security, performance and end-to-end QA | Static contract checks authored; full test suite and real provider QA pending |
-| 20 PR, merge and deployment | Draft PR only after CI evidence; merge/deploy gated |
+| 19 Security, performance and end-to-end QA | Static MeetWave contracts and responsive browser smoke pass; real provider, two-account media, security review and load tests pending |
+| 20 PR, merge and deployment | PR #322 open; Android build and responsive browser smoke pass on a prior candidate, current full CI/migration replay still running; merge and production deployment gated |
 
 ## Acceptance policy
 
