@@ -6,6 +6,10 @@ const migration = await readFile(
   new URL('../supabase/migrations/20261221002900_phase9_wallet_gift_financial_integrity.sql', import.meta.url),
   'utf8',
 )
+const webhook = await readFile(
+  new URL('../supabase/functions/_shared/paypal-wallet-webhook.ts', import.meta.url),
+  'utf8',
+)
 
 test('Phase 9 preserves existing total coin balances while separating wallet buckets', () => {
   assert.match(migration, /purchased_coins bigint not null default 0/)
@@ -49,4 +53,26 @@ test('gift favourites are owner-scoped and gift studio assets are HTTPS-only', (
   assert.match(migration, /status = 'published'/)
   assert.match(migration, /asset_url ~ '\^https:\/\//)
   assert.match(migration, /admin_save_gift_asset/)
+})
+
+test('PayPal webhooks verify signatures before processing and record deduplicated events', () => {
+  assert.ok(webhook.indexOf('verifyPayPalWebhook') < webhook.indexOf("from('wallet_payment_events')"))
+  assert.match(webhook, /unique event/i)
+  assert.match(migration, /unique\(provider, payment_environment, provider_event_id\)/)
+  assert.match(migration, /processing_started_at timestamptz/)
+})
+
+test('PayPal webhooks only credit completed captures after order and amount matching', () => {
+  assert.match(webhook, /eventType === 'PAYMENT.CAPTURE.COMPLETED'/)
+  assert.match(webhook, /resource.status !== 'COMPLETED'/)
+  assert.match(webhook, /validCurrencyAmount/)
+  assert.match(webhook, /credit_tikora_wallet_topup/)
+})
+
+test('refund, reversal and dispute notifications are stored as auditable cases', () => {
+  assert.match(webhook, /PAYMENT.CAPTURE.REFUNDED/)
+  assert.match(webhook, /PAYMENT.CAPTURE.REVERSED/)
+  assert.match(webhook, /CUSTOMER.DISPUTE\./)
+  assert.match(webhook, /wallet_financial_cases/)
+  assert.match(webhook, /wallet_financial_audit/)
 })
