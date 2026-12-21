@@ -338,8 +338,8 @@ begin
 end;
 $$;
 
-grant select on public.meetwave_meetings, public.meetwave_participants, public.meetwave_messages,
-  public.meetwave_user_settings to authenticated;
+grant select on public.meetwave_meetings, public.meetwave_participants, public.meetwave_messages to authenticated;
+grant select, insert, update on public.meetwave_user_settings to authenticated;
 grant usage, select on sequence public.meetwave_audit_logs_id_seq to service_role;
 
 create or replace function public.meetwave_is_member(p_meeting_id uuid)
@@ -353,7 +353,7 @@ as $meetwave$
     select 1 from public.meetwave_participants p
     where p.meeting_id = p_meeting_id
       and p.user_id = (select auth.uid())
-      and p.status in ('invited', 'waiting', 'joined', 'left')
+      and p.status in ('joined', 'left')
   );
 $meetwave$;
 
