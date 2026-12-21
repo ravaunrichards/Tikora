@@ -69,7 +69,26 @@ jobs:
             exit 1
           fi
 
+      - name: Detect production runtime changes
+        id: scope
+        shell: bash
+        env:
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          DEPLOY=false
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            case "$path" in
+              docs/*|*.md|scripts/check-*.mjs|.github/workflows/*) continue ;;
+              *) DEPLOY=true; break ;;
+            esac
+          done < <(git diff --name-only "$TARGET_SHA^" "$TARGET_SHA")
+          echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
+          echo "Production runtime changes detected: $DEPLOY"
+
       - name: Deploy all configured Render services at the tested commit
+        if: steps.scope.outputs.deploy == 'true'
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_IDS_JSON: ${{ secrets.RENDER_SERVICE_IDS_JSON }}
@@ -135,6 +154,7 @@ jobs:
           version: 3.6.0
 
       - name: Deploy all Supabase Edge Functions
+        if: steps.scope.outputs.deploy == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: wqakxkumflxptmhwktoz
@@ -153,8 +173,12 @@ jobs:
             echo "## Tikora production deployment"
             echo
             echo "- Tested commit: \`$TARGET_SHA\`"
-            echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
-            echo "- Supabase: all repository Edge Functions deployed if the Supabase step passed."
+            if [ "${{ steps.scope.outputs.deploy }}" = "true" ]; then
+              echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
+              echo "- Supabase: all repository Edge Functions deployed if the Supabase step passed."
+            else
+              echo "- Production deployment: skipped safely because this commit changes only documentation, CI checks or workflow definitions."
+            fi
             echo "- Database migrations: intentionally not auto-applied. Production activation documentation identifies pending migrations that require review and sequencing."
             echo "- Provider credentials/configuration: remain in their provider secret stores; this workflow never copies them into source control or browser bundles."
           } >> "$GITHUB_STEP_SUMMARY"
