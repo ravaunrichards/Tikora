@@ -1,0 +1,82 @@
+# MeetWave architecture and delivery record
+
+## Product boundary
+
+MeetWave is a video-conferencing and collaboration feature inside Tikora. Tikora remains the platform brand. Tikora LIVE, including its LiveKit broadcast, co-host and Multi-Guest systems, is a separate product surface and must not be repurposed as MeetWave.
+
+## Existing platform contracts
+
+- React 19, TypeScript, Vite 8 and Capacitor 9 application.
+- Supabase Auth and PostgreSQL 17.
+- LiveKit JS client 2.26.3 in the web/mobile frontend.
+- LiveKit server SDK 2.21.0 in existing Edge Functions.
+- Existing Render services for Tikora web, API gateway, identity, social, messaging, notifications, media, moderation, commerce, admin, LIVE and the isolated LiveKit test console.
+- Existing direct calls use tikora_calls and the existing livekit-token Edge Function. MeetWave must not reuse the direct-call or LIVE room tables.
+
+## Initial architecture
+
+1. MeetWave frontend is a dedicated screen/component in the existing React app.
+2. meetwave-api is an authenticated Supabase Edge Function. It validates the user's Supabase JWT with auth.getUser(), uses service-role access only server-side, and owns meeting lifecycle and LiveKit token issuance.
+3. PostgreSQL MeetWave tables are separate from live_rooms and tikora_calls.
+4. LiveKit rooms use a meetwave- prefixed opaque room name. Participant identities use the opaque Tikora profile UUID.
+5. Meeting media credentials are never exposed to the browser. Participant JWTs are short-lived and scoped to one room.
+6. Meeting recordings must use private storage and the existing Egress pattern only after storage quota, Egress provider and consent requirements are verified.
+7. The existing LiveKit test console remains isolated.
+
+## Database objects introduced in the foundation migration
+
+meetwave_meetings, meetwave_participants, meetwave_invitations, meetwave_messages, meetwave_attachments, meetwave_recordings, meetwave_transcripts, meetwave_breakout_rooms, meetwave_breakout_assignments, meetwave_whiteboards, meetwave_polls, meetwave_poll_responses, meetwave_webinars, meetwave_webinar_registrations, meetwave_attendance, meetwave_organizations, meetwave_teams, meetwave_organization_members, meetwave_user_settings and meetwave_audit_logs.
+
+The migration is not applied to production in this delivery. The repository maintenance record identifies two pre-existing repository migrations that remain pending in the hosted migration history. Do not apply a new migration until that sequence is deliberately reconciled and the complete migration chain has passed the disposable local Supabase replay.
+
+## Implemented in the foundation branch
+
+- Dedicated MeetWave screen and Tikora topbar entry.
+- Instant meeting and scheduled meeting creation.
+- Meeting list and code-based joining.
+- Authenticated meeting lifecycle API: create, list, join, leave, end.
+- Server-side LiveKit project credential check before a join token is issued.
+- Room-scoped, 30-minute LiveKit participant token.
+- Microphone and camera controls, participant video tiles, meeting chat.
+- Database schema and RLS baseline, including a service-role-only row-locked join RPC.
+- CI Deno type-check registration and MeetWave contract checks.
+
+## Known implementation limits and release gates
+
+- The existing production LiveKit provider credentials were previously rejected by the provider. The join path intentionally returns 503 until the correct URL, API key and secret are configured for one LiveKit project.
+- The foundation does not claim production audio/video validation. A real two-account join and bidirectional publish/subscribe test is still required.
+- The migration is committed but not applied to production pending migration-history sequencing.
+- The meeting API function must be deployed only after its migration is applied.
+- The first screen does not yet provide a complete invitation management UI, waiting-room moderation UI, recording consent workflow, recording processing, captions, transcription, webinar registration, breakout controls, whiteboard collaboration, organization administration, billing entitlements or comprehensive MeetWave settings.
+- The current chat endpoint supports authenticated send/list operations but has no Supabase Realtime subscription yet.
+- No end-to-end encryption claim is made.
+- No Render service is created or deployed by this foundation branch. A dedicated service should be justified by measured traffic and isolation requirements, not created before there is a stable backend workload.
+
+## Phase register
+
+| Phase | Status |
+|---|---|
+| 01 Repository and architecture audit | Initial inspection complete; additional release inventory required |
+| 02 Technical planning and dependency mapping | Foundation architecture documented |
+| 03 Database architecture and migrations | Migration authored; hosted application blocked pending reconciliation |
+| 04 Backend APIs and service architecture | Core API authored; not deployed |
+| 05 LiveKit authentication and connectivity repair | Code path validates provider; provider credentials still blocked |
+| 06 Meeting creation, joining and lifecycle | Core create/list/join/leave/end authored; not live-verified |
+| 07 Audio and video conferencing | Client media controls authored; real media test pending |
+| 08 Participant, host and co-host management | Basic host/participant role foundation; moderation/co-host controls pending |
+| 09 Screen sharing and presentations | Pending |
+| 10 Meeting chat and file sharing | Text chat API/UI foundation; attachments and realtime pending |
+| 11 Scheduling, invitations and notifications | Basic scheduling and invitation API foundation; calendar and notifications pending |
+| 12 Breakout rooms and collaboration | Schema foundation only; runtime pending |
+| 13 Recording, storage and playback | Schema foundation only; Egress integration pending |
+| 14 Webinars, events and classrooms | Schema foundation only; runtime pending |
+| 15 Captions, transcription and AI | Schema foundation only; provider integration pending |
+| 16 Settings and preferences | Settings schema foundation only; settings UI/persistence pending |
+| 17 Enterprise administration and analytics | Schema foundation only; admin UI and analytics pending |
+| 18 Tikora integration and monetization | Basic app navigation and profile identity; integrations/entitlements pending |
+| 19 Security, performance and end-to-end QA | Static contract checks authored; full test suite and real provider QA pending |
+| 20 PR, merge and deployment | Draft PR only after CI evidence; merge/deploy gated |
+
+## Acceptance policy
+
+A feature is complete only when its implementation, database migration, security policy, automated tests, real provider test, monitoring and production deployment are verified. A schema table or interface is not evidence that its workflow is operational.
