@@ -71,9 +71,9 @@ async function requestAudioAssetUrl(assetId: string, action: 'preview' | 'downlo
   return url
 }
 
-export async function createAudioPreviewUrl(asset: AudioAsset, expiresIn = 300) {
-  if (!asset.id) throw new Error('A valid audio asset ID is required.')
-  return requestAudioAssetUrl(asset.id, 'preview', expiresIn)
+export async function createAudioPreviewUrl(assetId: string, expiresIn = 300) {
+  if (!assetId) throw new Error('A valid audio asset ID is required.')
+  return requestAudioAssetUrl(assetId, 'preview', expiresIn)
 }
 
 export async function saveAudioPreference(userId: string, category: TikoraAudioCategory, assetId: string | null, enabled = true) {
