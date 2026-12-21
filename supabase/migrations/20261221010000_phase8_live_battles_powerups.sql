@@ -128,8 +128,7 @@ alter table public.live_battle_results enable row level security;
 drop policy if exists "battle invitations visible to participants" on public.live_battle_invitations;
 create policy "battle invitations visible to participants"
 on public.live_battle_invitations for select to authenticated
-using (auth.uid() = inviter_id or auth.uid() = invitee_id
-  or public.can_view_tikora_live_room(room_id));
+using (auth.uid() = inviter_id or auth.uid() = invitee_id);
 drop policy if exists "battle score events visible to room viewers" on public.live_battle_score_events;
 create policy "battle score events visible to room viewers"
 on public.live_battle_score_events for select to authenticated
