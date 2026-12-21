@@ -112,10 +112,8 @@ export function isAudioFormatSupported(mimeType: string, audio?: HTMLAudioElemen
   const normalized = mimeType.toLowerCase().split(';')[0].trim()
   const candidates = AUDIO_MIME_TYPES[normalized]
   if (!candidates) return false
-  return candidates.some(extension => {
-    const type = normalized === 'audio/x-m4a' ? 'audio/mp4' : normalized
-    return audio.canPlayType(type) !== ''
-  })
+  const type = normalized === 'audio/x-m4a' ? 'audio/mp4' : normalized
+  return candidates.length > 0 && audio.canPlayType(type) !== ''
 }
 
 type CachedPreferences = { userId: string; preferences: AudioPreference[]; expiresAt: number }
