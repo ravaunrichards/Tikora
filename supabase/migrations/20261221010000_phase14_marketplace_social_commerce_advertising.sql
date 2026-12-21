@@ -319,7 +319,7 @@ from public.marketplace_seller_profiles
 where account_status='active' and verification_status='verified';
 
 create or replace view public.marketplace_public_products with (security_barrier=true) as
-select p.id,p.seller_id,p.category_id,p.title,p.description,p.price,p.currency_code,p.stock_quantity,p.created_at,p.updated_at
+select p.id,p.seller_id,p.category_id,p.title,p.description,p.price,p.currency_code,p.stock_quantity,greatest(0,p.stock_quantity-p.reserved_quantity) as available_quantity,p.created_at,p.updated_at
 from public.marketplace_products p
 where p.status='active' and public.marketplace_is_public_seller(p.seller_id);
 
