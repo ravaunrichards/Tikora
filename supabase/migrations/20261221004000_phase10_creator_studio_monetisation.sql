@@ -207,7 +207,7 @@ begin
   join public.fan_clubs f on f.id = m.fan_club_id
   where f.creator_id = v_user;
 
-  select coalesce(sum(greatest(l.net_amount_minor - coalesce(a.amount_minor,0),0)),0),
+  select coalesce(sum(greatest(l.net_amount_minor - coalesce(a.amount_minor,0),0)) filter (where l.status = 'available'),0),
          coalesce(sum(l.net_amount_minor) filter (where l.status = 'pending'),0)
     into v_cash_available, v_cash_pending
   from public.creator_cash_ledger l
