@@ -306,39 +306,35 @@ const liveComments: { name: string; text: string }[] = []
 
 
 function Avatar({
-  initials,
-  color,
-  size = 'normal',
-  live = false,
+  initials, color, size = 'normal', live = false, userId,
 }: {
-  initials: string
-  color: string
-  size?: 'small' | 'normal' | 'large' | 'xl'
-  live?: boolean
+  initials: string; color: string; size?: 'small' | 'normal' | 'large' | 'xl'; live?: boolean; userId?: string | null
 }) {
   const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
-  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false)
-  const [fallbackLoadFailed, setFallbackLoadFailed] = useState(false)
-  const imageUrl = avatarLoadFailed || !avatarUrl ? defaultAvatarReference : avatarUrl
-  const showInitials = fallbackLoadFailed
-  return (
-    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
-      {showInitials ? initials : (
-        <img
-          src={imageUrl}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => {
-            if (!avatarLoadFailed) setAvatarLoadFailed(true)
-            else setFallbackLoadFailed(true)
-          }}
-        />
-      )}
-    </span>
-  )
+  const [canonicalUrl, setCanonicalUrl] = useState<string | null>(userId ? null : avatarUrl || null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    setFailed(false)
+    if (!userId || !supabase) { setCanonicalUrl(avatarUrl || null); return () => { active = false } }
+    setCanonicalUrl(null)
+    void (async () => {
+      const { data: profile, error } = await supabase!.from('profiles').select('avatar_path, avatar_url').eq('id', userId).maybeSingle()
+      if (!active) return
+      if (error || !profile) { setCanonicalUrl(avatarUrl || null); return }
+      if (profile.avatar_path) {
+        const { data: signed, error: signError } = await supabase!.storage.from('tikora-media').createSignedUrl(profile.avatar_path, 3600)
+        if (!active) return
+        setCanonicalUrl(!signError && signed?.signedUrl ? signed.signedUrl : profile.avatar_url || avatarUrl || null)
+      } else setCanonicalUrl(profile.avatar_url || avatarUrl || null)
+    })()
+    return () => { active = false }
+  }, [userId, avatarUrl])
+  const showInitials = failed || !canonicalUrl
+  return <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
+    {showInitials ? initials : <img src={canonicalUrl} alt='' loading='lazy' decoding='async' onError={() => setFailed(true)} />}
+  </span>
 }
-
 function TikTokStyleCreateMark() {
   return (
     <svg
@@ -5424,7 +5420,7 @@ function App() {
       <article className="post-card" key={post.id}>
         <div className="post-topline">
           <div className="creator-inline">
-            <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
+            <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} userId={creator.id} /></button>
             <div>
               <button type="button" className="profile-entry-name" onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><strong>{creator.name} </strong><span>{creator.handle} · {post.time}</span></button>
               <small className="post-visibility-tag">{post.visibility === 'private' ? <><TikoraIcon3D name="shield" size={13} /> Private</> : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
@@ -5591,7 +5587,7 @@ function App() {
             <div className="section-heading-row compact"><div><div className="eyebrow">PEOPLE TO KNOW</div><h3>Creators to follow</h3></div></div>
             {homeSuggestedCreators.map((creator) => (
               <div className="suggested-creator" key={creator.id}>
-                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
+                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} userId={creator.id} /></button>
                 <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></button>
                 <button className={followedCreators.includes(creator.id) ? 'follow-small following' : 'follow-small'} onClick={() => toggleFollow(creator.id)}>
                   {followedCreators.includes(creator.id) ? '✓' : '+'}
@@ -5683,7 +5679,7 @@ function App() {
                 <div className={'creator-cover cover-' + index} style={creator.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.08),rgba(7,10,20,.38)),url("' + creator.coverUrl.replace(/"/g, '%22') + '")' } : undefined}>
                   <span className="cover-spark">✦</span>
                   {creator.live && <span className="live-tag"><i /> LIVE</span>}
-                  <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} /></button>
+                  <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} userId={creator.id} /></button>
                 </div>
                 <div className="creator-discovery-copy">
                   <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name} </strong><span>{creator.handle}</span></button>
@@ -6145,7 +6141,7 @@ function App() {
             {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
               <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
               {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
-                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" /></button>
+                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" userId={creator.id} /></button>
                 <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><small>{creator.handle}</small></button>
                 <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
               </div>)}
@@ -6252,7 +6248,7 @@ function App() {
             : relationshipList.error ? <div className="studio-empty" role="alert">{relationshipList.error}</div>
             : relationshipList.profiles.length ? <div className="relationship-list-items">{relationshipList.profiles.map((profile) => (
               <button type="button" className="relationship-list-person" key={profile.id} onClick={() => { setRelationshipList({ title: '', profiles: [], loading: false, error: '' }); void openCreatorProfile(profile.id) }}>
-                <ProfileAvatar name={profile.display_name || profile.username} url={profile.avatar_url} className="relationship-list-avatar" fallbackClassName="relationship-list-avatar" />
+                <ProfileAvatar name={profile.display_name || profile.username} userId={profile.id} url={profile.avatar_url} className="relationship-list-avatar" fallbackClassName="relationship-list-avatar" />
                 <span><strong>{profile.display_name}</strong><small>@{profile.username}</small></span><span className="relationship-list-arrow">View profile →</span>
               </button>
             ))}</div>
@@ -6274,7 +6270,7 @@ function App() {
           <div className={'public-profile-cover profile-wallpaper-' + profile.profileWallpaper + ' profile-theme-' + profile.profileTheme} style={profile.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profile.coverUrl.replace(/"/g, '%22') + '")' } : undefined} />
           <div className="public-profile-identity-layout">
             <div className="public-profile-avatar">
-              <ProfileAvatar name={profile.displayName} url={profile.avatarUrl} />
+              <ProfileAvatar name={profile.displayName} userId={profile.id} url={profile.avatarUrl} />
             </div>
             <div className="public-profile-identity">
               <div className="public-profile-name-line">
@@ -6711,7 +6707,7 @@ function App() {
         {incomingCohostNotifications.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Co-Host invitations</h2></div><span className="period-chip">{incomingCohostNotifications.length} pending</span></div>
           {incomingCohostNotifications.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}>
-            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} />
             <div><strong>{invite.creator.name} invited you as a Co-Host</strong><span>Host composition · Team {invite.team.toUpperCase()}</span></div>
             <button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button>
             <button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button>
@@ -6721,7 +6717,7 @@ function App() {
         {incomingGuestInvites.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Multi-Guest invitations</h2></div><span className="period-chip">{incomingGuestInvites.length} pending</span></div>
           {incomingGuestInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId}>
-            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} />
             <div><strong>{invite.creator.name} invited you to join as a guest</strong><span>{invite.roomTitle} · Expires {new Date(invite.expiresAt).toLocaleTimeString()}</span></div>
             <button className="button button-follow" onClick={() => void respondToGuestInvitation(invite, true)}>Accept</button>
             <button className="pending-decline" onClick={() => void respondToGuestInvitation(invite, false)}>Decline</button>
@@ -7276,7 +7272,7 @@ function App() {
               {!participants.some((item) => item.role === 'Guest') && <div className="studio-empty">No guests have joined this LIVE yet.</div>}
             </div>
             {guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending') && <div className="pending-invites-panel"><div className="eyebrow">WAITING FOR A RESPONSE</div>
-              {guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').map((invite) => <div className="pending-cohost-row" key={invite.invitationId}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Multi-Guest invitation pending</span></div><span className="status-pill">Pending</span><button className="pending-decline" onClick={() => void removeMultiGuest(invite.creator.id)}>Cancel</button></div>)}
+              {guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').map((invite) => <div className="pending-cohost-row" key={invite.invitationId}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Multi-Guest invitation pending</span></div><span className="status-pill">Pending</span><button className="pending-decline" onClick={() => void removeMultiGuest(invite.creator.id)}>Cancel</button></div>)}
             </div>}
             <div className="search-box cohost-search"><TikoraIcon3D name="search" size={19} /><input value={guestSearch} onChange={(event) => setGuestSearch(event.target.value)} placeholder="Find a creator to invite as a guest" /></div>
             <div className="cohost-creator-list">
@@ -7305,8 +7301,8 @@ function App() {
               {participants.filter((participant) => participant.role === 'Co-host').map((participant) => <div className="pending-cohost-row" key={participant.id}><Avatar initials={participant.initials} color={participant.color} size="small" /><div><strong>{participant.name}</strong><span>Active Co-Host · Team {participant.team.toUpperCase()}</span></div>{activeRoom.isMine && <button className="pending-decline" onClick={() => void removeCoHost(participant.id)}>Remove</button>}</div>)}
               {!participants.some((participant) => participant.role === 'Co-host') && <div className="studio-empty">No co-hosts have joined this LIVE yet.</div>}
             </div>
-            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
-            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
+            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
+            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
             <div className="cohost-creator-list">
               {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
               {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
@@ -7326,7 +7322,7 @@ function App() {
         </div>
         {commentImageUrl && <div className="comment-attachment-preview"><img src={commentImageUrl} alt="Comment attachment preview" /><span>{commentImageName}</span><button onClick={() => { setCommentImageUrl(''); setCommentImageName('') }}>Remove</button></div>}
         {commentEmojiOpen && <div className="comment-emoji-picker">{['❤️','😂','🔥','😍','👏','🎉','💗','✨','🙌','🌹','💯','🥰'].map((emoji) => <button key={emoji} onClick={() => setPostCommentDraft((current) => current + emoji)}>{emoji}</button>)}</div>}
-        {commentMentionOpen && <div className="comment-mention-picker">{creators.slice(0,5).map((creator) => <button key={creator.id} onClick={() => { setPostCommentDraft((current) => current + ' ' + creator.handle + ' '); setCommentMentionOpen(false) }}><Avatar initials={creator.initials} color={creator.color} size="small" />{creator.handle}</button>)}</div>}
+        {commentMentionOpen && <div className="comment-mention-picker">{creators.slice(0,5).map((creator) => <button key={creator.id} onClick={() => { setPostCommentDraft((current) => current + ' ' + creator.handle + ' '); setCommentMentionOpen(false) }}><Avatar initials={creator.initials} color={creator.color} size="small" userId={creator.id} />{creator.handle}</button>)}</div>}
         <form className="comment-composer" onSubmit={addPostComment}>
           <input value={postCommentDraft} onChange={(event) => setPostCommentDraft(event.target.value)} placeholder="Add comment…" />
           <div className="comment-composer-tools">
