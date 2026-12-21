@@ -276,7 +276,7 @@ language plpgsql security definer
 set search_path = public
 set row_security = off
 as $$
-declare v_b public.live_battles%rowtype; v_p public.live_battle_powerups%rowtype; v_team text; v_score_a bigint; v_score_b bigint; v_seq bigint; v_use uuid;
+declare v_b public.live_battles%rowtype; v_p public.live_battle_powerups%rowtype; v_team text; v_score_a bigint; v_score_b bigint; v_seq bigint; v_use uuid; v_level integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select * into v_b from public.live_battles where id=p_battle_id for update;
@@ -286,7 +286,7 @@ begin
   if v_team is null then raise exception 'Only match participants can use Power-Ups'; end if;
   select * into v_p from public.live_battle_powerups where id=p_powerup_id and enabled;
   if not found then raise exception 'Power-Up is unavailable'; end if;
-  if v_p.min_participant_level>1 then raise exception 'Participant level requirement not met'; end if;
+  if v_level<v_p.min_participant_level then raise exception 'Participant level requirement not met'; end if;
   if exists(select 1 from public.live_battle_powerup_uses where battle_id=p_battle_id and actor_id=auth.uid() and powerup_id=p_powerup_id and created_at>now()-interval '60 seconds') then
     raise exception 'Power-Up is on cooldown';
   end if;
