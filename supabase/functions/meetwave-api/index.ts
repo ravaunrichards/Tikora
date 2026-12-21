@@ -361,9 +361,6 @@ Deno.serve(async (request: Request) => {
       startCameraOff: (value) => typeof value === 'boolean',
       noiseSuppression: (value) => typeof value === 'boolean',
       echoCancellation: (value) => typeof value === 'boolean',
-      showCaptions: (value) => typeof value === 'boolean',
-      allowPrivateChat: (value) => typeof value === 'boolean',
-      meetingNotifications: (value) => typeof value === 'boolean',
       screenShareEnabled: (value) => typeof value === 'boolean',
     }
     const preferences: Record<string, boolean> = {}
