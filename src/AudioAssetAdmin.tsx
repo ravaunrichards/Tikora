@@ -157,7 +157,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
       <div className="audio-admin-filters">
         <input aria-label="Search assets" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search title or source" />
         <select aria-label="Filter category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.category_id} value={c.category_id}>{c.display_name}</option>)}</select>
-        <select aria-label="Filter status" value={status} onChange={e=>setStatus(e.target.value)}>{['all','pending','verified','rejected','active','inactive','quarantined','withdrawn','unavailable'].map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select>
+        <select aria-label="Filter status" value={status} onChange={e=>setStatus(e.target.value)}>{['all','pending','approved','verified','rejected','active','inactive','quarantined','withdrawn','unavailable'].map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select>
         <button type="button" className="button button-soft" disabled={busy} onClick={()=>void refresh()}>Refresh</button>
       </div>
       <div className="audio-admin-layout">
