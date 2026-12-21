@@ -572,6 +572,7 @@ begin
  on conflict(provider_case_id) do update set status=excluded.status,reason=excluded.reason,amount=excluded.amount,currency_code=excluded.currency_code,provider_payload=excluded.provider_payload,updated_at=now()
  returning id into v_id;
  update public.marketplace_orders set status='disputed',updated_at=now() where id=p_order_id and status not in ('refunded','cancelled');
+ update public.marketplace_seller_settlements set status='held' where order_item_id in (select id from public.marketplace_order_items where order_id=p_order_id) and status in ('pending','eligible');
  return v_id;
 end; $$;
 
@@ -1517,6 +1518,7 @@ begin
  if p_status='lost' then
   update public.marketplace_seller_settlements set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status<>'paid';
   update public.marketplace_affiliate_commissions set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id);
+  update public.marketplace_orders set status='refunded',updated_at=now() where id=v_order_id;
  elsif not exists(select 1 from public.marketplace_disputes where order_id=v_order_id and status in ('open','under_review')) then
   update public.marketplace_seller_settlements set status='pending' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status='held';
   update public.marketplace_orders set status=case when not exists(select 1 from public.marketplace_order_items where order_id=v_order_id and fulfillment_status<>'delivered') then 'delivered' else 'paid' end,updated_at=now() where id=v_order_id and status='disputed';
