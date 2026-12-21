@@ -275,3 +275,14 @@ test('public client roles cannot truncate, alter triggers, or maintain public ta
   assert.ok(migration.includes("a.privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')"));
   assert.ok(migration.includes('raise exception'));
 });
+
+test('Render deployment validates every service branch before sending deploy requests', () => {
+  const workflow = read('.github/workflows/deploy.yml');
+  const preflight = workflow.indexOf('const services = await Promise.all(unique.map(async id => {');
+  const deployRequest = workflow.indexOf("method: 'POST'");
+  assert.ok(preflight >= 0, 'Render deployment must preflight every configured service');
+  assert.ok(deployRequest > preflight, 'No Render deployment request may be sent before all services pass preflight');
+  assert.match(workflow, /service\.branch !== 'main'/, 'Render services must match the CI-tested main branch');
+  assert.match(workflow, /service\.repo !== expectedRepo/, 'Render services must use the Tikora repository');
+  assert.match(workflow, /Refusing partial production deployment/, 'Branch mismatches must fail before any partial deploy');
+});

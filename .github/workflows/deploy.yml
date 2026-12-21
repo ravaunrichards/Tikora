@@ -84,8 +84,34 @@ jobs:
             throw new Error('RENDER_SERVICE_IDS_JSON must be a non-empty JSON array of Render service IDs');
           }
           const unique = [...new Set(ids)];
-          for (const id of unique) {
-            const response = await fetch(`https://api.render.com/v1/services/${encodeURIComponent(id)}/deploys`, {
+          const expectedRepo = `https://github.com/${process.env.GITHUB_REPOSITORY}`;
+
+          // Validate every service before sending any deployment request. Tikora's
+          // Render services must all point at the exact main commit tested by CI.
+          const services = await Promise.all(unique.map(async id => {
+            const response = await fetch(`https://api.render.com/v1/services/${encodeURIComponent(id)}`, {
+              headers: { authorization: `Bearer ${process.env.RENDER_API_KEY}` }
+            });
+            if (!response.ok) {
+              const body = (await response.text()).slice(0, 1000);
+              throw new Error(`Render service preflight failed for ${id} (HTTP ${response.status}): ${body}`);
+            }
+            const service = await response.json();
+            return { id, name: service.name, branch: service.branch, repo: service.repo };
+          }));
+
+          const mismatches = services.filter(service =>
+            service.branch !== 'main' || service.repo !== expectedRepo
+          );
+          if (mismatches.length) {
+            const details = mismatches.map(service =>
+              `${service.name ?? service.id}: branch=${service.branch ?? 'unknown'}, repo=${service.repo ?? 'unknown'}`
+            ).join('; ');
+            throw new Error(`Refusing partial production deployment. Every Render service must use main and ${expectedRepo}. Mismatches: ${details}`);
+          }
+
+          for (const service of services) {
+            const response = await fetch(`https://api.render.com/v1/services/${encodeURIComponent(service.id)}/deploys`, {
               method: 'POST',
               headers: {
                 authorization: `Bearer ${process.env.RENDER_API_KEY}`,
@@ -95,12 +121,12 @@ jobs:
             });
             if (!response.ok) {
               const body = (await response.text()).slice(0, 1000);
-              throw new Error(`Render deployment request failed for service ${id} (HTTP ${response.status}): ${body}`);
+              throw new Error(`Render deployment request failed for service ${service.id} (HTTP ${response.status}): ${body}`);
             }
             const deploy = await response.json();
-            console.log(`Deployment requested for Render service ${id}; deploy ID: ${deploy.id ?? 'accepted'}`);
+            console.log(`Deployment requested for Render service ${service.id}; deploy ID: ${deploy.id ?? 'accepted'}`);
           }
-          console.log(`Deployment requests accepted for ${unique.length} Render services at ${process.env.TARGET_SHA}.`);
+          console.log(`Deployment requests accepted for ${services.length} Render services at ${process.env.TARGET_SHA}.`);
           NODE
 
       - name: Set up Supabase CLI
@@ -132,3 +158,5 @@ jobs:
             echo "- Database migrations: intentionally not auto-applied. Production activation documentation identifies pending migrations that require review and sequencing."
             echo "- Provider credentials/configuration: remain in their provider secret stores; this workflow never copies them into source control or browser bundles."
           } >> "$GITHUB_STEP_SUMMARY"
+
+# Branch-alignment preflight is intentionally required before production deploys.
