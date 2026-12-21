@@ -16,6 +16,7 @@ const err=(value:any)=>value?.message||String(value||'Request failed')
 export default function Phase14Marketplace({session,onNotify}:Props){
  const [tab,setTab]=useState<'shop'|'cart'|'orders'|'seller'|'affiliate'|'ads'>('shop')
  const [products,setProducts]=useState<Product[]>([])
+ const [productMedia,setProductMedia]=useState<Record<string,{url:string;type:string}[]>>({})
  const [categories,setCategories]=useState<Category[]>([])
  const [cart,setCart]=useState<CartRow[]>([])
  const [orders,setOrders]=useState<Order[]>([])
@@ -57,6 +58,13 @@ export default function Phase14Marketplace({session,onNotify}:Props){
    ])
    if(p.error)throw p.error
    setProducts(p.data??[]);setCategories(c.data??[]);setCart(cartResult.data??[]);setOrders(orderResult.data??[])
+   const productIds=(p.data??[]).map((row:any)=>row.id)
+   if(productIds.length){
+    const mediaResult=await db.from('marketplace_product_media').select('product_id,storage_path,media_type,position').in('product_id',productIds).order('position')
+    const mediaMap:Record<string,{url:string;type:string}[]>={}
+    for(const row of mediaResult.data??[]){const signed=await supabase!.storage.from('tikora-marketplace-media').createSignedUrl(row.storage_path,3600);if(signed.data?.signedUrl)(mediaMap[row.product_id]??=[]).push({url:signed.data.signedUrl,type:row.media_type})}
+    setProductMedia(mediaMap)
+   }else setProductMedia({})
    setSeller(sellerResult.data??null);setSellerItems(itemsResult.data??[]);setAdvertiser(advertiserResult.data??null);setCampaigns(campaignResult.data??[])
    if(sellerResult.data)setSellerDraft({store_name:sellerResult.data.store_name,store_slug:sellerResult.data.store_slug,bio:sellerResult.data.bio??'',paypal_email:sellerResult.data.paypal_email??''})
    if(advertiserResult.data)setAdvertiserDraft({business_name:advertiserResult.data.business_name,website_url:advertiserResult.data.website_url??''})
@@ -192,7 +200,7 @@ export default function Phase14Marketplace({session,onNotify}:Props){
   {tab==='shop'&&<section>
    <div className="phase14-search"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products and stores"/><select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
    <label className="phase14-referral">Affiliate code (optional)<input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase())} placeholder="Creator referral code"/></label>
-   <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art"> <span>TK</span></div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.stock_quantity-p.reserved_quantity)} available</small><button disabled={!signedIn||busy||p.stock_quantity<=p.reserved_quantity} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
+   <div className="phase14-product-grid">{filtered.map(p=><article className="phase14-product" key={p.id}><div className="phase14-product-art">{productMedia[p.id]?.[0]?.type==='video'?<video src={productMedia[p.id][0].url} controls preload="metadata"/>:productMedia[p.id]?.[0]?.url?<img src={productMedia[p.id][0].url} alt={p.title}/>:<span>TK</span>}</div><div className="phase14-product-copy"><span className="phase14-pill">Tikora Marketplace</span><h3>{p.title}</h3><p>{p.description||'Discover this creator marketplace listing.'}</p><strong>{money(p.price,p.currency_code)}</strong><small>{Math.max(0,p.stock_quantity-p.reserved_quantity)} available</small><button disabled={!signedIn||busy||p.stock_quantity<=p.reserved_quantity} onClick={()=>void addToCart(p.id)}>Add to cart</button></div></article>)}</div>
    {!filtered.length&&<div className="phase14-empty">No products match this search yet.</div>}
   </section>}
   {tab==='cart'&&<section className="phase14-panel"><h2>Your shopping cart</h2>{cart.map(row=><div className="phase14-line" key={row.id}><span>{row.product?.title||'Unavailable product'} × {row.quantity}</span><strong>{row.product?money(Number(row.product.price)*row.quantity,row.product.currency_code):'—'}</strong></div>)}<div className="phase14-total"><span>Estimated total</span><strong>{money(cartTotal,cart[0]?.product?.currency_code||'USD')}</strong></div>
