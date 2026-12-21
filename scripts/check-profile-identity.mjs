@@ -23,7 +23,7 @@ assert.match(app, /\{profileBio\}/, 'Profile heading must render the account bio
 assert.match(app, /select\('id, username, display_name, avatar_url, avatar_path, bio, cover_url, cover_path'\)[\s\S]{0,260}\.neq\('id', account\.user\.id\)/, 'Creator discovery must use Tikora profiles, cover media and exclude the current account')
 assert.match(data, /defaultAvatarReference = '\/assets\/reference-selected\/avatars\/default-profile-avatar-3d\.svg'/, 'Missing profile photos must use Tikora’s neutral default avatar')
 assert.match(app, /select\('avatar_path, avatar_url'\)[\s\S]*createSignedUrl\(profile\.avatar_path, 3600\)/, 'App avatars must resolve the canonical uploaded profile image from the profile storage path')
-assert.match(app, /function Avatar\([\s\S]*?userId\?: string \| null[\s\S]*?select\('avatar_path, avatar_url'\)[\s\S]*?setCanonicalUrl\(true/, 'App avatars must resolve profile photos by user ID and use initials if the canonical image is unavailable')
+assert.match(app, /function Avatar\([\s\S]*?userId\?: string \| null[\s\S]*?select\('avatar_path, avatar_url'\)[\s\S]*?setCanonicalUrl\(!signError/, 'App avatars must resolve profile photos by user ID and use initials if the canonical image is unavailable')
 
 const heroStart = app.indexOf("<section className={'profile-hero")
 assert.notEqual(heroStart, -1, 'Reference-matched profile hero must exist')
