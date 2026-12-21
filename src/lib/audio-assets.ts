@@ -185,10 +185,8 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
     player.load()
     activeCategory = category
     await player.play()
-    if (sequence !== playbackSequence) {
-      player.pause()
-      return false
-    }
+    // A newer request owns the shared element now; never pause its playback.
+    if (sequence !== playbackSequence) return false
     return true
   } catch {
     // Optional cues never block a message, notification, gift, or call action.
