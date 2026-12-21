@@ -1630,6 +1630,7 @@ export type Database = {
       live_battles: {
         Row: {
           ended_at: string | null
+          ends_at: string | null
           id: string
           room_id: string
           started_at: string
@@ -1642,6 +1643,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ended_at?: string | null
+          ends_at?: string | null
           id?: string
           room_id: string
           started_at?: string
@@ -1653,6 +1655,7 @@ export type Database = {
         }
         Update: {
           ended_at?: string | null
+          ends_at?: string | null
           id?: string
           room_id?: string
           started_at?: string
@@ -3824,6 +3827,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_tikora_live_match: { Args: { p_battle_type?: string; p_duration_seconds?: number; p_room_id: string; p_scheduled_at?: string | null }; Returns: string }
+      invite_tikora_live_match_participant: { Args: { p_battle_id: string; p_invitee_id: string; p_team?: string }; Returns: string }
+      respond_tikora_live_match_invitation: { Args: { p_accept: boolean; p_invitation_id: string }; Returns: Json }
+      use_tikora_live_battle_powerup: { Args: { p_battle_id: string; p_powerup_id: string }; Returns: Json }
+
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_accounts: {
         Args: { p_search?: string }
