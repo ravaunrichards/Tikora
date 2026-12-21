@@ -8,6 +8,10 @@ on:
       - 'src/audio-asset-admin.css'
       - 'supabase/functions/audio-catalog-api/index.ts'
       - 'supabase/migrations/20261221160000_audio_asset_management.sql'
+      - 'supabase/migrations/20261221170000_audio_security_performance.sql'
+      - 'supabase/functions/audio-asset-access/index.ts'
+      - 'tests/audio-security-performance-contract.test.mjs'
+      - 'docs/audio/PHASE_15_SECURITY_PERFORMANCE.md'
       - 'src/App.tsx'
       - 'src/CallCenter.tsx'
       - 'src/InboxTools.tsx'
@@ -38,6 +42,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run audio service contract tests
-        run: node --test tests/audio-service-contract.test.mjs tests/audio-playback-contract.test.mjs tests/audio-asset-management-contract.test.mjs
+        run: node --test tests/audio-service-contract.test.mjs tests/audio-playback-contract.test.mjs tests/audio-asset-management-contract.test.mjs tests/audio-security-performance-contract.test.mjs
       - name: Type-check application
         run: npm run typecheck
