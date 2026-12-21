@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression]
+    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final]
   pull_request:
-    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs]
+    branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final]
 
 permissions:
   contents: read
@@ -200,6 +200,13 @@ jobs:
 
       - name: Validate Phase 12 verification, LIVE PRO and badge progression
         run: npm run check:phase12
+
+      - name: Validate Phase 13 teams, Rangers, streaks and achievements
+        run: npm run check:phase13
+
+      - name: Validate Phase 14 marketplace, social commerce and advertising
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
+        run: npm run check:phase14
 
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization
