@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import { playPreferredAudio, stopPreferredAudio } from './lib/audio-assets'
 
 type CallRow = {
   id: string
@@ -41,6 +42,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const joinedCallRef = useRef<string | null>(null)
   const joiningRef = useRef(false)
   const handledCallRequestRef = useRef<string | null>(null)
+  const ringingCallIdRef = useRef<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -168,6 +170,21 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [calls, joinCall, session])
 
   useEffect(() => {
+    const userId = session?.user.id
+    const incoming = userId
+      ? calls.find((call) => call.callee_id === userId && call.status === 'ringing')
+      : undefined
+    if (!incoming) {
+      if (ringingCallIdRef.current) stopPreferredAudio()
+      ringingCallIdRef.current = null
+      return
+    }
+    if (ringingCallIdRef.current === incoming.id) return
+    ringingCallIdRef.current = incoming.id
+    void playPreferredAudio(incoming.call_type === 'video' ? 'video_call_ringtones' : 'ringtones')
+  }, [calls, session?.user.id])
+
+  useEffect(() => {
     if (!currentCall) return
     const stillActive = calls.some((call) => call.id === currentCall.id)
     if (!stillActive) void leaveRoom()
@@ -198,6 +215,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [remoteAudioTrack, currentCall])
 
   useEffect(() => () => {
+    stopPreferredAudio()
+    ringingCallIdRef.current = null
     const room = roomRef.current
     roomRef.current = null
     if (room) void room.disconnect()

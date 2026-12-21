@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import { playPreferredAudio } from './lib/audio-assets'
 
 export type InboxPreferences = {
   mutedMessages: boolean
@@ -19,8 +20,7 @@ export const defaultInboxPreferences: InboxPreferences = {
 
 const emotes = ['😀', '😂', '🥹', '😍', '🥰', '😘', '😎', '🤔', '😭', '😅', '🙌', '👏', '❤️', '🧡', '💛', '💚', '💙', '💜', '💯', '🔥', '✨', '🎉', '🌹', '🇯🇲']
 
-export function playInboxAlertTone(tone: InboxPreferences['alertTone']) {
-  if (tone === 'off') return
+function playFallbackInboxAlertTone(tone: Exclude<InboxPreferences['alertTone'], 'off'>) {
   const AudioContextConstructor = window.AudioContext
   if (!AudioContextConstructor) return
   const context = new AudioContextConstructor()
@@ -37,6 +37,13 @@ export function playInboxAlertTone(tone: InboxPreferences['alertTone']) {
   oscillator.start()
   oscillator.stop(context.currentTime + 0.2)
   oscillator.onended = () => { void context.close() }
+}
+
+export function playInboxAlertTone(tone: InboxPreferences['alertTone']) {
+  if (tone === 'off') return
+  void playPreferredAudio('messages').then((played) => {
+    if (!played) playFallbackInboxAlertTone(tone)
+  }).catch(() => playFallbackInboxAlertTone(tone))
 }
 
 export default function InboxTools({

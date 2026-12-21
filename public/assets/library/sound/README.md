@@ -1,10 +1,11 @@
 # Sound
 
-Sound effects, music and audio assets. No standalone audio files exist in the supplied sources yet.
+## Status: catalogue foundation implemented; assets still required
 
-- Collection ID: `sound`
-- Indexed upstream assets: 0
-- Status: needs-assets
-- Sources: [Reference](https://github.com/ravaunrichards/Reference) and [Temporary-Reference](https://github.com/ravaunrichards/Temporary-Reference)
+No standalone real audio recordings are currently indexed or installed. Do not count synthesized interface cues as authentic audio.
 
-No matching standalone source media is currently indexed. This folder intentionally contains documentation only. Add real approved assets when available; do not create placeholders.
+The production catalogue and secure private storage contract are defined in `supabase/migrations/20261221130000_unified_real_audio_library.sql`. The user-facing browser is integrated into Settings and Privacy through `src/AudioLibrary.tsx`.
+
+An asset may appear in the user library only after an operator has verified the individual source page and licence, downloaded the original file lawfully, checked its decoded audio properties and SHA-256, and recorded the provenance metadata. The database activation constraint blocks publication until verification, commercial-use and redistribution permissions, and required timestamps are present.
+
+See [Real Audio Library operations](../../../../docs/REAL_AUDIO_LIBRARY.md) for acceptance requirements and remaining work.

@@ -28,6 +28,7 @@ const expectedJwt = {
   'livekit-recording': true,
   'livekit-recording-webhook': false,
   'livekit-token': false,
+  'livekit-test-session': false,
   'manage-live-participant': false,
   'paypal-capture-order': true,
   'paypal-create-order': true,
