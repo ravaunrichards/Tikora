@@ -18,6 +18,7 @@ import Phase14CommerceAdmin from './Phase14CommerceAdmin'
 import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
+import AdminDepartmentAccess from './AdminDepartmentAccess'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -57,7 +58,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'diagnostics' | 'gift-studio' | 'creator-monetization' | 'rangers' | 'commerce'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'diagnostics' | 'gift-studio' | 'creator-monetization' | 'rangers' | 'commerce' | 'department-access'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -213,6 +214,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
+      { id: 'department-access' as const, label: 'Department access' },
       { id: 'supabase' as const, label: 'Supabase Control' },
       { id: 'livekit' as const, label: 'LiveKit Control' },
       { id: 'render' as const, label: 'Render Control' },
@@ -283,6 +285,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       </tbody></table></div>
     </div>}
 
+    {tab === 'department-access' && role === 'super_admin' && <AdminDepartmentAccess />}
     {tab === 'administrators' && role === 'super_admin' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Administrator access</h2><p>Grant, change or revoke administrative roles for verified Tikora accounts.</p></div></div>
       <form className="admin-role-form" onSubmit={updateAdminRole}>
