@@ -568,26 +568,41 @@ function findRemoteVideoTrack(room: Room, identity: string): Track | null {
 function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: string }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState<Track | null>(null)
+  const [isConnected, setIsConnected] = useState(() => room.remoteParticipants.has(identity))
 
   useEffect(() => {
-    const syncTrack = () => setTrack(findRemoteVideoTrack(room, identity))
+    const syncTrack = () => {
+      setIsConnected(room.remoteParticipants.has(identity))
+      setTrack(findRemoteVideoTrack(room, identity))
+    }
     const onSubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
-      if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) setTrack(nextTrack)
+      if (participant.identity === identity) {
+        setIsConnected(true)
+        if (nextTrack.kind === Track.Kind.Video) setTrack(nextTrack)
+      }
     }
     const onUnsubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
       if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) syncTrack()
     }
+    const onConnected = (participant: { identity: string }) => {
+      if (participant.identity === identity) syncTrack()
+    }
     const onDisconnected = (participant: { identity: string }) => {
-      if (participant.identity === identity) setTrack(null)
+      if (participant.identity === identity) {
+        setIsConnected(false)
+        setTrack(null)
+      }
     }
 
     room.on(RoomEvent.TrackSubscribed, onSubscribed)
     room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+    room.on(RoomEvent.ParticipantConnected, onConnected)
     room.on(RoomEvent.ParticipantDisconnected, onDisconnected)
     syncTrack()
     return () => {
       room.off(RoomEvent.TrackSubscribed, onSubscribed)
       room.off(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+      room.off(RoomEvent.ParticipantConnected, onConnected)
       room.off(RoomEvent.ParticipantDisconnected, onDisconnected)
     }
   }, [room, identity])
@@ -616,8 +631,10 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     }
   }, [track])
 
-  if (!track) return null
-  return <div className="livekit-participant-video" ref={containerRef} aria-label={identity + ' live video'} />
+  return <>
+    {track && <div className="livekit-participant-video" ref={containerRef} aria-label={identity + ' live video'} />}
+    {!isConnected && <span className="livekit-participant-reconnecting" role="status">Host reconnecting…</span>}
+  </>
 }
 
 function LiveKitRemoteStage({ room }: { room: Room }) {
@@ -859,6 +876,7 @@ function App() {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
+  const [liveConnectionStatus, setLiveConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected')
   const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
@@ -869,6 +887,28 @@ function App() {
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
   const [landscapeModeActive, setLandscapeModeActive] = useState(false)
+
+  useEffect(() => {
+    if (!liveKitRoom) {
+      setLiveConnectionStatus('disconnected')
+      return
+    }
+    setLiveConnectionStatus('connected')
+    const onReconnecting = () => setLiveConnectionStatus('reconnecting')
+    const onReconnected = () => {
+      setLiveConnectionStatus('connected')
+      if (activeRoom?.id) void refreshLiveParticipants(activeRoom.id)
+    }
+    const onDisconnected = () => setLiveConnectionStatus('disconnected')
+    liveKitRoom.on(RoomEvent.Reconnecting, onReconnecting)
+    liveKitRoom.on(RoomEvent.Reconnected, onReconnected)
+    liveKitRoom.on(RoomEvent.Disconnected, onDisconnected)
+    return () => {
+      liveKitRoom.off(RoomEvent.Reconnecting, onReconnecting)
+      liveKitRoom.off(RoomEvent.Reconnected, onReconnected)
+      liveKitRoom.off(RoomEvent.Disconnected, onDisconnected)
+    }
+  }, [liveKitRoom, activeRoom?.id])
   const [battle, setBattle] = useState(false)
   const [backendBattleId, setBackendBattleId] = useState<string | null>(null)
   const [battleScore, setBattleScore] = useState(demoMode ? { a: 529, b: 218 } : { a: 0, b: 0 })
@@ -6782,6 +6822,8 @@ function App() {
           )}
           <div className="room-workspace">
             <div className="room-stage-area">
+              {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
+              {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
               {activeRoom.mode !== 'Audio only' && liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
                 <div className="gift-celebration-halo" />
@@ -6803,10 +6845,10 @@ function App() {
                 </div>)}
               </div>
               
-              {!multiGuestEnabled && (activeRoom.mode === 'Audio only' ? (
+              {(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host') && (activeRoom.mode === 'Audio only' ? (
                 <section className="audio-only-live-stage" aria-label="Audio-only LIVE participant seats">
                   <div className="audio-only-seat-list">
-                    {participants.filter((participant) => participant.initials !== '+').map((participant) => (
+                    {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').map((participant) => (
                       <div className="audio-only-seat" key={participant.id}>
                         <div className="audio-only-seat-avatar">
                           <span>{participant.initials}</span>
@@ -6869,19 +6911,26 @@ function App() {
               {multiGuestEnabled && (
                 <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-')} aria-label={layout + ' LIVE participant grid'}>
                   <div className="multi-guest-stage-heading">
-                    <strong>LIVE STAGE · {layout.toUpperCase()}</strong>
-                    <span>{Math.min(participants.filter((participant) => participant.initials !== '+').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} seats occupied</span>
+                    <strong>MULTI-GUEST · {layout.toUpperCase()}</strong>
+                    <span>{(() => {
+                      const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
+                      const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
+                      const guestCount = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+').length
+                      return coHostSessionActive
+                        ? Math.min(guestCount, Math.max(0, capacity - 1)) + ' / ' + Math.max(0, capacity - 1) + ' guest seats'
+                        : Math.min(guestCount + 1, capacity) + ' / ' + capacity + ' total seats'
+                    })()}</span>
                   </div>
                   <div className="multi-guest-stage-grid">
                     {(() => {
-                      const seatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                      const primaryHost = participants.find((participant) => participant.role === 'Host')
-                        ?? (activeRoom.isMine ? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest') : undefined)
-                      const coHosts = participants.filter((participant) => participant.role === 'Co-host' && participant.initials !== '+' && participant.id !== primaryHost?.id)
+                      const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
+                      const totalSeatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
+                      const seatCapacity = coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity
+                      const primaryHost = coHostSessionActive ? undefined : (participants.find((participant) => participant.role === 'Host')
+                        ?? (activeRoom.isMine ? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest') : undefined))
                       const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
                       const orderedParticipants = [
                         ...(primaryHost ? [primaryHost] : []),
-                        ...coHosts,
                         ...guests,
                       ].slice(0, seatCapacity)
 
@@ -6929,7 +6978,14 @@ function App() {
                 </section>
               )}
               {multiGuestEnabled
-                ? <div className="stage-caption"><span className="pulse-dot" /> {Math.min(participants.filter((participant) => participant.initials !== '+').length, guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit))} LIVE participants · one {layout} layout</div>
+                ? <div className="stage-caption"><span className="pulse-dot" /> {(() => {
+                    const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
+                    const guestCount = participants.filter((participant) => participant.role === 'Guest').length
+                    const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
+                    return coHostSessionActive
+                      ? guestCount + ' independent Multi-Guest participants · Co-Hosts remain on their own host stage'
+                      : Math.min(guestCount + 1, capacity) + ' LIVE participants · one ' + layout + ' layout'
+                  })()}</div>
                 : activeRoom.mode === 'Audio only'
                   ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · {participants.filter((participant) => participant.role === 'Guest').length} guest participants</div>
                   : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, cohostMigration, guestMigration, hardeningMigration, token, manager, docs, invitationRealtimeMigration] = await Promise.all([
+const [app, cohostMigration, guestMigration, hardeningMigration, token, manager, docs, invitationRealtimeMigration, phase7Migration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('supabase/migrations/20261216050817_007_live_chat_and_cohost_formats.sql', 'utf8'),
   readFile('supabase/migrations/20261216050823_010_live_multi_guest.sql', 'utf8'),
@@ -10,6 +10,7 @@ const [app, cohostMigration, guestMigration, hardeningMigration, token, manager,
   readFile('supabase/functions/manage-live-participant/index.ts', 'utf8'),
   readFile('docs/LIVE_PARTICIPATION_REFERENCE_MAP.md', 'utf8'),
   readFile('supabase/migrations/20261219093003_cohost_invitation_realtime_publication.sql', 'utf8'),
+  readFile('supabase/migrations/20261220235900_phase7_independent_cohost_capacity.sql', 'utf8'),
 ])
 
 assert.ok(
@@ -62,6 +63,10 @@ for (const snippet of [
   assert.ok(guestMigration.includes(snippet), 'Missing Multi-Guest-only database flow: ' + snippet)
 }
 assert.ok(hardeningMigration.includes('set_tikora_multi_guest_settings'))
+assert.ok(phase7Migration.includes('send_tikora_cohost_invitation'))
+assert.ok(phase7Migration.includes('respond_to_tikora_cohost_invitation') === false, 'Phase 7 must preserve the existing invitation acceptance contract')
+assert.ok(phase7Migration.includes('drop trigger if exists enforce_tikora_cohost_unified_seat_capacity'))
+assert.ok(!phase7Migration.includes('v_pending_cohosts') && !phase7Migration.includes('v_cohosts'), 'Co-Host capacity must not be coupled to Multi-Guest seats')
 assert.ok(/Multi-Guest participants are never accepted\s*-- into the Co-Host table/.test(hardeningMigration), 'Migration hardening must prohibit cross-role acceptance')
 
 // A user can publish only after membership is verified in the correct role table.
@@ -106,4 +111,4 @@ assert.ok(manager.includes('isPlaceholderCredential(livekitUrl)'), 'Participant 
 assert.ok(manager.includes('livekitHttpEndpoint = liveKitHttpUrl(livekitUrl)'), 'LiveKit URL must be validated before destructive participant actions')
 assert.ok(manager.includes('new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)'), 'Participant actions must use the prevalidated LiveKit endpoint')
 
-console.log('Co-host and Multi-Guest remain separate across UI flows, database membership, LiveKit publishing authorization, participant removal and reference documentation.')
+console.log('Co-host and Multi-Guest remain separate across UI flows, independent host capacity, LiveKit publishing authorization, participant removal and reference documentation.')

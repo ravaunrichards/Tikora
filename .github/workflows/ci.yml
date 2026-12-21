@@ -144,6 +144,9 @@ jobs:
       - name: Validate independent Co-host and Multi-Guest participation
         run: npm run check:live-participation
 
+      - name: Validate Phase 7 independent Co-Host streams, layouts and reconnection
+        run: npm run check:live-cohost-independent
+
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 

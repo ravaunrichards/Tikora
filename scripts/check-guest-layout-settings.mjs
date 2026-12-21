@@ -1,22 +1,23 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration] = await Promise.all([
+const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
   readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
   readFile('src/styles.css', 'utf8'),
   readFile('supabase/migrations/20261219080152_unify_guest_stage_host_seats.sql', 'utf8'),
+  readFile('supabase/migrations/20261220235900_phase7_independent_cohost_capacity.sql', 'utf8'),
 ])
 
 assert.ok(app.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
-assert.ok(app.includes('!multiGuestEnabled && (activeRoom.mode === \'Audio only\' ?'), 'The legacy host/audio stage must not appear beside the unified stage')
+assert.ok(app.includes("(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host')"), 'The independent Co-Host stage must remain visible when Multi-Guest is enabled')
 assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render exactly the configured number of total seat positions')
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same reference capacity')
 assert.ok(app.includes('guest-seat-empty'), 'Unoccupied positions must remain visible as inviteable seats')
-assert.ok(app.includes('...coHosts,') && app.includes('...guests,'), 'Primary host, co-hosts and guests must share one ordered grid')
-assert.ok(app.includes('participant.id !== primaryHost?.id'), 'The primary host must not render twice when participant roles overlap')
+assert.ok(app.includes("const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')") && !app.includes('...coHosts,'), 'The Multi-Guest grid must contain guests without placing Co-Hosts into guest seats')
+assert.ok(app.includes('coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity'), 'The primary host seat must remain reserved when Co-Hosts occupy their own stage')
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
 assert.ok(!app.includes('multi-guest-audio-stage'), 'Audio-only mode must not replace the reference grid with a separate circular stage')
 
@@ -53,14 +54,14 @@ for (const maximum of historicalMaxima) assert.ok(referenceCapacityMigration.inc
 assert.equal((correctionMigration.match(/when 'Roundtable 1' then 9/g) || []).length, 5, 'Current correction migration must update all five Roundtable 1 capacity branches')
 assert.equal((unifiedStageMigration.match(/when ''Roundtable 1'' then 8/g) || []).length, 5, 'Forward migration must correct the three database paths and both Co-host invitation layout lookups')
 assert.ok(unifiedStageMigration.includes('greatest(v_capacity-1,0)'), 'Database must reserve the first seat for the host')
-assert.ok(unifiedStageMigration.includes('public.live_participants') && unifiedStageMigration.includes("role=''co_host''"), 'Co-hosts must be counted against shared seats')
-assert.ok(unifiedStageMigration.includes('enforce_tikora_cohost_unified_seat_capacity'), 'New Co-host joins must be checked against shared seat capacity')
-assert.ok(unifiedStageMigration.includes('v_pending_cohosts'), 'Pending Co-host invitations must reserve seats before acceptance')
-assert.ok(unifiedStageMigration.includes('v_current_hosts + v_pending_invites + v_active_guests + v_pending_guest_invites'), 'New Co-host invitations must respect the same total layout capacity')
-assert.ok(unifiedStageMigration.includes("status=''accepted'', responded_at=now() where id=p_invitation_id"), 'Accepting a Co-host must clear its pending reservation before adding the active seat')
-assert.ok(unifiedStageMigration.includes('before insert or update on public.live_participants'), 'Seat enforcement must also cover Co-host participant updates')
+assert.ok(phase7Migration.includes('drop trigger if exists enforce_tikora_cohost_unified_seat_capacity on public.live_participants'), 'Co-Host publishers must not be attached to the Multi-Guest seat trigger')
+assert.ok(phase7Migration.includes("elsif tg_table_name = 'live_guest_participants' then"), 'Multi-Guest seat enforcement must process only guest membership tables')
+assert.ok(phase7Migration.includes('v_active + v_pending >= greatest(v_capacity - 1, 0)'), 'Guest capacity must remain host-inclusive without counting Co-Hosts')
+assert.ok(!phase7Migration.includes('v_cohosts') && !phase7Migration.includes('v_pending_cohosts'), 'Multi-Guest seat accounting must not count Co-Hosts or their invitations')
+assert.ok(phase7Migration.includes('if p_enabled and p_limit - 1 < v_guests + v_pending then'), 'Multi-Guest settings must validate only guest occupancy')
+assert.ok(!phase7Migration.includes('v_current_hosts + v_pending_invites + v_active_guests + v_pending_guest_invites'), 'Co-Host invitations must not consume Multi-Guest capacity')
 assert.ok(data.includes("name: 'Roundtable 1', detail: 'Eight balanced seats in two columns of four', slots: 8"), 'Roundtable 1 catalogue must match its eight-seat reference')
 assert.ok(data.includes("name: 'Side by Side'") && data.includes('slots: 10'), 'Side by Side must expose ten total seats')
 assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide seat limit must permit ten total seats')
 
-console.log('Unified LIVE host/guest seats, exact reference counts, shared capacity and responsive geometry passed.')
+console.log('Independent Co-Host publishing and host-inclusive Multi-Guest seat limits, reference counts and responsive geometry passed.')
