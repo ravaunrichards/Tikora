@@ -2930,6 +2930,7 @@ function App() {
   )
 
   function notify(message: string) {
+    void playPreferredAudio('interface_feedback')
     setToast(message)
     // Give users enough time to read connection and permission failures.
     window.setTimeout(() => setToast(''), 6500)
