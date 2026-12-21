@@ -8,7 +8,7 @@ const client = read('src/lib/api.ts')
 
 const checks = [
   ['MeetWave screen remains registered in Tikora navigation', app.includes("id: 'meetwave', icon: 'video', label: 'MeetWave'") && app.includes('<MeetWave onClose')],
-  ['MeetWave is rendered natively with no external iframe', ui.includes("tikoraApi<T>('/v1/meetwave'") && !ui.includes('<iframe') && !ui.includes('meetwave-web.onrender.com')],
+  ['MeetWave is rendered natively with no external iframe', ui.includes("tikoraApi<T>('/v1/meetwave'") && !ui.includes('<iframe') && !ui.includes('meetwave-embedded-frame')],
   ['MeetWave uses the existing Tikora session and does not request a second login', ui.includes('supabase.auth.getUser()') && client.includes('supabase.auth.getSession()') && !ui.includes('signInWithPassword')],
   ['MeetWave UI does not display the account email', !/user\.email|profileEmail|email\s*\}/i.test(ui)],
   ['MeetWave meeting creation sends an idempotency key', ui.includes("crypto.randomUUID()") && client.includes('idempotency-key')],
