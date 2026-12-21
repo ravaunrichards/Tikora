@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const [migration, component, app] = await Promise.all([
-  readFile(new URL('../supabase/migrations/20261220230000_phase4_group_messaging.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261220230000_089_group_messaging.sql', import.meta.url), 'utf8'),
   readFile(new URL('../src/GroupMessagingCenter.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
 ])
