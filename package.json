@@ -68,7 +68,9 @@
     "check:design-system": "node scripts/check-design-system.mjs",
     "check:media-video-editor": "node scripts/check-media-video-editor.mjs",
     "check:premium-experience": "node scripts/check-premium-experience.mjs",
-    "test:audio-integration": "node scripts/test-audio-service-integration.mjs"
+    "test:audio-integration": "node scripts/test-audio-service-integration.mjs",
+    "audio:verify": "node scripts/verify-audio-assets.mjs --live",
+    "audio:verify:self-test": "node scripts/verify-audio-assets.mjs --self-test"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",

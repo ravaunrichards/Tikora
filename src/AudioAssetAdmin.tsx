@@ -13,12 +13,13 @@ type Asset = {
 type Category = { category_id: string; display_name: string; description: string; sort_order: number; is_enabled: boolean }
 type Detail = {
   asset: Asset
-  versions: Array<{ id: string; version_number: number; original_filename: string; mime_type: string; file_size_bytes: number; duration_ms: number; sample_rate_hz: number; channels: number; sha256: string; verification_status: string; verified_at: string | null; acquired_at: string | null; created_at: string }>
+  versions: Array<{ id: string; version_number: number; original_filename: string; mime_type: string; file_size_bytes: number; duration_ms: number; sample_rate_hz: number; channels: number; sha256: string; verification_status: string; verified_at: string | null; acquired_at: string | null; created_at: string; lifecycle_status: string; last_verification_at: string | null }>
   licences: Array<{ id: string; version_id: string; licence_name: string; licence_url: string; commercial_use_allowed: boolean; redistribution_allowed: boolean; review_status: string; verified_at: string | null; attribution_required: boolean; attribution_text: string | null; copyright_owner: string | null }>
   attributions: Array<{ id: string; version_id: string; creator_name: string | null; required_credit: string | null; source_url: string; licence_url: string }>
   installations: Array<{ id: string; version_id: string; platform: string; install_target: string; status: string; operational_status: string; health_checked_at: string | null; health_note: string; last_error: string | null }>
   downloads: Array<{ id: string; version_id: string; event_type: string; outcome: string; created_at: string }>
   integrityChecks: Array<{ id: string; version_id: string; outcome: string; checksum_valid: boolean | null; signature_valid: boolean | null; created_at: string; details: string }>
+  malwareScans: Array<{ id: string; version_id: string; sha256: string; status: string; scanner_name: string; report_sha256: string | null; created_at: string }>
 }
 const api = async <T,>(body: Record<string, unknown>): Promise<T> => {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -40,7 +41,8 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState<Detail | null>(null)
   const [downloads, setDownloads] = useState<Array<Record<string, unknown>>>([])
-  const [tab, setTab] = useState<'assets'|'categories'|'downloads'>('assets')
+  const [verificationReports, setVerificationReports] = useState<Array<{id:string;trigger_source:string;status:string;started_at:string;completed_at:string|null;assets_examined:number;assets_passed:number;assets_failed:number;report:{assets?:Array<{assetId:string;versionId:string;title:string;status:string;lifecycleStatus:string;checks:Array<{name:string;status:string;errorCode:string|null}>}>}}>>([])
+  const [tab, setTab] = useState<'assets'|'categories'|'downloads'|'verification'>('assets')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -78,7 +80,8 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
       api<{ assets: Asset[] }>({ action: 'admin_catalogue', query, category: category === 'all' ? '' : category, status, limit: 100 }),
       api<{ categories: Category[] }>({ action: 'admin_categories' }),
       api<{ downloads: Array<Record<string, unknown>> }>({ action: 'admin_download_history', limit: 100 }),
-    ]).then(([a,c,d]) => { if (alive) { setAssets(a.assets ?? []); setCategories(c.categories ?? []); setDownloads(d.downloads ?? []) } })
+      api<{ runs: typeof verificationReports }>({ action: 'admin_verification_reports', limit: 20 }),
+    ]).then(([a,c,d,v]) => { if (alive) { setAssets(a.assets ?? []); setCategories(c.categories ?? []); setDownloads(d.downloads ?? []); setVerificationReports(v.runs ?? []) } })
       .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Could not load the audio asset catalogue.') })
     return () => { alive = false }
   }, [authorized, query, category, status])
@@ -152,6 +155,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
       <button type="button" className={tab==='assets'?'active':''} onClick={()=>setTab('assets')}>Asset catalogue</button>
       <button type="button" className={tab==='categories'?'active':''} onClick={()=>setTab('categories')}>Categories</button>
       <button type="button" className={tab==='downloads'?'active':''} onClick={()=>setTab('downloads')}>Download events</button>
+      <button type="button" className={tab==='verification'?'active':''} onClick={()=>setTab('verification')}>Verification reports</button>
     </div>
     {error && <div className="audio-library-alert" role="alert">{error}</div>}
     {notice && <div className="audio-admin-notice" role="status">{notice}</div>}
@@ -184,7 +188,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
             <h4>Licence review</h4>
             {detail.licences.map(l=><div className="audio-admin-record" key={l.id}><span>v{detail.versions.find(v=>v.id===l.version_id)?.version_number} · {l.licence_name} · {l.review_status} · commercial {String(l.commercial_use_allowed)} / redistribution {String(l.redistribution_allowed)}</span><div><button type="button" disabled={busy||l.review_status==='verified'||!l.commercial_use_allowed||!l.redistribution_allowed} onClick={()=>void reviewLicence(l,'verified')}>Approve licence</button><button type="button" disabled={busy||l.review_status==='rejected'} onClick={()=>void reviewLicence(l,'rejected')}>Reject</button></div></div>)}
             <h4>Immutable versions</h4>
-            {detail.versions.map(v=><div className="audio-admin-record" key={v.id}><span>v{v.version_number} · {v.verification_status} · {fmt(v.file_size_bytes)} · {v.sha256.slice(0,16)}… · {v.acquired_at?'acquired':'not acquired'}</span><div><button type="button" disabled={busy} onClick={()=>void checkFile(v.id)}>Check stored file</button><button type="button" disabled={busy||v.verification_status!=='verified'||!v.acquired_at||detail.asset.current_version_id===v.id} onClick={()=>void activate(v.id)}>Activate version</button></div></div>)}
+            {detail.versions.map(v=><div className="audio-admin-record" key={v.id}><span>v{v.version_number} · {v.verification_status} · lifecycle: {v.lifecycle_status} · {fmt(v.file_size_bytes)} · {v.sha256.slice(0,16)}… · {v.acquired_at?'acquired':'not acquired'}</span><div><button type="button" disabled={busy} onClick={()=>void checkFile(v.id)}>Check stored file</button><button type="button" disabled={busy} onClick={()=>void run('admin_malware_rescan',{assetId:detail.asset.id,versionId:v.id},'Malware scan result recorded.')}>Scan for malware</button><button type="button" disabled={busy||v.verification_status!=='verified'||!v.acquired_at||detail.asset.current_version_id===v.id} onClick={()=>void activate(v.id)}>Activate version</button></div></div>)}
             <h4>Asset controls</h4>
             {detail.asset.is_active ? <button type="button" className="button button-danger" disabled={busy} onClick={()=>void run('admin_asset_activation',{assetId:detail.asset.id,activate:false},'Asset withdrawn. Version history and preferences are preserved.')}>Deactivate / withdraw asset</button> : <p className="studio-muted">Inactive assets can only be activated through a version that passes technical and licence verification.</p>}
             <h4>Replace file (new immutable version)</h4>
@@ -214,6 +218,7 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
             </div>
             {detail.installations.length===0?<p className="studio-muted">No installation records.</p>:detail.installations.map(i=><div className="audio-admin-record" key={i.id}><span>{i.platform} / {i.install_target} · install {i.status} · health {i.operational_status} {i.health_note||i.last_error||''}</span><div>{(['operational','degraded','offline'] as const).map(health=><button type="button" key={health} disabled={busy} onClick={()=>void run('admin_installation_health_update',{installationId:i.id,operationalStatus:health,healthNote:'Admin-attested after platform verification.'},'Operational health state recorded.')}>{health}</button>)}{['removed','rolled_back','failed'].map(s=><button type="button" key={s} disabled={busy} onClick={()=>void run('admin_installation_update',{assetId:detail.asset.id,versionId:i.version_id,platform:i.platform,installTarget:i.install_target,status:s,lastError:s==='failed'?'Admin marked installation failed.':null},'Installation state updated.')}>{s}</button>)}</div></div>)}
             <h4>Integrity history</h4>{detail.integrityChecks.map(i=><div className="audio-admin-record" key={i.id}><span>{i.outcome} · checksum {String(i.checksum_valid)} · signature {String(i.signature_valid)} · {new Date(i.created_at).toLocaleString()}</span></div>)}
+            <h4>Malware scan history</h4>{detail.malwareScans.length===0?<p className="studio-muted">No malware scan attestation. Assets without a clean scan cannot be activated or delivered.</p>:detail.malwareScans.map(scan=><div className="audio-admin-record" key={scan.id}><span>{scan.status} · {scan.scanner_name} · SHA-256 {scan.sha256.slice(0,16)}… · {new Date(scan.created_at).toLocaleString()}</span></div>)}
             <h4>Download / preview events</h4>{detail.downloads.map(i=><div className="audio-admin-record" key={i.id}><span>{i.event_type} · {i.outcome} · {new Date(i.created_at).toLocaleString()}</span></div>)}
             <h4>Attribution records</h4>{detail.attributions.map(a=><div className="audio-admin-record" key={a.id}><span>{a.creator_name||'Creator unspecified'} · <a href={a.source_url} target="_blank" rel="noreferrer">source</a> · <a href={a.licence_url} target="_blank" rel="noreferrer">licence</a></span><div><input aria-label="Required attribution credit" value={attributionEdits[a.id] ?? a.required_credit ?? ''} onChange={e=>setAttributionEdits(v=>({...v,[a.id]:e.target.value}))} /><button type="button" disabled={busy} onClick={()=>void run('admin_attribution_update',{attributionId:a.id,creatorName:a.creator_name??'',requiredCredit:attributionEdits[a.id]??a.required_credit??''},'Attribution record updated.')}>Save credit</button></div></div>)}
           </>}
@@ -221,6 +226,10 @@ export default function AudioAssetAdmin({ session }: { session: Session | null }
       </div>
     </>}
     {tab==='categories' && <div className="audio-admin-category-list">{categories.map(c=><div className="audio-admin-record" key={c.category_id}><div className="audio-admin-category-edit"><strong>{c.category_id}</strong><input aria-label={'Category display name '+c.category_id} value={categoryEdits[c.category_id]?.name??c.display_name} onChange={e=>setCategoryEdits(v=>({...v,[c.category_id]:{name:e.target.value,description:v[c.category_id]?.description??c.description}}))} /><input aria-label={'Category description '+c.category_id} value={categoryEdits[c.category_id]?.description??c.description} onChange={e=>setCategoryEdits(v=>({...v,[c.category_id]:{name:v[c.category_id]?.name??c.display_name,description:e.target.value}}))} /><button type="button" disabled={busy} onClick={()=>void run('admin_category_update',{categoryId:c.category_id,displayName:categoryEdits[c.category_id]?.name??c.display_name,description:categoryEdits[c.category_id]?.description??c.description,enabled:c.is_enabled},'Category metadata updated.')}>Save details</button></div><label><input type="checkbox" checked={c.is_enabled} onChange={e=>void run('admin_category_update',{categoryId:c.category_id,displayName:categoryEdits[c.category_id]?.name??c.display_name,description:categoryEdits[c.category_id]?.description??c.description,enabled:e.target.checked},'Category availability updated.')} /> Enabled</label></div>)}</div>}
+    {tab==='verification' && <div className="audio-admin-category-list">
+      {verificationReports.length===0?<p className="studio-muted">No automated verification runs have been recorded. Run <code>npm run audio:verify</code> from the trusted verification worker after applying the Phase 16 migration.</p>:verificationReports.map(run=><details className="audio-admin-record" key={run.id}><summary><strong>{run.status}</strong> · {run.assets_passed}/{run.assets_examined} assets passed · {run.assets_failed} failed · {new Date(run.started_at).toLocaleString()}</summary><p className="studio-muted">Run {run.id} · trigger {run.trigger_source} · completed {run.completed_at?new Date(run.completed_at).toLocaleString():'in progress'}</p>{(run.report?.assets??[]).map(asset=><div className="audio-admin-record" key={asset.versionId??asset.assetId}><strong>{asset.title}</strong> · {asset.status} · lifecycle {asset.lifecycleStatus}<ul>{asset.checks.map((c,i)=><li key={c.name+'-'+i}>{c.name}: {c.status}{c.errorCode?' · '+c.errorCode:''}</li>)}</ul></div>)}</details>)}
+      <button type="button" className="button button-soft" disabled={busy} onClick={()=>void api<{runs:typeof verificationReports}>({action:'admin_verification_reports',limit:20}).then(x=>setVerificationReports(x.runs??[])).catch(e=>setError(e instanceof Error?e.message:'Could not refresh verification reports.'))}>Refresh verification reports</button>
+    </div>}
     {tab==='downloads' && <div className="audio-admin-category-list">{downloads.length===0?<p className="studio-muted">No preview/download URL events recorded.</p>:downloads.map((d,i)=><div className="audio-admin-record" key={String(d.id??i)}><span>{String(d.event_type)} · {String(d.outcome)} · asset {String(d.asset_id)} · {new Date(String(d.created_at)).toLocaleString()}</span></div>)}</div>}
   </section>
 }

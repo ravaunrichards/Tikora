@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8')
+const migration=await read('supabase/migrations/20261221180000_audio_automated_verification.sql')
+const worker=await read('scripts/verify-audio-assets.mjs')
+const workflow=await read('.github/workflows/audio-service-integration.yml')
+const pkg=JSON.parse(await read('package.json'))
+const api=await read('supabase/functions/audio-catalog-api/index.ts')
+const ui=await read('src/AudioAssetAdmin.tsx')
+test('lifecycle exposes all nine distinct states and service-role-only evidence tables',()=>{
+ for(const state of ['discovered','licence_pending','licence_approved','acquired','validated','catalogued','installed','playback_tested','production_integrated'])assert.match(migration,new RegExp(state))
+ assert.match(migration,/audio_asset_verification_runs/)
+ assert.match(migration,/audio_asset_verification_checks/)
+ assert.match(migration,/revoke all on public\.audio_asset_verification_checks from public,anon,authenticated/)
+ assert.match(migration,/advance_audio_asset_lifecycle/)
+})
+test('physical verification runs independent ffprobe and full FFmpeg decode checks',()=>{
+ for(const name of ['file_exists','file_readable','format','duration','sample_rate','channels','playback_decode','sha256','metadata','licence','storage_accessibility','intended_integration'])assert.ok(worker.includes("'"+name+"'"),name)
+ assert.match(worker,/ffprobe/)
+ assert.match(worker,/ffmpeg/)
+ assert.match(worker,/\-xerror/)
+ assert.match(worker,/createHash\('sha256'\)/)
+ assert.match(worker,/storage\.from\(BUCKET\)\.download/)
+ assert.match(worker,/REQUIRED\.every/)
+})
+test('failed or incomplete evidence cannot advance to validated or production integrated',()=>{
+ assert.match(worker,/if\(passed\)/)
+ assert.match(migration,/Required physical-file, licence, storage or integration checks have not all passed/)
+ assert.match(migration,/Production event integration has not been independently verified/)
+ assert.match(worker,/lifecycleStatus:lifecycle/)
+ assert.match(worker,/status:passed\?'passed':'failed'/)
+})
+test('production integration is checked against actual category callsites, not HTTP success',()=>{
+ for(const category of ['ringtones','video_call_ringtones','notifications','messages','voice_reactions','virtual_gifts','interface_feedback'])assert.ok(worker.includes(category))
+ assert.match(worker,/playPreferredAudio/)
+ assert.match(worker,/AudioLibrary catalogue and signed preview/)
+ assert.match(worker,/no_event_integration_declared/)
+ assert.match(worker,/not hardware\/browser playback/)
+})
+test('CI generates a physical audio fixture, probes it and fully decodes it',()=>{
+ assert.match(workflow,/apt-get install -y ffmpeg/)
+ assert.match(workflow,/npm run audio:verify:self-test/)
+ assert.equal(pkg.scripts['audio:verify'],'node scripts/verify-audio-assets.mjs --live')
+ assert.equal(pkg.scripts['audio:verify:self-test'],'node scripts/verify-audio-assets.mjs --self-test')
+})
+test('admin API and console expose persisted verification reports and lifecycle state',()=>{
+ assert.match(api,/action === 'admin_verification_reports'/)
+ assert.match(ui,/Verification reports/)
+ assert.match(ui,/lifecycle_status/)
+})
