@@ -215,6 +215,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [remoteAudioTrack, currentCall])
 
   useEffect(() => () => {
+    stopPreferredAudio()
+    ringingCallIdRef.current = null
     const room = roomRef.current
     roomRef.current = null
     if (room) void room.disconnect()
