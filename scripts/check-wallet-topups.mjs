@@ -11,7 +11,9 @@ const migration = read('supabase/migrations/20261216051009_021_wallet_topups.sql
 const dualMigration = read('supabase/migrations/20261219150100_045_paypal_dual_environment.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
-const webhook = read('supabase/functions/paypal-webhook/index.ts');
+const webhook = read('supabase/functions/_shared/paypal-wallet-webhook.ts');
+const liveWebhook = read('supabase/functions/paypal-webhook/index.ts');
+const sandboxWebhook = read('supabase/functions/paypal-webhook-sandbox/index.ts');
 const paypalShared = read('supabase/functions/_shared/paypal.ts');
 const packageJson = JSON.parse(read('package.json'));
 const apiClient = read('src/lib/api.ts');
@@ -38,7 +40,7 @@ const checks = [
   ['PayPal configuration failures return a generic customer-safe 503 without exposing provider environment details', createOrder.includes("message.includes('is not fully configured:')") && createOrder.includes('Secure checkout is temporarily unavailable. Please contact Tikora support.') && !createOrder.includes('return jsonResponse({ error: message }, 503)')],
   ['server validates an active package and snapshots its price', /\.eq\('active', true\)/.test(createOrder) && /coins: selectedPackage\.coins[\s\S]*amount: selectedPackage\.amount[\s\S]*currency_code: selectedPackage\.currency_code/.test(createOrder)],
   ['server-side capture verifies amount and currency before credit', /validCurrencyAmount\(capture\.amount\?\.value, capture\.amount\?\.currency_code/.test(captureOrder) && /credit_tikora_wallet_topup/.test(captureOrder)],
-  ['webhook verifies PayPal signature and amount before credit', /verifyPayPalWebhook\(/.test(webhook) && /validCurrencyAmount\(resource\.amount\?\.value, resource\.amount\?\.currency_code/.test(webhook) && /credit_tikora_wallet_topup/.test(webhook)],
+  ['webhook verifies PayPal signature and amount before credit', /verifyPayPalWebhook\(/.test(webhook) && /validCurrencyAmount\(resource\.amount\?\.value, resource\.amount\?\.currency_code/.test(webhook) && /credit_tikora_wallet_topup/.test(webhook) && /resource\.status !== 'COMPLETED'/.test(webhook)],
   ['PayPal webhook verification checks the provider verification result', /verification_status === 'SUCCESS'/.test(paypalShared)],
   ['wallet credit is atomic and idempotent under an order row lock', /where id = p_order_id\s+for update/i.test(migration) && /if v_order\.status = 'completed'/i.test(migration) && /insert into public\.wallet_transactions/i.test(migration)],
   ['only the trusted service role can execute wallet credit', /revoke all on function public\.credit_tikora_wallet_topup\(uuid, text\) from public, anon, authenticated/i.test(migration) && /grant execute on function public\.credit_tikora_wallet_topup\(uuid, text\) to service_role/i.test(migration)],
@@ -57,7 +59,7 @@ const checks = [
   ['omitted payment environment defaults to LIVE for order creation and card configuration', /body\.paymentEnvironment \?\? 'live'/.test(createOrder) && /body\?\.paymentEnvironment \?\? 'live'/.test(read('supabase/functions/paypal-public-config/index.ts'))],
   ['Sandbox order creation is authorized server-side through the Tikora admin RPC', /paymentEnvironment === 'sandbox'[\s\S]*?rpc\('is_tikora_admin'\)[\s\S]*?403/.test(createOrder) && /payment_environment: paymentEnvironment/.test(createOrder)],
   ['PayPal capture selects credentials from the stored order environment, never client input', /order\.payment_environment === 'sandbox'[\s\S]*?getPayPalConfig\(environment\)/.test(captureOrder)],
-  ['LIVE and SANDBOX webhooks verify with their own webhook secrets and reject cross-environment orders', /getPayPalConfig\('live', true\)/.test(webhook) && /payment_environment \?\? 'live'\) !== 'live'/.test(webhook) && /getPayPalConfig\('sandbox', true\)/.test(read('supabase/functions/paypal-webhook-sandbox/index.ts')) && /payment_environment \?\? 'live'\) !== 'sandbox'/.test(read('supabase/functions/paypal-webhook-sandbox/index.ts'))],
+  ['LIVE and SANDBOX webhook endpoints use isolated verified environments and reject cross-environment orders', liveWebhook.includes("handlePayPalWalletWebhook(request, 'live')") && sandboxWebhook.includes("handlePayPalWalletWebhook(request, 'sandbox')") && /getPayPalConfig\(environment, true\)/.test(webhook) && /payment_environment:\s*environment/.test(webhook) && /eq\('payment_environment', environment\)/.test(webhook)],
   ['regular users are forced to LIVE checkout in the frontend without an environment selector', app.includes("const effectivePaymentEnvironment = isTikoraAdmin ? paymentEnvironment : 'live'") && app.includes('isTikoraAdmin && <label className="wallet-payment-environment"') && app.includes('paymentEnvironment: effectivePaymentEnvironment')],
   ['regular users do not see Sandbox labels in recharge history', app.includes("isTikoraAdmin && order.payment_environment === 'sandbox'")],
   ['customer-facing PayPal public config never returns provider setup diagnostics', read('supabase/functions/paypal-public-config/index.ts').includes('Secure card checkout is currently unavailable. Please use PayPal checkout or contact Tikora support.') && !read('supabase/functions/paypal-public-config/index.ts').includes('error: message')],

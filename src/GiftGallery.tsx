@@ -6,6 +6,7 @@ import { TikoraIcon3D } from './TikoraIcon3D'
 type GiftGalleryProps = {
   gifts: Gift[]
   favorites: string[]
+  recentGiftIds: string[]
   loading: boolean
   error: string
   hasActiveLive: boolean
@@ -25,6 +26,7 @@ function formatCoins(value: number) {
 export default function GiftGallery({
   gifts,
   favorites,
+  recentGiftIds,
   loading,
   error,
   hasActiveLive,
@@ -33,7 +35,7 @@ export default function GiftGallery({
   onOpenLive,
 }: GiftGalleryProps) {
   const [search, setSearch] = useState('')
-  const [activeTab, setActiveTab] = useState<'all' | 'favorites'>('all')
+  const [activeTab, setActiveTab] = useState<'all' | 'favorites' | 'recent'>('all')
   const [activeBand, setActiveBand] = useState('All price bands')
   const [activeTier, setActiveTier] = useState('All tiers')
   const [sortMode, setSortMode] = useState<SortMode>('featured')
@@ -56,6 +58,7 @@ export default function GiftGallery({
     const needle = search.trim().toLowerCase()
     const rows = gifts.filter((gift) => {
       if (activeTab === 'favorites' && !favorites.includes(gift.id)) return false
+      if (activeTab === 'recent' && !recentGiftIds.includes(gift.id)) return false
       if (activeBand !== 'All price bands' && gift.category !== activeBand) return false
       if (activeTier !== 'All tiers' && gift.tier !== activeTier) return false
       if (needle && !`${gift.name} ${gift.coins} ${gift.category ?? ''} ${gift.tier}`.toLowerCase().includes(needle)) return false
@@ -66,7 +69,7 @@ export default function GiftGallery({
     if (sortMode === 'price-high') rows.sort((a, b) => b.coins - a.coins || a.name.localeCompare(b.name))
     if (sortMode === 'name') rows.sort((a, b) => a.name.localeCompare(b.name))
     return rows
-  }, [gifts, favorites, activeTab, activeBand, activeTier, search, sortMode])
+  }, [gifts, favorites, recentGiftIds, activeTab, activeBand, activeTier, search, sortMode])
 
   const visibleGifts = filteredGifts.slice(0, visibleLimit)
   const signatureGifts = useMemo(() => ["Enigmatic Creed", "Guardian's Pledge"]
@@ -127,6 +130,7 @@ export default function GiftGallery({
         <div className="gift-gallery-tabs" role="tablist" aria-label="Gift gallery collection">
           <button type="button" role="tab" aria-selected={activeTab === 'all'} className={activeTab === 'all' ? 'active' : ''} onClick={() => resetAndSet(setActiveTab, 'all')}>All gifts</button>
           <button type="button" role="tab" aria-selected={activeTab === 'favorites'} className={activeTab === 'favorites' ? 'active' : ''} onClick={() => resetAndSet(setActiveTab, 'favorites')}><TikoraIcon3D name="star" size={16} /> Favorites</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'recent'} className={activeTab === 'recent' ? 'active' : ''} onClick={() => resetAndSet(setActiveTab, 'recent')}>Recently sent</button>
         </div>
         <label className="gift-gallery-search">
           <span aria-hidden="true"><TikoraIcon3D name="search" size={19} /></span>
