@@ -42,22 +42,17 @@ const appHead = readFileSync('src/App.tsx', 'utf8')
 assert.ok(appHead.includes("import AudioLibrary from './AudioLibrary'"), 'Audio Library must be imported by the app.')
 assert.ok(appHead.includes('<AudioLibrary session={session} />'), 'Audio Library must be mounted in account settings.')
 assert.ok(appHead.includes("playPreferredAudio('voice_reactions')"), 'Comment voice reactions must use preferred audio playback.')
-if (appHead.includes("import AudioAssetAdmin from './AudioAssetAdmin'")) {
-  assert.ok(appHead.includes('<AudioAssetAdmin session={session} />'), 'Audio asset administration must be mounted when its module is imported.')
-}
 const stripAudioIntegration = (source) => source
   .replace(/^import \{ playPreferredAudio \} from '.\/lib\/audio-assets'\n/m, '')
   .replace(/^import AudioLibrary from '.\/AudioLibrary'\n/m, '')
-  .replace(/^import AudioAssetAdmin from '.\/AudioAssetAdmin'\n/m, '')
   .replace(/^[ \t]*<AudioLibrary session=\{session\} \/>\n/m, '')
-  .replace(/^[ \t]*<AudioAssetAdmin session=\{session\} \/>\n/m, '')
   .replace(/void playPreferredAudio\('virtual_gifts'\)\.then\(played => \{ if \(!played\) playTikoraGiftSound\(hydratedEvents\[0\]\.coinsSpent, hydratedEvents\[0\]\.comboCount\) \}\)/, 'playTikoraGiftSound(hydratedEvents[0].coinsSpent, hydratedEvents[0].comboCount)')
   .replace(/\}, \(payload\) => \{\n\s*if \(cancelled\) return\n\s*if \(payload\.eventType === 'INSERT' && pushNotificationsEnabled\) void playPreferredAudio\('notifications'\)\n\s*void loadPersistentNotifications\(\)\n\s*\}\)/, "}, () => { if (!cancelled) void loadPersistentNotifications() })")
   .replace("}, [session?.user.id, pushNotificationsEnabled])", "}, [session?.user.id])")
   .replace("    void playPreferredAudio('interface_feedback')\n", '')
   .replace(/if \(giftSoundEnabled\) void playPreferredAudio\('virtual_gifts'\)\.then\(played => \{ if \(!played\) playTikoraGiftSound\(totalCost, Number\(result\.combo_count \?\? 1\)\) \}\)/, 'if (giftSoundEnabled) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1))')
   .replace("      if (!wasLiked) void playPreferredAudio('voice_reactions')\n", '')
-assert.equal(stripAudioIntegration(appHead), appBase, 'App.tsx may change only for the authenticated Audio Library, preferred audio cues and optional admin asset controls.')
+assert.equal(stripAudioIntegration(appHead), appBase, 'App.tsx may change only for the authenticated Audio Library and preferred audio cues.')
 const violations = changed.filter(path =>
   path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
