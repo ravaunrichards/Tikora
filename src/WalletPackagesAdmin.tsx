@@ -57,7 +57,7 @@ export default function WalletPackagesAdmin() {
     })
     if (settings.error) setError((current) => current || settings.error.message)
     if (cases.error) setError((current) => current || cases.error.message)
-    else setFinancialCases((cases.data ?? []) as FinancialCase[])
+    else setFinancialCases((cases.data ?? []) as unknown as FinancialCase[])
     setLoading(false)
   },[])
   useEffect(() => { void load() },[load])
