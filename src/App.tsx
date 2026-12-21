@@ -620,10 +620,10 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     if (!track || !container) return
 
     let disposed = false
-    let element: HTMLMediaElement
+    let element: HTMLMediaElement | null = null
     const cleanups: Array<() => void> = []
     const retryPlayback = () => {
-      if (disposed || !(element instanceof HTMLVideoElement) || !element.isConnected) return
+      if (disposed || !element || !(element instanceof HTMLVideoElement) || !element.isConnected) return
       // Android WebViews may mount a subscribed track before the decoder is
       // ready. Retry on readiness/unmute and after the element is in the stage.
       void element.play().catch(() => undefined)
@@ -664,8 +664,10 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
     return () => {
       disposed = true
       cleanups.forEach((cleanup) => cleanup())
-      track.detach(element)
-      element.remove()
+      if (element) {
+        track.detach(element)
+        element.remove()
+      }
     }
   }, [track])
 
