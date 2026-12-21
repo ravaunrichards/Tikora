@@ -374,10 +374,11 @@ Deno.serve(async (request: Request) => {
       await livekit.removeParticipant(meeting.livekit_room_name, participantId)
     } catch (error) {
       console.error('[meetwave-api] Participant removal from media room failed:', errorMessage(error))
-      return json({ error: 'Participant access was revoked, but the media room could not be updated. Retry after checking LiveKit.' }, 502)
+      await admin.from('meetwave_participants').update({ status: 'joined', left_at: null, updated_at: new Date().toISOString() }).eq('id', target.id)
+      return json({ error: 'LiveKit could not remove the participant. Their meeting access was left unchanged.' }, 502)
     }
     await admin.from('meetwave_attendance').update({ left_at: timestamp })
-      .eq('meeting_id', meetingId).is('left_at', null)
+      .eq('meeting_id', meetingId).eq('participant_id', target.id).is('left_at', null)
     await admin.from('meetwave_audit_logs').insert({
       meeting_id: meetingId, actor_id: userId, action: 'participant.removed', metadata: { participant_id: participantId },
     })
