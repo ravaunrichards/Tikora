@@ -78,8 +78,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [preferences, setPreferences] = useState({
-    startMuted: true, startCameraOff: true, noiseSuppression: true, echoCancellation: true,
-    showCaptions: false, allowPrivateChat: true, meetingNotifications: true, screenShareEnabled: true,
+    startMuted: true, startCameraOff: true, noiseSuppression: true, echoCancellation: true, screenShareEnabled: true,
   })
   const [settingsSaving, setSettingsSaving] = useState(false)
 
@@ -124,6 +123,14 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
         setCameraEnabled(false)
       })
       await nextRoom.connect(result.url, result.token)
+      if (!preferences.startMuted) {
+        await nextRoom.localParticipant.setMicrophoneEnabled(true, { echoCancellation: preferences.echoCancellation, noiseSuppression: preferences.noiseSuppression })
+        setMicEnabled(true)
+      }
+      if (!preferences.startCameraOff) {
+        await nextRoom.localParticipant.setCameraEnabled(true)
+        setCameraEnabled(true)
+      }
       setRoom(nextRoom)
       setActiveMeeting(result.meeting)
       syncParticipants(nextRoom)
@@ -135,7 +142,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     } finally {
       setBusy(false)
     }
-  }, [refreshMeetings, syncParticipants])
+  }, [preferences, refreshMeetings, syncParticipants])
 
   const savePreferences = async () => {
     setSettingsSaving(true)
@@ -219,7 +226,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const toggleMic = async () => {
     if (!room) return
     try {
-      await room.localParticipant.setMicrophoneEnabled(!micEnabled)
+      await room.localParticipant.setMicrophoneEnabled(!micEnabled, { echoCancellation: preferences.echoCancellation, noiseSuppression: preferences.noiseSuppression })
       setMicEnabled(!micEnabled)
     } catch (err) { setError(err instanceof Error ? err.message : 'Microphone permission failed.') }
   }
@@ -234,7 +241,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   }
 
   const toggleScreenShare = async () => {
-    if (!room) return
+    if (!room || !preferences.screenShareEnabled) return
     try {
       await room.localParticipant.setScreenShareEnabled(!screenShareEnabled)
       setScreenShareEnabled(!screenShareEnabled)
@@ -333,9 +340,6 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
                 ['startCameraOff', 'Start camera off'],
                 ['noiseSuppression', 'Noise suppression preference'],
                 ['echoCancellation', 'Echo cancellation preference'],
-                ['showCaptions', 'Show captions when available'],
-                ['allowPrivateChat', 'Allow private meeting chat'],
-                ['meetingNotifications', 'Meeting notifications'],
                 ['screenShareEnabled', 'Enable screen sharing'],
               ] as const).map(([key, label]) => <label className="meetwave-setting" key={key}>
                 <span>{label}</span><input type="checkbox" checked={preferences[key]} onChange={(event) => setPreferences((current) => ({ ...current, [key]: event.target.checked }))} />
@@ -370,7 +374,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
             <div className="meetwave-controls">
               <button className={micEnabled ? 'is-active' : ''} onClick={() => void toggleMic()}>{micEnabled ? 'Mute microphone' : 'Turn on microphone'}</button>
               <button className={cameraEnabled ? 'is-active' : ''} onClick={() => void toggleCamera()}>{cameraEnabled ? 'Turn off camera' : 'Turn on camera'}</button>
-              <button className={screenShareEnabled ? 'is-active' : ''} onClick={() => void toggleScreenShare()}>{screenShareEnabled ? 'Stop sharing' : 'Share screen'}</button>
+              <button className={screenShareEnabled ? 'is-active' : ''} disabled={!preferences.screenShareEnabled} onClick={() => void toggleScreenShare()}>{screenShareEnabled ? 'Stop sharing' : 'Share screen'}</button>
               <button className="meetwave-danger" disabled={busy} onClick={() => void leaveMeeting(activeMeeting?.role === 'host')}>{activeMeeting?.role === 'host' ? 'End meeting' : 'Leave meeting'}</button>
             </div>
           </section>
