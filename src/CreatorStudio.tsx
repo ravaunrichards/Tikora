@@ -14,7 +14,7 @@ type Metrics = {
   likes: number; comments: number; reposts: number; engagement_rate: number
   live_sessions_30d: number; live_minutes_30d: number; live_unique_viewers_30d: number
   live_watch_seconds_30d: number; live_gift_coins: number; live_gift_transactions: number
-  fan_club_members: number
+  video_gift_coins: number; video_gift_transactions: number; fan_club_members: number
 }
 type RevenueLine = { source_type: string; currency_code: string; available_minor: number; pending_minor: number }
 type Overview = {

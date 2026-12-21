@@ -416,7 +416,7 @@ declare
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if p_amount_minor is null or p_amount_minor <= 0 or p_idempotency_key is null
-     or p_currency_code is null or p_currency_code !~ '^[A-Z]{3}
+     or p_currency_code is null or p_currency_code !~ '^[A-Z]{3}$' then raise exception 'Invalid payout request'; end if;
 
   select status into v_status from public.creator_monetization_profiles where user_id=v_user for update;
   if not public.is_tikora_account_active(v_user) then raise exception 'An active account is required'; end if;
