@@ -1,0 +1,19 @@
+# Audio binaries are stored in private object storage, never committed to Git.
+*.wav
+*.wave
+*.mp3
+*.ogg
+*.oga
+*.flac
+*.m4a
+*.aac
+*.aiff
+*.aif
+*.wma
+*.opus
+*.caf
+*.mid
+*.midi
+*.mp4
+*.webm
+*.mov

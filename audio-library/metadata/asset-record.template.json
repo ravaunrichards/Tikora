@@ -1,0 +1,54 @@
+{
+  "asset_id": "00000000-0000-4000-8000-000000000000",
+  "title": "REPLACE_WITH_REVIEWED_TITLE",
+  "description": "",
+  "categories": [
+    "ringtones"
+  ],
+  "tags": [],
+  "source": {
+    "provider": "REQUIRED",
+    "uploader": null,
+    "source_page_url": "https://REQUIRED",
+    "download_page_url": "https://REQUIRED",
+    "original_filename": "REQUIRED_EXACT_SOURCE_FILENAME",
+    "acquired_at": null,
+    "download_method": null
+  },
+  "file": {
+    "storage_bucket": "tikora-audio",
+    "storage_path": "originals/ringtones/00000000-0000-4000-8000-000000000000/00000000-0000-4000-8000-000000000000_v001.wav",
+    "mime_type": "audio/wav",
+    "codec": null,
+    "file_size_bytes": 1,
+    "duration_ms": 1,
+    "sample_rate_hz": 1,
+    "bit_depth": null,
+    "channels": 1,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "rights": {
+    "license_name": "REQUIRED",
+    "license_version": null,
+    "license_url": "https://REQUIRED",
+    "evidence_path": null,
+    "commercial_use_allowed": false,
+    "redistribution_allowed": false,
+    "modification_allowed": false,
+    "attribution_required": true,
+    "attribution_text": null,
+    "copyright_owner": null,
+    "verified_at": null
+  },
+  "status": "pending",
+  "version": {
+    "version_number": 1,
+    "parent_asset_id": null,
+    "parent_sha256": null,
+    "derivation_notes": null
+  },
+  "attribution_record": null,
+  "qc_report_path": null,
+  "created_at": "2026-12-21T00:00:00Z",
+  "updated_at": "2026-12-21T00:00:00Z"
+}
