@@ -348,7 +348,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $meetwave$
   select exists (
     select 1 from public.meetwave_participants p
     where p.meeting_id = p_meeting_id
