@@ -18,14 +18,15 @@ export default function Phase12Admin({ mode }: Props) {
 
   const load = useCallback(async () => {
     if (!supabase) return
+    const db = supabase as any
     setError('')
     if (mode === 'verification') {
-      const { data, error: e } = await supabase.rpc('admin_list_tikora_verification_applications', { p_status: filter })
+      const { data, error: e } = await db.rpc('admin_list_tikora_verification_applications', { p_status: filter })
       if (e) { setError(e.message); return }
       const rows = (data ?? []) as Verification[]
       setVerification(rows)
       const results = await Promise.all(rows.map(async row => {
-        const { data: d, error: de } = await supabase.from('tikora_verification_documents').select('object_path,document_kind,mime_type,byte_size').eq('application_id', row.id)
+        const { data: d, error: de } = await db.from('tikora_verification_documents').select('object_path,document_kind,mime_type,byte_size').eq('application_id', row.id)
         return [row.id, de ? [] : (d ?? []) as Document[]] as const
       }))
       setDocs(Object.fromEntries(results))
@@ -53,7 +54,8 @@ export default function Phase12Admin({ mode }: Props) {
 
   async function openDocument(doc: Document) {
     if (!supabase) return
-    const { data, error: e } = await supabase.storage.from('tikora-verification-private').createSignedUrl(doc.object_path, 60)
+    const db = supabase as any
+    const { data, error: e } = await db.storage.from('tikora-verification-private').createSignedUrl(doc.object_path, 60)
     if (e || !data?.signedUrl) { setError(e?.message ?? 'Could not create a secure document link.'); return }
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
