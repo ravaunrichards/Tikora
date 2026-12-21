@@ -326,4 +326,38 @@ end $;
 revoke all on function public.admin_list_tikora_live_pro_applications(text) from public,anon;
 grant execute on function public.admin_list_tikora_live_pro_applications(text) to authenticated;
 
+
+-- Recalculate non-spending achievements from durable platform activity.
+create or replace function public.refresh_tikora_community_achievements()
+returns integer language plpgsql security definer set search_path='' as $
+declare v_user uuid:=auth.uid(); v_posts bigint; v_comments bigint; v_days bigint; v_lives bigint; v_friends bigint; v_club_days bigint; v_changed integer:=0; r record;
+begin
+ if v_user is null then raise exception 'Sign in required'; end if;
+ select count(*) into v_posts from public.posts where author_id=v_user and status='published';
+ select count(*) into v_comments from public.comments where author_id=v_user;
+ select count(*) into v_days from (
+   select created_at::date d from public.posts where author_id=v_user and status='published'
+   union select created_at::date from public.comments where author_id=v_user
+   union select created_at::date from public.live_rooms where host_id=v_user
+ ) activity_days;
+ select count(*) into v_lives from public.live_rooms where host_id=v_user and status='ended';
+ select count(*) into v_friends from public.friend_requests where status='accepted' and (sender_id=v_user or recipient_id=v_user);
+ select coalesce(max(greatest(0,current_date-joined_at::date)),0) into v_club_days from public.fan_club_memberships where user_id=v_user;
+ for r in select achievement_key,target_value,metric_key from public.tikora_community_achievement_catalog loop
+  insert into public.tikora_user_community_achievements(user_id,achievement_key,progress_value,earned_at,updated_at)
+  values(v_user,r.achievement_key,least(r.target_value,case r.metric_key
+    when 'posts_published' then v_posts when 'comments_created' then v_comments when 'days_active' then v_days
+    when 'lives_hosted' then v_lives when 'friends_made' then v_friends when 'fan_club_participation' then v_club_days else 0 end),
+    case when (case r.metric_key when 'posts_published' then v_posts when 'comments_created' then v_comments when 'days_active' then v_days when 'lives_hosted' then v_lives when 'friends_made' then v_friends when 'fan_club_participation' then v_club_days else 0 end)>=r.target_value then now() else null end,now())
+  on conflict(user_id,achievement_key) do update set
+   progress_value=excluded.progress_value,
+   earned_at=case when excluded.progress_value>=r.target_value then coalesce(tikora_user_community_achievements.earned_at,now()) else null end,
+   updated_at=now();
+  v_changed:=v_changed+1;
+ end loop;
+ return v_changed;
+end $;
+revoke all on function public.refresh_tikora_community_achievements() from public,anon;
+grant execute on function public.refresh_tikora_community_achievements() to authenticated;
+
 commit;
