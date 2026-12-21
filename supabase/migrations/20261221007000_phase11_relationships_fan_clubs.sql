@@ -2,6 +2,8 @@
 begin;
 
 alter table public.profiles add column if not exists is_private boolean not null default false;
+update public.profiles p set is_private=coalesce(a.profile_private,false)
+from public.account_preferences a where a.user_id=p.id and p.is_private is distinct from coalesce(a.profile_private,false);
 create index if not exists profiles_private_account_idx on public.profiles(is_private) where is_private;
 
 create table if not exists public.friend_requests (
@@ -66,6 +68,20 @@ create policy follow_lists_owner_all on public.follow_lists for all to authentic
  using(owner_id=(select auth.uid())) with check(owner_id=(select auth.uid()));
 create policy follow_list_members_owner_all on public.follow_list_members for all to authenticated
  using(owner_id=(select auth.uid())) with check(owner_id=(select auth.uid()));
+
+-- Friend-only post visibility is distinct from follower access.
+alter table public.posts drop constraint if exists posts_visibility_check;
+alter table public.posts add constraint posts_visibility_check check(visibility in ('public','followers','friends','private'));
+drop policy if exists "public posts are visible" on public.posts;
+create policy "public posts are visible" on public.posts for select to anon,authenticated
+ using(not public.is_tikora_user_blocked(author_id) and (
+  author_id=(select auth.uid())
+  or visibility='public'
+  or (visibility='followers' and exists(select 1 from public.follows f where f.follower_id=(select auth.uid()) and f.followed_id=posts.author_id))
+  or (visibility='friends' and exists(select 1 from public.friend_requests r where r.status='accepted'
+    and ((r.sender_id=(select auth.uid()) and r.recipient_id=posts.author_id)
+      or (r.recipient_id=(select auth.uid()) and r.sender_id=posts.author_id))))
+ ));
 
 -- Private follow requests never create a follows row until the target accepts.
 drop policy if exists "active accounts can create follows" on public.follows;
