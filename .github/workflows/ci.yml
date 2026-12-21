@@ -245,6 +245,7 @@ jobs:
           supabase/functions/delete-tikora-account/index.ts
           supabase/functions/livekit-token/index.ts
           supabase/functions/livekit-recording/index.ts
+          supabase/functions/livekit-test-session/index.ts
           supabase/functions/livekit-recording-webhook/index.ts
           supabase/functions/manage-live-participant/index.ts
           supabase/functions/paypal-create-order/index.ts
