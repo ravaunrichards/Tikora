@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 type Merchant = 'paypal' | 'wipay'
 type Settings = { primary_merchant: Merchant; backup_merchant: Merchant | 'none'; checkout_behavior: 'customer' | 'default_with_alternatives' }
@@ -19,9 +20,12 @@ export default function PaymentMerchantAdmin() {
   async function load() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
+    // Payment tables were introduced after the checked-in generated Database type snapshot.
+    // Use the standard unparameterized client here until types are regenerated from production schema.
+    const paymentDb = supabase as unknown as SupabaseClient
     const [prefs, activation] = await Promise.all([
-      supabase.from('payment_merchant_settings').select('primary_merchant, backup_merchant, checkout_behavior').eq('id', true).maybeSingle(),
-      supabase.from('payment_provider_activation').select('provider_id, enabled, activation_status, credentials_configured, last_test_status, last_test_at, verified_at').order('provider_id'),
+      paymentDb.from('payment_merchant_settings').select('primary_merchant, backup_merchant, checkout_behavior').eq('id', true).maybeSingle(),
+      paymentDb.from('payment_provider_activation').select('provider_id, enabled, activation_status, credentials_configured, last_test_status, last_test_at, verified_at').order('provider_id'),
     ])
     if (prefs.error || activation.error) setError(prefs.error?.message || activation.error?.message || 'Could not load payment settings.')
     if (prefs.data) setSettings(prefs.data as Settings)
@@ -33,8 +37,9 @@ export default function PaymentMerchantAdmin() {
 
   async function save() {
     if (!supabase) return
+    const paymentDb = supabase as unknown as SupabaseClient
     setSaving(true); setError(''); setNotice('')
-    const { error: saveError } = await supabase.from('payment_merchant_settings').update({
+    const { error: saveError } = await paymentDb.from('payment_merchant_settings').update({
       primary_merchant: settings.primary_merchant,
       backup_merchant: settings.backup_merchant,
       checkout_behavior: settings.checkout_behavior,
