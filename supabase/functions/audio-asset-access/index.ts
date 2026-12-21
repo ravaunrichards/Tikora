@@ -113,6 +113,7 @@ Deno.serve(async (request: Request) => {
     .eq('version_id', version.id)
     .eq('sha256', version.sha256)
     .eq('status', 'clean')
+    .limit(1)
     .maybeSingle()
   if (malwareError || !malwareScan) return json({ error: 'Audio asset has not passed malware scanning.' }, 403)
 
