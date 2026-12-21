@@ -95,8 +95,8 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       nextRoom.on(RoomEvent.ParticipantDisconnected, () => syncParticipants(nextRoom))
       nextRoom.on(RoomEvent.TrackSubscribed, () => syncParticipants(nextRoom))
       nextRoom.on(RoomEvent.TrackUnsubscribed, () => syncParticipants(nextRoom))
-      nextRoom.on(RoomEvent.TrackPublished, () => syncParticipants(nextRoom))
-      nextRoom.on(RoomEvent.TrackUnpublished, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.LocalTrackPublished, () => syncParticipants(nextRoom))
+      nextRoom.on(RoomEvent.LocalTrackUnpublished, () => syncParticipants(nextRoom))
       nextRoom.on(RoomEvent.Disconnected, () => {
         setRoom(null)
         setActiveMeeting(null)
