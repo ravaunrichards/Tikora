@@ -188,6 +188,14 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not search invitees.') }
   }
 
+  const removeParticipant = async (participantId: string) => {
+    if (!activeMeeting || !window.confirm('Remove this participant from the meeting?')) return
+    try {
+      await callMeetWave('remove_participant', { meetingId: activeMeeting.id, participantId })
+      setNotice('Participant removed from the meeting.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not remove participant.') }
+  }
+
   const inviteUser = async (invitee: Invitee) => {
     if (!activeMeeting) return
     try {
@@ -369,7 +377,10 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
           <section className="meetwave-panel meetwave-stage">
             <div className="meetwave-section-heading"><div><span className="meetwave-kicker">LIVE MEETING</span><h2>{activeMeeting?.title}</h2><button className="meetwave-code-copy" onClick={() => { if (activeMeeting?.meetingCode) void navigator.clipboard.writeText(activeMeeting.meetingCode).then(() => setNotice('Meeting code copied.')).catch(() => setError('Could not copy the meeting code.')) }}>Meeting code: {activeMeeting?.meetingCode} · Copy</button></div><span className="meetwave-live-indicator">CONNECTED</span></div>
             <div className="meetwave-video-grid">
-              {participants.map((participant) => <ParticipantTile key={participant.identity} participant={participant} local={participant.identity === room.localParticipant.identity} />)}
+              {participants.map((participant) => <div className="meetwave-participant-wrap" key={participant.identity}>
+                <ParticipantTile participant={participant} local={participant.identity === room.localParticipant.identity} />
+                {(activeMeeting?.role === 'host' || activeMeeting?.role === 'co_host') && participant.identity !== room.localParticipant.identity && <button className="meetwave-remove-participant" onClick={() => void removeParticipant(participant.identity)}>Remove participant</button>}
+              </div>)}
             </div>
             <div className="meetwave-controls">
               <button className={micEnabled ? 'is-active' : ''} onClick={() => void toggleMic()}>{micEnabled ? 'Mute microphone' : 'Turn on microphone'}</button>
