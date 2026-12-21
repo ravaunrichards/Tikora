@@ -159,7 +159,7 @@ create or replace function public.create_tikora_live_match(
   p_scheduled_at timestamptz default null
 ) returns uuid
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_host uuid; v_id uuid; v_status text;
@@ -195,7 +195,7 @@ create or replace function public.invite_tikora_live_match_participant(
   p_battle_id uuid, p_invitee_id uuid, p_team text default 'b'
 ) returns uuid
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_room uuid; v_host uuid; v_status text; v_id uuid;
@@ -222,7 +222,7 @@ $$;
 create or replace function public.respond_tikora_live_match_invitation(p_invitation_id uuid,p_accept boolean)
 returns jsonb
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_inv public.live_battle_invitations%rowtype; v_type text; v_count integer;
@@ -253,7 +253,7 @@ $$;
 create or replace function public.start_tikora_live_battle(p_room_id uuid)
 returns uuid
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_host uuid; v_id uuid; v_status text; v_type text; v_count integer; v_duration integer;
@@ -278,7 +278,7 @@ $$;
 create or replace function public.use_tikora_live_battle_powerup(p_battle_id uuid,p_powerup_id text)
 returns jsonb
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_p public.live_battle_powerups%rowtype; v_team text; v_score_a bigint; v_score_b bigint; v_seq bigint; v_use uuid; v_level integer;
@@ -320,7 +320,7 @@ $$;
 create or replace function public.update_tikora_goals_and_battles_from_gift()
 returns trigger
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_team text; v_seq bigint; v_points bigint;
@@ -366,7 +366,7 @@ $$;
 create or replace function public.end_tikora_live_battle(p_battle_id uuid)
 returns jsonb
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 set row_security = off
 as $$
 declare v_b public.live_battles%rowtype; v_winner text; v_snapshot jsonb; v_seq bigint;
