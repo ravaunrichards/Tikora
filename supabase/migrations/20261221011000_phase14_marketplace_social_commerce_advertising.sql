@@ -900,7 +900,7 @@ begin
  if v_order_id is null then raise exception 'Dispute is not open'; end if;
  if p_status='lost' then
   update public.marketplace_seller_settlements set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status<>'paid';
-  update public.marketplace_affiliate_commissions set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id);
+  update public.marketplace_affiliate_commissions set status='reversed' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status<>'paid';
   update public.marketplace_orders set status='refunded',updated_at=now() where id=v_order_id;
  elsif not exists(select 1 from public.marketplace_disputes where order_id=v_order_id and status in ('open','under_review')) then
   update public.marketplace_seller_settlements set status='pending' where order_item_id in (select id from public.marketplace_order_items where order_id=v_order_id) and status='held';
