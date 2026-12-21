@@ -766,7 +766,8 @@ declare v_id uuid;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  if p_headline is null or length(trim(p_headline)) not between 3 and 100 or p_creative_type not in ('image','video','product') then raise exception 'Ad creative is invalid'; end if;
- if p_destination_url is not null and p_destination_url !~ '^https://[^[:space:]]+
+ if p_destination_url is not null and left(p_destination_url,8)<>'https://' then raise exception 'Destination URL must use HTTPS'; end if;
+ if p_media_path is not null and (split_part(p_media_path,'/',1)<>auth.uid()::text or not exists(select 1 from storage.objects where bucket_id='tikora-marketplace-media' and name=p_media_path)) then raise exception 'Ad media must be uploaded to your own marketplace media folder'; end if;
  insert into public.marketplace_ad_creatives(campaign_id,advertiser_id,headline,body,destination_url,media_path,creative_type)
  select p_campaign_id,auth.uid(),trim(p_headline),left(coalesce(p_body,''),2000),p_destination_url,p_media_path,p_creative_type
  where exists(select 1 from public.marketplace_ad_campaigns c where c.id=p_campaign_id and c.advertiser_id=auth.uid() and c.status in ('draft','pending_review'))
