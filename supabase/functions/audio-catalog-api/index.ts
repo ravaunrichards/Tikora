@@ -307,14 +307,18 @@ Deno.serve(async (request: Request) => {
       const { data: events, error: eventError } = await admin.from('audio_asset_download_events')
         .select('event_type,outcome,created_at').order('created_at', { ascending: false }).limit(100)
       if (eventError) throw eventError
+      const { data: bucket, error: bucketError } = await admin.storage.getBucket(BUCKET)
       const rows = assets ?? []
       return reply({
-        bucket: BUCKET, catalogueAssets: rows.length,
+        bucket: BUCKET, bucketConfigured: !bucketError && Boolean(bucket),
+        bucketPrivate: bucket ? bucket.public === false : null,
+        bucketFileSizeLimit: bucket?.file_size_limit ?? null,
+        catalogueAssets: rows.length,
         catalogueBytes: rows.reduce((sum, row) => sum + Number(row.file_size_bytes || 0), 0),
         activeAssets: rows.filter(row => row.is_active && row.availability_status === 'available').length,
         pendingAssets: rows.filter(row => row.verification_status === 'pending').length,
         recentAccessEvents: events ?? [],
-        note: 'Catalogue-derived totals only; this report is not a full Storage bucket usage/egress meter.',
+        note: 'Includes private-bucket configuration health and catalogue-derived totals; it is not a full Storage usage/egress meter.',
       })
     }
 
