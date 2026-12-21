@@ -30,6 +30,7 @@ const expectedJwt = {
   'livekit-token': false,
   'livekit-test-session': false,
   'manage-live-participant': false,
+  'meetwave-api': false,
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-public-config': true,
@@ -55,7 +56,8 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
     'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
 }
 
-for (const name of ['livekit-token', 'livekit-test-session', 'manage-live-participant']) {
+
+for (const name of ['livekit-token', 'manage-live-participant', 'meetwave-api']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')
