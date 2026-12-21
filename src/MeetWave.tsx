@@ -17,6 +17,7 @@ type Meeting = {
   created_at: string
 }
 type Message = { id: string; sender_id: string; body: string; created_at: string }
+type Invitee = { id: string; username: string; display_name: string }
 type ActiveMeeting = { id: string; title: string; role: string; roomName: string }
 
 async function callMeetWave<T>(action: string, values: Record<string, unknown> = {}): Promise<T> {
@@ -62,6 +63,9 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('Quick meeting')
   const [scheduleAt, setScheduleAt] = useState('')
   const [joinCode, setJoinCode] = useState('')
+  const [visibility, setVisibility] = useState<'unlisted' | 'private'>('unlisted')
+  const [inviteQuery, setInviteQuery] = useState('')
+  const [invitees, setInvitees] = useState<Invitee[]>([])
   const [activeMeeting, setActiveMeeting] = useState<ActiveMeeting | null>(null)
   const [room, setRoom] = useState<Room | null>(null)
   const [participants, setParticipants] = useState<Participant[]>([])
@@ -129,7 +133,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       const result = await callMeetWave<{ meeting: Meeting }>('create', {
         title,
         scheduledAt: scheduleAt ? new Date(scheduleAt).toISOString() : null,
-        visibility: 'unlisted',
+        visibility,
         maxParticipants: 100,
       })
       setNotice('Meeting created. Share this meeting code: ' + result.meeting.meeting_code)
@@ -141,6 +145,26 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  const searchInvitees = async () => {
+    if (!activeMeeting || !inviteQuery.trim()) return
+    try {
+      const result = await callMeetWave<{ users: Invitee[] }>('search_invitees', {
+        meetingId: activeMeeting.id, query: inviteQuery,
+      })
+      setInvitees(result.users || [])
+      if (!result.users?.length) setNotice('No eligible Tikora accounts found for that username.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not search invitees.') }
+  }
+
+  const inviteUser = async (invitee: Invitee) => {
+    if (!activeMeeting) return
+    try {
+      await callMeetWave('invite', { meetingId: activeMeeting.id, inviteeId: invitee.id })
+      setNotice('Invitation created for @' + invitee.username + '. Share the meeting code with them.')
+      setInvitees((current) => current.filter((item) => item.id !== invitee.id))
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not invite this account.') }
   }
 
   const leaveMeeting = async (endForEveryone: boolean) => {
@@ -259,6 +283,12 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
             <label>Meeting name
               <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} />
             </label>
+            <label>Meeting access
+              <select value={visibility} onChange={(event) => setVisibility(event.target.value as 'unlisted' | 'private')}>
+                <option value="unlisted">Anyone with the meeting code</option>
+                <option value="private">Private · invited Tikora accounts only</option>
+              </select>
+            </label>
             <label>Schedule for later (optional)
               <input type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} />
             </label>
@@ -303,6 +333,17 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
             </div>
           </section>
           <aside className="meetwave-panel meetwave-chat">
+            {activeMeeting?.role === 'host' && <section className="meetwave-invite-panel">
+              <span className="meetwave-kicker">HOST CONTROLS</span><h2>Invite people</h2>
+              <div className="meetwave-chat-compose">
+                <input value={inviteQuery} onChange={(event) => setInviteQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void searchInvitees() }} placeholder="Search Tikora username" maxLength={32} />
+                <button onClick={() => void searchInvitees()} disabled={inviteQuery.trim().length < 2}>Find</button>
+              </div>
+              {invitees.map((invitee) => <div className="meetwave-invite-result" key={invitee.id}>
+                <span><strong>{invitee.display_name}</strong><small>@{invitee.username}</small></span>
+                <button onClick={() => void inviteUser(invitee)}>Invite</button>
+              </div>)}
+            </section>}
             <span className="meetwave-kicker">MEETING CHAT</span><h2>Conversation</h2>
             <div className="meetwave-chat-history">{messages.map((message) => <article key={message.id}><small>{message.sender_id === room.localParticipant.identity ? 'You' : message.sender_id.slice(0, 8)}</small><p>{message.body}</p></article>)}</div>
             <div className="meetwave-chat-compose"><input value={messageDraft} onChange={(event) => setMessageDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void sendMessage() }} placeholder="Message participants…" maxLength={8000} /><button onClick={() => void sendMessage()} disabled={!messageDraft.trim()}>Send</button></div>
