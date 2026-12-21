@@ -10,6 +10,8 @@ test('audio catalogue requests use one authenticated Edge Function boundary', ()
   assert.match(client, /action: 'preferences_get'/)
   assert.match(client, /action: 'preferences_set'/)
   assert.match(library, /audioCatalogRequest</)
+  assert.match(library, /createAudioPreviewUrl\(asset\.id, 300\)/)
+  assert.doesNotMatch(library, /functions\.invoke\('audio-asset-access'/)
   assert.doesNotMatch(library, /functions\.invoke\('audio-catalog-api'/)
 })
 
