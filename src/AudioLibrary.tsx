@@ -90,11 +90,20 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
 
   useEffect(() => {
     let active = true
+    if (!session) {
+      setCategories([])
+      setPreferences([])
+      setAssets([])
+      setTotal(0)
+      setLoading(false)
+      setError('Sign in to browse the authenticated audio library and save sound preferences.')
+      return () => { active = false }
+    }
     void Promise.all([loadCategories(), loadPreferences()]).catch(cause => {
       if (active) setError(cause instanceof Error ? cause.message : 'Audio library initialization failed.')
     })
     return () => { active = false }
-  }, [loadCategories, loadPreferences])
+  }, [loadCategories, loadPreferences, session])
   useEffect(() => {
     if (!activeCategory) return
     const timer = window.setTimeout(() => { void loadAssets(query, activeCategory) }, 250)
@@ -186,7 +195,7 @@ export default function AudioLibrary({ session }: { session: Session | null }) {
         aria-selected={activeCategory === item.category_id} className={activeCategory === item.category_id ? 'active' : ''}
         onClick={() => setCategory(item.category_id)}>{item.display_name}</button>)}
     </div>
-    {!session && <p className="studio-note">Sign in to save and synchronize sound preferences. You can still browse approved recordings.</p>}
+    {!session && <p className="studio-note">Sign in is required to browse approved recordings and synchronize sound preferences.</p>}
     {error && <div className="audio-library-alert" role="alert">{error}</div>}
     <div className="audio-library-content">
       <div className="audio-library-results" aria-live="polite">
