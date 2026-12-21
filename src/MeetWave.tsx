@@ -120,6 +120,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
     let active = true
     void (async () => {
       try {
+        if (!supabase) throw new Error('Tikora authentication is unavailable. Please reconnect and try again.')
         const { data, error: authError } = await supabase.auth.getUser()
         if (authError) throw authError
         const user = data.user
