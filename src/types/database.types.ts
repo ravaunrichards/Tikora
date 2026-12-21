@@ -4595,6 +4595,27 @@ export type Database = {
         Args: { p_secret: string }
         Returns: boolean
       }
+      admin_search_gift_recipients: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string | null; p_status?: string }
+        Returns: {
+          account_status: string
+          admin_role: string | null
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          user_id: string
+          username: string | null
+          wallet_coins: number
+        }[]
+      }
+      admin_refill_promotional_coin_reserve: {
+        Args: Record<PropertyKey, never>
+        Returns: { coins: number; credited: number; promotional_coins: number }[]
+      }
+      admin_send_direct_gift: {
+        Args: { p_note?: string | null; p_quantity?: number; p_recipient_id: string; p_gift_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
