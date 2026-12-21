@@ -13,6 +13,7 @@ import CreatorMonetizationAdmin from './CreatorMonetizationAdmin'
 import LiveProBadgeAdmin from './LiveProBadgeAdmin'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
 import Phase12Admin from './Phase12Admin'
+import Phase13RangersAdmin from './Phase13RangersAdmin'
 import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
@@ -55,7 +56,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'diagnostics' | 'gift-studio' | 'creator-monetization'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'diagnostics' | 'gift-studio' | 'creator-monetization' | 'rangers'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -207,7 +208,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
+    { id: 'overview', label: 'Overview' }, { id: 'rangers', label: 'Rangers Programme' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
