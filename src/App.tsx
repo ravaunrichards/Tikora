@@ -44,6 +44,7 @@ import VideoGiftTray from './VideoGiftTray'
 import { AccountLegacyCenter, AccountSecurityCenter, VerifiedCreatorMark } from './AccountCenter'
 import Phase12Centre from './Phase12Centre'
 import Phase13CommunityCentre from './Phase13CommunityCentre'
+import Phase14Marketplace from './Phase14Marketplace'
 import CreatorStudio from './CreatorStudio'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
@@ -54,12 +55,12 @@ import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'community'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'community' | 'marketplace'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'community',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'community', 'marketplace',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -191,6 +192,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'for-you', icon: 'sparkles', label: 'For You' },
 
   { id: 'discover', icon: 'friends', label: 'Friends' },
+  { id: 'marketplace', icon: 'shop', label: 'Marketplace' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
@@ -6720,6 +6722,7 @@ function App() {
           {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} recentGiftIds={recentGiftIds} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
           {screen === 'league' && renderLeague()}
           {screen === 'community' && <Phase13CommunityCentre session={session} onNotify={notify} />}
+          {screen === 'marketplace' && <Phase14Marketplace session={session} onNotify={notify} />}
           {screen === 'inbox' && <>{renderInbox()}<GroupMessagingCenter session={session} onNotify={notify} /></>}
           {screen === 'profile' && renderProfile()}
           {screen === 'fan-club' && <FanClub session={session} creatorDisplayName={profileDisplayName} onAuthRequired={() => openAuth('Sign in')} onNotify={notify} />}

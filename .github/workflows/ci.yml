@@ -1,8 +1,10 @@
 name: Tikora CI
+# Re-run Deno coverage validation after marketplace Edge Functions were added to the check list.
+# Phase 14 unique migration version revalidation
 
 on:
   push:
-    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final]
+    branches: [main, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final, phase14/marketplace-social-commerce-advertising, phase14/marketplace-social-commerce-advertising-ready, phase14/marketplace-social-commerce-advertising-ci]
   pull_request:
     branches: [main, phase10/creator-studio-monetisation, phase11/friends-followers-fan-clubs, phase12/verification-live-pro-badge-progression, phase13/teams-rangers-streaks-achievements-final]
 
@@ -205,7 +207,6 @@ jobs:
         run: npm run check:phase13
 
       - name: Validate Phase 14 marketplace, social commerce and advertising
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
         run: npm run check:phase14
 
       - name: Validate video gifting, verification and account lifecycle
@@ -262,6 +263,12 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+          supabase/functions/paypal-marketplace-create-order/index.ts
+          supabase/functions/paypal-marketplace-capture-order/index.ts
+          supabase/functions/paypal-marketplace-webhook/index.ts
+          supabase/functions/paypal-marketplace-refund/index.ts
+          supabase/functions/paypal-marketplace-payout/index.ts
+          supabase/functions/marketplace-ad-event/index.ts
 
       - name: Type-check
         run: npm run typecheck

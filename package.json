@@ -70,7 +70,8 @@
     "check:creator-studio": "node scripts/check-creator-studio.mjs",
     "check:phase11-relationships": "node scripts/check-phase11-relationships.mjs",
     "check:phase12": "node scripts/check-phase12.mjs",
-    "check:phase13": "node scripts/check-phase13.mjs"
+    "check:phase13": "node scripts/check-phase13.mjs",
+    "check:phase14": "node scripts/check-phase14.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",

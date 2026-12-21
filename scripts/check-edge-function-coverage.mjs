@@ -40,6 +40,12 @@ const expectedJwt = {
   'livekit-admin-control': true,
   'render-admin-control': true,
   'provider-diagnostics': true,
+  'marketplace-ad-event': true,
+  'paypal-marketplace-create-order': true,
+  'paypal-marketplace-capture-order': true,
+  'paypal-marketplace-webhook': false,
+  'paypal-marketplace-refund': true,
+  'paypal-marketplace-payout': true,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
