@@ -30,7 +30,8 @@ function json(body: Record<string, unknown>, status = 200) {
 function captureIdFromResource(resource: JsonObject): string {
   const direct = resource.supplementary_data?.related_ids?.capture_id
   if (typeof direct === 'string' && direct) return direct
-  const sellerTransaction = resource.seller_transaction_id
+  const sellerTransaction = resource.seller_transaction_id ??
+    resource.disputed_transactions?.[0]?.seller_transaction_id
   if (typeof sellerTransaction === 'string' && sellerTransaction) return sellerTransaction
   const links = Array.isArray(resource.links) ? resource.links : []
   const parent = links.find((link: JsonObject) => link.rel === 'up' && typeof link.href === 'string')
@@ -109,7 +110,7 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       .single()
     if (insertError?.code === '23505') {
       const { data: existing, error: existingError } = await admin.from('wallet_payment_events')
-        .select('id,processing_status')
+        .select('id,processing_status,processing_started_at')
         .eq('provider', 'paypal')
         .eq('payment_environment', environment)
         .eq('provider_event_id', event.id)
@@ -118,11 +119,16 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
       if (existing.processing_status === 'processed' || existing.processing_status === 'ignored') {
         return json({ received: true, duplicate: true })
       }
-      if (existing.processing_status === 'processing') return json({ error: 'Webhook event is already being processed' }, 503)
+      const staleProcessing = existing.processing_status === 'processing' &&
+        existing.processing_started_at &&
+        new Date(existing.processing_started_at).getTime() < Date.now() - 5 * 60 * 1000
+      if (existing.processing_status === 'processing' && !staleProcessing) {
+        return json({ error: 'Webhook event is already being processed' }, 503)
+      }
       const { data: claimed, error: claimError } = await admin.from('wallet_payment_events')
-        .update({ processing_status: 'processing', failure_code: null })
+        .update({ processing_status: 'processing', processing_started_at: new Date().toISOString(), failure_code: null })
         .eq('id', existing.id)
-        .in('processing_status', ['received', 'failed'])
+        .in('processing_status', staleProcessing ? ['processing'] : ['received', 'failed'])
         .select('id')
         .maybeSingle()
       if (claimError || !claimed) return json({ error: 'Webhook event retry could not be claimed' }, 503)
@@ -130,7 +136,7 @@ export async function handlePayPalWalletWebhook(request: Request, environment: P
     } else {
       if (insertError || !received) return json({ error: 'Webhook event could not be recorded' }, 503)
       const { data: claimed, error: claimError } = await admin.from('wallet_payment_events')
-        .update({ processing_status: 'processing' })
+        .update({ processing_status: 'processing', processing_started_at: new Date().toISOString() })
         .eq('id', received.id)
         .eq('processing_status', 'received')
         .select('id')
