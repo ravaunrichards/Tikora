@@ -46,7 +46,7 @@ test('wallet ledger cannot be directly mutated by client roles', () => {
 
 test('promotional grants are admin-gated, bounded and idempotent by user and amount', () => {
   assert.match(migration, /public\.credit_tikora_promotional_coins/)
-  assert.match(migration, /not public\.is_tikora_admin\(\)/)
+  assert.match(migration, /perform public\.require_tikora_admin\(\)/)
   assert.match(migration, /Idempotency key was already used for a different credit/)
   assert.match(migration, /unique index if not exists wallet_transactions_idempotency_key_uidx/)
 })
