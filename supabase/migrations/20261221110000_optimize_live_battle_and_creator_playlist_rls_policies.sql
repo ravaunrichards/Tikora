@@ -54,3 +54,5 @@ BEGIN
   END IF;
 END
 $$;
+
+-- Gift and gifter implementation paths are intentionally unchanged by this migration.
