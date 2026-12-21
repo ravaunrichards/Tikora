@@ -2938,7 +2938,7 @@ function App() {
     publicProfileRequest.current += 1
     setPublicCreatorProfile(null)
     setPublicCreatorPosts([])
-    setPublicCreatorCounts({ followers: null, following: null, posts: null, likes: null })
+    setPublicCreatorCounts({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
     setPublicCreatorLoading(false)
     setPublicCreatorFollowBusy(false)
     setScreen('profile')
@@ -2979,7 +2979,7 @@ function App() {
         createdAt: post.time,
         dateLabel: post.time,
       })))
-      setPublicCreatorCounts({ followers: null, following: null, posts: initialPosts.filter((post) => post.creatorId === creator.id).length, likes: initialPosts.filter((post) => post.creatorId === creator.id).reduce((sum, post) => sum + post.likes, 0) })
+      setPublicCreatorCounts({ friends: null, followers: null, following: null, subscribers: null, posts: initialPosts.filter((post) => post.creatorId === creator.id).length, likes: initialPosts.filter((post) => post.creatorId === creator.id).reduce((sum, post) => sum + post.likes, 0) })
       setScreen('profile')
       return
     }
