@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const edge = readFileSync(new URL('../supabase/functions/system-diagnostics/index.ts', import.meta.url), 'utf8')
 const migration = readFileSync(new URL('../supabase/migrations/20261222110000_enterprise_autonomous_diagnostics.sql', import.meta.url), 'utf8')
+const workflow = readFileSync(new URL('../.github/workflows/system-diagnostics-schedule.yml', import.meta.url), 'utf8')
 
 test('system diagnostics restricts mutation authority to the service role', () => {
   assert.match(migration, /enable row level security/i)
@@ -27,4 +28,12 @@ test('scheduled diagnostics requires a separate constant-time token and never re
   assert.match(edge, /TIKORA_DIAGNOSTICS_CRON_TOKEN/)
   assert.match(edge, /constantTimeEquals\(suppliedScheduledToken, scheduledToken\)/)
   assert.match(edge, /action === 'incidents' && !authenticatedUser/)
+})
+
+test('scheduled diagnostics is disabled until explicitly enabled and uses a secret header', () => {
+  assert.match(workflow, /cron: '.*15 \\* \\* \\* \\*'/)
+  assert.match(workflow, /TIKORA_DIAGNOSTICS_SCHEDULED_ENABLED == 'true'/)
+  assert.match(workflow, /secrets\.TIKORA_DIAGNOSTICS_CRON_TOKEN/)
+  assert.match(workflow, /x-tikora-diagnostics-token/)
+  assert.doesNotMatch(workflow, /SUPABASE_SERVICE_ROLE_KEY/)
 })
