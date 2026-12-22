@@ -3325,3 +3325,93 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   max-width: 100%;
   pointer-events: auto;
 }
+
+/* Fresh LIVE video stage: independent of the retired legacy participant renderer. */
+.tikora-live-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-auto-rows: minmax(220px, 1fr);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 260px;
+  gap: 10px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid rgba(190,203,255,.14);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 20%, rgba(47,72,120,.22), transparent 62%), #080a15;
+}
+.tikora-live-video-tile {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 220px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgba(190,203,255,.16);
+  border-radius: 14px;
+  background: #11182a;
+}
+.tikora-live-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #080a15;
+}
+.tikora-live-video-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #f4f6ff;
+  background: radial-gradient(ellipse at 50% 38%, rgba(77,95,147,.32), transparent 55%), #11182a;
+  text-align: center;
+}
+.tikora-live-avatar {
+  display: grid;
+  width: clamp(64px, 11vw, 104px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: 50%;
+  color: white;
+  box-shadow: 0 0 0 8px rgba(255,255,255,.045);
+  font-size: clamp(21px, 4vw, 34px);
+  font-weight: 850;
+}
+.tikora-live-video-placeholder strong { font-size: 14px; }
+.tikora-live-video-placeholder small { color: #b5bfd8; font-size: 11px; }
+.tikora-live-video-label {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 9px;
+  color: white;
+  background: rgba(5,8,18,.72);
+  backdrop-filter: blur(10px);
+}
+.tikora-live-video-label span { color: #ff9fbe; font-size: 9px; font-weight: 850; letter-spacing: .8px; }
+.tikora-live-video-label strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.tikora-live-video-label small { margin-left: auto; color: #9be7ee; font-size: 9px; font-weight: 800; }
+.tikora-live-audio-stage { align-content: center; justify-items: center; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+.tikora-live-audio-seat { display: grid; justify-items: center; gap: 9px; padding: 20px 10px; color: #f4f6ff; text-align: center; }
+.tikora-live-audio-seat strong { font-size: 12px; }
+.tikora-live-audio-seat small { color: #9daac7; font-size: 10px; text-transform: uppercase; }
+@media (max-width: 640px) {
+  .tikora-live-stage { grid-template-columns: minmax(0,1fr); grid-auto-rows: minmax(230px, 1fr); min-height: 250px; padding: 6px; gap: 7px; }
+  .tikora-live-video-tile { min-height: 230px; }
+}
