@@ -12,7 +12,8 @@ const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedS
 ])
 
 assert.ok(app.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
-assert.ok(app.includes("(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host')"), 'The independent Co-Host stage must remain visible when Multi-Guest is enabled')
+assert.ok(app.includes("const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'"), 'Co-Host participation must be detected independently of Multi-Guest')
+assert.ok(app.includes('if (!coHostSessionActive)') && app.indexOf('const coHostSessionActive = participants.some') < app.indexOf('multiGuestEnabled && ('), 'The independent Co-Host stage must be rendered separately before the Multi-Guest grid')
 assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render exactly the configured number of total seat positions')
 assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same reference capacity')
 assert.ok(app.includes('guest-seat-empty'), 'Unoccupied positions must remain visible as inviteable seats')
