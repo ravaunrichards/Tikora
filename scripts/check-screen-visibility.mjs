@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs'
 function fail(message) { console.error('Screen visibility check failed: ' + message); process.exit(1) }
 const main = readFileSync('src/main.tsx', 'utf8')
+const rootRecovery = readFileSync('src/RootErrorRecovery.tsx', 'utf8')
 const boundary = readFileSync('src/ScreenRenderBoundary.tsx', 'utf8')
 const app = readFileSync('src/App.tsx', 'utf8')
 const styles = readFileSync('src/styles.css', 'utf8')
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 if (!main.includes('class AppErrorBoundary') || !main.includes('getDerivedStateFromError')) fail('React root needs a render error boundary.')
-if (!main.includes('app-render-fallback') || !main.includes('Try again') || !main.includes('Reload Tikora')) fail('Root boundary needs a standalone recovery page with retry and reload actions.')
-if (!main.includes('Diagnostic reference:') || !main.includes('app-render-diagnostic')) fail('Root recovery must expose a diagnostic reference without exposing error details.')
+if (!main.includes("import RootErrorRecovery from './RootErrorRecovery'") || !main.includes('<RootErrorRecovery diagnosticId={this.state.diagnosticId} onRetry={this.retry} />')) fail('Root boundary must use the standalone recovery component.')
+if (!rootRecovery.includes('app-render-fallback') || !rootRecovery.includes('Try again') || !rootRecovery.includes('Reload Tikora')) fail('Standalone root recovery needs retry and reload actions.')
+if (!rootRecovery.includes('Diagnostic reference:') || !rootRecovery.includes('app-render-diagnostic')) fail('Root recovery must expose a diagnostic reference without exposing error details.')
 if (!main.includes('<AppErrorBoundary>') || !main.includes('<App />')) fail('App must be mounted inside the error boundary.')
 if (!boundary.includes('This page could not be displayed') || !boundary.includes('Try this page again') || !boundary.includes('Return to Home') || !boundary.includes('Reload Tikora')) fail('Page-level render errors need visible recovery actions.')
 if (!app.includes('screen="LIVE room"') || !app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}')) fail('LIVE room render errors must be isolated from the app root and provide a safe exit.')
