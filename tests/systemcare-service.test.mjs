@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createSystemCareHandler } from '../services/systemcare/server.mjs'
+
+const env = {
+  SUPABASE_URL: 'https://project-ref.supabase.co',
+  SUPABASE_ANON_KEY: 'public-test-key',
+  CORS_ORIGINS: 'https://tikora.example',
+}
+const request = (path, init = {}) => new Request('https://systemcare.example' + path, {
+  ...init,
+  headers: { origin: 'https://tikora.example', ...(init.headers ?? {}) },
+})
+
+test('health reports ready without exposing configuration values', async () => {
+  const response = await createSystemCareHandler({ env })(request('/health'))
+  const body = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(body.status, 'ready')
+  assert.equal(body.checks.supabasePublicKeyConfigured, true)
+  assert.equal(JSON.stringify(body).includes('public-test-key'), false)
+})
+
+test('health is not ready when required provider configuration is absent', async () => {
+  const response = await createSystemCareHandler({ env: {} })(request('/health'))
+  assert.equal(response.status, 503)
+})
+
+test('rejects origins outside the configured allowlist', async () => {
+  const response = await createSystemCareHandler({ env })(new Request('https://systemcare.example/health', {
+    headers: { origin: 'https://attacker.example' },
+  }))
+  assert.equal(response.status, 403)
+})
+
+test('requires a signed-in session before proxying diagnostics', async () => {
+  const response = await createSystemCareHandler({ env })(request('/api/diagnostics', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'run' }),
+  }))
+  assert.equal(response.status, 401)
+})
+
+test('accepts only explicitly allowlisted diagnostic actions', async () => {
+  const response = await createSystemCareHandler({ env })(request('/api/diagnostics', {
+    method: 'POST',
+    headers: { authorization: 'Bearer user-session', 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'repair' }),
+  }))
+  assert.equal(response.status, 400)
+})
+
+test('forwards only the allowlisted action and caller JWT to the guarded Edge Function', async () => {
+  let captured
+  const handler = createSystemCareHandler({
+    env,
+    fetchImpl: async (url, init) => {
+      captured = { url, init }
+      return new Response(JSON.stringify({ runId: 'run-1', checks: [] }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      })
+    },
+  })
+  const response = await handler(request('/api/diagnostics', {
+    method: 'POST',
+    headers: { authorization: 'Bearer verified-user-session', 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'run', extra: 'must-not-forward' }),
+  }))
+  assert.equal(response.status, 200)
+  assert.equal(captured.url, 'https://project-ref.supabase.co/functions/v1/system-diagnostics')
+  assert.equal(captured.init.headers.authorization, 'Bearer verified-user-session')
+  assert.equal(captured.init.headers.apikey, 'public-test-key')
+  assert.deepEqual(JSON.parse(captured.init.body), { action: 'run' })
+})
+
+test('returns a sanitized upstream failure when the provider is unavailable', async () => {
+  const handler = createSystemCareHandler({ env, fetchImpl: async () => { throw new Error('private provider detail') } })
+  const response = await handler(request('/api/diagnostics', {
+    method: 'POST',
+    headers: { authorization: 'Bearer session', 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'run' }),
+  }))
+  assert.equal(response.status, 502)
+  assert.equal((await response.json()).error, 'Diagnostics provider could not be reached.')
+})
