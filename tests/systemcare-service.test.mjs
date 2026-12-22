@@ -4,7 +4,6 @@ import { createSystemCareHandler } from '../services/systemcare/server.mjs'
 
 const env = {
   SUPABASE_URL: 'https://project-ref.supabase.co',
-  SUPABASE_ANON_KEY: 'public-test-key',
   CORS_ORIGINS: 'https://tikora.example',
 }
 const request = (path, init = {}) => new Request('https://systemcare.example' + path, {
@@ -17,8 +16,6 @@ test('health reports ready without exposing configuration values', async () => {
   const body = await response.json()
   assert.equal(response.status, 200)
   assert.equal(body.status, 'ready')
-  assert.equal(body.checks.supabasePublicKeyConfigured, true)
-  assert.equal(JSON.stringify(body).includes('public-test-key'), false)
 })
 
 test('health is not ready when required provider configuration is absent', async () => {
@@ -62,7 +59,7 @@ test('forwards only the allowlisted action and caller JWT to the guarded Edge Fu
   })
   const response = await handler(request('/api/diagnostics', {
     method: 'POST',
-    headers: { authorization: 'Bearer verified-user-session', 'content-type': 'application/json' },
+    headers: { authorization: 'Bearer verified-user-session', apikey: 'public-test-key', 'content-type': 'application/json' },
     body: JSON.stringify({ action: 'run', extra: 'must-not-forward' }),
   }))
   assert.equal(response.status, 200)
@@ -76,7 +73,7 @@ test('returns a sanitized upstream failure when the provider is unavailable', as
   const handler = createSystemCareHandler({ env, fetchImpl: async () => { throw new Error('private provider detail') } })
   const response = await handler(request('/api/diagnostics', {
     method: 'POST',
-    headers: { authorization: 'Bearer session', 'content-type': 'application/json' },
+    headers: { authorization: 'Bearer session', apikey: 'public-test-key', 'content-type': 'application/json' },
     body: JSON.stringify({ action: 'run' }),
   }))
   assert.equal(response.status, 502)
