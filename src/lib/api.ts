@@ -32,13 +32,13 @@ async function invokeFunction<T>(functionName: string, body: unknown): Promise<T
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   let accessToken = await getAccessToken()
   let result = await supabase.functions.invoke<T>(functionName, {
-    body,
+    body: body as Record<string, unknown>,
     headers: { Authorization: 'Bearer ' + accessToken },
   })
   if (result.error && isUnauthorized(result.error)) {
     accessToken = await getAccessToken(true)
     result = await supabase.functions.invoke<T>(functionName, {
-      body,
+      body: body as Record<string, unknown>,
       headers: { Authorization: 'Bearer ' + accessToken },
     })
   }
