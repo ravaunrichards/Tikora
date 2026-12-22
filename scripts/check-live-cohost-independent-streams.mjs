@@ -39,7 +39,7 @@ assert.ok(app.includes('liveKitRoom.localParticipant.setMicrophoneEnabled(!nextM
 assert.ok(app.includes('liveKitRoom.localParticipant.setCameraEnabled(true'), 'Each publisher must control its own camera')
 
 // Co-Host stage and Multi-Guest stage must remain distinct even when both are enabled.
-assert.ok(app.includes("(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host')"), 'Co-Host stage must stay visible when Multi-Guest is enabled')
+assert.ok(app.includes("const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'") && app.includes('if (!coHostSessionActive)'), 'Co-Host stage must render independently of the Multi-Guest grid')
 assert.ok(app.includes("const guests = participants.filter((participant) => participant.role === 'Guest'"), 'The Multi-Guest grid must contain only guest participants')
 assert.ok(!app.includes('...coHosts,'), 'Co-Hosts must never be mapped into guest-seat arrays')
 assert.ok(migration.includes('drop trigger if exists enforce_tikora_cohost_unified_seat_capacity'), 'Co-Host membership must not invoke guest-seat capacity enforcement')
