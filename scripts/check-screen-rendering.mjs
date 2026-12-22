@@ -24,7 +24,7 @@ for (const screen of screens) {
   assert.ok(routeCondition, `Screen "${screen}" must have a page renderer or explicit component binding.`)
 }
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><App /></AppErrorBoundary>'), 'The whole application must be protected by a root error boundary.')
-assert.ok(main.includes('if (this.state.hasError)') && main.includes('Tikora could not render this screen.') && main.includes('Diagnostic ID:'), 'Uncaught root render failures must show a minimal diagnostic fallback instead of a blank screen.')
+assert.ok(main.includes('if (this.state.hasError) return null') && !main.includes('Tikora could not render this screen.') && !main.includes('Diagnostic ID:'), 'Root render failures must not display a diagnostic or recovery screen.')
 assert.ok(!main.includes('TIKORA RECOVERY'), 'The removed full-screen root recovery overlay must stay absent.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own recovery boundary and safe exit action.')
 assert.ok(boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must retain a safe leave/end action.')
@@ -33,7 +33,7 @@ assert.ok(renderer.includes('<ScreenRenderBoundary key={screen} screen={screen}>
 for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'Return to Home']) {
   assert.ok(boundary.includes(required), `Missing visible page recovery behavior: ${required}`)
 }
-for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'tikora:render-diagnostics']) {
+for (const required of ['componentDidCatch', '[Tikora] Root render failure']) {
   assert.ok(main.includes(required), `Root error diagnostics are missing: ${required}`)
 }
 for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'tikora:render-diagnostics']) {
