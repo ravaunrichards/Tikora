@@ -1,10 +1,21 @@
 import { supabase } from './supabase'
 
-const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
+const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 
 export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+
+  // LiveKit tokens are already issued by a Supabase Edge Function that validates
+  // the current user and checks live-room membership. Keep this credential flow
+  // on the same Supabase session instead of routing it through a second
+  // Render-side session validator, which can reject otherwise valid app sessions.
+  if (path === '/v1/live/token') {
+    const { data, error } = await supabase.functions.invoke('livekit-token', { body: options.body ?? {} })
+    if (error) throw new Error(error.message)
+    return data as T
+  }
+
   if (!apiBase || !apiEnabled) {
     // Preserve existing production deployments until their gateway cutover is enabled.
     if (path === '/v1/commerce/coin-packages') {
@@ -15,7 +26,6 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
       return (data ?? []) as T
     }
     const edgeFunctions: Record<string, string> = {
-      '/v1/live/token': 'livekit-token',
       '/v1/meetwave': 'meetwave-api',
       '/v1/commerce/checkout/orders': 'paypal-create-order',
       '/v1/commerce/checkout/capture': 'paypal-capture-order',
