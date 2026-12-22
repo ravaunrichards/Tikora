@@ -32,7 +32,9 @@ test('LiveKit publisher tokens require an authenticated, active room member', ()
   const source = read('supabase/functions/livekit-token/index.ts');
   assert.match(source, /Authorization required/);
   assert.match(source, /auth\.getUser\(\)/);
-  assert.match(source, /\.eq\('status', 'live'\)/);
+  assert.match(source, /\.maybeSingle\(\)/);
+  assert.match(source, /const hostMayInitialize = room\.status === 'scheduled' && isHost && body\.canPublish === true/);
+  assert.match(source, /if \(room\.status !== 'live' && !hostMayInitialize\)/);
   assert.match(source, /publishAuthorized = isHost \|\| isCohost \|\| isGuest/);
   assert.match(source, /body\.canPublish === true && !publishAuthorized/);
   assert.match(source, /canPublish: body\.canPublish === true && publishAuthorized/);

@@ -3571,8 +3571,10 @@ function App() {
           video_quality: liveQuality,
           comments_enabled: liveCommentsEnabled,
           replay_enabled: liveReplayEnabled,
-          status: 'live',
-          started_at: new Date().toISOString(),
+          // Keep the room private to its host while media initializes.
+          // Public discovery only includes status='live' rooms.
+          status: 'scheduled',
+          started_at: null,
         })
         .select('id, room_name')
         .single()
@@ -3584,6 +3586,20 @@ function App() {
       connectedRoom = room
       const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
       const microphoneEnabled = await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
+      // Publish the room to the rest of Tikora only after LiveKit and the
+      // selected publisher media have both initialized successfully.
+      const activatedAt = new Date().toISOString()
+      const { data: activatedRoom, error: activationError } = await supabase
+        .from('live_rooms')
+        .update({ status: 'live', started_at: activatedAt })
+        .eq('id', roomRecord.id)
+        .eq('host_id', liveUser.id)
+        .eq('status', 'scheduled')
+        .select('id')
+        .maybeSingle()
+      if (activationError || !activatedRoom) {
+        throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
+      }
       setMuted(!microphoneEnabled)
       setCameraOff(liveMode !== 'Camera')
       setScreenShareActive(false)
@@ -3619,7 +3635,7 @@ function App() {
           mode: liveMode,
           audience: 'public',
           host: me,
-          startedAt: new Date().toISOString(),
+          startedAt: activatedAt,
           multiGuestLayout: layout,
           cohostFormat: arrangement,
           cohostEnabled: liveCoHostsEnabled,
