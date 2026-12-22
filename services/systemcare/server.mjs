@@ -39,7 +39,7 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
     const cors = corsOrigin ? {
       'access-control-allow-origin': corsOrigin,
       'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-headers': 'authorization, apikey, content-type',
       'vary': 'Origin',
     } : {}
 
