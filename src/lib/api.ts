@@ -1,10 +1,11 @@
 import { supabase } from './supabase'
 
-const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
+const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 
 export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  const client = supabase
 
   // LiveKit tokens are already issued by a Supabase Edge Function that validates
   // the current user and checks live-room membership. Keep this credential flow
@@ -12,11 +13,11 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   // Render-side session validator, which can reject otherwise valid app sessions.
   if (path === '/v1/live/token') {
     // Retry token issuance once with a freshly refreshed Supabase session.
-    const invoke = (accessToken: string) => supabase.functions.invoke<T>('livekit-token', {
+    const invoke = (accessToken: string) => client.functions.invoke<T>('livekit-token', {
       body: options.body ?? {},
       headers: { Authorization: 'Bearer ' + accessToken },
     })
-    const current = await supabase.auth.getSession()
+    const current = await client.auth.getSession()
     if (current.error || !current.data.session?.access_token) {
       throw new Error('Tikora could not verify your session. Please sign in again.')
     }
@@ -25,7 +26,7 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
       ? (result.error as { context?: { status?: number } }).context?.status
       : undefined
     if (result.error && status === 401) {
-      const refreshed = await supabase.auth.refreshSession()
+      const refreshed = await client.auth.refreshSession()
       if (refreshed.error || !refreshed.data.session?.access_token) {
         throw new Error('Your Tikora session expired. Sign in again before starting LIVE.')
       }
@@ -38,7 +39,7 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   if (!apiBase || !apiEnabled) {
     // Preserve existing production deployments until their gateway cutover is enabled.
     if (path === '/v1/commerce/coin-packages') {
-      const { data, error } = await supabase.from('wallet_topup_packages')
+      const { data, error } = await client.from('wallet_topup_packages')
         .select('id, label, coins, amount, currency_code')
         .eq('active', true).order('display_order', { ascending: true })
       if (error) throw new Error(error.message)
@@ -53,11 +54,11 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
     }
     const functionName = edgeFunctions[path]
     if (!functionName) throw new Error('Tikora API Gateway is not configured for this deployment.')
-    const { data, error } = await supabase.functions.invoke(functionName, { body: options.body ?? {} })
+    const { data, error } = await client.functions.invoke(functionName, { body: options.body ?? {} })
     if (error) throw new Error(error.message)
     return data as T
   }
-  const { data, error } = await supabase.auth.getSession()
+  const { data, error } = await client.auth.getSession()
   if (error || !data.session?.access_token) throw new Error('Please sign in again to continue.')
   const response = await fetch(apiBase + path, {
     method: options.method || 'GET',
@@ -74,8 +75,9 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
 
 export async function tikoraApiBlob(path: string): Promise<Blob> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  const client = supabase
   if (!apiBase || !apiEnabled) throw new Error('The Tikora Media API Gateway is not enabled for this deployment.')
-  const { data, error } = await supabase.auth.getSession()
+  const { data, error } = await client.auth.getSession()
   if (error || !data.session?.access_token) throw new Error('Please sign in again to continue.')
   const response = await fetch(apiBase + path, {
     method: 'GET',

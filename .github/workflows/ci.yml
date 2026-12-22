@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/tikora-three-unified-services]
   pull_request:
-    branches: [main, phase13/teams-rangers-streaks-achievements-final]
+    branches: [main, feat/tikora-three-unified-services, phase13/teams-rangers-streaks-achievements-final]
 
 permissions:
   contents: read
