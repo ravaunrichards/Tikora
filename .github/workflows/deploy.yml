@@ -169,7 +169,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Configure SUPABASE_ACCESS_TOKEN in repository Actions secrets."; exit 1; }
-          supabase functions deploy --all --project-ref "$SUPABASE_PROJECT_REF" --use-api
+          supabase functions deploy --all --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
           supabase functions list --project-ref "$SUPABASE_PROJECT_REF"
 
       - name: Deployment summary
