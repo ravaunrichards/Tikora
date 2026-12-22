@@ -23,6 +23,12 @@ function liveKitHttpUrl(value: string): string {
 }
 
 
+function isLiveKitRoomMissing(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return /(?:requested\s+)?room\s+(?:does not exist|not found)|room_not_found/i.test(message)
+}
+
+
 Deno.serve(async (request: Request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -80,17 +86,23 @@ Deno.serve(async (request: Request) => {
   const now = Date.now()
 
   for (const room of rooms ?? []) {
-    const providerRoomExists = providerRoomNames.has(room.room_name)
+    let providerRoomExists = providerRoomNames.has(room.room_name)
 
     if (providerRoomExists) {
       let participants
       try {
         participants = await livekit.listParticipants(room.room_name)
       } catch (error) {
-        // Do not end a database room on an uncertain provider response.
-        console.error('Could not inspect LiveKit participants:', room.room_name, error instanceof Error ? error.message : 'Unknown error')
-        failures.push(room.room_name)
-        continue
+        if (isLiveKitRoomMissing(error)) {
+          // LiveKit can close the room between listRooms and listParticipants.
+          // Treat it as absent and preserve the host's five-minute reconnect grace.
+          providerRoomExists = false
+        } else {
+          // Do not end a database room on an uncertain provider response.
+          console.error('Could not inspect LiveKit participants:', room.room_name, error instanceof Error ? error.message : 'Unknown error')
+          failures.push(room.room_name)
+          continue
+        }
       }
 
       const hostConnected = (participants ?? []).some((participant) => participant.identity === room.host_id)

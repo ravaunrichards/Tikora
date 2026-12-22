@@ -1,5 +1,6 @@
-import { Room, VideoPresets, type LocalTrackPublication } from 'livekit-client'
+import { Room, RoomEvent, VideoPresets, type LocalTrackPublication } from 'livekit-client'
 import { Track } from 'livekit-client'
+import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './system-diagnostics'
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 import { tikoraApi } from './api'
@@ -7,6 +8,7 @@ import { tikoraApi } from './api'
 export type LiveJoinOptions = {
   roomName: string
   canPublish?: boolean
+  diagnostics?: TikoraLiveDiagnosticContext
 }
 
 export function normalizeTikoraLiveKitUrl(value: string): string {
@@ -24,22 +26,47 @@ export function normalizeTikoraLiveKitUrl(value: string): string {
   return endpoint.toString().replace(/\/$/, '')
 }
 
-export async function connectToTikoraRoom({ roomName, canPublish = false }: LiveJoinOptions): Promise<Room> {
+export async function connectToTikoraRoom({ roomName, canPublish = false, diagnostics }: LiveJoinOptions): Promise<Room> {
   if (!supabase) {
     throw new Error('Tikora Supabase connection is unavailable. LIVE cannot start until the production Supabase connection is configured.')
   }
-  const data = await tikoraApi<{ url: string; token: string }>('/v1/live/token', {
-    method: 'POST',
-    body: { roomName, canPublish },
-  })
-  if (!data?.token || !data?.url) {
-    throw new Error('Tikora could not obtain a LiveKit room token. Check the livekit-token Edge Function.')
+  if (diagnostics) recordTikoraLiveDiagnostic('token_request_started', diagnostics, { stage: 'token_request' })
+  let data: { url: string; token: string }
+  try {
+    data = await tikoraApi<{ url: string; token: string }>('/v1/live/token', {
+      method: 'POST',
+      body: { roomName, canPublish },
+    })
+    if (!data?.token || !data?.url) {
+      throw new Error('Tikora could not obtain a LiveKit room token. Check the livekit-token Edge Function.')
+    }
+    if (diagnostics) recordTikoraLiveDiagnostic('token_received', diagnostics, { stage: 'token_response', userCanPublish: canPublish })
+  } catch (error) {
+    if (diagnostics) recordTikoraLiveDiagnostic('livekit_connect_failed', diagnostics, {
+      stage: 'token_request',
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+    throw error
   }
   const room = new Room({ adaptiveStream: true, dynacast: true })
+  if (diagnostics) {
+    room.on(RoomEvent.Disconnected, (reason) => {
+      recordTikoraLiveDiagnostic('participant_disconnected', diagnostics, {
+        disconnectReason: reason ? String(reason) : 'UNKNOWN',
+        stage: 'livekit_room',
+      })
+    })
+  }
   try {
+    if (diagnostics) recordTikoraLiveDiagnostic('livekit_connect_started', diagnostics, { stage: 'websocket_connect' })
     await room.connect(normalizeTikoraLiveKitUrl(data.url), data.token)
+    if (diagnostics) recordTikoraLiveDiagnostic('livekit_connected', diagnostics, { stage: 'websocket_connected' })
     return room
   } catch (error) {
+    if (diagnostics) recordTikoraLiveDiagnostic('livekit_connect_failed', diagnostics, {
+      stage: 'websocket_connect',
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
     await room.disconnect().catch(() => undefined)
     const message = error instanceof Error ? error.message : 'Unknown LiveKit connection error.'
     if (/invalid api key|unauthorized|401/i.test(message)) {
@@ -71,6 +98,7 @@ export async function enableTikoraPublisherMedia(
   mode: TikoraLiveMode,
   quality: TikoraVideoQuality = 'Auto',
   audioProcessing: TikoraAudioProcessingOptions = {},
+  diagnostics?: TikoraLiveDiagnosticContext,
 ): Promise<boolean> {
   const microphoneOptions = {
     noiseSuppression: audioProcessing.noiseSuppression ?? true,
@@ -134,6 +162,7 @@ export async function enableTikoraPublisherMedia(
           if (!unmuted) throw new Error('The selected camera did not begin sending video.')
         }
         cameraStarted = true
+        if (diagnostics) recordTikoraLiveDiagnostic('camera_published', diagnostics, { cameraPublished: true, stage: 'camera_capture' })
         break
       } catch (error) {
         lastCameraError = error
@@ -141,6 +170,7 @@ export async function enableTikoraPublisherMedia(
     }
 
     if (!cameraStarted) {
+      if (diagnostics) recordTikoraLiveDiagnostic('camera_capture_failed', diagnostics, { errorName: lastCameraError instanceof Error ? lastCameraError.name : 'CameraError', stage: 'camera_capture' })
       const message = lastCameraError instanceof Error ? lastCameraError.message : 'Camera access failed.'
       if (/notallowederror|permission|denied/i.test(message)) {
         throw new Error('Tikora needs camera permission to start a video LIVE. Allow camera access in your browser or device settings, then try again.')
@@ -150,8 +180,10 @@ export async function enableTikoraPublisherMedia(
   }
   try {
     await room.localParticipant.setMicrophoneEnabled(true, microphoneOptions)
+    if (diagnostics) recordTikoraLiveDiagnostic('microphone_published', diagnostics, { microphonePublished: true, stage: 'microphone_capture' })
     return true
   } catch (error) {
+    if (diagnostics) recordTikoraLiveDiagnostic('microphone_capture_failed', diagnostics, { errorName: error instanceof Error ? error.name : 'MicrophoneError', stage: 'microphone_capture' })
     if (mode === 'audio_only') {
       const message = error instanceof Error ? error.message : 'Microphone access failed.'
       if (/notallowederror|permission|denied/i.test(message)) {

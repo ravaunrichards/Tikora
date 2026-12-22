@@ -75,3 +75,7 @@ verify_jwt = true
 [functions.audio-catalog-api]
 # Handler validates the Supabase user JWT and checks database-backed admin privileges.
 verify_jwt = true
+
+[functions.system-diagnostics]
+# The handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
+verify_jwt = false

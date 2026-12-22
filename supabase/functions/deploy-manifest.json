@@ -18,5 +18,8 @@
   "paypal-webhook",
   "paypal-public-config",
   "render-admin-control",
-  "livekit-test-session"
+  "livekit-test-session",
+  "system-diagnostics",
+  "audio-asset-access",
+  "audio-catalog-api"
 ]

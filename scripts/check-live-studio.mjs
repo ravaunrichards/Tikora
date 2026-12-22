@@ -12,7 +12,7 @@ for (const snippet of [
   "video_quality: liveQuality",
   "comments_enabled: liveCommentsEnabled",
   "replay_enabled: liveReplayEnabled",
-  "enableTikoraPublisherMedia(room, broadcastMode, liveQuality)",
+  "enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)",
   "function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode",
   "function audienceFromDatabase(value: string | null | undefined)",
   "enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))",
@@ -27,7 +27,7 @@ for (const snippet of [
 }
 
 for (const snippet of [
-  "import { Room, VideoPresets, type LocalTrackPublication } from 'livekit-client'",
+  "import { Room, RoomEvent, VideoPresets, type LocalTrackPublication } from 'livekit-client'",
   "quality === 'Standard'",
   "VideoPresets.h720.resolution",
   "quality === 'High'",
