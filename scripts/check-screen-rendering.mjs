@@ -26,7 +26,7 @@ for (const screen of screens) {
 }
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><App /></AppErrorBoundary>'), 'The whole application must be protected by a root error boundary.')
 assert.ok(main.includes("import RootErrorRecovery from './RootErrorRecovery'") && main.includes('<RootErrorRecovery diagnosticId={this.state.diagnosticId} onRetry={this.retry} />'), 'Root boundary must delegate to the standalone recovery component.')
-assert.ok(rootRecovery.includes('app-render-fallback') && rootRecovery.includes('Try again') && rootRecovery.includes('Reload Tikora'), 'Standalone root recovery must provide retry and reload actions.')
+assert.ok(rootRecovery.includes('): null') && rootRecovery.includes('return null') && !rootRecovery.includes('app-render-fallback') && !rootRecovery.includes('Reload Tikora'), 'Root recovery must not render a full-screen panel or block the app with retry/reload UI.')
 assert.ok(!rootRecovery.includes('TIKORA RECOVERY') && !rootRecovery.includes('Diagnostic reference:'), 'Root render failures must not show visible recovery banners or diagnostic references.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own error boundary and safe exit action.')
 assert.ok(app.includes('live-room-render-fallback') && !app.includes('live-room-recovery'), 'LIVE render failures must not replace the room with the full recovery panel.')
