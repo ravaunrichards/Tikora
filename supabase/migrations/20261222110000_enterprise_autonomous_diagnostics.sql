@@ -89,11 +89,11 @@ create or replace function public.prevent_tikora_system_repair_event_mutation()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $tiko_repair_audit$
 begin
   raise exception 'Tikora repair events are append-only.' using errcode = '55000';
 end;
-$;
+$tiko_repair_audit$;
 
 drop trigger if exists tikora_system_repair_events_append_only on public.tikora_system_repair_events;
 create trigger tikora_system_repair_events_append_only
