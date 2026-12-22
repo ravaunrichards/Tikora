@@ -489,6 +489,10 @@ function LiveKitLocalPreview({
 
       try {
         const element = track.attach()
+        // Apply the same full-stage video sizing used by remote LIVE tiles.
+        // Without this class, the local video keeps its intrinsic dimensions
+        // inside an auto-sized wrapper and can render as a black/empty stage.
+        element.classList.add('livekit-stage-video')
         element.setAttribute('playsinline', 'true')
         element.setAttribute('webkit-playsinline', 'true')
         element.autoplay = true
