@@ -27,9 +27,14 @@ for (const snippet of [
 for (const snippet of [
   "element.setAttribute('webkit-playsinline', 'true')",
   'element.autoplay = true',
-  'element.playsInline = true',
-  'void element.play().catch(() => undefined)',
+  'video.playsInline = true',
+  "video.addEventListener('loadedmetadata', retryPlayback)",
+  "video.addEventListener('canplay', retryPlayback)",
+  "mediaTrack?.addEventListener('unmute', retryPlayback)",
+  'void video.play().catch(() => undefined)',
   "element.classList.add('livekit-stage-video')",
+  'container.replaceChildren(element)',
+  'track.detach(attachedElement)',
 ]) assert.ok(app.includes(snippet), 'Missing remote LIVE video playback handling: ' + snippet)
 
 for (const snippet of [
