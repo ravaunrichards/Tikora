@@ -66,3 +66,16 @@ These observations rule out a universal token-endpoint, server API authenticatio
 The active Render unified full-stack/backend/frontend services track `feat/tikora-three-unified-services`; the separate `tikora-main` static site tracks `main`. The deployed unified-services commit inspected during this investigation had the same Git tree and identical hashes for the core LIVE and diagnostics files as the inspected `main` commit. The deployment workflow deliberately skips independent branches, so branch alignment must be reviewed separately before any future main-only deployment is described as a deployment of every Render service.
 
 The repository contains `audio-asset-access` and `audio-catalog-api`, but the production Supabase function inventory did not list them. Supabase function logs recorded `OPTIONS 404` for `audio-catalog-api`; the branch adds both functions to the function deploy manifest and makes CI enforce complete manifest coverage. This is an integration/deployment gap, separate from the LiveKit disconnect investigation.
+
+
+## Scheduled diagnostics
+
+A separate GitHub Actions workflow can run the read-only diagnostic runner every 15 minutes. It is **disabled by default** until an operator explicitly enables it.
+
+To enable it, configure the same high-entropy value as `TIKORA_DIAGNOSTICS_CRON_TOKEN` in:
+- Supabase Edge Function secrets for the Tikora project; and
+- GitHub repository Actions secrets.
+
+Then set the repository Actions variable `TIKORA_DIAGNOSTICS_SCHEDULED_ENABLED=true`. The workflow also supports a manual `workflow_dispatch` run for validation.
+
+The scheduled caller has permission only to start a diagnostic run. It cannot request incident/event history, change settings, or execute repairs. User-initiated LIVE telemetry and Super Admin dashboard actions still validate their caller JWT with Supabase Auth inside the handler. Never commit the scheduled token or place it in a frontend environment variable.
