@@ -31,7 +31,6 @@ assert.ok(!rootRecovery.includes('TIKORA RECOVERY') && !rootRecovery.includes('D
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own error boundary and safe exit action.')
 assert.ok(app.includes('live-room-render-fallback') && !app.includes('live-room-recovery'), 'LIVE render failures must not replace the room with the full recovery panel.')
 assert.ok(!app.includes('Try this page again') && !app.includes('Reload Tikora'), 'The LIVE fallback must not display retry/reload panel actions.')
-assert.ok(styles.includes('.live-room-render-fallback') && !styles.includes('.live-room-recovery'), 'LIVE fallback styling must be compact controls only, not a full-screen panel.')
 assert.ok(boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'Page boundaries must retain safe leave/end controls.')
 assert.ok(!boundary.includes('TIKORA DISPLAY RECOVERY') && !boundary.includes('This page could not be displayed'), 'Page boundaries must not show visible recovery messages.')
 assert.ok(app.includes("import ScreenRenderBoundary from './ScreenRenderBoundary'"), 'Screen error boundary must be imported.')
@@ -46,6 +45,7 @@ for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', '
   assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
 }
 const styles = readFileSync('src/styles.css', 'utf8')
+assert.ok(styles.includes('.live-room-render-fallback') && !styles.includes('.live-room-recovery'), 'LIVE fallback styling must be compact controls only, not a full-screen panel.')
 assert.ok(styles.includes('.screen-render-fallback-actions'), 'Page-level safe actions must have responsive layout styles.')
 assert.equal(packageJson.scripts['check:screen-rendering'], 'node scripts/check-screen-rendering.mjs')
 assert.ok(!app.includes('Your LIVE session remains open. Core microphone, camera, gifts and exit controls are available.'), 'LIVE room must not display the recovery message.')
