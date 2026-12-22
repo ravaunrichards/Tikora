@@ -27,7 +27,8 @@ function safeMessage(value: unknown) {
 
 async function invokeSystemCare(action: 'run' | 'incidents') {
   if (!supabase) throw new Error('Supabase client is not configured.')
-  const serviceUrl = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim().replace(/\\/$/, '')
+  const serviceUrlValue = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim()
+  const serviceUrl = serviceUrlValue.endsWith('/') ? serviceUrlValue.slice(0, -1) : serviceUrlValue
   if (!serviceUrl) {
     const { data, error } = await supabase.functions.invoke('system-diagnostics', { body: { action } })
     if (error) throw error
@@ -132,7 +133,8 @@ export default function DiagnosticsCentre() {
       }
 
       if (authenticatedUserId && supabase) {
-        const systemCareUrl = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim().replace(/\\/$/, '')
+        const systemCareUrlValue = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim()
+        const systemCareUrl = systemCareUrlValue.endsWith('/') ? systemCareUrlValue.slice(0, -1) : systemCareUrlValue
         if (systemCareUrl) {
           try {
             const health = await fetch(systemCareUrl + '/health', { cache: 'no-store' })
