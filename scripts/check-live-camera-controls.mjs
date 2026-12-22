@@ -16,12 +16,12 @@ for (const snippet of [
 ]) assert.ok(app.includes(snippet), 'Missing LIVE camera control: ' + snippet)
 
 for (const snippet of [
-  'room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)',
-  'room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)',
-  'element.autoplay = true',
-  'element.playsInline = true',
-  'void element.play().catch(() => undefined)',
-  'track.detach(element)',
+  'room.on(RoomEvent.LocalTrackPublished, onLocalTrackChanged)',
+  'room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackChanged)',
+  'video.autoplay = true',
+  'video.playsInline = true',
+  'void video.play().then(() => {',
+  'nextTrack.detach(video)',
 ]) assert.ok(app.includes(snippet), 'Missing LIVE video preview lifecycle handling: ' + snippet)
 
 for (const snippet of [
@@ -55,16 +55,19 @@ assert.ok(workflow.includes('npm run check:live-camera-controls'), 'CI must exec
 
 const localPreview = app.slice(app.indexOf('function LiveKitLocalPreview({'), app.indexOf('function findRemoteVideoTrack'))
 for (const snippet of [
-  'room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)',
-  'room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)',
-  "element.setAttribute('webkit-playsinline', 'true')",
-  'element.muted = true',
-  'element.playsInline = true',
-  "element.addEventListener('loadedmetadata', retryPlayback)",
-  "element.addEventListener('canplay', retryPlayback)",
-  "mediaTrack?.addEventListener('unmute', retryPlayback)",
-  'void element.play().catch(() => undefined)',
-]) assert.ok(localPreview.includes(snippet), 'Missing non-blocking local camera playback recovery: ' + snippet)
+  'room.on(RoomEvent.LocalTrackPublished, onLocalTrackChanged)',
+  'room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackChanged)',
+  "video.setAttribute('webkit-playsinline', '')",
+  'video.muted = true',
+  'video.playsInline = true',
+  "video.addEventListener('loadedmetadata', retryPlayback)",
+  "video.addEventListener('canplay', retryPlayback)",
+  "mediaTrack.addEventListener('unmute', onTrackUnmute)",
+  'nextTrack.attach(video)',
+  'void video.play().then(() => {',
+  "document.addEventListener('visibilitychange', onDocumentVisible)",
+  "window.addEventListener('focus', onDocumentVisible)",
+]) assert.ok(localPreview.includes(snippet), 'Missing local camera playback recovery: ' + snippet)
 
 assert.ok(!localPreview.includes('livekit-preview-diagnostic'), 'Local preview must never cover the camera with a warning overlay')
 
