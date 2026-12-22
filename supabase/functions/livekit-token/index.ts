@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
-import { AccessToken, RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
-import { isPlaceholderCredential } from '../_shared/provider-config.ts'
+import { AccessToken } from 'npm:livekit-server-sdk@2.21.0'
+import { createLiveKitRoomService, getLiveKitProviderConfig } from '../_shared/livekit.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,30 +15,6 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   })
 }
 
-function liveKitHttpUrl(value: string): string {
-  let endpoint: URL
-  try { endpoint = new URL(value.trim()) }
-  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
-  if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
-  else if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
-  if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
-    throw new Error('LIVEKIT_URL must use a secure wss:// or https:// endpoint.')
-  }
-  return endpoint.toString().replace(/\/$/, '')
-}
-
-function liveKitWebSocketUrl(value: string): string {
-  let endpoint: URL
-  try { endpoint = new URL(value.trim()) }
-  catch { throw new Error('LIVEKIT_URL is not a valid URL.') }
-  if (endpoint.protocol === 'https:') endpoint.protocol = 'wss:'
-  else if (endpoint.protocol === 'http:') endpoint.protocol = 'ws:'
-  if (endpoint.protocol !== 'wss:' && endpoint.protocol !== 'ws:') {
-    throw new Error('LIVEKIT_URL must use wss:// (or ws:// for local development).')
-  }
-  return endpoint.toString().replace(/\/$/, '')
-}
-
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405)
@@ -48,19 +24,18 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  const livekitUrlRaw = Deno.env.get('LIVEKIT_URL')
-  const livekitApiKey = Deno.env.get('LIVEKIT_API_KEY')
-  const livekitApiSecret = Deno.env.get('LIVEKIT_API_SECRET')
-
-  if (!supabaseUrl || !supabaseAnonKey || !livekitUrlRaw || isPlaceholderCredential(livekitApiKey) || isPlaceholderCredential(livekitApiSecret)) {
+  if (!supabaseUrl || !supabaseAnonKey) {
     return jsonResponse({ error: 'LiveKit token service is not configured' }, 503)
   }
 
-  let livekitUrl: string
-  try { livekitUrl = liveKitWebSocketUrl(livekitUrlRaw) }
+  let liveKitConfig
+  try { liveKitConfig = getLiveKitProviderConfig() }
   catch (error) {
-    return jsonResponse({ error: error instanceof Error ? error.message : 'Invalid LiveKit server URL.' }, 503)
+    return jsonResponse({ error: error instanceof Error ? error.message : 'LiveKit provider is not configured.' }, 503)
   }
+  const livekitUrl = liveKitConfig.url
+  const livekitApiKey = liveKitConfig.apiKey
+  const livekitApiSecret = liveKitConfig.apiSecret
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -160,7 +135,7 @@ Deno.serve(async (request: Request) => {
   // the API key/secret, which otherwise makes the endpoint appear healthy.
   if (body.canPublish === true) {
     try {
-      const livekitAdmin = new RoomServiceClient(liveKitHttpUrl(livekitUrlRaw), livekitApiKey, livekitApiSecret)
+      const livekitAdmin = createLiveKitRoomService(liveKitConfig)
       await livekitAdmin.listRooms()
     } catch (error) {
       console.error('[livekit-token] LiveKit provider authentication failed:', error instanceof Error ? error.message : 'Unknown provider error')

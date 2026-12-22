@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 const app = await readFile('src/App.tsx', 'utf8')
 const livekit = await readFile('src/lib/livekit.ts', 'utf8')
 const tokenFunction = await readFile('supabase/functions/livekit-token/index.ts', 'utf8')
+const livekitShared = await readFile('supabase/functions/_shared/livekit.ts', 'utf8')
+const meetwave = await readFile('supabase/functions/meetwave-api/index.ts', 'utf8')
 
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
@@ -47,9 +49,12 @@ assert.ok(livekit.includes("endpoint.protocol = 'wss:'"), 'HTTPS LiveKit endpoin
 assert.ok(livekit.includes('Promise<boolean>'), 'Publisher startup must report microphone publishing state')
 assert.ok(livekit.includes("if (mode === 'audio_only')"), 'Microphone permission must remain mandatory for audio-only broadcasts')
 assert.ok(livekit.includes('Continue video/gameplay LIVE without audio'), 'Camera and gameplay LIVE must continue if microphone permission is unavailable')
-assert.ok(tokenFunction.includes('liveKitWebSocketUrl'), 'Token service must return a browser-compatible LiveKit WebSocket URL')
-assert.ok(tokenFunction.includes("endpoint.protocol = 'wss:'"), 'Token service must normalize HTTPS URLs to WSS')
-assert.ok(tokenFunction.includes('new RoomServiceClient(liveKitHttpUrl(livekitUrlRaw), livekitApiKey, livekitApiSecret)'), 'Publisher token issuance must verify provider credentials against LiveKit using the normalized HTTPS server endpoint')
+assert.ok(tokenFunction.includes('getLiveKitProviderConfig()'), 'LIVE token service must use the shared LiveKit configuration')
+assert.ok(tokenFunction.includes('createLiveKitRoomService(liveKitConfig)'), 'Publisher token issuance must verify credentials through the shared LiveKit client factory')
+assert.ok(livekitShared.includes('liveKitWebSocketUrl'), 'Shared provider config must return a browser-compatible LiveKit WebSocket URL')
+assert.ok(livekitShared.includes("endpoint.protocol = 'wss:'"), 'Shared provider config must normalize HTTPS URLs to WSS')
+assert.ok(livekitShared.includes('new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)'), 'Shared provider factory must use the normalized HTTPS server endpoint')
+assert.ok(meetwave.includes('getLiveKitProviderConfig()') && meetwave.includes('createLiveKitRoomService(config)'), 'MeetWave must reuse the same LiveKit provider config without sharing meeting rooms')
 assert.ok(tokenFunction.includes('LiveKit rejected the configured server credentials'), 'Invalid LiveKit credentials must return an actionable configuration error')
 
 console.log('LIVE broadcast formats, LiveKit URL normalization and resilient media startup checks passed.')

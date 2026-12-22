@@ -265,6 +265,7 @@ jobs:
         run: >-
           deno check
           supabase/functions/_shared/paypal.ts
+          supabase/functions/_shared/livekit.ts
           supabase/functions/cleanup-expired-stories/index.ts
           supabase/functions/cleanup-stale-live-rooms/index.ts
           supabase/functions/delete-tikora-account/index.ts

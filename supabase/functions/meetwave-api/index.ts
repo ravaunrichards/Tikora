@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
-import { AccessToken, RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
+import { AccessToken } from 'npm:livekit-server-sdk@2.21.0'
+import { createLiveKitRoomService, getLiveKitProviderConfig } from '../_shared/livekit.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,27 +13,6 @@ function json(body: Record<string, unknown>, status = 200) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
-}
-
-function normalizeHttpUrl(value: string): string {
-  const endpoint = new URL(value.trim())
-  if (endpoint.protocol === 'wss:') endpoint.protocol = 'https:'
-  if (endpoint.protocol === 'ws:') endpoint.protocol = 'http:'
-  if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
-    throw new Error('LIVEKIT_URL must use a secure wss:// endpoint.')
-  }
-  return endpoint.toString().replace(/\/$/, '')
-}
-
-function getLiveKitConfig() {
-  const url = Deno.env.get('LIVEKIT_URL') ?? ''
-  const apiKey = Deno.env.get('LIVEKIT_API_KEY') ?? ''
-  const apiSecret = Deno.env.get('LIVEKIT_API_SECRET') ?? ''
-  if (!url || !apiKey || !apiSecret) throw new Error('LiveKit credentials are not configured.')
-  if (/^(change.?me|your_|placeholder|example)/i.test(apiKey) || /^(change.?me|your_|placeholder|example)/i.test(apiSecret)) {
-    throw new Error('LiveKit credentials contain placeholder values.')
-  }
-  return { url, httpUrl: normalizeHttpUrl(url), apiKey, apiSecret }
 }
 
 function randomMeetingCode(): string {
@@ -162,10 +142,10 @@ Deno.serve(async (request: Request) => {
       const status = /invitation|not allowed|capacity|permission/i.test(message) ? 403 : /no longer available/i.test(message) ? 409 : 404
       return json({ error: message }, status)
     }
-    let config: ReturnType<typeof getLiveKitConfig>
+    let config: ReturnType<typeof getLiveKitProviderConfig>
     try {
-      config = getLiveKitConfig()
-      const livekit = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)
+      config = getLiveKitProviderConfig()
+      const livekit = createLiveKitRoomService(config)
       const rooms = await livekit.listRooms()
       const exists = rooms.some((room) => room.name === joined[0].livekit_room_name)
       if (!exists) {
@@ -255,8 +235,8 @@ Deno.serve(async (request: Request) => {
     await admin.from('meetwave_audit_logs').insert({ meeting_id: meetingId, actor_id: userId, action: 'meeting.ended' })
     let providerCleanup = 'not_configured'
     try {
-      const config = getLiveKitConfig()
-      const livekit = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)
+      const config = getLiveKitProviderConfig()
+      const livekit = createLiveKitRoomService(config)
       await livekit.deleteRoom(String(meeting.livekit_room_name))
       providerCleanup = 'complete'
     } catch (error) {
@@ -369,8 +349,8 @@ Deno.serve(async (request: Request) => {
     }).eq('id', target.id)
     if (error) return json({ error: 'Could not update participant access.' }, 500)
     try {
-      const config = getLiveKitConfig()
-      const livekit = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)
+      const config = getLiveKitProviderConfig()
+      const livekit = createLiveKitRoomService(config)
       await livekit.removeParticipant(meeting.livekit_room_name, participantId)
     } catch (error) {
       console.error('[meetwave-api] Participant removal from media room failed:', errorMessage(error))
