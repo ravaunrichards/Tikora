@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string }
+type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string; fallback?: ReactNode }
 type State = { hasError: boolean; diagnosticId: string | null }
 
 export default class ScreenRenderBoundary extends Component<Props, State> {
@@ -39,6 +39,7 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      if (this.props.fallback) return this.props.fallback
       return (
         <section className={this.props.screen === 'LIVE room' ? 'screen-fallback screen-fallback-live' : 'screen-fallback'} role="alert" aria-live="assertive">
           <div className="screen-fallback-icon" aria-hidden="true">!</div>
