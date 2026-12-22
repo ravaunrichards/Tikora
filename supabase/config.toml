@@ -77,5 +77,5 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.system-diagnostics]
-# The handler verifies the caller JWT; run and incident views require Super Admin.
-verify_jwt = true
+# The handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
+verify_jwt = false
