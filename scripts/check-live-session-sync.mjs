@@ -13,7 +13,7 @@ const insertBlock = app.slice(insertStart, insertEnd)
 assert.match(insertBlock, /status:\s*'scheduled'/, 'A room must remain private/initializing until media is ready.')
 assert.match(insertBlock, /started_at:\s*null/, 'A not-yet-live room must not receive a broadcast start timestamp.')
 
-const mediaReady = app.indexOf('await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)')
+const mediaReady = app.indexOf('await enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)')
 const activate = app.indexOf(".update({ status: 'live', started_at: activatedAt })")
 const roomStatePublish = app.indexOf('setLiveKitRoom(room)', activate)
 const activeRoomPublish = app.indexOf('setActiveRoom({', activate)
