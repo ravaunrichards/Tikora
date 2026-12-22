@@ -5,19 +5,12 @@ type RootErrorRecoveryProps = {
   onRetry: () => void
 }
 
-/**
- * Standalone, dependency-light recovery surface for an uncaught application
- * render error. Keep this component independent from App and feature providers.
- */
-export default function RootErrorRecovery({ diagnosticId, onRetry }: RootErrorRecoveryProps): ReactElement {
+/** Minimal root-error controls without visible recovery or diagnostic messaging. */
+export default function RootErrorRecovery({ onRetry }: RootErrorRecoveryProps): ReactElement {
   return (
     <main className="app-render-fallback" role="alert" aria-live="assertive">
       <section className="app-render-fallback-card">
-        <p className="eyebrow">TIKORA RECOVERY</p>
         <h1>TIKORA</h1>
-        <p className="app-render-diagnostic">
-          Diagnostic reference: <strong>{diagnosticId ?? 'Preparing…'}</strong>
-        </p>
         <div className="app-render-fallback-actions">
           <button type="button" className="button button-primary" onClick={onRetry}>Try again</button>
           <button type="button" className="button button-follow" onClick={() => window.location.reload()}>
