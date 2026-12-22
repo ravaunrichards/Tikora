@@ -96,7 +96,6 @@ Deno.serve(async (request: Request) => {
     .from('live_rooms')
     .select('id, host_id, status')
     .eq('room_name', roomName)
-    .eq('status', 'live')
     .maybeSingle()
 
   if (roomError || !room) return jsonResponse({ error: 'Live room not found or no longer active' }, 404)
@@ -123,6 +122,12 @@ Deno.serve(async (request: Request) => {
   const isCohost = participant?.role === 'co_host'
   const isGuest = Boolean(guestParticipant)
   const publishAuthorized = isHost || isCohost || isGuest
+  // A host may obtain the initial publisher token for a scheduled room.
+  // No viewer, co-host or guest may join until the host publishes status=live.
+  const hostMayInitialize = room.status === 'scheduled' && isHost && body.canPublish === true
+  if (room.status !== 'live' && !hostMayInitialize) {
+    return jsonResponse({ error: 'Live room not found or no longer active' }, 404)
+  }
 
   // The room row is already subject to the user's RLS audience check:
   // authenticated viewers may subscribe, but only accepted room members publish.
