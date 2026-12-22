@@ -11,9 +11,28 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   // on the same Supabase session instead of routing it through a second
   // Render-side session validator, which can reject otherwise valid app sessions.
   if (path === '/v1/live/token') {
-    const { data, error } = await supabase.functions.invoke('livekit-token', { body: options.body ?? {} })
-    if (error) throw new Error(error.message)
-    return data as T
+    // Retry token issuance once with a freshly refreshed Supabase session.
+    const invoke = (accessToken: string) => supabase.functions.invoke<T>('livekit-token', {
+      body: options.body ?? {},
+      headers: { Authorization: 'Bearer ' + accessToken },
+    })
+    const current = await supabase.auth.getSession()
+    if (current.error || !current.data.session?.access_token) {
+      throw new Error('Tikora could not verify your session. Please sign in again.')
+    }
+    let result = await invoke(current.data.session.access_token)
+    const status = result.error && typeof result.error === 'object'
+      ? (result.error as { context?: { status?: number } }).context?.status
+      : undefined
+    if (result.error && status === 401) {
+      const refreshed = await supabase.auth.refreshSession()
+      if (refreshed.error || !refreshed.data.session?.access_token) {
+        throw new Error('Your Tikora session expired. Sign in again before starting LIVE.')
+      }
+      result = await invoke(refreshed.data.session.access_token)
+    }
+    if (result.error) throw new Error(result.error.message)
+    return result.data as T
   }
 
   if (!apiBase || !apiEnabled) {

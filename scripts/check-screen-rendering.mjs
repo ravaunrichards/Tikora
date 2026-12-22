@@ -27,17 +27,20 @@ assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBou
 assert.ok(main.includes('if (this.state.hasError) return null'), 'Root recovery must remain non-overlay; isolate recoverable page and LIVE failures below the root.')
 assert.ok(!main.includes('TIKORA RECOVERY'), 'The removed full-screen root recovery overlay must stay absent.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own recovery boundary and safe exit action.')
-assert.ok(boundary.includes('screen-fallback-live') && boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must show an isolated retry and safe leave/end action.')
+assert.ok(boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must retain a safe leave/end action.')
 assert.ok(app.includes("import ScreenRenderBoundary from './ScreenRenderBoundary'"), 'Screen error boundary must be imported.')
 assert.ok(renderer.includes('<ScreenRenderBoundary key={screen} screen={screen}>'), 'Every page must render inside an error boundary.')
-for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'This page could not be displayed', 'Return to Home', 'Reload Tikora']) {
+for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'Return to Home']) {
   assert.ok(boundary.includes(required), `Missing visible page recovery behavior: ${required}`)
 }
 for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'tikora:render-diagnostics']) {
   assert.ok(main.includes(required), `Root error diagnostics are missing: ${required}`)
 }
-for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'Try this page again', 'Return to Home']) {
-  assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
+for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', 'tikora:render-diagnostics']) {
+  assert.ok(boundary.includes(required), `Page diagnostics are missing: ${required}`)
+}
+for (const removed of ['TIKORA DISPLAY RECOVERY', 'Try this page again', 'Reload Tikora', 'This page could not be displayed']) {
+  assert.ok(!boundary.includes(removed), `Removed recovery UI must stay absent: ${removed}`)
 }
 const styles = readFileSync('src/styles.css', 'utf8')
 assert.ok(styles.includes('.screen-render-fallback-actions') && styles.includes('.screen-fallback-diagnostic'), 'Page-level recovery actions must have responsive layout styles.')
