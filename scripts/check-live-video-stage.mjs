@@ -14,6 +14,8 @@ for (const snippet of [
   'Track.Source.ScreenShare',
   'Track.Source.Camera',
   'RoomEvent.TrackSubscribed',
+  'RoomEvent.TrackMuted',
+  'RoomEvent.TrackUnmuted',
   'RoomEvent.LocalTrackPublished',
   "video.setAttribute('webkit-playsinline', 'true')",
   "video.addEventListener('canplay', onReady)",
