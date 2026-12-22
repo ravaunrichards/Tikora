@@ -26,7 +26,7 @@ type Props = {
 function findVideoTrack(room: Room, identity: string, local: boolean, mode: string): Track | null {
   const participant = local ? room.localParticipant : room.remoteParticipants.get(identity)
   if (!participant) return null
-  const publications = [...participant.videoTrackPublications.values()]
+  const publications = [...participant.videoTrackPublications.values()].filter((publication) => !publication.isMuted)
   const screenShare = publications.find((item) => item.source === Track.Source.ScreenShare && item.track?.kind === Track.Kind.Video)
   const preferredSource = mode === 'Mobile gaming' ? Track.Source.ScreenShare : Track.Source.Camera
   const preferred = publications.find((item) => item.source === preferredSource && item.track?.kind === Track.Kind.Video)
@@ -60,6 +60,8 @@ function VideoTile({ room, participant, local, mode }: {
     const onTrackChanged = () => sync()
     room.on(RoomEvent.TrackSubscribed, onTrackChanged)
     room.on(RoomEvent.TrackUnsubscribed, onTrackChanged)
+    room.on(RoomEvent.TrackMuted, onTrackChanged)
+    room.on(RoomEvent.TrackUnmuted, onTrackChanged)
     room.on(RoomEvent.LocalTrackPublished, onTrackChanged)
     room.on(RoomEvent.LocalTrackUnpublished, onTrackChanged)
     room.on(RoomEvent.ParticipantConnected, onTrackChanged)
@@ -69,6 +71,8 @@ function VideoTile({ room, participant, local, mode }: {
       disposed = true
       room.off(RoomEvent.TrackSubscribed, onTrackChanged)
       room.off(RoomEvent.TrackUnsubscribed, onTrackChanged)
+      room.off(RoomEvent.TrackMuted, onTrackChanged)
+      room.off(RoomEvent.TrackUnmuted, onTrackChanged)
       room.off(RoomEvent.LocalTrackPublished, onTrackChanged)
       room.off(RoomEvent.LocalTrackUnpublished, onTrackChanged)
       room.off(RoomEvent.ParticipantConnected, onTrackChanged)
