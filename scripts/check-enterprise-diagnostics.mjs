@@ -21,7 +21,7 @@ const checks = [
   ['all server-side actions verify the caller identity', edge.includes('.auth.getUser()')],
   ['central diagnostics require Super Admin', edge.includes("data?.role === 'super_admin'")],
   ['client telemetry has a strict event allowlist', edge.includes('LIVE_EVENT_KEYS.has(eventKey)')],
-  ['client telemetry has an event rate limit', edge.includes('(count ?? 0) >= 40')],
+  ['client telemetry has per-session and per-user rate limits', edge.includes('(sessionLimit.count ?? 0) >= 40') && edge.includes('(actorLimit.count ?? 0) >= 300')],
   ['client telemetry stores sanitized allowlisted fields only', edge.includes('sanitizeEventDetails(body.details)')],
   ['LiveKit control-plane checks are not presented as browser media checks', edge.includes('server_api_only') && edge.includes('client lifecycle telemetry')],
   ['Render probes use configured health-check paths only', edge.includes('healthCheckPath') && edge.includes("base.hostname.endsWith('.onrender.com')")],
