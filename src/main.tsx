@@ -53,7 +53,53 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
   retry = () => this.setState({ hasError: false, diagnosticId: null })
 
   render() {
-    if (this.state.hasError) return null
+    if (this.state.hasError) {
+      return (
+        <main
+          role="alert"
+          aria-live="assertive"
+          style={{
+            minHeight: '100dvh',
+            display: 'grid',
+            placeContent: 'center',
+            gap: '12px',
+            padding: '24px',
+            boxSizing: 'border-box',
+            background: '#090b18',
+            color: '#f5f6ff',
+            fontFamily: 'system-ui, sans-serif',
+            textAlign: 'center',
+          }}
+        >
+          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 650 }}>Tikora could not render this screen.</h1>
+          <p style={{ margin: 0, color: '#b8bfd3', fontSize: '14px' }}>
+            The app recorded a diagnostic report. Reload Tikora to try again.
+          </p>
+          {this.state.diagnosticId && (
+            <p style={{ margin: 0, color: '#929bb3', fontSize: '12px' }}>
+              Diagnostic ID: {this.state.diagnosticId}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            style={{
+              justifySelf: 'center',
+              marginTop: '8px',
+              padding: '10px 18px',
+              border: '1px solid #59627c',
+              borderRadius: '10px',
+              background: '#171d32',
+              color: 'inherit',
+              font: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            Reload Tikora
+          </button>
+        </main>
+      )
+    }
     return this.props.children
   }
 }
