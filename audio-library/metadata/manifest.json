@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0.0",
+  "categories_file": "../categories.json",
+  "asset_record_schema": "./asset-record.schema.json",
+  "database_table": "public.audio_assets",
+  "storage_bucket": "tikora-audio",
+  "assets": []
+}

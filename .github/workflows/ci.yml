@@ -2,9 +2,9 @@ name: Tikora CI
 
 on:
   push:
-    branches: [main, feat/tikora-three-unified-services]
+    branches: [main]
   pull_request:
-    branches: [main, feat/tikora-three-unified-services, phase13/teams-rangers-streaks-achievements-final]
+    branches: [main, phase13/teams-rangers-streaks-achievements-final]
 
 permissions:
   contents: read
@@ -51,7 +51,30 @@ jobs:
           # GitHub-hosted runners can have fixed Supabase ports occupied.
           # Select free local ports at runtime; do not change developer or production settings.
           python - <<'PY'
+          import re
           import socket
+          from pathlib import Path
+
+          config_path = Path("supabase/config.toml")
+          config = config_path.read_text(encoding="utf-8")
+
+          def set_value(section, key, value):
+              global config
+              section_pattern = re.compile(
+                  rf"(?ms)^\[{re.escape(section)}\]\s*\n(.*?)(?=^\[|\Z)"
+              )
+              match = section_pattern.search(config)
+              assignment = re.compile(rf"(?m)^\s*{re.escape(key)}\s*=.*$")
+              line = f"{key} = {value}"
+              if match:
+                  body = match.group(1)
+                  if assignment.search(body):
+                      body = assignment.sub(line, body, count=1)
+                  else:
+                      body = body.rstrip() + "\n" + line + "\n"
+                  config = config[:match.start(1)] + body + config[match.end(1):]
+              else:
+                  config = config.rstrip() + f"\n\n[{section}]\n{line}\n"
 
           def free_port():
               with socket.socket() as sock:
@@ -59,11 +82,10 @@ jobs:
                   return sock.getsockname()[1]
 
           db_port, shadow_port, smtp_port = (free_port() for _ in range(3))
-          with open("supabase/config.toml", "a", encoding="utf-8") as config:
-              config.write(
-                  f"\n[db]\nport = {db_port}\nshadow_port = {shadow_port}"
-                  f"\n\n[local_smtp]\nport = {smtp_port}\n"
-              )
+          set_value("db", "port", db_port)
+          set_value("db", "shadow_port", shadow_port)
+          set_value("local_smtp", "port", smtp_port)
+          config_path.write_text(config, encoding="utf-8")
           print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}")
           PY
           supabase start
@@ -157,6 +179,12 @@ jobs:
       - name: Validate LIVE camera flip and landscape controls
         run: npm run check:live-camera-controls
 
+      - name: Validate fresh LIVE video stage rendering and track lifecycle
+        run: npm run check:live-video-stage
+
+      - name: Validate unified LIVE session activation and discovery state
+        run: npm run check:live-session-sync
+
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
@@ -186,6 +214,9 @@ jobs:
 
       - name: Validate direct audio and video calling
         run: npm run check:direct-calls
+
+      - name: Validate MeetWave meeting architecture and security contracts
+        run: npm run check:meetwave
 
       - name: Validate recorded voice comment capture, storage and playback
         run: npm run check:voice-comments
@@ -240,10 +271,12 @@ jobs:
         run: >-
           deno check
           supabase/functions/_shared/paypal.ts
+          supabase/functions/_shared/livekit.ts
           supabase/functions/cleanup-expired-stories/index.ts
           supabase/functions/cleanup-stale-live-rooms/index.ts
           supabase/functions/delete-tikora-account/index.ts
           supabase/functions/livekit-token/index.ts
+          supabase/functions/livekit-test-session/index.ts
           supabase/functions/livekit-recording/index.ts
           supabase/functions/livekit-recording-webhook/index.ts
           supabase/functions/manage-live-participant/index.ts
@@ -258,6 +291,9 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+          supabase/functions/audio-asset-access/index.ts
+          supabase/functions/audio-catalog-api/index.ts
+          supabase/functions/meetwave-api/index.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
