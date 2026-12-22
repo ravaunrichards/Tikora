@@ -9,6 +9,7 @@ test('system diagnostics restricts mutation authority to the service role', () =
   assert.match(migration, /enable row level security/i)
   assert.match(migration, /revoke all on table[\s\S]*from anon, authenticated/i)
   assert.match(migration, /to service_role/i)
+  assert.match(migration, /tikora_system_repair_events/i)
 })
 
 test('LIVE lifecycle collector has an explicit event allowlist and rate limit', () => {
