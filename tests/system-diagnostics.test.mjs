@@ -1,0 +1,23 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const edge = readFileSync(new URL('../supabase/functions/system-diagnostics/index.ts', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261222110000_enterprise_autonomous_diagnostics.sql', import.meta.url), 'utf8')
+
+test('system diagnostics restricts mutation authority to the service role', () => {
+  assert.match(migration, /enable row level security/i)
+  assert.match(migration, /revoke all on table[\s\S]*from anon, authenticated/i)
+  assert.match(migration, /to service_role/i)
+})
+
+test('LIVE lifecycle collector has an explicit event allowlist and rate limit', () => {
+  assert.match(edge, /LIVE_EVENT_KEYS\.has\(eventKey\)/)
+  assert.match(edge, /count \?\? 0\) >= 40/)
+})
+
+test('repair proposals are not executable by the diagnostics endpoint', () => {
+  assert.match(edge, /approvalRequiredForAllProposedRepairs: true/)
+  assert.match(edge, /repairsExecuted: 0/)
+  assert.match(edge, /execution_status: 'not_implemented'/)
+})
