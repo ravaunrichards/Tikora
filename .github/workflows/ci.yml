@@ -179,6 +179,9 @@ jobs:
       - name: Validate LIVE camera flip and landscape controls
         run: npm run check:live-camera-controls
 
+      - name: Validate fresh LIVE video stage rendering and track lifecycle
+        run: npm run check:live-video-stage
+
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
