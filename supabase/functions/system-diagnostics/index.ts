@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
 
 const corsHeaders = {
@@ -16,6 +16,8 @@ const LIVE_EVENT_KEYS = new Set([
   'participant_disconnected', 'reconnecting', 'reconnected',
   'visibility_hidden', 'session_changed_during_live', 'go_live_failed',
 ])
+
+type DiagnosticsSupabaseClient = SupabaseClient<any>
 
 type CheckStatus = 'passed' | 'warning' | 'failed' | 'not_tested'
 type Severity = 'info' | 'low' | 'medium' | 'high' | 'critical'
@@ -104,7 +106,7 @@ function recommendation(checkKey: string): { actionKey: string; title: string; r
 async function requireUser(request: Request, supabaseUrl: string, anonKey: string) {
   const authorization = request.headers.get('Authorization') ?? ''
   if (!authorization.startsWith('Bearer ')) return { error: 'Authentication required.', status: 401 as const }
-  const client = createClient(supabaseUrl, anonKey, {
+  const client = createClient<any>(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   })
@@ -113,7 +115,7 @@ async function requireUser(request: Request, supabaseUrl: string, anonKey: strin
   return { user: data.user, client }
 }
 
-async function requireSuperAdmin(admin: ReturnType<typeof createClient>, userId: string) {
+async function requireSuperAdmin(admin: DiagnosticsSupabaseClient, userId: string) {
   const { data, error } = await admin.from('tikora_admins')
     .select('role')
     .eq('user_id', userId)
@@ -133,7 +135,7 @@ function constantTimeEquals(left: string, right: string): boolean {
   return difference === 0
 }
 
-async function checkSupabaseDatabase(admin: ReturnType<typeof createClient>): Promise<Check> {
+async function checkSupabaseDatabase(admin: DiagnosticsSupabaseClient): Promise<Check> {
   const started = Date.now()
   const { count, error } = await admin.from('live_rooms')
     .select('id', { count: 'exact', head: true })
@@ -197,7 +199,7 @@ async function checkLiveKitControlPlane(): Promise<{ check: Check; roomNames: Se
 }
 
 async function checkLiveRoomConsistency(
-  admin: ReturnType<typeof createClient>,
+  admin: DiagnosticsSupabaseClient,
   roomNames: Set<string> | null,
 ): Promise<Check> {
   const started = Date.now()
@@ -276,13 +278,13 @@ async function checkRenderServices(): Promise<Check> {
       }
     }
     const payload = await response.json()
-    const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.services) ? payload.services : []
-    const services = rows.map((item: Record<string, unknown>) => (item.service && typeof item.service === 'object' ? item.service : item) as Record<string, unknown>)
+    const rows = (Array.isArray(payload) ? payload : Array.isArray(payload?.services) ? payload.services : []) as Record<string, unknown>[]
+    const services: Record<string, unknown>[] = rows.map((item: Record<string, unknown>) => (item.service && typeof item.service === 'object' ? item.service : item) as Record<string, unknown>)
     const normalizedRepo = (value: unknown) => typeof value === 'string' ? value.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() : ''
     const tikoraRepo = 'https://github.com/ravaunrichards/tikora'
-    const tikoraServices = services.filter((service) => normalizedRepo(service.repo) === tikoraRepo)
-    const suspended = tikoraServices.filter((service) => service.suspended === true || service.suspended === 'suspended').length
-    const healthPaths = tikoraServices.map((service) => {
+    const tikoraServices = services.filter((service: Record<string, unknown>) => normalizedRepo(service.repo) === tikoraRepo)
+    const suspended = tikoraServices.filter((service: Record<string, unknown>) => service.suspended === true || service.suspended === 'suspended').length
+    const healthPaths = tikoraServices.map((service: Record<string, unknown>) => {
       const details = (service.serviceDetails && typeof service.serviceDetails === 'object' ? service.serviceDetails : {}) as Record<string, unknown>
       const urlValue = typeof details.url === 'string' ? details.url : typeof service.url === 'string' ? service.url : ''
       const pathValue = typeof details.healthCheckPath === 'string' ? details.healthCheckPath : typeof service.healthCheckPath === 'string' ? service.healthCheckPath : ''
@@ -294,7 +296,7 @@ async function checkRenderServices(): Promise<Check> {
       } catch {
         return null
       }
-    }).filter((item): item is { urlValue: string; pathValue: string } => item !== null)
+    }).filter((item: { urlValue: string; pathValue: string } | null): item is { urlValue: string; pathValue: string } => item !== null)
     let healthChecksPassed = 0
     let healthChecksFailed = 0
     for (const item of healthPaths) {
@@ -343,7 +345,7 @@ async function checkRenderServices(): Promise<Check> {
   }
 }
 
-async function checkRecentLiveClientEvents(admin: ReturnType<typeof createClient>): Promise<Check> {
+async function checkRecentLiveClientEvents(admin: DiagnosticsSupabaseClient): Promise<Check> {
   const started = Date.now()
   const since = new Date(Date.now() - 30 * 60 * 1000).toISOString()
   const { data, error } = await admin.from('tikora_live_diagnostic_events')
@@ -408,7 +410,7 @@ async function checkRecentLiveClientEvents(admin: ReturnType<typeof createClient
 }
 
 async function upsertIncidents(
-  admin: ReturnType<typeof createClient>,
+  admin: DiagnosticsSupabaseClient,
   runId: string,
   userId: string | null,
   checks: Check[],
@@ -497,14 +499,14 @@ Deno.serve(async (request: Request) => {
   if (!supabaseUrl || !anonKey || !serviceRoleKey) return json({ error: 'System diagnostics are not configured.' }, 503)
 
   const authorization = request.headers.get('Authorization') ?? ''
-  let authenticatedUser: { user: { id: string }; client: ReturnType<typeof createClient> } | null = null
+  let authenticatedUser: { user: { id: string }; client: DiagnosticsSupabaseClient } | null = null
   if (authorization.startsWith('Bearer ')) {
     const auth = await requireUser(request, supabaseUrl, anonKey)
     if ('error' in auth) return json({ error: auth.error }, auth.status)
     authenticatedUser = auth
   }
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient<any>(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
 
