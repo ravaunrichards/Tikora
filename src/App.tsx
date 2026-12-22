@@ -7146,6 +7146,11 @@ function App() {
                 </div>)}
               </div>
               
+              <ScreenRenderBoundary
+                key={'live-video-stage-' + (activeRoom.id ?? 'active')}
+                screen="LIVE video stage"
+                fallback={null}
+              >
               <TikoraLiveVideoStage
                 room={liveKitRoom}
                 participants={participants.filter((participant) => participant.initials !== '+')}
@@ -7159,6 +7164,7 @@ function App() {
                 isCoHost={activeRoom.participationRole === 'co_host'}
                 onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
               />
+              </ScreenRenderBoundary>
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
