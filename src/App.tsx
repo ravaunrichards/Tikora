@@ -1488,6 +1488,7 @@ function App() {
       if (!mounted) return
       authEventSeen = true
       setSession(nextSession)
+      setAuthReady(true)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecoveryOpen(true)
         setRecoveryPassword('')
