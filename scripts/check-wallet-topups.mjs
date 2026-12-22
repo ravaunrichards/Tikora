@@ -22,6 +22,7 @@ const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter(
 
 const checks = [
   ['Recharge screen names the wallet purchase action clearly', /Recharge &amp; get coins/.test(app) && /Get Tikora coins/.test(app) && /Pay with PayPal/.test(app)],
+  ['coin package catalogue uses authenticated Supabase read independently of Render gateway configuration', apiClient.indexOf("if (path === '/v1/commerce/coin-packages')") > 0 && apiClient.indexOf("if (path === '/v1/commerce/coin-packages')") < apiClient.indexOf('if (!apiBase || !apiEnabled)') && /\.from\('wallet_topup_packages'\)[\s\S]*?\.eq\('active', true\)/.test(apiClient)],
   ['wallet cannot mint offline demo coins or show a preview balance', mainApp.includes("const [coinBalance, setCoinBalance] = useState<number>(0)") && !/addDemoCoins|Add 1,000 preview coins|Not enough preview coins/.test(mainApp) && !/onAddPreviewCoins|Add 1,000 preview coins|Offline preview wallet/.test(app)],
   ['gift sending requires a real authenticated Supabase wallet', mainApp.includes('if (supabase && session)') && mainApp.includes('Offline gifts and preview coin balances are disabled')],
   ['only active, positive-value server packages can be selected', (/\.eq\('active', true\)/.test(app) || /\.eq\('active', true\)/.test(apiClient)) && /Number\.isFinite\(row\.coins\) && row\.coins > 0/.test(app) && /Number\.isFinite\(row\.amount\) && row\.amount > 0/.test(app)],
