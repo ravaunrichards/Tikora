@@ -132,6 +132,30 @@ export default function DiagnosticsCentre() {
       }
 
       if (authenticatedUserId && supabase) {
+        const systemCareUrl = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim().replace(/\\/$/, '')
+        if (systemCareUrl) {
+          try {
+            const health = await fetch(systemCareUrl + '/health', { cache: 'no-store' })
+            const healthData = await health.json().catch(() => ({}))
+            add({
+              id: 'systemcare-render-service',
+              label: 'TIKORA SystemCare · Render service',
+              status: health.ok && healthData.status === 'ready' ? 'passed' : 'failed',
+              detail: health.ok && healthData.status === 'ready'
+                ? 'Dedicated SystemCare gateway is reachable and configured.'
+                : 'SystemCare gateway is not ready (HTTP ' + health.status + '). Check its Render environment and deployment.',
+            })
+          } catch (error) {
+            add({ id: 'systemcare-render-service', label: 'TIKORA SystemCare · Render service', status: 'failed', detail: safeMessage(error) })
+          }
+        } else {
+          add({
+            id: 'systemcare-render-service',
+            label: 'TIKORA SystemCare · Render service',
+            status: 'warning',
+            detail: 'VITE_SYSTEMCARE_URL is not configured. The legacy Supabase diagnostics route is being used as a compatibility fallback.',
+          })
+        }
         try {
           const data = await invokeSystemCare('run')
           const central = data as {
