@@ -9,6 +9,7 @@ const app = readFileSync('src/App.tsx', 'utf8')
 const dashboard = readFileSync('src/DiagnosticsCentre.tsx', 'utf8')
 const config = readFileSync('supabase/config.toml', 'utf8')
 const manifest = JSON.parse(readFileSync('supabase/functions/deploy-manifest.json', 'utf8'))
+const scheduleWorkflow = readFileSync('.github/workflows/system-diagnostics-schedule.yml', 'utf8')
 
 const checks = [
   ['diagnostic run ledger is created', migration.includes('tikora_system_diagnostic_runs')],
@@ -32,6 +33,8 @@ const checks = [
   ['Admin Centre invokes the centralized diagnostic runner', dashboard.includes("functions.invoke('system-diagnostics'")],
   ['function is included in deploy manifest', manifest.includes('system-diagnostics')],
   ['function validates user sessions and scheduled runs with a protected token', config.includes('[functions.system-diagnostics]') && /\[functions\.system-diagnostics\][\s\S]*?verify_jwt = false/.test(config) && edge.includes("request.headers.get('x-tikora-diagnostics-token')") && edge.includes('constantTimeEquals')],
+  ['15-minute scheduled diagnostics are disabled until explicitly enabled', scheduleWorkflow.includes("cron: '*/15 * * * *'") && scheduleWorkflow.includes("vars.TIKORA_DIAGNOSTICS_SCHEDULED_ENABLED == 'true'")],
+  ['scheduled diagnostics sends its secret only in a protected header', scheduleWorkflow.includes('secrets.TIKORA_DIAGNOSTICS_CRON_TOKEN') && scheduleWorkflow.includes('x-tikora-diagnostics-token') && !scheduleWorkflow.includes('SUPABASE_SERVICE_ROLE_KEY')],
 ]
 const failed = checks.filter(([, ok]) => !ok)
 for (const [name, ok] of checks) console.log((ok ? 'PASS ' : 'FAIL ') + name)
