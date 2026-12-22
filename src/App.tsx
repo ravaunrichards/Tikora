@@ -27,6 +27,7 @@ import { useSavedState } from './lib/storage'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
+import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
@@ -997,6 +998,7 @@ function App() {
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
   const [liveConnectionStatus, setLiveConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected')
   const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
+  const liveDiagnosticRef = useRef<TikoraLiveDiagnosticContext | null>(null)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
@@ -1028,6 +1030,17 @@ function App() {
       liveKitRoom.off(RoomEvent.Disconnected, onDisconnected)
     }
   }, [liveKitRoom, activeRoom?.id])
+
+  useEffect(() => {
+    if (!liveKitRoom) return
+    const onVisibilityChange = () => {
+      const context = liveDiagnosticRef.current
+      if (document.hidden && context) recordTikoraLiveDiagnostic('visibility_hidden', context, { stage: 'active_live_room', pageVisible: false })
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [liveKitRoom])
+
   const [battle, setBattle] = useState(false)
   const [backendBattleId, setBackendBattleId] = useState<string | null>(null)
   const [battleScore, setBattleScore] = useState(demoMode ? { a: 529, b: 218 } : { a: 0, b: 0 })
@@ -3523,6 +3536,10 @@ function App() {
       return
     }
     setLiveConnectBusy(true)
+    const diagnosticContext: TikoraLiveDiagnosticContext = { clientSessionId: crypto.randomUUID() }
+    liveDiagnosticRef.current = diagnosticContext
+    let diagnosticStage = 'authentication'
+    recordTikoraLiveDiagnostic('go_live_attempt', diagnosticContext, { stage: diagnosticStage })
     let createdRoomId: string | null = null
     let connectedRoom: Room | null = null
     try {
@@ -3547,6 +3564,8 @@ function App() {
         throw new Error('Tikora could not verify your account session. Sign in again before starting LIVE.')
       }
       const liveUser = authResult.data.user
+      diagnosticStage = 'database_room_creation'
+      recordTikoraLiveDiagnostic('auth_verified', diagnosticContext, { stage: diagnosticStage })
       const me: Creator = {
         id: liveUser.id,
         name: liveUser.user_metadata?.display_name ?? profileDisplayName,
@@ -3581,11 +3600,15 @@ function App() {
 
       if (insertError) throw insertError
       createdRoomId = roomRecord.id
+      diagnosticContext.roomId = roomRecord.id
+      diagnosticStage = 'token_and_websocket_connect'
+      recordTikoraLiveDiagnostic('database_room_created', diagnosticContext, { stage: diagnosticStage })
 
-      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
+      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true, diagnostics: diagnosticContext })
       connectedRoom = room
       const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
-      const microphoneEnabled = await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
+      diagnosticStage = 'publisher_media'
+      const microphoneEnabled = await enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)
       // Publish the room to the rest of Tikora only after LiveKit and the
       // selected publisher media have both initialized successfully.
       const activatedAt = new Date().toISOString()
@@ -3598,8 +3621,12 @@ function App() {
         .select('id')
         .maybeSingle()
       if (activationError || !activatedRoom) {
+        diagnosticStage = 'room_activation'
+        recordTikoraLiveDiagnostic('room_activation_failed', diagnosticContext, { stage: diagnosticStage, errorName: activationError instanceof Error ? activationError.name : 'ActivationError' })
         throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
       }
+      diagnosticStage = 'client_live_state'
+      recordTikoraLiveDiagnostic('room_activated', diagnosticContext, { stage: diagnosticStage, microphonePublished: microphoneEnabled, cameraPublished: liveMode === 'Camera' })
       setMuted(!microphoneEnabled)
       setCameraOff(liveMode !== 'Camera')
       setScreenShareActive(false)
@@ -3651,13 +3678,18 @@ function App() {
       notify('You are live. Your room is connected to LiveKit.')
       if (liveReplayEnabled && liveRecordingConfigured) await startLiveRecording(roomRecord.id)
     } catch (error) {
+      recordTikoraLiveDiagnostic('go_live_failed', diagnosticContext, { stage: diagnosticStage, errorName: error instanceof Error ? error.name : 'UnknownError' })
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
       liveVideoEffectsRef.current = null
-      if (connectedRoom) await connectedRoom.disconnect().catch(() => undefined)
+      if (connectedRoom) {
+        recordTikoraLiveDiagnostic('client_disconnect_requested', diagnosticContext, { stage: 'start_failure_cleanup', userInitiated: false })
+        await connectedRoom.disconnect().catch(() => undefined)
+      }
       setScreenShareActive(false)
       if (createdRoomId) {
         await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', createdRoomId)
       }
+      liveDiagnosticRef.current = null
       notify(error instanceof Error ? error.message : 'Unable to start your LIVE. Check your Supabase and LiveKit setup.')
     } finally {
       setLiveConnectBusy(false)
@@ -3665,6 +3697,8 @@ function App() {
   }
 
   async function disconnectLiveMedia() {
+    const diagnosticContext = liveDiagnosticRef.current
+    if (diagnosticContext) recordTikoraLiveDiagnostic('client_disconnect_requested', diagnosticContext, { stage: 'leave_or_end', userInitiated: true })
     await setTikoraLandscapeMode(false).catch(() => false)
     setLandscapeModeActive(false)
     if (liveKitRoom) {
@@ -3678,6 +3712,7 @@ function App() {
     setScreenShareActive(false)
     setScreenShareBusy(false)
     setLiveKitRoom(null)
+    liveDiagnosticRef.current = null
   }
 
   async function endCurrentLive() {
