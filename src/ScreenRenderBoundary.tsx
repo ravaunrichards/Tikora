@@ -40,8 +40,7 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
       if (this.props.fallback) return this.props.fallback
       const isLive = this.props.screen.toLowerCase().includes('live')
       return (
-        <section className={isLive ? 'live-render-error' : 'screen-fallback'} role="status" aria-live="polite">
-          <p>{isLive ? 'LIVE could not display this view.' : 'This page could not be displayed.'}</p>
+        <section className={isLive ? 'live-render-error' : 'screen-fallback'} role="status" aria-label="Screen unavailable">
           {this.props.onExit
             ? <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Close screen'}</button>
             : <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>}
