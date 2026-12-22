@@ -473,138 +473,147 @@ function LiveKitLocalPreview({
 
   useEffect(() => {
     let disposed = false
-    const attached = new Map<Track, HTMLMediaElement>()
-    const cleanups = new Map<HTMLVideoElement, () => void>()
+    let currentTrack: Track | null = null
+    let videoElement: HTMLVideoElement | null = null
+    let detachCurrent: (() => void) | null = null
+
     const report = (code: string, details: Record<string, unknown>) => {
       if (disposed) return
-      const diagnostic = { code, roomState: room.state, ...details }
-      console.warn('[Tikora LIVE video diagnostic]', diagnostic)
+      console.warn('[Tikora LIVE video diagnostic]', { code, roomState: room.state, ...details })
       setMediaDiagnostic(code)
     }
 
-    const attachPublication = (publication: { track?: Track | null }) => {
-      const track = publication.track
+    const attachCurrentCamera = () => {
+      if (disposed) return
       const container = containerRef.current
-      if (!track || track.kind !== Track.Kind.Video || !container || attached.has(track)) return
+      const publication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track?.kind === Track.Kind.Video)
+      const nextTrack = publication?.track ?? null
+
+      if (!container) return
+      if (nextTrack === currentTrack && videoElement?.isConnected) return
+
+      detachCurrent?.()
+      detachCurrent = null
+      currentTrack = nextTrack
+      videoElement = null
+      container.replaceChildren()
+
+      if (!nextTrack) {
+        report('NO_LOCAL_VIDEO_PUBLICATION', {
+          localParticipantIdentity: room.localParticipant.identity,
+          cameraPublications: room.localParticipant.videoTrackPublications.size,
+        })
+        return
+      }
+
+      const mediaTrack = nextTrack.mediaStreamTrack
+      if (!mediaTrack || mediaTrack.readyState !== 'live') {
+        report('CAMERA_TRACK_NOT_LIVE', { trackSid: nextTrack.sid, trackState: mediaTrack?.readyState ?? 'unavailable' })
+        return
+      }
+
+      // Create and configure the HTMLVideoElement before LiveKit attaches its
+      // MediaStream. This avoids Android WebView autoplay/layout races caused
+      // by attaching to a detached, dynamically-created media element.
+      const video = document.createElement('video')
+      video.className = 'livekit-stage-video'
+      video.autoplay = true
+      video.muted = true
+      video.defaultMuted = true
+      video.playsInline = true
+      video.setAttribute('autoplay', '')
+      video.setAttribute('muted', '')
+      video.setAttribute('playsinline', '')
+      video.setAttribute('webkit-playsinline', '')
+      video.disablePictureInPicture = true
+      video.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:cover;object-position:center;background:#070914;'
+      video.style.filter = resolveTikoraEffectFilter(effectName)
+      container.appendChild(video)
 
       try {
-        const element = track.attach()
-        // Apply the same full-stage video sizing used by remote LIVE tiles.
-        // Without this class, the local video keeps its intrinsic dimensions
-        // inside an auto-sized wrapper and can render as a black/empty stage.
-        element.classList.add('livekit-stage-video')
-        element.setAttribute('playsinline', 'true')
-        element.setAttribute('webkit-playsinline', 'true')
-        element.autoplay = true
-        element.style.filter = resolveTikoraEffectFilter(effectName)
-
-        if (element instanceof HTMLVideoElement) {
-          element.muted = true
-          element.playsInline = true
-          element.disablePictureInPicture = true
-          const mediaTrack = track.mediaStreamTrack
-          const snapshot = () => ({
-            trackSid: track.sid,
-            trackState: track.mediaStreamTrack?.readyState ?? 'unavailable',
-            trackMuted: track.mediaStreamTrack?.muted ?? null,
-            videoReadyState: element.readyState,
-            videoWidth: element.videoWidth,
-            videoHeight: element.videoHeight,
-            paused: element.paused,
-            muted: element.muted,
-            srcObjectPresent: Boolean(element.srcObject),
-          })
-          const retryPlayback = () => {
-            if (!disposed && element.isConnected) {
-              void element.play().then(() => {
-                if (element.videoWidth > 0 && element.videoHeight > 0) setMediaDiagnostic('')
-              }).catch((error: unknown) => {
-                const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
-                report('VIDEO_PLAY_REJECTED', { ...snapshot(), error: message })
-              })
-            }
-          }
-          const onMediaEvent = (event: Event) => {
-            if (event.type === 'error') {
-              report('VIDEO_ELEMENT_ERROR', { ...snapshot(), mediaErrorCode: element.error?.code ?? null, mediaErrorMessage: element.error?.message ?? null })
-            } else if (event.type === 'waiting' || event.type === 'stalled') {
-              report('VIDEO_MEDIA_' + event.type.toUpperCase(), snapshot())
-            } else if (event.type === 'playing' && element.videoWidth > 0 && element.videoHeight > 0) {
+        nextTrack.attach(video)
+        videoElement = video
+        const snapshot = () => ({
+          trackSid: nextTrack.sid,
+          trackState: mediaTrack.readyState,
+          trackMuted: mediaTrack.muted,
+          videoReadyState: video.readyState,
+          videoWidth: video.videoWidth,
+          videoHeight: video.videoHeight,
+          paused: video.paused,
+          muted: video.muted,
+          srcObjectPresent: Boolean(video.srcObject),
+        })
+        const retryPlayback = () => {
+          if (disposed || !video.isConnected) return
+          void video.play().then(() => {
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
               setMediaDiagnostic('')
               console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_PLAYING', ...snapshot() })
             }
-          }
-          element.addEventListener('loadedmetadata', retryPlayback)
-          element.addEventListener('canplay', retryPlayback)
-          element.addEventListener('playing', retryPlayback)
-          element.addEventListener('waiting', onMediaEvent)
-          element.addEventListener('stalled', onMediaEvent)
-          element.addEventListener('error', onMediaEvent)
-          mediaTrack?.addEventListener('unmute', retryPlayback)
-          mediaTrack?.addEventListener('ended', () => report('CAMERA_TRACK_ENDED', snapshot()), { once: true })
-          cleanups.set(element, () => {
-            element.removeEventListener('loadedmetadata', retryPlayback)
-            element.removeEventListener('canplay', retryPlayback)
-            element.removeEventListener('playing', retryPlayback)
-            element.removeEventListener('waiting', onMediaEvent)
-            element.removeEventListener('stalled', onMediaEvent)
-            element.removeEventListener('error', onMediaEvent)
-            mediaTrack?.removeEventListener('unmute', retryPlayback)
-          })
-        }
-
-        container.appendChild(element)
-        attached.set(track, element)
-        if (element instanceof HTMLVideoElement) {
-          console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_TRACK_ATTACHED', trackSid: track.sid, trackState: track.mediaStreamTrack?.readyState, trackMuted: track.mediaStreamTrack?.muted })
-          void element.play().then(() => {
-            if (element.videoWidth > 0 && element.videoHeight > 0) setMediaDiagnostic('')
           }).catch((error: unknown) => {
             const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
-            report('VIDEO_PLAY_REJECTED', { trackSid: track.sid, trackState: track.mediaStreamTrack?.readyState, trackMuted: track.mediaStreamTrack?.muted, videoReadyState: element.readyState, videoWidth: element.videoWidth, videoHeight: element.videoHeight, paused: element.paused, error: message })
+            report('VIDEO_PLAY_REJECTED', { ...snapshot(), error: message })
           })
         }
+        const onMediaEvent = (event: Event) => {
+          if (event.type === 'error') {
+            report('VIDEO_ELEMENT_ERROR', { ...snapshot(), mediaErrorCode: video.error?.code ?? null, mediaErrorMessage: video.error?.message ?? null })
+          } else if (event.type === 'waiting' || event.type === 'stalled') {
+            report('VIDEO_MEDIA_' + event.type.toUpperCase(), snapshot())
+          } else if (event.type === 'playing' && video.videoWidth > 0 && video.videoHeight > 0) {
+            setMediaDiagnostic('')
+            console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_PLAYING', ...snapshot() })
+          }
+        }
+        video.addEventListener('loadedmetadata', retryPlayback)
+        video.addEventListener('canplay', retryPlayback)
+        video.addEventListener('playing', retryPlayback)
+        video.addEventListener('waiting', onMediaEvent)
+        video.addEventListener('stalled', onMediaEvent)
+        video.addEventListener('error', onMediaEvent)
+        const onTrackEnded = () => report('CAMERA_TRACK_ENDED', snapshot())
+        const onTrackUnmute = () => retryPlayback()
+        mediaTrack.addEventListener('ended', onTrackEnded, { once: true })
+        mediaTrack.addEventListener('unmute', onTrackUnmute)
+
+        detachCurrent = () => {
+          video.removeEventListener('loadedmetadata', retryPlayback)
+          video.removeEventListener('canplay', retryPlayback)
+          video.removeEventListener('playing', retryPlayback)
+          video.removeEventListener('waiting', onMediaEvent)
+          video.removeEventListener('stalled', onMediaEvent)
+          video.removeEventListener('error', onMediaEvent)
+          mediaTrack.removeEventListener('ended', onTrackEnded)
+          mediaTrack.removeEventListener('unmute', onTrackUnmute)
+          nextTrack.detach(video)
+          video.pause()
+          video.srcObject = null
+          video.remove()
+        }
+
+        console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_TRACK_ATTACHED', ...snapshot() })
+        retryPlayback()
       } catch (error) {
         const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
-        report('VIDEO_TRACK_ATTACH_FAILED', { trackSid: track.sid, trackState: track.mediaStreamTrack?.readyState, error: message })
+        video.remove()
+        videoElement = null
+        report('VIDEO_TRACK_ATTACH_FAILED', { trackSid: nextTrack.sid, trackState: mediaTrack.readyState, error: message })
       }
     }
 
-    const detachPublication = (publication: { track?: Track | null }) => {
-      const track = publication.track
-      if (!track) return
-      const element = attached.get(track)
-      if (!element) return
-      if (element instanceof HTMLVideoElement) {
-        cleanups.get(element)?.()
-        cleanups.delete(element)
-      }
-      track.detach(element)
-      element.remove()
-      attached.delete(track)
-    }
-
-    const onLocalTrackPublished = (publication: { track?: Track | null }) => attachPublication(publication)
-    const onLocalTrackUnpublished = (publication: { track?: Track | null }) => detachPublication(publication)
-
-    room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
-    room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
-    room.localParticipant.videoTrackPublications.forEach(attachPublication)
-    if (!room.localParticipant.videoTrackPublications.size) {
-      report('NO_LOCAL_VIDEO_PUBLICATION', { localParticipantIdentity: room.localParticipant.identity, roomState: room.state })
-    }
+    const onLocalTrackChanged = () => attachCurrentCamera()
+    room.on(RoomEvent.LocalTrackPublished, onLocalTrackChanged)
+    room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackChanged)
+    attachCurrentCamera()
 
     return () => {
       disposed = true
-      room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
-      room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
-      for (const [track, element] of attached) {
-        if (element instanceof HTMLVideoElement) cleanups.get(element)?.()
-        track.detach(element)
-        element.remove()
-      }
-      cleanups.clear()
-      attached.clear()
+      room.off(RoomEvent.LocalTrackPublished, onLocalTrackChanged)
+      room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackChanged)
+      detachCurrent?.()
+      containerRef.current?.replaceChildren()
     }
   }, [room, effectName])
 
