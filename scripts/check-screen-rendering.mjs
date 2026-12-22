@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = readFileSync('src/App.tsx', 'utf8')
 const main = readFileSync('src/main.tsx', 'utf8')
+const rootRecovery = readFileSync('src/RootErrorRecovery.tsx', 'utf8')
 const boundary = readFileSync('src/ScreenRenderBoundary.tsx', 'utf8')
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 const screenType = app.match(/type Screen = (.+)/)?.[1]
@@ -24,8 +25,9 @@ for (const screen of screens) {
   assert.ok(routeCondition, `Screen "${screen}" must have a page renderer or explicit component binding.`)
 }
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><App /></AppErrorBoundary>'), 'The whole application must be protected by a root error boundary.')
-assert.ok(main.includes('app-render-fallback') && main.includes('Try again') && main.includes('Reload Tikora'), 'Root render failures must show a standalone recovery page with retry and reload actions.')
-assert.ok(main.includes('Diagnostic reference:') && main.includes('app-render-diagnostic'), 'Root recovery must expose a diagnostic reference without exposing error details.')
+assert.ok(main.includes("import RootErrorRecovery from './RootErrorRecovery'") && main.includes('<RootErrorRecovery diagnosticId={this.state.diagnosticId} onRetry={this.retry} />'), 'Root boundary must delegate to the standalone recovery component.')
+assert.ok(rootRecovery.includes('app-render-fallback') && rootRecovery.includes('Try again') && rootRecovery.includes('Reload Tikora'), 'Standalone root recovery must provide retry and reload actions.')
+assert.ok(rootRecovery.includes('Diagnostic reference:') && rootRecovery.includes('app-render-diagnostic'), 'Root recovery must expose a diagnostic reference without exposing error details.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own recovery boundary and safe exit action.')
 assert.ok(boundary.includes('screen-fallback-live') && boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must show an isolated retry and safe leave/end action.')
 assert.ok(app.includes("import ScreenRenderBoundary from './ScreenRenderBoundary'"), 'Screen error boundary must be imported.')
