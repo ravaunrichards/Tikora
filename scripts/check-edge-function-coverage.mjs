@@ -44,6 +44,7 @@ const expectedJwt = {
   'livekit-admin-control': true,
   'render-admin-control': true,
   'provider-diagnostics': true,
+  'system-diagnostics': true,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
@@ -59,7 +60,7 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
 }
 
 
-for (const name of ['audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api']) {
+for (const name of ['audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'system-diagnostics']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')
