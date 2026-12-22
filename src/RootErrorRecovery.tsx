@@ -14,8 +14,7 @@ export default function RootErrorRecovery({ diagnosticId, onRetry }: RootErrorRe
     <main className="app-render-fallback" role="alert" aria-live="assertive">
       <section className="app-render-fallback-card">
         <p className="eyebrow">TIKORA RECOVERY</p>
-        <h1>Tikora couldn't finish loading</h1>
-        <p>A screen-level error interrupted the app. Your account session has not been cleared.</p>
+        <h1>TIKORA</h1>
         <p className="app-render-diagnostic">
           Diagnostic reference: <strong>{diagnosticId ?? 'Preparing…'}</strong>
         </p>
