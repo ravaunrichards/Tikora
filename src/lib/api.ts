@@ -3,21 +3,36 @@ import { supabase } from './supabase'
 const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 
+// Share a single refresh operation across concurrent API calls. Without this,
+// simultaneous requests can race rotating refresh tokens and invalidate a
+// session that another request has just refreshed.
+let refreshInFlight: Promise<string> | null = null
+
+async function refreshAccessToken(): Promise<string> {
+  const client = supabase
+  if (!client) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const refreshed = await client.auth.refreshSession()
+      if (refreshed.error || !refreshed.data.session?.access_token) {
+        throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen LIVE.')
+      }
+      return refreshed.data.session.access_token
+    })().finally(() => {
+      refreshInFlight = null
+    })
+  }
+  return refreshInFlight
+}
+
 async function getAccessToken(forceRefresh = false): Promise<string> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   const current = await supabase.auth.getSession()
   if (current.error) throw new Error('Tikora could not verify your session. Please sign in again.')
-  let session = current.data.session
+  const session = current.data.session
   const expiresAt = session?.expires_at ? session.expires_at * 1000 : 0
   if (forceRefresh || !session?.access_token || !expiresAt || expiresAt <= Date.now() + 60_000) {
-    const refreshed = await supabase.auth.refreshSession()
-    if (refreshed.error || !refreshed.data.session?.access_token) {
-      throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen MeetWave.')
-    }
-    session = refreshed.data.session
-  }
-  if (!session?.access_token) {
-    throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen MeetWave.')
+    return refreshAccessToken()
   }
   return session.access_token
 }
