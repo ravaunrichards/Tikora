@@ -25,7 +25,7 @@ import {
 import { useSavedState } from './lib/storage'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { tikoraApi } from './lib/api'
+import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
@@ -1481,21 +1481,26 @@ function App() {
       return
     }
     let mounted = true
-    void client.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return
-      setSession(data.session)
-      if (error) setAuthError(error.message)
-      setAuthReady(true)
-    })
+    let authEventSeen = false
+    // Subscribe before reading the persisted session so a late initial read
+    // cannot overwrite a newer SIGNED_IN, TOKEN_REFRESHED or SIGNED_OUT event.
     const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
+      authEventSeen = true
       setSession(nextSession)
+      setAuthReady(true)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecoveryOpen(true)
         setRecoveryPassword('')
         setRecoveryPasswordConfirm('')
         setRecoveryError('')
       }
+    })
+    void client.auth.getSession().then(({ data, error }) => {
+      if (!mounted || authEventSeen) return
+      setSession(data.session)
+      if (error) setAuthError(error.message)
+      setAuthReady(true)
     })
     return () => {
       mounted = false
@@ -3511,36 +3516,50 @@ function App() {
   async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (liveConnectBusy) return
-    const me: Creator = {
-      id: session?.user.id ?? 'you',
-      name: session?.user.user_metadata?.display_name ?? profileDisplayName,
-      handle: '@' + (session?.user.user_metadata?.username ?? profileUsername),
-      initials: (session?.user.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
-      color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
-      followers: '—',
-      category: 'Creator',
-    }
-
     if (!supabase) {
       setStudioOpen(false)
       notify('LIVE broadcasting is unavailable until the Tikora Supabase project and LiveKit provider are configured. No preview stream was started.')
       return
     }
-    if (!session) {
-      setStudioOpen(false)
-      openAuth('Sign in')
-      return
-    }
-
     setLiveConnectBusy(true)
     let createdRoomId: string | null = null
     let connectedRoom: Room | null = null
     try {
-      const roomName = 'tikora-' + session.user.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
+      // Verify the user against Supabase immediately before creating a LIVE room.
+      // If the access token has expired, refresh once and verify again.
+      let authResult = await supabase.auth.getUser()
+      if (authResult.error || !authResult.data.user) {
+        try {
+          await refreshTikoraAccessToken()
+        } catch {
+          setStudioOpen(false)
+          openAuth('Sign in')
+          throw new Error('Your Tikora session expired. Sign in again before starting LIVE.')
+        }
+        const refreshedSession = await supabase.auth.getSession()
+        if (refreshedSession.data.session) setSession(refreshedSession.data.session)
+        authResult = await supabase.auth.getUser()
+      }
+      if (authResult.error || !authResult.data.user) {
+        setStudioOpen(false)
+        openAuth('Sign in')
+        throw new Error('Tikora could not verify your account session. Sign in again before starting LIVE.')
+      }
+      const liveUser = authResult.data.user
+      const me: Creator = {
+        id: liveUser.id,
+        name: liveUser.user_metadata?.display_name ?? profileDisplayName,
+        handle: '@' + (liveUser.user_metadata?.username ?? profileUsername),
+        initials: (liveUser.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
+        color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
+        followers: '—',
+        category: 'Creator',
+      }
+      const roomName = 'tikora-' + liveUser.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
       const { data: roomRecord, error: insertError } = await supabase
         .from('live_rooms')
         .insert({
-          host_id: session.user.id,
+          host_id: liveUser.id,
           room_name: roomName,
           title: liveTitle.trim() || 'Live on Tikora',
           mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
@@ -3569,7 +3588,7 @@ function App() {
       setScreenShareActive(false)
       setLiveKitRoom(room)
       setParticipants([
-        { id: session.user.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
+        { id: liveUser.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
       ])
       setActiveRoom({
         id: roomRecord.id,
