@@ -53,7 +53,24 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
   retry = () => this.setState({ hasError: false, diagnosticId: null })
 
   render() {
-    if (this.state.hasError) return null
+    if (this.state.hasError) {
+      return (
+        <main className="screen-fallback app-root-recovery" role="alert" aria-live="assertive">
+          <div className="screen-fallback-icon" aria-hidden="true">!</div>
+          <p className="eyebrow">TIKORA DISPLAY RECOVERY</p>
+          <h1>Tikora could not display this screen</h1>
+          <p>The app caught a rendering error instead of leaving a blank display. Your LIVE connection may still be active. Retry the screen or reload Tikora before starting another broadcast.</p>
+          {this.state.diagnosticId && (
+            <p className="screen-fallback-diagnostic">Diagnostic reference: <strong>{this.state.diagnosticId}</strong></p>
+          )}
+          <div className="screen-render-fallback-actions">
+            <button type="button" className="button button-primary" onClick={this.retry}>Try again</button>
+            <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>
+            <button type="button" className="button button-soft" onClick={() => window.location.reload()}>Reload Tikora</button>
+          </div>
+        </main>
+      )
+    }
     return this.props.children
   }
 }
