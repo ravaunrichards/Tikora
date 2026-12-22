@@ -321,11 +321,11 @@ async function checkRecentLiveClientEvents(admin: ReturnType<typeof createClient
   const started = Date.now()
   const since = new Date(Date.now() - 30 * 60 * 1000).toISOString()
   const { data, error } = await admin.from('tikora_live_diagnostic_events')
-    .select('event_key, details, occurred_at')
+    .select('client_session_id, event_key, details, occurred_at')
     .gte('occurred_at', since)
-    .in('event_key', ['participant_disconnected', 'client_disconnect_requested', 'go_live_failed'])
+    .in('event_key', ['participant_disconnected', 'client_disconnect_requested', 'visibility_hidden', 'go_live_failed'])
     .order('occurred_at', { ascending: false })
-    .limit(100)
+    .limit(200)
   if (error) {
     return {
       key: 'livekit_client_disconnects', component: 'LIVE client', status: 'not_tested', severity: 'info',
@@ -335,17 +335,49 @@ async function checkRecentLiveClientEvents(admin: ReturnType<typeof createClient
     }
   }
   const rows = data ?? []
-  const clientInitiated = rows.filter((row) => (row.details as Record<string, unknown>)?.disconnectReason === 'CLIENT_INITIATED').length
+  if (!rows.length) {
+    return {
+      key: 'livekit_client_disconnects', component: 'LIVE client', status: 'not_tested', severity: 'info',
+      durationMs: Date.now() - started,
+      message: 'No instrumented Go Live attempts were recorded in the last 30 minutes. Run the current instrumented app before treating this as a pass.',
+      evidence: { lookbackMinutes: 30 },
+    }
+  }
+  const requested = rows.filter((row) => row.event_key === 'client_disconnect_requested')
+  const hidden = rows.filter((row) => row.event_key === 'visibility_hidden')
+  const disconnected = rows.filter((row) => row.event_key === 'participant_disconnected')
+  const goLiveFailures = rows.filter((row) => row.event_key === 'go_live_failed').length
+  const wasExpectedTransition = (row: (typeof rows)[number]) => {
+    const at = new Date(row.occurred_at).getTime()
+    return [...requested, ...hidden].some((event) =>
+      event.client_session_id === row.client_session_id &&
+      Math.abs(new Date(event.occurred_at).getTime() - at) <= 10000
+    )
+  }
+  const explainedDisconnects = disconnected.filter(wasExpectedTransition).length
+  const unexplainedDisconnects = disconnected.length - explainedDisconnects
+  const clientInitiated = disconnected.filter((row) => (row.details as Record<string, unknown>)?.disconnectReason === 'CLIENT_INITIATED').length
+  const noteworthy = goLiveFailures > 0 || unexplainedDisconnects > 0
   return {
     key: 'livekit_client_disconnects', component: 'LIVE client',
-    status: rows.length ? 'warning' : 'passed',
-    severity: rows.length ? 'medium' : 'info',
+    status: noteworthy ? 'warning' : 'passed',
+    severity: noteworthy ? 'medium' : 'info',
     durationMs: Date.now() - started,
-    message: rows.length
-      ? 'Recent client-side Go Live disconnect/failure events were recorded. CLIENT_INITIATED indicates the client closed its session; it does not by itself identify which app action caused it.'
-      : 'No Go Live disconnect or failure events were recorded in the last 30 minutes.',
-    evidence: { eventCount: rows.length, clientInitiatedDisconnects: clientInitiated, lookbackMinutes: 30 },
-    recommendedAction: rows.length ? recommendation('livekit_client_disconnects').rationale : undefined,
+    message: noteworthy
+      ? 'Go Live failures or disconnects without a nearby app-exit/page-hidden event were recorded. Inspect the correlated client attempt timeline.'
+      : 'Recent client disconnects were correlated with explicit app exits or page visibility changes; no unexplained disconnect or Go Live failure was found.',
+    evidence: {
+      eventCount: rows.length,
+      requestedDisconnects: requested.length,
+      pageHiddenEvents: hidden.length,
+      observedDisconnects: disconnected.length,
+      explainedDisconnects,
+      unexplainedDisconnects,
+      clientInitiatedDisconnects: clientInitiated,
+      goLiveFailures,
+      lookbackMinutes: 30,
+    },
+    recommendedAction: noteworthy ? recommendation('livekit_client_disconnects').rationale : undefined,
   }
 }
 
