@@ -42,11 +42,6 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
       if (this.props.fallback) return this.props.fallback
       return (
         <section className={this.props.screen === 'LIVE room' ? 'screen-fallback screen-fallback-live' : 'screen-fallback'} role="alert" aria-live="assertive">
-          <div className="screen-fallback-icon" aria-hidden="true">!</div>
-          <p className="eyebrow">TIKORA DISPLAY RECOVERY</p>
-          <h1>This page could not be displayed</h1>
-          <p>{this.props.screen === 'LIVE room' ? 'Tikora isolated an error in the LIVE interface. Your broadcast connection may still be running. Retry the interface or safely end/leave the LIVE.' : 'Tikora caught a page error instead of leaving an empty screen. Retry this page, return Home, or reload the app.'}</p>
-          {this.state.diagnosticId && <p className="screen-fallback-diagnostic">Diagnostic reference: <strong>{this.state.diagnosticId}</strong></p>}
           <div className="screen-render-fallback-actions">
             <button type="button" className="button button-primary" onClick={this.retry}>Try this page again</button>
             {this.props.onExit
