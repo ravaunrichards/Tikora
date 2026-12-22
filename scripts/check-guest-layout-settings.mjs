@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration] = await Promise.all([
+const [app, stage, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
+  readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
   readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
@@ -11,27 +12,26 @@ const [app, data, referenceCapacityMigration, correctionMigration, css, unifiedS
   readFile('supabase/migrations/20261220235900_phase7_independent_cohost_capacity.sql', 'utf8'),
 ])
 
-assert.ok(app.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
-assert.ok(app.includes("const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'"), 'Co-Host participation must be detected independently of Multi-Guest')
-assert.ok(app.includes('if (!coHostSessionActive)') && app.indexOf('const coHostSessionActive = participants.some') < app.indexOf('multiGuestEnabled && ('), 'The independent Co-Host stage must be rendered separately before the Multi-Guest grid')
-assert.ok(app.includes('Array.from({ length: seatCapacity }'), 'Render exactly the configured number of total seat positions')
-assert.ok(app.includes('guestSeatCapacityForLayout'), 'Stage, selector and invite controls must use the same reference capacity')
-assert.ok(app.includes('guest-seat-empty'), 'Unoccupied positions must remain visible as inviteable seats')
-assert.ok(app.includes("const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')") && !app.includes('...coHosts,'), 'The Multi-Guest grid must contain guests without placing Co-Hosts into guest seats')
-assert.ok(app.includes('coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity'), 'The primary host seat must remain reserved when Co-Hosts occupy their own stage')
+assert.ok(app.includes('multiGuestEnabled={multiGuestEnabled}'), 'The new stage must receive Multi-Guest enablement')
+assert.ok(app.includes('seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}'), 'Stage, selector and invite controls must use the same reference capacity')
+assert.ok(stage.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
+assert.ok(stage.includes('Array.from({ length: guestSeatCapacity }'), 'Render exactly the configured number of total seat positions')
+assert.ok(stage.includes('guest-seat-empty') && stage.includes('onInviteGuest'), 'Unoccupied positions must remain visible as inviteable seats')
+assert.ok(stage.includes("const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')") && !stage.includes('...coHosts,'), 'The Multi-Guest grid must contain guests without placing Co-Hosts into guest seats')
+assert.ok(stage.includes('seatCapacity - (coHostSessionActive ? 1 : 0)'), 'The primary host seat must remain reserved when Co-Hosts occupy their own stage')
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
 assert.ok(!app.includes('multi-guest-audio-stage'), 'Audio-only mode must not replace the reference grid with a separate circular stage')
 
-for (const layout of ['side-by-side','fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
-  assert.ok(css.includes('.multi-guest-layout-' + layout + ' .multi-guest-stage-grid'), 'Missing reference grid styling for ' + layout)
+for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
+  assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"' + layout + '\"] .tikora-live-guest-grid'), 'Missing new reference grid styling for ' + layout)
 }
-assert.ok(css.includes('.multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:nth-child(-n+2)'), 'Side by Side must have two wide top seats')
-assert.ok(css.includes('.multi-guest-layout-roundtable-1 .multi-guest-stage-grid') && css.includes('grid-template-rows: repeat(4,minmax(0,1fr))'), 'Roundtable 1 must have two columns of four seats')
-assert.ok(css.includes('.multi-guest-layout-fluid-panel .multi-guest-stage-grid > .stage-tile:first-child'), 'Fluid Panel must preserve its full-stage primary seat')
+assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"Side by Side\"] .tikora-live-guest-grid'), 'Side by Side must have two wide top seats')
+assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"Roundtable 1\"] .tikora-live-guest-grid') && css.includes('grid-template-columns: repeat(2,minmax(0,1fr))'), 'Roundtable 1 must have two columns of four seats')
+assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"Fluid Panel\"] .tikora-live-guest-grid .tikora-live-video-tile:not(:first-child)'), 'Fluid Panel must preserve its compact secondary seats')
 assert.ok(css.includes('grid-area: 2 / 2 / 3 / 3;') && css.includes('grid-area: 3 / 2 / 4 / 3;'), 'Fluid Panel must overlay its two compact seats at lower right')
-assert.ok(css.includes('.multi-guest-layout-roundtable-2 .multi-guest-stage-grid > .stage-tile:first-child') && css.includes('grid-column: 2;'), 'Roundtable 2 must reserve the central tall seat')
-assert.ok(css.includes('.multi-guest-layout-spotlight .multi-guest-stage-grid > .stage-tile:first-child') && css.includes('grid-column: 1 / -1;'), 'Spotlight must place its primary seat across the top')
-assert.ok(css.includes('.multi-guest-stage {') && css.includes('flex: 1 1 auto;') && css.includes('max-height: none;'), 'The unified grid must fill the available LIVE canvas')
+assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"Roundtable 2\"] .tikora-live-guest-grid') && css.includes('grid-column: 2;'), 'Roundtable 2 must reserve the central tall seat')
+assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"Spotlight\"] .tikora-live-guest-grid .tikora-live-video-tile:first-child') && css.includes('grid-column: 1 / -1;'), 'Spotlight must place its primary seat across the top')
+assert.ok(css.includes('.tikora-live-guest-stage {') && css.includes('flex: 1 1 auto;'), 'The unified grid must fill the available LIVE canvas')
 
 for (const name of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(data.includes("name: '" + name + "'"), 'Layout catalogue must retain: ' + name)

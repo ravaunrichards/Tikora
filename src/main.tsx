@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import App from './App'
+import RootErrorRecovery from './RootErrorRecovery'
 import './styles.css'
 import './account-tools.css'
 import './design-system.css'
@@ -34,14 +35,26 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
       appVersion: import.meta.env.VITE_APP_VERSION || 'unknown',
     }
 
-    // Keep diagnostics in the developer console only; never show an error screen to viewers.
+    // Device-local diagnostics contain the underlying exception, not a
+    // user-facing diagnostic code or full-screen error message.
+    try {
+      const key = 'tikora:render-diagnostics'
+      const previous = JSON.parse(sessionStorage.getItem(key) || '[]')
+      const entries = Array.isArray(previous) ? previous : []
+      sessionStorage.setItem(key, JSON.stringify([...entries, report].slice(-5)))
+    } catch {
+      // Storage may be disabled or full; console diagnostics remain available.
+    }
+
     console.error('[Tikora] Root render failure', report)
   }
 
+  retry = () => this.setState({ hasError: false })
+
   render() {
-    // Do not replace an active LIVE experience with a diagnostic or recovery screen.
-    // The underlying render exception remains available in the developer console.
-    if (this.state.hasError) return null
+    if (this.state.hasError) {
+      return <RootErrorRecovery onRetry={this.retry} />
+    }
     return this.props.children
   }
 }

@@ -1465,6 +1465,35 @@ export type Database = {
         }
         Relationships: []
       }
+      league_memberships: {
+        Row: {
+          created_at: string
+          division: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          division?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          division?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       league_scores: {
         Row: {
           cycle_start: string
@@ -3822,6 +3851,20 @@ export type Database = {
           },
         ]
       }
+      short_drama_series: {
+        Row: { id: string; creator_id: string; title: string; synopsis: string; genre: string; cover_url: string | null; published: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; creator_id: string; title: string; synopsis?: string; genre?: string; cover_url?: string | null; published?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; creator_id?: string; title?: string; synopsis?: string; genre?: string; cover_url?: string | null; published?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      short_drama_episodes: {
+        Row: { id: string; series_id: string; creator_id: string; title: string; description: string; episode_number: number; video_url: string; thumbnail_url: string | null; duration_seconds: number | null; published: boolean; created_at: string }
+        Insert: { id?: string; series_id: string; creator_id: string; title: string; description?: string; episode_number: number; video_url: string; thumbnail_url?: string | null; duration_seconds?: number | null; published?: boolean; created_at?: string }
+        Update: { id?: string; series_id?: string; creator_id?: string; title?: string; description?: string; episode_number?: number; video_url?: string; thumbnail_url?: string | null; duration_seconds?: number | null; published?: boolean; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "short_drama_episodes_series_id_fkey"; columns: ["series_id"]; isOneToOne: false; referencedRelation: "short_drama_series"; referencedColumns: ["id"] },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -4367,6 +4410,23 @@ export type Database = {
           gross_gift_coins: number
         }[]
       }
+      get_tikora_my_league_division: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_tikora_weekly_league_rankings_by_division: {
+        Args: { p_division?: string; p_limit?: number }
+        Returns: {
+          avatar_url: string | null
+          creator_id: string
+          cycle_start: string
+          display_name: string
+          league_division: string
+          league_points: number
+          ranking_position: number
+          username: string
+        }[]
+      }
       get_tikora_weekly_league_rankings: {
         Args: { p_limit?: number }
         Returns: {
@@ -4594,6 +4654,35 @@ export type Database = {
       verify_tikora_stories_cleanup_secret: {
         Args: { p_secret: string }
         Returns: boolean
+      }
+      admin_search_gift_recipients: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string | null; p_status?: string }
+        Returns: {
+          account_status: string
+          admin_role: string | null
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          user_id: string
+          username: string | null
+          wallet_coins: number
+        }[]
+      }
+      admin_refill_promotional_coin_reserve: {
+        Args: Record<PropertyKey, never>
+        Returns: { coins: number; credited: number; promotional_coins: number }[]
+      }
+      admin_send_direct_gift: {
+        Args: { p_note?: string | null; p_quantity?: number; p_recipient_id: string; p_gift_id: string }
+        Returns: Json
+      }
+      admin_count_active_promotional_coin_recipients: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      admin_send_promotional_coins_to_all: {
+        Args: { p_campaign_id: string; p_coins_per_user: number; p_note?: string | null }
+        Returns: Json
       }
     }
     Enums: {

@@ -47,7 +47,7 @@ function FeedCard({ post, onCreator, onFeedback }: {
     <article className="discovery-post-card" ref={cardRef}>
       <header className="discovery-post-header">
         <button className="discovery-creator" onClick={() => onCreator(post.author_id)}>
-          <ProfileAvatar name={post.display_name} url={post.avatar_url} />
+          <ProfileAvatar name={post.display_name} userId={post.author_id} url={post.avatar_url} />
           <span><strong>{post.display_name}</strong><small>@{post.username}</small></span>
         </button>
         <div className="discovery-post-menu">
@@ -238,7 +238,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       )}
       {tab === 'LIVE' && <div className="discovery-live-list">
         {liveRows.map((room) => <article className="discovery-live-row" key={room.room_id}>
-          <ProfileAvatar name={room.host_display_name} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
+          <ProfileAvatar name={room.host_display_name} userId={room.host_id} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
           <div><strong>{room.room_title}</strong><small>@{room.host_username} · {room.room_mode.replaceAll('_',' ')}</small><small>{Number(room.viewer_count).toLocaleString()} viewers · {Number(room.gift_coins).toLocaleString()} gift coins</small></div>
           <button onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
         </article>)}
@@ -254,7 +254,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
         <form onSubmit={search}><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search creators, posts or hashtags" /><button type="submit" disabled={loading || !query.trim()}>Search</button></form>
         <h2>Creators</h2>
         <div className="discovery-creator-results">{creatorRows.map((creator) => <button key={creator.creator_id} onClick={() => onOpenCreator(creator.creator_id)}>
-          <ProfileAvatar name={creator.display_name} url={creator.avatar_url} />
+          <ProfileAvatar name={creator.display_name} userId={creator.creator_id} url={creator.avatar_url} />
           <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
         </button>)}</div>
         <h2>Posts</h2>
@@ -269,7 +269,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
         </div>
         {rankingRows.map((row, index) => <article className="discovery-rank-row" key={row.creator_id ?? row.host_id ?? row.gifter_id}>
           <strong>#{row.ranking_position ?? index + 1}</strong>
-          <ProfileAvatar name={row.display_name} url={row.avatar_url} />
+          <ProfileAvatar name={row.display_name} userId={row.creator_id ?? row.host_id ?? row.gifter_id} url={row.avatar_url} />
           <span><b>{row.display_name}</b><small>@{row.username}</small></span>
           <em>{rankingType === 'Creators' ? Number(row.ranking_score ?? 0).toLocaleString() + ' points' : rankingType === 'Hosts' ? Number(row.live_minutes ?? 0).toLocaleString() + ' min · ' + Number(row.gift_coins ?? 0).toLocaleString() + ' coins' : Number(row.gift_coins ?? 0).toLocaleString() + ' coins'}</em>
         </article>)}

@@ -1,20 +1,17 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string }
-type State = { hasError: boolean; diagnosticId: string | null }
+type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string; fallback?: ReactNode }
+type State = { hasError: boolean }
 
 export default class ScreenRenderBoundary extends Component<Props, State> {
-  state: State = { hasError: false, diagnosticId: null }
+  state: State = { hasError: false }
 
   static getDerivedStateFromError(): Partial<State> {
     return { hasError: true }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    const diagnosticId = `TK-${Date.now().toString(36).toUpperCase()}`
-    this.setState({ diagnosticId })
     const report = {
-      id: diagnosticId,
       occurredAt: new Date().toISOString(),
       screen: this.props.screen,
       errorName: error.name || 'Error',
@@ -35,13 +32,16 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
     console.error('[Tikora] Page render failed:', report)
   }
 
-  retry = () => this.setState({ hasError: false, diagnosticId: null })
-
   render() {
     if (this.state.hasError) {
       const isLive = this.props.screen.toLowerCase().includes('live')
+
+      // Never cover LIVE with a generic render-error screen.
+      if (isLive) return this.props.fallback ?? null
+
+      if (this.props.fallback) return this.props.fallback
       return (
-        <section className={isLive ? 'live-render-error' : 'screen-fallback'} role="status" aria-label="Screen unavailable">
+        <section className="screen-fallback" role="status" aria-label="Screen unavailable">
           {this.props.onExit
             ? <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Close screen'}</button>
             : <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>}

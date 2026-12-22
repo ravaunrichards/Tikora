@@ -22,6 +22,7 @@ type DailyRankingRow = {
 
 type LeagueRankingRow = {
   creator_id: string
+  league_division: string
   display_name: string
   username: string
   avatar_url: string | null
@@ -71,6 +72,8 @@ const DAILY_BADGES = [
   'Screenshot_20261112_021407_TikTok(1).png',
 ]
 
+const LEAGUE_DIVISIONS = ['D5', 'D4', 'D3', 'D2', 'D1', 'C5', 'C4', 'C3', 'C2', 'C1', 'B5', 'B4', 'B3', 'B2', 'B1', 'A3', 'A2', 'A1'] as const
+
 const LEAGUE_PROMOTION_PATHS = [
   { label: 'League A', stages: ['A3', 'A2', 'A1'] },
   { label: 'League B', stages: ['B5', 'B4', 'B3', 'B2', 'B1'] },
@@ -119,8 +122,8 @@ function countdownLabel(milliseconds: number) {
   return [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-function CreatorAvatar({ name, url }: { name: string; url: string | null }) {
-  return <ProfileAvatar name={name} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
+function CreatorAvatar({ name, url, userId }: { name: string; url: string | null; userId?: string | null }) {
+  return <ProfileAvatar name={name} userId={userId} url={url} className="ranking-avatar" fallbackClassName="ranking-avatar ranking-avatar-fallback" />
 }
 
 function RankingRow({
@@ -128,6 +131,7 @@ function RankingRow({
   name,
   username,
   avatarUrl,
+  userId,
   score,
   scoreLabel,
   extra,
@@ -136,6 +140,7 @@ function RankingRow({
   name: string
   username: string
   avatarUrl: string | null
+  userId?: string | null
   score: number
   scoreLabel: string
   extra?: string
@@ -144,7 +149,7 @@ function RankingRow({
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
       <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
-      <CreatorAvatar name={name} url={avatarUrl} />
+      <CreatorAvatar name={name} url={avatarUrl} userId={userId} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
         <small>@{username.replace(/^@/, '')}</small>
@@ -161,6 +166,7 @@ function RankingRow({
 export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpenLiveRoom }: RankingsProps) {
   const [tab, setTab] = useState<RankingTab>('Daily')
   const [leagueTier, setLeagueTier] = useState<LeagueTierId>('A')
+  const [leagueDivision, setLeagueDivision] = useState<string>('D5')
   const [historyDays, setHistoryDays] = useState(7)
   const [dailyRows, setDailyRows] = useState<DailyRankingRow[]>([])
   const [leagueRows, setLeagueRows] = useState<LeagueRankingRow[]>([])
@@ -186,7 +192,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
     setRefreshing(true)
     const [dailyResult, leagueResult, liveResult, historyResult] = await Promise.all([
       client.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 }),
-      client.rpc('get_tikora_weekly_league_rankings', { p_limit: 100 }),
+      client.rpc('get_tikora_weekly_league_rankings_by_division', { p_division: leagueDivision, p_limit: 100 }),
       client.rpc('get_tikora_popular_live', { p_limit: 20 }),
       client.rpc('get_tikora_daily_creator_ranking_history', { p_days: historyDays, p_limit: 10 }),
     ])
@@ -198,7 +204,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       historyResult.error?.message,
     ].filter((message): message is string => Boolean(message))
     if (errorMessages.length) {
-      setErrorMessage('Ranking data is not available yet. Apply migration 020 to the Tikora Supabase project. ' + errorMessages[0])
+      setErrorMessage('League and ranking data is not available yet. Apply the latest Tikora Supabase migrations, including 20261222100000_activate_league_divisions_d5_default.sql. ' + errorMessages[0])
     } else {
       setErrorMessage('')
     }
@@ -209,7 +215,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
     setHistoryRows(Array.isArray(historyResult.data) ? historyResult.data as RankingHistoryRow[] : [])
     setLoading(false)
     setRefreshing(false)
-  }, [historyDays])
+  }, [historyDays, leagueDivision])
 
   useEffect(() => {
     void loadRankings()
@@ -289,7 +295,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 {dailyRows.slice(0, 3).map((row) => (
                   <article className={'ranking-podium-card ranking-podium-' + row.ranking_position} key={row.creator_id}>
                     <span className="ranking-podium-place">No. {row.ranking_position}</span>
-                    <CreatorAvatar name={row.display_name} url={row.avatar_url} />
+                    <CreatorAvatar name={row.display_name} url={row.avatar_url} userId={row.creator_id} />
                     <strong>{row.display_name}</strong>
                     <small>@{row.username.replace(/^@/, '')}</small>
                     <span className="ranking-podium-score">{number(row.gift_coins)} coins</span>
@@ -298,7 +304,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               </div>
               {dailyRows.length > 3 && (
                 <div className="ranking-list">
-                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                  {dailyRows.slice(3).map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
                 </div>
               )}
             </>
@@ -317,12 +323,12 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
           <section className="panel-card ranking-panel">
             <div className="section-heading-row compact">
               <div><div className="eyebrow">CURRENT WEEK</div><h2>League leaderboard</h2></div>
-              <span className="period-chip">Weekly cycle</span>
+              <label className="ranking-history-filter"><span>Division</span><select value={leagueDivision} onChange={(event) => setLeagueDivision(event.target.value)}>{LEAGUE_DIVISIONS.map((division) => <option key={division} value={division}>{division}</option>)}</select></label>
             </div>
-            <p className="ranking-explainer">Weekly League points follow the existing Tikora gift ledger: gift-coin value received by each creator. This is separate from LIVE viewer points and Guardian standings.</p>
+            <p className="ranking-explainer">Every account starts in D5. Weekly League points continue to use Tikora’s existing gift ledger and are ranked within the selected division. LIVE viewer points and Guardian standings remain separate.</p>
             {loading ? <p className="ranking-empty">Loading League standings…</p> : leagueRows.length ? (
               <div className="ranking-list">
-                {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.league_points)} scoreLabel="League points" />)}
+                {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.league_points)} scoreLabel="League points" />)}
               </div>
             ) : <p className="ranking-empty">No weekly League points have been recorded for this cycle yet.</p>}
           </section>
@@ -356,7 +362,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 </div>
               ))}
             </div>
-            <p className="ranking-reference-note">The supplied references define the fragment bands, but do not assign an account to a division automatically. The current leaderboard therefore displays the verified weekly score list without inventing division membership.</p>
+            <p className="ranking-reference-note">League membership is active: existing accounts are initialized to D5 and new accounts receive D5 automatically. The selected division shows its own weekly leaderboard; existing gift scoring and the supplied fragment references remain intact.</p>
           </section>
         </div>
       )}
@@ -372,7 +378,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             <div className="ranking-live-list">
               {popularLiveRows.map((room) => (
                 <div className="ranking-live-row" key={room.room_id}>
-                  <CreatorAvatar name={room.host_name} url={room.host_avatar_url} />
+                  <CreatorAvatar name={room.host_name} url={room.host_avatar_url} userId={room.host_id} />
                   <div className="ranking-live-copy">
                     <strong>{room.room_title}</strong>
                     <span>{room.host_name} · @{room.host_username.replace(/^@/, '')}</span>
@@ -411,7 +417,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 <details className="ranking-history-day" key={date} open={historyGroups[0][0] === date}>
                   <summary><strong>{jamaicaDateLabel(date)}</strong><span>{rows.length} ranked creators</span></summary>
                   <div className="ranking-list">
-                    {rows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
+                    {rows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.gift_coins)} scoreLabel="gift coins" extra={number(row.gift_count) + ' gifts received'} />)}
                   </div>
                 </details>
               ))}

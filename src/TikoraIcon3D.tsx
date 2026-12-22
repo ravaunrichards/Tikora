@@ -10,14 +10,15 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
   { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'search', label: 'Search', category: 'Navigation' },
   { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
-  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
+  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' },
+  { name: 'short-drama', label: 'Short Drama', category: 'Entertainment' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
   { name: 'phone', label: 'Phone', category: 'Communication' }, { name: 'chat', label: 'Chat', category: 'Communication' },
   { name: 'share', label: 'Share', category: 'Engagement' }, { name: 'repost', label: 'Repost', category: 'Engagement' },
   { name: 'bookmark', label: 'Bookmark', category: 'Engagement' }, { name: 'audio', label: 'Audio', category: 'Creation' },
   { name: 'calendar', label: 'Calendar', category: 'Tools' }, { name: 'flag', label: 'Report', category: 'Safety' },
   { name: 'qr', label: 'QR Code', category: 'Tools' }, { name: 'analytics', label: 'Analytics', category: 'Creator' },
   { name: 'image', label: 'Image', category: 'Creation' }, { name: 'notifications', label: 'Notifications', category: 'Communication' },
-  { name: 'help', label: 'Help', category: 'Support' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' },
+  { name: 'help', label: 'Help', category: 'Support' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' }, { name: 'payment-gateway', label: 'Payment Gateway', category: 'Business' },
   { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
   { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
   { name: 'pin', label: 'Pin', category: 'Engagement' }, { name: 'mute', label: 'Mute', category: 'Live' },
@@ -27,10 +28,10 @@ export const TIKORA_ICON_LIBRARY = [
 export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
-  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'sparkles'
+  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'short-drama' | 'sparkles'
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
-  | 'wallet' | 'studio' | 'create' | 'business' | 'star'
+  | 'wallet' | 'payment-gateway' | 'studio' | 'create' | 'business' | 'star'
   | 'pin' | 'mute' | 'emoji' | 'check'
 
 type Props = { name: TikoraIconName | string; size?: number; label?: string; className?: string }
@@ -53,6 +54,8 @@ const paths: Record<string, ReactNode> = {
   settings: <><path d="m17 4 6 0 1.2 4.2 3 1.7 4.1-1.2 3 5.2-3 3 .1 3.5 3 3-3 5.2-4.1-1.2-3 1.7L23 34h-6l-1.2-4.2-3-1.7-4.1 1.2-3-5.2 3-3-.1-3.5-3-3 3-5.2 4.1 1.2 3-1.7z" fill="var(--icon-front)"/><circle cx="20" cy="20" r="6" fill="#101010" stroke="#f5df9b" strokeWidth="2"/></>,
   shield: <><path d="m20 4 14 7v10c0 8-5.7 13-14 15C11.7 34 6 29 6 21V11z" fill="var(--icon-front)"/><path d="m13 20 5 5 10-11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></>,
   video: <><rect x="4" y="9" width="25" height="23" rx="5" fill="var(--icon-front)"/><path d="m29 16 8-5v19l-8-5z" fill="var(--icon-shine)"/><path d="m14 15 8 5.5-8 5.5z" fill="#fff"/></>,
+  meetwave: <><rect x="3.5" y="8" width="27" height="22" rx="6" fill="var(--icon-front)"/><path d="m30.5 14 7-4v18l-7-4z" fill="var(--icon-shine)"/><path d="M10 18c2-3 4 3 6 0s4 3 6 0" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/><path d="M8 34h24" stroke="var(--icon-gold)" strokeWidth="3" strokeLinecap="round"/><circle cx="33" cy="7" r="4" fill="var(--icon-gold)"/></>,
+  'short-drama': <><path d="M7 6h26l-2 9H5z" fill="var(--icon-front)"/><path d="m9 7 5 7m3-7 5 7m3-7 5 7" stroke="#fff0c5" strokeWidth="2.5"/><rect x="6" y="15" width="28" height="21" rx="3" fill="var(--icon-shine)"/><path d="m17 20 10 5.5L17 31z" fill="#fff"/><path d="M9 33h22" stroke="var(--icon-gold)" strokeWidth="2" strokeLinecap="round"/></>,
   sparkles: <><path d="m20 4 3.8 11.2L35 19l-11.2 3.8L20 34l-3.8-11.2L5 19l11.2-3.8z" fill="var(--icon-shine)"/><path d="m32 4 1.8 4.2L38 10l-4.2 1.8L32 16l-1.8-4.2L26 10l4.2-1.8z" fill="var(--icon-gold)"/></>,
 
   phone: <><path d="M10 5c2-1 6 4 6 6l-3 3c2.1 4.3 5 7.2 9.3 9.3l3-3c2-1 7 3 7 5l-2 7c-.5 1.8-2.3 2.7-4.2 2.1C14.4 31.6 6.4 23.6 3.6 11.9 3.1 10 4 8.2 5.8 7.7z" fill="var(--icon-front)"/><path d="M8 9c1.1 3.7 3.1 6.8 5.8 9.4" stroke="#fff" strokeOpacity=".72" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
@@ -69,6 +72,7 @@ const paths: Record<string, ReactNode> = {
   notifications: <><path d="M10 28V17a10 10 0 0 1 20 0v11l4 4H6z" fill="var(--icon-gold)"/><path d="M14 14c1.5-3 4-4 7-4" stroke="#fff8d9" strokeWidth="2" strokeLinecap="round" fill="none"/><path d="M16 33c1 4 7 4 8 0" fill="none" stroke="#f3c16a" strokeWidth="3" strokeLinecap="round"/><circle cx="30" cy="9" r="4" fill="#c28a24" stroke="#fff0b8" strokeWidth="1.2"/></>,
   help: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="#101010" stroke="#e7c36b" strokeWidth="1.5"/><text x="20" y="27" fill="#fff" fontSize="21" fontWeight="800" textAnchor="middle">?</text><circle cx="31" cy="9" r="3" fill="var(--icon-gold)"/></>,
   wallet: <><rect x="5" y="10" width="30" height="23" rx="5" fill="var(--icon-front)"/><path d="M7 13h24v5H7z" fill="var(--icon-shine)"/><path d="M24 19h12v9H24a4.5 4.5 0 0 1 0-9Z" fill="var(--icon-gold)"/><circle cx="28" cy="23.5" r="1.7" fill="#fff"/><path d="M11 27h8" stroke="#fff" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round"/></>,
+  'payment-gateway': <><rect x="4" y="8" width="32" height="24" rx="5" fill="var(--icon-front)"/><path d="M5 14h30v5H5z" fill="var(--icon-shine)"/><path d="m13 25 4 4 9-9" fill="none" stroke="var(--icon-gold)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="31" cy="9" r="4" fill="var(--icon-gold)" stroke="#fff0bd" strokeWidth="1"/></>,
   studio: <><path d="M5 14 31 7l4 7-26 7z" fill="var(--icon-shine)"/><rect x="5" y="15" width="30" height="19" rx="3" fill="var(--icon-front)"/><path d="M12 20h5v8h-5zm11 0h5v8h-5z" fill="#101010"/><path d="m20 18 7-12 5 3-7 12" fill="none" stroke="#f7e6b0" strokeWidth="2" strokeLinecap="round"/></>,
   create: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="var(--icon-front)"/><path d="M20 12v16m-8-8h16" stroke="#fff" strokeWidth="4" strokeLinecap="round"/><path d="M12 9c2-2 4-3 7-3" stroke="#fff" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"/></>,
   business: <><path d="M6 34V12l14-7 14 7v22z" fill="var(--icon-front)"/><path d="M6 12h28v6H6z" fill="var(--icon-shine)"/><path d="M12 22h5v5h-5zm11 0h5v5h-5z" fill="#101010"/><path d="M17 34v-7h6v7" fill="var(--icon-gold)"/></>,

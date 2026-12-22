@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0.0",
+  "categories": [
+    {
+      "id": "ringtones",
+      "label": "Telephone ringtones",
+      "description": "Authentic mechanical or electronic telephone ringing recordings."
+    },
+    {
+      "id": "video_call_ringtones",
+      "label": "Incoming video-call ringtones",
+      "description": "Distinct incoming video-call alert recordings."
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications",
+      "description": "General app and system notification recordings."
+    },
+    {
+      "id": "messages",
+      "label": "Messaging alerts",
+      "description": "Message sent, received and messenger alert recordings."
+    },
+    {
+      "id": "voice_reactions",
+      "label": "Human voices and reactions",
+      "description": "Authentic human vocal reactions and short voice cues."
+    },
+    {
+      "id": "laughter_applause",
+      "label": "Laughter, cheering and applause",
+      "description": "Real audience laughter, cheering and applause recordings."
+    },
+    {
+      "id": "animals_wildlife",
+      "label": "Animals and wildlife",
+      "description": "Authentic animal and wildlife field recordings."
+    },
+    {
+      "id": "vehicles_engines",
+      "label": "Vehicles and engines",
+      "description": "Real vehicle, engine and transport recordings."
+    },
+    {
+      "id": "instruments",
+      "label": "Musical instruments",
+      "description": "Acoustic instrument recordings with documented provenance."
+    },
+    {
+      "id": "environment_weather",
+      "label": "Environment and weather",
+      "description": "Rain, wind, thunder and environmental field recordings."
+    },
+    {
+      "id": "footsteps_movement",
+      "label": "Footsteps and movement",
+      "description": "Real footsteps, movement and surface interaction recordings."
+    },
+    {
+      "id": "household",
+      "label": "Household and everyday",
+      "description": "Everyday household objects and domestic activity recordings."
+    },
+    {
+      "id": "virtual_gifts",
+      "label": "Virtual gift effects",
+      "description": "Authentic physical sound recordings selected for virtual gift cues."
+    },
+    {
+      "id": "celebrations",
+      "label": "Celebrations and parties",
+      "description": "Real celebration, party and festive crowd recordings."
+    },
+    {
+      "id": "cultural_traditional",
+      "label": "Cultural and traditional instruments",
+      "description": "Documented cultural and traditional instrument recordings."
+    },
+    {
+      "id": "jamaican_caribbean",
+      "label": "Jamaican and Caribbean recordings",
+      "description": "Recordings with verifiable Jamaican or Caribbean provenance."
+    },
+    {
+      "id": "interface_feedback",
+      "label": "Interface feedback",
+      "description": "Authentic recorded clicks, switches, taps and physical controls."
+    }
+  ]
+}

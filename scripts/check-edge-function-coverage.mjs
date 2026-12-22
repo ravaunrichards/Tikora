@@ -22,13 +22,17 @@ assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
   'Shared PayPal function code must be included in CI Deno checks.')
 
 const expectedJwt = {
+  'audio-asset-access': true,
+  'audio-catalog-api': true,
   'cleanup-expired-stories': false,
   'cleanup-stale-live-rooms': false,
   'delete-tikora-account': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,
   'livekit-token': false,
+  'livekit-test-session': false,
   'manage-live-participant': false,
+  'meetwave-api': false,
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-public-config': true,
@@ -55,7 +59,7 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
 }
 
 
-for (const name of ['livekit-token', 'manage-live-participant']) {
+for (const name of ['audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')

@@ -36,7 +36,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
   page.on('console', (message) => { if (message.type() === 'error') failures.push('console: ' + message.text()) })
-  page.on('requestfailed', (request) => failures.push('request failed: ' + request.url() + ' · ' + (request.failure()?.errorText ?? 'unknown')))
+  page.on('requestfailed', (request) => {
+    const errorText = request.failure()?.errorText ?? 'unknown'
+    // Playwright reports ERR_ABORTED when navigation or viewport changes cancel in-flight images.
+    // These expected cancellations are not application errors; other network failures remain fatal.
+    if (errorText !== 'net::ERR_ABORTED') failures.push('request failed: ' + request.url() + ' · ' + errorText)
+  })
   page.on('response', async (response) => {
     if (response.status() >= 400) {
       const body = await response.text().catch(() => '')
