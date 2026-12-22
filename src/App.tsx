@@ -7086,36 +7086,21 @@ function App() {
             onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}
             exitLabel={activeRoom.isMine ? 'End LIVE and close' : 'Leave LIVE'}
             fallback={
-              <section className="live-room-recovery" aria-label="LIVE room">
-                <div className="room-topbar">
-                  <div className="room-host"><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></div>
-                  <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
-                  <button className="room-close" type="button" aria-label={activeRoom.isMine ? 'End LIVE' : 'Leave LIVE'} onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
-                </div>
-                <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : '◉ VIDEO'}</span></div>
-                <div className="live-room-recovery-stage">
-                  {activeRoom.mode !== 'Audio only' && liveKitRoom
-                    ? <ScreenRenderBoundary screen="LIVE media" fallback={<div className="live-room-media-status">Your LIVE is open. Video is reconnecting.</div>}>
-                        <LiveKitRemoteStage room={liveKitRoom} />
-                      </ScreenRenderBoundary>
-                    : <div className="live-room-media-status">{activeRoom.mode === 'Audio only' ? 'Microphone audio LIVE' : 'Connecting LIVE video…'}</div>}
-                  {activeRoom.isMine && activeRoom.mode === 'Camera' && liveKitRoom && (
-                    <div className="live-room-recovery-self">
-                      <ScreenRenderBoundary screen="LIVE camera preview" fallback={<div className="live-room-media-status">Camera preview reconnecting</div>}>
-                        <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} />
-                      </ScreenRenderBoundary>
-                    </div>
+              <div className="live-room-render-fallback" role="status" aria-label="LIVE controls">
+                <div className="room-control-bar">
+                  <button type="button" className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}>
+                    <span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small>
+                  </button>
+                  {activeRoom.mode === 'Camera' && activeRoom.canPublish && (
+                    <button type="button" className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}>
+                      <span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small>
+                    </button>
                   )}
+                  <button type="button" className="room-control room-control-end" onClick={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}>
+                    <span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small>
+                  </button>
                 </div>
-                <div className="room-control-bar live-room-recovery-controls">
-                  <button type="button" className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
-                  {activeRoom.mode === 'Camera' && activeRoom.canPublish && <button type="button" className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>}
-                  {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish && <button type="button" className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>}
-                  <button type="button" className="room-control" onClick={() => setGiftOpen(true)} disabled={activeRoom.giftsEnabled === false}><span>🎁</span><small>Gifts</small></button>
-                  <button type="button" className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
-                </div>
-                
-              </section>
+              </div>
             }
           >
           <div className="room-topbar">
