@@ -25,7 +25,7 @@ import {
 import { useSavedState } from './lib/storage'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { tikoraApi } from './lib/api'
+import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
@@ -3529,13 +3529,15 @@ function App() {
       // If the access token has expired, refresh once and verify again.
       let authResult = await supabase.auth.getUser()
       if (authResult.error || !authResult.data.user) {
-        const refreshed = await supabase.auth.refreshSession()
-        if (refreshed.error || !refreshed.data.session) {
+        try {
+          await refreshTikoraAccessToken()
+        } catch {
           setStudioOpen(false)
           openAuth('Sign in')
           throw new Error('Your Tikora session expired. Sign in again before starting LIVE.')
         }
-        setSession(refreshed.data.session)
+        const refreshedSession = await supabase.auth.getSession()
+        if (refreshedSession.data.session) setSession(refreshedSession.data.session)
         authResult = await supabase.auth.getUser()
       }
       if (authResult.error || !authResult.data.user) {
@@ -3548,7 +3550,7 @@ function App() {
         id: liveUser.id,
         name: liveUser.user_metadata?.display_name ?? profileDisplayName,
         handle: '@' + (liveUser.user_metadata?.username ?? profileUsername),
-        initials: (liveUser.user_metadata?.display_name ?? profileDisplayName).split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
+        initials: (liveUser.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
         followers: '—',
         category: 'Creator',
