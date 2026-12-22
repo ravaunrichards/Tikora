@@ -19,7 +19,7 @@ export function liveKitHttpUrl(value: string): string {
   if (endpoint.protocol !== 'https:' && endpoint.hostname !== 'localhost') {
     throw new Error('LIVEKIT_URL must use a secure wss:// or https:// endpoint.')
   }
-  return endpoint.toString().replace(/\\/$/, '')
+  return endpoint.toString().replace(/\/$/, '')
 }
 
 export function liveKitWebSocketUrl(value: string): string {
@@ -31,7 +31,7 @@ export function liveKitWebSocketUrl(value: string): string {
   if (endpoint.protocol !== 'wss:' && endpoint.protocol !== 'ws:') {
     throw new Error('LIVEKIT_URL must use wss:// (or ws:// for local development).')
   }
-  return endpoint.toString().replace(/\\/$/, '')
+  return endpoint.toString().replace(/\/$/, '')
 }
 
 /** Read the one canonical LiveKit credential set shared by Tikora features. */
