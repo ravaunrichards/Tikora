@@ -49,4 +49,5 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
       )
     }
     return this.props.children
-  }}
+  }
+}
