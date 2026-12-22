@@ -57,7 +57,14 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const userId = authData.user.id
-  const action = typeof body.action === 'string' ? body.action : ''
+  const requestedAction = typeof body.action === 'string' ? body.action : ''
+  const actionAliases: Record<string, string> = {
+    list_meetings: 'list',
+    create_meeting: 'create',
+    leave_meeting: 'leave',
+    end_meeting: 'end',
+  }
+  let action = actionAliases[requestedAction] ?? requestedAction
 
   const { data: profile, error: profileError } = await admin
     .from('profiles')
@@ -65,6 +72,40 @@ Deno.serve(async (request: Request) => {
     .eq('id', userId)
     .maybeSingle()
   if (profileError || !profile) return json({ error: 'An active Tikora profile is required to use MeetWave.' }, 403)
+
+  if (action === 'get_meeting' || action === 'get_meeting_by_code') {
+    const meetingId = typeof body.meetingId === 'string' ? body.meetingId : ''
+    const meetingCode = typeof body.meetingCode === 'string' ? body.meetingCode.trim().toUpperCase() : ''
+    let lookup = admin.from('meetwave_meetings')
+      .select('id,host_id,title,meeting_code,visibility,status,scheduled_at,started_at,ended_at,max_participants,created_at')
+    if (action === 'get_meeting') {
+      if (!/^[0-9a-f-]{36}$/i.test(meetingId)) return json({ error: 'Valid meeting ID required.' }, 400)
+      lookup = lookup.eq('id', meetingId)
+    } else {
+      if (!/^[A-Z0-9]{10,16}$/.test(meetingCode)) return json({ error: 'Enter a valid MeetWave meeting code.' }, 400)
+      lookup = lookup.eq('meeting_code', meetingCode)
+    }
+    const { data: found, error: lookupError } = await lookup.maybeSingle()
+    if (lookupError || !found) return json({ error: 'Meeting not found.' }, 404)
+    const { data: membership } = await admin.from('meetwave_participants')
+      .select('role,status').eq('meeting_id', found.id).eq('user_id', userId).maybeSingle()
+    const isHost = found.host_id === userId
+    const hasInvitation = isHost || Boolean(membership) || (await admin.from('meetwave_invitations')
+      .select('id').eq('meeting_id', found.id).eq('invitee_id', userId)
+      .eq('status', 'pending').gt('expires_at', new Date().toISOString()).maybeSingle()).data
+    if (found.visibility === 'private' && !hasInvitation) return json({ error: 'A valid meeting invitation is required.' }, 403)
+    return json({ meeting: found, role: isHost ? 'host' : membership?.role ?? 'participant' })
+  }
+
+  if (action === 'join_meeting') {
+    const meetingId = typeof body.meetingId === 'string' ? body.meetingId : ''
+    if (!/^[0-9a-f-]{36}$/i.test(meetingId)) return json({ error: 'Valid meeting ID required.' }, 400)
+    const { data: target, error: targetError } = await admin.from('meetwave_meetings')
+      .select('meeting_code').eq('id', meetingId).maybeSingle()
+    if (targetError || !target) return json({ error: 'Meeting not found.' }, 404)
+    body.meetingCode = target.meeting_code
+    action = 'join'
+  }
 
   if (action === 'list') {
     const { data: memberships, error: membershipError } = await admin
@@ -396,5 +437,5 @@ Deno.serve(async (request: Request) => {
     return json({ preferences })
   }
 
-  return json({ error: 'Unsupported MeetWave action.' }, 400)
+  return json({ error: 'Unsupported MeetWave action: ' + (requestedAction || '(missing action)') }, 400)
 })
