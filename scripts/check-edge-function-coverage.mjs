@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readFileSync as readDeployManifest } from 'node:fs'
 
 const functionsRoot = join(process.cwd(), 'supabase/functions')
 const workflowPath = join(process.cwd(), '.github/workflows/ci.yml')
 const configPath = join(process.cwd(), 'supabase/config.toml')
 const workflow = readFileSync(workflowPath, 'utf8')
 const config = readFileSync(configPath, 'utf8')
-const deployManifest = JSON.parse(readDeployManifest(join(functionsRoot, 'deploy-manifest.json'), 'utf8'))
+const deployManifest = JSON.parse(readFileSync(join(functionsRoot, 'deploy-manifest.json'), 'utf8'))
 const functionDirectories = readdirSync(functionsRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== '_shared')
   .map((entry) => entry.name)
