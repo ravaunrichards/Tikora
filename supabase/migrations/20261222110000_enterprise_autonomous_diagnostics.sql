@@ -84,6 +84,24 @@ create table if not exists public.tikora_system_repair_events (
   created_at timestamptz not null default now()
 );
 
+-- Repair audit events are immutable: future workflow changes append new events.
+create or replace function public.prevent_tikora_system_repair_event_mutation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  raise exception 'Tikora repair events are append-only.' using errcode = '55000';
+end;
+$;
+
+drop trigger if exists tikora_system_repair_events_append_only on public.tikora_system_repair_events;
+create trigger tikora_system_repair_events_append_only
+before update or delete on public.tikora_system_repair_events
+for each row execute function public.prevent_tikora_system_repair_event_mutation();
+
+revoke all on function public.prevent_tikora_system_repair_event_mutation() from public, anon, authenticated;
+
 create table if not exists public.tikora_live_diagnostic_events (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid not null references auth.users(id) on delete cascade,
@@ -132,6 +150,8 @@ grant all on table
   public.tikora_system_diagnostic_checks,
   public.tikora_system_incidents,
   public.tikora_system_repair_plans,
-  public.tikora_system_repair_events,
   public.tikora_live_diagnostic_events
 to service_role;
+
+-- The service role may read and append repair events, but cannot rewrite history.
+grant select, insert on table public.tikora_system_repair_events to service_role;
