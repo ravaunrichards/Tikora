@@ -15,6 +15,7 @@ const checks = [
   ['individual diagnostic evidence is persisted', migration.includes('tikora_system_diagnostic_checks')],
   ['incidents are fingerprinted', migration.includes('fingerprint text not null unique')],
   ['repair proposals are approval-gated', migration.includes('requires_approval boolean not null default true') && migration.includes("approval_status text not null default 'pending'")],
+  ['repair proposal audit events are persisted', migration.includes('tikora_system_repair_events') && edge.includes("event_type: 'proposed'")],
   ['browser lifecycle events are stored separately', migration.includes('tikora_live_diagnostic_events')],
   ['diagnostic records are protected from direct client access', migration.includes('enable row level security') && migration.includes('revoke all on table') && migration.includes('from anon, authenticated')],
   ['all server-side actions verify the caller identity', edge.includes('.auth.getUser()')],
