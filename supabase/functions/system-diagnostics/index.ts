@@ -121,6 +121,18 @@ async function requireSuperAdmin(admin: ReturnType<typeof createClient>, userId:
   return !error && data?.role === 'super_admin'
 }
 
+function constantTimeEquals(left: string, right: string): boolean {
+  if (!right) return false
+  const leftBytes = new TextEncoder().encode(left)
+  const rightBytes = new TextEncoder().encode(right)
+  let difference = leftBytes.length ^ rightBytes.length
+  const length = Math.max(leftBytes.length, rightBytes.length)
+  for (let index = 0; index < length; index++) {
+    difference |= (leftBytes[index] ?? 0) ^ (rightBytes[index] ?? 0)
+  }
+  return difference === 0
+}
+
 async function checkSupabaseDatabase(admin: ReturnType<typeof createClient>): Promise<Check> {
   const started = Date.now()
   const { count, error } = await admin.from('live_rooms')
@@ -398,7 +410,7 @@ async function checkRecentLiveClientEvents(admin: ReturnType<typeof createClient
 async function upsertIncidents(
   admin: ReturnType<typeof createClient>,
   runId: string,
-  userId: string,
+  userId: string | null,
   checks: Check[],
 ) {
   const incidents: Record<string, unknown>[] = []
@@ -484,8 +496,14 @@ Deno.serve(async (request: Request) => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   if (!supabaseUrl || !anonKey || !serviceRoleKey) return json({ error: 'System diagnostics are not configured.' }, 503)
 
-  const auth = await requireUser(request, supabaseUrl, anonKey)
-  if ('error' in auth) return json({ error: auth.error }, auth.status)
+  const authorization = request.headers.get('Authorization') ?? ''
+  let authenticatedUser: { user: { id: string }; client: ReturnType<typeof createClient> } | null = null
+  if (authorization.startsWith('Bearer ')) {
+    const auth = await requireUser(request, supabaseUrl, anonKey)
+    if ('error' in auth) return json({ error: auth.error }, auth.status)
+    authenticatedUser = auth
+  }
+
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
@@ -495,6 +513,7 @@ Deno.serve(async (request: Request) => {
   const action = body.action
 
   if (action === 'event') {
+    if (!authenticatedUser) return json({ error: 'Authentication required for LIVE event telemetry.' }, 401)
     const eventKey = typeof body.eventKey === 'string' ? body.eventKey : ''
     const clientSessionId = typeof body.clientSessionId === 'string' ? body.clientSessionId : ''
     const roomId = typeof body.roomId === 'string' ? body.roomId : ''
@@ -507,19 +526,19 @@ Deno.serve(async (request: Request) => {
         .eq('id', roomId)
         .maybeSingle()
       if (roomError) return json({ error: 'LIVE room ownership could not be verified.' }, 503)
-      if (!room || room.host_id !== auth.user.id) return json({ error: 'LIVE diagnostic room is not owned by this account.' }, 403)
+      if (!room || room.host_id !== authenticatedUser.user.id) return json({ error: 'LIVE diagnostic room is not owned by this account.' }, 403)
     }
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
     const [sessionLimit, actorLimit] = await Promise.all([
       admin.from('tikora_live_diagnostic_events').select('id', { count: 'exact', head: true }).eq('client_session_id', clientSessionId),
-      admin.from('tikora_live_diagnostic_events').select('id', { count: 'exact', head: true }).eq('actor_id', auth.user.id).gte('occurred_at', tenMinutesAgo),
+      admin.from('tikora_live_diagnostic_events').select('id', { count: 'exact', head: true }).eq('actor_id', authenticatedUser.user.id).gte('occurred_at', tenMinutesAgo),
     ])
     if (sessionLimit.error || actorLimit.error) return json({ error: 'Client diagnostic rate limit could not be checked.' }, 503)
     if ((sessionLimit.count ?? 0) >= 40 || (actorLimit.count ?? 0) >= 300) {
       return json({ error: 'Too many diagnostic events. Try again later.' }, 429)
     }
     const { error } = await admin.from('tikora_live_diagnostic_events').insert({
-      actor_id: auth.user.id,
+      actor_id: authenticatedUser.user.id,
       client_session_id: clientSessionId,
       room_id: roomId || null,
       event_key: eventKey,
@@ -530,8 +549,20 @@ Deno.serve(async (request: Request) => {
   }
 
   if (action !== 'run' && action !== 'incidents') return json({ error: 'Action must be run, incidents or event.' }, 400)
-  const isSuperAdmin = await requireSuperAdmin(admin, auth.user.id)
-  if (!isSuperAdmin) return json({ error: 'Super Admin authorization required.' }, 403)
+  const scheduledToken = Deno.env.get('TIKORA_DIAGNOSTICS_CRON_TOKEN') ?? ''
+  const suppliedScheduledToken = request.headers.get('x-tikora-diagnostics-token') ?? ''
+  const scheduledRun = action === 'run' && constantTimeEquals(suppliedScheduledToken, scheduledToken)
+
+  if (authenticatedUser) {
+    const isSuperAdmin = await requireSuperAdmin(admin, authenticatedUser.user.id)
+    if (!isSuperAdmin) return json({ error: 'Super Admin authorization required.' }, 403)
+  } else if (!scheduledRun) {
+    return json({ error: 'Super Admin session or valid scheduled diagnostics token required.' }, 401)
+  }
+
+  if (action === 'incidents' && !authenticatedUser) {
+    return json({ error: 'Incident details require a Super Admin session.' }, 403)
+  }
 
   if (action === 'incidents') {
     const [{ data: incidents }, { data: plans }, { data: events }, { data: runs }, { data: repairEvents }] = await Promise.all([
@@ -545,7 +576,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const { data: run, error: runError } = await admin.from('tikora_system_diagnostic_runs')
-    .insert({ initiated_by: auth.user.id, trigger_type: 'manual', status: 'running' })
+    .insert({ initiated_by: authenticatedUser?.user.id ?? null, trigger_type: scheduledRun ? 'scheduled' : 'manual', status: 'running' })
     .select('id')
     .single()
   if (runError || !run) return json({ error: 'Could not create a diagnostic run. Apply the system diagnostics migration first.' }, 503)
@@ -593,7 +624,7 @@ Deno.serve(async (request: Request) => {
     summary,
   }).eq('id', run.id)
 
-  const ledger = await upsertIncidents(admin, run.id, auth.user.id, checks)
+  const ledger = await upsertIncidents(admin, run.id, authenticatedUser?.user.id ?? null, checks)
   return json({
     runId: run.id,
     status,
@@ -605,6 +636,7 @@ Deno.serve(async (request: Request) => {
       readOnly: true,
       repairsExecuted: 0,
       approvalRequiredForAllProposedRepairs: true,
+      triggerType: scheduledRun ? 'scheduled' : 'manual',
       note: 'This release collects diagnostics and proposes repair plans. It does not restart services, rotate secrets, modify production data, run migrations or execute repair plans.',
     },
   })
