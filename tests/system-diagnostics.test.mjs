@@ -22,3 +22,9 @@ test('repair proposals are not executable by the diagnostics endpoint', () => {
   assert.match(edge, /repairsExecuted: 0/)
   assert.match(edge, /execution_status: 'not_implemented'/)
 })
+
+test('scheduled diagnostics requires a separate constant-time token and never reads incidents', () => {
+  assert.match(edge, /TIKORA_DIAGNOSTICS_CRON_TOKEN/)
+  assert.match(edge, /constantTimeEquals\(suppliedScheduledToken, scheduledToken\)/)
+  assert.match(edge, /action === 'incidents' && !authenticatedUser/)
+})
