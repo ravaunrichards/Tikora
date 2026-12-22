@@ -1051,7 +1051,7 @@ function App() {
       const context = liveDiagnosticRef.current
       if (context) recordTikoraLiveDiagnostic('visibility_hidden', context, {
         stage,
-        pageVisible: !document.hidden,
+        pageVisible: false,
       })
     }
     const onVisibilityChange = () => {
