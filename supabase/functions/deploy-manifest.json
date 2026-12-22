@@ -1,0 +1,22 @@
+[
+  "delete-tikora-account",
+  "livekit-admin-control",
+  "paypal-capture-order",
+  "tikora-provider-health",
+  "tikora-supabase-control",
+  "cleanup-stale-live-rooms",
+  "livekit-recording",
+  "paypal-webhook-sandbox",
+  "provider-diagnostics",
+  "paypal-sandbox-wallet",
+  "meetwave-api",
+  "cleanup-expired-stories",
+  "manage-live-participant",
+  "paypal-create-order",
+  "livekit-recording-webhook",
+  "livekit-token",
+  "paypal-webhook",
+  "paypal-public-config",
+  "render-admin-control",
+  "livekit-test-session"
+]
