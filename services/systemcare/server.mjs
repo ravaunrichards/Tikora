@@ -47,6 +47,32 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
     const url = new URL(request.url)
 
+    if (request.method === 'GET' && url.pathname === '/') {
+      const configured = Boolean(config.supabaseUrl)
+      return json({
+        service: SERVICE_NAME,
+        status: configured ? 'ready' : 'configuration_required',
+        message: 'TIKORA SystemCare diagnostics gateway. Use the documented routes below.',
+        routes: {
+          health: { method: 'GET', path: '/health', purpose: 'Read service configuration health.' },
+          diagnostics: {
+            method: 'POST',
+            path: '/api/diagnostics',
+            purpose: 'Run diagnostics or retrieve incidents for the authenticated user.',
+            authentication: ['Authorization: Bearer <signed-in Tikora access token>', 'apikey: <Supabase public API key>'],
+            contentType: 'application/json',
+            actions: ['run', 'incidents'],
+            example: { action: 'run' },
+          },
+        },
+        notes: [
+          'Diagnostic execution is intentionally POST-only; GET does not execute diagnostics.',
+          'A signed-in Tikora session and the Supabase public API key are required.',
+          'The diagnostics gateway forwards the caller session to the system-diagnostics Edge Function.',
+        ],
+      }, configured ? 200 : 503, cors)
+    }
+
     if (request.method === 'GET' && url.pathname === '/health') {
       const configured = Boolean(config.supabaseUrl)
       return json({
@@ -54,6 +80,18 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
         status: configured ? 'ready' : 'configuration_required',
         checks: { supabaseUrlConfigured: Boolean(config.supabaseUrl) },
       }, configured ? 200 : 503, cors)
+    }
+
+    if (url.pathname === '/api/diagnostics' && request.method === 'GET') {
+      return json({
+        error: 'Method not allowed.',
+        method: 'POST',
+        path: '/api/diagnostics',
+        requiredHeaders: ['Authorization: Bearer <signed-in Tikora access token>', 'apikey: <Supabase public API key>', 'Content-Type: application/json'],
+        allowedActions: ['run', 'incidents'],
+        example: { action: 'run' },
+        documentation: '/',
+      }, 405, { ...cors, allow: 'POST, OPTIONS' })
     }
 
     if (request.method !== 'POST' || url.pathname !== '/api/diagnostics') {
