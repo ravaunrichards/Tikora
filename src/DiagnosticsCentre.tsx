@@ -5,6 +5,9 @@ import './diagnostics-centre.css'
 type CheckStatus = 'passed' | 'failed' | 'warning'
 type Check = { id: string; label: string; status: CheckStatus; detail: string; checkedAt: string }
 type CheckResult = Omit<Check, 'checkedAt'>
+type SystemIncident = { id: string; title: string; severity: string; status: string; latest_message: string; occurrence_count: number; last_seen_at: string }
+type RepairPlan = { id: string; title: string; rationale: string; risk_level: string; requires_approval: boolean; approval_status: string; execution_status: string; created_at: string }
+type LiveDiagnosticEvent = { id: string; event_key: string; details: Record<string, unknown>; occurred_at: string }
 type ProviderHealth = {
   configured?: boolean; connected?: boolean; oauthConnected?: boolean;
   webhookIdConfigured?: boolean; webhookRegistered?: boolean;
@@ -26,6 +29,10 @@ export default function DiagnosticsCentre() {
   const [running, setRunning] = useState(false)
   const [lastRun, setLastRun] = useState<string | null>(null)
   const [summary, setSummary] = useState('Run diagnostics to inspect the Admin Centre and connected Supabase services.')
+  const [systemRunId, setSystemRunId] = useState<string | null>(null)
+  const [incidents, setIncidents] = useState<SystemIncident[]>([])
+  const [repairPlans, setRepairPlans] = useState<RepairPlan[]>([])
+  const [liveEvents, setLiveEvents] = useState<LiveDiagnosticEvent[]>([])
 
   async function runDiagnostics() {
     if (running) return
@@ -95,6 +102,48 @@ export default function DiagnosticsCentre() {
 
       if (authenticatedUserId && supabase) {
         try {
+          const { data, error } = await supabase.functions.invoke('system-diagnostics', { body: { action: 'run' } })
+          if (error) throw error
+          const central = data as {
+            runId?: string
+            checks?: Array<{ key: string; component: string; status: string; message: string; severity: string; evidence?: Record<string, unknown> }>
+            incidents?: SystemIncident[]
+            repairPlans?: RepairPlan[]
+          } | null
+          if (!central?.runId || !Array.isArray(central.checks)) {
+            throw new Error('The centralized diagnostics service returned an incomplete report.')
+          }
+          setSystemRunId(central.runId)
+          for (const result of central.checks) {
+            const status: CheckStatus = result.status === 'passed' ? 'passed' : result.status === 'failed' ? 'failed' : 'warning'
+            const evidence = result.evidence && Object.keys(result.evidence).length ? ' Evidence: ' + JSON.stringify(result.evidence).slice(0, 320) : ''
+            add({
+              id: 'system-' + result.key,
+              label: 'System · ' + result.component + ' · ' + result.key.replaceAll('_', ' '),
+              status,
+              detail: result.message + evidence,
+            })
+          }
+          setIncidents(central.incidents ?? [])
+          setRepairPlans(central.repairPlans ?? [])
+          const { data: ledger, error: ledgerError } = await supabase.functions.invoke('system-diagnostics', { body: { action: 'incidents' } })
+          if (!ledgerError && ledger) {
+            setIncidents(ledger.incidents ?? [])
+            setRepairPlans(ledger.repairPlans ?? [])
+            setLiveEvents((ledger.liveEvents ?? []).slice(0, 30))
+          }
+        } catch (error) {
+          add({
+            id: 'enterprise-system-diagnostics',
+            label: 'Enterprise system diagnostic runner',
+            status: 'warning',
+            detail: safeMessage(error) + ' This check requires the deployed system-diagnostics Edge Function, its database migration and a Super Admin session.',
+          })
+        }
+      }
+
+      if (authenticatedUserId && supabase) {
+        try {
           const { data, error } = await supabase.functions.invoke('provider-diagnostics', { body: {} })
           if (error) throw error
           const providers = (data as { providers?: Record<string, {
@@ -152,6 +201,10 @@ export default function DiagnosticsCentre() {
       generatedAt: new Date().toISOString(),
       lastRun,
       summary,
+      systemRunId,
+      incidents,
+      repairPlans,
+      recentLiveEvents: liveEvents,
       checks: checks.map(({ id, label, status, detail, checkedAt }) => ({ id, label, status, detail, checkedAt })),
     }
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
@@ -190,6 +243,47 @@ export default function DiagnosticsCentre() {
       </article>)}
       {!checks.length && <div className="diagnostics-empty">No diagnostic results yet. Run diagnostics to begin.</div>}
     </div>
+    <section className="diagnostics-enterprise-ledger" aria-label="Enterprise incident and repair ledger">
+      <div className="diagnostics-section-heading">
+        <h3>Incident & repair management</h3>
+        <p>{systemRunId ? 'Latest centralized run: ' + systemRunId : 'Centralized incident records appear after a Super Admin diagnostic run.'}</p>
+      </div>
+      <div className="diagnostics-list">
+        <article className="diagnostics-check">
+          <div className="diagnostics-check-top"><strong>Open incidents</strong><span className="diagnostics-status">{incidents.length}</span></div>
+          {incidents.length
+            ? incidents.map(incident => <div key={incident.id} className="diagnostics-ledger-row">
+                <strong>{incident.title}</strong>
+                <span>{incident.severity} · {incident.status} · {incident.occurrence_count} occurrence(s)</span>
+                <p>{incident.latest_message}</p>
+                <small>Last seen {new Date(incident.last_seen_at).toLocaleString()}</small>
+              </div>)
+            : <p>No open incidents are currently recorded by the centralized runner.</p>}
+        </article>
+        <article className="diagnostics-check">
+          <div className="diagnostics-check-top"><strong>Proposed repairs</strong><span className="diagnostics-status">{repairPlans.length}</span></div>
+          {repairPlans.length
+            ? repairPlans.map(plan => <div key={plan.id} className="diagnostics-ledger-row">
+                <strong>{plan.title}</strong>
+                <span>{plan.risk_level} risk · {plan.approval_status} · {plan.execution_status}</span>
+                <p>{plan.rationale}</p>
+                <small>{plan.requires_approval ? 'Explicit approval required.' : 'Approval not required.'} Repair execution is not enabled by this release.</small>
+              </div>)
+            : <p>No repair proposals are waiting for review.</p>}
+        </article>
+        <article className="diagnostics-check">
+          <div className="diagnostics-check-top"><strong>Recent Go Live events</strong><span className="diagnostics-status">{liveEvents.length}</span></div>
+          {liveEvents.length
+            ? liveEvents.slice(0, 12).map(event => <div key={event.id} className="diagnostics-ledger-row">
+                <strong>{event.event_key.replaceAll('_', ' ')}</strong>
+                <span>{new Date(event.occurred_at).toLocaleString()}</span>
+                <small>{typeof event.details?.stage === 'string' ? 'Stage: ' + event.details.stage : ''}{typeof event.details?.disconnectReason === 'string' ? ' · Disconnect: ' + event.details.disconnectReason : ''}</small>
+              </div>)
+            : <p>Client lifecycle evidence will appear after a signed-in Go Live attempt.</p>}
+        </article>
+      </div>
+      <p className="diagnostics-safety"><strong>Repair execution is locked.</strong> Proposed actions are recorded for review only. Service restarts, credential rotation, production database changes, security-sensitive changes and rollbacks require a separately authorized, action-specific workflow.</p>
+    </section>
     <aside className="diagnostics-safety"><strong>Safety boundaries</strong><p>These checks do not restart services, change settings, modify database records, alter permissions, or perform payment operations. A failed check is based on an attempted operation and its returned error; skipped checks are reported as warnings. Use the dedicated provider controls and approved deployment workflow for changes requiring elevated access.</p></aside>
   </section>
 }
