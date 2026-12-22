@@ -7153,6 +7153,11 @@ function App() {
                 mode={activeRoom.mode}
                 arrangement={arrangement}
                 layout={layout}
+                multiGuestEnabled={multiGuestEnabled}
+                seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                isHost={activeRoom.isMine}
+                isCoHost={activeRoom.participationRole === 'co_host'}
+                onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
               />
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
