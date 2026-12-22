@@ -14,7 +14,6 @@ function json(body, status = 200, headers = {}) {
 
 function normalizeConfig(env) {
   const rawUrl = (env.SUPABASE_URL ?? '').trim()
-  const anonKey = (env.SUPABASE_ANON_KEY ?? '').trim()
   let supabaseUrl = ''
   try {
     const parsed = new URL(rawUrl)
@@ -27,7 +26,7 @@ function normalizeConfig(env) {
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean)
-  return { supabaseUrl, anonKey, origins }
+  return { supabaseUrl, origins }
 }
 
 export function createSystemCareHandler({ env = process.env, fetchImpl = fetch } = {}) {
@@ -35,8 +34,8 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
 
   return async function handle(request) {
     const origin = request.headers.get('origin') ?? ''
-    const originAllowed = !config.origins.length || config.origins.includes(origin)
-    const corsOrigin = config.origins.length ? (originAllowed ? origin : '') : '*'
+    const originAllowed = !origin || !config.origins.length || config.origins.includes(origin)
+    const corsOrigin = config.origins.length ? (origin && originAllowed ? origin : '') : '*'
     const cors = corsOrigin ? {
       'access-control-allow-origin': corsOrigin,
       'access-control-allow-methods': 'GET, POST, OPTIONS',
@@ -49,25 +48,28 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
     const url = new URL(request.url)
 
     if (request.method === 'GET' && url.pathname === '/health') {
-      const configured = Boolean(config.supabaseUrl && config.anonKey)
+      const configured = Boolean(config.supabaseUrl)
       return json({
         service: SERVICE_NAME,
         status: configured ? 'ready' : 'configuration_required',
-        checks: { supabaseUrlConfigured: Boolean(config.supabaseUrl), supabasePublicKeyConfigured: Boolean(config.anonKey) },
+        checks: { supabaseUrlConfigured: Boolean(config.supabaseUrl) },
       }, configured ? 200 : 503, cors)
     }
 
     if (request.method !== 'POST' || url.pathname !== '/api/diagnostics') {
       return json({ error: 'Route not found.' }, 404, cors)
     }
-    if (!config.supabaseUrl || !config.anonKey) {
-      return json({ error: 'SystemCare is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY on this Render service.' }, 503, cors)
+    if (!config.supabaseUrl) {
+      return json({ error: 'SystemCare is not configured. Set SUPABASE_URL on this Render service.' }, 503, cors)
     }
 
     const authorization = request.headers.get('authorization') ?? ''
     if (!/^Bearer\s+\S+$/i.test(authorization)) {
       return json({ error: 'A signed-in Tikora session is required.' }, 401, cors)
     }
+
+    const publicApiKey = request.headers.get('apikey') ?? ''
+    if (!publicApiKey || publicApiKey.length > 4096) return json({ error: 'The public Supabase API key is required.' }, 401, cors)
 
     let body
     try { body = await request.json() } catch { return json({ error: 'Request body must be valid JSON.' }, 400, cors) }
@@ -80,7 +82,7 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
         method: 'POST',
         headers: {
           authorization,
-          apikey: config.anonKey,
+          apikey: publicApiKey,
           'content-type': 'application/json',
           accept: 'application/json',
         },
