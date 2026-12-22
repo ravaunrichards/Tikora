@@ -1280,6 +1280,9 @@ function App() {
     if (lastLoadedUserId.current === currentUserId) return
     lastLoadedUserId.current = currentUserId
     if (demoMode) return
+    if (liveDiagnosticRef.current) {
+      recordTikoraLiveDiagnostic('session_changed_during_live', liveDiagnosticRef.current, { stage: 'account_session_reset' })
+    }
     setPosts([])
     setLikedPosts([])
     setCoinBalance(0)
