@@ -204,7 +204,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
       historyResult.error?.message,
     ].filter((message): message is string => Boolean(message))
     if (errorMessages.length) {
-      setErrorMessage('Ranking data is not available yet. Apply migration 020 to the Tikora Supabase project. ' + errorMessages[0])
+      setErrorMessage('League and ranking data is not available yet. Apply the latest Tikora Supabase migrations, including 20261222100000_activate_league_divisions_d5_default.sql. ' + errorMessages[0])
     } else {
       setErrorMessage('')
     }
