@@ -50,6 +50,26 @@ function makeServer(options={}){
    let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
    result=await edge("livekit-token",auth.authorization,payload);return send(res,result.status,parse(result.body),id);
   }
+  // MeetWave is a dedicated Supabase Edge Function, reached through the authenticated Tikora gateway.
+  if(role==="api-gateway"&&req.method==="POST"&&url.pathname==="/v1/meetwave"){
+   const target=String(env.MEETWAVE_API_URL||"").trim();
+   const projectKey=String(env.MEETWAVE_SUPABASE_PUBLISHABLE_KEY||"").trim();
+   if(!target||!projectKey)return send(res,503,{error:"MeetWave API is not configured for this deployment.",code:"MEETWAVE_API_NOT_CONFIGURED",requestId:id},id);
+   let endpoint;try{endpoint=new URL(target);}catch{return send(res,503,{error:"MeetWave API endpoint is invalid.",code:"MEETWAVE_API_URL_INVALID",requestId:id},id);}
+   if(endpoint.protocol!=="https:"||!endpoint.hostname.endsWith(".supabase.co")||!endpoint.pathname.endsWith("/functions/v1/meetwave-api"))return send(res,503,{error:"MeetWave API endpoint must be its HTTPS Supabase meetwave-api function URL.",code:"MEETWAVE_API_URL_INVALID",requestId:id},id);
+   let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
+   if(!payload||typeof payload!=="object"||Array.isArray(payload))return send(res,400,{error:"Invalid JSON body"},id);
+   try{
+    const headers={apikey:projectKey,authorization:auth.authorization,"content-type":"application/json"};
+    const idem=req.headers["idempotency-key"];if(typeof idem==="string"&&idem.length<=128)headers["idempotency-key"]=idem;
+    const upstream=await fetcher(endpoint.toString(),{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
+    const upstreamBody=await upstream.text();
+    return send(res,upstream.status,parse(upstreamBody),id);
+   }catch(error){
+    console.error("[meetwave-gateway] upstream request failed:",error instanceof Error?error.message:"unknown error");
+    return send(res,502,{error:"MeetWave service could not be reached.",code:"MEETWAVE_UPSTREAM_UNAVAILABLE",requestId:id},id);
+   }
+  }
   if(role==="media"&&req.method==="GET"&&url.pathname==="/v1/music/search"){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
    if(!apiKey)return send(res,503,{error:"licensed_music_provider_not_configured"},id);
