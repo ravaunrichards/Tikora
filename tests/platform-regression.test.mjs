@@ -172,7 +172,7 @@ test('direct-message reads and read receipts remain scoped to the two participan
   const routes = source.slice(messagingStart, moderationStart);
   assert.match(routes, /sender_id\.eq\.\s*"?\+auth\.user\.id/);
   assert.match(routes, /recipient_id\.eq\.\s*"?\+auth\.user\.id/);
-  assert.match(routes, /recipient_id=eq."+auth\.user\.id/);
+  assert.ok(routes.includes('recipient_id=eq."+auth.user.id'));
   assert.match(routes, /PATCH/);
 });
 
