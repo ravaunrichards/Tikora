@@ -3309,68 +3309,19 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .app-render-diagnostic { overflow-wrap: anywhere; font-size: 13px; }
 .app-render-fallback-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
 
-/* Keep the LIVE session usable if a non-critical room widget throws during render. */
-.live-room-recovery {
+/* A render exception must never replace the LIVE room with a full-screen recovery panel. */
+.live-room-render-fallback {
   position: absolute;
-  inset: 0;
-  z-index: 101;
+  inset: auto 0 0;
+  z-index: 102;
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 100%;
-  overflow: auto;
-  color: #f7f8ff;
-  background: #080b14;
-}
-.live-room-recovery .room-topbar { flex: 0 0 auto; }
-.live-room-recovery-stage {
-  position: relative;
-  display: grid;
-  flex: 1 1 auto;
-  min-height: 220px;
-  place-items: center;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 35%, #202a45, #080b14 72%);
-}
-.live-room-recovery-stage > * { width: 100%; min-width: 0; }
-.live-room-recovery-self {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  width: min(30%, 180px);
-  min-width: 92px;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.35);
-  border-radius: 14px;
-  background: #171d30;
-}
-.live-room-recovery-self > * { width: 100%; height: 100%; }
-.live-room-media-status {
-  display: grid;
-  min-height: 220px;
-  place-items: center;
-  padding: 24px;
-  color: #d7def5;
-  text-align: center;
-}
-.live-room-recovery-controls {
-  position: relative;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
   justify-content: center;
-  padding: 12px;
-  background: #101526;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  background: linear-gradient(transparent, rgba(5, 8, 18, .88));
 }
-.live-room-recovery-note {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 8px 14px 14px;
-  color: #aeb9d7;
-  text-align: center;
-  font-size: 12px;
-}
-@media (max-width: 600px) {
-  .live-room-recovery .room-titlebar { flex-wrap: wrap; }
-  .live-room-recovery-controls { gap: 6px; }
+.live-room-render-fallback .room-control-bar {
+  width: auto;
+  max-width: 100%;
+  pointer-events: auto;
 }
