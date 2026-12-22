@@ -1465,6 +1465,35 @@ export type Database = {
         }
         Relationships: []
       }
+      league_memberships: {
+        Row: {
+          created_at: string
+          division: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          division?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          division?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       league_scores: {
         Row: {
           cycle_start: string
@@ -4379,6 +4408,23 @@ export type Database = {
         Returns: {
           gift_count: number
           gross_gift_coins: number
+        }[]
+      }
+      get_tikora_my_league_division: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_tikora_weekly_league_rankings_by_division: {
+        Args: { p_division?: string; p_limit?: number }
+        Returns: {
+          avatar_url: string | null
+          creator_id: string
+          cycle_start: string
+          display_name: string
+          league_division: string
+          league_points: number
+          ranking_position: number
+          username: string
         }[]
       }
       get_tikora_weekly_league_rankings: {
