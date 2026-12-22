@@ -22,7 +22,7 @@ assert.ok(stage.includes('seatCapacity - (coHostSessionActive ? 1 : 0)'), 'The p
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
 assert.ok(!app.includes('multi-guest-audio-stage'), 'Audio-only mode must not replace the reference grid with a separate circular stage')
 
-for (const layout of ['side-by-side','fixed-grid','fluid-grid','fixed-panel','fluid-panel','full-screen','roundtable-1','roundtable-2','spotlight']) {
+for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"' + layout + '\"] .tikora-live-guest-grid'), 'Missing new reference grid styling for ' + layout)
 }
 assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"Side by Side\"] .tikora-live-guest-grid'), 'Side by Side must have two wide top seats')
