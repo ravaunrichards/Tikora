@@ -53,7 +53,20 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
   retry = () => this.setState({ hasError: false, diagnosticId: null })
 
   render() {
-    if (this.state.hasError) return null
+    if (this.state.hasError) return (
+      <main className="app-render-fallback" role="alert" aria-live="assertive">
+        <section className="app-render-fallback-card">
+          <p className="eyebrow">TIKORA RECOVERY</p>
+          <h1>Tikora couldn't finish loading</h1>
+          <p>A screen-level error interrupted the app. Your account session has not been cleared.</p>
+          <p className="app-render-diagnostic">Diagnostic reference: <strong>{this.state.diagnosticId ?? 'Preparing…'}</strong></p>
+          <div className="app-render-fallback-actions">
+            <button type="button" className="button button-primary" onClick={this.retry}>Try again</button>
+            <button type="button" className="button button-follow" onClick={() => window.location.reload()}>Reload Tikora</button>
+          </div>
+        </section>
+      </main>
+    )
     return this.props.children
   }
 }
