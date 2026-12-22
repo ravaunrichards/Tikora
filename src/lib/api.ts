@@ -88,15 +88,19 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   // LIVE token issuance must use the same refreshed Supabase session as the Edge Function.
   // Bypass the Render gateway's duplicate session validator for this single route.
   if (path === '/v1/live/token') return invokeFunction<T>('livekit-token', options.body ?? {})
+  // The public catalogue is a read-only, authenticated Supabase query. Keep it
+  // independent of the optional Render gateway so a gateway outage or routing
+  // failure cannot make valid Recharge packages disappear from the UI.
+  if (path === '/v1/commerce/coin-packages') {
+    const { data, error } = await supabase.from('wallet_topup_packages')
+      .select('id, label, coins, amount, currency_code')
+      .eq('active', true).order('display_order', { ascending: true })
+    if (error) throw new Error(error.message)
+    return (data ?? []) as T
+  }
+
   if (!apiBase || !apiEnabled) {
     // Preserve existing production deployments until their gateway cutover is enabled.
-    if (path === '/v1/commerce/coin-packages') {
-      const { data, error } = await supabase.from('wallet_topup_packages')
-        .select('id, label, coins, amount, currency_code')
-        .eq('active', true).order('display_order', { ascending: true })
-      if (error) throw new Error(error.message)
-      return (data ?? []) as T
-    }
     const edgeFunctions: Record<string, string> = {
       '/v1/live/token': 'livekit-token',
       '/v1/meetwave': 'meetwave-api',
