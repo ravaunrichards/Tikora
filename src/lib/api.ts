@@ -62,6 +62,9 @@ async function fetchWithSession(input: RequestInfo | URL, init: RequestInit = {}
 
 export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; idempotencyKey?: string } = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  // LIVE token issuance must use the same refreshed Supabase session as the Edge Function.
+  // Bypass the Render gateway's duplicate session validator for this single route.
+  if (path === '/v1/live/token') return invokeFunction<T>('livekit-token', options.body ?? {})
   if (!apiBase || !apiEnabled) {
     // Preserve existing production deployments until their gateway cutover is enabled.
     if (path === '/v1/commerce/coin-packages') {
