@@ -35,20 +35,15 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
     console.error('[Tikora] Page render failed:', report)
   }
 
-  retry = () => this.setState({ hasError: false, diagnosticId: null })
-
   render() {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback
+      const isLive = this.props.screen.toLowerCase().includes('live')
       return (
-        <section className={this.props.screen === 'LIVE room' ? 'screen-fallback screen-fallback-live' : 'screen-fallback'} role="alert" aria-live="assertive">
-          <div className="screen-render-fallback-actions">
-            <button type="button" className="button button-primary" onClick={this.retry}>Try this page again</button>
-            {this.props.onExit
-              ? <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Close screen'}</button>
-              : <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>}
-            <button type="button" className="button button-soft" onClick={() => window.location.reload()}>Reload Tikora</button>
-          </div>
+        <section className={isLive ? 'live-render-error' : 'screen-fallback'} role="status" aria-label="Screen unavailable">
+          {this.props.onExit
+            ? <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Close screen'}</button>
+            : <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>}
         </section>
       )
     }

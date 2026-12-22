@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [app, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration, correctionMigration, unifiedStageMigration, phase7Migration] = await Promise.all([
+const [app, stage, data, styles, migration, packageJson, workflow, docs, layoutSettingsMigration, referenceCapacityMigration, correctionMigration, unifiedStageMigration, phase7Migration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
+  readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
   readFile('src/styles.css', 'utf8'),
   readFile('supabase/migrations/20261216051003_019_live_participation_hardening.sql', 'utf8'),
@@ -74,7 +75,7 @@ for (const snippet of [
   "supabase.rpc('set_tikora_multi_guest_layout'",
   ".eq('host_id', session.user.id)",
   "setLayout(layoutFromDatabase(roomRecord.multi_guest_layout))",
-  'LiveKitParticipantVideo room={liveKitRoom} identity={participant.id}',
+  '<TikoraLiveVideoStage',
   'SEPARATE GUEST PARTICIPATION',
   'Total seat capacity (host included)',
   'saveMultiGuestSettings(!multiGuestEnabled)',
@@ -122,10 +123,11 @@ assert.ok(app.includes('guestSeatCapacityForLayout'), 'The same layout/global-ca
 assert.ok(app.includes('Up to {option.slots} total seats, including the host'), 'Layout chooser must show host-inclusive reference maxima')
 assert.ok(app.includes('Total seat capacity (host included)'), 'Global capacity control must clarify that the host occupies a seat')
 assert.ok(app.includes('Array.from({ length: 10 }'), 'Global capacity selector must support one through ten total seats')
-assert.ok(app.includes("(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host')"), 'The independent Co-Host stage must remain visible when Multi-Guest is enabled')
-assert.ok(app.includes('const guests = participants.filter((participant) => participant.role === \'Guest\' && participant.initials !== \'+\')'), 'Multi-Guest stage must select only guest participants')
-assert.ok(app.includes('coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity'), 'The host seat is reserved only when the host is shown in the Multi-Guest stage')
-assert.ok(!app.includes('...coHosts,'), 'Co-Hosts must never be inserted into the Multi-Guest seat array')
+assert.ok(stage.includes('const showHostStage = !multiGuestEnabled || coHostSessionActive'), 'The independent host/co-host stage must remain visible when Multi-Guest is enabled')
+assert.ok(stage.includes("const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')"), 'Multi-Guest stage must select only guest participants')
+assert.ok(stage.includes('seatCapacity - (coHostSessionActive ? 1 : 0)'), 'The host seat is reserved only when the host is shown in the Multi-Guest stage')
+assert.ok(stage.includes('guest-seat-empty') && stage.includes('onInviteGuest'), 'Unoccupied guest seats must remain inviteable')
+assert.ok(!stage.includes('...coHosts,'), 'Co-Hosts must never be inserted into the Multi-Guest seat array')
 assert.ok(phase7Migration.includes('drop trigger if exists enforce_tikora_cohost_unified_seat_capacity'), 'Co-Host membership must not consume guest seats')
 assert.ok(styles.includes('.multi-guest-layout-side-by-side .multi-guest-stage-grid > .stage-tile:nth-child(-n+2)'), 'Side by Side must reserve two wide top seats')
 assert.ok(unifiedStageMigration.includes("when ''Roundtable 1'' then 8"), 'Forward migration must correct Roundtable 1 to eight total seats')

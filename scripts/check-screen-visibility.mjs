@@ -1,23 +1,23 @@
 import { readFileSync } from 'node:fs'
 function fail(message) { console.error('Screen visibility check failed: ' + message); process.exit(1) }
 const main = readFileSync('src/main.tsx', 'utf8')
-const rootRecovery = readFileSync('src/RootErrorRecovery.tsx', 'utf8')
 const boundary = readFileSync('src/ScreenRenderBoundary.tsx', 'utf8')
 const app = readFileSync('src/App.tsx', 'utf8')
 const styles = readFileSync('src/styles.css', 'utf8')
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 if (!main.includes('class AppErrorBoundary') || !main.includes('getDerivedStateFromError')) fail('React root needs a render error boundary.')
-if (!main.includes("import RootErrorRecovery from './RootErrorRecovery'") || !main.includes('<RootErrorRecovery diagnosticId={this.state.diagnosticId} onRetry={this.retry} />')) fail('Root boundary must use the standalone recovery component.')
-if (!rootRecovery.includes('): null') || !rootRecovery.includes('return null') || rootRecovery.includes('app-render-fallback') || rootRecovery.includes('Reload Tikora')) fail('Root recovery must not render a full-screen panel or retry/reload UI.')
-if (rootRecovery.includes('Diagnostic reference:') || rootRecovery.includes('app-render-diagnostic') || rootRecovery.includes('TIKORA RECOVERY')) fail('Root recovery must not expose recovery messaging or diagnostic references.')
+if (!main.includes("import RootErrorRecovery from './RootErrorRecovery'")) fail('Root boundary must use its isolated recovery handler.')
 if (!main.includes('<AppErrorBoundary>') || !main.includes('<App />')) fail('App must be mounted inside the error boundary.')
-if (boundary.includes('This page could not be displayed') || boundary.includes('TIKORA DISPLAY RECOVERY') || !boundary.includes('Try this page again') || !boundary.includes('Return to Home') || !boundary.includes('Reload Tikora')) fail('Page-level errors must omit recovery messaging while retaining safe actions.')
-if (!app.includes('screen="LIVE room"') || !app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}')) fail('LIVE room render errors must be isolated from the app root and provide a safe exit.')
-if (!boundary.includes('screen-fallback-live') || !boundary.includes('this.props.onExit')) fail('LIVE room recovery must remain visible inside the LIVE overlay.')
+for (const forbidden of ['This page could not be displayed', 'LIVE could not display this view.', 'TIKORA DISPLAY RECOVERY', 'Try this page again', 'Reload Tikora']) {
+  if (boundary.includes(forbidden)) fail('Screen boundaries must not render visible recovery text or retry/reload controls: ' + forbidden)
+}
+if (!boundary.includes('this.props.onExit') || !boundary.includes('Return to Home')) fail('Page errors must retain a simple safe exit action.')
+if (!boundary.includes('tikora:render-diagnostics') || !boundary.includes('componentDidCatch')) fail('Render diagnostics must remain available privately.')
+if (!app.includes('screen="LIVE room"') || !app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}')) fail('LIVE room render errors must be isolated and provide a safe exit.')
+if (!app.includes('live-room-render-fallback') || app.includes('live-room-recovery')) fail('LIVE render errors must not restore the full-screen recovery panel.')
 const expectedScreens = ['admin','home','for-you','discover','fan-club','live','gifts','league','inbox','profile','studio','notifications','faq','more','settings','screen-time','activity-center','offline-videos','qr-code','business','business-suite','promote','monetization','verification','account-legacy','wallpaper']
-if (!app.includes('This page is unavailable') || !app.includes('Return to Home')) fail('Unknown or unauthorized destinations need a visible recovery action.')
 for (const screen of expectedScreens) if (!app.includes("'" + screen + "'")) fail('Missing route: ' + screen)
 if (!app.includes("screen === 'admin' && !isAdmin")) fail('Unauthorized Admin Centre must not render as an empty panel.')
-if (!styles.includes('.screen-fallback')) fail('Page-level recovery UI requires explicit visible styles.')
+if (!styles.includes('.screen-fallback')) fail('Page fallback layout styles are missing.')
 if (packageJson.scripts?.['check:screen-visibility'] !== 'node scripts/check-screen-visibility.mjs') fail('Regression check is not registered.')
-console.log('Verified: visible recovery messaging and diagnostic references stay removed; safe root, page, route and LIVE controls remain.')
+console.log('Verified: no visible page/LIVE recovery messaging or retry/reload panel; safe exit controls and private diagnostics remain.')

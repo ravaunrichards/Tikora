@@ -1,4 +1,5 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
+import TikoraLiveVideoStage from './TikoraLiveVideoStage'
 import { ProfileAvatar } from './ProfileAvatar'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
@@ -7125,7 +7126,6 @@ function App() {
             <div className="room-stage-area">
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
-              {activeRoom.mode !== 'Audio only' && liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
                 <div className="gift-celebration-halo" />
                 <div className="gift-celebration-card">
@@ -7146,150 +7146,19 @@ function App() {
                 </div>)}
               </div>
               
-              {(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host') && (activeRoom.mode === 'Audio only' ? (
-                <section className="audio-only-live-stage" aria-label="Audio-only LIVE participant seats">
-                  <div className="audio-only-seat-list">
-                    {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').map((participant) => (
-                      <div className="audio-only-seat" key={participant.id}>
-                        <div className="audio-only-seat-avatar">
-                          <span>{participant.initials}</span>
-                          <i className="audio-only-seat-speaking" aria-hidden="true" />
-                          <span className="audio-only-seat-mic" aria-label="Microphone connected">♫</span>
-                        </div>
-                        <strong>{participant.name}</strong>
-                        <small>{participant.role === 'Host' ? 'HOST' : participant.role === 'Co-host' ? 'CO-HOST' : 'GUEST'}</small>
-                      </div>
-                    ))}
-                    {participants.every((participant) => participant.initials === '+') && (
-                      <div className="audio-only-seat-empty">Waiting for participants to join</div>
-                    )}
-                  </div>
-                </section>
-              ) : <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
-                {(() => {
-                  const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
-                  const renderHostPlaceholder = (key: string) => (
-                    <button className="cohost-placeholder" key={key} disabled={!activeRoom.isMine || !liveCoHostsEnabled} onClick={() => setCoHostOpen(true)}>
-                      <span>＋</span><small>Invite co-host</small>
-                    </button>
-                  )
-                  const renderHostTile = (participant: Participant, index: number) => (
-                    <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
-                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
-                      <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
-                    </div>
-                  )
-
-                  const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                  if (!coHostSessionActive) {
-                    const regularHost = hostParticipants.find((participant) => participant.role === 'Host') ?? hostParticipants[0]
-                    return regularHost ? renderHostTile(regularHost, 0) : null
-                  }
-
-                  if (arrangement === 'Team 2v2') {
-                    return (['a', 'b'] as Team[]).map((team) => {
-                      const teamParticipants = hostParticipants.filter((participant) => participant.team === team).slice(0, 2)
-                      return (
-                        <section className={'team-stage-column team-stage-' + team} key={team}>
-                          <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamParticipants.length}/2 hosts</span></div>
-                          <div className="team-stage-hosts">
-                            {teamParticipants.map((participant, index) => renderHostTile(participant, index))}
-                            {Array.from({ length: Math.max(0, 2 - teamParticipants.length) }, (_, index) => renderHostPlaceholder('team-' + team + '-' + index))}
-                          </div>
-                        </section>
-                      )
-                    })
-                  }
-
-                  const hostSlots = maxHostsForArrangement(arrangement)
-                  return Array.from({ length: hostSlots }, (_, index) => {
-                    const participant = hostParticipants[index]
-                    return participant ? renderHostTile(participant, index) : renderHostPlaceholder('host-' + index)
-                  })
-                })()}
-              </div>)}
-              {multiGuestEnabled && (
-                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-')} aria-label={layout + ' LIVE participant grid'}>
-                  <div className="multi-guest-stage-heading">
-                    <strong>MULTI-GUEST · {layout.toUpperCase()}</strong>
-                    <span>{(() => {
-                      const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                      const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                      const guestCount = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+').length
-                      return coHostSessionActive
-                        ? Math.min(guestCount, Math.max(0, capacity - 1)) + ' / ' + Math.max(0, capacity - 1) + ' guest seats'
-                        : Math.min(guestCount + 1, capacity) + ' / ' + capacity + ' total seats'
-                    })()}</span>
-                  </div>
-                  <div className="multi-guest-stage-grid">
-                    {(() => {
-                      const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                      const totalSeatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                      const seatCapacity = coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity
-                      const primaryHost = coHostSessionActive ? undefined : (participants.find((participant) => participant.role === 'Host')
-                        ?? (activeRoom.isMine ? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest') : undefined))
-                      const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
-                      const orderedParticipants = [
-                        ...(primaryHost ? [primaryHost] : []),
-                        ...guests,
-                      ].slice(0, seatCapacity)
-
-                      return Array.from({ length: seatCapacity }, (_, index) => {
-                        const participant = orderedParticipants[index]
-                        if (!participant) {
-                          return (
-                            <button
-                              type="button"
-                              className="stage-tile guest-seat-empty"
-                              key={'empty-' + layout + '-' + index}
-                              onClick={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
-                              disabled={!activeRoom.isMine}
-                              aria-label={'Seat ' + (index + 1) + ' available'}
-                            >
-                              <span className="guest-seat-empty-plus">＋</span>
-                              <strong>Seat {index + 1}</strong>
-                              <small>{activeRoom.isMine ? 'Invite a guest' : 'Available seat'}</small>
-                            </button>
-                          )
-                        }
-
-                        const isLocalParticipant = participant.id === session?.user.id
-                        const participantLabel = participant.role === 'Host' ? 'HOST' : participant.role === 'Co-host' ? 'CO-HOST' : 'GUEST'
-                        return (
-                          <div
-                            className="stage-tile"
-                            key={participant.id}
-                            style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}
-                          >
-                            {activeRoom.mode === 'Audio only'
-                              ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div>
-                              : isLocalParticipant && liveKitRoom
-                                ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} />
-                                : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && !isLocalParticipant && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
-                            {guestLayoutSettings[layout].showParticipantNames && (
-                              <div className="tile-name"><span>{participantLabel}</span><strong>{participant.name}</strong></div>
-                            )}
-                            <span className="tile-mic">{isLocalParticipant && muted ? '◌' : isLocalParticipant && cameraOff ? '▣' : '♫'}</span>
-                          </div>
-                        )
-                      })
-                    })()}
-                  </div>
-                </section>
-              )}
-              {multiGuestEnabled
-                ? <div className="stage-caption"><span className="pulse-dot" /> {(() => {
-                    const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                    const guestCount = participants.filter((participant) => participant.role === 'Guest').length
-                    const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                    return coHostSessionActive
-                      ? guestCount + ' independent Multi-Guest participants · Co-Hosts remain on their own host stage'
-                      : Math.min(guestCount + 1, capacity) + ' LIVE participants · one ' + layout + ' layout'
-                  })()}</div>
-                : activeRoom.mode === 'Audio only'
-                  ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · {participants.filter((participant) => participant.role === 'Guest').length} guest participants</div>
-                  : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}
+              <TikoraLiveVideoStage
+                room={liveKitRoom}
+                participants={participants.filter((participant) => participant.initials !== '+')}
+                localIdentity={session?.user.id ?? ''}
+                mode={activeRoom.mode}
+                arrangement={arrangement}
+                layout={layout}
+                multiGuestEnabled={multiGuestEnabled}
+                seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                isHost={activeRoom.isMine}
+                isCoHost={activeRoom.participationRole === 'co_host'}
+                onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
+              />
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
