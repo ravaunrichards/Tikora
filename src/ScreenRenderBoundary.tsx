@@ -1,20 +1,17 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string; fallback?: ReactNode }
-type State = { hasError: boolean; diagnosticId: string | null }
+type State = { hasError: boolean }
 
 export default class ScreenRenderBoundary extends Component<Props, State> {
-  state: State = { hasError: false, diagnosticId: null }
+  state: State = { hasError: false }
 
   static getDerivedStateFromError(): Partial<State> {
     return { hasError: true }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    const diagnosticId = `TK-${Date.now().toString(36).toUpperCase()}`
-    this.setState({ diagnosticId })
     const report = {
-      id: diagnosticId,
       occurredAt: new Date().toISOString(),
       screen: this.props.screen,
       errorName: error.name || 'Error',
@@ -39,9 +36,7 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       const isLive = this.props.screen.toLowerCase().includes('live')
 
-      // LIVE must never be covered by a generic render-error screen. Keep an
-      // explicitly supplied safe control fallback; otherwise remove the
-      // overlay entirely. The underlying exception remains recorded above.
+      // Never cover LIVE with a generic render-error screen.
       if (isLive) return this.props.fallback ?? null
 
       if (this.props.fallback) return this.props.fallback
