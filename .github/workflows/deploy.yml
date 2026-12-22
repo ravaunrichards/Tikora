@@ -161,7 +161,7 @@ jobs:
         with:
           version: 3.6.0
 
-      - name: Deploy all Supabase Edge Functions
+      - name: Deploy approved Tikora Edge Functions
         if: steps.scope.outputs.deploy == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -169,7 +169,24 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Configure SUPABASE_ACCESS_TOKEN in repository Actions secrets."; exit 1; }
-          supabase functions deploy --all --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+          node --input-type=module <<'NODE' > "$RUNNER_TEMP/tikora-edge-functions.txt"
+          import fs from 'node:fs';
+          const names = JSON.parse(fs.readFileSync('supabase/functions/deploy-manifest.json', 'utf8'));
+          if (!Array.isArray(names) || names.length === 0 || new Set(names).size !== names.length) {
+            throw new Error('The Tikora Edge Function deploy manifest must be a non-empty array of unique function names.');
+          }
+          for (const name of names) {
+            if (typeof name !== 'string' || !/^[a-z0-9-]+$/.test(name) || !fs.existsSync(`supabase/functions/${name}/index.ts`)) {
+              throw new Error(`Invalid or missing Tikora Edge Function source: ${name}`);
+            }
+            console.log(name);
+          }
+          NODE
+          while IFS= read -r function_name; do
+            [ -n "$function_name" ] || continue
+            echo "Deploying approved Tikora function: $function_name"
+            supabase functions deploy "$function_name" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+          done < "$RUNNER_TEMP/tikora-edge-functions.txt"
           supabase functions list --project-ref "$SUPABASE_PROJECT_REF"
 
       - name: Deployment summary
@@ -183,7 +200,7 @@ jobs:
             echo "- Tested commit: \`$TARGET_SHA\`"
             if [ "${{ steps.scope.outputs.deploy }}" = "true" ]; then
               echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
-              echo "- Supabase: all repository Edge Functions deployed if the Supabase step passed."
+              echo "- Supabase: approved functions in `supabase/functions/deploy-manifest.json` deployed if the Supabase step passed."
             else
               echo "- Production deployment: not run because no production runtime changes were detected or a deployment preflight did not pass."
             fi
