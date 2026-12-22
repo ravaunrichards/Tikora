@@ -118,6 +118,8 @@ jobs:
 
       - name: Validate Admin Centre diagnostics and safe reporting
         run: npm run check:diagnostics-centre
+      - name: Validate enterprise diagnostics and repair approval boundaries
+        run: npm run check:enterprise-diagnostics
 
       - name: Validate reference manifest integrity
         run: npm run check:references
@@ -291,6 +293,7 @@ jobs:
           supabase/functions/livekit-admin-control/index.ts
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
+          supabase/functions/system-diagnostics/index.ts
           supabase/functions/audio-asset-access/index.ts
           supabase/functions/audio-catalog-api/index.ts
           supabase/functions/meetwave-api/index.ts
