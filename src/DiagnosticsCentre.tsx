@@ -8,6 +8,7 @@ type CheckResult = Omit<Check, 'checkedAt'>
 type SystemIncident = { id: string; title: string; severity: string; status: string; latest_message: string; occurrence_count: number; last_seen_at: string }
 type RepairPlan = { id: string; title: string; rationale: string; risk_level: string; requires_approval: boolean; approval_status: string; execution_status: string; created_at: string }
 type LiveDiagnosticEvent = { id: string; event_key: string; details: Record<string, unknown>; occurred_at: string }
+type RepairEvent = { id: string; plan_id: string; event_type: string; notes: string; created_at: string }
 type ProviderHealth = {
   configured?: boolean; connected?: boolean; oauthConnected?: boolean;
   webhookIdConfigured?: boolean; webhookRegistered?: boolean;
@@ -33,6 +34,7 @@ export default function DiagnosticsCentre() {
   const [incidents, setIncidents] = useState<SystemIncident[]>([])
   const [repairPlans, setRepairPlans] = useState<RepairPlan[]>([])
   const [liveEvents, setLiveEvents] = useState<LiveDiagnosticEvent[]>([])
+  const [repairEvents, setRepairEvents] = useState<RepairEvent[]>([])
 
   async function runDiagnostics() {
     if (running) return
@@ -131,6 +133,7 @@ export default function DiagnosticsCentre() {
             setIncidents(ledger.incidents ?? [])
             setRepairPlans(ledger.repairPlans ?? [])
             setLiveEvents((ledger.liveEvents ?? []).slice(0, 30))
+            setRepairEvents((ledger.repairEvents ?? []).slice(0, 30))
           }
         } catch (error) {
           add({
@@ -205,6 +208,7 @@ export default function DiagnosticsCentre() {
       incidents,
       repairPlans,
       recentLiveEvents: liveEvents,
+      repairEvents,
       checks: checks.map(({ id, label, status, detail, checkedAt }) => ({ id, label, status, detail, checkedAt })),
     }
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
@@ -270,6 +274,16 @@ export default function DiagnosticsCentre() {
                 <small>{plan.requires_approval ? 'Explicit approval required.' : 'Approval not required.'} Repair execution is not enabled by this release.</small>
               </div>)
             : <p>No repair proposals are waiting for review.</p>}
+        </article>
+        <article className="diagnostics-check">
+          <div className="diagnostics-check-top"><strong>Repair audit history</strong><span className="diagnostics-status">{repairEvents.length}</span></div>
+          {repairEvents.length
+            ? repairEvents.slice(0, 12).map(event => <div key={event.id} className="diagnostics-ledger-row">
+                <strong>{event.event_type.replaceAll('_', ' ')}</strong>
+                <span>{new Date(event.created_at).toLocaleString()}</span>
+                <small>{event.notes}</small>
+              </div>)
+            : <p>No repair plan audit events have been recorded.</p>}
         </article>
         <article className="diagnostics-check">
           <div className="diagnostics-check-top"><strong>Recent Go Live events</strong><span className="diagnostics-status">{liveEvents.length}</span></div>
