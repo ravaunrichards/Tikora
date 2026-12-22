@@ -73,8 +73,8 @@ assert.ok(!localPreview.includes('livekit-preview-diagnostic'), 'Local preview m
 
 console.log('LIVE camera controls and local/remote video playback regression checks passed.')
 
-assert.ok(app.includes("element.addEventListener('loadedmetadata', retryPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('loadedmetadata', retryPlayback)")
-assert.ok(app.includes("element.addEventListener('canplay', retryPlayback)"), 'Missing host preview playback recovery: ' + "element.addEventListener('canplay', retryPlayback)")
+assert.ok(localPreview.includes("video.addEventListener('loadedmetadata', retryPlayback)"), 'Missing host preview playback recovery: ' + "video.addEventListener('loadedmetadata', retryPlayback)")
+assert.ok(localPreview.includes("video.addEventListener('canplay', retryPlayback)"), 'Missing host preview playback recovery: ' + "video.addEventListener('canplay', retryPlayback)")
 assert.ok(localPreview.includes('const retryPlayback = () =>'), 'Missing host preview playback retry handler')
 
 for (const snippet of [
