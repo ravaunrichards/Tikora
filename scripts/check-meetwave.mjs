@@ -5,8 +5,11 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const ui = read('src/MeetWave.tsx')
 const app = read('src/App.tsx')
 const client = read('src/lib/api.ts')
+const api = read('supabase/functions/meetwave-api/index.ts')
 
 const checks = [
+  ['MeetWave API accepts the screen action names for listing and creating meetings', api.includes("list_meetings: 'list'") && api.includes("create_meeting: 'create'")],
+  ['MeetWave API resolves meeting detail and ID-based joins safely', api.includes("action === 'get_meeting'") && api.includes("action === 'join_meeting'") && api.includes("meetwave_join_meeting")],
   ['MeetWave screen remains registered in Tikora navigation', app.includes("id: 'meetwave', icon: 'meetwave', label: 'MeetWave'") && app.includes('<MeetWave onClose')],
   ['MeetWave is rendered natively with no external iframe', ui.includes("tikoraApi<T>('/v1/meetwave'") && !ui.includes('<iframe') && !ui.includes('meetwave-embedded-frame')],
   ['MeetWave uses the existing Tikora session and does not request a second login', ui.includes('supabase.auth.getUser()') && client.includes('supabase.auth.getSession()') && !ui.includes('signInWithPassword')],
