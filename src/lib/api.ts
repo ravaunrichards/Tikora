@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 
-const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\\/+$/, '')
+const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 
 export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
