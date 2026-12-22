@@ -7151,6 +7151,8 @@ function App() {
                 participants={participants.filter((participant) => participant.initials !== '+')}
                 localIdentity={session?.user.id ?? ''}
                 mode={activeRoom.mode}
+                arrangement={arrangement}
+                layout={layout}
               />
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
