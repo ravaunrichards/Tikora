@@ -37,10 +37,16 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) return this.props.fallback
       const isLive = this.props.screen.toLowerCase().includes('live')
+
+      // LIVE must never be covered by a generic render-error screen. Keep an
+      // explicitly supplied safe control fallback; otherwise remove the
+      // overlay entirely. The underlying exception remains recorded above.
+      if (isLive) return this.props.fallback ?? null
+
+      if (this.props.fallback) return this.props.fallback
       return (
-        <section className={isLive ? 'live-render-error' : 'screen-fallback'} role="status" aria-label="Screen unavailable">
+        <section className="screen-fallback" role="status" aria-label="Screen unavailable">
           {this.props.onExit
             ? <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Close screen'}</button>
             : <button type="button" className="button button-soft" onClick={() => window.location.assign('/')}>Return to Home</button>}
