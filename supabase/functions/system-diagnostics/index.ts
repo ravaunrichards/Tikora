@@ -266,7 +266,7 @@ async function checkRenderServices(): Promise<Check> {
     const payload = await response.json()
     const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.services) ? payload.services : []
     const services = rows.map((item: Record<string, unknown>) => (item.service && typeof item.service === 'object' ? item.service : item) as Record<string, unknown>)
-    const normalizedRepo = (value: unknown) => typeof value === 'string' ? value.replace(/\\.git$/i, '').replace(/\\/$/, '').toLowerCase() : ''
+    const normalizedRepo = (value: unknown) => typeof value === 'string' ? value.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() : ''
     const tikoraRepo = 'https://github.com/ravaunrichards/tikora'
     const tikoraServices = services.filter((service) => normalizedRepo(service.repo) === tikoraRepo)
     const suspended = tikoraServices.filter((service) => service.suspended === true || service.suspended === 'suspended').length
