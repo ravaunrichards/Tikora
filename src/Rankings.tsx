@@ -22,6 +22,7 @@ type DailyRankingRow = {
 
 type LeagueRankingRow = {
   creator_id: string
+  league_division: string
   display_name: string
   username: string
   avatar_url: string | null
@@ -70,6 +71,8 @@ const DAILY_BADGES = [
   'Screenshot_20261112_021355_TikTok(1).png',
   'Screenshot_20261112_021407_TikTok(1).png',
 ]
+
+const LEAGUE_DIVISIONS = ['D5', 'D4', 'D3', 'D2', 'D1', 'C5', 'C4', 'C3', 'C2', 'C1', 'B5', 'B4', 'B3', 'B2', 'B1', 'A3', 'A2', 'A1'] as const
 
 const LEAGUE_PROMOTION_PATHS = [
   { label: 'League A', stages: ['A3', 'A2', 'A1'] },
@@ -163,6 +166,7 @@ function RankingRow({
 export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpenLiveRoom }: RankingsProps) {
   const [tab, setTab] = useState<RankingTab>('Daily')
   const [leagueTier, setLeagueTier] = useState<LeagueTierId>('A')
+  const [leagueDivision, setLeagueDivision] = useState<string>('D5')
   const [historyDays, setHistoryDays] = useState(7)
   const [dailyRows, setDailyRows] = useState<DailyRankingRow[]>([])
   const [leagueRows, setLeagueRows] = useState<LeagueRankingRow[]>([])
@@ -188,7 +192,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
     setRefreshing(true)
     const [dailyResult, leagueResult, liveResult, historyResult] = await Promise.all([
       client.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 }),
-      client.rpc('get_tikora_weekly_league_rankings', { p_limit: 100 }),
+      client.rpc('get_tikora_weekly_league_rankings_by_division', { p_division: leagueDivision, p_limit: 100 }),
       client.rpc('get_tikora_popular_live', { p_limit: 20 }),
       client.rpc('get_tikora_daily_creator_ranking_history', { p_days: historyDays, p_limit: 10 }),
     ])
@@ -211,7 +215,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
     setHistoryRows(Array.isArray(historyResult.data) ? historyResult.data as RankingHistoryRow[] : [])
     setLoading(false)
     setRefreshing(false)
-  }, [historyDays])
+  }, [historyDays, leagueDivision])
 
   useEffect(() => {
     void loadRankings()
@@ -319,9 +323,9 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
           <section className="panel-card ranking-panel">
             <div className="section-heading-row compact">
               <div><div className="eyebrow">CURRENT WEEK</div><h2>League leaderboard</h2></div>
-              <span className="period-chip">Weekly cycle</span>
+              <label className="ranking-history-filter"><span>Division</span><select value={leagueDivision} onChange={(event) => setLeagueDivision(event.target.value)}>{LEAGUE_DIVISIONS.map((division) => <option key={division} value={division}>{division}</option>)}</select></label>
             </div>
-            <p className="ranking-explainer">Weekly League points follow the existing Tikora gift ledger: gift-coin value received by each creator. This is separate from LIVE viewer points and Guardian standings.</p>
+            <p className="ranking-explainer">Every account starts in D5. Weekly League points continue to use Tikora’s existing gift ledger and are ranked within the selected division. LIVE viewer points and Guardian standings remain separate.</p>
             {loading ? <p className="ranking-empty">Loading League standings…</p> : leagueRows.length ? (
               <div className="ranking-list">
                 {leagueRows.map((row) => <RankingRow key={row.creator_id} position={Number(row.ranking_position)} name={row.display_name} username={row.username} avatarUrl={row.avatar_url} userId={row.creator_id} score={Number(row.league_points)} scoreLabel="League points" />)}
@@ -358,7 +362,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
                 </div>
               ))}
             </div>
-            <p className="ranking-reference-note">The supplied references define the fragment bands, but do not assign an account to a division automatically. The current leaderboard therefore displays the verified weekly score list without inventing division membership.</p>
+            <p className="ranking-reference-note">League membership is active: existing accounts are initialized to D5 and new accounts receive D5 automatically. The selected division shows its own weekly leaderboard; existing gift scoring and the supplied fragment references remain intact.</p>
           </section>
         </div>
       )}
