@@ -1015,12 +1015,29 @@ function App() {
       return
     }
     setLiveConnectionStatus('connected')
-    const onReconnecting = () => setLiveConnectionStatus('reconnecting')
+    const onReconnecting = () => {
+      setLiveConnectionStatus('reconnecting')
+      const context = liveDiagnosticRef.current
+      if (context) recordTikoraLiveDiagnostic('reconnecting', context, { stage: 'livekit_room_event' })
+    }
     const onReconnected = () => {
       setLiveConnectionStatus('connected')
+      const context = liveDiagnosticRef.current
+      if (context) recordTikoraLiveDiagnostic('reconnected', context, { stage: 'livekit_room_event' })
       if (activeRoom?.id) void refreshLiveParticipants(activeRoom.id)
     }
-    const onDisconnected = () => setLiveConnectionStatus('disconnected')
+    const onDisconnected = (reason?: unknown) => {
+      setLiveConnectionStatus('disconnected')
+      const context = liveDiagnosticRef.current
+      if (context) recordTikoraLiveDiagnostic('participant_disconnected', context, {
+        stage: 'livekit_disconnected_event',
+        reason: reason == null ? 'unknown' : String(reason),
+        activeRoomId: activeRoom?.id ?? null,
+        activeRoomIsHost: activeRoom?.isMine ?? null,
+        documentHidden: document.hidden,
+        pageVisibility: document.visibilityState,
+      })
+    }
     liveKitRoom.on(RoomEvent.Reconnecting, onReconnecting)
     liveKitRoom.on(RoomEvent.Reconnected, onReconnected)
     liveKitRoom.on(RoomEvent.Disconnected, onDisconnected)
@@ -1033,12 +1050,25 @@ function App() {
 
   useEffect(() => {
     if (!liveKitRoom) return
-    const onVisibilityChange = () => {
+    const recordHidden = (stage: string) => {
       const context = liveDiagnosticRef.current
-      if (document.hidden && context) recordTikoraLiveDiagnostic('visibility_hidden', context, { stage: 'active_live_room', pageVisible: false })
+      if (context) recordTikoraLiveDiagnostic('visibility_hidden', context, {
+        stage,
+        pageVisible: !document.hidden,
+        pageVisibility: document.visibilityState,
+        activeRoomId: activeRoom?.id ?? null,
+      })
     }
+    const onVisibilityChange = () => {
+      if (document.hidden) recordHidden('document_visibility_hidden')
+    }
+    const onPageHide = () => recordHidden('window_pagehide')
     document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPageHide)
+    }
   }, [liveKitRoom])
 
   const [battle, setBattle] = useState(false)
