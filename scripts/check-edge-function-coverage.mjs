@@ -45,7 +45,7 @@ const expectedJwt = {
   'livekit-admin-control': true,
   'render-admin-control': true,
   'provider-diagnostics': true,
-  'system-diagnostics': true,
+  'system-diagnostics': false,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
