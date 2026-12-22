@@ -29,12 +29,16 @@ async function refreshAccessToken(): Promise<string> {
   return refreshInFlight
 }
 
-async function getAccessToken(forceRefresh = false): Promise<string> {
+async function getAccessToken(forceRefresh = false, rejectedToken?: string): Promise<string> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   const current = await supabase.auth.getSession()
   if (current.error) throw new Error('Tikora could not verify your session. Please sign in again.')
   const session = current.data.session
   const expiresAt = session?.expires_at ? session.expires_at * 1000 : 0
+  // Another concurrent request may already have refreshed the rejected token.
+  if (forceRefresh && rejectedToken && session?.access_token && session.access_token !== rejectedToken) {
+    return session.access_token
+  }
   if (forceRefresh || !session?.access_token || !expiresAt || expiresAt <= Date.now() + 60_000) {
     return refreshAccessToken()
   }
@@ -55,7 +59,7 @@ async function invokeFunction<T>(functionName: string, body: unknown): Promise<T
     headers: { Authorization: 'Bearer ' + accessToken },
   })
   if (result.error && isUnauthorized(result.error)) {
-    accessToken = await getAccessToken(true)
+    accessToken = await getAccessToken(true, accessToken)
     result = await supabase.functions.invoke<T>(functionName, {
       body: body as Record<string, unknown>,
       headers: { Authorization: 'Bearer ' + accessToken },
