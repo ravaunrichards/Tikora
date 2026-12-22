@@ -11,7 +11,7 @@ const requiredAppSnippets = [
   "label: 'Video + Audio'",
   "label: 'Audio only'",
   "label: 'Game livestream'",
-  'enableTikoraPublisherMedia(room, broadcastMode, liveQuality)',
+  'enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)',
   'const invitedMode = liveModeFromDatabase(roomRecord.mode)',
   'enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))',
   'startTikoraScreenShare(liveKitRoom',
