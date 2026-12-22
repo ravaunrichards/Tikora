@@ -5,7 +5,7 @@
 This change extends the existing Admin Centre diagnostics instead of creating a second admin system.
 
 - A service-side diagnostic runner for Supabase database access, LiveKit control-plane access, LIVE-room/provider consistency and Render API/configured health checks.
-- Durable diagnostic runs, per-check evidence, incident fingerprints and repair-plan proposals.
+- Durable diagnostic runs, per-check evidence, incident fingerprints, repair-plan proposals and repair audit events.
 - Privacy-filtered Go Live lifecycle telemetry, correlated by one browser-generated attempt ID and the persisted Tikora room ID.
 - A Super Admin-only dashboard API. User-side LIVE telemetry is accepted only from an authenticated Tikora session and only for an allowlisted event vocabulary.
 - A strict repair boundary: this first release records evidence and proposes a repair plan; it does not restart services, rotate credentials, modify production rows, execute DDL or perform rollback.
@@ -37,7 +37,7 @@ The first event vocabulary covers attempt start, authenticated user, database ro
 
 Incidents are grouped by component/check fingerprint. A passing run can mark a corresponding open incident as recovered, but records that no infrastructure or data repair was executed.
 
-Repair plans are proposals only. They are marked requires_approval=true, approval_status=pending and execution_status=not_implemented. There is deliberately no generic shell, SQL, Render restart, deployment rollback, secret-rotation or arbitrary code-execution endpoint.
+Repair plans are proposals only. They are marked requires_approval=true, approval_status=pending and execution_status=not_implemented. A separate repair event ledger records plan creation and will provide an immutable trail for future approval/execution/rollback events. There is deliberately no generic shell, SQL, Render restart, deployment rollback, secret-rotation or arbitrary code-execution endpoint.
 
 Before execution is added, every action must have:
 1. A typed allowlisted operation and exact resource scope.
