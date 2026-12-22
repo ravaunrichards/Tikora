@@ -7085,6 +7085,38 @@ function App() {
             screen="LIVE room"
             onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}
             exitLabel={activeRoom.isMine ? 'End LIVE and close' : 'Leave LIVE'}
+            fallback={
+              <section className="live-room-recovery" aria-label="LIVE room">
+                <div className="room-topbar">
+                  <div className="room-host"><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></div>
+                  <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
+                  <button className="room-close" type="button" aria-label={activeRoom.isMine ? 'End LIVE' : 'Leave LIVE'} onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
+                </div>
+                <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span><strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : '◉ VIDEO'}</span></div>
+                <div className="live-room-recovery-stage">
+                  {activeRoom.mode !== 'Audio only' && liveKitRoom
+                    ? <ScreenRenderBoundary screen="LIVE media" fallback={<div className="live-room-media-status">Your LIVE is open. Video is reconnecting.</div>}>
+                        <LiveKitRemoteStage room={liveKitRoom} />
+                      </ScreenRenderBoundary>
+                    : <div className="live-room-media-status">{activeRoom.mode === 'Audio only' ? 'Microphone audio LIVE' : 'Connecting LIVE video…'}</div>}
+                  {activeRoom.isMine && activeRoom.mode === 'Camera' && liveKitRoom && (
+                    <div className="live-room-recovery-self">
+                      <ScreenRenderBoundary screen="LIVE camera preview" fallback={<div className="live-room-media-status">Camera preview reconnecting</div>}>
+                        <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} />
+                      </ScreenRenderBoundary>
+                    </div>
+                  )}
+                </div>
+                <div className="room-control-bar live-room-recovery-controls">
+                  <button type="button" className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
+                  {activeRoom.mode === 'Camera' && activeRoom.canPublish && <button type="button" className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>}
+                  {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish && <button type="button" className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>}
+                  <button type="button" className="room-control" onClick={() => setGiftOpen(true)} disabled={activeRoom.giftsEnabled === false}><span>🎁</span><small>Gifts</small></button>
+                  <button type="button" className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
+                </div>
+                <p className="live-room-recovery-note" role="status">Your LIVE session remains open. Core microphone, camera, gifts and exit controls are available.</p>
+              </section>
+            }
           >
           <div className="room-topbar">
             <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} userId={activeRoom.isMine ? session?.user.id : (creators.find((creator) => creator.name === activeRoom.name)?.id ?? null)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
