@@ -692,24 +692,60 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
   useEffect(() => {
     const container = containerRef.current
     if (!track || !container) return
-    const element = track.attach()
-    element.setAttribute('playsinline', 'true')
-    element.setAttribute('webkit-playsinline', 'true')
-    element.classList.add('livekit-stage-video')
-    element.autoplay = true
-    if (element instanceof HTMLVideoElement) {
-      element.muted = true
-      element.playsInline = true
+
+    let disposed = false
+    let attachedElement: HTMLMediaElement | null = null
+    const cleanups: Array<() => void> = []
+    const retryPlayback = () => {
+      const video = attachedElement
+      if (disposed || !(video instanceof HTMLVideoElement) || !video.isConnected) return
+      // Android WebViews may mount a subscribed track before the decoder is
+      // ready. Retry on readiness/unmute and after the element is in the stage.
+      void video.play().catch(() => undefined)
     }
-    container.replaceChildren(element)
-    // Android WebViews can attach a subscribed LiveKit video track without
-    // actually starting playback. Start it after it is mounted in the stage.
-    if (element instanceof HTMLVideoElement) {
-      void element.play().catch(() => undefined)
+
+    try {
+      const element = track.attach()
+      attachedElement = element
+      element.setAttribute('playsinline', 'true')
+      element.setAttribute('webkit-playsinline', 'true')
+      element.classList.add('livekit-stage-video')
+      element.autoplay = true
+      if (element instanceof HTMLVideoElement) {
+        const video = element
+        video.muted = true
+        video.playsInline = true
+        video.disablePictureInPicture = true
+        video.style.width = '100%'
+        video.style.height = '100%'
+        video.style.objectFit = 'cover'
+        video.addEventListener('loadedmetadata', retryPlayback)
+        video.addEventListener('canplay', retryPlayback)
+        video.addEventListener('playing', retryPlayback)
+        cleanups.push(() => {
+          video.removeEventListener('loadedmetadata', retryPlayback)
+          video.removeEventListener('canplay', retryPlayback)
+          video.removeEventListener('playing', retryPlayback)
+        })
+        const mediaTrack = track.mediaStreamTrack
+        mediaTrack?.addEventListener('unmute', retryPlayback)
+        cleanups.push(() => mediaTrack?.removeEventListener('unmute', retryPlayback))
+      }
+      container.replaceChildren(element)
+      retryPlayback()
+    } catch {
+      // Keep the stage mounted; the next subscription/state update can retry.
+      return
     }
+
     return () => {
-      track.detach(element)
-      element.remove()
+      disposed = true
+      cleanups.forEach((cleanup) => cleanup())
+      if (attachedElement) {
+        track.detach(attachedElement)
+        attachedElement.remove()
+        attachedElement = null
+      }
     }
   }, [track])
 
