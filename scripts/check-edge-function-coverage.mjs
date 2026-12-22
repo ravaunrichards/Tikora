@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { readFileSync as readDeployManifest } from 'node:fs'
 
 const functionsRoot = join(process.cwd(), 'supabase/functions')
 const workflowPath = join(process.cwd(), '.github/workflows/ci.yml')
 const configPath = join(process.cwd(), 'supabase/config.toml')
 const workflow = readFileSync(workflowPath, 'utf8')
 const config = readFileSync(configPath, 'utf8')
+const deployManifest = JSON.parse(readDeployManifest(join(functionsRoot, 'deploy-manifest.json'), 'utf8'))
 const functionDirectories = readdirSync(functionsRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== '_shared')
   .map((entry) => entry.name)
@@ -48,6 +50,8 @@ const expectedJwt = {
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
+assert.deepEqual([...deployManifest].sort(), functionDirectories,
+  'The Edge Function deployment manifest must include every function directory exactly once.')
 
 for (const [name, expected] of Object.entries(expectedJwt)) {
   const section = config.split('\n[').map((item) => item.startsWith('functions.') ? '[' + item : item)
