@@ -159,7 +159,7 @@ export default function TikoraLiveVideoStage({
   const arrangementClass = arrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
   return (
-    <div className="tikora-live-stage" data-mode={mode}>
+    <div className={"tikora-live-stage" + (mode === 'Audio only' ? " tikora-live-audio-stage" : "")} data-mode={mode}>
       {showHostStage && (
         <section
           className={'tikora-live-host-stage arrangement-' + arrangementClass}
