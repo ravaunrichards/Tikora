@@ -1026,15 +1026,9 @@ function App() {
       if (context) recordTikoraLiveDiagnostic('reconnected', context, { stage: 'livekit_room_event' })
       if (activeRoom?.id) void refreshLiveParticipants(activeRoom.id)
     }
-    const onDisconnected = (reason?: unknown) => {
-      setLiveConnectionStatus('disconnected')
-      const context = liveDiagnosticRef.current
-      if (context) recordTikoraLiveDiagnostic('participant_disconnected', context, {
-        stage: 'livekit_disconnected_event',
-        disconnectReason: reason == null ? 'unknown' : String(reason),
-        pageVisible: !document.hidden,
-      })
-    }
+    // connectToTikoraRoom already records the LiveKit disconnect reason.
+    // Keep this handler focused on updating the connection UI to avoid duplicate events.
+    const onDisconnected = () => setLiveConnectionStatus('disconnected')
     liveKitRoom.on(RoomEvent.Reconnecting, onReconnecting)
     liveKitRoom.on(RoomEvent.Reconnected, onReconnected)
     liveKitRoom.on(RoomEvent.Disconnected, onDisconnected)
