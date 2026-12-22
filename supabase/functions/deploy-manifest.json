@@ -18,5 +18,6 @@
   "paypal-webhook",
   "paypal-public-config",
   "render-admin-control",
-  "livekit-test-session"
+  "livekit-test-session",
+  "system-diagnostics"
 ]
