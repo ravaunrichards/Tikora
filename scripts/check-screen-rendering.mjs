@@ -27,12 +27,13 @@ for (const screen of screens) {
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><App /></AppErrorBoundary>'), 'The whole application must be protected by a root error boundary.')
 assert.ok(main.includes("import RootErrorRecovery from './RootErrorRecovery'") && main.includes('<RootErrorRecovery diagnosticId={this.state.diagnosticId} onRetry={this.retry} />'), 'Root boundary must delegate to the standalone recovery component.')
 assert.ok(rootRecovery.includes('app-render-fallback') && rootRecovery.includes('Try again') && rootRecovery.includes('Reload Tikora'), 'Standalone root recovery must provide retry and reload actions.')
-assert.ok(rootRecovery.includes('Diagnostic reference:') && rootRecovery.includes('app-render-diagnostic'), 'Root recovery must expose a diagnostic reference without exposing error details.')
+assert.ok(!rootRecovery.includes('TIKORA RECOVERY') && !rootRecovery.includes('Diagnostic reference:'), 'Root render failures must not show visible recovery banners or diagnostic references.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own recovery boundary and safe exit action.')
-assert.ok(boundary.includes('screen-fallback-live') && boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must show an isolated retry and safe leave/end action.')
+assert.ok(boundary.includes('screen-fallback-live') && boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must retain safe retry and leave/end controls.')
+assert.ok(!boundary.includes('TIKORA DISPLAY RECOVERY') && !boundary.includes('This page could not be displayed'), 'Page boundaries must not show visible recovery messages.')
 assert.ok(app.includes("import ScreenRenderBoundary from './ScreenRenderBoundary'"), 'Screen error boundary must be imported.')
 assert.ok(renderer.includes('<ScreenRenderBoundary key={screen} screen={screen}>'), 'Every page must render inside an error boundary.')
-for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'This page could not be displayed', 'Return to Home', 'Reload Tikora']) {
+for (const required of ['getDerivedStateFromError', 'componentDidCatch', 'Return to Home', 'Reload Tikora']) {
   assert.ok(boundary.includes(required), `Missing visible page recovery behavior: ${required}`)
 }
 for (const required of ['diagnosticId', 'sessionStorage', 'componentDidCatch', 'tikora:render-diagnostics']) {
@@ -42,6 +43,7 @@ for (const required of ['diagnosticId', 'sessionStorage', 'this.props.screen', '
   assert.ok(boundary.includes(required), `Page recovery is missing screen-specific diagnostics/retry behavior: ${required}`)
 }
 const styles = readFileSync('src/styles.css', 'utf8')
-assert.ok(styles.includes('.screen-render-fallback-actions') && styles.includes('.screen-fallback-diagnostic'), 'Page-level recovery actions must have responsive layout styles.')
+assert.ok(styles.includes('.screen-render-fallback-actions'), 'Page-level safe actions must have responsive layout styles.')
 assert.equal(packageJson.scripts['check:screen-rendering'], 'node scripts/check-screen-rendering.mjs')
-console.log(`Verified ${screens.length} Tikora destinations have page recovery and root render failures display retryable diagnostics.`)
+assert.ok(!app.includes('Your LIVE session remains open. Core microphone, camera, gifts and exit controls are available.'), 'LIVE room must not display the recovery message.')
+console.log(`Verified ${screens.length} Tikora destinations retain safe render-error controls without visible recovery messaging.`)
