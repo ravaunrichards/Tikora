@@ -6,6 +6,8 @@ const supabaseClient = readFileSync(new URL('../src/lib/supabase.ts', import.met
 const paypal = readFileSync(new URL('../supabase/functions/_shared/paypal.ts', import.meta.url), 'utf8')
 const providerConfig = readFileSync(new URL('../supabase/functions/_shared/provider-config.ts', import.meta.url), 'utf8')
 const livekitToken = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
+const livekitShared = readFileSync(new URL('../supabase/functions/_shared/livekit.ts', import.meta.url), 'utf8')
+const meetwave = readFileSync(new URL('../supabase/functions/meetwave-api/index.ts', import.meta.url), 'utf8')
 const livekitParticipants = readFileSync(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8')
 const livekitHealth = readFileSync(new URL('../supabase/functions/tikora-provider-health/index.ts', import.meta.url), 'utf8')
 const livekitCleanup = readFileSync(new URL('../supabase/functions/cleanup-stale-live-rooms/index.ts', import.meta.url), 'utf8')
@@ -31,8 +33,16 @@ assert.match(supabaseClient, /VITE_SUPABASE_PUBLISHABLE_KEY \|\| import\.meta\.e
 assert.match(paypal, /isPlaceholderCredential\(clientId\)/)
 assert.match(paypal, /isPlaceholderCredential\(clientSecret\)/)
 assert.match(paypal, /requireWebhook && isPlaceholderCredential\(webhookId\)/)
-assert.match(livekitToken, /isPlaceholderCredential\(livekitApiKey\)/)
-assert.match(livekitToken, /isPlaceholderCredential\(livekitApiSecret\)/)
+assert.match(livekitShared, /isPlaceholderCredential\(apiKey\)/)
+assert.match(livekitShared, /isPlaceholderCredential\(apiSecret\)/)
+assert.match(livekitToken, /getLiveKitProviderConfig\(\)/)
+assert.match(livekitToken, /createLiveKitRoomService\(liveKitConfig\)/)
+assert.match(meetwave, /getLiveKitProviderConfig\(\)/)
+assert.match(meetwave, /createLiveKitRoomService\(config\)/)
+assert.match(meetwave, /from '\.\.\/\_shared\/livekit\.ts'/)
+assert.match(livekitToken, /from '\.\.\/\_shared\/livekit\.ts'/)
+assert.doesNotMatch(livekitToken, /function liveKitHttpUrl\(/, 'LIVE token service must use shared URL normalization.')
+assert.doesNotMatch(meetwave, /function normalizeHttpUrl\(/, 'MeetWave must use shared URL normalization.')
 for (const [name, source] of [
   ['participant management', livekitParticipants], ['provider health', livekitHealth],
   ['stale-room cleanup', livekitCleanup], ['recording', livekitRecording],
@@ -70,7 +80,6 @@ assert.match(env, /^LIVEKIT_API_SECRET=replace-with-provider-secret-not-committe
 assert.doesNotMatch(env, /^LIVEKIT_API_(?:KEY|SECRET)=(?!replace-with-provider-secret-not-committed$).+$/m,
   'LiveKit provider credentials must never be committed to .env.example.')
 for (const [name, source] of [
-  ['token issuance', livekitToken],
   ['participant management', livekitParticipants],
   ['provider health', livekitHealth],
   ['stale-room cleanup', livekitCleanup],
@@ -90,5 +99,10 @@ for (const [name, source] of [
       name + ' must pass an HTTP(S) URL to RoomServiceClient.')
   }
 }
-assert.match(livekitToken, /new RoomServiceClient\(liveKitHttpUrl\(livekitUrlRaw\)/)
+assert.match(livekitShared, /new RoomServiceClient\(config\.httpUrl, config\.apiKey, config\.apiSecret\)/)
+assert.match(livekitShared, /export function liveKitHttpUrl\(value: string\)/)
+assert.match(livekitShared, /export function liveKitWebSocketUrl\(value: string\)/)
+assert.match(livekitShared, /export function getLiveKitProviderConfig\(\)/)
+assert.match(livekitShared, /LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET/)
+console.log('Verified LIVE and MeetWave use one canonical LiveKit provider configuration and isolated room-service clients.')
 console.log('Verified LiveKit browser WSS URLs are normalized to HTTPS for server-side RoomServiceClient calls.')
