@@ -3484,6 +3484,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid .tikora-live-video-tile:not(:first-child) { min-height: 90px; }
 .tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid .tikora-live-video-tile:first-child { grid-column: 2; grid-row: span 2; }
 @media (max-width: 640px) {
   .tikora-live-host-stage[data-arrangement="Trio"],
   .tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid,
