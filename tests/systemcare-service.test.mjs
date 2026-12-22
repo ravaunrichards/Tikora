@@ -40,7 +40,7 @@ test('requires a signed-in session before proxying diagnostics', async () => {
 test('accepts only explicitly allowlisted diagnostic actions', async () => {
   const response = await createSystemCareHandler({ env })(request('/api/diagnostics', {
     method: 'POST',
-    headers: { authorization: 'Bearer user-session', 'content-type': 'application/json' },
+    headers: { authorization: 'Bearer user-session', apikey: 'public-test-key', 'content-type': 'application/json' },
     body: JSON.stringify({ action: 'repair' }),
   }))
   assert.equal(response.status, 400)
