@@ -31,7 +31,7 @@ const checks = [
   ['App captures room creation and activation stages', app.includes('database_room_created') && app.includes('room_activated') && app.includes('go_live_failed')],
   ['Admin Centre invokes the centralized diagnostic runner', dashboard.includes("functions.invoke('system-diagnostics'")],
   ['function is included in deploy manifest', manifest.includes('system-diagnostics')],
-  ['function uses gateway JWT verification', config.includes('[functions.system-diagnostics]') && /\[functions\.system-diagnostics\][\s\S]*?verify_jwt = true/.test(config)],
+  ['function validates user sessions and scheduled runs with a protected token', config.includes('[functions.system-diagnostics]') && /\[functions\.system-diagnostics\][\s\S]*?verify_jwt = false/.test(config) && edge.includes("request.headers.get('x-tikora-diagnostics-token')") && edge.includes('constantTimeEquals')],
 ]
 const failed = checks.filter(([, ok]) => !ok)
 for (const [name, ok] of checks) console.log((ok ? 'PASS ' : 'FAIL ') + name)
