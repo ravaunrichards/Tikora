@@ -266,19 +266,28 @@ async function checkRenderServices(): Promise<Check> {
     const payload = await response.json()
     const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.services) ? payload.services : []
     const services = rows.map((item: Record<string, unknown>) => (item.service && typeof item.service === 'object' ? item.service : item) as Record<string, unknown>)
-    const suspended = services.filter((service) => service.suspended === true || service.suspended === 'suspended').length
-    const healthPaths = services.map((service) => {
+    const normalizedRepo = (value: unknown) => typeof value === 'string' ? value.replace(/\\.git$/i, '').replace(/\\/$/, '').toLowerCase() : ''
+    const tikoraRepo = 'https://github.com/ravaunrichards/tikora'
+    const tikoraServices = services.filter((service) => normalizedRepo(service.repo) === tikoraRepo)
+    const suspended = tikoraServices.filter((service) => service.suspended === true || service.suspended === 'suspended').length
+    const healthPaths = tikoraServices.map((service) => {
       const details = (service.serviceDetails && typeof service.serviceDetails === 'object' ? service.serviceDetails : {}) as Record<string, unknown>
       const urlValue = typeof details.url === 'string' ? details.url : typeof service.url === 'string' ? service.url : ''
       const pathValue = typeof details.healthCheckPath === 'string' ? details.healthCheckPath : typeof service.healthCheckPath === 'string' ? service.healthCheckPath : ''
-      return { urlValue, pathValue }
-    }).filter((item) => item.urlValue && item.pathValue.startsWith('/') && !item.pathValue.startsWith('//'))
+      try {
+        const base = new URL(urlValue)
+        if (base.protocol !== 'https:' || !base.hostname.endsWith('.onrender.com')) return null
+        if (!pathValue.startsWith('/') || pathValue.startsWith('//')) return null
+        return { urlValue, pathValue }
+      } catch {
+        return null
+      }
+    }).filter((item): item is { urlValue: string; pathValue: string } => item !== null)
     let healthChecksPassed = 0
     let healthChecksFailed = 0
     for (const item of healthPaths) {
       try {
         const base = new URL(item.urlValue)
-        if (base.protocol !== 'https:' || !base.hostname.endsWith('.onrender.com')) continue
         const probe = new URL(item.pathValue, base)
         const result = await fetch(probe, { method: 'GET', signal: AbortSignal.timeout(8000), redirect: 'manual' })
         if (result.ok) healthChecksPassed++
@@ -287,24 +296,29 @@ async function checkRenderServices(): Promise<Check> {
         healthChecksFailed++
       }
     }
+    const scopeUnavailable = tikoraServices.length === 0 || healthPaths.length === 0
     const failed = suspended > 0 || healthChecksFailed > 0
+    const needsReview = failed || scopeUnavailable
     return {
       key: 'render_api_and_health', component: 'Render',
-      status: failed ? 'warning' : 'passed',
+      status: failed ? 'warning' : scopeUnavailable ? 'not_tested' : 'passed',
       severity: failed ? 'medium' : 'info',
       durationMs: Date.now() - started,
       message: failed
-        ? 'Render API authenticated, but at least one service is suspended or a configured health-check path failed.'
-        : 'Render API authentication succeeded and configured service health-check paths responded successfully.',
+        ? 'Render API authenticated, but at least one TIKORA service is suspended or a configured health-check path failed.'
+        : scopeUnavailable
+          ? 'Render API authenticated, but no TIKORA service with a valid configured health-check path was available to probe; service health is not verified.'
+          : 'Render API authentication succeeded and the configured health-check paths for TIKORA repository services responded successfully.',
       evidence: {
         servicesReturned: services.length,
-        suspendedServices: suspended,
+        tikoraRepositoryServices: tikoraServices.length,
+        suspendedTikoraServices: suspended,
         configuredHealthChecks: healthPaths.length,
         healthChecksPassed,
         healthChecksFailed,
-        scope: 'render_api_and_configured_health_paths',
+        scope: 'ravaunrichards/Tikora repository services only',
       },
-      recommendedAction: failed ? recommendation('render_api_and_health').rationale : undefined,
+      recommendedAction: needsReview ? recommendation('render_api_and_health').rationale : undefined,
     }
   } catch {
     return {
