@@ -468,12 +468,19 @@ function LiveKitLocalPreview({
   stickers: string[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [mediaDiagnostic, setMediaDiagnostic] = useState('')
   const stickerIcons = stickers.map((name) => creatorStickers.find((item) => item.name === name)?.icon ?? '').filter(Boolean)
 
   useEffect(() => {
     let disposed = false
     const attached = new Map<Track, HTMLMediaElement>()
     const cleanups = new Map<HTMLVideoElement, () => void>()
+    const report = (code: string, details: Record<string, unknown>) => {
+      if (disposed) return
+      const diagnostic = { code, roomState: room.state, ...details }
+      console.warn('[Tikora LIVE video diagnostic]', diagnostic)
+      setMediaDiagnostic(code)
+    }
 
     const attachPublication = (publication: { track?: Track | null }) => {
       const track = publication.track
@@ -491,18 +498,53 @@ function LiveKitLocalPreview({
           element.muted = true
           element.playsInline = true
           element.disablePictureInPicture = true
-          const retryPlayback = () => {
-            if (!disposed && element.isConnected) void element.play().catch(() => undefined)
-          }
           const mediaTrack = track.mediaStreamTrack
+          const snapshot = () => ({
+            trackSid: track.sid,
+            trackState: track.mediaStreamTrack?.readyState ?? 'unavailable',
+            trackMuted: track.mediaStreamTrack?.muted ?? null,
+            videoReadyState: element.readyState,
+            videoWidth: element.videoWidth,
+            videoHeight: element.videoHeight,
+            paused: element.paused,
+            muted: element.muted,
+            srcObjectPresent: Boolean(element.srcObject),
+          })
+          const retryPlayback = () => {
+            if (!disposed && element.isConnected) {
+              void element.play().then(() => {
+                if (element.videoWidth > 0 && element.videoHeight > 0) setMediaDiagnostic('')
+              }).catch((error: unknown) => {
+                const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
+                report('VIDEO_PLAY_REJECTED', { ...snapshot(), error: message })
+              })
+            }
+          }
+          const onMediaEvent = (event: Event) => {
+            if (event.type === 'error') {
+              report('VIDEO_ELEMENT_ERROR', { ...snapshot(), mediaErrorCode: element.error?.code ?? null, mediaErrorMessage: element.error?.message ?? null })
+            } else if (event.type === 'waiting' || event.type === 'stalled') {
+              report('VIDEO_MEDIA_' + event.type.toUpperCase(), snapshot())
+            } else if (event.type === 'playing' && element.videoWidth > 0 && element.videoHeight > 0) {
+              setMediaDiagnostic('')
+              console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_PLAYING', ...snapshot() })
+            }
+          }
           element.addEventListener('loadedmetadata', retryPlayback)
           element.addEventListener('canplay', retryPlayback)
           element.addEventListener('playing', retryPlayback)
+          element.addEventListener('waiting', onMediaEvent)
+          element.addEventListener('stalled', onMediaEvent)
+          element.addEventListener('error', onMediaEvent)
           mediaTrack?.addEventListener('unmute', retryPlayback)
+          mediaTrack?.addEventListener('ended', () => report('CAMERA_TRACK_ENDED', snapshot()), { once: true })
           cleanups.set(element, () => {
             element.removeEventListener('loadedmetadata', retryPlayback)
             element.removeEventListener('canplay', retryPlayback)
             element.removeEventListener('playing', retryPlayback)
+            element.removeEventListener('waiting', onMediaEvent)
+            element.removeEventListener('stalled', onMediaEvent)
+            element.removeEventListener('error', onMediaEvent)
             mediaTrack?.removeEventListener('unmute', retryPlayback)
           })
         }
@@ -510,13 +552,17 @@ function LiveKitLocalPreview({
         container.appendChild(element)
         attached.set(track, element)
         if (element instanceof HTMLVideoElement) {
-          // Do not cover the camera with a diagnostic overlay while mobile
-          // WebViews are still starting playback. Keep retrying silently.
-          void element.play().catch(() => undefined)
+          console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_TRACK_ATTACHED', trackSid: track.sid, trackState: track.mediaStreamTrack?.readyState, trackMuted: track.mediaStreamTrack?.muted })
+          void element.play().then(() => {
+            if (element.videoWidth > 0 && element.videoHeight > 0) setMediaDiagnostic('')
+          }).catch((error: unknown) => {
+            const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
+            report('VIDEO_PLAY_REJECTED', { trackSid: track.sid, trackState: track.mediaStreamTrack?.readyState, trackMuted: track.mediaStreamTrack?.muted, videoReadyState: element.readyState, videoWidth: element.videoWidth, videoHeight: element.videoHeight, paused: element.paused, error: message })
+          })
         }
-      } catch {
-        // The published track remains active; a later publication event or
-        // camera toggle will attach it again without replacing the LIVE stage.
+      } catch (error) {
+        const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
+        report('VIDEO_TRACK_ATTACH_FAILED', { trackSid: track.sid, trackState: track.mediaStreamTrack?.readyState, error: message })
       }
     }
 
@@ -540,6 +586,9 @@ function LiveKitLocalPreview({
     room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
     room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
     room.localParticipant.videoTrackPublications.forEach(attachPublication)
+    if (!room.localParticipant.videoTrackPublications.size) {
+      report('NO_LOCAL_VIDEO_PUBLICATION', { localParticipantIdentity: room.localParticipant.identity, roomState: room.state })
+    }
 
     return () => {
       disposed = true
@@ -557,6 +606,7 @@ function LiveKitLocalPreview({
 
   return <div className="livekit-local-preview" aria-label="Your live video preview">
     <div className="livekit-local-video-media" ref={containerRef} />
+    {mediaDiagnostic && <div className="livekit-video-diagnostic" role="status">Camera display diagnostic: {mediaDiagnostic}</div>}
     {(overlayText.trim() || stickerIcons.length > 0) && <div className="livekit-creator-overlays">
       {stickerIcons.map((icon, index) => <span className="livekit-creator-sticker" key={index}>{icon}</span>)}
       {overlayText.trim() && <span className={'livekit-creator-text overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText}</span>}
