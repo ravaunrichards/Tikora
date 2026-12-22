@@ -132,5 +132,6 @@ grant all on table
   public.tikora_system_diagnostic_checks,
   public.tikora_system_incidents,
   public.tikora_system_repair_plans,
+  public.tikora_system_repair_events,
   public.tikora_live_diagnostic_events
 to service_role;
