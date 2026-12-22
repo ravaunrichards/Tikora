@@ -16,6 +16,11 @@ type Props = {
   mode: string
   arrangement: string
   layout: string
+  multiGuestEnabled: boolean
+  seatCapacity: number
+  isHost: boolean
+  isCoHost: boolean
+  onInviteGuest: () => void
 }
 
 function findVideoTrack(room: Room, identity: string, local: boolean, mode: string): Track | null {
@@ -129,46 +134,93 @@ function VideoTile({ room, participant, local, mode }: {
   )
 }
 
-export default function TikoraLiveVideoStage({ room, participants, localIdentity, mode, arrangement, layout }: Props) {
+export default function TikoraLiveVideoStage({
+  room, participants, localIdentity, mode, arrangement, layout,
+  multiGuestEnabled, seatCapacity, isHost, isCoHost, onInviteGuest,
+}: Props) {
+  const hostParticipants = participants.filter((participant) => participant.role !== 'Guest')
+  const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
+  const coHostSessionActive = isCoHost || hostParticipants.some((participant) => participant.role === 'Co-host')
+  const showHostStage = !multiGuestEnabled || coHostSessionActive
+  const guestSeatCapacity = Math.max(0, seatCapacity - (coHostSessionActive ? 1 : 0))
+  const primaryHost = coHostSessionActive
+    ? undefined
+    : hostParticipants.find((participant) => participant.role === 'Host')
+      ?? hostParticipants.find((participant) => participant.id === localIdentity)
+  const orderedGuestStage = [
+    ...(primaryHost ? [primaryHost] : []),
+    ...guests,
+  ].slice(0, guestSeatCapacity)
   const layoutClass = layout.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   const arrangementClass = arrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  const visibleParticipants = participants.filter((participant) => participant.id)
-  const stageParticipants = visibleParticipants.length
-    ? visibleParticipants
-    : [{ id: localIdentity || 'local', name: 'You', initials: 'YO', role: 'Host', color: '' }]
-
-  if (mode === 'Audio only') {
-    return (
-      <section className="tikora-live-stage tikora-live-audio-stage" aria-label="Live audio participants">
-        {stageParticipants.map((participant) => (
-          <div className="tikora-live-audio-seat" key={participant.id}>
-            <span className="tikora-live-avatar" style={{ background: participant.color || 'linear-gradient(135deg,#4d5f93,#7b4d83)' }}>
-              {participant.initials || participant.name.slice(0, 2).toUpperCase()}
-            </span>
-            <strong>{participant.name}</strong>
-            <small>{participant.role}</small>
-          </div>
-        ))}
-      </section>
-    )
-  }
 
   return (
-    <section
-      className={'tikora-live-stage layout-' + layoutClass + ' arrangement-' + arrangementClass + (participants.some((participant) => participant.role === 'Co-host') ? ' has-cohosts' : '')}
-      aria-label="Live video participants"
-      data-layout={layout}
-      data-arrangement={arrangement}
-    >
-      {stageParticipants.map((participant) => (
-        <VideoTile
-          key={participant.id}
-          room={room}
-          participant={participant}
-          local={participant.id === localIdentity}
-          mode={mode}
-        />
-      ))}
-    </section>
+    <div className="tikora-live-stage" data-mode={mode}>
+      {showHostStage && (
+        <section
+          className={'tikora-live-host-stage arrangement-' + arrangementClass}
+          data-arrangement={arrangement}
+          aria-label="Host and co-host video stage"
+        >
+          {hostParticipants.map((participant) => (
+            <VideoTile
+              key={participant.id}
+              room={room}
+              participant={participant}
+              local={participant.id === localIdentity}
+              mode={mode}
+            />
+          ))}
+          {hostParticipants.length === 0 && (
+            <div className="tikora-live-stage-empty" role="status">Waiting for the host video stream…</div>
+          )}
+        </section>
+      )}
+      {multiGuestEnabled && (
+        <section
+          className={'tikora-live-guest-stage layout-' + layoutClass}
+          data-layout={layout}
+          aria-label={layout + ' Multi-Guest participant stage'}
+        >
+          <div className="tikora-live-guest-heading">
+            <strong>MULTI-GUEST · {layout.toUpperCase()}</strong>
+            <span>{orderedGuestStage.length} / {guestSeatCapacity} seats</span>
+          </div>
+          <div className="tikora-live-guest-grid">
+            {Array.from({ length: guestSeatCapacity }, (_, index) => {
+              const participant = orderedGuestStage[index]
+              if (!participant) {
+                return (
+                  <button
+                    type="button"
+                    className="stage-tile guest-seat-empty"
+                    key={'empty-' + layout + '-' + index}
+                    onClick={onInviteGuest}
+                    disabled={!isHost}
+                    aria-label={'Seat ' + (index + 1) + ' available'}
+                  >
+                    <span className="guest-seat-empty-plus">＋</span>
+                    <strong>Seat {index + 1}</strong>
+                    <small>{isHost ? 'Invite a guest' : 'Available seat'}</small>
+                  </button>
+                )
+              }
+              return (
+                <VideoTile
+                  key={participant.id}
+                  room={room}
+                  participant={participant}
+                  local={participant.id === localIdentity}
+                  mode={mode}
+                />
+              )
+            })}
+          </div>
+        </section>
+      )}
+      {!showHostStage && !multiGuestEnabled && (
+        <div className="tikora-live-stage-empty" role="status">Waiting for participants to connect…</div>
+      )}
+    </div>
   )
 }
