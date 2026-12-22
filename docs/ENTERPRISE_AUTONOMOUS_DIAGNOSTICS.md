@@ -21,7 +21,7 @@ This change extends the existing Admin Centre diagnostics instead of creating a 
 ## Check semantics
 
 - passed: an attempted check returned the expected result.
-- warning: the provider is reachable but needs operator review, or drift has been detected.
+- warning: the provider is reachable but needs operator review, or drift has persisted beyond its configured grace period. A missing LiveKit room inside the five-minute host reconnect window is recorded as evidence but does not open an incident.
 - failed: a tested operation returned a failure.
 - not_tested: the check could not run because its prerequisite was unavailable.
 
