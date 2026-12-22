@@ -3282,3 +3282,29 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   letter-spacing: .15px;
   backdrop-filter: blur(8px);
 }
+
+
+/* Root-level recovery is a standalone document state, not an overlay. */
+.app-render-fallback {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 24px;
+  color: #f8f9ff;
+  background: #090b18;
+}
+.app-render-fallback-card {
+  width: min(100%, 520px);
+  padding: clamp(22px, 5vw, 36px);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 20px;
+  background: #111528;
+  box-shadow: 0 20px 70px rgba(0,0,0,.32);
+}
+.app-render-fallback-card h1 { margin: 8px 0 12px; font-size: clamp(24px, 5vw, 34px); line-height: 1.15; }
+.app-render-fallback-card p { color: #c5c9d8; line-height: 1.55; }
+.app-render-diagnostic { overflow-wrap: anywhere; font-size: 13px; }
+.app-render-fallback-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }

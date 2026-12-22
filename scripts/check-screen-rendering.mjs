@@ -24,8 +24,8 @@ for (const screen of screens) {
   assert.ok(routeCondition, `Screen "${screen}" must have a page renderer or explicit component binding.`)
 }
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><App /></AppErrorBoundary>'), 'The whole application must be protected by a root error boundary.')
-assert.ok(main.includes('if (this.state.hasError) return null'), 'Root recovery must remain non-overlay; isolate recoverable page and LIVE failures below the root.')
-assert.ok(!main.includes('TIKORA RECOVERY'), 'The removed full-screen root recovery overlay must stay absent.')
+assert.ok(main.includes('app-render-fallback') && main.includes('Try again') && main.includes('Reload Tikora'), 'Root render failures must show a standalone recovery page with retry and reload actions.')
+assert.ok(main.includes('Diagnostic reference:') && main.includes('app-render-diagnostic'), 'Root recovery must expose a diagnostic reference without exposing error details.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'The LIVE room overlay must have its own recovery boundary and safe exit action.')
 assert.ok(boundary.includes('screen-fallback-live') && boundary.includes('this.props.onExit') && boundary.includes('this.props.exitLabel'), 'LIVE render failures must show an isolated retry and safe leave/end action.')
 assert.ok(app.includes("import ScreenRenderBoundary from './ScreenRenderBoundary'"), 'Screen error boundary must be imported.')
