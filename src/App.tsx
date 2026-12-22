@@ -6997,7 +6997,7 @@ function App() {
                 </div>)}
               </div>
               
-              {(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host') && (activeRoom.mode === 'Audio only' ? (
+              {(activeRoom.mode === 'Audio only' ? (
                 <section className="audio-only-live-stage" aria-label="Audio-only LIVE participant seats">
                   <div className="audio-only-seat-list">
                     {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').map((participant) => (
@@ -7070,7 +7070,7 @@ function App() {
                       const guestCount = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+').length
                       return coHostSessionActive
                         ? Math.min(guestCount, Math.max(0, capacity - 1)) + ' / ' + Math.max(0, capacity - 1) + ' guest seats'
-                        : Math.min(guestCount + 1, capacity) + ' / ' + capacity + ' total seats'
+                        : Math.min(guestCount, capacity) + ' / ' + capacity + ' guest seats'
                     })()}</span>
                   </div>
                   <div className="multi-guest-stage-grid">
@@ -7078,13 +7078,11 @@ function App() {
                       const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
                       const totalSeatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
                       const seatCapacity = coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity
-                      const primaryHost = coHostSessionActive ? undefined : (participants.find((participant) => participant.role === 'Host')
-                        ?? (activeRoom.isMine ? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest') : undefined))
+                      // The primary host is rendered in the main LIVE stage above. Keep this
+                      // grid dedicated to guest seats so Multi-Guest cannot replace
+                      // or duplicate the host camera preview.
                       const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
-                      const orderedParticipants = [
-                        ...(primaryHost ? [primaryHost] : []),
-                        ...guests,
-                      ].slice(0, seatCapacity)
+                      const orderedParticipants = guests.slice(0, seatCapacity)
 
                       return Array.from({ length: seatCapacity }, (_, index) => {
                         const participant = orderedParticipants[index]
@@ -7136,7 +7134,7 @@ function App() {
                     const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
                     return coHostSessionActive
                       ? guestCount + ' independent Multi-Guest participants · Co-Hosts remain on their own host stage'
-                      : Math.min(guestCount + 1, capacity) + ' LIVE participants · one ' + layout + ' layout'
+                      : guestCount + ' guest participants · host remains on the main LIVE stage · ' + layout
                   })()}</div>
                 : activeRoom.mode === 'Audio only'
                   ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · {participants.filter((participant) => participant.role === 'Guest').length} guest participants</div>
