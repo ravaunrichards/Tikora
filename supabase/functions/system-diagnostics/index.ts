@@ -487,11 +487,23 @@ Deno.serve(async (request: Request) => {
     if (!LIVE_EVENT_KEYS.has(eventKey)) return json({ error: 'Unsupported LIVE diagnostic event.' }, 400)
     if (!uuidPattern.test(clientSessionId)) return json({ error: 'A valid client session ID is required.' }, 400)
     if (roomId && !uuidPattern.test(roomId)) return json({ error: 'Invalid room ID.' }, 400)
-    const { count, error: countError } = await admin.from('tikora_live_diagnostic_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('client_session_id', clientSessionId)
-    if (countError) return json({ error: 'Client diagnostic rate limit could not be checked.' }, 503)
-    if ((count ?? 0) >= 40) return json({ error: 'Too many diagnostic events for this LIVE attempt.' }, 429)
+    if (roomId) {
+      const { data: room, error: roomError } = await admin.from('live_rooms')
+        .select('host_id')
+        .eq('id', roomId)
+        .maybeSingle()
+      if (roomError) return json({ error: 'LIVE room ownership could not be verified.' }, 503)
+      if (!room || room.host_id !== auth.user.id) return json({ error: 'LIVE diagnostic room is not owned by this account.' }, 403)
+    }
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+    const [sessionLimit, actorLimit] = await Promise.all([
+      admin.from('tikora_live_diagnostic_events').select('id', { count: 'exact', head: true }).eq('client_session_id', clientSessionId),
+      admin.from('tikora_live_diagnostic_events').select('id', { count: 'exact', head: true }).eq('actor_id', auth.user.id).gte('occurred_at', tenMinutesAgo),
+    ])
+    if (sessionLimit.error || actorLimit.error) return json({ error: 'Client diagnostic rate limit could not be checked.' }, 503)
+    if ((sessionLimit.count ?? 0) >= 40 || (actorLimit.count ?? 0) >= 300) {
+      return json({ error: 'Too many diagnostic events. Try again later.' }, 429)
+    }
     const { error } = await admin.from('tikora_live_diagnostic_events').insert({
       actor_id: auth.user.id,
       client_session_id: clientSessionId,
