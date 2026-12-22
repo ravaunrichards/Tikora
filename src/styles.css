@@ -3501,3 +3501,6 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid,
   .tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Audio-only LIVE keeps participant tiles and status visible without video canvases. */
+.tikora-live-audio-stage .tikora-live-video-placeholder { min-height: 150px; }
