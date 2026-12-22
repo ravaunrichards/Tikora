@@ -234,12 +234,14 @@ async function checkLiveRoomConsistency(
   return {
     key: 'live_room_consistency',
     component: 'LIVE',
-    status: missing.length ? 'warning' : 'passed',
-    severity: missing.length ? 'medium' : 'info',
+    status: olderThanReconnectGrace > 0 ? 'warning' : 'passed',
+    severity: olderThanReconnectGrace > 0 ? 'medium' : 'info',
     durationMs: Date.now() - started,
-    message: missing.length
-      ? 'Some database LIVE rooms are absent from the LiveKit inventory. Review their age and host reconnect state; no rooms were modified.'
-      : 'All database LIVE rooms in the checked sample exist in the LiveKit inventory.',
+    message: olderThanReconnectGrace > 0
+      ? 'Some database LIVE rooms remain absent from the LiveKit inventory beyond the five-minute host reconnect grace. Review provider state; no rooms were modified.'
+      : missing.length
+        ? 'Some database LIVE rooms are absent from the LiveKit inventory but remain within the five-minute host reconnect grace. No incident is opened for this temporary window.'
+        : 'All database LIVE rooms in the checked sample exist in the LiveKit inventory.',
     evidence: {
       databaseLiveRoomsChecked: data?.length ?? 0,
       providerRooms: roomNames.size,
@@ -247,7 +249,7 @@ async function checkLiveRoomConsistency(
       missingOlderThanFiveMinuteGrace: olderThanReconnectGrace,
       sampleLimit: 200,
     },
-    recommendedAction: missing.length ? recommendation('live_room_consistency').rationale : undefined,
+    recommendedAction: olderThanReconnectGrace > 0 ? recommendation('live_room_consistency').rationale : undefined,
   }
 }
 
