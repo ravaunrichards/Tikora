@@ -25,6 +25,36 @@ function safeMessage(value: unknown) {
     .slice(0, 240)
 }
 
+async function invokeSystemCare(action: 'run' | 'incidents') {
+  if (!supabase) throw new Error('Supabase client is not configured.')
+  const serviceUrlValue = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim()
+  const serviceUrl = serviceUrlValue.endsWith('/') ? serviceUrlValue.slice(0, -1) : serviceUrlValue
+  if (!serviceUrl) {
+    const { data, error } = await supabase.functions.invoke('system-diagnostics', { body: { action } })
+    if (error) throw error
+    return data
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+  if (sessionError) throw sessionError
+  const accessToken = sessionData.session?.access_token
+  const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
+  if (!accessToken || !publicKey) throw new Error('A verified Tikora session and public Supabase key are required.')
+
+  const response = await fetch(serviceUrl + '/api/diagnostics', {
+    method: 'POST',
+    headers: {
+      authorization: 'Bearer ' + accessToken,
+      apikey: publicKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ action }),
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'SystemCare request failed with HTTP ' + response.status + '.')
+  return payload
+}
+
 export default function DiagnosticsCentre() {
   const [checks, setChecks] = useState<Check[]>([])
   const [running, setRunning] = useState(false)
@@ -103,9 +133,33 @@ export default function DiagnosticsCentre() {
       }
 
       if (authenticatedUserId && supabase) {
+        const systemCareUrlValue = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim()
+        const systemCareUrl = systemCareUrlValue.endsWith('/') ? systemCareUrlValue.slice(0, -1) : systemCareUrlValue
+        if (systemCareUrl) {
+          try {
+            const health = await fetch(systemCareUrl + '/health', { cache: 'no-store' })
+            const healthData = await health.json().catch(() => ({}))
+            add({
+              id: 'systemcare-render-service',
+              label: 'TIKORA SystemCare · Render service',
+              status: health.ok && healthData.status === 'ready' ? 'passed' : 'failed',
+              detail: health.ok && healthData.status === 'ready'
+                ? 'Dedicated SystemCare gateway is reachable and configured.'
+                : 'SystemCare gateway is not ready (HTTP ' + health.status + '). Check its Render environment and deployment.',
+            })
+          } catch (error) {
+            add({ id: 'systemcare-render-service', label: 'TIKORA SystemCare · Render service', status: 'failed', detail: safeMessage(error) })
+          }
+        } else {
+          add({
+            id: 'systemcare-render-service',
+            label: 'TIKORA SystemCare · Render service',
+            status: 'warning',
+            detail: 'VITE_SYSTEMCARE_URL is not configured. The legacy Supabase diagnostics route is being used as a compatibility fallback.',
+          })
+        }
         try {
-          const { data, error } = await supabase.functions.invoke('system-diagnostics', { body: { action: 'run' } })
-          if (error) throw error
+          const data = await invokeSystemCare('run')
           const central = data as {
             runId?: string
             checks?: Array<{ key: string; component: string; status: string; message: string; severity: string; evidence?: Record<string, unknown> }>
@@ -128,8 +182,8 @@ export default function DiagnosticsCentre() {
           }
           setIncidents(central.incidents ?? [])
           setRepairPlans(central.repairPlans ?? [])
-          const { data: ledger, error: ledgerError } = await supabase.functions.invoke('system-diagnostics', { body: { action: 'incidents' } })
-          if (!ledgerError && ledger) {
+          const ledger = await invokeSystemCare('incidents')
+          if (ledger) {
             setIncidents(ledger.incidents ?? [])
             setRepairPlans(ledger.repairPlans ?? [])
             setLiveEvents((ledger.liveEvents ?? []).slice(0, 30))
