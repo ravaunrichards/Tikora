@@ -12,13 +12,31 @@ export async function refreshTikoraAccessToken(): Promise<string> {
   return refreshAccessToken()
 }
 
+function isInvalidRefreshTokenError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { message?: unknown; code?: unknown; status?: unknown }
+  const message = typeof value.message === 'string' ? value.message : ''
+  const code = typeof value.code === 'string' ? value.code : ''
+  return code === 'refresh_token_not_found'
+    || (Number(value.status) === 400 && /invalid refresh token|refresh token not found/i.test(message))
+}
+
 async function refreshAccessToken(): Promise<string> {
   const client = supabase
   if (!client) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       const refreshed = await client.auth.refreshSession()
-      if (refreshed.error || !refreshed.data.session?.access_token) {
+      if (refreshed.error) {
+        if (isInvalidRefreshTokenError(refreshed.error)) {
+          // The stored refresh token no longer exists on the Auth server. Clear
+          // only this browser/device session; never revoke the user's other sessions.
+          await client.auth.signOut({ scope: 'local' })
+          throw new Error('Your Tikora session expired or was invalidated. This device session was safely reset. Sign in again to continue.')
+        }
+        throw new Error('Tikora could not refresh your session. Check your connection and try again.')
+      }
+      if (!refreshed.data.session?.access_token) {
         throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen LIVE.')
       }
       return refreshed.data.session.access_token
