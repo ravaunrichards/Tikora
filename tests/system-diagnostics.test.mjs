@@ -45,7 +45,12 @@ test('LIVE room consistency honors the five-minute host reconnect grace', () => 
 })
 
 test('repair audit events are append-only and cannot be updated or deleted', () => {
-  assert.match(migration, /create trigger tikora_system_repair_events_append_only[\\s\\S]*before update or delete on public\.tikora_system_repair_events/i)
-  assert.match(migration, /grant select, insert on table public\.tikora_system_repair_events to service_role/i)
-  assert.doesNotMatch(migration, /grant all on table[\\s\\S]*tikora_system_repair_events[\\s\\S]*to service_role/i)
+  assert.ok(migration.includes('as $tiko_repair_audit
+))
+  assert.ok(migration.includes('$tiko_repair_audit$;'))
+  assert.ok(migration.includes('create trigger tikora_system_repair_events_append_only'))
+  assert.ok(migration.includes('before update or delete on public.tikora_system_repair_events'))
+  assert.ok(migration.includes('grant select, insert on table public.tikora_system_repair_events to service_role'))
+  const serviceRoleGrantBlocks = [...migration.matchAll(/grant all on table([\s\S]*?)to service_role;/gi)]
+  assert.ok(serviceRoleGrantBlocks.every(([, tables]) => !tables.includes('tikora_system_repair_events')))
 })
