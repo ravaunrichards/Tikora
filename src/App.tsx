@@ -1031,11 +1031,8 @@ function App() {
       const context = liveDiagnosticRef.current
       if (context) recordTikoraLiveDiagnostic('participant_disconnected', context, {
         stage: 'livekit_disconnected_event',
-        reason: reason == null ? 'unknown' : String(reason),
-        activeRoomId: activeRoom?.id ?? null,
-        activeRoomIsHost: activeRoom?.isMine ?? null,
-        documentHidden: document.hidden,
-        pageVisibility: document.visibilityState,
+        disconnectReason: reason == null ? 'unknown' : String(reason),
+        pageVisible: !document.hidden,
       })
     }
     liveKitRoom.on(RoomEvent.Reconnecting, onReconnecting)
@@ -1055,8 +1052,6 @@ function App() {
       if (context) recordTikoraLiveDiagnostic('visibility_hidden', context, {
         stage,
         pageVisible: !document.hidden,
-        pageVisibility: document.visibilityState,
-        activeRoomId: activeRoom?.id ?? null,
       })
     }
     const onVisibilityChange = () => {
