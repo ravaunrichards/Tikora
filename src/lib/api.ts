@@ -16,6 +16,7 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
     }
     const edgeFunctions: Record<string, string> = {
       '/v1/live/token': 'livekit-token',
+      '/v1/meetwave': 'meetwave-api',
       '/v1/commerce/checkout/orders': 'paypal-create-order',
       '/v1/commerce/checkout/capture': 'paypal-capture-order',
       '/v1/commerce/paypal/public-config': 'paypal-public-config',
