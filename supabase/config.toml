@@ -75,3 +75,7 @@ verify_jwt = true
 [functions.audio-catalog-api]
 # Handler validates the Supabase user JWT and checks database-backed admin privileges.
 verify_jwt = true
+
+[functions.system-diagnostics]
+# The handler verifies the caller JWT; run and incident views require Super Admin.
+verify_jwt = true
