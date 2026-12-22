@@ -15,20 +15,17 @@ if (Capacitor.isNativePlatform()) {
   void StatusBar.setBackgroundColor({ color: '#090b18' }).catch(() => undefined)
 }
 
-type AppErrorState = { hasError: boolean; diagnosticId: string | null }
+type AppErrorState = { hasError: boolean }
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState> {
-  state: AppErrorState = { hasError: false, diagnosticId: null }
+  state: AppErrorState = { hasError: false }
 
   static getDerivedStateFromError(): Partial<AppErrorState> {
     return { hasError: true }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    const diagnosticId = `TK-${Date.now().toString(36).toUpperCase()}`
-    this.setState({ diagnosticId })
     const report = {
-      id: diagnosticId,
       occurredAt: new Date().toISOString(),
       screen: window.location.pathname,
       errorName: error.name || 'Error',
@@ -38,7 +35,8 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
       appVersion: import.meta.env.VITE_APP_VERSION || 'unknown',
     }
 
-    // Device-local diagnostic trail only; never store tokens or user content.
+    // Device-local diagnostics contain the underlying exception, not a
+    // user-facing diagnostic code or full-screen error message.
     try {
       const key = 'tikora:render-diagnostics'
       const previous = JSON.parse(sessionStorage.getItem(key) || '[]')
@@ -51,11 +49,11 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
     console.error('[Tikora] Root render failure', report)
   }
 
-  retry = () => this.setState({ hasError: false, diagnosticId: null })
+  retry = () => this.setState({ hasError: false })
 
   render() {
     if (this.state.hasError) {
-      return <RootErrorRecovery diagnosticId={this.state.diagnosticId} onRetry={this.retry} />
+      return <RootErrorRecovery onRetry={this.retry} />
     }
     return this.props.children
   }

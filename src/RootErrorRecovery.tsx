@@ -1,13 +1,11 @@
 type RootErrorRecoveryProps = {
-  diagnosticId: string | null
   onRetry: () => void
 }
 
 /**
- * The root error boundary records diagnostics in main.tsx. Do not render a
- * full-screen recovery panel over the app or interrupt the LIVE entry flow.
- * A root render error remains visible in the device console and local
- * diagnostic trail; this component intentionally renders no UI.
+ * Do not replace the app or LIVE experience with a generic full-screen error.
+ * The underlying exception remains available in the device console and the
+ * local diagnostic trail, without displaying a diagnostic code to viewers.
  */
 export default function RootErrorRecovery(_props: RootErrorRecoveryProps): null {
   return null
