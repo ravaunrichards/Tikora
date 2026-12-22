@@ -3,20 +3,18 @@ import { supabase } from './supabase'
 const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 
-type AuthSession = NonNullable<Awaited<ReturnType<NonNullable<typeof supabase>['auth']['getSession']>>['data']['session']>
-
 async function getAccessToken(forceRefresh = false): Promise<string> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   const current = await supabase.auth.getSession()
   if (current.error) throw new Error('Tikora could not verify your session. Please sign in again.')
-  let session = current.data.session as AuthSession | null
+  let session = current.data.session
   const expiresAt = session?.expires_at ? session.expires_at * 1000 : 0
   if (forceRefresh || !session?.access_token || !expiresAt || expiresAt <= Date.now() + 60_000) {
     const refreshed = await supabase.auth.refreshSession()
     if (refreshed.error || !refreshed.data.session?.access_token) {
       throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen MeetWave.')
     }
-    session = refreshed.data.session as AuthSession
+    session = refreshed.data.session
   }
   if (!session?.access_token) {
     throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen MeetWave.')
