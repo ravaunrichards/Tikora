@@ -37,3 +37,15 @@ test('scheduled diagnostics is disabled until explicitly enabled and uses a secr
   assert.match(workflow, /x-tikora-diagnostics-token/)
   assert.doesNotMatch(workflow, /SUPABASE_SERVICE_ROLE_KEY/)
 })
+
+test('LIVE room consistency honors the five-minute host reconnect grace', () => {
+  assert.match(edge, /const olderThanReconnectGrace = missing\.filter/)
+  assert.match(edge, /status: olderThanReconnectGrace > 0 \? 'warning' : 'passed'/)
+  assert.match(edge, /within the five-minute host reconnect grace/)
+})
+
+test('repair audit events are append-only and cannot be updated or deleted', () => {
+  assert.match(migration, /create trigger tikora_system_repair_events_append_only[\\s\\S]*before update or delete on public\.tikora_system_repair_events/i)
+  assert.match(migration, /grant select, insert on table public\.tikora_system_repair_events to service_role/i)
+  assert.doesNotMatch(migration, /grant all on table[\\s\\S]*tikora_system_repair_events[\\s\\S]*to service_role/i)
+})
