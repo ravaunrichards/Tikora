@@ -31,7 +31,7 @@ test('scheduled diagnostics requires a separate constant-time token and never re
 })
 
 test('scheduled diagnostics is disabled until explicitly enabled and uses a secret header', () => {
-  assert.match(workflow, /cron: '.*15 \\* \\* \\* \\*'/)
+  assert.ok(workflow.includes("cron: '*/15 * * * *'"))
   assert.match(workflow, /TIKORA_DIAGNOSTICS_SCHEDULED_ENABLED == 'true'/)
   assert.match(workflow, /secrets\.TIKORA_DIAGNOSTICS_CRON_TOKEN/)
   assert.match(workflow, /x-tikora-diagnostics-token/)
