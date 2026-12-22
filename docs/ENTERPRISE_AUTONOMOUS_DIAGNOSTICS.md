@@ -50,3 +50,19 @@ Before execution is added, every action must have:
 ## Current verification boundary
 
 This PR's CI validates the schema, API authorization contract, event allowlist, source wiring, migration ordering and normal repository tests. Production browser-media behavior still requires a real signed-in browser test with a host and a separate viewer. The diagnostic runner never claims otherwise.
+
+
+## Verified production baseline — 22 December 2026
+
+The connected LiveKit project logs for three recent production Go Live attempts showed:
+- token endpoint requests returned HTTP 200;
+- the participant joined the LiveKit room using WebRTC/UDP;
+- camera and microphone tracks were successfully published;
+- the participant then left with LiveKit reason `CLIENT_INITIATED`;
+- the room later closed because no participants remained.
+
+These observations rule out a universal token-endpoint, server API authentication, or camera/microphone publishing failure for those three attempts. They do **not** identify the browser action that initiated the disconnect. The added client lifecycle events are intended to correlate the next attempt with Go Live stage, route/session resets, page visibility and the app's explicit disconnect methods. Until that evidence is captured from a reproduced production attempt, the root cause remains open.
+
+The active Render unified full-stack/backend/frontend services track `feat/tikora-three-unified-services`; the separate `tikora-main` static site tracks `main`. The deployed unified-services commit inspected during this investigation had the same Git tree and identical hashes for the core LIVE and diagnostics files as the inspected `main` commit. The deployment workflow deliberately skips independent branches, so branch alignment must be reviewed separately before any future main-only deployment is described as a deployment of every Render service.
+
+The repository contains `audio-asset-access` and `audio-catalog-api`, but the production Supabase function inventory did not list them. Supabase function logs recorded `OPTIONS 404` for `audio-catalog-api`; the branch adds both functions to the function deploy manifest and makes CI enforce complete manifest coverage. This is an integration/deployment gap, separate from the LiveKit disconnect investigation.
