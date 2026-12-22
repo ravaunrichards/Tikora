@@ -19,5 +19,7 @@
   "paypal-public-config",
   "render-admin-control",
   "livekit-test-session",
-  "system-diagnostics"
+  "system-diagnostics",
+  "audio-asset-access",
+  "audio-catalog-api"
 ]
