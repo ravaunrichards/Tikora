@@ -575,8 +575,15 @@ function LiveKitLocalPreview({
         video.addEventListener('error', onMediaEvent)
         const onTrackEnded = () => report('CAMERA_TRACK_ENDED', snapshot())
         const onTrackUnmute = () => retryPlayback()
+        const onDocumentVisible = () => { if (!document.hidden) retryPlayback() }
         mediaTrack.addEventListener('ended', onTrackEnded, { once: true })
         mediaTrack.addEventListener('unmute', onTrackUnmute)
+        // Android WebView may suspend the media decoder while the LIVE view
+        // transitions to fullscreen, rotates, or resumes from the background.
+        document.addEventListener('visibilitychange', onDocumentVisible)
+        window.addEventListener('focus', onDocumentVisible)
+        window.addEventListener('pageshow', onDocumentVisible)
+        document.addEventListener('fullscreenchange', onDocumentVisible)
 
         detachCurrent = () => {
           video.removeEventListener('loadedmetadata', retryPlayback)
@@ -587,6 +594,10 @@ function LiveKitLocalPreview({
           video.removeEventListener('error', onMediaEvent)
           mediaTrack.removeEventListener('ended', onTrackEnded)
           mediaTrack.removeEventListener('unmute', onTrackUnmute)
+          document.removeEventListener('visibilitychange', onDocumentVisible)
+          window.removeEventListener('focus', onDocumentVisible)
+          window.removeEventListener('pageshow', onDocumentVisible)
+          document.removeEventListener('fullscreenchange', onDocumentVisible)
           nextTrack.detach(video)
           video.pause()
           video.srcObject = null
