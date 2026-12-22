@@ -1,0 +1,52 @@
+# Enterprise Autonomous Diagnostics — Initial Production Foundation
+
+## What this change adds
+
+This change extends the existing Admin Centre diagnostics instead of creating a second admin system.
+
+- A service-side diagnostic runner for Supabase database access, LiveKit control-plane access, LIVE-room/provider consistency and Render API/configured health checks.
+- Durable diagnostic runs, per-check evidence, incident fingerprints and repair-plan proposals.
+- Privacy-filtered Go Live lifecycle telemetry, correlated by one browser-generated attempt ID and the persisted Tikora room ID.
+- A Super Admin-only dashboard API. User-side LIVE telemetry is accepted only from an authenticated Tikora session and only for an allowlisted event vocabulary.
+- A strict repair boundary: this first release records evidence and proposes a repair plan; it does not restart services, rotate credentials, modify production rows, execute DDL or perform rollback.
+
+## Existing architecture reused
+
+- GitHub Actions remains the CI/test authority.
+- Render's existing service API key remains in the backend Edge Function environment; service URLs and health-check paths are read from Render's API response rather than guessed.
+- Supabase Edge Functions authenticate the caller. Server-side records are written with the existing service-role key.
+- The existing System Health and Diagnostics Admin Centre tab is the presentation surface.
+- LiveKit's RoomServiceClient is used only for control-plane inventory. Browser WebSocket connection and media publishing are recorded separately from the browser.
+
+## Check semantics
+
+- passed: an attempted check returned the expected result.
+- warning: the provider is reachable but needs operator review, or drift has been detected.
+- failed: a tested operation returned a failure.
+- not_tested: the check could not run because its prerequisite was unavailable.
+
+A successful LiveKit room inventory check does not mean a publisher connected, published media, or was visible to subscribers. The browser telemetry is required to distinguish those stages.
+
+## LIVE lifecycle telemetry
+
+Events use a random client attempt UUID and optional Tikora live_rooms.id; no access token, API key, API secret, raw SDP, media payload, camera frame, microphone audio, room display title or free-form exception stack is stored.
+
+The first event vocabulary covers attempt start, authenticated user, database room creation, token request/response, LiveKit connect, camera/microphone publish, room activation, reconnect, browser visibility and client disconnect. The Edge Function whitelists event keys and detail fields and rate-limits each attempt.
+
+## Incident and repair-plan safety
+
+Incidents are grouped by component/check fingerprint. A passing run can mark a corresponding open incident as recovered, but records that no infrastructure or data repair was executed.
+
+Repair plans are proposals only. They are marked requires_approval=true, approval_status=pending and execution_status=not_implemented. There is deliberately no generic shell, SQL, Render restart, deployment rollback, secret-rotation or arbitrary code-execution endpoint.
+
+Before execution is added, every action must have:
+1. A typed allowlisted operation and exact resource scope.
+2. A before-state snapshot and verified backup where appropriate.
+3. Explicit risk classification and approval policy.
+4. Idempotency key and concurrency guard.
+5. An action-specific rollback/compensation.
+6. A post-action test and an immutable audit event.
+
+## Current verification boundary
+
+This PR's CI validates the schema, API authorization contract, event allowlist, source wiring, migration ordering and normal repository tests. Production browser-media behavior still requires a real signed-in browser test with a host and a separate viewer. The diagnostic runner never claims otherwise.
