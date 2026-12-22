@@ -60,6 +60,9 @@ create table if not exists public.tikora_system_repair_plans (
   approval_status text not null default 'pending' check (approval_status in ('pending', 'approved', 'rejected', 'cancelled')),
   execution_status text not null default 'not_executed' check (execution_status in ('not_executed', 'executing', 'succeeded', 'failed', 'rolled_back', 'not_implemented')),
   rollback_plan text not null,
+  idempotency_key text unique,
+  before_snapshot jsonb not null default '{}'::jsonb,
+  after_snapshot jsonb not null default '{}'::jsonb,
   proposed_by uuid references auth.users(id) on delete set null,
   approved_by uuid references auth.users(id) on delete set null,
   approved_at timestamptz,
@@ -67,6 +70,18 @@ create table if not exists public.tikora_system_repair_plans (
   execution_result jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+
+create table if not exists public.tikora_system_repair_events (
+  id uuid primary key default gen_random_uuid(),
+  plan_id uuid not null references public.tikora_system_repair_plans(id) on delete cascade,
+  actor_id uuid references auth.users(id) on delete set null,
+  event_type text not null check (event_type in ('proposed', 'approved', 'rejected', 'cancelled', 'started', 'succeeded', 'failed', 'rolled_back')),
+  notes text not null,
+  before_snapshot jsonb not null default '{}'::jsonb,
+  after_snapshot jsonb not null default '{}'::jsonb,
+  result jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.tikora_live_diagnostic_events (
@@ -88,6 +103,8 @@ create index if not exists tikora_system_incidents_status_seen_idx
   on public.tikora_system_incidents (status, last_seen_at desc);
 create index if not exists tikora_system_repair_plans_incident_idx
   on public.tikora_system_repair_plans (incident_id, created_at desc);
+create index if not exists tikora_system_repair_events_plan_idx
+  on public.tikora_system_repair_events (plan_id, created_at desc);
 create index if not exists tikora_live_diagnostic_events_session_idx
   on public.tikora_live_diagnostic_events (client_session_id, occurred_at);
 create index if not exists tikora_live_diagnostic_events_recent_idx
@@ -97,6 +114,7 @@ alter table public.tikora_system_diagnostic_runs enable row level security;
 alter table public.tikora_system_diagnostic_checks enable row level security;
 alter table public.tikora_system_incidents enable row level security;
 alter table public.tikora_system_repair_plans enable row level security;
+alter table public.tikora_system_repair_events enable row level security;
 alter table public.tikora_live_diagnostic_events enable row level security;
 
 -- No direct client access. Authenticated administrators use the guarded Edge Function.
@@ -105,6 +123,7 @@ revoke all on table
   public.tikora_system_diagnostic_checks,
   public.tikora_system_incidents,
   public.tikora_system_repair_plans,
+  public.tikora_system_repair_events,
   public.tikora_live_diagnostic_events
 from anon, authenticated;
 
