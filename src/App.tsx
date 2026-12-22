@@ -999,6 +999,8 @@ function App() {
   const [liveConnectionStatus, setLiveConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected')
   const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
   const liveDiagnosticRef = useRef<TikoraLiveDiagnosticContext | null>(null)
+  // A ref closes the same-tick double-submit race that React state alone cannot prevent.
+  const liveStartLockRef = useRef(false)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
@@ -3551,8 +3553,10 @@ function App() {
 
   async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (liveConnectBusy) return
+    if (liveStartLockRef.current || liveConnectBusy) return
+    liveStartLockRef.current = true
     if (!supabase) {
+      liveStartLockRef.current = false
       setStudioOpen(false)
       notify('LIVE broadcasting is unavailable until the Tikora Supabase project and LiveKit provider are configured. No preview stream was started.')
       return
@@ -3714,6 +3718,7 @@ function App() {
       liveDiagnosticRef.current = null
       notify(error instanceof Error ? error.message : 'Unable to start your LIVE. Check your Supabase and LiveKit setup.')
     } finally {
+      liveStartLockRef.current = false
       setLiveConnectBusy(false)
     }
   }
