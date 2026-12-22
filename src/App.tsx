@@ -7114,7 +7114,7 @@ function App() {
                   <button type="button" className="room-control" onClick={() => setGiftOpen(true)} disabled={activeRoom.giftsEnabled === false}><span>🎁</span><small>Gifts</small></button>
                   <button type="button" className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
                 </div>
-                <p className="live-room-recovery-note" role="status">Your LIVE session remains open. Core microphone, camera, gifts and exit controls are available.</p>
+                
               </section>
             }
           >
