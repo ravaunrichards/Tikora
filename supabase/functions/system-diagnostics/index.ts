@@ -438,7 +438,16 @@ async function upsertIncidents(
           rollback_plan: proposal.rollback,
           proposed_by: userId,
         }).select('id, incident_id, title, risk_level, requires_approval, approval_status, execution_status').single()
-        if (plan) plans.push(plan)
+        if (plan) {
+          plans.push(plan)
+          await admin.from('tikora_system_repair_events').insert({
+            plan_id: plan.id,
+            actor_id: userId,
+            event_type: 'proposed',
+            notes: 'Approval-gated repair proposal created by the system diagnostics runner.',
+            result: { runId, checkKey: check.key, actionKey: proposal.actionKey },
+          })
+        }
       }
     } else if (check.status === 'passed') {
       await admin.from('tikora_system_incidents').update({
@@ -499,13 +508,14 @@ Deno.serve(async (request: Request) => {
   if (!isSuperAdmin) return json({ error: 'Super Admin authorization required.' }, 403)
 
   if (action === 'incidents') {
-    const [{ data: incidents }, { data: plans }, { data: events }, { data: runs }] = await Promise.all([
+    const [{ data: incidents }, { data: plans }, { data: events }, { data: runs }, { data: repairEvents }] = await Promise.all([
       admin.from('tikora_system_incidents').select('*').in('status', ['open', 'acknowledged']).order('last_seen_at', { ascending: false }).limit(50),
       admin.from('tikora_system_repair_plans').select('*').in('approval_status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(50),
       admin.from('tikora_live_diagnostic_events').select('id, actor_id, client_session_id, room_id, event_key, details, occurred_at').order('occurred_at', { ascending: false }).limit(100),
       admin.from('tikora_system_diagnostic_runs').select('*').order('started_at', { ascending: false }).limit(20),
+      admin.from('tikora_system_repair_events').select('*').order('created_at', { ascending: false }).limit(100),
     ])
-    return json({ incidents: incidents ?? [], repairPlans: plans ?? [], liveEvents: events ?? [], recentRuns: runs ?? [] })
+    return json({ incidents: incidents ?? [], repairPlans: plans ?? [], liveEvents: events ?? [], recentRuns: runs ?? [], repairEvents: repairEvents ?? [] })
   }
 
   const { data: run, error: runError } = await admin.from('tikora_system_diagnostic_runs')
