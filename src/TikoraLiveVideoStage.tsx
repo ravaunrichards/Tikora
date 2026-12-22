@@ -14,16 +14,19 @@ type Props = {
   participants: StageParticipant[]
   localIdentity: string
   mode: string
+  arrangement: string
+  layout: string
 }
 
 function findVideoTrack(room: Room, identity: string, local: boolean, mode: string): Track | null {
   const participant = local ? room.localParticipant : room.remoteParticipants.get(identity)
   if (!participant) return null
   const publications = [...participant.videoTrackPublications.values()]
+  const screenShare = publications.find((item) => item.source === Track.Source.ScreenShare && item.track?.kind === Track.Kind.Video)
   const preferredSource = mode === 'Mobile gaming' ? Track.Source.ScreenShare : Track.Source.Camera
   const preferred = publications.find((item) => item.source === preferredSource && item.track?.kind === Track.Kind.Video)
   const fallback = publications.find((item) => item.track?.kind === Track.Kind.Video)
-  return (preferred?.track ?? fallback?.track ?? null) as Track | null
+  return (screenShare?.track ?? preferred?.track ?? fallback?.track ?? null) as Track | null
 }
 
 function VideoTile({ room, participant, local, mode }: {
@@ -126,7 +129,9 @@ function VideoTile({ room, participant, local, mode }: {
   )
 }
 
-export default function TikoraLiveVideoStage({ room, participants, localIdentity, mode }: Props) {
+export default function TikoraLiveVideoStage({ room, participants, localIdentity, mode, arrangement, layout }: Props) {
+  const layoutClass = layout.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const arrangementClass = arrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   const visibleParticipants = participants.filter((participant) => participant.id)
   const stageParticipants = visibleParticipants.length
     ? visibleParticipants
@@ -149,7 +154,12 @@ export default function TikoraLiveVideoStage({ room, participants, localIdentity
   }
 
   return (
-    <section className="tikora-live-stage" aria-label="Live video participants">
+    <section
+      className={'tikora-live-stage layout-' + layoutClass + ' arrangement-' + arrangementClass + (participants.some((participant) => participant.role === 'Co-host') ? ' has-cohosts' : '')}
+      aria-label="Live video participants"
+      data-layout={layout}
+      data-arrangement={arrangement}
+    >
       {stageParticipants.map((participant) => (
         <VideoTile
           key={participant.id}
