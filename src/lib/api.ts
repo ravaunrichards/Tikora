@@ -1,7 +1,66 @@
 import { supabase } from './supabase'
 
-const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\/+$/, '')
+const apiBase = String(import.meta.env.VITE_TIKORA_API_URL || '').replace(/\\/+$/, '')
 const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
+
+type AuthSession = NonNullable<Awaited<ReturnType<NonNullable<typeof supabase>['auth']['getSession']>>['data']['session']>
+
+async function getAccessToken(forceRefresh = false): Promise<string> {
+  if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  const current = await supabase.auth.getSession()
+  if (current.error) throw new Error('Tikora could not verify your session. Please sign in again.')
+  let session = current.data.session as AuthSession | null
+  const expiresAt = session?.expires_at ? session.expires_at * 1000 : 0
+  if (forceRefresh || !session?.access_token || !expiresAt || expiresAt <= Date.now() + 60_000) {
+    const refreshed = await supabase.auth.refreshSession()
+    if (refreshed.error || !refreshed.data.session?.access_token) {
+      throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen MeetWave.')
+    }
+    session = refreshed.data.session as AuthSession
+  }
+  if (!session?.access_token) {
+    throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen MeetWave.')
+  }
+  return session.access_token
+}
+
+function isUnauthorized(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const context = (error as { context?: { status?: number } }).context
+  return context?.status === 401
+}
+
+async function invokeFunction<T>(functionName: string, body: unknown): Promise<T> {
+  if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
+  let accessToken = await getAccessToken()
+  let result = await supabase.functions.invoke<T>(functionName, {
+    body,
+    headers: { Authorization: 'Bearer ' + accessToken },
+  })
+  if (result.error && isUnauthorized(result.error)) {
+    accessToken = await getAccessToken(true)
+    result = await supabase.functions.invoke<T>(functionName, {
+      body,
+      headers: { Authorization: 'Bearer ' + accessToken },
+    })
+  }
+  if (result.error) throw new Error(result.error.message || 'Tikora request failed.')
+  return result.data as T
+}
+
+async function fetchWithSession(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  let accessToken = await getAccessToken()
+  const send = (token: string) => fetch(input, {
+    ...init,
+    headers: { ...Object.fromEntries(new Headers(init.headers).entries()), authorization: 'Bearer ' + token },
+  })
+  let response = await send(accessToken)
+  if (response.status === 401) {
+    accessToken = await getAccessToken(true)
+    response = await send(accessToken)
+  }
+  return response
+}
 
 export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; idempotencyKey?: string } = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
@@ -24,16 +83,12 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
     }
     const functionName = edgeFunctions[path]
     if (!functionName) throw new Error('Tikora API Gateway is not configured for this deployment.')
-    const { data, error } = await supabase.functions.invoke(functionName, { body: options.body ?? {} })
-    if (error) throw new Error(error.message)
-    return data as T
+    return invokeFunction<T>(functionName, options.body ?? {})
   }
-  const { data, error } = await supabase.auth.getSession()
-  if (error || !data.session?.access_token) throw new Error('Please sign in again to continue.')
-  const response = await fetch(apiBase + path, {
+
+  const response = await fetchWithSession(apiBase + path, {
     method: options.method || 'GET',
     headers: {
-      authorization: 'Bearer ' + data.session.access_token,
       'content-type': 'application/json',
       ...(options.idempotencyKey ? { 'idempotency-key': options.idempotencyKey } : {}),
     },
@@ -50,12 +105,7 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
 export async function tikoraApiBlob(path: string): Promise<Blob> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   if (!apiBase || !apiEnabled) throw new Error('The Tikora Media API Gateway is not enabled for this deployment.')
-  const { data, error } = await supabase.auth.getSession()
-  if (error || !data.session?.access_token) throw new Error('Please sign in again to continue.')
-  const response = await fetch(apiBase + path, {
-    method: 'GET',
-    headers: { authorization: 'Bearer ' + data.session.access_token },
-  })
+  const response = await fetchWithSession(apiBase + path, { method: 'GET' })
   if (!response.ok) {
     const payload = await response.json().catch(() => ({})) as { error?: string }
     throw new Error(payload.error || 'Tikora could not download this media file.')
