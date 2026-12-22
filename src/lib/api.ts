@@ -8,6 +8,10 @@ const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true'
 // session that another request has just refreshed.
 let refreshInFlight: Promise<string> | null = null
 
+export async function refreshTikoraAccessToken(): Promise<string> {
+  return refreshAccessToken()
+}
+
 async function refreshAccessToken(): Promise<string> {
   const client = supabase
   if (!client) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
