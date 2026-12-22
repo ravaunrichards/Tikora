@@ -14,9 +14,11 @@ const livekitWebhook = readFileSync(new URL('../supabase/functions/livekit-recor
 const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-control/index.ts', import.meta.url), 'utf8')
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
-// Every credential-bearing example variable must remain a visibly safe placeholder.
+// Service-role selector is an authorization label, not a credential. Scan
+// actual secret-bearing names while explicitly excluding that non-secret field.
 const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) =>
-  /^(?:[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|SERVICE_ROLE|API_KEY|CLIENT_SECRET|WEBHOOK_ID|PUBLISHABLE_KEY|ANON_KEY))=/.test(line),
+  /^(?:[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|SERVICE_ROLE|API_KEY|CLIENT_SECRET|WEBHOOK_ID|PUBLISHABLE_KEY|ANON_KEY))=/.test(line)
+  && !/^TIKORA_API_GATEWAY_SERVICE_ROLE=/.test(line),
 )
 assert.ok(credentialExampleLines.length > 0, 'Expected credential-bearing example variables to be present.')
 for (const line of credentialExampleLines) {
