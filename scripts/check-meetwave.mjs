@@ -8,7 +8,7 @@ const client = read('src/lib/api.ts')
 const api = read('supabase/functions/meetwave-api/index.ts')
 
 const checks = [
-  ['MeetWave API accepts the screen action names for listing and creating meetings', api.includes("list_meetings: 'list'") && api.includes("create_meeting: 'create'")],
+  ['MeetWave API accepts the screen action names for listing and creating meetings', api.includes("list_meetings:'list'") && api.includes("create_meeting:'create'")],
   ['MeetWave API uses the deployed consolidated mw_* schema', api.includes("from('mw_meetings')") && api.includes("from('mw_participants')") && api.includes("from('mw_meeting_messages')")],
   ['MeetWave API implements participant, poll, Q&A, reaction and waiting-room actions', ['list_participants','list_polls','list_questions','send_reaction','raise_hand','admit_participant','deny_participant','create_poll','ask_question','vote_poll','vote_question'].every(action => api.includes("action === '" + action + "'") || api.includes("action === '" + action + "' ||"))],
   ['MeetWave API resolves meeting detail and ID-based joins safely', api.includes("action === 'get_meeting'") && api.includes("action === 'join_meeting'") && api.includes("mw_join_meeting") && api.includes("mw_meetings") && api.includes("mw_participants")],
