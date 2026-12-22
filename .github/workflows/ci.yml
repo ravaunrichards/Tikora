@@ -182,6 +182,9 @@ jobs:
       - name: Validate fresh LIVE video stage rendering and track lifecycle
         run: npm run check:live-video-stage
 
+      - name: Validate unified LIVE session activation and discovery state
+        run: npm run check:live-session-sync
+
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
