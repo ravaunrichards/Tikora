@@ -96,7 +96,7 @@ begin
       c.cycle_start,
       row_number() over (
         order by coalesce(s.points, 0) desc,
-          coalesce(s.updated_at, m.user_id::text::timestamptz) nulls last,
+          coalesce(s.updated_at, 'infinity'::timestamptz),
           m.user_id
       ) as ranking_position
     from division_members m
