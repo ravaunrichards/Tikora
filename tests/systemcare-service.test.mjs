@@ -30,6 +30,19 @@ test('rejects origins outside the configured allowlist', async () => {
   assert.equal(response.status, 403)
 })
 
+test('CORS preflight permits the browser Supabase public API key header', async () => {
+  const response = await createSystemCareHandler({ env })(new Request('https://systemcare.example/api/diagnostics', {
+    method: 'OPTIONS',
+    headers: {
+      origin: 'https://tikora.example',
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'authorization, apikey, content-type',
+    },
+  }))
+  assert.equal(response.status, 204)
+  assert.match(response.headers.get('access-control-allow-headers') ?? '', /apikey/i)
+})
+
 test('requires a signed-in session before proxying diagnostics', async () => {
   const response = await createSystemCareHandler({ env })(request('/api/diagnostics', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'run' }),
