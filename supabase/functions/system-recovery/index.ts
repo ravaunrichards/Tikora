@@ -154,6 +154,8 @@ Deno.serve(async (request: Request) => {
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed.' }, 405)
   const auth = await requireSuperAdmin(request)
   if (auth.error) return json({ ok: false, error: auth.error }, auth.status)
+  if (!auth.userId) return json({ ok: false, error: 'Authenticated administrator identity is unavailable.' }, 401)
+  const actorId = auth.userId
   const apiKey = Deno.env.get('RENDER_API_KEY') ?? ''
   if (isPlaceholderCredential(apiKey)) return json({ ok: false, code: 'render_not_configured', error: 'RENDER_API_KEY is missing or contains a placeholder in the Supabase Edge Function secrets. No repair was attempted.' }, 200)
   let body: Record<string, unknown>
@@ -223,7 +225,7 @@ Deno.serve(async (request: Request) => {
             items.push({ serviceId: id, serviceName: name, status: 'skipped', reason: 'No supported safe recovery is indicated by the current Render state.' })
             continue
           }
-          await audit(auth.admin, auth.userId, operation, {
+          await audit(auth.admin, actorId, operation, {
             service_id: id, service_name: name, operation,
             previous_state: previousState, result: 'accepted', batch: true,
           })
@@ -290,7 +292,7 @@ Deno.serve(async (request: Request) => {
     } else {
       return json({ ok: false, error: 'Unsupported recovery operation. No action was taken.' }, 400)
     }
-    await audit(auth.admin, auth.userId, operation, {
+    await audit(auth.admin, actorId, operation, {
       service_id: serviceId, service_name: name, operation,
       previous_state: operationResult.previousDeployStatus ?? (service.suspended ? 'suspended' : 'unknown'),
       result: 'accepted',
