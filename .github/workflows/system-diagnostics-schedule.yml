@@ -1,0 +1,68 @@
+name: Tikora scheduled system diagnostics
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tikora-scheduled-system-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  diagnostics:
+    if: github.event_name == 'workflow_dispatch' || vars.TIKORA_DIAGNOSTICS_SCHEDULED_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate protected diagnostics configuration
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_PUBLIC_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+          TIKORA_DIAGNOSTICS_CRON_TOKEN: ${{ secrets.TIKORA_DIAGNOSTICS_CRON_TOKEN }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in SUPABASE_URL SUPABASE_PUBLIC_KEY TIKORA_DIAGNOSTICS_CRON_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Missing diagnostics configuration: ${missing[*]}. See docs/ENTERPRISE_AUTONOMOUS_DIAGNOSTICS.md."
+            exit 1
+          fi
+          echo "Supabase endpoint, public API key and protected diagnostics token are configured."
+
+      - name: Run read-only system diagnostics
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_PUBLIC_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+          TIKORA_DIAGNOSTICS_CRON_TOKEN: ${{ secrets.TIKORA_DIAGNOSTICS_CRON_TOKEN }}
+        run: |
+          set -euo pipefail
+          response_file="$RUNNER_TEMP/tikora-system-diagnostics.json"
+          trap 'rm -f "$response_file"' EXIT
+          curl --fail-with-body --silent --show-error --retry 2 --retry-all-errors --max-time 60 \
+            --request POST "${SUPABASE_URL%/}/functions/v1/system-diagnostics" \
+            --header "apikey: $SUPABASE_PUBLIC_KEY" \
+            --header "x-tikora-diagnostics-token: $TIKORA_DIAGNOSTICS_CRON_TOKEN" \
+            --header "content-type: application/json" \
+            --data '{"action":"run"}' \
+            --output "$response_file"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/tikora-system-diagnostics.json', 'utf8'))
+          if (!report.runId || !report.summary || !Array.isArray(report.checks)) {
+            throw new Error('System diagnostics returned an incomplete report.')
+          }
+          console.log(JSON.stringify({
+            runId: report.runId,
+            status: report.status,
+            summary: report.summary,
+            checks: report.checks.map(({ key, component, status, severity }) => ({ key, component, status, severity })),
+          }, null, 2))
+          NODE

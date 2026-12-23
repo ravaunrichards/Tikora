@@ -1180,7 +1180,8 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .livekit-remote-video-tile > span { position:absolute; left:8px; bottom:8px; padding:4px 7px; border-radius:6px; color:#fff; background:rgba(0,0,0,.55); font-size:8px; }
 
 .livekit-local-preview { position:absolute; inset:0; z-index:1; overflow:hidden; border-radius:inherit; background:#070914; }
-.livekit-local-video-media { position:absolute; inset:0; }
+.livekit-local-video-media { position:absolute; inset:0; z-index:1; min-width:0; min-height:0; overflow:hidden; }
+.livekit-video-diagnostic { position:absolute; left:8px; right:8px; bottom:8px; z-index:6; padding:7px 9px; border:1px solid rgba(255,190,120,.5); border-radius:8px; color:#ffe0bd; background:rgba(20,12,8,.82); font-size:10px; line-height:1.35; overflow-wrap:anywhere; pointer-events:none; }
 .livekit-local-video-media video { display:block; width:100%; height:100%; object-fit:cover; }
 .livekit-local-video-media video::-webkit-media-controls { display:none; }
 .livekit-creator-overlays { position:absolute; inset:8% 5%; z-index:4; display:flex; flex-wrap:wrap; align-content:space-between; justify-content:center; gap:5px; pointer-events:none; }
@@ -2913,12 +2914,15 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .livekit-participant-video video,
 .livekit-stage-video {
   display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
   object-fit: cover;
   object-position: center;
+  background: #070914;
 }
 .livekit-participant-video video {
   position: absolute;
@@ -3278,3 +3282,225 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   letter-spacing: .15px;
   backdrop-filter: blur(8px);
 }
+
+
+/* Root-level recovery is a standalone document state, not an overlay. */
+.app-render-fallback {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 24px;
+  color: #f8f9ff;
+  background: #090b18;
+}
+.app-render-fallback-card {
+  width: min(100%, 520px);
+  padding: clamp(22px, 5vw, 36px);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 20px;
+  background: #111528;
+  box-shadow: 0 20px 70px rgba(0,0,0,.32);
+}
+.app-render-fallback-card h1 { margin: 8px 0 12px; font-size: clamp(24px, 5vw, 34px); line-height: 1.15; }
+.app-render-fallback-card p { color: #c5c9d8; line-height: 1.55; }
+.app-render-diagnostic { overflow-wrap: anywhere; font-size: 13px; }
+.app-render-fallback-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+
+/* A render exception must never replace the LIVE room with a full-screen recovery panel. */
+.live-room-render-fallback {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 102;
+  display: flex;
+  justify-content: center;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  background: linear-gradient(transparent, rgba(5, 8, 18, .88));
+}
+.live-room-render-fallback .room-control-bar {
+  width: auto;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+/* Fresh LIVE video stage: independent of the retired legacy participant renderer. */
+.tikora-live-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 260px;
+  gap: 10px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid rgba(190,203,255,.14);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 20%, rgba(47,72,120,.22), transparent 62%), #080a15;
+}
+.tikora-live-host-stage, .tikora-live-guest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-auto-rows: minmax(180px, 1fr);
+  min-width: 0;
+  min-height: 190px;
+  gap: 8px;
+}
+.tikora-live-host-stage { flex: 1 1 auto; }
+.tikora-live-guest-stage {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 180px;
+  gap: 8px;
+}
+.tikora-live-guest-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #9daac7;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .8px;
+}
+.tikora-live-guest-heading span { color: #9daac7; font-size: 10px; letter-spacing: 0; }
+.tikora-live-guest-grid { flex: 1 1 auto; }
+.tikora-live-stage-empty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  color: #b5bfd8;
+  font-size: 12px;
+  text-align: center;
+}
+.tikora-live-guest-grid .guest-seat-empty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  gap: 7px;
+  border: 1px dashed rgba(190,203,255,.26);
+  border-radius: 12px;
+  color: #b5bfd8;
+  background: rgba(255,255,255,.025);
+}
+.tikora-live-guest-grid .guest-seat-empty:disabled { opacity: .6; cursor: default; }
+.tikora-live-guest-grid .guest-seat-empty-plus { color: #9be7ee; font-size: 24px; }
+.tikora-live-guest-grid .guest-seat-empty strong { font-size: 12px; }
+.tikora-live-guest-grid .guest-seat-empty small { color: #9daac7; font-size: 10px; }
+.tikora-live-video-tile {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 220px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgba(190,203,255,.16);
+  border-radius: 14px;
+  background: #11182a;
+}
+.tikora-live-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #080a15;
+}
+.tikora-live-video-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #f4f6ff;
+  background: radial-gradient(ellipse at 50% 38%, rgba(77,95,147,.32), transparent 55%), #11182a;
+  text-align: center;
+}
+.tikora-live-avatar {
+  display: grid;
+  width: clamp(64px, 11vw, 104px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: 50%;
+  color: white;
+  box-shadow: 0 0 0 8px rgba(255,255,255,.045);
+  font-size: clamp(21px, 4vw, 34px);
+  font-weight: 850;
+}
+.tikora-live-video-placeholder strong { font-size: 14px; }
+.tikora-live-video-placeholder small { color: #b5bfd8; font-size: 11px; }
+.tikora-live-video-label {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 9px;
+  color: white;
+  background: rgba(5,8,18,.72);
+  backdrop-filter: blur(10px);
+}
+.tikora-live-video-label span { color: #ff9fbe; font-size: 9px; font-weight: 850; letter-spacing: .8px; }
+.tikora-live-video-label strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.tikora-live-video-label small { margin-left: auto; color: #9be7ee; font-size: 9px; font-weight: 800; }
+/* Audio-only participants use the same participant seats without blank video canvases. */
+.tikora-live-audio-seat { display: grid; justify-items: center; gap: 9px; padding: 20px 10px; color: #f4f6ff; text-align: center; }
+.tikora-live-audio-seat strong { font-size: 12px; }
+.tikora-live-audio-seat small { color: #9daac7; font-size: 10px; text-transform: uppercase; }
+@media (max-width: 640px) {
+  .tikora-live-stage { grid-template-columns: minmax(0,1fr); grid-auto-rows: minmax(230px, 1fr); min-height: 250px; padding: 6px; gap: 7px; }
+  .tikora-live-video-tile { min-height: 230px; }
+}
+
+/* Preserve separate host/co-host and guest stages while honoring selected compositions. */
+.tikora-live-host-stage[data-arrangement="Duo"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.tikora-live-host-stage[data-arrangement="Trio"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tikora-live-host-stage[data-arrangement="Squad"],
+.tikora-live-host-stage[data-arrangement="Team 2v2"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Side by Side"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Full Screen"] .tikora-live-guest-grid { grid-template-columns: minmax(0,1fr); }
+.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid .tikora-live-video-tile:first-child { grid-column: 1 / -1; }
+.tikora-live-guest-stage[data-layout="Fluid Grid"] .tikora-live-guest-grid { grid-template-columns: minmax(0,1.6fr) repeat(2,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Fluid Grid"] .tikora-live-guest-grid .tikora-live-video-tile:first-child { grid-row: span 2; }
+.tikora-live-guest-stage[data-layout="Fixed Panel"] .tikora-live-guest-grid { grid-template-columns: minmax(0,1.6fr) repeat(3,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Fixed Panel"] .tikora-live-guest-grid .tikora-live-video-tile:first-child { grid-row: span 2; }
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid {
+  grid-template-columns: minmax(0,1fr) minmax(130px,.35fr);
+  grid-template-rows: repeat(3,minmax(0,1fr));
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid .tikora-live-video-tile:first-child { grid-area: 1 / 1 / 4 / 2; }
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid .tikora-live-video-tile:nth-child(2) { grid-area: 2 / 2 / 3 / 3; }
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid .tikora-live-video-tile:nth-child(3) { grid-area: 3 / 2 / 4 / 3; }
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid .tikora-live-video-tile:not(:first-child) { min-height: 90px; }
+.tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid .tikora-live-video-tile:first-child { grid-column: 2; grid-row: span 2; }
+@media (max-width: 640px) {
+  .tikora-live-host-stage[data-arrangement="Trio"],
+  .tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid,
+  .tikora-live-guest-stage[data-layout="Side by Side"] .tikora-live-guest-grid,
+  .tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid,
+  .tikora-live-guest-stage[data-layout="Fluid Grid"] .tikora-live-guest-grid,
+  .tikora-live-guest-stage[data-layout="Fixed Panel"] .tikora-live-guest-grid,
+  .tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid,
+  .tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* Audio-only LIVE keeps participant tiles and status visible without video canvases. */
+.tikora-live-audio-stage .tikora-live-video-placeholder { min-height: 150px; }

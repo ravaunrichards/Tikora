@@ -32,7 +32,9 @@ test('LiveKit publisher tokens require an authenticated, active room member', ()
   const source = read('supabase/functions/livekit-token/index.ts');
   assert.match(source, /Authorization required/);
   assert.match(source, /auth\.getUser\(\)/);
-  assert.match(source, /\.eq\('status', 'live'\)/);
+  assert.match(source, /\.maybeSingle\(\)/);
+  assert.match(source, /const hostMayInitialize = room\.status === 'scheduled' && isHost && body\.canPublish === true/);
+  assert.match(source, /if \(room\.status !== 'live' && !hostMayInitialize\)/);
   assert.match(source, /publishAuthorized = isHost \|\| isCohost \|\| isGuest/);
   assert.match(source, /body\.canPublish === true && !publishAuthorized/);
   assert.match(source, /canPublish: body\.canPublish === true && publishAuthorized/);
@@ -134,7 +136,6 @@ test('PayPal webhook rejects unverified and mismatched payment events', () => {
   assert.match(source, /credit_tikora_wallet_topup/);
 });
 
-
 test('messaging gateway authenticates active users and forwards only the caller session to Supabase', () => {
   const source = read('infrastructure/rebuild-v2/src/server.js');
   const userAuthStart = source.indexOf('async function userFor(req)');
@@ -173,10 +174,9 @@ test('direct-message reads and read receipts remain scoped to the two participan
   const routes = source.slice(messagingStart, moderationStart);
   assert.match(routes, /sender_id\.eq\.\s*"?\+auth\.user\.id/);
   assert.match(routes, /recipient_id\.eq\.\s*"?\+auth\.user\.id/);
-  assert.match(routes, /recipient_id=eq\."\+auth\.user\.id/);
+  assert.ok(routes.includes('recipient_id=eq."+auth.user.id'));
   assert.match(routes, /PATCH/);
 });
-
 
 test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anonymous callers', () => {
   const migrationDir = resolve(root, 'supabase/migrations');
@@ -218,8 +218,6 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
   }
 });
 
-
-
 test('LIVE and video gifts reject mutually blocked accounts before wallet debit', () => {
   const migration = read('supabase/migrations/20261220195953_enforce_blocked_account_gifting.sql');
   const liveStart = migration.indexOf('create or replace function public.send_gift(');
@@ -243,7 +241,6 @@ test('LIVE and video gifts reject mutually blocked accounts before wallet debit'
   assert.ok(migration.includes('revoke all on function public.send_video_gift(uuid, text, integer) from public, anon'));
 });
 
-
 test('LIVE room access rejects inactive hosts and mutually blocked viewers', () => {
   const migration = read('supabase/migrations/20261220195954_enforce_live_room_account_blocks.sql');
   const start = migration.indexOf('create or replace function public.can_view_tikora_live_room(');
@@ -255,20 +252,19 @@ test('LIVE room access rejects inactive hosts and mutually blocked viewers', () 
     fn.indexOf('not public.is_tikora_user_blocked(r.host_id)') < fn.indexOf("r.status = 'live' and r.audience = 'public'"),
     'account lifecycle and mutual-block checks must run before public audience access'
   );
-  assert.ok(fn.includes("r.status = 'live' and r.audience = 'public'"));
   assert.ok(fn.includes("r.status = 'live' and r.audience = 'followers'"));
+  assert.ok(fn.includes("r.status = 'live' and r.audience = 'public'"));
   assert.ok(migration.includes("set search_path = ''"));
   assert.ok(migration.includes('set row_security = off'));
   assert.ok(migration.includes('grant execute on function public.can_view_tikora_live_room(uuid) to anon, authenticated'));
 });
-
 
 test('public client roles cannot truncate, alter triggers, or maintain public tables', () => {
   const migration = read('supabase/migrations/20261220195956_revoke_excess_public_table_privileges.sql');
   assert.ok(migration.includes('revoke truncate, references, trigger, maintain'));
   assert.ok(migration.includes('on all tables in schema public'));
   assert.ok(migration.includes('alter default privileges for role postgres'));
-  assert.ok(migration.includes('d.defaclrole = \'postgres\'::regrole'));
+  assert.ok(migration.includes("d.defaclrole = 'postgres'::regrole"));
   assert.ok(migration.includes('must not\n-- assume membership in supabase_admin'));
   assert.ok(migration.includes("has_table_privilege('anon', c.oid, 'TRUNCATE')"));
   assert.ok(migration.includes("has_table_privilege('authenticated', c.oid, 'TRUNCATE')"));
@@ -276,13 +272,16 @@ test('public client roles cannot truncate, alter triggers, or maintain public ta
   assert.ok(migration.includes('raise exception'));
 });
 
-test('Render deployment validates every service branch before sending deploy requests', () => {
+test('Render deployment preflights every service and deploys only main-aligned Tikora services', () => {
   const workflow = read('.github/workflows/deploy.yml');
   const preflight = workflow.indexOf('const services = await Promise.all(unique.map(async id => {');
   const deployRequest = workflow.indexOf("method: 'POST'");
+  const eligible = workflow.indexOf("service.branch === 'main' && service.repo === expectedRepo");
+  const skipped = workflow.indexOf('const skipped = services.filter');
   assert.ok(preflight >= 0, 'Render deployment must preflight every configured service');
-  assert.ok(deployRequest > preflight, 'No Render deployment request may be sent before all services pass preflight');
-  assert.match(workflow, /service\.branch !== 'main'/, 'Render services must match the CI-tested main branch');
-  assert.match(workflow, /service\.repo !== expectedRepo/, 'Render services must use the Tikora repository');
-  assert.match(workflow, /Refusing partial production deployment/, 'Branch mismatches must fail before any partial deploy');
+  assert.ok(eligible > preflight, 'service eligibility must be determined after every service is inspected');
+  assert.ok(skipped > eligible, 'independently configured services must be explicitly tracked as skipped');
+  assert.ok(deployRequest > skipped, 'no deploy request may be sent before the complete inventory is classified');
+  assert.match(workflow, /No configured Render services track main[\s\S]*?refusing an empty production deployment/);
+  assert.match(workflow, /Skipping independently configured Render service/);
 });

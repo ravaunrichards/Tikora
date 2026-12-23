@@ -58,3 +58,24 @@ verify_jwt = true
 [functions.provider-diagnostics]
 # The handler validates the bearer token and enforces the super_admin role.
 verify_jwt = true
+
+[functions.livekit-test-session]
+# The handler validates the Supabase user JWT with auth.getUser().
+verify_jwt = false
+
+
+[functions.meetwave-api]
+# The handler validates the caller's Supabase session with auth.getUser().
+verify_jwt = false
+
+[functions.audio-asset-access]
+# Authenticated access is checked again in the handler; service-role access remains server-side only.
+verify_jwt = true
+
+[functions.audio-catalog-api]
+# Handler validates the Supabase user JWT and checks database-backed admin privileges.
+verify_jwt = true
+
+[functions.system-diagnostics]
+# The handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
+verify_jwt = false

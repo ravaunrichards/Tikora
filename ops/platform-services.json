@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "repository": "ravaunrichards/Tikora",
+  "default_branch": "main",
+  "services": [
+    {
+      "name": "tikora-systemcare",
+      "branch": "feature/tikora-systemcare-render-service",
+      "root": "services/systemcare",
+      "health_url": "https://tikora-systemcare.onrender.com/health"
+    },
+    {
+      "name": "tikora-livekit-test-console",
+      "branch": "feature/livekit-test-console",
+      "root": "livekit-test-console"
+    },
+    {
+      "name": "tikora-fullstack-v2-tgs5",
+      "branch": "feat/tikora-three-unified-services",
+      "root": "."
+    },
+    {
+      "name": "tikora-backend-v2-tgs5",
+      "branch": "feat/tikora-three-unified-services",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-frontend-v2-tgs5",
+      "branch": "feat/tikora-three-unified-services",
+      "root": "."
+    },
+    {
+      "name": "tikora-main",
+      "branch": "main",
+      "root": "."
+    },
+    {
+      "name": "tikora-web-v2-preview",
+      "branch": "main",
+      "root": "."
+    },
+    {
+      "name": "tikora-moderation-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-commerce-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-media-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-api-gateway-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2",
+      "health_url": "https://tikora-api-gateway-v2-qec5.onrender.com/ready"
+    },
+    {
+      "name": "tikora-notifications-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-messaging-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-identity-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-live-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-social-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    },
+    {
+      "name": "tikora-admin-v2-qec5",
+      "branch": "rebuild/clean-slate-infrastructure",
+      "root": "infrastructure/rebuild-v2"
+    }
+  ],
+  "external_repositories": [
+    {
+      "name": "MeetWave",
+      "repository": "ravaunrichards/MeetWave",
+      "service": "meetwave-web",
+      "branch": "feat/meetwave-supabase-edge-api",
+      "root": "apps/web",
+      "health_check": "tracked separately"
+    }
+  ],
+  "notes": [
+    "Branch comparison is not proof of deployed Render commit freshness.",
+    "Only previously verified health endpoints are checked; other services remain not configured.",
+    "No environment values are read or changed. Divergent branches must never be auto-merged."
+  ]
+}

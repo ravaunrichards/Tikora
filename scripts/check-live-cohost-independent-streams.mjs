@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, livekit, token, manager, migration, referenceMap, broadcastFormats] = await Promise.all([
+const [app, stage, livekit, token, manager, migration, referenceMap, broadcastFormats] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
+  readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
   readFile('src/lib/livekit.ts', 'utf8'),
   readFile('supabase/functions/livekit-token/index.ts', 'utf8'),
   readFile('supabase/functions/manage-live-participant/index.ts', 'utf8'),
@@ -32,16 +33,16 @@ assert.ok(app.includes('async function removeCoHost(') && app.includes("function
 
 // Each host is a distinct LiveKit publisher identity with its own remote media tiles.
 assert.ok(livekit.includes('identity: authData.user.id') || token.includes('identity: authData.user.id'), 'LiveKit tokens must use the authenticated user identity')
-assert.ok(app.includes('LiveKitParticipantVideo room={liveKitRoom} identity={participant.id}'), 'Each remote host video tile must subscribe by its own participant identity')
+assert.ok(stage.includes('findVideoTrack(room, participant.id, local, mode)'), 'Each host and guest video tile must resolve media by its own participant identity')
 assert.ok(app.includes('room.on(RoomEvent.TrackSubscribed, onSubscribed)'), 'Remote video tiles must respond to individual subscribed tracks')
 assert.ok(app.includes('room.on(RoomEvent.TrackSubscribed, addTrack)'), 'Remote audio tracks must be attached independently')
 assert.ok(app.includes('liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted)'), 'Each publisher must control its own microphone')
 assert.ok(app.includes('liveKitRoom.localParticipant.setCameraEnabled(true'), 'Each publisher must control its own camera')
 
 // Co-Host stage and Multi-Guest stage must remain distinct even when both are enabled.
-assert.ok(app.includes("(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host')"), 'Co-Host stage must stay visible when Multi-Guest is enabled')
-assert.ok(app.includes("const guests = participants.filter((participant) => participant.role === 'Guest'"), 'The Multi-Guest grid must contain only guest participants')
-assert.ok(!app.includes('...coHosts,'), 'Co-Hosts must never be mapped into guest-seat arrays')
+assert.ok(stage.includes('const showHostStage = !multiGuestEnabled || coHostSessionActive'), 'Co-Host stage must stay visible when Multi-Guest is enabled')
+assert.ok(stage.includes("const guests = participants.filter((participant) => participant.role === 'Guest'"), 'The Multi-Guest grid must contain only guest participants')
+assert.ok(!stage.includes('...coHosts,'), 'Co-Hosts must never be mapped into guest-seat arrays')
 assert.ok(migration.includes('drop trigger if exists enforce_tikora_cohost_unified_seat_capacity'), 'Co-Host membership must not invoke guest-seat capacity enforcement')
 assert.ok(migration.includes('v_active + v_pending >= greatest(v_capacity - 1, 0)'), 'Multi-Guest seats must reserve their primary host position and count guest rows only')
 assert.ok(!migration.includes('v_cohosts') && !migration.includes('v_pending_cohosts'), 'Guest capacity must not count active or pending Co-Hosts')

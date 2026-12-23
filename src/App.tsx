@@ -1,4 +1,5 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
+import TikoraLiveVideoStage from './TikoraLiveVideoStage'
 import { ProfileAvatar } from './ProfileAvatar'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
@@ -23,8 +24,10 @@ import {
   type Gift,
 } from './data'
 import { useSavedState } from './lib/storage'
+import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { tikoraApi } from './lib/api'
+import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
+import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
@@ -40,23 +43,29 @@ import OfflineVideos from './OfflineVideos'
 import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
+import { playPreferredAudio } from './lib/audio-assets'
 import VideoGiftTray from './VideoGiftTray'
+import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
+import AudioLibrary from './AudioLibrary'
+import AudioAssetAdmin from './AudioAssetAdmin'
+import MeetWave from './MeetWave'
+import ShortDrama from './ShortDrama'
 import './public-profile.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'short-drama'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'short-drama',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -152,7 +161,7 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
   return { data: rows, error: new Error('Gift catalogue exceeded the configured paging safety limit.') }
 }
 
-type PostComment = { id: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
+type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
 type Participant = {
   id: string
@@ -192,6 +201,8 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
+  { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
+  { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -297,40 +308,22 @@ const studioNotificationSeed: NotificationItem[] = []
 const liveComments: { name: string; text: string }[] = []
 
 
-function Avatar({
-  initials,
-  color,
-  size = 'normal',
-  live = false,
-}: {
+function Avatar({ initials, color, size = 'normal', live = false, userId }: {
   initials: string
   color: string
   size?: 'small' | 'normal' | 'large' | 'xl'
   live?: boolean
+  userId?: string | null
 }) {
   const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
-  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false)
-  const [fallbackLoadFailed, setFallbackLoadFailed] = useState(false)
-  const imageUrl = avatarLoadFailed || !avatarUrl ? defaultAvatarReference : avatarUrl
-  const showInitials = fallbackLoadFailed
-  return (
-    <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
-      {showInitials ? initials : (
-        <img
-          src={imageUrl}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => {
-            if (!avatarLoadFailed) setAvatarLoadFailed(true)
-            else setFallbackLoadFailed(true)
-          }}
-        />
-      )}
-    </span>
-  )
+  const { src, refresh } = useCanonicalProfileAvatar(userId, avatarUrl || null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [src])
+  const showInitials = !src || failed
+  return <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
+    {showInitials ? initials : <img src={src} alt="" loading="lazy" decoding="async" onError={() => { if (userId) void refresh(); setFailed(true) }} />}
+  </span>
 }
-
 function TikTokStyleCreateMark() {
   return (
     <svg
@@ -477,95 +470,169 @@ function LiveKitLocalPreview({
   stickers: string[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [mediaDiagnostic, setMediaDiagnostic] = useState('')
   const stickerIcons = stickers.map((name) => creatorStickers.find((item) => item.name === name)?.icon ?? '').filter(Boolean)
 
   useEffect(() => {
     let disposed = false
-    const attached = new Map<Track, HTMLMediaElement>()
-    const cleanups = new Map<HTMLVideoElement, () => void>()
+    let currentTrack: Track | null = null
+    let videoElement: HTMLVideoElement | null = null
+    let detachCurrent: (() => void) | null = null
 
-    const attachPublication = (publication: { track?: Track | null }) => {
-      const track = publication.track
+    const report = (code: string, details: Record<string, unknown>) => {
+      if (disposed) return
+      console.warn('[Tikora LIVE video diagnostic]', { code, roomState: room.state, ...details })
+      setMediaDiagnostic(code)
+    }
+
+    const attachCurrentCamera = () => {
+      if (disposed) return
       const container = containerRef.current
-      if (!track || track.kind !== Track.Kind.Video || !container || attached.has(track)) return
+      const publication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track?.kind === Track.Kind.Video)
+      const nextTrack = publication?.track ?? null
+
+      if (!container) return
+      if (nextTrack === currentTrack && videoElement?.isConnected) return
+
+      detachCurrent?.()
+      detachCurrent = null
+      currentTrack = nextTrack
+      videoElement = null
+      container.replaceChildren()
+
+      if (!nextTrack) {
+        report('NO_LOCAL_VIDEO_PUBLICATION', {
+          localParticipantIdentity: room.localParticipant.identity,
+          cameraPublications: room.localParticipant.videoTrackPublications.size,
+        })
+        return
+      }
+
+      const mediaTrack = nextTrack.mediaStreamTrack
+      if (!mediaTrack || mediaTrack.readyState !== 'live') {
+        report('CAMERA_TRACK_NOT_LIVE', { trackSid: nextTrack.sid, trackState: mediaTrack?.readyState ?? 'unavailable' })
+        return
+      }
+
+      // Create and configure the HTMLVideoElement before LiveKit attaches its
+      // MediaStream. This avoids Android WebView autoplay/layout races caused
+      // by attaching to a detached, dynamically-created media element.
+      const video = document.createElement('video')
+      video.className = 'livekit-stage-video'
+      video.autoplay = true
+      video.muted = true
+      video.defaultMuted = true
+      video.playsInline = true
+      video.setAttribute('autoplay', '')
+      video.setAttribute('muted', '')
+      video.setAttribute('playsinline', '')
+      video.setAttribute('webkit-playsinline', '')
+      video.disablePictureInPicture = true
+      video.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:cover;object-position:center;background:#070914;'
+      video.style.filter = resolveTikoraEffectFilter(effectName)
+      container.appendChild(video)
 
       try {
-        const element = track.attach()
-        element.setAttribute('playsinline', 'true')
-        element.setAttribute('webkit-playsinline', 'true')
-        element.autoplay = true
-        element.style.filter = resolveTikoraEffectFilter(effectName)
-
-        if (element instanceof HTMLVideoElement) {
-          element.muted = true
-          element.playsInline = true
-          element.disablePictureInPicture = true
-          const retryPlayback = () => {
-            if (!disposed && element.isConnected) void element.play().catch(() => undefined)
-          }
-          const mediaTrack = track.mediaStreamTrack
-          element.addEventListener('loadedmetadata', retryPlayback)
-          element.addEventListener('canplay', retryPlayback)
-          element.addEventListener('playing', retryPlayback)
-          mediaTrack?.addEventListener('unmute', retryPlayback)
-          cleanups.set(element, () => {
-            element.removeEventListener('loadedmetadata', retryPlayback)
-            element.removeEventListener('canplay', retryPlayback)
-            element.removeEventListener('playing', retryPlayback)
-            mediaTrack?.removeEventListener('unmute', retryPlayback)
+        nextTrack.attach(video)
+        videoElement = video
+        const snapshot = () => ({
+          trackSid: nextTrack.sid,
+          trackState: mediaTrack.readyState,
+          trackMuted: mediaTrack.muted,
+          videoReadyState: video.readyState,
+          videoWidth: video.videoWidth,
+          videoHeight: video.videoHeight,
+          paused: video.paused,
+          muted: video.muted,
+          srcObjectPresent: Boolean(video.srcObject),
+        })
+        const retryPlayback = () => {
+          if (disposed || !video.isConnected) return
+          void video.play().then(() => {
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+              setMediaDiagnostic('')
+              console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_PLAYING', ...snapshot() })
+            }
+          }).catch((error: unknown) => {
+            const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
+            report('VIDEO_PLAY_REJECTED', { ...snapshot(), error: message })
           })
         }
-
-        container.appendChild(element)
-        attached.set(track, element)
-        if (element instanceof HTMLVideoElement) {
-          // Do not cover the camera with a diagnostic overlay while mobile
-          // WebViews are still starting playback. Keep retrying silently.
-          void element.play().catch(() => undefined)
+        const onMediaEvent = (event: Event) => {
+          if (event.type === 'error') {
+            report('VIDEO_ELEMENT_ERROR', { ...snapshot(), mediaErrorCode: video.error?.code ?? null, mediaErrorMessage: video.error?.message ?? null })
+          } else if (event.type === 'waiting' || event.type === 'stalled') {
+            report('VIDEO_MEDIA_' + event.type.toUpperCase(), snapshot())
+          } else if (event.type === 'playing' && video.videoWidth > 0 && video.videoHeight > 0) {
+            setMediaDiagnostic('')
+            console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_PLAYING', ...snapshot() })
+          }
         }
-      } catch {
-        // The published track remains active; a later publication event or
-        // camera toggle will attach it again without replacing the LIVE stage.
+        video.addEventListener('loadedmetadata', retryPlayback)
+        video.addEventListener('canplay', retryPlayback)
+        video.addEventListener('playing', retryPlayback)
+        video.addEventListener('waiting', onMediaEvent)
+        video.addEventListener('stalled', onMediaEvent)
+        video.addEventListener('error', onMediaEvent)
+        const onTrackEnded = () => report('CAMERA_TRACK_ENDED', snapshot())
+        const onTrackUnmute = () => retryPlayback()
+        const onDocumentVisible = () => { if (!document.hidden) retryPlayback() }
+        mediaTrack.addEventListener('ended', onTrackEnded, { once: true })
+        mediaTrack.addEventListener('unmute', onTrackUnmute)
+        // Android WebView may suspend the media decoder while the LIVE view
+        // transitions to fullscreen, rotates, or resumes from the background.
+        document.addEventListener('visibilitychange', onDocumentVisible)
+        window.addEventListener('focus', onDocumentVisible)
+        window.addEventListener('pageshow', onDocumentVisible)
+        document.addEventListener('fullscreenchange', onDocumentVisible)
+
+        detachCurrent = () => {
+          video.removeEventListener('loadedmetadata', retryPlayback)
+          video.removeEventListener('canplay', retryPlayback)
+          video.removeEventListener('playing', retryPlayback)
+          video.removeEventListener('waiting', onMediaEvent)
+          video.removeEventListener('stalled', onMediaEvent)
+          video.removeEventListener('error', onMediaEvent)
+          mediaTrack.removeEventListener('ended', onTrackEnded)
+          mediaTrack.removeEventListener('unmute', onTrackUnmute)
+          document.removeEventListener('visibilitychange', onDocumentVisible)
+          window.removeEventListener('focus', onDocumentVisible)
+          window.removeEventListener('pageshow', onDocumentVisible)
+          document.removeEventListener('fullscreenchange', onDocumentVisible)
+          nextTrack.detach(video)
+          video.pause()
+          video.srcObject = null
+          video.remove()
+        }
+
+        console.info('[Tikora LIVE video diagnostic]', { code: 'VIDEO_TRACK_ATTACHED', ...snapshot() })
+        retryPlayback()
+      } catch (error) {
+        const message = error instanceof Error ? error.name + ': ' + error.message : String(error)
+        video.remove()
+        videoElement = null
+        report('VIDEO_TRACK_ATTACH_FAILED', { trackSid: nextTrack.sid, trackState: mediaTrack.readyState, error: message })
       }
     }
 
-    const detachPublication = (publication: { track?: Track | null }) => {
-      const track = publication.track
-      if (!track) return
-      const element = attached.get(track)
-      if (!element) return
-      if (element instanceof HTMLVideoElement) {
-        cleanups.get(element)?.()
-        cleanups.delete(element)
-      }
-      track.detach(element)
-      element.remove()
-      attached.delete(track)
-    }
-
-    const onLocalTrackPublished = (publication: { track?: Track | null }) => attachPublication(publication)
-    const onLocalTrackUnpublished = (publication: { track?: Track | null }) => detachPublication(publication)
-
-    room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
-    room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
-    room.localParticipant.videoTrackPublications.forEach(attachPublication)
+    const onLocalTrackChanged = () => attachCurrentCamera()
+    room.on(RoomEvent.LocalTrackPublished, onLocalTrackChanged)
+    room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackChanged)
+    attachCurrentCamera()
 
     return () => {
       disposed = true
-      room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished)
-      room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished)
-      for (const [track, element] of attached) {
-        if (element instanceof HTMLVideoElement) cleanups.get(element)?.()
-        track.detach(element)
-        element.remove()
-      }
-      cleanups.clear()
-      attached.clear()
+      room.off(RoomEvent.LocalTrackPublished, onLocalTrackChanged)
+      room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackChanged)
+      detachCurrent?.()
+      containerRef.current?.replaceChildren()
     }
   }, [room, effectName])
 
   return <div className="livekit-local-preview" aria-label="Your live video preview">
     <div className="livekit-local-video-media" ref={containerRef} />
+    {mediaDiagnostic && <div className="livekit-video-diagnostic" role="status">Camera display diagnostic: {mediaDiagnostic}</div>}
     {(overlayText.trim() || stickerIcons.length > 0) && <div className="livekit-creator-overlays">
       {stickerIcons.map((icon, index) => <span className="livekit-creator-sticker" key={index}>{icon}</span>)}
       {overlayText.trim() && <span className={'livekit-creator-text overlay-' + overlayStyle.toLowerCase()} style={{ color: overlayColor }}>{overlayText}</span>}
@@ -627,24 +694,60 @@ function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: str
   useEffect(() => {
     const container = containerRef.current
     if (!track || !container) return
-    const element = track.attach()
-    element.setAttribute('playsinline', 'true')
-    element.setAttribute('webkit-playsinline', 'true')
-    element.classList.add('livekit-stage-video')
-    element.autoplay = true
-    if (element instanceof HTMLVideoElement) {
-      element.muted = true
-      element.playsInline = true
+
+    let disposed = false
+    let attachedElement: HTMLMediaElement | null = null
+    const cleanups: Array<() => void> = []
+    const retryPlayback = () => {
+      const video = attachedElement
+      if (disposed || !(video instanceof HTMLVideoElement) || !video.isConnected) return
+      // Android WebViews may mount a subscribed track before the decoder is
+      // ready. Retry on readiness/unmute and after the element is in the stage.
+      void video.play().catch(() => undefined)
     }
-    container.replaceChildren(element)
-    // Android WebViews can attach a subscribed LiveKit video track without
-    // actually starting playback. Start it after it is mounted in the stage.
-    if (element instanceof HTMLVideoElement) {
-      void element.play().catch(() => undefined)
+
+    try {
+      const element = track.attach()
+      attachedElement = element
+      element.setAttribute('playsinline', 'true')
+      element.setAttribute('webkit-playsinline', 'true')
+      element.classList.add('livekit-stage-video')
+      element.autoplay = true
+      if (element instanceof HTMLVideoElement) {
+        const video = element
+        video.muted = true
+        video.playsInline = true
+        video.disablePictureInPicture = true
+        video.style.width = '100%'
+        video.style.height = '100%'
+        video.style.objectFit = 'cover'
+        video.addEventListener('loadedmetadata', retryPlayback)
+        video.addEventListener('canplay', retryPlayback)
+        video.addEventListener('playing', retryPlayback)
+        cleanups.push(() => {
+          video.removeEventListener('loadedmetadata', retryPlayback)
+          video.removeEventListener('canplay', retryPlayback)
+          video.removeEventListener('playing', retryPlayback)
+        })
+        const mediaTrack = track.mediaStreamTrack
+        mediaTrack?.addEventListener('unmute', retryPlayback)
+        cleanups.push(() => mediaTrack?.removeEventListener('unmute', retryPlayback))
+      }
+      container.replaceChildren(element)
+      retryPlayback()
+    } catch {
+      // Keep the stage mounted; the next subscription/state update can retry.
+      return
     }
+
     return () => {
-      track.detach(element)
-      element.remove()
+      disposed = true
+      cleanups.forEach((cleanup) => cleanup())
+      if (attachedElement) {
+        track.detach(attachedElement)
+        attachedElement.remove()
+        attachedElement = null
+      }
     }
   }, [track])
 
@@ -895,6 +998,9 @@ function App() {
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
   const [liveConnectionStatus, setLiveConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected')
   const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
+  const liveDiagnosticRef = useRef<TikoraLiveDiagnosticContext | null>(null)
+  // A ref closes the same-tick double-submit race that React state alone cannot prevent.
+  const liveStartLockRef = useRef(false)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
@@ -911,11 +1017,19 @@ function App() {
       return
     }
     setLiveConnectionStatus('connected')
-    const onReconnecting = () => setLiveConnectionStatus('reconnecting')
+    const onReconnecting = () => {
+      setLiveConnectionStatus('reconnecting')
+      const context = liveDiagnosticRef.current
+      if (context) recordTikoraLiveDiagnostic('reconnecting', context, { stage: 'livekit_room_event' })
+    }
     const onReconnected = () => {
       setLiveConnectionStatus('connected')
+      const context = liveDiagnosticRef.current
+      if (context) recordTikoraLiveDiagnostic('reconnected', context, { stage: 'livekit_room_event' })
       if (activeRoom?.id) void refreshLiveParticipants(activeRoom.id)
     }
+    // connectToTikoraRoom already records the LiveKit disconnect reason.
+    // Keep this handler focused on updating the connection UI to avoid duplicate events.
     const onDisconnected = () => setLiveConnectionStatus('disconnected')
     liveKitRoom.on(RoomEvent.Reconnecting, onReconnecting)
     liveKitRoom.on(RoomEvent.Reconnected, onReconnected)
@@ -926,6 +1040,28 @@ function App() {
       liveKitRoom.off(RoomEvent.Disconnected, onDisconnected)
     }
   }, [liveKitRoom, activeRoom?.id])
+
+  useEffect(() => {
+    if (!liveKitRoom) return
+    const recordHidden = (stage: string) => {
+      const context = liveDiagnosticRef.current
+      if (context) recordTikoraLiveDiagnostic('visibility_hidden', context, {
+        stage,
+        pageVisible: false,
+      })
+    }
+    const onVisibilityChange = () => {
+      if (document.hidden) recordHidden('document_visibility_hidden')
+    }
+    const onPageHide = () => recordHidden('window_pagehide')
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPageHide)
+    }
+  }, [liveKitRoom])
+
   const [battle, setBattle] = useState(false)
   const [backendBattleId, setBackendBattleId] = useState<string | null>(null)
   const [battleScore, setBattleScore] = useState(demoMode ? { a: 529, b: 218 } : { a: 0, b: 0 })
@@ -1165,6 +1301,9 @@ function App() {
     if (lastLoadedUserId.current === currentUserId) return
     lastLoadedUserId.current = currentUserId
     if (demoMode) return
+    if (liveDiagnosticRef.current) {
+      recordTikoraLiveDiagnostic('session_changed_during_live', liveDiagnosticRef.current, { stage: 'account_session_reset' })
+    }
     setPosts([])
     setLikedPosts([])
     setCoinBalance(0)
@@ -1380,21 +1519,26 @@ function App() {
       return
     }
     let mounted = true
-    void client.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return
-      setSession(data.session)
-      if (error) setAuthError(error.message)
-      setAuthReady(true)
-    })
+    let authEventSeen = false
+    // Subscribe before reading the persisted session so a late initial read
+    // cannot overwrite a newer SIGNED_IN, TOKEN_REFRESHED or SIGNED_OUT event.
     const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
+      authEventSeen = true
       setSession(nextSession)
+      setAuthReady(true)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecoveryOpen(true)
         setRecoveryPassword('')
         setRecoveryPasswordConfirm('')
         setRecoveryError('')
       }
+    })
+    void client.auth.getSession().then(({ data, error }) => {
+      if (!mounted || authEventSeen) return
+      setSession(data.session)
+      if (error) setAuthError(error.message)
+      setAuthReady(true)
     })
     return () => {
       mounted = false
@@ -1665,7 +1809,7 @@ function App() {
           setActiveGiftCelebration(hydratedEvents[0])
           // The sender already played the success cue in sendGift; only remote viewers play it here.
           if (giftSoundEnabled && hydratedEvents[0].senderId !== account?.user?.id) {
-            playTikoraGiftSound(hydratedEvents[0].coinsSpent, hydratedEvents[0].comboCount)
+            void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(hydratedEvents[0].coinsSpent, hydratedEvents[0].comboCount) })
           }
         }
       }
@@ -2266,6 +2410,7 @@ function App() {
           const profile = authorNames.get(row.author_id)
           const comment: PostComment = {
             id: row.id,
+            authorId: row.author_id,
             author: '@' + (profile?.username ?? 'creator'),
             text: row.body,
             time: new Date(row.created_at).toLocaleString(),
@@ -2502,13 +2647,17 @@ function App() {
         schema: 'public',
         table: 'user_notifications',
         filter: 'user_id=eq.' + userSession.user.id,
-      }, () => { if (!cancelled) void loadPersistentNotifications() })
+      }, (payload) => {
+        if (cancelled) return
+        if (payload.eventType === 'INSERT' && pushNotificationsEnabled) void playPreferredAudio('notifications')
+        void loadPersistentNotifications()
+      })
       .subscribe()
     return () => {
       cancelled = true
       void apiClient.removeChannel(channel)
     }
-  }, [session?.user.id])
+  }, [session?.user.id, pushNotificationsEnabled])
 
   useEffect(() => {
     const client = supabase
@@ -2928,6 +3077,7 @@ function App() {
   )
 
   function notify(message: string) {
+    void playPreferredAudio('interface_feedback')
     setToast(message)
     // Give users enough time to read connection and permission failures.
     window.setTimeout(() => setToast(''), 6500)
@@ -3403,125 +3553,271 @@ function App() {
 
   async function startLive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (liveConnectBusy) return
-    const me: Creator = {
-      id: session?.user.id ?? 'you',
-      name: session?.user.user_metadata?.display_name ?? profileDisplayName,
-      handle: '@' + (session?.user.user_metadata?.username ?? profileUsername),
-      initials: (session?.user.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
-      color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
-      followers: '—',
-      category: 'Creator',
-    }
-
+    if (liveStartLockRef.current || liveConnectBusy) return
+    liveStartLockRef.current = true
     if (!supabase) {
+      liveStartLockRef.current = false
       setStudioOpen(false)
       notify('LIVE broadcasting is unavailable until the Tikora Supabase project and LiveKit provider are configured. No preview stream was started.')
       return
     }
-    if (!session) {
-      setStudioOpen(false)
-      openAuth('Sign in')
-      return
-    }
-
     setLiveConnectBusy(true)
+    const diagnosticContext: TikoraLiveDiagnosticContext = { clientSessionId: crypto.randomUUID() }
+    liveDiagnosticRef.current = diagnosticContext
+    let diagnosticStage = 'authentication'
+    recordTikoraLiveDiagnostic('go_live_attempt', diagnosticContext, { stage: diagnosticStage })
     let createdRoomId: string | null = null
     let connectedRoom: Room | null = null
     try {
-      const roomName = 'tikora-' + session.user.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
-      const { data: roomRecord, error: insertError } = await supabase
+      // Verify the user against Supabase immediately before creating a LIVE room.
+      // If the access token has expired, refresh once and verify again.
+      let authResult = await supabase.auth.getUser()
+      if (authResult.error || !authResult.data.user) {
+        try {
+          await refreshTikoraAccessToken()
+        } catch {
+          setStudioOpen(false)
+          openAuth('Sign in')
+          throw new Error('Your Tikora session expired. Sign in again before starting LIVE.')
+        }
+        const refreshedSession = await supabase.auth.getSession()
+        if (refreshedSession.data.session) setSession(refreshedSession.data.session)
+        authResult = await supabase.auth.getUser()
+      }
+      if (authResult.error || !authResult.data.user) {
+        setStudioOpen(false)
+        openAuth('Sign in')
+        throw new Error('Tikora could not verify your account session. Sign in again before starting LIVE.')
+      }
+      const liveUser = authResult.data.user
+      diagnosticStage = 'database_room_creation'
+      recordTikoraLiveDiagnostic('auth_verified', diagnosticContext, { stage: diagnosticStage })
+      const me: Creator = {
+        id: liveUser.id,
+        name: liveUser.user_metadata?.display_name ?? profileDisplayName,
+        handle: '@' + (liveUser.user_metadata?.username ?? profileUsername),
+        initials: (liveUser.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
+        color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
+        followers: '—',
+        category: 'Creator',
+      }
+      // Every Render static frontend shares this Supabase project. Reuse an
+      // already-active host room instead of creating a second room that would
+      // collide with live_rooms_one_live_room_per_host_idx. This also lets a
+      // host reopen Tikora from another frontend and recover the same LIVE.
+      const roomFields = 'id, room_name, title, mode, audience, multi_guest_layout, cohost_format, cohost_enabled, video_quality, comments_enabled, replay_enabled, gifts_enabled, started_at'
+      const { data: existingLiveRoom, error: existingLiveRoomError } = await supabase
         .from('live_rooms')
-        .insert({
-          host_id: session.user.id,
-          room_name: roomName,
-          title: liveTitle.trim() || 'Live on Tikora',
-          mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
-          multi_guest_layout: layout,
-          audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
-          cohost_format: arrangement,
-          cohost_enabled: liveCoHostsEnabled,
-          video_quality: liveQuality,
-          comments_enabled: liveCommentsEnabled,
-          replay_enabled: liveReplayEnabled,
-          status: 'live',
-          started_at: new Date().toISOString(),
-        })
-        .select('id, room_name')
-        .single()
+        .select(roomFields)
+        .eq('host_id', liveUser.id)
+        .eq('status', 'live')
+        .maybeSingle()
+      if (existingLiveRoomError) throw existingLiveRoomError
 
-      if (insertError) throw insertError
-      createdRoomId = roomRecord.id
+      let roomRecord = existingLiveRoom
+      let isRejoiningLiveRoom = Boolean(existingLiveRoom)
+      if (!roomRecord) {
+        const roomName = 'tikora-' + liveUser.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
+        const { data: createdRoom, error: insertError } = await supabase
+          .from('live_rooms')
+          .insert({
+            host_id: liveUser.id,
+            room_name: roomName,
+            title: liveTitle.trim() || 'Live on Tikora',
+            mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
+            multi_guest_layout: layout,
+            audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+            cohost_format: arrangement,
+            cohost_enabled: liveCoHostsEnabled,
+            video_quality: liveQuality,
+            comments_enabled: liveCommentsEnabled,
+            replay_enabled: liveReplayEnabled,
+            // Keep the room private to its host while media initializes.
+            // Public discovery only includes status='live' rooms.
+            status: 'scheduled',
+            started_at: null,
+          })
+          .select(roomFields)
+          .single()
 
-      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
+        if (insertError || !createdRoom) throw insertError ?? new Error('Tikora could not create a LIVE room.')
+        roomRecord = createdRoom
+        createdRoomId = createdRoom.id
+      }
+
+      let roomMode = isRejoiningLiveRoom ? liveModeFromDatabase(roomRecord.mode) : (liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera')
+      let roomQuality = isRejoiningLiveRoom ? videoQualityFromDatabase(roomRecord.video_quality) : liveQuality
+      diagnosticContext.roomId = roomRecord.id
+      diagnosticStage = 'token_and_websocket_connect'
+      recordTikoraLiveDiagnostic(isRejoiningLiveRoom ? 'database_room_reused' : 'database_room_created', diagnosticContext, { stage: diagnosticStage })
+
+      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true, diagnostics: diagnosticContext })
       connectedRoom = room
-      const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
-      const microphoneEnabled = await enableTikoraPublisherMedia(room, broadcastMode, liveQuality)
+      diagnosticStage = 'publisher_media'
+      let microphoneEnabled = await enableTikoraPublisherMedia(room, roomMode, roomQuality, {}, diagnosticContext)
+      // A second frontend can win the first activation between our lookup and
+      // insert. If the partial unique index reports that race, join the winning
+      // active room instead of failing Go Live or tearing down that broadcast.
+      let activatedAt = roomRecord.started_at ?? new Date().toISOString()
+      if (!isRejoiningLiveRoom) {
+        const { data: activatedRoom, error: activationError } = await supabase
+          .from('live_rooms')
+          .update({ status: 'live', started_at: activatedAt })
+          .eq('id', roomRecord.id)
+          .eq('host_id', liveUser.id)
+          .eq('status', 'scheduled')
+          .select('id')
+          .maybeSingle()
+        const activationConflict = Boolean(activationError && (
+          activationError.code === '23505'
+          || Number((activationError as unknown as { status?: unknown }).status) === 409
+          || /duplicate key|unique constraint|unique index|conflict|live_rooms_one_live_room_per_host_idx/i.test(activationError.message)
+        )) || (!activationError && !activatedRoom)
+        if (activationConflict) {
+          recordTikoraLiveDiagnostic('live_room_activation_race', diagnosticContext, { stage: 'room_activation' })
+          await room.disconnect().catch(() => undefined)
+          connectedRoom = null
+          const { data: winningRoom, error: winningRoomError } = await supabase
+            .from('live_rooms')
+            .select(roomFields)
+            .eq('host_id', liveUser.id)
+            .eq('status', 'live')
+            .maybeSingle()
+          if (winningRoomError || !winningRoom) {
+            throw winningRoomError ?? activationError
+          }
+          // Retire this attempt's unused scheduled row; the winning room stays
+          // untouched and remains the single active room for this host.
+          if (createdRoomId) {
+            const { error: redundantRoomCleanupError } = await supabase
+              .from('live_rooms')
+              .update({ status: 'ended', ended_at: new Date().toISOString() })
+              .eq('id', createdRoomId)
+              .eq('status', 'scheduled')
+            if (redundantRoomCleanupError) {
+              console.warn('Could not retire the duplicate scheduled LIVE room:', redundantRoomCleanupError.message)
+            }
+            createdRoomId = null
+          }
+          roomRecord = winningRoom
+          isRejoiningLiveRoom = true
+          diagnosticContext.roomId = winningRoom.id
+          roomMode = liveModeFromDatabase(winningRoom.mode)
+          roomQuality = videoQualityFromDatabase(winningRoom.video_quality)
+          const recoveredRoom = await connectToTikoraRoom({ roomName: winningRoom.room_name, canPublish: true, diagnostics: diagnosticContext })
+          connectedRoom = recoveredRoom
+          microphoneEnabled = await enableTikoraPublisherMedia(recoveredRoom, roomMode, roomQuality, {}, diagnosticContext)
+          activatedAt = winningRoom.started_at ?? activatedAt
+        } else if (activationError || !activatedRoom) {
+          diagnosticStage = 'room_activation'
+          recordTikoraLiveDiagnostic('room_activation_failed', diagnosticContext, {
+            stage: diagnosticStage,
+            errorName: activationError instanceof Error ? activationError.name : 'ActivationError',
+            errorCode: activationError?.code ?? null,
+            httpStatus: (activationError as unknown as { status?: unknown } | null)?.status ?? null,
+            errorMessage: activationError?.message?.slice(0, 180) ?? 'No active room row was returned',
+          })
+          throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
+        }
+      }
+      const roomTitle = roomRecord.title || liveTitle.trim() || 'Live on Tikora'
+      const roomAudience = isRejoiningLiveRoom ? audienceFromDatabase(roomRecord.audience) : (liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private')
+      const roomLayout = isRejoiningLiveRoom ? layoutFromDatabase(roomRecord.multi_guest_layout) : layout
+      const roomArrangement = isRejoiningLiveRoom ? arrangementFromDatabase(roomRecord.cohost_format) : arrangement
+      const roomCohostEnabled = isRejoiningLiveRoom ? Boolean(roomRecord.cohost_enabled) : liveCoHostsEnabled
+      const roomCommentsEnabled = isRejoiningLiveRoom ? roomRecord.comments_enabled !== false : liveCommentsEnabled
+      const roomReplayEnabled = isRejoiningLiveRoom ? roomRecord.replay_enabled !== false : liveReplayEnabled
+      diagnosticStage = 'client_live_state'
+      recordTikoraLiveDiagnostic('room_activated', diagnosticContext, { stage: diagnosticStage, microphonePublished: microphoneEnabled, cameraPublished: roomMode === 'camera' })
       setMuted(!microphoneEnabled)
-      setCameraOff(liveMode !== 'Camera')
+      setCameraOff(roomMode !== 'camera')
+      setArrangement(roomArrangement)
+      setLayout(roomLayout)
+      setLiveCoHostsEnabled(roomCohostEnabled)
       setScreenShareActive(false)
-      setLiveKitRoom(room)
+      setLiveKitRoom(connectedRoom)
       setParticipants([
-        { id: session.user.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
+        { id: liveUser.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
       ])
       setActiveRoom({
         id: roomRecord.id,
         roomName: roomRecord.room_name,
         name: me.name,
         handle: me.handle,
-        title: liveTitle,
-        mode: liveMode,
+        title: roomTitle,
+        mode: roomMode === 'audio_only' ? 'Audio only' : roomMode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
         isMine: true,
         viewers: 0,
-        audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+        audience: roomAudience,
         canPublish: true,
         participationRole: 'host',
-        giftsEnabled: true,
-        commentsEnabled: liveCommentsEnabled,
-        videoQuality: liveQuality,
-        replayEnabled: liveReplayEnabled,
+        giftsEnabled: roomRecord.gifts_enabled !== false,
+        commentsEnabled: roomCommentsEnabled,
+        videoQuality: roomQuality,
+        replayEnabled: roomReplayEnabled,
       })
+      void refreshLiveParticipants(roomRecord.id)
       // Enter the LIVE destination as soon as the room and publisher media are ready.
       // This keeps the navigation state in sync with the active broadcast overlay.
       setScreen('live')
-      if (liveAudience === 'Public') {
+      if (roomAudience === 'public') {
         const directoryRoom: BackendLiveRoom = {
           id: roomRecord.id,
           roomName: roomRecord.room_name,
-          title: liveTitle.trim() || 'Live on Tikora',
-          mode: liveMode,
+          title: roomTitle,
+          mode: roomMode === 'audio_only' ? 'Audio only' : roomMode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
           audience: 'public',
           host: me,
-          startedAt: new Date().toISOString(),
-          multiGuestLayout: layout,
-          cohostFormat: arrangement,
-          cohostEnabled: liveCoHostsEnabled,
-          giftsEnabled: true,
-          commentsEnabled: liveCommentsEnabled,
-          videoQuality: liveQuality,
-          replayEnabled: liveReplayEnabled,
+          startedAt: activatedAt,
+          multiGuestLayout: roomLayout,
+          cohostFormat: roomArrangement,
+          cohostEnabled: roomCohostEnabled,
+          giftsEnabled: roomRecord.gifts_enabled !== false,
+          commentsEnabled: roomCommentsEnabled,
+          videoQuality: roomQuality,
+          replayEnabled: roomReplayEnabled,
         }
         setBackendLiveRooms((current) => [directoryRoom, ...current.filter((item) => item.id !== directoryRoom.id)].slice(0, 40))
       }
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
-      notify('You are live. Your room is connected to LiveKit.')
-      if (liveReplayEnabled && liveRecordingConfigured) await startLiveRecording(roomRecord.id)
+      const liveStartedMessage = isRejoiningLiveRoom
+        ? 'You are back in your existing LIVE. Your room is connected to LiveKit.'
+        : 'You are live. Your room is connected to LiveKit.'
+      notify(microphoneEnabled
+        ? liveStartedMessage
+        : liveStartedMessage + ' Your video LIVE is running without microphone audio; allow microphone access to enable sound.')
+      if (roomReplayEnabled && liveRecordingConfigured) {
+        // Recording is an optional sidecar. A transient Egress/network failure
+        // must never tear down a successfully connected LIVE broadcast.
+        void startLiveRecording(roomRecord.id).catch((recordingError) => {
+          setLiveRecordingStatus('idle')
+          notify('Your LIVE is still running, but recording could not start: ' + (recordingError instanceof Error ? recordingError.message : 'Recording service unavailable.'))
+        })
+      }
     } catch (error) {
+      recordTikoraLiveDiagnostic('go_live_failed', diagnosticContext, { stage: diagnosticStage, errorName: error instanceof Error ? error.name : 'UnknownError' })
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
       liveVideoEffectsRef.current = null
-      if (connectedRoom) await connectedRoom.disconnect().catch(() => undefined)
+      if (connectedRoom) {
+        recordTikoraLiveDiagnostic('client_disconnect_requested', diagnosticContext, { stage: 'start_failure_cleanup', userInitiated: false })
+        await connectedRoom.disconnect().catch(() => undefined)
+      }
       setScreenShareActive(false)
       if (createdRoomId) {
         await supabase.from('live_rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', createdRoomId)
       }
+      liveDiagnosticRef.current = null
       notify(error instanceof Error ? error.message : 'Unable to start your LIVE. Check your Supabase and LiveKit setup.')
     } finally {
+      liveStartLockRef.current = false
       setLiveConnectBusy(false)
     }
   }
 
   async function disconnectLiveMedia() {
+    const diagnosticContext = liveDiagnosticRef.current
+    if (diagnosticContext) recordTikoraLiveDiagnostic('client_disconnect_requested', diagnosticContext, { stage: 'leave_or_end', userInitiated: true })
     await setTikoraLandscapeMode(false).catch(() => false)
     setLandscapeModeActive(false)
     if (liveKitRoom) {
@@ -3535,6 +3831,7 @@ function App() {
     setScreenShareActive(false)
     setScreenShareBusy(false)
     setLiveKitRoom(null)
+    liveDiagnosticRef.current = null
   }
 
   async function endCurrentLive() {
@@ -4136,7 +4433,7 @@ function App() {
         }
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
-        if (giftSoundEnabled) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1))
+        if (giftSoundEnabled) void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1)) })
         setGiftOpen(false)
         notify(
           gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent' +
@@ -4524,6 +4821,7 @@ function App() {
         ? await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', session.user.id)
         : await supabase.from('comment_likes').insert({ comment_id: commentId, user_id: session.user.id })
       if (result.error) throw result.error
+      if (!wasLiked) void playPreferredAudio('voice_reactions')
     } catch (error) {
       setCommentsByPost((current) => Object.fromEntries(Object.entries(current).map(([postId, rows]) => [
         postId,
@@ -5144,6 +5442,7 @@ function App() {
       if (!savedProfile) throw new Error('Profile could not be saved: Tikora did not find your profile record. Sign out and sign in again, then retry.')
 
       if (avatarChanged) {
+        invalidateCanonicalProfileAvatar(session.user.id)
         setProfileAvatarPath(nextAvatarPath ?? '')
         if (nextAvatarPath) {
           try { setProfileAvatarUrl(await getTikoraSignedMediaUrl(client, nextAvatarPath)) }
@@ -5410,7 +5709,7 @@ function App() {
       <article className="post-card" key={post.id}>
         <div className="post-topline">
           <div className="creator-inline">
-            <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
+            <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} userId={creator.id} /></button>
             <div>
               <button type="button" className="profile-entry-name" onClick={() => creator.id === 'you' ? openOwnProfile() : void openCreatorProfile(creator.id)}><strong>{creator.name} </strong><span>{creator.handle} · {post.time}</span></button>
               <small className="post-visibility-tag">{post.visibility === 'private' ? <><TikoraIcon3D name="shield" size={13} /> Private</> : post.visibility === 'followers' ? 'Followers' : 'Public'}</small>
@@ -5548,7 +5847,7 @@ function App() {
               {backendLiveRooms.slice(0, 4).map((item, index) => (
                 <button className="live-mini-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
                   <div className={'live-mini-art live-mini-' + index}>
-                    <Avatar initials={item.host.initials} color={item.host.color} size="large" live />
+                    <Avatar initials={item.host.initials} color={item.host.color} size="large" live userId={item.host.id} />
                     <span className="live-tag"><i /> LIVE</span>
                   </div>
                   <strong>{item.host.name}</strong>
@@ -5577,7 +5876,7 @@ function App() {
             <div className="section-heading-row compact"><div><div className="eyebrow">PEOPLE TO KNOW</div><h3>Creators to follow</h3></div></div>
             {homeSuggestedCreators.map((creator) => (
               <div className="suggested-creator" key={creator.id}>
-                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} /></button>
+                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} userId={creator.id} /></button>
                 <button type="button" className="profile-entry-name suggested-info" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></button>
                 <button className={followedCreators.includes(creator.id) ? 'follow-small following' : 'follow-small'} onClick={() => toggleFollow(creator.id)}>
                   {followedCreators.includes(creator.id) ? '✓' : '+'}
@@ -5669,7 +5968,7 @@ function App() {
                 <div className={'creator-cover cover-' + index} style={creator.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.08),rgba(7,10,20,.38)),url("' + creator.coverUrl.replace(/"/g, '%22') + '")' } : undefined}>
                   <span className="cover-spark">✦</span>
                   {creator.live && <span className="live-tag"><i /> LIVE</span>}
-                  <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} /></button>
+                  <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="xl" live={creator.live} userId={creator.id} /></button>
                 </div>
                 <div className="creator-discovery-copy">
                   <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name} </strong><span>{creator.handle}</span></button>
@@ -5872,7 +6171,7 @@ function App() {
               {backendLiveRooms.map((item, index) => (
                 <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
                   <div className={'live-directory-art live-art-' + (index % 4)}>
-                    <Avatar initials={item.host.initials} color={item.host.color} size="xl" live />
+                    <Avatar initials={item.host.initials} color={item.host.color} size="xl" live userId={item.host.id} />
                     <span className="live-tag"><i /> LIVE</span>
                     <span className="live-art-title">{item.title}</span>
                   </div>
@@ -5993,6 +6292,8 @@ function App() {
           </div>
           <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
+        <AudioLibrary session={session} />
+        <AudioAssetAdmin session={session} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">GIFTING CONTROLS</div><h2>LIVE gift preferences</h2></div><span className="period-chip">Account-level</span></div>
           <div className="settings-toggle-list">
@@ -6129,7 +6430,7 @@ function App() {
             {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
               <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
               {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
-                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" /></button>
+                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" userId={creator.id} /></button>
                 <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><small>{creator.handle}</small></button>
                 <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
               </div>)}
@@ -6138,7 +6439,7 @@ function App() {
               const messages = chatThreads[chat.id] ?? []
               const lastMessage = messages[messages.length - 1]
               return <button className={activeChat === chat.id ? 'chat-preview active' : 'chat-preview'} key={chat.id} onClick={() => setActiveChat(chat.id)}>
-                <Avatar initials={chat.initials} color={chat.color} size="large" />
+                <Avatar initials={chat.initials} color={chat.color} size="large" userId={chat.id} />
                 <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text ?? chat.message}</span></span>
                 <span className="chat-preview-time">{lastMessage?.time ?? chat.time}{chat.unread > 0 && <i>{chat.unread}</i>}</span>
               </button>
@@ -6147,7 +6448,7 @@ function App() {
           </section>
           {selected && <section className="panel-card conversation-panel">
             <div className="conversation-header">
-              <Avatar initials={selected.initials} color={selected.color} />
+              <Avatar initials={selected.initials} color={selected.color} userId={selected.id} />
               <div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div>
               <span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span>
               {session && supabase && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id) && (
@@ -6236,7 +6537,7 @@ function App() {
             : relationshipList.error ? <div className="studio-empty" role="alert">{relationshipList.error}</div>
             : relationshipList.profiles.length ? <div className="relationship-list-items">{relationshipList.profiles.map((profile) => (
               <button type="button" className="relationship-list-person" key={profile.id} onClick={() => { setRelationshipList({ title: '', profiles: [], loading: false, error: '' }); void openCreatorProfile(profile.id) }}>
-                <ProfileAvatar name={profile.display_name || profile.username} url={profile.avatar_url} className="relationship-list-avatar" fallbackClassName="relationship-list-avatar" />
+                <ProfileAvatar name={profile.display_name || profile.username} userId={profile.id} url={profile.avatar_url} className="relationship-list-avatar" fallbackClassName="relationship-list-avatar" />
                 <span><strong>{profile.display_name}</strong><small>@{profile.username}</small></span><span className="relationship-list-arrow">View profile →</span>
               </button>
             ))}</div>
@@ -6258,7 +6559,7 @@ function App() {
           <div className={'public-profile-cover profile-wallpaper-' + profile.profileWallpaper + ' profile-theme-' + profile.profileTheme} style={profile.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profile.coverUrl.replace(/"/g, '%22') + '")' } : undefined} />
           <div className="public-profile-identity-layout">
             <div className="public-profile-avatar">
-              <ProfileAvatar name={profile.displayName} url={profile.avatarUrl} />
+              <ProfileAvatar name={profile.displayName} userId={profile.id} url={profile.avatarUrl} />
             </div>
             <div className="public-profile-identity">
               <div className="public-profile-name-line">
@@ -6695,7 +6996,7 @@ function App() {
         {incomingCohostNotifications.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Co-Host invitations</h2></div><span className="period-chip">{incomingCohostNotifications.length} pending</span></div>
           {incomingCohostNotifications.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}>
-            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} />
             <div><strong>{invite.creator.name} invited you as a Co-Host</strong><span>Host composition · Team {invite.team.toUpperCase()}</span></div>
             <button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button>
             <button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button>
@@ -6705,7 +7006,7 @@ function App() {
         {incomingGuestInvites.length > 0 && <section className="panel-card notification-panel guest-inbox-panel">
           <div className="section-heading-row compact"><div><div className="eyebrow">LIVE PARTICIPATION</div><h2>Multi-Guest invitations</h2></div><span className="period-chip">{incomingGuestInvites.length} pending</span></div>
           {incomingGuestInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId}>
-            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" />
+            <Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} />
             <div><strong>{invite.creator.name} invited you to join as a guest</strong><span>{invite.roomTitle} · Expires {new Date(invite.expiresAt).toLocaleTimeString()}</span></div>
             <button className="button button-follow" onClick={() => void respondToGuestInvitation(invite, true)}>Accept</button>
             <button className="pending-decline" onClick={() => void respondToGuestInvitation(invite, false)}>Decline</button>
@@ -6747,7 +7048,7 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-account">
-          <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" />
+          <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
           <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
           <button className="icon-button ghost-button" aria-label="Account options" onClick={openOwnProfile}><TikoraIcon3D name="more" size={19} /></button>
         </div>
@@ -6772,6 +7073,8 @@ function App() {
             <>
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
+          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
@@ -6953,14 +7256,31 @@ function App() {
             screen="LIVE room"
             onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}
             exitLabel={activeRoom.isMine ? 'End LIVE and close' : 'Leave LIVE'}
+            fallback={
+              <div className="live-room-render-fallback" role="status" aria-label="LIVE controls">
+                <div className="room-control-bar">
+                  <button type="button" className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}>
+                    <span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small>
+                  </button>
+                  {activeRoom.mode === 'Camera' && activeRoom.canPublish && (
+                    <button type="button" className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}>
+                      <span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small>
+                    </button>
+                  )}
+                  <button type="button" className="room-control room-control-end" onClick={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}>
+                    <span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small>
+                  </button>
+                </div>
+              </div>
+            }
           >
           <div className="room-topbar">
-            <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
+            <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} userId={activeRoom.isMine ? session?.user.id : (creators.find((creator) => creator.name === activeRoom.name)?.id ?? null)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
           <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span>{activeRoom.recordingActive && <span className="live-tag recording-indicator"><i /> RECORDING</span>}<strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={!liveRecordingConfigured || liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} title={!liveRecordingConfigured ? 'Recording service setup is not complete.' : undefined} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{!liveRecordingConfigured ? 'Recording setup required' : liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
-          {liveTopViewers.slice(0, 2).length > 0 && <div className="live-top-viewer-strip"><span>TOP VIEWERS</span>{liveTopViewers.slice(0, 2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0, 2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="small" /><strong>{viewer.displayName}</strong><small>#{viewer.rankingPosition}</small></div>)}</div>}
+          {liveTopViewers.slice(0, 2).length > 0 && <div className="live-top-viewer-strip"><span>TOP VIEWERS</span>{liveTopViewers.slice(0, 2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0, 2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="small" userId={viewer.viewerId} /><strong>{viewer.displayName}</strong><small>#{viewer.rankingPosition}</small></div>)}</div>}
           {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
           {battle && (
             <div className="battle-panel">
@@ -6976,7 +7296,6 @@ function App() {
             <div className="room-stage-area">
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
-              {activeRoom.mode !== 'Audio only' && liveKitRoom && <LiveKitRemoteStage room={liveKitRoom} />}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
                 <div className="gift-celebration-halo" />
                 <div className="gift-celebration-card">
@@ -6997,150 +7316,25 @@ function App() {
                 </div>)}
               </div>
               
-              {(!multiGuestEnabled || participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host') && (activeRoom.mode === 'Audio only' ? (
-                <section className="audio-only-live-stage" aria-label="Audio-only LIVE participant seats">
-                  <div className="audio-only-seat-list">
-                    {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').map((participant) => (
-                      <div className="audio-only-seat" key={participant.id}>
-                        <div className="audio-only-seat-avatar">
-                          <span>{participant.initials}</span>
-                          <i className="audio-only-seat-speaking" aria-hidden="true" />
-                          <span className="audio-only-seat-mic" aria-label="Microphone connected">♫</span>
-                        </div>
-                        <strong>{participant.name}</strong>
-                        <small>{participant.role === 'Host' ? 'HOST' : participant.role === 'Co-host' ? 'CO-HOST' : 'GUEST'}</small>
-                      </div>
-                    ))}
-                    {participants.every((participant) => participant.initials === '+') && (
-                      <div className="audio-only-seat-empty">Waiting for participants to join</div>
-                    )}
-                  </div>
-                </section>
-              ) : <div className={'room-stage stage-hosts ' + (participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host' ? (arrangement === 'Duo' ? 'stage-side' : arrangement === 'Trio' ? 'stage-format-trio' : arrangement === 'Squad' ? 'stage-format-squad' : 'stage-format-teams') : 'stage-full stage-regular-live')}>
-                {(() => {
-                  const hostParticipants = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
-                  const renderHostPlaceholder = (key: string) => (
-                    <button className="cohost-placeholder" key={key} disabled={!activeRoom.isMine || !liveCoHostsEnabled} onClick={() => setCoHostOpen(true)}>
-                      <span>＋</span><small>Invite co-host</small>
-                    </button>
-                  )
-                  const renderHostTile = (participant: Participant, index: number) => (
-                    <div className={'stage-tile ' + (index === 0 ? 'stage-host' : '')} key={participant.id} style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}>
-                      {activeRoom.mode === 'Audio only' ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div> : (participant.role === 'Host' && activeRoom.isMine || participant.id === session?.user.id) && liveKitRoom ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} /> : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && participant.id !== session?.user.id && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
-                      <div className="tile-name"><span>{participant.role === 'Host' ? 'HOST' : participant.team === 'a' ? 'TEAM A' : 'TEAM B'}</span><strong>{participant.name}</strong></div>
-                      <span className="tile-mic">{muted && index === 0 ? '◌' : cameraOff && index === 0 ? '▣' : '♫'}</span>
-                    </div>
-                  )
-
-                  const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                  if (!coHostSessionActive) {
-                    const regularHost = hostParticipants.find((participant) => participant.role === 'Host') ?? hostParticipants[0]
-                    return regularHost ? renderHostTile(regularHost, 0) : null
-                  }
-
-                  if (arrangement === 'Team 2v2') {
-                    return (['a', 'b'] as Team[]).map((team) => {
-                      const teamParticipants = hostParticipants.filter((participant) => participant.team === team).slice(0, 2)
-                      return (
-                        <section className={'team-stage-column team-stage-' + team} key={team}>
-                          <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamParticipants.length}/2 hosts</span></div>
-                          <div className="team-stage-hosts">
-                            {teamParticipants.map((participant, index) => renderHostTile(participant, index))}
-                            {Array.from({ length: Math.max(0, 2 - teamParticipants.length) }, (_, index) => renderHostPlaceholder('team-' + team + '-' + index))}
-                          </div>
-                        </section>
-                      )
-                    })
-                  }
-
-                  const hostSlots = maxHostsForArrangement(arrangement)
-                  return Array.from({ length: hostSlots }, (_, index) => {
-                    const participant = hostParticipants[index]
-                    return participant ? renderHostTile(participant, index) : renderHostPlaceholder('host-' + index)
-                  })
-                })()}
-              </div>)}
-              {multiGuestEnabled && (
-                <section className={'multi-guest-stage multi-guest-layout-' + layout.toLowerCase().replace(/\s+/g, '-')} aria-label={layout + ' LIVE participant grid'}>
-                  <div className="multi-guest-stage-heading">
-                    <strong>MULTI-GUEST · {layout.toUpperCase()}</strong>
-                    <span>{(() => {
-                      const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                      const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                      const guestCount = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+').length
-                      return coHostSessionActive
-                        ? Math.min(guestCount, Math.max(0, capacity - 1)) + ' / ' + Math.max(0, capacity - 1) + ' guest seats'
-                        : Math.min(guestCount + 1, capacity) + ' / ' + capacity + ' total seats'
-                    })()}</span>
-                  </div>
-                  <div className="multi-guest-stage-grid">
-                    {(() => {
-                      const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                      const totalSeatCapacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                      const seatCapacity = coHostSessionActive ? Math.max(0, totalSeatCapacity - 1) : totalSeatCapacity
-                      const primaryHost = coHostSessionActive ? undefined : (participants.find((participant) => participant.role === 'Host')
-                        ?? (activeRoom.isMine ? participants.find((participant) => participant.id === session?.user.id && participant.role !== 'Guest') : undefined))
-                      const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
-                      const orderedParticipants = [
-                        ...(primaryHost ? [primaryHost] : []),
-                        ...guests,
-                      ].slice(0, seatCapacity)
-
-                      return Array.from({ length: seatCapacity }, (_, index) => {
-                        const participant = orderedParticipants[index]
-                        if (!participant) {
-                          return (
-                            <button
-                              type="button"
-                              className="stage-tile guest-seat-empty"
-                              key={'empty-' + layout + '-' + index}
-                              onClick={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
-                              disabled={!activeRoom.isMine}
-                              aria-label={'Seat ' + (index + 1) + ' available'}
-                            >
-                              <span className="guest-seat-empty-plus">＋</span>
-                              <strong>Seat {index + 1}</strong>
-                              <small>{activeRoom.isMine ? 'Invite a guest' : 'Available seat'}</small>
-                            </button>
-                          )
-                        }
-
-                        const isLocalParticipant = participant.id === session?.user.id
-                        const participantLabel = participant.role === 'Host' ? 'HOST' : participant.role === 'Co-host' ? 'CO-HOST' : 'GUEST'
-                        return (
-                          <div
-                            className="stage-tile"
-                            key={participant.id}
-                            style={{ background: activeRoom.mode === 'Audio only' ? 'linear-gradient(145deg,#111b39,#242044)' : participant.color }}
-                          >
-                            {activeRoom.mode === 'Audio only'
-                              ? <div className="audio-pulse"><span>♫</span><i /><i /><i /></div>
-                              : isLocalParticipant && liveKitRoom
-                                ? <LiveKitLocalPreview room={liveKitRoom} effectName={selectedEffects[selectedEffects.length - 1] ?? ''} overlayText={overlayText} overlayColor={overlayColor} overlayStyle={overlayStyle} stickers={selectedStickers} />
-                                : <><div className="tile-orbit"><span>{participant.initials}</span></div>{liveKitRoom && !isLocalParticipant && <LiveKitParticipantVideo room={liveKitRoom} identity={participant.id} />}</>}
-                            {guestLayoutSettings[layout].showParticipantNames && (
-                              <div className="tile-name"><span>{participantLabel}</span><strong>{participant.name}</strong></div>
-                            )}
-                            <span className="tile-mic">{isLocalParticipant && muted ? '◌' : isLocalParticipant && cameraOff ? '▣' : '♫'}</span>
-                          </div>
-                        )
-                      })
-                    })()}
-                  </div>
-                </section>
-              )}
-              {multiGuestEnabled
-                ? <div className="stage-caption"><span className="pulse-dot" /> {(() => {
-                    const coHostSessionActive = participants.some((participant) => participant.role === 'Co-host') || activeRoom.participationRole === 'co_host'
-                    const guestCount = participants.filter((participant) => participant.role === 'Guest').length
-                    const capacity = guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)
-                    return coHostSessionActive
-                      ? guestCount + ' independent Multi-Guest participants · Co-Hosts remain on their own host stage'
-                      : Math.min(guestCount + 1, capacity) + ' LIVE participants · one ' + layout + ' layout'
-                  })()}</div>
-                : activeRoom.mode === 'Audio only'
-                  ? <div className="stage-caption"><span className="pulse-dot" /> Microphone audio is live · {participants.filter((participant) => participant.role === 'Guest').length} guest participants</div>
-                  : <div className="stage-caption"><span className="pulse-dot" /> {participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length} Co-host stage participants <span>·</span> {participants.filter((participant) => participant.role === 'Guest').length} Multi-Guest participants · {layout}</div>}
+              <ScreenRenderBoundary
+                key={'live-video-stage-' + (activeRoom.id ?? 'active')}
+                screen="LIVE video stage"
+                fallback={null}
+              >
+              <TikoraLiveVideoStage
+                room={liveKitRoom}
+                participants={participants.filter((participant) => participant.initials !== '+')}
+                localIdentity={session?.user.id ?? ''}
+                mode={activeRoom.mode}
+                arrangement={arrangement}
+                layout={layout}
+                multiGuestEnabled={multiGuestEnabled}
+                seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                isHost={activeRoom.isMine}
+                isCoHost={activeRoom.participationRole === 'co_host'}
+                onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
+              />
+              </ScreenRenderBoundary>
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
@@ -7158,6 +7352,7 @@ function App() {
                 {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
                 <button className="room-control" disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Gifts'}</small></button>
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
+                <LiveRewardDrops roomId={activeRoom.id ?? ''} userId={session?.user.id ?? null} isHost={activeRoom.isMine} walletBalance={coinBalance} onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }} onOpenWallet={() => setWalletOpen(true)} onNotify={notify} />
                 <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
                 <div className="room-battle-launch">{!battle && <><select aria-label="Battle type" value={battleType} onChange={(event) => setBattleType(event.target.value as 'individual' | 'team')}><option value="team">Team battle</option><option value="individual">Individual battle</option></select><select aria-label="Battle duration" value={battleDurationSeconds} onChange={(event) => setBattleDurationSeconds(Number(event.target.value))}><option value={180}>3 min</option><option value={300}>5 min</option><option value={600}>10 min</option><option value={900}>15 min</option></select></>}<button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button></div>
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
@@ -7211,8 +7406,8 @@ function App() {
               <div className="top-viewer-rules"><strong>How Top Viewer points work</strong><span>1 like = 1 point (maximum 3 every 10 minutes) · 1 comment = 1 point (maximum 3 every 10 minutes) · 1 gift coin = 1 point. Watch time breaks ties when viewers have no points.</span></div>
               {topViewerRankingError && <p className="ranking-state-message warning">{topViewerRankingError}</p>}
               {rankingBusy && <p className="ranking-state-message">Refreshing Top Viewer rankings…</p>}
-              {liveTopViewers.length > 0 && <div className="top-viewer-featured">{liveTopViewers.slice(0,2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0,2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="large" /><strong>{viewer.displayName}</strong><small>TOP {viewer.rankingPosition} · {viewer.totalPoints.toLocaleString()} points</small></div>)}</div>}
-              {liveTopViewers.length > 0 ? <div className="top-viewer-ranking-list">{liveTopViewers.map((viewer) => <div className="top-viewer-row" key={viewer.viewerId}><span className="top-viewer-position">{viewer.rankingPosition}</span><Avatar initials={viewer.displayName.slice(0,2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} /><div className="top-viewer-name"><strong>{viewer.displayName}{viewer.rankingPosition <= 3 && <small className="live-viewer-rank-badge">TOP {viewer.rankingPosition}</small>}</strong><span>@{viewer.username}</span></div><div className="top-viewer-score"><strong>{viewer.totalPoints.toLocaleString()}</strong><small>points</small></div></div>)}</div> : !rankingBusy && !topViewerRankingError ? <div className="guardian-empty-state"><strong>No viewer points yet.</strong><span>Likes, LIVE chat comments, gift coins and watch time build this ranking.</span></div> : null}
+              {liveTopViewers.length > 0 && <div className="top-viewer-featured">{liveTopViewers.slice(0,2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0,2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="large" userId={viewer.viewerId} /><strong>{viewer.displayName}</strong><small>TOP {viewer.rankingPosition} · {viewer.totalPoints.toLocaleString()} points</small></div>)}</div>}
+              {liveTopViewers.length > 0 ? <div className="top-viewer-ranking-list">{liveTopViewers.map((viewer) => <div className="top-viewer-row" key={viewer.viewerId}><span className="top-viewer-position">{viewer.rankingPosition}</span><Avatar initials={viewer.displayName.slice(0,2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} userId={viewer.viewerId} /><div className="top-viewer-name"><strong>{viewer.displayName}{viewer.rankingPosition <= 3 && <small className="live-viewer-rank-badge">TOP {viewer.rankingPosition}</small>}</strong><span>@{viewer.username}</span></div><div className="top-viewer-score"><strong>{viewer.totalPoints.toLocaleString()}</strong><small>points</small></div></div>)}</div> : !rankingBusy && !topViewerRankingError ? <div className="guardian-empty-state"><strong>No viewer points yet.</strong><span>Likes, LIVE chat comments, gift coins and watch time build this ranking.</span></div> : null}
               <div className="ranking-privacy-row"><span><strong>Show me in LIVE rankings</strong><small>Turn this off to hide your account from Top Viewer and Guardian standings.</small></span><button type="button" className={showInLiveRankings ? 'ranking-privacy-toggle active' : 'ranking-privacy-toggle'} aria-pressed={showInLiveRankings} onClick={() => void saveLiveRankingVisibility(!showInLiveRankings)}>{showInLiveRankings ? 'Visible' : 'Hidden'}</button></div>
               <p className="ranking-reference-note">The supplied reference also restricts Top Viewer rankings for viewers who are underage in their region. Tikora keeps this tab locked until a trusted age-verification record is present; Guardians is a separate weekly ranking.</p>
             </>}
@@ -7253,15 +7448,15 @@ function App() {
             </section>
             <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.initials !== '+').length} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} LIVE participants seated</span></div>
             <div className="multi-guest-roster">
-              {participants.filter((item) => item.role === 'Guest').map((guest) => <div className="cohost-creator" key={guest.id}><Avatar initials={guest.initials} color={guest.color} /><div><strong>{guest.name}</strong><span>Multi-Guest participant · Joined LIVE</span></div><button className="pending-decline" onClick={() => void removeMultiGuest(guest.id)}>Remove</button></div>)}
+              {participants.filter((item) => item.role === 'Guest').map((guest) => <div className="cohost-creator" key={guest.id}><Avatar initials={guest.initials} color={guest.color} userId={guest.id} /><div><strong>{guest.name}</strong><span>Multi-Guest participant · Joined LIVE</span></div><button className="pending-decline" onClick={() => void removeMultiGuest(guest.id)}>Remove</button></div>)}
               {!participants.some((item) => item.role === 'Guest') && <div className="studio-empty">No guests have joined this LIVE yet.</div>}
             </div>
             {guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending') && <div className="pending-invites-panel"><div className="eyebrow">WAITING FOR A RESPONSE</div>
-              {guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').map((invite) => <div className="pending-cohost-row" key={invite.invitationId}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Multi-Guest invitation pending</span></div><span className="status-pill">Pending</span><button className="pending-decline" onClick={() => void removeMultiGuest(invite.creator.id)}>Cancel</button></div>)}
+              {guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').map((invite) => <div className="pending-cohost-row" key={invite.invitationId}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Multi-Guest invitation pending</span></div><span className="status-pill">Pending</span><button className="pending-decline" onClick={() => void removeMultiGuest(invite.creator.id)}>Cancel</button></div>)}
             </div>}
             <div className="search-box cohost-search"><TikoraIcon3D name="search" size={19} /><input value={guestSearch} onChange={(event) => setGuestSearch(event.target.value)} placeholder="Find a creator to invite as a guest" /></div>
             <div className="cohost-creator-list">
-              {networkCreators.filter((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())).slice(0, 40).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></div><button className="button button-follow" disabled={!multiGuestEnabled || guestLayoutSettings[layout].seatsLocked || participants.filter((item) => item.initials !== '+').length + guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').length >= guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit) || participants.some((item) => item.id === creator.id) || guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.creator.id === creator.id && item.status === 'pending')} onClick={() => void inviteMultiGuest(creator)}>{guestLayoutSettings[layout].seatsLocked ? 'Seats locked' : '＋ Invite guest'}</button></div>)}
+              {networkCreators.filter((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())).slice(0, 40).map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} userId={creator.id} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category}</span></div><button className="button button-follow" disabled={!multiGuestEnabled || guestLayoutSettings[layout].seatsLocked || participants.filter((item) => item.initials !== '+').length + guestInvites.filter((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.status === 'pending').length >= guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit) || participants.some((item) => item.id === creator.id) || guestInvites.some((item) => item.direction === 'outgoing' && item.roomId === activeRoom.id && item.creator.id === creator.id && item.status === 'pending')} onClick={() => void inviteMultiGuest(creator)}>{guestLayoutSettings[layout].seatsLocked ? 'Seats locked' : '＋ Invite guest'}</button></div>)}
               {!networkCreators.length && <div className="studio-empty">{networkProfilesLoading ? 'Loading creator directory…' : 'No creator accounts are available to invite.'}</div>}
               {networkCreators.length > 0 && !networkCreators.some((creator) => (creator.name + ' ' + creator.handle).toLowerCase().includes(guestSearch.trim().toLowerCase())) && <div className="studio-empty">No creators match this search.</div>}
             </div>
@@ -7283,13 +7478,13 @@ function App() {
             </div>
             <p className="cohost-region-note">{currentLeagueTier === 'A' ? 'League A creators can search their own and other regions.' : 'League ' + currentLeagueTier + ' creators can invite from their own region only: ' + currentCreatorRegion + '.'}</p>
             <div className="pending-invites-panel"><div className="eyebrow">CURRENT CO-HOSTS</div>
-              {participants.filter((participant) => participant.role === 'Co-host').map((participant) => <div className="pending-cohost-row" key={participant.id}><Avatar initials={participant.initials} color={participant.color} size="small" /><div><strong>{participant.name}</strong><span>Active Co-Host · Team {participant.team.toUpperCase()}</span></div>{activeRoom.isMine && <button className="pending-decline" onClick={() => void removeCoHost(participant.id)}>Remove</button>}</div>)}
+              {participants.filter((participant) => participant.role === 'Co-host').map((participant) => <div className="pending-cohost-row" key={participant.id}><Avatar initials={participant.initials} color={participant.color} size="small" userId={participant.id} /><div><strong>{participant.name}</strong><span>Active Co-Host · Team {participant.team.toUpperCase()}</span></div>{activeRoom.isMine && <button className="pending-decline" onClick={() => void removeCoHost(participant.id)}>Remove</button>}</div>)}
               {!participants.some((participant) => participant.role === 'Co-host') && <div className="studio-empty">No co-hosts have joined this LIVE yet.</div>}
             </div>
-            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
-            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
+            {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
+            {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
             <div className="cohost-creator-list">
-              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
+              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} userId={creator.id} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
               {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
             </div>
             <p className="demo-caption">Co-Hosts keep their independent Duo, Trio, Squad or Team 2v2 host role. When Multi-Guest is enabled, every active host and guest occupies a seat in the same selected LIVE grid.</p>
@@ -7301,13 +7496,13 @@ function App() {
       {commentsOpen && <div className="modal-backdrop comment-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentsOpen(false) }}><div className="modal-card comment-sheet">
         <div className="modal-heading"><div><div className="eyebrow">COMMUNITY CONVERSATION</div><h2>Comments</h2><p>{activeCommentPostId ? (commentsByPost[activeCommentPostId] ?? []).length + ' comments' : 'Keep the conversation thoughtful.'}</p></div><button className="modal-close" onClick={() => setCommentsOpen(false)}>×</button></div>
         <div className="comment-list-scroll">
-          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}{comment.audioUrl && <audio className="comment-audio-player" controls preload="none" src={comment.audioUrl}>Your browser does not support audio playback.</audio>}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
+          {activeCommentPostId && (commentsByPost[activeCommentPostId] ?? []).map((comment) => <div className="comment-row" key={comment.id}><Avatar initials={comment.author.replace('@','').slice(0,2).toUpperCase()} color="linear-gradient(135deg,#fe5b85,#8d5cf6)" size="small" userId={comment.authorId} /><div className="comment-row-body"><strong>{comment.author}</strong><p>{comment.text}</p>{comment.imageUrl && <img className="comment-image-preview" src={comment.imageUrl} alt={comment.imageName ?? 'Comment image'} />}{comment.audioUrl && <audio className="comment-audio-player" controls preload="none" src={comment.audioUrl}>Your browser does not support audio playback.</audio>}<small>{comment.time}</small></div><button className={comment.likedByMe ? 'comment-like active' : 'comment-like'} disabled={commentReactionBusy.includes(comment.id)} aria-pressed={comment.likedByMe} aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'} onClick={() => void toggleCommentLike(comment.id)} title={comment.likedByMe ? 'Unlike comment' : 'Like comment'}>{comment.likedByMe ? '♥' : '♡'} <span>{comment.likes}</span></button></div>)}
           {!activeCommentPostId && <div className="studio-empty">Select a post to view its comments.</div>}
           {activeCommentPostId && !(commentsByPost[activeCommentPostId] ?? []).length && <div className="studio-empty">No comments yet. Start the conversation.</div>}
         </div>
         {commentImageUrl && <div className="comment-attachment-preview"><img src={commentImageUrl} alt="Comment attachment preview" /><span>{commentImageName}</span><button onClick={() => { setCommentImageUrl(''); setCommentImageName('') }}>Remove</button></div>}
         {commentEmojiOpen && <div className="comment-emoji-picker">{['❤️','😂','🔥','😍','👏','🎉','💗','✨','🙌','🌹','💯','🥰'].map((emoji) => <button key={emoji} onClick={() => setPostCommentDraft((current) => current + emoji)}>{emoji}</button>)}</div>}
-        {commentMentionOpen && <div className="comment-mention-picker">{creators.slice(0,5).map((creator) => <button key={creator.id} onClick={() => { setPostCommentDraft((current) => current + ' ' + creator.handle + ' '); setCommentMentionOpen(false) }}><Avatar initials={creator.initials} color={creator.color} size="small" />{creator.handle}</button>)}</div>}
+        {commentMentionOpen && <div className="comment-mention-picker">{creators.slice(0,5).map((creator) => <button key={creator.id} onClick={() => { setPostCommentDraft((current) => current + ' ' + creator.handle + ' '); setCommentMentionOpen(false) }}><Avatar initials={creator.initials} color={creator.color} size="small" userId={creator.id} />{creator.handle}</button>)}</div>}
         <form className="comment-composer" onSubmit={addPostComment}>
           <input value={postCommentDraft} onChange={(event) => setPostCommentDraft(event.target.value)} placeholder="Add comment…" />
           <div className="comment-composer-tools">

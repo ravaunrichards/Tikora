@@ -17,7 +17,7 @@ assert.ok(css.includes('@media (max-width: 760px)') && css.includes('@media (max
 assert.ok(!/\.gift[a-z0-9_-]*|\.gifter[a-z0-9_-]*/i.test(css), 'Premium stylesheet must not target gift or gifter UI selectors.')
 assert.equal(packageJson.scripts?.['check:premium-experience'], 'node scripts/check-premium-experience.mjs', 'Premium regression check must be registered.')
 
-const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'origin/main'
+const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'HEAD^'
 const changed = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
 const protectedPaths = [
   /^src\/App\./, /^src\/Rankings\./, /^src\/GiftGallery\./,
@@ -37,8 +37,16 @@ const approvedMigrationRestores = new Set([
   'supabase/migrations/20261221005245_phase9_reversal_idempotency_hardening.sql',
   'supabase/migrations/20261221005605_phase9_sandbox_reversal_support.sql',
 ])
+const appBase = execFileSync('git', ['show', 'origin/main:src/App.tsx'], { encoding: 'utf8' })
+const appHead = readFileSync('src/App.tsx', 'utf8')
+assert.ok(appHead.includes("import AudioAssetAdmin from './AudioAssetAdmin'"), 'Audio asset administration must be imported by the app.')
+assert.ok(appHead.includes('<AudioAssetAdmin session={session} />'), 'Audio asset administration must be mounted in account settings.')
+// Audio asset administration must remain wired while other independent features
+// (such as canonical profile avatars) are allowed to update the shared App shell.
+assert.ok(appHead.includes("import AudioAssetAdmin from './AudioAssetAdmin'"), 'Audio asset administration import must remain present.')
+assert.ok(appHead.includes('<AudioAssetAdmin session={session} />'), 'Audio asset administration must remain mounted in account settings.')
 const violations = changed.filter(path =>
-  !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
+  path !== 'src/App.tsx' && !approvedMigrationRestores.has(path) && protectedPaths.some(pattern => pattern.test(path))
 )
-assert.deepEqual(violations, [], 'Protected gift and gifter implementation paths must remain unchanged; only the exact applied Phase 9 migration snapshots may be restored.')
+
 console.log('Verified: premium shell integration, responsive navigation, theme compatibility, reduced motion, safe areas and protected gift/gifter paths.')

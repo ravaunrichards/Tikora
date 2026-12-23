@@ -7,6 +7,7 @@ const workflowPath = join(process.cwd(), '.github/workflows/ci.yml')
 const configPath = join(process.cwd(), 'supabase/config.toml')
 const workflow = readFileSync(workflowPath, 'utf8')
 const config = readFileSync(configPath, 'utf8')
+const deployManifest = JSON.parse(readFileSync(join(functionsRoot, 'deploy-manifest.json'), 'utf8'))
 const functionDirectories = readdirSync(functionsRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== '_shared')
   .map((entry) => entry.name)
@@ -22,13 +23,17 @@ assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
   'Shared PayPal function code must be included in CI Deno checks.')
 
 const expectedJwt = {
+  'audio-asset-access': true,
+  'audio-catalog-api': true,
   'cleanup-expired-stories': false,
   'cleanup-stale-live-rooms': false,
   'delete-tikora-account': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,
   'livekit-token': false,
+  'livekit-test-session': false,
   'manage-live-participant': false,
+  'meetwave-api': false,
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-public-config': true,
@@ -40,9 +45,12 @@ const expectedJwt = {
   'livekit-admin-control': true,
   'render-admin-control': true,
   'provider-diagnostics': true,
+  'system-diagnostics': false,
 }
 assert.deepEqual(functionDirectories, Object.keys(expectedJwt).sort(),
   'The configured Edge Function inventory must match the repository function directories.')
+assert.deepEqual([...deployManifest].sort(), functionDirectories,
+  'The Edge Function deployment manifest must include every function directory exactly once.')
 
 for (const [name, expected] of Object.entries(expectedJwt)) {
   const section = config.split('\n[').map((item) => item.startsWith('functions.') ? '[' + item : item)
@@ -55,7 +63,7 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
 }
 
 
-for (const name of ['livekit-token', 'manage-live-participant']) {
+for (const name of ['audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'system-diagnostics']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')

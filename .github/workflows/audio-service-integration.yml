@@ -1,0 +1,56 @@
+name: TIKORA Audio Service Integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/AudioLibrary.tsx'
+      - 'src/AudioAssetAdmin.tsx'
+      - 'src/audio-asset-admin.css'
+      - 'supabase/functions/audio-catalog-api/index.ts'
+      - 'supabase/migrations/20261221160000_audio_asset_management.sql'
+      - 'supabase/migrations/20261221170000_audio_security_performance.sql'
+      - 'supabase/functions/audio-asset-access/index.ts'
+      - 'tests/audio-security-performance-contract.test.mjs'
+      - 'supabase/migrations/20261221180000_audio_automated_verification.sql'
+      - 'scripts/verify-audio-assets.mjs'
+      - 'tests/audio-verification-contract.test.mjs'
+      - 'docs/audio/PHASE_16_AUTOMATED_VERIFICATION.md'
+      - 'docs/audio/PHASE_15_SECURITY_PERFORMANCE.md'
+      - 'src/App.tsx'
+      - 'src/CallCenter.tsx'
+      - 'src/InboxTools.tsx'
+      - 'src/lib/audio-assets.ts'
+      - 'tests/audio-service-contract.test.mjs'
+      - 'tests/audio-playback-contract.test.mjs'
+      - 'tests/audio-asset-management-contract.test.mjs'
+      - 'scripts/test-audio-service-integration.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/audio-service-integration.yml'
+      - '.github/workflows/audio-resource-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audio-service-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install FFmpeg tooling
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Run synthetic physical-audio verification
+        run: npm run audio:verify:self-test
+      - name: Run audio service contract tests
+        run: node --test tests/audio-service-contract.test.mjs tests/audio-playback-contract.test.mjs tests/audio-asset-management-contract.test.mjs tests/audio-security-performance-contract.test.mjs tests/audio-verification-contract.test.mjs
+      - name: Type-check application
+        run: npm run typecheck

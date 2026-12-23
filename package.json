@@ -36,6 +36,7 @@
     "check:live-cohost-independent": "node scripts/check-live-cohost-independent-streams.mjs",
     "check:inbox-tools": "node scripts/check-inbox-tools.mjs",
     "check:direct-calls": "node scripts/check-direct-calls.mjs",
+    "check:meetwave": "node scripts/check-meetwave.mjs",
     "check:edge-functions": "node scripts/check-edge-function-coverage.mjs",
     "check:supabase-control-centre": "node scripts/check-supabase-control-centre.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
@@ -67,7 +68,14 @@
     "check:supabase-security": "node scripts/check-supabase-security.mjs",
     "check:design-system": "node scripts/check-design-system.mjs",
     "check:media-video-editor": "node scripts/check-media-video-editor.mjs",
-    "check:premium-experience": "node scripts/check-premium-experience.mjs"
+    "check:premium-experience": "node scripts/check-premium-experience.mjs",
+    "test:audio-integration": "node scripts/test-audio-service-integration.mjs",
+    "audio:verify": "node scripts/verify-audio-assets.mjs --live",
+    "audio:verify:self-test": "node scripts/verify-audio-assets.mjs --self-test",
+    "check:unique-navigation-icons": "node scripts/check-navigation-availability.mjs",
+    "check:live-video-stage": "node scripts/check-live-video-stage.mjs",
+    "check:live-session-sync": "node scripts/check-live-session-sync.mjs",
+    "check:enterprise-diagnostics": "node scripts/check-enterprise-diagnostics.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
@@ -83,7 +91,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "8.4.4",
     "@capacitor/android": "9.2.0",
     "@capacitor/cli": "9.2.0",

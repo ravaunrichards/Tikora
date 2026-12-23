@@ -1,0 +1,65 @@
+name: Dependency freshness
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-freshness.yml"
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "infrastructure/rebuild-v2/package.json"
+      - "services/systemcare/package.json"
+      - ".github/workflows/dependency-freshness.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-freshness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit locked production dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out mainline
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install exact locked dependencies
+        run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Capture outdated dependency report
+        if: always()
+        run: |
+          npm outdated --json > dependency-outdated.json || true
+          node <<'NODE'
+          const fs = require('fs');
+          const p = JSON.parse(fs.readFileSync('dependency-outdated.json', 'utf8') || '{}');
+          const rows = Object.entries(p).map(([name, v]) => ({name, current:v.current, wanted:v.wanted, latest:v.latest}));
+          const lines = ['# Dependency freshness report', '', 'Generated: ' + new Date().toISOString(), '', 'Outdated packages: ' + rows.length, '', ...rows.map(x => '- ' + x.name + ': current ' + x.current + '; wanted ' + x.wanted + '; latest ' + x.latest)];
+          fs.writeFileSync('dependency-freshness-summary.md', lines.join(String.fromCharCode(10)) + String.fromCharCode(10));
+          NODE
+      - name: Publish dependency report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-freshness-report
+          path: |
+            dependency-outdated.json
+            dependency-freshness-summary.md
+          if-no-files-found: ignore
+          retention-days: 30
