@@ -28,8 +28,8 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Compare deployed source branches and known health endpoints
@@ -39,7 +39,7 @@ jobs:
         run: python scripts/audit-platform-freshness.py
       - name: Publish platform freshness report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: platform-freshness-report
           path: |
