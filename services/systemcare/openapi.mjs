@@ -14,7 +14,7 @@ export const openApiDocument = {
         summary: 'Read SystemCare gateway configuration health',
         responses: {
           '200': { description: 'Gateway is configured.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Health' } } } },
-          '503': { description: 'Required Supabase URL configuration is unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+          '503': { description: 'Required Supabase URL configuration is unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Health' } } } },
         },
       },
     },
@@ -65,7 +65,7 @@ export const openApiDocument = {
       Error: { type: 'object', required: ['error'], properties: { error: { type: 'string' } }, additionalProperties: true },
       UpstreamError: { type: 'object', required: ['error'], properties: { error: { type: 'string' }, code: { type: 'string', enum: ['UPSTREAM_TIMEOUT', 'UPSTREAM_UNAVAILABLE'] } }, additionalProperties: true },
       MethodNotAllowed: { type: 'object', required: ['error', 'method', 'path', 'requiredHeaders', 'allowedActions'], properties: { error: { type: 'string' }, method: { const: 'POST' }, path: { const: '/api/diagnostics' }, requiredHeaders: { type: 'array', items: { type: 'string' } }, allowedActions: { type: 'array', items: { type: 'string', enum: ['run', 'incidents'] } }, example: { $ref: '#/components/schemas/DiagnosticRequest' }, documentation: { type: 'string', example: '/' } }, additionalProperties: true },
-      Health: { type: 'object', required: ['service', 'status', 'checks'], properties: { service: { const: 'tikora-systemcare' }, status: { enum: ['ready'] }, checks: { type: 'object', properties: { supabaseUrlConfigured: { const: true } }, required: ['supabaseUrlConfigured'] } }, additionalProperties: true },
+      Health: { type: 'object', required: ['service', 'status', 'checks'], properties: { service: { const: 'tikora-systemcare' }, status: { enum: ['ready', 'configuration_required'] }, checks: { type: 'object', properties: { supabaseUrlConfigured: { type: 'boolean' } }, required: ['supabaseUrlConfigured'] } }, additionalProperties: true },
     },
   },
 };
