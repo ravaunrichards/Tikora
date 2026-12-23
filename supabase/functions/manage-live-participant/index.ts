@@ -59,7 +59,7 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await userClient.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { action?: 'remove-participant' | 'end-room'; roomName?: string; participantIdentity?: string }
+  let body: { action?: 'remove-participant' | 'remove-viewer' | 'ban-viewer' | 'end-room'; roomName?: string; participantIdentity?: string; reason?: string }
   try {
     body = await request.json()
   } catch {
@@ -90,6 +90,75 @@ Deno.serve(async (request: Request) => {
 
   const actorId = authData.user.id
   const isHost = room.host_id === actorId
+
+  if (body.action === 'remove-viewer' || body.action === 'ban-viewer') {
+    if (!isHost) return jsonResponse({ error: 'Only the LIVE host can moderate viewers' }, 403)
+    if (participantIdentity === room.host_id) {
+      return jsonResponse({ error: 'The LIVE host cannot be moderated as a viewer' }, 400)
+    }
+    const reason = body.reason?.trim() || 'Host moderation'
+    if (reason.length > 240) return jsonResponse({ error: 'Moderation reason must be 240 characters or fewer' }, 400)
+
+    const [{ data: cohost, error: cohostError }, { data: guest, error: guestError }] = await Promise.all([
+      admin.from('live_participants')
+        .select('role')
+        .eq('room_id', room.id)
+        .eq('user_id', participantIdentity)
+        .maybeSingle(),
+      admin.from('live_guest_participants')
+        .select('user_id')
+        .eq('room_id', room.id)
+        .eq('user_id', participantIdentity)
+        .maybeSingle(),
+    ])
+    if (cohostError || guestError) return jsonResponse({ error: 'Unable to verify viewer role' }, 500)
+    if (cohost?.role === 'co_host' || guest) {
+      return jsonResponse({ error: 'A Co-Host or Multi-Guest participant must be removed through participant management' }, 400)
+    }
+
+    const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
+    let connected
+    try {
+      connected = await roomService.listParticipants(roomName)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'LiveKit participant lookup failed'
+      return jsonResponse({ error: 'Unable to verify connected viewer: ' + message }, 502)
+    }
+    if (!connected.some((participant) => participant.identity === participantIdentity)) {
+      return jsonResponse({ error: 'Viewer is not currently connected to this LIVE room' }, 404)
+    }
+
+    const isBan = body.action === 'ban-viewer'
+    if (isBan) {
+      const { error: banError } = await admin.from('live_room_viewer_bans').upsert({
+        room_id: room.id,
+        user_id: participantIdentity,
+        banned_by: actorId,
+        reason,
+      }, { onConflict: 'room_id,user_id' })
+      if (banError) return jsonResponse({ error: 'Viewer ban could not be saved: ' + banError.message }, 500)
+    }
+
+    try {
+      await roomService.removeParticipant(roomName, participantIdentity, {
+        revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)),
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'LiveKit could not disconnect the viewer'
+      return jsonResponse({
+        error: isBan
+          ? 'Viewer ban is saved and database access is revoked, but LiveKit could not disconnect the active viewer: ' + message
+          : 'LiveKit could not disconnect the viewer: ' + message,
+        accessRevoked: isBan,
+      }, 502)
+    }
+
+    return jsonResponse({
+      removed: true,
+      viewerBanned: isBan,
+      participantIdentity,
+    })
+  }
 
   if (body.action === 'end-room') {
     if (!isHost) return jsonResponse({ error: 'Only the LIVE host can end this room' }, 403)
