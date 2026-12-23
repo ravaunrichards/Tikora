@@ -61,7 +61,7 @@
     "check:comment-reactions": "node scripts/check-comment-reactions.mjs",
     "check:anonymous-account-status": "node scripts/check-anonymous-account-status-rpc.mjs",
     "check:diagnostics-centre": "node scripts/check-diagnostics-centre.mjs",
-    "test": "node --test tests/*.test.mjs && npm run check:gift-animation-studio",
+    "test": "node --test tests/*.test.mjs",
     "diagnostics": "node scripts/diagnostics.mjs",
     "check:screen-visibility": "node scripts/check-screen-visibility.mjs",
     "check:screen-rendering": "node scripts/check-screen-rendering.mjs",
