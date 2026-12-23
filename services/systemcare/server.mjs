@@ -24,10 +24,14 @@ function normalizeConfig(env) {
       supabaseUrl = parsed.toString().replace(/\/$/, '')
     }
   } catch { /* configuration remains unavailable */ }
-  const origins = (env.CORS_ORIGINS ?? '')
+  const configuredOrigins = (env.CORS_ORIGINS ?? '')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean)
+  // The standalone SystemCare dashboard must be able to call its own API.
+  // Keep all operator-configured origins and always include this service's
+  // canonical Render origin; never broaden the allowlist to arbitrary origins.
+  const origins = [...new Set([...configuredOrigins, 'https://tikora-systemcare.onrender.com'])]
   return { supabaseUrl, origins }
 }
 
