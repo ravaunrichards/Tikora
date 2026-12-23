@@ -174,3 +174,12 @@
 .public-profile-tab.active{border-bottom-color:#60a5fa;color:#f8fafc}
 .public-profile-tab:focus-visible{outline:2px solid #60a5fa;outline-offset:-3px;border-radius:8px}
 @media(max-width:560px){.public-profile-tabs{gap:2px}.public-profile-tab{min-width:68px;padding:12px 13px 11px;font-size:12px}}
+
+/* Relationship request inbox and actions. */
+.relationship-requests-panel{display:grid;gap:12px}
+.relationship-request-row{display:flex;align-items:center;gap:9px;padding:11px 0;border-top:1px solid rgba(190,203,255,.1)}
+.relationship-request-row>div{display:grid;gap:4px;flex:1;min-width:0}
+.relationship-request-row strong{color:#f3f5ff;font-size:14px}
+.relationship-request-row small{color:#aeb9d1;font-size:12px}
+.relationship-request-row .button{min-width:82px}
+@media(max-width:560px){.relationship-request-row{flex-wrap:wrap}.relationship-request-row>div{flex-basis:100%}.relationship-request-row .button{flex:1}}
