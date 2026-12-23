@@ -83,3 +83,7 @@ verify_jwt = false
 [functions.system-recovery]
 # The handler validates the caller's Supabase JWT and requires the Super Admin role.
 verify_jwt = false
+
+[functions.cleanup-stale-meetwave-rooms]
+# The handler validates a 64-character token against a hash in Supabase Vault.
+verify_jwt = false
