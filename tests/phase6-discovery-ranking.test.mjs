@@ -36,19 +36,6 @@ test('server-side discovery, search and ranking RPCs use real platform tables', 
   }
 })
 
-test('DiscoveryHub loads bounded feed pages with deduplication and scroll/manual continuation', () => {
-  assert.ok(hub.includes('const DISCOVERY_FEED_PAGE_SIZE = 20'))
-  assert.match(hub, /p_offset:\s*offset/)
-  assert.match(hub, /paging\.offset = offset \+ rows\.length/)
-  assert.match(hub, /paging\.hasMore = rows\.length === DISCOVERY_FEED_PAGE_SIZE/)
-  assert.match(hub, /const existingIds = new Set\(current\.map\(\(row\) => row\.post_id\)\)/)
-  assert.match(hub, /new IntersectionObserver/)
-  assert.match(hub, /rootMargin: '480px 0px'/)
-  assert.match(hub, /Load more posts/)
-  assert.match(hub, /feedAutoLoadPaused/)
-  assert.match(hub, /You are all caught up/)
-})
-
 test('For You and discovery feeds paginate with bounded pages, deduplication and a retryable scroll sentinel', () => {
   assert.ok(hub.includes('const DISCOVERY_FEED_PAGE_SIZE = 20'))
   assert.match(hub, /p_offset:\\s*offset/)
