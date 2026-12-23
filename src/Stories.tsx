@@ -175,6 +175,7 @@ export function Stories({ client, userId, onNotice }: Props) {
   async function loadActiveStoryViewers() {
     if (!client || !userId || !activeStory || activeStory.creator_id !== userId) return
     setStoryViewersLoading(true)
+    setStoryViewersOpen(true)
     setStoryViewersError('')
     try {
       const { data, error, count } = await client
