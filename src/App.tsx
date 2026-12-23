@@ -45,6 +45,7 @@ import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import { playPreferredAudio } from './lib/audio-assets'
 import VideoGiftTray from './VideoGiftTray'
+import LiveGiftEffect from './LiveGiftEffect'
 import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
@@ -104,7 +105,7 @@ type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
-type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string }
+type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string; asset: { assetType: '2d' | '3d' | 'cinematic' | 'fullscreen'; assetUrl: string; previewUrl: string | null; animationConfig: Record<string, unknown> } | null; animationDurationMs: number }
 type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number }
 type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
 type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
@@ -1859,7 +1860,7 @@ function App() {
     if (!gift) return
     const timeoutId = window.setTimeout(() => {
       setActiveGiftCelebration((current) => current?.id === gift.id ? null : current)
-    }, 4600)
+    }, Math.max(1200, Math.min(10000, activeGiftCelebration.animationDurationMs || 4600)))
     return () => window.clearTimeout(timeoutId)
   }, [activeGiftCelebration?.id])
 
@@ -1896,12 +1897,15 @@ function App() {
         }[]
         const profileIds = [...new Set(rows.flatMap((row) => [row.sender_id, row.recipient_id]))]
         const giftIds = [...new Set(rows.map((row) => row.gift_id))]
-        const [profilesResult, giftsResult] = await Promise.all([
+        const [profilesResult, giftsResult, assetsResult] = await Promise.all([
           profileIds.length
             ? apiClient.from('profiles').select('id, display_name, username').in('id', profileIds)
             : Promise.resolve({ data: [], error: null }),
           giftIds.length
             ? apiClient.from('gifts').select('id, name, emoji').in('id', giftIds)
+            : Promise.resolve({ data: [], error: null }),
+          giftIds.length
+            ? apiClient.from('gift_assets').select('gift_id,asset_type,asset_url,preview_url,animation_config').eq('status', 'published').in('gift_id', giftIds).order('updated_at', { ascending: false })
             : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
@@ -1911,8 +1915,22 @@ function App() {
         const giftMap = new Map((giftsResult.data ?? []).map((gift: { id: string; name: string; emoji: string }) => [
           gift.id, gift,
         ]))
+        const assetMap = new Map<string, { asset_type: string; asset_url: string; preview_url: string | null; animation_config: Json }>()
+        for (const asset of (assetsResult.data ?? []) as { gift_id: string; asset_type: string; asset_url: string; preview_url: string | null; animation_config: Json }[]) {
+          if (!assetMap.has(asset.gift_id)) assetMap.set(asset.gift_id, asset)
+        }
         const hydratedEvents = rows.map((row) => {
           const gift = giftMap.get(row.gift_id)
+          const publishedAsset = assetMap.get(row.gift_id)
+          const config = publishedAsset?.animation_config && typeof publishedAsset.animation_config === 'object' && !Array.isArray(publishedAsset.animation_config)
+            ? publishedAsset.animation_config as Record<string, unknown>
+            : {}
+          const configuredDuration = Number(config.durationMs)
+          const animationDurationMs = Number.isFinite(configuredDuration) ? Math.max(1200, Math.min(10000, configuredDuration)) : 4600
+          const assetType = publishedAsset?.asset_type
+          const asset = publishedAsset && (assetType === '2d' || assetType === '3d' || assetType === 'cinematic' || assetType === 'fullscreen')
+            ? { assetType, assetUrl: publishedAsset.asset_url, previewUrl: publishedAsset.preview_url, animationConfig: config }
+            : null
           return {
             id: row.id,
             senderId: row.sender_id,
@@ -1927,6 +1945,8 @@ function App() {
             comboCount: Number(row.combo_count ?? 1),
             animationKey: row.animation_key || 'gift-pop',
             createdAt: row.created_at,
+            asset,
+            animationDurationMs,
           }
         })
         setLiveGiftEvents(hydratedEvents)
@@ -7435,17 +7455,13 @@ function App() {
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
-                <div className="gift-celebration-halo" />
-                <div className="gift-celebration-card">
-                  <span className="gift-celebration-overline">{activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× GIFT COMBO' : 'LIVE GIFT'}</span>
-                  <span className="gift-celebration-emoji">{activeGiftCelebration.emoji}</span>
-                  <strong>{activeGiftCelebration.giftName}{activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : ''}</strong>
-                  <span>{activeGiftCelebration.senderName} sent this to {activeGiftCelebration.recipientName}</span>
-                  <small>◈ {activeGiftCelebration.coinsSpent.toLocaleString()} coins</small>
-                </div>
-                <span className="gift-celebration-particle gift-particle-one">✦</span>
-                <span className="gift-celebration-particle gift-particle-two">✧</span>
-                <span className="gift-celebration-particle gift-particle-three">✦</span>
+                <LiveGiftEffect
+                  giftName={activeGiftCelebration.giftName + (activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : '')}
+                  emoji={activeGiftCelebration.emoji}
+                  asset={activeGiftCelebration.asset}
+                  durationMs={activeGiftCelebration.animationDurationMs}
+                  detail={(activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× combo · ' : '') + activeGiftCelebration.senderName + ' sent this to ' + activeGiftCelebration.recipientName + ' · ' + activeGiftCelebration.coinsSpent.toLocaleString() + ' coins'}
+                />
               </div>}
               <div className="live-gift-feed" aria-live="polite" aria-label="Recent LIVE gifts">
                 {liveGiftEvents.slice(0, 4).map((event) => <div className="live-gift-toast" key={event.id}>
