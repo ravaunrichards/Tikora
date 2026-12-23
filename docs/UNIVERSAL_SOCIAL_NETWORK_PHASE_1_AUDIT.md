@@ -2,7 +2,8 @@
 
 **Audit date:** 2026-12-23  
 **Repository:** `ravaunrichards/Tikora`  
-**Branch / commit inspected:** `main` / `08e3516df6f0c5645fd93a66b6dc4e573f25c221`  
+**Initial baseline commit:** `08e3516df6f0c5645fd93a66b6dc4e573f25c221`  
+**Latest follow-up refresh:** `main` / `d5082e77fed62cfaae8f8be9bfd8972d6e20622b` (2026-12-23)  
 **Production Supabase project:** `wqakxkumflxptmhwktoz`
 
 ## Scope and safety boundary
@@ -13,10 +14,10 @@ This was an inspection-only phase. No production secrets or environment values w
 
 ## Repository baseline
 
-- 784 tree entries / 623 files.
-- 130 checked-in SQL migrations.
-- 23 Edge Function source entrypoints.
-- 77 Markdown documents.
+- Latest main tree: 800 entries / 634 tracked files.
+- 131 checked-in SQL migrations.
+- 25 Edge Function source entrypoints.
+- 78 Markdown documents.
 - Stack: React 19.3, TypeScript, Vite 8.4, Supabase/Postgres, LiveKit and Capacitor Android delivery.
 - Latest main CI and Android/website delivery both passed for commit `08e3516df6f0c5645fd93a66b6dc4e573f25c221`. This does not prove third-party provider health or every end-to-end user journey.
 - Current reference manifest identifies 11 permanent reference repositories and totals 1,628 indexed entries (1,495 images, 23 documents, 110 source entries). Preserve original repositories, paths, provenance and licensing records; reconcile against any newer archive indexes before bulk imports.
@@ -42,11 +43,18 @@ Known implementation boundaries: Promote is a local planner, not live ad deliver
 
 ### Migration and source divergence — P0 release blocker
 
-The repository has 130 SQL migration files; production records 135 migration entries. Name/version comparison found 26 logical-name matches with different version identifiers, 4 repository-only migration names (`meetwave_core`, `enterprise_autonomous_diagnostics`, `restrict_repair_audit_event_mutations`, `live_room_host_heartbeat_rpc`) and 9 production-only names (including RLS optimization/profile-admin probe changes and MeetWave schema consolidation/permission changes).
+The latest main repository contains 131 SQL migration files; production records 135 migration-history entries. A corrected filename-to-history comparison (strip the 14-digit repository timestamp prefix; preserve the migration name itself) gives:
 
-This is not a simple “apply five migrations” situation. Reconstruct exact SQL provenance and ordering, compare schema state and reconcile in a controlled release branch. **Do not run `supabase db push`, reset production, delete migration history or blindly reapply SQL.**
+- 126 logical migration names present in both places.
+- 26 of those 126 names have different version identifiers between the file name and production history.
+- 5 repository-only migration names: `meetwave_core`, `enterprise_autonomous_diagnostics`, `restrict_repair_audit_event_mutations`, `live_room_host_heartbeat_rpc`, and `filter_private_accounts_from_league_division_rankings`.
+- 9 production-only migration names, including the RLS performance/profile-admin probe migrations and MeetWave schema consolidation/permission migrations.
 
-Production has 24 Edge Functions, while this repository tree has 23 source entrypoints. The deployed `cleanup-stale-meetwave-rooms` function is absent from the inspected repository source. Recover/version-control its exact source before assuming reproducible deployment.
+The totals reconcile exactly: 100 matching name+version pairs + 26 same-name/different-version pairs + 5 repository-only files = 131 repository files; 100 + 26 + 9 = 135 production entries. This comparison is identity metadata only; it does **not** prove that any two differently versioned SQL files are equivalent or that a production-only migration is safely represented by a repository file.
+
+A detailed, read-only reconciliation matrix is recorded in `docs/PRODUCTION_MIGRATION_RECONCILIATION.md`. The newly merged League privacy migration is one of the five repository-only files and is **not applied to production**. The other four repository-only migrations also require provenance and schema-state reconciliation before any production DDL. Do not run `supabase db push`, reset production, delete migration history, stamp versions or blindly reapply SQL.
+
+The live project now reports 25 deployed Edge Functions, all 25 ACTIVE; the latest main source tree also contains 25 Edge Function entrypoints, and the slug inventories match exactly. This resolves the earlier source/deployment count discrepancy, including `cleanup-stale-meetwave-rooms`, which was restored to version control and added to deployment/CI manifests.
 
 ### Supabase advisor findings
 
@@ -96,18 +104,16 @@ Require protected, authenticated end-to-end tests for:
 
 ## Open PRs and CI
 
-- PR #455 (Environment Test Centre/System Recovery) remains open. Its CI run completed with failure in `Type-check all Supabase Edge Functions`: `system-recovery/index.ts` passes `auth.userId` as `string | undefined` to `audit()` at lines 226 and 293, which requires `string`. The disposable local Supabase migration replay and responsive UI browser smoke passed. Fix the nullable identity typing without weakening authorization, rerun all checks, then review the diff before merge.
-- PR #450 (SystemCare session recovery) remained open; authenticated end-to-end verification was still pending.
-- Main CI and Android/website delivery for `08e3516df6f0c5645fd93a66b6dc4e573f25c221` passed.
+Follow-up engineering merged PRs #455 (System Recovery CI repair), #461 (MeetWave cleanup source restore), #462 (independent Render/Supabase deployment reporting), #465 (SystemCare standalone dashboard source), and #464 (League division privacy filter). The stale PR #450 was closed as superseded; its session-refresh logic was already present in main. The current follow-up work is PR #467 (Discovery feed pagination), which remains under CI validation and is not merged at the time of this refresh. Main CI/Android workflows are run against each merged commit; the current main head is `d5082e77fed62cfaae8f8be9bfd8972d6e20622b`.
 
 ## Prioritized findings
 
 | Priority | Finding | Next action |
 |---|---|---|
-| P0 | Migration source/history divergence | Reconcile exact SQL and version lineage before production DDL |
+| P0 | 131 repository migration files vs 135 production history entries; 26 version drifts, 5 repo-only and 9 live-only names | Reconcile exact SQL provenance and schema state before production DDL |
 | P0 | Privileged `VITE_*` names on static-site service | Verify safely, remove privileged Vite variables, inspect bundle |
 | P0 | LiveKit and PayPal health unproven | Run protected provider and end-to-end tests |
-| P1 | Deployed Edge Function missing from source tree | Recover exact source and establish parity |
+| P1 | Edge Function source/deploy parity | Recheck every future deployment; latest source and live slug inventories now match 25/25 |
 | P1 | 19 services on multiple branches | Define canonical topology and branch/environment map |
 | P1 | SECURITY DEFINER/Auth warnings | Review grants, checks, search_path and leaked-password setting |
 | P1 | Public SECURITY DEFINER League division leaderboard omits private-profile and active-account filters | Review and correct the RPC before treating division rankings as privacy-safe |
