@@ -184,6 +184,79 @@ Deno.serve(async (request: Request) => {
         safety: 'Inspection is read-only. Repairs are individually approval-gated; credentials, databases and user data are not modified.',
       })
     }
+    if (action === 'execute_all') {
+      if (body.confirmation !== 'RECOVER_ALL') {
+        return json({ ok: false, error: 'Explicit batch confirmation is required. No recovery action was taken.' }, 400)
+      }
+      const inventory = await listTikoraServices(apiKey)
+      const items: Record<string, unknown>[] = []
+      let accepted = 0
+      let skipped = 0
+      let failed = 0
+      for (const candidate of inventory.slice(0, 50)) {
+        const id = String(candidate.id ?? '')
+        if (!id) { skipped++; continue }
+        const name = String(candidate.name ?? id)
+        try {
+          // Re-fetch the service immediately before every operation; batch inventory is not trusted as current state.
+          const currentService = object(await renderRequest('/services/' + encodeURIComponent(id), apiKey))
+          if (normalizedRepo(currentService.repo) !== TIKORA_REPO) {
+            skipped++
+            items.push({ serviceId: id, serviceName: name, status: 'skipped', reason: 'Service repository scope changed; no action taken.' })
+            continue
+          }
+          let operation: 'resume_service' | 'retry_failed_deployment' | null = null
+          let previousState = String(currentService.status ?? 'unknown')
+          if (currentService.suspended === true || String(currentService.suspended ?? '').toLowerCase() === 'suspended') {
+            operation = 'resume_service'
+            await renderRequest('/services/' + encodeURIComponent(id) + '/resume', apiKey, 'POST')
+          } else {
+            const deploy = await latestDeploy(id, apiKey)
+            previousState = String(deploy?.status ?? 'unknown').toLowerCase()
+            if (FAILED_DEPLOY_STATES.has(previousState)) {
+              operation = 'retry_failed_deployment'
+              await renderRequest('/services/' + encodeURIComponent(id) + '/deploys', apiKey, 'POST', { clearCache: 'do_not_clear' })
+            }
+          }
+          if (!operation) {
+            skipped++
+            items.push({ serviceId: id, serviceName: name, status: 'skipped', reason: 'No supported safe recovery is indicated by the current Render state.' })
+            continue
+          }
+          await audit(auth.admin, auth.userId, operation, {
+            service_id: id, service_name: name, operation,
+            previous_state: previousState, result: 'accepted', batch: true,
+          })
+          accepted++
+          const refreshed = object(await renderRequest('/services/' + encodeURIComponent(id), apiKey).catch(() => ({})))
+          const latest = operation === 'retry_failed_deployment' ? await latestDeploy(id, apiKey).catch(() => null) : null
+          const healthCheck = await probeServiceHealth(refreshed)
+          items.push({
+            serviceId: id, serviceName: name, operation, status: 'accepted',
+            verification: serviceSummary(refreshed, latest, healthCheck),
+            verificationNote: 'Provider accepted the operation. Confirm deployment completion and a passing health check before marking the service recovered.',
+          })
+        } catch (cause) {
+          failed++
+          items.push({
+            serviceId: id, serviceName: name, status: 'failed',
+            error: cause instanceof Error ? cause.message : 'Recovery operation failed.',
+          })
+        }
+      }
+      return json({
+        ok: true,
+        batch: true,
+        inspected: inventory.length,
+        processed: items.length,
+        accepted,
+        skipped,
+        failed,
+        truncated: inventory.length > 50,
+        items,
+        summary: 'Batch recovery completed. Accepted requests still require successful deployment completion and a passing health check.',
+      })
+    }
     if (action !== 'execute') return json({ ok: false, error: 'Supported actions are inspect and execute.' }, 400)
     const serviceId = safeId(body.serviceId)
     const operation = String(body.operation ?? '')
