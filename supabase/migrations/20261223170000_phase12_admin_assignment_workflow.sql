@@ -41,6 +41,88 @@ create index if not exists tikora_admin_assignment_requests_user_idx
 alter table public.tikora_admin_role_assignment_requests enable row level security;
 revoke all on table public.tikora_admin_role_assignment_requests from public, anon, authenticated;
 
+create or replace function public.admin_list_role_assignment_requests(p_status text default 'pending')
+returns table (
+  request_id uuid,
+  user_id uuid,
+  role_key text,
+  scope_type text,
+  scope_id uuid,
+  reason text,
+  requested_by uuid,
+  requested_at timestamptz,
+  expires_at timestamptz,
+  status text,
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  review_reason text,
+  assignment_id uuid
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.tikora_admins a
+    where a.user_id = auth.uid() and a.role = 'super_admin'
+  ) then
+    raise exception 'Super Admin authorization required' using errcode = '42501';
+  end if;
+  if p_status is null or p_status not in ('pending','approved','rejected','expired','all') then
+    raise exception 'Invalid assignment request status filter';
+  end if;
+  return query
+  select q.id, q.user_id, q.role_key, q.scope_type, q.scope_id, q.reason,
+    q.requested_by, q.requested_at, q.requested_expires_at, q.status,
+    q.reviewed_by, q.reviewed_at, q.review_reason, q.assignment_id
+  from public.tikora_admin_role_assignment_requests q
+  where p_status = 'all' or q.status = p_status
+  order by q.requested_at desc
+  limit 100;
+end;
+$;
+
+create or replace function public.admin_list_role_assignments(p_user_id uuid default null)
+returns table (
+  assignment_id uuid,
+  user_id uuid,
+  role_key text,
+  scope_type text,
+  scope_id uuid,
+  reason text,
+  granted_by uuid,
+  created_at timestamptz,
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  revoked_by uuid,
+  revocation_reason text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.tikora_admins a
+    where a.user_id = auth.uid() and a.role = 'super_admin'
+  ) then
+    raise exception 'Super Admin authorization required' using errcode = '42501';
+  end if;
+  return query
+  select a.id, a.user_id, a.role_key, a.scope_type, a.scope_id, a.reason,
+    a.granted_by, a.created_at, a.expires_at, a.revoked_at, a.revoked_by, a.revocation_reason
+  from public.tikora_admin_role_assignments a
+  where p_user_id is null or a.user_id = p_user_id
+  order by a.created_at desc
+  limit 200;
+end;
+$;
+
 create or replace function public.admin_request_role_assignment(
   p_user_id uuid,
   p_role_key text,
@@ -81,7 +163,7 @@ begin
   ) then
     raise exception 'Unknown or inactive department role';
   end if;
-  if p_scope_type not in ('global','resource')
+  if p_scope_type is null or p_scope_type not in ('global','resource')
      or (p_scope_type = 'global' and p_scope_id is not null)
      or (p_scope_type = 'resource' and p_scope_id is null) then
     raise exception 'Only valid global or resource scopes are currently supported; queue scopes remain disabled pending a trusted queue registry';
@@ -150,7 +232,7 @@ begin
   ) then
     raise exception 'Super Admin authorization required' using errcode = '42501';
   end if;
-  if p_decision not in ('approve','reject') then
+  if p_decision is null or p_decision not in ('approve','reject') then
     raise exception 'Decision must be approve or reject';
   end if;
   if char_length(v_reason) > 500 then
@@ -271,15 +353,23 @@ begin
 end;
 $$;
 
+revoke all on function public.admin_list_role_assignment_requests(text) from public, anon;
+revoke all on function public.admin_list_role_assignments(uuid) from public, anon;
 revoke all on function public.admin_request_role_assignment(uuid,text,text,uuid,text,timestamptz) from public, anon;
 revoke all on function public.admin_review_role_assignment_request(uuid,text,text) from public, anon;
 revoke all on function public.admin_revoke_role_assignment(uuid,text) from public, anon;
+grant execute on function public.admin_list_role_assignment_requests(text) to authenticated;
+grant execute on function public.admin_list_role_assignments(uuid) to authenticated;
 grant execute on function public.admin_request_role_assignment(uuid,text,text,uuid,text,timestamptz) to authenticated;
 grant execute on function public.admin_review_role_assignment_request(uuid,text,text) to authenticated;
 grant execute on function public.admin_revoke_role_assignment(uuid,text) to authenticated;
 
 comment on table public.tikora_admin_role_assignment_requests is
   'Private approval queue for time-limited department assignments. Requester and independent Super Admin reviewer must differ. Direct client access is revoked.';
+comment on function public.admin_list_role_assignment_requests(text) is
+  'Super Admin-only, bounded view of pending and historical department assignment requests; no direct table access.';
+comment on function public.admin_list_role_assignments(uuid) is
+  'Super Admin-only, bounded view of department assignment history for operational review and revocation.';
 comment on function public.admin_request_role_assignment(uuid,text,text,uuid,text,timestamptz) is
   'Super Admin creates a pending department assignment request; no access is granted until a different Super Admin approves it.';
 comment on function public.admin_review_role_assignment_request(uuid,text,text) is
