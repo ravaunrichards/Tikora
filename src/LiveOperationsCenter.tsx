@@ -84,6 +84,8 @@ function uploadExtension(file: File) {
 export default function LiveOperationsCenter({
   open,
   roomId,
+  isHost,
+  canModerate,
   session,
   onClose,
   onNotify,
@@ -91,6 +93,8 @@ export default function LiveOperationsCenter({
 }: {
   open: boolean
   roomId?: string | null
+  isHost: boolean
+  canModerate: boolean
   session: Session | null
   onClose: () => void
   onNotify: (message: string) => void
@@ -154,11 +158,10 @@ export default function LiveOperationsCenter({
       .from('live_rooms')
       .select('id,title,description,category,cover_path,chat_slow_mode_seconds,followers_only_chat,chat_word_filter,audience')
       .eq('id', roomId)
-      .eq('host_id', session.user.id)
       .eq('status', 'live')
       .maybeSingle()
     if (roomError) throw roomError
-    if (!data) throw new Error('This LIVE room is no longer active or is not owned by this account.')
+    if (!data) throw new Error('This LIVE room is no longer active or your account does not have room access.')
     const room = data as RoomMeta
     setRoomMeta(room)
     setMetaTitle(room.title)
@@ -212,8 +215,10 @@ export default function LiveOperationsCenter({
     if (!open || !session) return
     setLoading(true)
     setError('')
-    const jobs: Array<Promise<unknown>> = [loadSchedules()]
-    if (hasRoom) jobs.push(loadRoom(), loadModerators(), loadMessages(), loadAnalytics(), loadBattleHistory())
+    const jobs: Array<Promise<unknown>> = []
+    if (isHost) jobs.push(loadSchedules())
+    if (hasRoom) jobs.push(loadRoom())
+    if (hasRoom && canModerate) jobs.push(loadModerators(), loadMessages(), loadAnalytics(), loadBattleHistory())
     jobs.push((async () => {
       if (!client) return
       const { data, error: proError } = await client.rpc('is_tikora_live_pro')
@@ -224,7 +229,7 @@ export default function LiveOperationsCenter({
     const firstError = results.find((result) => result.status === 'rejected') as PromiseRejectedResult | undefined
     if (firstError) setError(firstError.reason instanceof Error ? firstError.reason.message : 'Some LIVE control-room data could not be loaded.')
     setLoading(false)
-  }, [open, session, hasRoom, client, loadSchedules, loadRoom, loadModerators, loadMessages, loadAnalytics, loadBattleHistory])
+  }, [open, session, hasRoom, isHost, canModerate, client, loadSchedules, loadRoom, loadModerators, loadMessages, loadAnalytics, loadBattleHistory])
 
   useEffect(() => {
     if (!open) return
@@ -253,7 +258,7 @@ export default function LiveOperationsCenter({
 
   async function saveLiveMetadata(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!client || !roomId || saving) return
+    if (!client || !roomId || !isHost || saving) return
     setSaving(true)
     setError('')
     try {
@@ -275,7 +280,7 @@ export default function LiveOperationsCenter({
 
   async function createSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!client || !session || saving) return
+    if (!client || !session || !isHost || saving) return
     setSaving(true)
     setError('')
     try {
@@ -299,7 +304,7 @@ export default function LiveOperationsCenter({
   }
 
   async function cancelSchedule(scheduleId: string) {
-    if (!client || saving) return
+    if (!client || !isHost || saving) return
     setSaving(true)
     try {
       const { data, error: cancelError } = await client.rpc('cancel_tikora_live_broadcast_schedule', { p_schedule_id: scheduleId })
@@ -316,7 +321,7 @@ export default function LiveOperationsCenter({
 
   async function saveChatControls(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!client || !roomId || saving) return
+    if (!client || !roomId || !isHost || saving) return
     setSaving(true)
     setError('')
     try {
@@ -337,7 +342,7 @@ export default function LiveOperationsCenter({
 
   async function addModerator(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!client || !roomId || !moderatorUsername.trim() || saving) return
+    if (!client || !roomId || !isHost || !moderatorUsername.trim() || saving) return
     setSaving(true)
     try {
       const { error: addError } = await client.rpc('add_tikora_live_moderator', {
@@ -355,7 +360,7 @@ export default function LiveOperationsCenter({
   }
 
   async function removeModerator(userId: string) {
-    if (!client || !roomId || saving) return
+    if (!client || !roomId || !isHost || saving) return
     setSaving(true)
     try {
       const { error: removeError } = await client.rpc('remove_tikora_live_moderator', {
@@ -372,7 +377,7 @@ export default function LiveOperationsCenter({
   }
 
   async function moderateMessage(messageId: string, action: 'remove' | 'pin' | 'unpin') {
-    if (!client || moderationBusyId) return
+    if (!client || !canModerate || moderationBusyId) return
     setModerationBusyId(messageId + action)
     try {
       const { error: moderationError } = await client.rpc('moderate_tikora_live_chat_message', {
@@ -411,12 +416,12 @@ export default function LiveOperationsCenter({
           <div>
             <div className="eyebrow">TIKORA BROADCAST OPERATIONS</div>
             <h2 id="live-operations-title">LIVE Control Room</h2>
-            <p>Manage the broadcast, scheduling, safety, performance and battle records from one place.</p>
+            <p>{isHost ? 'Manage the broadcast, scheduling, safety, performance and battle records from one place.' : 'Moderator access: manage chat safety, pin or remove messages, and review broadcast performance.'}</p>
           </div>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close LIVE Control Room">×</button>
         </header>
         <nav className="live-operations-tabs" aria-label="LIVE Control Room sections">
-          {(['Overview', 'Schedule', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO'] as Tab[]).map((item) => (
+          {(isHost ? ['Overview', 'Schedule', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO'] : ['Overview', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO'] as Tab[]).map((item) => (
             <button key={item} type="button" className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}</button>
           ))}
         </nav>
