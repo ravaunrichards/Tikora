@@ -1,0 +1,48 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const migration = await readFile(new URL('../supabase/migrations/20261223040000_relationship_graph_requests_privacy.sql', import.meta.url), 'utf8')
+
+test('friendships are explicit accepted requests, not inferred mutual follows', () => {
+  assert.match(migration, /create table if not exists public\.tikora_friend_requests/i)
+  assert.match(migration, /status text not null default 'pending' check \(status in \('pending','accepted','rejected','cancelled'\)\)/i)
+  assert.match(migration, /send_tikora_friend_request/i)
+  assert.match(migration, /respond_tikora_friend_request/i)
+  assert.match(migration, /status = 'accepted'/i)
+})
+
+test('private-account follow requests require approval before a follow row exists', () => {
+  assert.match(migration, /create table if not exists public\.tikora_follow_requests/i)
+  assert.match(migration, /request_tikora_follow/i)
+  assert.match(migration, /respond_tikora_follow_request/i)
+  assert.match(migration, /if v_private then[\s\S]*?return 'requested'/i)
+  assert.match(migration, /insert into public\.follows\(follower_id, followed_id\)[\s\S]*?on conflict/i)
+  assert.match(migration, /profile_private[\s\S]*?not coalesce/i)
+})
+
+test('relationship preferences, custom creator lists and follower management are owner-scoped', () => {
+  for (const table of ['tikora_relationship_preferences','tikora_follow_lists','tikora_follow_list_members']) {
+    assert.ok(migration.includes('public.' + table))
+  }
+  assert.match(migration, /remove_tikora_follower/i)
+  assert.match(migration, /owner_id = \(select auth\.uid\(\)\)/i)
+})
+
+test('follower growth and friend suggestions are server-derived and bounded', () => {
+  assert.match(migration, /get_tikora_follower_growth/i)
+  assert.match(migration, /generate_series/i)
+  assert.match(migration, /get_tikora_friend_suggestions/i)
+  assert.match(migration, /limit greatest\(1, least\(coalesce\(p_limit, 20\), 50\)\)/i)
+})
+
+test('blocking cancels outstanding friend and follow requests', () => {
+  assert.match(migration, /cleanup_tikora_relationship_requests_on_block/i)
+  assert.match(migration, /create trigger tikora_cleanup_relationship_requests_on_block after insert on public\.blocks/i)
+})
+
+test('all relationship RPCs are restricted to authenticated callers', () => {
+  assert.match(migration, /revoke all on function public\.send_tikora_friend_request\(uuid\) from public, anon/i)
+  assert.match(migration, /grant execute on function public\.send_tikora_friend_request\(uuid\) to authenticated/i)
+  assert.match(migration, /revoke all on function public\.get_tikora_follower_growth\(integer\) from public, anon/i)
+})
