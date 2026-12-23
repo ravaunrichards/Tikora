@@ -7,6 +7,7 @@ import { ProfileAvatar } from './ProfileAvatar'
 type FeedKind = 'for_you' | 'following' | 'friends' | 'explore' | 'trending'
 type FeedPagingState = { generation: number; kind: FeedKind; offset: number; hasMore: boolean; loading: boolean }
 const DISCOVERY_FEED_PAGE_SIZE = 20
+const DISCOVERY_FEED_MAX_OFFSET = 5000
 type FeedRow = {
   post_id: string; author_id: string; username: string; display_name: string; avatar_url: string | null
   body: string; topic: string; hashtags: string[]; content_format: string; media_type: string | null
@@ -160,8 +161,10 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
         const existingIds = new Set(current.map((row) => row.post_id))
         return [...current, ...hydrated.filter((row) => !existingIds.has(row.post_id))]
       })
-      paging.offset = offset + rows.length
-      paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE
+      const nextOffset = offset + rows.length
+      paging.offset = Math.min(nextOffset, DISCOVERY_FEED_MAX_OFFSET)
+      // The SQL RPC clamps offset at 5,000; stop there to avoid repeating the last page.
+      paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE && offset < DISCOVERY_FEED_MAX_OFFSET
       setHasMoreFeed(paging.hasMore)
       setFeedAutoLoadPaused(false)
       setError('')
