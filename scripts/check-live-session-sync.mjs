@@ -23,6 +23,7 @@ const activationBlock = app.slice(activate, roomStatePublish)
 assert.ok(activationBlock.includes(".eq('host_id', liveUser.id)"), 'Only the authenticated host may activate their room.')
 assert.ok(activationBlock.includes(".eq('status', 'scheduled')"), 'Activation must be a guarded scheduled-to-live transition.')
 assert.ok(activationBlock.includes('.select(\'id\')') && activationBlock.includes('.maybeSingle()'), 'The UI must verify the activation update affected a row.')
+assert.ok(activationBlock.includes("activationError.code === '23505'") && activationBlock.includes('=== 409') && activationBlock.includes('live_rooms_one_live_room_per_host_idx'), 'Activation must recover from PostgreSQL unique violations and PostgREST HTTP 409 conflicts across frontends.')
 
 assert.ok(token.includes('const hostMayInitialize = room.status === \'scheduled\' && isHost && body.canPublish === true'), 'Only the host may obtain an initial publisher token for a scheduled room.')
 assert.ok(token.includes("if (room.status !== 'live' && !hostMayInitialize)"), 'All non-host joins must wait until the room is live.')
