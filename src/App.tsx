@@ -934,6 +934,8 @@ function App() {
   const [posts, setPosts] = useState<FeedPost[]>(demoMode ? initialPosts : [])
   const [likedPosts, setLikedPosts] = useState<string[]>([])
   const [followedCreators, setFollowedCreators] = useState<string[]>(demoMode ? ['nia', 'marc'] : [])
+  const [pendingFollowRequestCreatorIds, setPendingFollowRequestCreatorIds] = useState<string[]>([])
+  const [pendingFriendRequestCreatorIds, setPendingFriendRequestCreatorIds] = useState<string[]>([])
   const [followerCreatorIds, setFollowerCreatorIds] = useState<string[]>(demoMode ? ['nia'] : [])
   const [blockedCreatorIds, setBlockedCreatorIds] = useState<string[]>([])
   const [coinBalance, setCoinBalance] = useState<number>(0)
@@ -1384,6 +1386,27 @@ function App() {
   const profileLinkHandled = useRef(false)
 
   const lastLoadedUserId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !session) {
+      setPendingFollowRequestCreatorIds([])
+      setPendingFriendRequestCreatorIds([])
+      return
+    }
+    let cancelled = false
+    async function loadPendingRelationshipRequests() {
+      const [followResult, friendResult] = await Promise.all([
+        client.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
+        client.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
+      ])
+      if (cancelled) return
+      if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
+      if (!friendResult.error) setPendingFriendRequestCreatorIds((friendResult.data ?? []).map((row) => row.recipient_id))
+    }
+    void loadPendingRelationshipRequests()
+    return () => { cancelled = true }
+  }, [session?.user.id])
 
   useEffect(() => {
     let cancelled = false
@@ -3572,23 +3595,69 @@ function App() {
   }
 
 
-  async function toggleFollow(creatorId: string) {
+  async function toggleFollow(creatorId: string): Promise<'following' | 'requested' | 'unfollowed' | 'failed'> {
     const following = followedCreators.includes(creatorId)
+    const requestPending = pendingFollowRequestCreatorIds.includes(creatorId)
     if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId))) {
       notify('Sign in to Tikora to follow a registered creator. No local-only follow was recorded.')
-      return
+      return 'failed'
     }
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
-      const result = following
-        ? await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
-        : await supabase.from('follows').insert({ follower_id: session.user.id, followed_id: creatorId })
-      if (result.error) {
-        notify('Follow update failed: ' + result.error.message)
-        return
+      if (requestPending) {
+        const pending = await supabase.from('tikora_follow_requests').select('id').eq('requester_id', session.user.id).eq('target_id', creatorId).eq('status', 'pending').maybeSingle()
+        if (pending.error || !pending.data) {
+          notify('The follow request could not be found. Refresh and try again.')
+          return 'failed'
+        }
+        const cancelled = await supabase.rpc('cancel_tikora_follow_request', { p_request_id: pending.data.id })
+        if (cancelled.error) {
+          notify('Follow request cancellation failed: ' + cancelled.error.message)
+          return 'failed'
+        }
+        setPendingFollowRequestCreatorIds((current) => current.filter((id) => id !== creatorId))
+        notify('Follow request cancelled')
+        return 'failed'
+      }
+      if (following) {
+        const result = await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
+        if (result.error) {
+          notify('Follow update failed: ' + result.error.message)
+          return 'failed'
+        }
+      } else {
+        const result = await supabase.rpc('request_tikora_follow', { p_target_id: creatorId })
+        if (result.error) {
+          notify('Follow update failed: ' + result.error.message)
+          return 'failed'
+        }
+        if (result.data === 'requested') {
+          setPendingFollowRequestCreatorIds((current) => current.includes(creatorId) ? current : [...current, creatorId])
+          notify('Follow request sent. You will be notified when it is approved.')
+          return 'requested'
+        }
       }
     }
     setFollowedCreators((current) => following ? current.filter((id) => id !== creatorId) : [...current, creatorId])
     notify(following ? 'Creator removed from Following' : 'You are now following this creator')
+    return following ? 'unfollowed' : 'following'
+  }
+
+  async function sendFriendRequest(creatorId: string) {
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
+      notify('Sign in to Tikora to send a friend request.')
+      return
+    }
+    if (pendingFriendRequestCreatorIds.includes(creatorId)) {
+      notify('Your friend request is already pending.')
+      return
+    }
+    const { error } = await supabase.rpc('send_tikora_friend_request', { p_recipient_id: creatorId })
+    if (error) {
+      notify('Friend request failed: ' + error.message)
+      return
+    }
+    setPendingFriendRequestCreatorIds((current) => [...current, creatorId])
+    notify('Friend request sent.')
   }
 
   async function openRoom(creator: Creator) {
@@ -6688,6 +6757,8 @@ function App() {
     if (!profile) return null
     const initials = profile.displayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR'
     const following = followedCreators.includes(profile.id)
+    const followRequested = pendingFollowRequestCreatorIds.includes(profile.id)
+    const friendRequested = pendingFriendRequestCreatorIds.includes(profile.id)
     const blocked = blockedCreatorIds.includes(profile.id)
     return (
       <div className="page-stack public-profile-page">
@@ -6729,8 +6800,11 @@ function App() {
             </div>
           </div>
           <div className="public-profile-actions">
-            <button className={following ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
-              {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : 'Follow'}
+            <button className={following || followRequested ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
+              {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : followRequested ? 'Requested · Cancel' : 'Follow'}
+            </button>
+            <button className="button button-soft" onClick={() => void sendFriendRequest(profile.id)} disabled={blocked || friendRequested || !session}>
+              {friendRequested ? 'Friend request sent' : 'Add friend'}
             </button>
             <button className="button button-soft" onClick={() => { setActiveChat(profile.id); setScreen('inbox') }} disabled={blocked}>Message</button>
             <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'audio')} disabled={blocked}>Voice call</button>
