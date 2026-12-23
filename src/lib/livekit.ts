@@ -48,7 +48,7 @@ export async function connectToTikoraRoom({ roomName, canPublish = false, diagno
     })
     throw error
   }
-  const room = new Room({ adaptiveStream: true, dynacast: true })
+  const room = new Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: false })
   if (diagnostics) {
     room.on(RoomEvent.Disconnected, (reason) => {
       recordTikoraLiveDiagnostic('participant_disconnected', diagnostics, {

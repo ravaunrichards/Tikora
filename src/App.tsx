@@ -3702,7 +3702,14 @@ function App() {
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
       notify('You are live. Your room is connected to LiveKit.')
-      if (liveReplayEnabled && liveRecordingConfigured) await startLiveRecording(roomRecord.id)
+      if (liveReplayEnabled && liveRecordingConfigured) {
+        // Recording is an optional sidecar. A transient Egress/network failure
+        // must never tear down a successfully connected LIVE broadcast.
+        void startLiveRecording(roomRecord.id).catch((recordingError) => {
+          setLiveRecordingStatus('idle')
+          notify('Your LIVE is still running, but recording could not start: ' + (recordingError instanceof Error ? recordingError.message : 'Recording service unavailable.'))
+        })
+      }
     } catch (error) {
       recordTikoraLiveDiagnostic('go_live_failed', diagnosticContext, { stage: diagnosticStage, errorName: error instanceof Error ? error.name : 'UnknownError' })
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
