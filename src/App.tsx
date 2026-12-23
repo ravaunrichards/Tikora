@@ -1001,6 +1001,11 @@ function App() {
   const liveDiagnosticRef = useRef<TikoraLiveDiagnosticContext | null>(null)
   // A ref closes the same-tick double-submit race that React state alone cannot prevent.
   const liveStartLockRef = useRef(false)
+  // Intent and generation guards prevent recovery from undoing a deliberate leave/end
+  // or replacing a newer room after an older reconnect request completes.
+  const liveDisconnectIntentRef = useRef(false)
+  const liveConnectionGenerationRef = useRef(0)
+  const liveRecoveryLockRef = useRef(false)
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
@@ -1028,9 +1033,120 @@ function App() {
       if (context) recordTikoraLiveDiagnostic('reconnected', context, { stage: 'livekit_room_event' })
       if (activeRoom?.id) void refreshLiveParticipants(activeRoom.id)
     }
-    // connectToTikoraRoom already records the LiveKit disconnect reason.
-    // Keep this handler focused on updating the connection UI to avoid duplicate events.
-    const onDisconnected = () => setLiveConnectionStatus('disconnected')
+    const onDisconnected = (reason?: unknown) => {
+      setLiveConnectionStatus('disconnected')
+      // The normal LiveKit SDK reconnect cycle emits Reconnecting/Reconnected.
+      // This fallback handles a terminal disconnect after that cycle is exhausted.
+      // A deliberate Leave/End must never be silently undone.
+      if (
+        liveDisconnectIntentRef.current
+        || liveRecoveryLockRef.current
+        || !activeRoom?.roomName
+      ) return
+
+      const recoveryGeneration = liveConnectionGenerationRef.current
+      const recoveryRoomName = activeRoom.roomName
+      const context = liveDiagnosticRef.current
+      liveRecoveryLockRef.current = true
+      setLiveConnectionStatus('reconnecting')
+      if (context) recordTikoraLiveDiagnostic('reconnecting', context, {
+        stage: 'terminal_disconnect_recovery',
+        disconnectReason: reason ? String(reason) : 'UNKNOWN',
+      })
+
+      void (async () => {
+        let lastError: unknown = null
+        // Release any tracks owned by the disconnected Room before reacquiring
+        // devices for the replacement Room. This avoids stale camera/mic captures.
+        await liveVideoEffectsRef.current?.stop().catch(() => undefined)
+        liveVideoEffectsRef.current = null
+        await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
+        await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
+        await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
+        if (screenShareActive) setScreenShareActive(false)
+        const maxAttempts = 8
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+          if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) return
+          // Exponential backoff (1s → 15s cap) avoids a tight token/API retry loop.
+          const delayMs = Math.min(15_000, 1_000 * (2 ** attempt))
+          await new Promise<void>((resolve) => window.setTimeout(resolve, delayMs))
+          if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) return
+
+          let recoveredRoom: Room | null = null
+          try {
+            // Request a fresh, short-lived room token on every retry. Never reuse
+            // the token from the failed transport session.
+            recoveredRoom = await connectToTikoraRoom({
+              roomName: recoveryRoomName,
+              canPublish: activeRoom.canPublish === true,
+              diagnostics: context ?? undefined,
+            })
+            if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) {
+              await recoveredRoom.disconnect().catch(() => undefined)
+              return
+            }
+            let microphoneEnabled = false
+            let mediaRecoveryError: unknown = null
+            if (activeRoom.canPublish) {
+              const mode: TikoraLiveMode = activeRoom.mode === 'Audio only'
+                ? 'audio_only'
+                : activeRoom.mode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
+              try {
+                microphoneEnabled = await enableTikoraPublisherMedia(
+                  recoveredRoom,
+                  mode,
+                  activeRoom.videoQuality ?? 'Auto',
+                  {},
+                  context ?? undefined,
+                )
+              } catch (error) {
+                // A media permission/device failure must not throw away a healthy
+                // room connection. Keep the room joined and report the media issue.
+                mediaRecoveryError = error
+              }
+            }
+
+            if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) {
+              await recoveredRoom.disconnect().catch(() => undefined)
+              return
+            }
+
+            liveDisconnectIntentRef.current = false
+            setLiveKitRoom(recoveredRoom)
+            setLiveConnectionStatus('connected')
+            if (activeRoom.canPublish) {
+              setMuted(!microphoneEnabled)
+              setCameraOff(activeRoom.mode !== 'Camera' || Boolean(mediaRecoveryError))
+            }
+            if (screenShareActive) {
+              setScreenShareActive(false)
+              notify('LIVE connection restored. Restart screen sharing from the LIVE controls.')
+            } else if (mediaRecoveryError) {
+              notify('LIVE connection restored, but camera or microphone recovery needs attention: ' + (mediaRecoveryError instanceof Error ? mediaRecoveryError.message : 'Media device unavailable.'))
+            } else {
+              notify('LIVE connection restored automatically.')
+            }
+            if (context) recordTikoraLiveDiagnostic('reconnected', context, { stage: 'terminal_disconnect_recovery', attempt: attempt + 1 })
+            if (activeRoom.id) void refreshLiveParticipants(activeRoom.id)
+            return
+          } catch (error) {
+            lastError = error
+            if (recoveredRoom) await recoveredRoom.disconnect().catch(() => undefined)
+          }
+        }
+
+        if (!liveDisconnectIntentRef.current && liveConnectionGenerationRef.current === recoveryGeneration) {
+          setLiveConnectionStatus('disconnected')
+          notify('Tikora could not restore the LIVE connection after repeated attempts. Your room has not been ended; check the network and retry joining.')
+          if (context) recordTikoraLiveDiagnostic('livekit_connect_failed', context, {
+            stage: 'terminal_disconnect_recovery_exhausted',
+            errorName: lastError instanceof Error ? lastError.name : 'ReconnectError',
+          })
+        }
+      })().finally(() => {
+        liveRecoveryLockRef.current = false
+      })
+    }
     liveKitRoom.on(RoomEvent.Reconnecting, onReconnecting)
     liveKitRoom.on(RoomEvent.Reconnected, onReconnected)
     liveKitRoom.on(RoomEvent.Disconnected, onDisconnected)
@@ -1039,7 +1155,7 @@ function App() {
       liveKitRoom.off(RoomEvent.Reconnected, onReconnected)
       liveKitRoom.off(RoomEvent.Disconnected, onDisconnected)
     }
-  }, [liveKitRoom, activeRoom?.id])
+  }, [liveKitRoom, activeRoom?.id, activeRoom?.roomName, activeRoom?.canPublish, activeRoom?.mode, activeRoom?.videoQuality, screenShareActive])
 
   useEffect(() => {
     if (!liveKitRoom) return
@@ -3651,6 +3767,8 @@ function App() {
       diagnosticStage = 'token_and_websocket_connect'
       recordTikoraLiveDiagnostic(isRejoiningLiveRoom ? 'database_room_reused' : 'database_room_created', diagnosticContext, { stage: diagnosticStage })
 
+      liveDisconnectIntentRef.current = false
+      liveConnectionGenerationRef.current += 1
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true, diagnostics: diagnosticContext })
       connectedRoom = room
       diagnosticStage = 'publisher_media'
@@ -3816,6 +3934,9 @@ function App() {
   }
 
   async function disconnectLiveMedia() {
+    // Invalidate any in-flight automatic recovery before stopping local media.
+    liveDisconnectIntentRef.current = true
+    liveConnectionGenerationRef.current += 1
     const diagnosticContext = liveDiagnosticRef.current
     if (diagnosticContext) recordTikoraLiveDiagnostic('client_disconnect_requested', diagnosticContext, { stage: 'leave_or_end', userInitiated: true })
     await setTikoraLandscapeMode(false).catch(() => false)
@@ -4022,6 +4143,8 @@ function App() {
           notify('Invitation accepted, but the LIVE room could not be opened: ' + roomError.message)
         } else {
           try {
+            liveDisconnectIntentRef.current = false
+            liveConnectionGenerationRef.current += 1
             const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
             const invitedMode = liveModeFromDatabase(roomRecord.mode)
             const microphoneEnabled = await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
@@ -4197,6 +4320,8 @@ function App() {
         .eq('status', 'live')
         .single()
       if (roomError) throw roomError
+      liveDisconnectIntentRef.current = false
+      liveConnectionGenerationRef.current += 1
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       const invitedMode = liveModeFromDatabase(roomRecord.mode)
       const microphoneEnabled = await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
@@ -6064,6 +6189,8 @@ function App() {
       return
     }
     try {
+      liveDisconnectIntentRef.current = false
+      liveConnectionGenerationRef.current += 1
       const room = await connectToTikoraRoom({ roomName: item.roomName, canPublish: false })
       setArrangement(item.cohostFormat)
       setLayout(item.multiGuestLayout)
