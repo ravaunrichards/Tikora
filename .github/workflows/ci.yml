@@ -33,28 +33,23 @@ jobs:
       - name: Report dependency audit details (non-blocking)
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit-all.json" || true
-          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-prod.json" || true
           node --input-type=module <<'NODE'
           import fs from 'node:fs'
-          for (const [label, file] of [
-            ['all dependencies', process.env.RUNNER_TEMP + '/npm-audit-all.json'],
-            ['production dependencies only', process.env.RUNNER_TEMP + '/npm-audit-prod.json'],
-          ]) {
-            let report
-            try { report = JSON.parse(fs.readFileSync(file, 'utf8')) }
-            catch { console.log(`[npm audit] ${label}: report unavailable`); continue }
-            const totals = report.metadata?.vulnerabilities ?? {}
-            console.log(`[npm audit] ${label}: ${JSON.stringify(totals)}`)
-            for (const [name, vulnerability] of Object.entries(report.vulnerabilities ?? {})) {
-              console.log(`  ${vulnerability.severity} ${name} range=${vulnerability.range} direct=${vulnerability.isDirect} fixAvailable=${JSON.stringify(vulnerability.fixAvailable ?? null)}`)
-              for (const advisory of (vulnerability.via ?? []).filter(item => item && typeof item === 'object')) {
-                console.log(`    - ${advisory.title ?? 'Advisory'} ${advisory.url ?? ''}`)
-              }
+          const file = process.env.RUNNER_TEMP + '/npm-audit-all.json'
+          let report
+          try { report = JSON.parse(fs.readFileSync(file, 'utf8')) }
+          catch { console.log('[npm audit] all installed dependencies: report unavailable'); process.exit(0) }
+          const totals = report.metadata?.vulnerabilities ?? {}
+          console.log('[npm audit] full development + production install: ' + JSON.stringify(totals))
+          console.log('[npm audit] This report includes build-time tooling. The separate Dependency freshness workflow audits a clean production-only install.')
+          for (const [name, vulnerability] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log('  ' + vulnerability.severity + ' ' + name + ' range=' + vulnerability.range + ' direct=' + vulnerability.isDirect + ' fixAvailable=' + JSON.stringify(vulnerability.fixAvailable ?? null))
+            for (const node of vulnerability.nodes ?? []) console.log('    installed at ' + node)
+            for (const advisory of (vulnerability.via ?? []).filter(item => item && typeof item === 'object')) {
+              console.log('    - ' + (advisory.title ?? 'Advisory') + ' ' + (advisory.url ?? ''))
             }
           }
           NODE
-
-
 
       - name: Run automated diagnostics and platform regression tests
         run: npm test
@@ -124,6 +119,9 @@ jobs:
 
       - name: Validate Supabase security defaults and private-profile discovery
         run: npm run check:supabase-security
+
+      - name: Validate private-account filtering in League division rankings
+        run: npm run check:league-privacy
 
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy

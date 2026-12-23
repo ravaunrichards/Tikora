@@ -38,10 +38,31 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install exact locked dependencies
-        run: npm ci
+      - name: Install exact locked production dependencies
+        run: |
+          # Temporarily remove project-level include=dev for this production-only audit install.
+          mv .npmrc "$RUNNER_TEMP/tikora-npmrc"
+          trap 'mv "$RUNNER_TEMP/tikora-npmrc" .npmrc' EXIT
+          npm ci --omit=dev --ignore-scripts
+      - name: Verify development tools are absent from the production audit install
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          for (const name of ['@capacitor/cli', 'native-run', 'xcode']) {
+            if (fs.existsSync('node_modules/' + name)) {
+              throw new Error('Production-only install unexpectedly includes dev tool: ' + name)
+            }
+          }
+          console.log('Verified: Capacitor CLI and iOS build tools are absent from the production dependency tree.')
+          NODE
       - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+        run: |
+          mv .npmrc "$RUNNER_TEMP/tikora-npmrc"
+          trap 'mv "$RUNNER_TEMP/tikora-npmrc" .npmrc' EXIT
+          npm audit --omit=dev --audit-level=high
+      - name: Restore the full locked toolchain for freshness reporting
+        if: always()
+        run: npm ci
       - name: Capture outdated dependency report
         if: always()
         run: |
