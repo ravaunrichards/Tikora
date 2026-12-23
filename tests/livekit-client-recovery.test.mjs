@@ -36,3 +36,28 @@ test('new room joins invalidate stale recovery generations for host, co-host, gu
   assert.ok(occurrences.length >= 5, 'expected guards for disconnect plus all four room join paths')
   assert.match(app, /roomName: item\.roomName, canPublish: false/)
 })
+
+
+test('terminal disconnect is recorded for Admin Centre correlation', () => {
+  assert.match(app, /recordTikoraLiveDiagnostic\('participant_disconnected'/)
+  assert.match(app, /disconnectReason: reason \? String\(reason\) : 'UNKNOWN'/)
+})
+
+test('old LiveKit transport is closed before replacement connection recovery', () => {
+  const handler = app.indexOf('const onDisconnected')
+  const disconnect = app.indexOf('await liveKitRoom.disconnect().catch(() => undefined)', handler)
+  const freshToken = app.indexOf('recoveredRoom = await connectToTikoraRoom', handler)
+  assert.ok(disconnect >= 0 && freshToken > disconnect, 'old room must be disconnected before replacement token/connect')
+})
+
+test('host stage renders local LiveKit participant before backend roster hydration', () => {
+  assert.match(stage, /room\?\.localParticipant\.identity \|\| localIdentity/)
+  assert.match(stage, /const localHostParticipant: StageParticipant \| null = \(isHost \|\| isCoHost\)/)
+  assert.match(stage, /\.\.\.\(localHostParticipant \? \[localHostParticipant\] : \[\]\)/)
+  assert.match(stage, /local=\{participant\.id === resolvedLocalIdentity\}/)
+})
+
+test('LIVE video stage errors show a visible fallback instead of a blank screen', () => {
+  assert.match(app, /LIVE video could not be displayed/)
+  assert.doesNotMatch(app, /screen="LIVE video stage"[\s\S]{0,180}fallback=\{null\}/)
+})
