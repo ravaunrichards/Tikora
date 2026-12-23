@@ -32,6 +32,14 @@ type StoryGroup = {
   stories: StoryItem[]
 }
 
+type StoryViewer = {
+  viewerId: string
+  displayName: string
+  username: string
+  avatarUrl: string
+  viewedAt: string
+}
+
 type Props = {
   client: SupabaseClient | null
   userId: string | null
@@ -51,6 +59,11 @@ export function Stories({ client, userId, onNotice }: Props) {
   const [creating, setCreating] = useState(false)
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [activeStoryIndex, setActiveStoryIndex] = useState(0)
+  const [storyViewersOpen, setStoryViewersOpen] = useState(false)
+  const [storyViewersLoading, setStoryViewersLoading] = useState(false)
+  const [storyViewers, setStoryViewers] = useState<StoryViewer[]>([])
+  const [storyViewerCount, setStoryViewerCount] = useState<number | null>(null)
+  const [storyViewersError, setStoryViewersError] = useState('')
 
   const loadStories = useCallback(async () => {
     if (!client || !userId) {
@@ -151,6 +164,66 @@ export function Stories({ client, userId, onNotice }: Props) {
   const activeGroupIndex = groups.findIndex((group) => group.creatorId === activeGroupId)
   const activeGroup = activeGroupIndex >= 0 ? groups[activeGroupIndex] : null
   const activeStory = activeGroup?.stories[activeStoryIndex] ?? null
+
+  useEffect(() => {
+    setStoryViewersOpen(false)
+    setStoryViewers([])
+    setStoryViewerCount(null)
+    setStoryViewersError('')
+  }, [activeStory?.id])
+
+  async function loadActiveStoryViewers() {
+    if (!client || !userId || !activeStory || activeStory.creator_id !== userId) return
+    setStoryViewersLoading(true)
+    setStoryViewersError('')
+    try {
+      const { data, error, count } = await client
+        .from('story_views')
+        .select('viewer_id, viewed_at', { count: 'exact' })
+        .eq('story_id', activeStory.id)
+        .order('viewed_at', { ascending: false })
+        .limit(100)
+      if (error) throw error
+
+      const rows = (data ?? []) as Array<{ viewer_id: string; viewed_at: string }>
+      const viewerIds = [...new Set(rows.map((row) => row.viewer_id))]
+      let profiles: Array<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null; avatar_path: string | null }> = []
+      if (viewerIds.length) {
+        const result = await client
+          .from('profiles')
+          .select('id, username, display_name, avatar_url, avatar_path')
+          .in('id', viewerIds)
+        if (result.error) throw result.error
+        profiles = (result.data ?? []) as typeof profiles
+      }
+
+      const profileMap = new Map(profiles.map((profile) => [profile.id, profile]))
+      const hydrated = await Promise.all(rows.map(async (row) => {
+        const profile = profileMap.get(row.viewer_id)
+        let avatarUrl = profile?.avatar_url ?? ''
+        if (profile?.avatar_path) {
+          const { data: avatar } = await client.storage.from('tikora-media').createSignedUrl(profile.avatar_path, 3600)
+          avatarUrl = avatar?.signedUrl ?? avatarUrl
+        }
+        const displayName = profile?.display_name || profile?.username || 'Tikora viewer'
+        return {
+          viewerId: row.viewer_id,
+          displayName,
+          username: profile?.username || 'viewer',
+          avatarUrl,
+          viewedAt: row.viewed_at,
+        }
+      }))
+      setStoryViewers(hydrated)
+      setStoryViewerCount(count ?? rows.length)
+      setStoryViewersOpen(true)
+    } catch (error) {
+      setStoryViewersError(error instanceof Error ? error.message : 'Story viewers could not be loaded.')
+      setStoryViewersOpen(true)
+    } finally {
+      setStoryViewersLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (!client || !userId || !activeStory || activeStory.creator_id === userId) return
@@ -332,8 +405,13 @@ export function Stories({ client, userId, onNotice }: Props) {
                 <div><strong>{activeGroup.name}</strong><small>{new Date(activeStory.created_at).toLocaleString()}</small></div>
               </div>
               <div className="story-viewer-actions">
-                {activeStory.creator_id === userId && <button onClick={() => void deleteActiveStory()}>Delete</button>}
-                <button onClick={() => setActiveGroupId(null)} aria-label="Close story">×</button>
+                {activeStory.creator_id === userId && <>
+                  <button type="button" onClick={() => void deleteActiveStory()}>Delete</button>
+                  <button type="button" className="story-viewers-button" onClick={() => void loadActiveStoryViewers()} disabled={storyViewersLoading}>
+                    {storyViewersLoading ? 'Loading…' : storyViewerCount === null ? 'Viewers' : 'Viewers · ' + storyViewerCount}
+                  </button>
+                </>}
+                <button type="button" onClick={() => setActiveGroupId(null)} aria-label="Close story">×</button>
               </div>
             </div>
             <div className="story-viewer-media">
@@ -344,6 +422,19 @@ export function Stories({ client, userId, onNotice }: Props) {
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
             <button className="story-nav story-nav-previous" onClick={() => moveStory(-1)} aria-label="Previous story">‹</button>
             <button className="story-nav story-nav-next" onClick={() => moveStory(1)} aria-label="Next story">›</button>
+            {storyViewersOpen && activeStory.creator_id === userId && <aside className="story-viewers-panel" aria-label="Story viewers">
+              <header><strong>Story viewers · {storyViewerCount ?? storyViewers.length}</strong><button type="button" onClick={() => setStoryViewersOpen(false)}>Close</button></header>
+              {storyViewersLoading && <p>Loading viewers…</p>}
+              {storyViewersError && <p className="story-viewers-error">{storyViewersError}</p>}
+              {!storyViewersLoading && !storyViewersError && !storyViewers.length && <p>No views yet. Viewers will appear here after they open your story.</p>}
+              <div className="story-viewers-list">
+                {storyViewers.map((viewer) => <div className="story-viewer-entry" key={viewer.viewerId}>
+                  <ProfileAvatar name={viewer.displayName} userId={viewer.viewerId} url={viewer.avatarUrl} />
+                  <span><strong>{viewer.displayName}</strong><small>@{viewer.username}</small></span>
+                  <time dateTime={viewer.viewedAt}>{new Date(viewer.viewedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>
+                </div>)}
+              </div>
+            </aside>}
           </div>
         </div>
       )}
