@@ -300,7 +300,7 @@ async function checkRenderInventory() {
         ? { status: 'not_tested', configured: true, reason: 'LiveKit key supplied by linked environment group; value validation unavailable in this pass.' }
         : lk
       return {
-        id, name, type, directKeyNames: [...direct.keys()].sort(), groupKeyNames: [...groupKeys].sort(),
+        id, name, type, inventoryStatus: envRead ? 'passed' : 'failed', directKeyNames: [...direct.keys()].sort(), groupKeyNames: [...groupKeys].sort(),
         keyNames: [...allKeys].sort(), paypalSandbox: paypalSandboxResult, paypalLive: paypalLiveResult,
         livekit: livekitResult, securityFindings: findings,
       }
