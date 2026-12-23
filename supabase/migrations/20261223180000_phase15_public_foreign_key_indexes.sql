@@ -31,6 +31,56 @@ create index if not exists idx_tikora_system_repair_plans_approved_by_fk on publ
 create index if not exists idx_tikora_system_repair_plans_proposed_by_fk on public.tikora_system_repair_plans (proposed_by);
 create index if not exists idx_tikora_system_repair_plans_run_id_fk on public.tikora_system_repair_plans (run_id);
 
+-- Cover any additional foreign keys introduced by earlier feature migrations on this branch.
+-- This keeps the migration correct when the branch contains newer tables than production.
+do $index_missing_foreign_keys$
+declare
+  v_fk record;
+  v_index_name text;
+begin
+  for v_fk in
+    select
+      n.nspname as schema_name,
+      t.relname as table_name,
+      c.conname as constraint_name,
+      string_agg(format('%I', a.attname), ', ' order by k.ordinality) as columns_sql
+    from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    join lateral unnest(c.conkey) with ordinality as k(attnum, ordinality) on true
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+    where c.contype = 'f'
+      and n.nspname = 'public'
+      and not exists (
+        select 1
+        from pg_index i
+        where i.indrelid = c.conrelid
+          and i.indisvalid
+          and i.indisready
+          and i.indpred is null
+          and i.indexprs is null
+          and i.indnkeyatts >= cardinality(c.conkey)
+          and not exists (
+            select 1
+            from unnest(c.conkey) with ordinality as fk(attnum, ordinality)
+            where i.indkey[fk.ordinality - 1] is distinct from fk.attnum
+          )
+      )
+    group by n.nspname, t.relname, c.conname
+  loop
+    v_index_name := left('idx_' || v_fk.table_name || '_' || v_fk.constraint_name, 54)
+      || '_' || substr(md5(v_fk.schema_name || '.' || v_fk.table_name || '.' || v_fk.constraint_name), 1, 8);
+    execute format(
+      'create index if not exists %I on %I.%I (%s)',
+      v_index_name,
+      v_fk.schema_name,
+      v_fk.table_name,
+      v_fk.columns_sql
+    );
+  end loop;
+end;
+$index_missing_foreign_keys$;
+
 do $verification$
 declare
   v_unindexed_public_fk_count integer;
@@ -49,11 +99,11 @@ begin
         and i.indpred is null
         and i.indexprs is null
         and i.indnkeyatts >= cardinality(c.conkey)
-        and array(
-          select i.indkey[position]::smallint
-          from generate_series(0, cardinality(c.conkey) - 1) as position
-          order by position
-        ) = c.conkey
+        and not exists (
+          select 1
+          from unnest(c.conkey) with ordinality as fk(attnum, ordinality)
+          where i.indkey[fk.ordinality - 1] is distinct from fk.attnum
+        )
     );
 
   if v_unindexed_public_fk_count > 0 then
