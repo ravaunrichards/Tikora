@@ -229,7 +229,7 @@ async function checkLiveRoomConsistency(
   const missing = (data ?? []).filter((room) => !roomNames.has(room.room_name))
   const olderThanReconnectGrace = missing.filter((room) => {
     const reference = room.last_host_seen_at ?? room.started_at ?? room.created_at
-    return now - new Date(reference).getTime() >= 5 * 60 * 1000
+    return now - new Date(reference).getTime() >= 10 * 60 * 1000
   }).length
   return {
     key: 'live_room_consistency',
@@ -238,15 +238,15 @@ async function checkLiveRoomConsistency(
     severity: olderThanReconnectGrace > 0 ? 'medium' : 'info',
     durationMs: Date.now() - started,
     message: olderThanReconnectGrace > 0
-      ? 'Some database LIVE rooms remain absent from the LiveKit inventory beyond the five-minute host reconnect grace. Review provider state; no rooms were modified.'
+      ? 'Some database LIVE rooms remain absent from the LiveKit inventory beyond the ten-minute host reconnect grace. Review provider state; no rooms were modified.'
       : missing.length
-        ? 'Some database LIVE rooms are absent from the LiveKit inventory but remain within the five-minute host reconnect grace. No incident is opened for this temporary window.'
+        ? 'Some database LIVE rooms are absent from the LiveKit inventory but remain within the ten-minute host reconnect grace. No incident is opened for this temporary window.'
         : 'All database LIVE rooms in the checked sample exist in the LiveKit inventory.',
     evidence: {
       databaseLiveRoomsChecked: data?.length ?? 0,
       providerRooms: roomNames.size,
       missingFromProvider: missing.length,
-      missingOlderThanFiveMinuteGrace: olderThanReconnectGrace,
+      missingOlderThanTenMinuteGrace: olderThanReconnectGrace,
       sampleLimit: 200,
     },
     recommendedAction: olderThanReconnectGrace > 0 ? recommendation('live_room_consistency').rationale : undefined,
