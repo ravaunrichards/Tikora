@@ -37,7 +37,7 @@ assert.match(manager, /accessRevoked: true/)
 assert.match(manager, /viewerBanned: isBan/)
 
 // LiveKit tokens already consult the database authorization function before issuing room access.
-assert.match(token, /supabase\\s*\\.from\\('live_rooms'\\)[\\s\\S]{0,220}\\.eq\\('room_name', roomName\\)/,
+assert.match(token, /supabase\s*\.from\('live_rooms'\)[\s\S]{0,220}\.eq\('room_name', roomName\)/,
   'LiveKit room token lookup must use the authenticated Supabase client so room RLS applies')
 assert.match(token, /The room row is already subject to the user's RLS audience check/,
   'Token issuance must rely on the authenticated LIVE room audience policy')
