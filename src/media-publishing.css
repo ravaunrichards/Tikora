@@ -96,7 +96,7 @@
 .media-publishing-tabs button { min-height: 44px; color: var(--tk-text-secondary); border-radius: var(--tk-radius-sm) var(--tk-radius-sm) 0 0; }
 .media-publishing-tabs button.active { color: var(--tk-text-primary); border-color: var(--tk-brand-violet); }
 .media-compose-card,.media-publishing-side,.media-library-panel,.media-video-editor,.media-photo-editor,
-.licensed-music-picker { border-color: var(--tk-border-subtle); }
+.licensed-music-picker { border-color: var(--tk-border-subtle); background: var(--tk-surface-raised); }
 .media-publishing-picker { color: var(--tk-text-primary); border-color: var(--tk-border-subtle); background: var(--tk-surface-elevated); }
 .media-compose-preview img,.media-compose-preview video { background: var(--tk-surface-canvas); }
 .media-upload-progress { background: var(--tk-surface-elevated); }
