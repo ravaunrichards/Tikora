@@ -6,7 +6,6 @@ const migration = read('supabase/migrations/20261223120000_phase8_verification_l
 const centre = read('src/VerificationMembershipCenter.tsx')
 const app = read('src/App.tsx')
 const admin = read('src/AdminCentre.tsx')
-const app = read('src/App.tsx')
 
 for (const category of ['identity','creator','celebrity','business','brand','organisation']) assert.match(migration,new RegExp("'"+category+"'"))
 for (const rpc of [
