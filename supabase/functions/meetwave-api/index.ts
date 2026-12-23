@@ -62,6 +62,53 @@ Deno.serve(async (request: Request) => {
     return { error:null, status:200, role:a.role }
   }
 
+  // Accept an invitation using the one-time token created by create_invitation.
+  // The token is hashed before lookup and bound to the verified Tikora account.
+  if (action === 'accept_invitation') {
+    const inviteToken = typeof body.inviteToken === 'string' ? body.inviteToken.trim() : ''
+    if (inviteToken.length < 20 || inviteToken.length > 256) return json({ error: 'A valid invitation token is required.' }, 400)
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(inviteToken))
+    const tokenHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+    const now = new Date().toISOString()
+    const { data: invitation, error: invitationError } = await admin.from('mw_meeting_invitations')
+      .select('id,meeting_id,invitee_subject,invitee_email,status,expires_at')
+      .eq('token_hash', tokenHash).eq('status', 'pending').gt('expires_at', now).maybeSingle()
+    if (invitationError) return json({ error: 'Could not verify the invitation.' }, 500)
+    if (!invitation) return json({ error: 'Invitation is invalid, expired or already used.' }, 404)
+    const accountEmail = String(authData.user.email ?? '').trim().toLowerCase()
+    if (invitation.invitee_subject && invitation.invitee_subject !== userId) return json({ error: 'This invitation belongs to another Tikora account.' }, 403)
+    if (invitation.invitee_email && invitation.invitee_email.trim().toLowerCase() !== accountEmail) return json({ error: 'Sign in with the email address that received this invitation.' }, 403)
+    if (!invitation.invitee_subject && !invitation.invitee_email) return json({ error: 'This invitation is not bound to an account.' }, 403)
+    const { data: existingParticipant, error: participantLookupError } = await admin.from('mw_participants')
+      .select('role,status').eq('meeting_id', invitation.meeting_id).eq('user_subject', userId).maybeSingle()
+    if (participantLookupError) return json({ error: 'Could not verify existing meeting membership.' }, 500)
+    if (existingParticipant?.status === 'removed') return json({ error: 'You are not allowed to rejoin this meeting.' }, 403)
+    const existingAccess = await access(invitation.meeting_id)
+    const participantRole = existingParticipant?.role === 'host' || existingParticipant?.role === 'co_host'
+      ? existingParticipant.role : 'participant'
+    const participantStatus = existingParticipant?.status === 'joined' ? 'joined' : 'invited'
+    const { error: participantError } = await admin.from('mw_participants')
+      .upsert({ meeting_id: invitation.meeting_id, user_subject: userId, role: participantRole, status: participantStatus, joined_at: existingParticipant?.status === 'joined' ? undefined : null, updated_at: now }, { onConflict: 'meeting_id,user_subject' })
+    if (participantError) return json({ error: 'Could not initialize participant membership.' }, 500)
+    const { error: accessError } = await admin.from('mw_meeting_access')
+      .upsert({ meeting_id: invitation.meeting_id, user_subject: userId, role: existingAccess?.role ?? participantRole }, { onConflict: 'meeting_id,user_subject' })
+    if (accessError) return json({ error: 'Could not initialize meeting access.' }, 500)
+    const { data: accepted, error: acceptError } = await admin.from('mw_meeting_invitations')
+      .update({ status: 'accepted', invitee_subject: userId })
+      .eq('id', invitation.id).eq('status', 'pending').select('id').maybeSingle()
+    if (acceptError) return json({ error: 'Could not accept the invitation.' }, 500)
+    if (!accepted) {
+      const { data: currentInvitation } = await admin.from('mw_meeting_invitations')
+        .select('status,invitee_subject').eq('id', invitation.id).maybeSingle()
+      if (currentInvitation?.status !== 'accepted' || currentInvitation.invitee_subject !== userId) {
+        return json({ error: 'This invitation was already used.' }, 409)
+      }
+    }
+    await audit(invitation.meeting_id, 'invitation.accepted')
+    return json({ accepted: true, meetingId: invitation.meeting_id })
+  }
+
+
   if (action === 'list') {
     const { data: memberships, error: membershipError } = await admin.from('mw_participants').select('meeting_id').eq('user_subject',userId).neq('status','removed')
     if (membershipError) return json({ error:'Could not load your meeting memberships.' },500)
@@ -177,11 +224,28 @@ Deno.serve(async (request: Request) => {
     return json({left:true})
   }
 
+  if (action === 'get_waiting_status') {
+    if (!validId(meetingId)) return json({ error: 'Valid meeting ID required.' }, 400)
+    const { data, error } = await admin.from('mw_waiting_room').select('status')
+      .eq('meeting_id', meetingId).eq('user_subject', userId).maybeSingle()
+    if (error) return json({ error: 'Could not check waiting-room status.' }, 500)
+    if (!data) return json({ error: 'No waiting-room request exists.' }, 404)
+    return json({ waitingStatus: data.status })
+  }
+
   if (action === 'list_participants') {
     const check=await requireMember(meetingId,true); if(check.error) return json({error:check.error},check.status)
     const {data,error}=await admin.from('mw_participants').select('user_subject,role,status,joined_at').eq('meeting_id',meetingId).in('status',['joined','waiting']).order('joined_at',{ascending:true})
     if(error) return json({error:'Could not load participants.'},500)
     return json({participants:data??[]})
+  }
+
+  if (action === 'list_hands') {
+    const check = await requireMember(meetingId, true); if (check.error) return json({ error: check.error }, check.status)
+    const { data, error } = await admin.from('mw_hand_raises').select('user_subject,is_raised,raised_at')
+      .eq('meeting_id', meetingId).eq('is_raised', true).order('raised_at', { ascending: true })
+    if (error) return json({ error: 'Could not load raised hands.' }, 500)
+    return json({ hands: data ?? [] })
   }
 
   if (action === 'list_waiting_room') {
@@ -273,6 +337,14 @@ Deno.serve(async (request: Request) => {
     return json({success:true})
   }
 
+  if (action === 'list_reactions') {
+    const check = await requireMember(meetingId, true); if (check.error) return json({ error: check.error }, check.status)
+    const { data, error } = await admin.from('mw_meeting_reactions').select('user_subject,reaction,created_at')
+      .eq('meeting_id', meetingId).order('created_at', { ascending: false }).limit(100)
+    if (error) return json({ error: 'Could not load meeting reactions.' }, 500)
+    return json({ reactions: data ?? [] })
+  }
+
   if (action === 'raise_hand') {
     const check=await requireMember(meetingId); if(check.error) return json({error:check.error},check.status)
     const raised=body.raised===true
@@ -294,10 +366,34 @@ Deno.serve(async (request: Request) => {
     return json({inviteToken})
   }
 
+  if (action === 'promote_cohost') {
+    const check = await requireMember(meetingId); if (check.error) return json({ error: check.error }, check.status)
+    if (!['host', 'co_host'].includes(check.role ?? '')) return json({ error: 'Only hosts can promote a co-host.' }, 403)
+    const subject = typeof body.userSubject === 'string' ? body.userSubject : ''
+    if (!validId(subject) || subject === userId) return json({ error: 'Valid participant required.' }, 400)
+    const { data: target, error: targetError } = await admin.from('mw_participants').select('role,status')
+      .eq('meeting_id', meetingId).eq('user_subject', subject).maybeSingle()
+    if (targetError) return json({ error: 'Could not verify the participant.' }, 500)
+    if (!target || target.status !== 'joined' || target.role === 'host') return json({ error: 'Only a joined participant can be promoted.' }, 400)
+    const { error: accessError } = await admin.from('mw_meeting_access')
+      .upsert({ meeting_id: meetingId, user_subject: subject, role: 'co_host' }, { onConflict: 'meeting_id,user_subject' })
+    if (accessError) return json({ error: 'Could not update co-host access.' }, 500)
+    const { data: updated, error: participantError } = await admin.from('mw_participants')
+      .update({ role: 'co_host', updated_at: new Date().toISOString() })
+      .eq('meeting_id', meetingId).eq('user_subject', subject).eq('status', 'joined')
+      .select('user_subject').maybeSingle()
+    if (participantError || !updated) {
+      await admin.from('mw_meeting_access').upsert({ meeting_id: meetingId, user_subject: subject, role: target.role }, { onConflict: 'meeting_id,user_subject' })
+      return json({ error: 'Could not promote this participant to co-host.' }, 500)
+    }
+    await audit(meetingId, 'participant.promoted_to_co_host', { user_subject: subject })
+    return json({ success: true, role: 'co_host' })
+  }
+
   if (action === 'remove_participant') {
     const check=await requireMember(meetingId); if(check.error) return json({error:check.error},check.status)
     if(!['host','co_host'].includes(check.role??'')) return json({error:'Only hosts can remove participants.'},403)
-    const subject=typeof body.participantId==='string'?body.participantId:''
+    const subject=typeof body.userSubject==='string'?body.userSubject:(typeof body.participantId==='string'?body.participantId:'')
     if(!subject||subject===userId) return json({error:'Valid participant required.'},400)
     const {error}=await admin.from('mw_participants').update({status:'removed',updated_at:new Date().toISOString()}).eq('meeting_id',meetingId).eq('user_subject',subject)
     if(error) return json({error:'Could not remove participant.'},500)
