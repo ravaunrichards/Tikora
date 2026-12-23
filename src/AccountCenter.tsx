@@ -193,6 +193,40 @@ export function AccountSecurityCenter({ session, profileUsername, onNotify, onSw
   onSignedOut: () => void
 }) {
   const [status, setStatus] = useState<'active' | 'deactivated'>('active')
+  const [savedAccountHints, setSavedAccountHints] = useState<SavedAccountHint[]>([])
+  const [rememberCurrentAccount, setRememberCurrentAccount] = useState(false)
+
+  useEffect(() => {
+    setSavedAccountHints(readSavedAccountHints())
+  }, [session?.user.id])
+
+  function saveCurrentAccountHint() {
+    const email = profileEmail.trim()
+    if (!email || !email.includes('@')) return
+    const next = [
+      { email, displayName: String(session?.user.user_metadata?.display_name ?? profileUsername ?? email), savedAt: Date.now() },
+      ...savedAccountHints.filter((item) => item.email.toLowerCase() !== email.toLowerCase()),
+    ].slice(0, 5)
+    try {
+      localStorage.setItem(SAVED_ACCOUNT_HINTS_KEY, JSON.stringify(next))
+      setSavedAccountHints(next)
+      setRememberCurrentAccount(false)
+      onNotify('This account sign-in hint was saved on this device. No password or session token was stored.')
+    } catch {
+      onNotify('Tikora could not save this account hint in this browser.')
+    }
+  }
+
+  function removeSavedAccountHint(email: string) {
+    const next = savedAccountHints.filter((item) => item.email.toLowerCase() !== email.toLowerCase())
+    try {
+      localStorage.setItem(SAVED_ACCOUNT_HINTS_KEY, JSON.stringify(next))
+      setSavedAccountHints(next)
+    } catch {
+      onNotify('Tikora could not update saved account hints in this browser.')
+    }
+  }
+
   const [loading, setLoading] = useState(false)
   const [deactivateConfirm, setDeactivateConfirm] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState('')
@@ -265,7 +299,22 @@ export function AccountSecurityCenter({ session, profileUsername, onNotify, onSw
     <section className="panel-card">
       <span className="eyebrow">ACCOUNT ACCESS</span><h2>Switch account</h2>
       <p className="studio-muted">Sign out of this account, then sign in to another Tikora account. Switching accounts does not merge their profiles, wallets or content.</p>
-      <button type="button" className="button button-outline" disabled={!session || busy} onClick={onSwitchAccount}>Switch account</button>
+      <button type="button" className="button button-outline" disabled={!session || busy} onClick={() => onSwitchAccount()}>Sign in to another account</button>
+      <div className="account-center-saved-accounts">
+        <label className="account-center-note">
+          <input type="checkbox" checked={rememberCurrentAccount} onChange={(event) => setRememberCurrentAccount(event.target.checked)} disabled={!session || !profileEmail} />
+          Remember this account on this device
+        </label>
+        {rememberCurrentAccount && <button type="button" className="button button-outline" disabled={!session || busy || !profileEmail} onClick={saveCurrentAccountHint}>Save sign-in hint</button>}
+        <p className="account-center-note">Saved accounts store only the email address and display name on this device. Passwords, access tokens and wallet data are never saved here. You must authenticate again when switching.</p>
+        {savedAccountHints.length > 0 && <div className="account-center-status-grid" aria-label="Saved account sign-in hints">
+          {savedAccountHints.map((item) => <div key={item.email}>
+            <strong>{item.displayName || item.email}</strong><small>{item.email}</small>
+            <button type="button" className="button button-outline" disabled={busy} onClick={() => onSwitchAccount(item.email)}>Switch to this account</button>
+            <button type="button" className="button button-outline" disabled={busy} onClick={() => removeSavedAccountHint(item.email)}>Remove saved hint</button>
+          </div>)}
+        </div>}
+      </div>
     </section>
     <section className="panel-card">
       <span className="eyebrow">ACCOUNT STATUS</span><h2>Deactivate account</h2>
