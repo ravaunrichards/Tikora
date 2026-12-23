@@ -300,7 +300,8 @@ as $$
       and not exists (select 1 from public.tikora_friend_requests fr where fr.status in ('pending','accepted') and ((fr.sender_id = auth.uid() and fr.recipient_id = p.id) or (fr.sender_id = p.id and fr.recipient_id = auth.uid())))
     group by p.id, p.username, p.display_name, p.avatar_url
   )
-  select c.id, c.username, c.display_name, c.avatar_url, c.mutual_count
+  select c.id, c.username, c.display_name, c.avatar_url,
+    case when coalesce((select rp.show_mutual_connections from public.tikora_relationship_preferences rp where rp.user_id = c.id), true) then c.mutual_count else 0 end
   from candidates c
   where c.mutual_count > 0
   order by c.mutual_count desc, c.username
