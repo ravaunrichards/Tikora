@@ -4684,6 +4684,9 @@ export type Database = {
         Args: { p_campaign_id: string; p_coins_per_user: number; p_note?: string | null }
         Returns: Json
       }
+      get_tikora_gifter_badge_preferences: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_tikora_public_gifter_badges: { Args: { p_surface: string; p_user_ids: string[] }; Returns: { level: number; user_id: string }[] }
+      set_tikora_gifter_badge_preferences: { Args: { p_selected_badge_level?: number | null; p_show_in_comments: boolean; p_show_in_live: boolean; p_show_on_profile: boolean }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
