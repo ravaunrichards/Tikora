@@ -1045,6 +1045,7 @@ function App() {
       ) return
 
       const recoveryGeneration = liveConnectionGenerationRef.current
+      const recoveryRoomName = activeRoom.roomName
       const context = liveDiagnosticRef.current
       liveRecoveryLockRef.current = true
       setLiveConnectionStatus('reconnecting')
@@ -1076,7 +1077,7 @@ function App() {
             // Request a fresh, short-lived room token on every retry. Never reuse
             // the token from the failed transport session.
             recoveredRoom = await connectToTikoraRoom({
-              roomName: activeRoom.roomName,
+              roomName: recoveryRoomName,
               canPublish: activeRoom.canPublish === true,
               diagnostics: context ?? undefined,
             })
