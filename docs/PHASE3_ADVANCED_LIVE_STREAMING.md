@@ -48,7 +48,7 @@ The Control Room also exposes the current room's completed battle result history
 
 ### LIVE PRO status
 
-The current repository implements LIVE PRO as an administrator-assigned entitlement (live_pro_accounts), not a self-service paid subscription. This phase reads that entitlement and uses it for the scheduled-event quota. It does not create a checkout, subscription renewal, subscription-management or payment entitlement flow.
+The current repository implements LIVE PRO as an administrator-assigned entitlement (the canonical user_badges entry with badge_id = 'live_pro'), not a self-service paid subscription. This phase reads that entitlement and uses it for the scheduled-event quota. It does not create a checkout, subscription renewal, subscription-management or payment entitlement flow.
 
 The Control Room makes this distinction explicit. LIVE PRO recording still relies on the existing LiveKit Egress service, a correctly configured S3-compatible Supabase Storage endpoint and credentials, the recording webhook and adequate project storage/retention limits.
 
