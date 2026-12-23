@@ -126,6 +126,9 @@ jobs:
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy
 
+      - name: Validate Phase 10 LIVE viewer moderation and room-ban access control
+        run: npm run check:phase10-live-viewer-moderation
+
       - name: Validate safe provider example configuration
         run: npm run check:provider-config
 
