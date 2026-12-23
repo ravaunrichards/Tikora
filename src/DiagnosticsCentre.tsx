@@ -114,6 +114,34 @@ export default function DiagnosticsCentre({ canRecover = false }: { canRecover?:
     }
   }
 
+  async function repairAllEligible() {
+    if (!supabase || !canRecover || recoveryBusy) return
+    const eligible = recoveryServices.reduce((count, service) => count + service.availableRepairs.length, 0)
+    if (!eligible) {
+      setRecoveryMessage('No currently eligible Render recovery actions were found. Inspect the service inventory again after a new diagnostic run.')
+      return
+    }
+    const approved = window.confirm('Approve batch recovery for ' + eligible + ' currently eligible TIKORA Render action(s)? Each service will be re-checked immediately before its operation. Only suspended services will be resumed and deployments confirmed failed will be retried. Each operation is recorded separately.')
+    if (!approved) return
+    setRecoveryBusy(true)
+    setRecoveryMessage('Running one-click recovery across currently eligible TIKORA services…')
+    try {
+      const { data, error } = await supabase.functions.invoke('system-recovery', {
+        body: { action: 'execute_all', confirmation: 'RECOVER_ALL' },
+      })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.error || 'Batch recovery did not complete.')
+      setRecoveryMessage('Batch complete: ' + data.accepted + ' accepted, ' + data.skipped + ' skipped, ' + data.failed + ' failed. Re-run diagnostics and confirm each service health check before declaring recovery complete.' + (data.truncated ? ' The recovery batch was capped at 50 services; inspect and repeat for remaining services.' : ''))
+      setRecoveryBusy(false)
+      await inspectRecoveries()
+      await runDiagnostics()
+    } catch (cause) {
+      setRecoveryMessage(safeMessage(cause))
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }
+
   async function executeRecovery(service: RecoveryService, operation: 'resume_service' | 'retry_failed_deployment') {
     if (!supabase || !canRecover || recoveryBusy) return
     const label = operation === 'resume_service' ? 'resume this suspended service' : 'retry this failed deployment'
@@ -380,7 +408,10 @@ export default function DiagnosticsCentre({ canRecover = false }: { canRecover?:
       </div>
       <div className="diagnostics-recovery-toolbar">
         {canRecover
-          ? <button type="button" onClick={() => void inspectRecoveries()} disabled={recoveryBusy}>{recoveryBusy ? 'Working…' : 'Inspect recovery options'}</button>
+          ? <>
+              <button type="button" onClick={() => void inspectRecoveries()} disabled={recoveryBusy}>{recoveryBusy ? 'Working…' : 'Inspect recovery options'}</button>
+              {recoveryServices.some(service => service.availableRepairs.length > 0) && <button type="button" onClick={() => void repairAllEligible()} disabled={recoveryBusy}>{recoveryBusy ? 'Recovering…' : 'Repair all eligible'}</button>}
+            </>
           : <span>Super Admin authorization is required to execute recovery operations.</span>}
         <span role="status">{recoveryMessage}</span>
       </div>
