@@ -942,6 +942,7 @@ function App() {
   const [followLists, setFollowLists] = useState<Array<{ id: string; name: string }>>([])
   const [newFollowListName, setNewFollowListName] = useState('')
   const [selectedFollowListId, setSelectedFollowListId] = useState('')
+  const [followerGrowth, setFollowerGrowth] = useState<Array<{ day: string; new_followers: number; cumulative_followers: number }>>([])
   const [followerCreatorIds, setFollowerCreatorIds] = useState<string[]>(demoMode ? ['nia'] : [])
   const [blockedCreatorIds, setBlockedCreatorIds] = useState<string[]>([])
   const [coinBalance, setCoinBalance] = useState<number>(0)
@@ -1402,7 +1403,7 @@ function App() {
     }
     let cancelled = false
     async function loadPendingRelationshipRequests() {
-      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult] = await Promise.all([
+      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult, growthResult] = await Promise.all([
         client.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
@@ -1410,6 +1411,7 @@ function App() {
         client.from('tikora_friend_requests').select('sender_id, recipient_id').or('sender_id.eq.' + session!.user.id + ',recipient_id.eq.' + session!.user.id).eq('status', 'accepted'),
         client.from('tikora_relationship_preferences').select('allow_friend_requests, allow_follow_requests, show_friends, show_followers, show_following, show_mutual_connections, allow_profile_suggestions').eq('user_id', session!.user.id).maybeSingle(),
         client.from('tikora_follow_lists').select('id, name').eq('owner_id', session!.user.id).order('created_at', { ascending: true }),
+        client.rpc('get_tikora_follower_growth', { p_days: 30 }),
       ])
       if (cancelled) return
       if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
@@ -1417,6 +1419,7 @@ function App() {
       if (!acceptedFriendResult.error) setFriendCreatorIds((acceptedFriendResult.data ?? []).map((row) => row.sender_id === session!.user.id ? row.recipient_id : row.sender_id))
       if (!preferencesResult.error && preferencesResult.data) setRelationshipPreferences({ ...relationshipPreferences, ...preferencesResult.data })
       if (!listsResult.error) { setFollowLists(listsResult.data ?? []); if (!selectedFollowListId && listsResult.data?.[0]) setSelectedFollowListId(listsResult.data[0].id) }
+      if (!growthResult.error) setFollowerGrowth((growthResult.data ?? []).map((row) => ({ ...row, new_followers: Number(row.new_followers), cumulative_followers: Number(row.cumulative_followers) })))
       const requests = [
         ...(incomingFriendResult.data ?? []).map((row) => ({ id: row.id, peerId: row.sender_id, kind: 'friend' as const })),
         ...(incomingFollowResult.data ?? []).map((row) => ({ id: row.id, peerId: row.requester_id, kind: 'follow' as const })),
@@ -3741,9 +3744,9 @@ function App() {
 
   async function addFollowingToList(userId: string) {
     if (!supabase || !session || !selectedFollowListId) { notify('Create or select a creator list first.'); return }
-    const { error } = await supabase.from('tikora_follow_list_members').upsert({ list_id: selectedFollowListId, user_id: userId }, { onConflict: 'list_id,user_id' })
-    if (error) { notify('Could not add creator to list: ' + error.message); return }
-    notify('Creator added to your list.')
+    const { error } = await supabase.from('tikora_follow_list_members').insert({ list_id: selectedFollowListId, user_id: userId })
+    if (error && error.code !== '23505') { notify('Could not add creator to list: ' + error.message); return }
+    notify(error?.code === '23505' ? 'Creator is already in that list.' : 'Creator added to your list.')
   }
 
   async function openRoom(creator: Creator) {
@@ -6256,6 +6259,15 @@ function App() {
             ] as const).map(([key, label]) => <label className="relationship-preference" key={key}>
               <span>{label}</span><input type="checkbox" checked={relationshipPreferences[key]} onChange={(event) => void saveRelationshipPreference(key, event.target.checked)} />
             </label>)}
+          </div>
+        </section>}
+        {session && friendsTab === 'Followers' && <section className="panel-card follower-growth-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">AUDIENCE ANALYTICS</div><h2>Follower growth · 30 days</h2></div><strong>{followerGrowth.reduce((sum, item) => sum + item.new_followers, 0)} new</strong></div>
+          <div className="follower-growth-bars" aria-label="Daily new followers over the last 30 days">
+            {followerGrowth.map((item) => <div className="follower-growth-day" key={item.day} title={item.day + ': ' + item.new_followers + ' new followers'}>
+              <span style={{ height: Math.max(3, item.new_followers / Math.max(1, ...followerGrowth.map((point) => point.new_followers)) * 100) + '%' }} />
+              <small>{item.day.slice(8)}</small>
+            </div>)}
           </div>
         </section>}
         {session && friendsTab === 'Following' && <section className="panel-card follow-lists-panel">
