@@ -13,17 +13,44 @@ type FeedRow = {
   body: string; topic: string; hashtags: string[]; content_format: string; media_type: string | null
   media_path: string | null; published_at: string; likes_count: number; comments_count: number
   reposts_count: number; views_count: number; rank_score: number; media_url?: string
+  viewer_liked?: boolean; viewer_bookmarked?: boolean; viewer_reposted?: boolean
 }
 type HashtagRow = { hashtag: string; post_count: number; engagement_count: number }
 type CreatorRow = { creator_id: string; username: string; display_name: string; bio: string; avatar_url: string | null; followers_count: number; is_live: boolean }
 type LiveRow = { room_id: string; host_id: string; room_title: string; room_mode: string; started_at: string; host_username: string; host_display_name: string; avatar_url: string | null; viewer_count: number; gift_coins: number }
 type RankingRow = { creator_id?: string; host_id?: string; gifter_id?: string; username: string; display_name: string; avatar_url: string | null; ranking_score?: number; ranking_position?: number; live_minutes?: number; gift_coins?: number; gift_count?: number }
 type HubTab = 'For You' | 'Following' | 'Friends' | 'Explore' | 'Trending' | 'LIVE' | 'Hashtags' | 'Search' | 'Rankings' | 'Preferences'
+type FeedAction = 'like' | 'bookmark' | 'repost'
 
-function FeedCard({ post, onCreator, onFeedback }: {
+async function hydrateViewerActions(rows: FeedRow[], userId: string): Promise<FeedRow[]> {
+  if (!supabase || !rows.length) return rows
+  const postIds = [...new Set(rows.map((row) => row.post_id))]
+  const [likes, bookmarks, reposts] = await Promise.all([
+    supabase.from('post_likes').select('post_id').eq('user_id', userId).in('post_id', postIds),
+    supabase.from('post_bookmarks').select('post_id').eq('user_id', userId).in('post_id', postIds),
+    supabase.from('post_reposts').select('post_id').eq('user_id', userId).in('post_id', postIds),
+  ])
+  const error = likes.error ?? bookmarks.error ?? reposts.error
+  if (error) throw error
+  const likedIds = new Set((likes.data ?? []).map((row) => row.post_id))
+  const bookmarkedIds = new Set((bookmarks.data ?? []).map((row) => row.post_id))
+  const repostedIds = new Set((reposts.data ?? []).map((row) => row.post_id))
+  return rows.map((row) => ({
+    ...row,
+    viewer_liked: likedIds.has(row.post_id),
+    viewer_bookmarked: bookmarkedIds.has(row.post_id),
+    viewer_reposted: repostedIds.has(row.post_id),
+  }))
+}
+
+function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }: {
   post: FeedRow; onCreator: (id: string) => void
   onFeedback: (postId: string, type: 'not_interested' | 'hide_creator') => void
+  onAction: (post: FeedRow, action: FeedAction) => void
+  onComment: (postId: string, body: string) => Promise<boolean>
+  onShare: (postId: string) => void
 }) {
+  const [commentDraft, setCommentDraft] = useState('')
   const cardRef = useRef<HTMLElement | null>(null)
   const recorded = useRef(false)
 
@@ -71,6 +98,21 @@ function FeedCard({ post, onCreator, onFeedback }: {
         <span>◉ {Number(post.views_count).toLocaleString()}</span>
         <span>{new Date(post.published_at).toLocaleDateString()}</span>
       </footer>
+      <div className="discovery-post-actions" aria-label="Post actions">
+        <button type="button" aria-pressed={Boolean(post.viewer_liked)} className={post.viewer_liked ? 'active' : ''} onClick={() => onAction(post, 'like')}>♥ {post.viewer_liked ? 'Liked' : 'Like'}</button>
+        <button type="button" aria-pressed={Boolean(post.viewer_bookmarked)} className={post.viewer_bookmarked ? 'active' : ''} onClick={() => onAction(post, 'bookmark')}>▣ {post.viewer_bookmarked ? 'Saved' : 'Save'}</button>
+        <button type="button" aria-pressed={Boolean(post.viewer_reposted)} className={post.viewer_reposted ? 'active' : ''} onClick={() => onAction(post, 'repost')}>↗ {post.viewer_reposted ? 'Reposted' : 'Repost'}</button>
+        <button type="button" onClick={() => onShare(post.post_id)}>Share</button>
+      </div>
+      <form className="discovery-comment-form" onSubmit={(event) => {
+        event.preventDefault()
+        const body = commentDraft.trim()
+        if (!body) return
+        void onComment(post.post_id, body).then((saved) => { if (saved) setCommentDraft('') })
+      }}>
+        <input aria-label="Write a comment" value={commentDraft} maxLength={2000} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment…" />
+        <button type="submit" disabled={!commentDraft.trim()}>Comment</button>
+      </form>
     </article>
   )
 }
@@ -147,7 +189,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       })
       if (rpcError) throw rpcError
 
-      const rows = (data ?? []) as FeedRow[]
+      const rows = await hydrateViewerActions((data ?? []) as FeedRow[], session.user.id)
       const hydrated = await Promise.all(rows.map(async (row) => {
         if (!row.media_path || !supabase) return row
         const { data: signed } = await supabase.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
@@ -261,7 +303,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       supabase.rpc('search_tikora_posts', { p_query: query.trim().replace(/^#/, ''), p_limit: 20 }),
     ])
     setCreatorRows((creatorResult.data ?? []) as CreatorRow[])
-    const rows = (postResult.data ?? []) as FeedRow[]
+    const rows = await hydrateViewerActions((postResult.data ?? []) as FeedRow[], session.user.id)
     const hydrated = await Promise.all(rows.map(async (row) => {
       if (!row.media_path || !supabase) return row
       const { data: signed } = await supabase.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
@@ -270,6 +312,57 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
     setSearchRows(hydrated)
     setError(creatorResult.error?.message ?? postResult.error?.message ?? '')
     setLoading(false)
+  }
+
+  function updateFeedPost(postId: string, patch: Partial<FeedRow>) {
+    const apply = (rows: FeedRow[]) => rows.map((row) => row.post_id === postId ? { ...row, ...patch } : row)
+    setFeedRows(apply)
+    setSearchRows(apply)
+  }
+
+  async function toggleFeedPostAction(post: FeedRow, action: FeedAction) {
+    if (!supabase || !session) { onNotify('Sign in to interact with published Tikora posts.'); return }
+    const field = action === 'like' ? 'viewer_liked' : action === 'bookmark' ? 'viewer_bookmarked' : 'viewer_reposted'
+    const active = Boolean(post[field])
+    const result = action === 'like'
+      ? active
+        ? await supabase.from('post_likes').delete().eq('post_id', post.post_id).eq('user_id', session.user.id)
+        : await supabase.from('post_likes').insert({ post_id: post.post_id, user_id: session.user.id })
+      : action === 'bookmark'
+        ? active
+          ? await supabase.from('post_bookmarks').delete().eq('post_id', post.post_id).eq('user_id', session.user.id)
+          : await supabase.from('post_bookmarks').insert({ post_id: post.post_id, user_id: session.user.id })
+        : active
+          ? await supabase.from('post_reposts').delete().eq('post_id', post.post_id).eq('user_id', session.user.id)
+          : await supabase.from('post_reposts').insert({ post_id: post.post_id, user_id: session.user.id })
+    if (result.error) { onNotify(result.error.message); return }
+    const delta = active ? -1 : 1
+    updateFeedPost(post.post_id, {
+      [field]: !active,
+      ...(action === 'like' ? { likes_count: Math.max(0, post.likes_count + delta) } : {}),
+      ...(action === 'repost' ? { reposts_count: Math.max(0, post.reposts_count + delta) } : {}),
+    })
+  }
+
+  async function addDiscoveryComment(postId: string, body: string): Promise<boolean> {
+    if (!supabase || !session) { onNotify('Sign in to comment on Tikora posts.'); return false }
+    const text = body.trim()
+    if (!text || text.length > 2000) return false
+    const { error: insertError } = await supabase.from('comments').insert({ post_id: postId, author_id: session.user.id, body: text })
+    if (insertError) { onNotify(insertError.message); return false }
+    setFeedRows((current) => current.map((row) => row.post_id === postId ? { ...row, comments_count: row.comments_count + 1 } : row))
+    setSearchRows((current) => current.map((row) => row.post_id === postId ? { ...row, comments_count: row.comments_count + 1 } : row))
+    onNotify('Comment published.')
+    return true
+  }
+
+  async function shareDiscoveryPost(postId: string) {
+    const url = window.location.origin + '/post/' + postId
+    try {
+      if (navigator.share) await navigator.share({ title: 'Tikora post', url })
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); onNotify('Post link copied.') }
+      else onNotify('Sharing is not available in this browser.')
+    } catch { /* The share sheet may be dismissed by the user. */ }
   }
 
   async function applyFeedback(postId: string, type: 'not_interested' | 'hide_creator') {
@@ -318,7 +411,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       {loading && <p className="discovery-loading">Loading live Tikora data…</p>}
       {['For You','Following','Friends','Explore','Trending'].includes(tab) && (
         <div className="discovery-feed">
-          {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)
+          {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} onAction={toggleFeedPostAction} onComment={addDiscoveryComment} onShare={shareDiscoveryPost} />)
             : !loading && <div className="discovery-empty">
               <strong>{error ? 'Your feed could not be loaded' : tab === 'Following' ? 'Your Following feed is quiet' : tab === 'Friends' ? 'No mutual-friend posts yet' : 'No published posts to rank yet'}</strong>
               <p>{error ? 'Check your connection and try loading the feed again.' : 'Only real, published Tikora posts appear here. No sample content or fabricated engagement is inserted.'}</p>
@@ -359,7 +452,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
           <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
         </button>)}</div>
         <h2>Posts</h2>
-        <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)}</div>
+        <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} onAction={toggleFeedPostAction} onComment={addDiscoveryComment} onShare={shareDiscoveryPost} />)}</div>
         {!loading && !creatorRows.length && !searchRows.length && <div className="discovery-empty">Search results will appear here when matching public creators or posts exist.</div>}
       </div>}
       {tab === 'Rankings' && <div className="discovery-rankings">
