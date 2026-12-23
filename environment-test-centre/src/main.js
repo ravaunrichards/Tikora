@@ -30,11 +30,14 @@ function keyStatus(key) {
     const c = sys.find(x => x.key === 'supabase_database')
     return c?.status === 'passed' ? 'passed' : c?.status || 'not_tested'
   }
-  if (key.startsWith('LIVEKIT_') || key === 'VITE_LIVEKIT_URL') {
+  if (key === 'LIVEKIT_URL' || key === 'LIVEKIT_API_KEY' || key === 'LIVEKIT_API_SECRET') {
     const c = p.livekit || sys.find(x => x.key === 'livekit_control_plane')
     if (!c) return 'not_tested'
     return c.connected === true || c.status === 'passed' ? 'passed' : c.configured === false || c.status === 'warning' ? 'missing' : 'failed'
   }
+  // The current provider probe does not independently test browser WSS,
+  // recording storage credentials, or the recording webhook endpoint.
+  if (key.startsWith('LIVEKIT_') || key === 'VITE_LIVEKIT_URL') return 'not_tested'
   if (key.startsWith('PAYPAL_SANDBOX_')) {
     const c = p.paypalSandbox
     if (!c) return 'not_tested'
