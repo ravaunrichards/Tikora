@@ -1540,8 +1540,14 @@ function App() {
 
   useEffect(() => {
     if (profileLinkHandled.current || !authReady) return
-    const linkedUsername = new URLSearchParams(window.location.search).get('profile')?.trim().replace(/^@/, '')
+    const params = new URLSearchParams(window.location.search)
+    const linkedLiveRoomId = params.get('live')?.trim()
+    const linkedUsername = params.get('profile')?.trim().replace(/^@/, '')
     profileLinkHandled.current = true
+    if (linkedLiveRoomId) {
+      void openPopularLiveRoom(linkedLiveRoomId)
+      return
+    }
     if (!linkedUsername) return
     if (profileUsername && linkedUsername.toLowerCase() === profileUsername.toLowerCase()) {
       openOwnProfile()
