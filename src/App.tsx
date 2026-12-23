@@ -3368,9 +3368,8 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
-        client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
-        client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
+      const [relationshipCountsResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
+        client.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id }),
         client.from('posts')
           .select('id, body, topic, media_path, media_type, created_at', { count: 'exact' })
           .eq('author_id', profile.id)
@@ -3445,8 +3444,8 @@ function App() {
       setPublicCreatorCounts({
         friends: friendsResult.error ? null : Number(friendsResult.data ?? 0),
         subscribers: null,
-        followers: followersResult.error ? null : followersResult.count ?? 0,
-        following: followingResult.error ? null : followingResult.count ?? 0,
+        followers: relationshipCountsResult.error ? null : Number(relationshipCountsResult.data?.[0]?.followers_count ?? 0),
+        following: relationshipCountsResult.error ? null : Number(relationshipCountsResult.data?.[0]?.following_count ?? 0),
         posts: postsResult.count ?? 0,
         likes: likesResult.error ? null : Number(likesResult.data?.[0]?.likes_count ?? 0),
       })
@@ -3477,10 +3476,8 @@ function App() {
     try {
       await toggleFollow(profile.id)
       if (supabase) {
-        const { count, error } = await supabase.from('follows')
-          .select('follower_id', { count: 'exact', head: true })
-          .eq('followed_id', profile.id)
-        if (!error) setPublicCreatorCounts((current) => ({ ...current, followers: count ?? 0 }))
+        const { data, error } = await supabase.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id })
+        if (!error && data?.[0]) setPublicCreatorCounts((current) => ({ ...current, followers: Number(data[0].followers_count), following: Number(data[0].following_count) }))
       }
     } finally {
       setPublicCreatorFollowBusy(false)
@@ -6826,19 +6823,10 @@ function App() {
       const idColumn = listType === 'Followers' ? 'follower_id' : 'followed_id'
       const ownerColumn = listType === 'Followers' ? 'followed_id' : 'follower_id'
       const relationshipIds: string[] = []
-      if (listType === 'Friends') {
-        const { data, error } = await client.rpc('get_tikora_public_profile_friends', { p_profile_id: profileId })
-        if (error) throw error
-        relationshipIds.push(...(data ?? []).map((row: { friend_id: string }) => row.friend_id))
-      } else {
-        for (let from = 0; ; from += 500) {
-          const page = await client.from('follows').select(idColumn).eq(ownerColumn, profileId).range(from, from + 499)
-          if (page.error) throw page.error
-          const rows = (page.data ?? []) as Array<Record<string, string>>
-          relationshipIds.push(...rows.map((row) => row[idColumn]).filter((id): id is string => Boolean(id)))
-          if (rows.length < 500) break
-        }
-      }
+      const relationshipType = listType === 'Followers' ? 'followers' : listType === 'Following' ? 'following' : 'friends'
+      const { data, error } = await client.rpc('get_tikora_public_profile_relationships', { p_profile_id: profileId, p_relationship: relationshipType })
+      if (error) throw error
+      relationshipIds.push(...(data ?? []).map((row: { related_profile_id: string }) => row.related_profile_id))
       const uniqueIds = [...new Set(relationshipIds)].filter((id) => id !== profileId && !blockedCreatorIds.includes(id))
       const profiles: Array<{ id: string; username: string; display_name: string; avatar_url?: string | null; avatar_path?: string | null }> = []
       for (let index = 0; index < uniqueIds.length; index += 100) {
