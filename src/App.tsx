@@ -3690,6 +3690,16 @@ function App() {
     notify('Friend request sent.')
   }
 
+  async function cancelFriendRequest(creatorId: string) {
+    if (!supabase || !session) return
+    const { data, error } = await supabase.from('tikora_friend_requests').select('id').eq('sender_id', session.user.id).eq('recipient_id', creatorId).eq('status', 'pending').maybeSingle()
+    if (error || !data) { notify('The pending friend request could not be found.'); return }
+    const result = await supabase.rpc('cancel_tikora_friend_request', { p_request_id: data.id })
+    if (result.error) { notify('Could not cancel friend request: ' + result.error.message); return }
+    setPendingFriendRequestCreatorIds((current) => current.filter((id) => id !== creatorId))
+    notify('Friend request cancelled.')
+  }
+
   async function respondToRelationshipRequest(request: { id: string; peerId: string; kind: 'friend' | 'follow' }, accept: boolean) {
     if (!supabase || !session) return
     const rpc = request.kind === 'friend' ? 'respond_tikora_friend_request' : 'respond_tikora_follow_request'
@@ -6876,6 +6886,7 @@ function App() {
     const following = followedCreators.includes(profile.id)
     const followRequested = pendingFollowRequestCreatorIds.includes(profile.id)
     const friendRequested = pendingFriendRequestCreatorIds.includes(profile.id)
+    const alreadyFriends = friendCreatorIds.includes(profile.id)
     const blocked = blockedCreatorIds.includes(profile.id)
     return (
       <div className="page-stack public-profile-page">
@@ -6920,8 +6931,8 @@ function App() {
             <button className={following || followRequested ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
               {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : followRequested ? 'Requested · Cancel' : 'Follow'}
             </button>
-            <button className="button button-soft" onClick={() => void sendFriendRequest(profile.id)} disabled={blocked || friendRequested || !session}>
-              {friendRequested ? 'Friend request sent' : 'Add friend'}
+            <button className="button button-soft" onClick={() => alreadyFriends ? undefined : friendRequested ? void cancelFriendRequest(profile.id) : void sendFriendRequest(profile.id)} disabled={blocked || alreadyFriends || !session}>
+              {alreadyFriends ? 'Friends' : friendRequested ? 'Cancel friend request' : 'Add friend'}
             </button>
             <button className="button button-soft" onClick={() => { setActiveChat(profile.id); setScreen('inbox') }} disabled={blocked}>Message</button>
             <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'audio')} disabled={blocked}>Voice call</button>
