@@ -26,24 +26,6 @@ export function normalizeTikoraLiveKitUrl(value: string): string {
   return endpoint.toString().replace(/\/$/, '')
 }
 
-async function withTikoraMediaTimeout<T>(operation: Promise<T>, device: 'camera' | 'microphone', timeoutMs = 20_000): Promise<T> {
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await Promise.race([
-      operation,
-      new Promise<T>((_, reject) => {
-        timeout = setTimeout(() => {
-          const error = new Error(`Tikora ${device} startup timed out after ${Math.round(timeoutMs / 1000)} seconds. Check the browser or device permission prompt, then try again.`)
-          error.name = 'TimeoutError'
-          reject(error)
-        }, timeoutMs)
-      }),
-    ])
-  } finally {
-    if (timeout !== undefined) clearTimeout(timeout)
-  }
-}
-
 export async function connectToTikoraRoom({ roomName, canPublish = false, diagnostics }: LiveJoinOptions): Promise<Room> {
   if (!supabase) {
     throw new Error('Tikora Supabase connection is unavailable. LIVE cannot start until the production Supabase connection is configured.')
@@ -158,17 +140,7 @@ export async function enableTikoraPublisherMedia(
     for (let attempt = 0; attempt < cameraAttempts.length; attempt += 1) {
       try {
         if (attempt > 0) await participant.setCameraEnabled(false).catch(() => undefined)
-        const cameraStart = cameraAttempts[attempt]()
-        try {
-          await withTikoraMediaTimeout(cameraStart, 'camera')
-        } catch (error) {
-          if (error instanceof Error && error.name === 'TimeoutError') {
-            // If the browser permission prompt resolves after our deadline,
-            // stop the late track instead of publishing it after Go Live failed.
-            void cameraStart.then(() => participant.setCameraEnabled(false)).catch(() => undefined)
-          }
-          throw error
-        }
+        await cameraAttempts[attempt]()
         const publication = [...participant.videoTrackPublications.values()]
           .find((item) => item.source === Track.Source.Camera && item.track)
         const mediaTrack = publication?.track?.mediaStreamTrack
@@ -194,15 +166,11 @@ export async function enableTikoraPublisherMedia(
         break
       } catch (error) {
         lastCameraError = error
-        // A permission prompt that never resolves must not trigger repeated
-        // camera-device attempts or leave Go Live spinning indefinitely.
-        if (error instanceof Error && error.name === 'TimeoutError') break
       }
     }
 
     if (!cameraStarted) {
       if (diagnostics) recordTikoraLiveDiagnostic('camera_capture_failed', diagnostics, { errorName: lastCameraError instanceof Error ? lastCameraError.name : 'CameraError', stage: 'camera_capture' })
-      if (lastCameraError instanceof Error && lastCameraError.name === 'TimeoutError') throw lastCameraError
       const message = lastCameraError instanceof Error ? lastCameraError.message : 'Camera access failed.'
       if (/notallowederror|permission|denied/i.test(message)) {
         throw new Error('Tikora needs camera permission to start a video LIVE. Allow camera access in your browser or device settings, then try again.')
@@ -210,21 +178,13 @@ export async function enableTikoraPublisherMedia(
       throw new Error('Tikora could not start a working camera: ' + message)
     }
   }
-  let microphoneStart: Promise<unknown> | null = null
   try {
-    microphoneStart = room.localParticipant.setMicrophoneEnabled(true, microphoneOptions)
-    await withTikoraMediaTimeout(microphoneStart, 'microphone')
+    await room.localParticipant.setMicrophoneEnabled(true, microphoneOptions)
     if (diagnostics) recordTikoraLiveDiagnostic('microphone_published', diagnostics, { microphonePublished: true, stage: 'microphone_capture' })
     return true
   } catch (error) {
     if (diagnostics) recordTikoraLiveDiagnostic('microphone_capture_failed', diagnostics, { errorName: error instanceof Error ? error.name : 'MicrophoneError', stage: 'microphone_capture' })
-    if (error instanceof Error && error.name === 'TimeoutError' && microphoneStart) {
-      // If permission is granted after timeout, immediately disable that late
-      // publication; the user can enable the mic from the room controls.
-      void microphoneStart.then(() => room.localParticipant.setMicrophoneEnabled(false)).catch(() => undefined)
-    }
     if (mode === 'audio_only') {
-      if (error instanceof Error && error.name === 'TimeoutError') throw error
       const message = error instanceof Error ? error.message : 'Microphone access failed.'
       if (/notallowederror|permission|denied/i.test(message)) {
         throw new Error('Tikora needs microphone permission to start an audio-only LIVE. Allow microphone access in your browser or device settings, then try again.')
