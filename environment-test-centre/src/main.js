@@ -152,7 +152,7 @@ async function inspectRecovery(){
     const {data,error}=await supabase.functions.invoke('system-recovery',{body:{action:'inspect'}})
     if(error) throw error
     if(!data?.ok) throw new Error(data?.error || 'Recovery inventory could not be loaded.')
-    state.recovery={services:data.services||[],message:\`\${(data.services||[]).length} TIKORA service(s) inspected. Review each offered operation before approving it.\`}
+    state.recovery={services:data.services||[],message:`${(data.services||[]).length} TIKORA service(s) inspected. Review each offered operation before approving it.`}
   }catch(e){
     state.recovery={...(state.recovery||{}),message:e instanceof Error?e.message:'Recovery inspection failed.'}
   }finally{
@@ -165,9 +165,9 @@ async function executeRecovery(serviceId,operation){
   const service=(state.recovery?.services||[]).find(item=>item.id===serviceId)
   if(!service) return
   const label=operation==='resume_service'?'resume this suspended service':'retry this failed deployment'
-  if(!window.confirm(\`Approve recovery for \${service.name}? This will \${label} on Render. It will not change credentials, database data or user accounts. The action is recorded in the Admin audit log.\`)) return
+  if(!window.confirm(`Approve recovery for ${service.name}? This will ${label} on Render. It will not change credentials, database data or user accounts. The action is recorded in the Admin audit log.`)) return
   state.recoveryBusy=true
-  state.recovery={...(state.recovery||{}),message:\`Executing approved recovery for \${service.name}…\`}
+  state.recovery={...(state.recovery||{}),message:`Executing approved recovery for ${service.name}…`}
   render()
   try{
     const {data,error}=await supabase.functions.invoke('system-recovery',{body:{action:'execute',serviceId,operation,confirmation:'RECOVER'}})
