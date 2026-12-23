@@ -1,6 +1,12 @@
 name: Dependency freshness
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-freshness.yml"
   schedule:
     - cron: "23 8 * * *"
   workflow_dispatch:
@@ -40,7 +46,13 @@ jobs:
         if: always()
         run: |
           npm outdated --json > dependency-outdated.json || true
-          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('dependency-outdated.json','utf8')||'{}');const rows=Object.entries(p).map(([name,v])=>({name,current:v.current,wanted:v.wanted,latest:v.latest}));fs.writeFileSync('dependency-freshness-summary.md',['# Dependency freshness report','',`Generated: ${new Date().toISOString()}`,'',`Outdated packages: ${rows.length}`,'',...rows.map(x=>`- ${x.name}: current ${x.current}; wanted ${x.wanted}; latest ${x.latest}`)].join('\\n'));"
+          node <<'NODE'
+          const fs = require('fs');
+          const p = JSON.parse(fs.readFileSync('dependency-outdated.json', 'utf8') || '{}');
+          const rows = Object.entries(p).map(([name, v]) => ({name, current:v.current, wanted:v.wanted, latest:v.latest}));
+          const lines = ['# Dependency freshness report', '', 'Generated: ' + new Date().toISOString(), '', 'Outdated packages: ' + rows.length, '', ...rows.map(x => '- ' + x.name + ': current ' + x.current + '; wanted ' + x.wanted + '; latest ' + x.latest)];
+          fs.writeFileSync('dependency-freshness-summary.md', lines.join(String.fromCharCode(10)) + String.fromCharCode(10));
+          NODE
       - name: Publish dependency report
         if: always()
         uses: actions/upload-artifact@v4
