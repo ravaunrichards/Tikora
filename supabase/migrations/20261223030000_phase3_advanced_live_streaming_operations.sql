@@ -164,7 +164,7 @@ create policy "LIVE chat moderation events are visible to room viewers"
   on public.live_chat_moderation_events for select to authenticated
   using (public.can_view_tikora_live_room(room_id));
 
-do $
+do $moderation_publication$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
     begin
@@ -174,7 +174,7 @@ begin
     end;
   end if;
 end;
-$;
+$moderation_publication$;
 
 create unique index if not exists live_chat_one_pinned_message_per_room_idx
   on public.live_chat_messages(room_id)
