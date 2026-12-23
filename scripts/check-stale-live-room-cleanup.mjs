@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts', 'utf8')
+const tokenEdge = readFileSync('supabase/functions/livekit-token/index.ts', 'utf8')
 const migration = readFileSync('supabase/migrations/20261219135912_live_room_automatic_cleanup.sql', 'utf8')
 const schedulerMigration = readFileSync('supabase/migrations/20261220081500_tikora_cleanup_private_header.sql', 'utf8')
+const heartbeatMigration = readFileSync('supabase/migrations/20261223010000_live_room_host_heartbeat_rpc.sql', 'utf8')
 
 assert.match(edge, /HOST_ABSENCE_GRACE_MS = 10 \* 60 \* 1000/)
 assert.match(edge, /verify_tikora_live_room_cleanup_secret/)
@@ -32,3 +34,15 @@ assert.doesNotMatch(edge, /request\.headers\.get\('Authorization'\)/)
 assert.match(schedulerMigration, /'x-tikora-cleanup-token'/)
 assert.doesNotMatch(schedulerMigration, /'Authorization'/)
 console.log('Automatic stale LIVE room cleanup and reconnect-grace checks passed.')
+
+assert.match(tokenEdge, /Refresh the host lease before contacting LiveKit/)
+assert.match(tokenEdge, /\.rpc\('touch_tikora_live_room_host', \{ p_room_id: room\.id \}\)/)
+assert.match(heartbeatMigration, /SECURITY DEFINER/)
+assert.match(heartbeatMigration, /host_id = \(select auth\.uid\(\)\)/)
+assert.match(heartbeatMigration, /status = 'live'/)
+assert.match(heartbeatMigration, /grant execute on function public\.touch_tikora_live_room_host\(uuid\)[\s\S]*?to authenticated/i)
+assert.match(tokenEdge, /This LIVE room ended while reconnecting/)
+assert.match(edge, /\.eq\('last_host_seen_at', room\.last_host_seen_at\)/)
+assert.match(edge, /\.lt\('last_host_seen_at', staleBefore\)/)
+assert.match(edge, /if \(!endedRoom\)/)
+assert.ok(edge.indexOf(".update({ status: 'ended'") < edge.indexOf('await livekit.deleteRoom(room.room_name)'), 'Database row must be ended before provider room deletion.')

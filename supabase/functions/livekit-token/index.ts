@@ -129,6 +129,22 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'Live room not found or no longer active' }, 404)
   }
 
+  // Refresh the host lease before contacting LiveKit. Cleanup uses this exact
+  // timestamp as a compare-and-set guard, so a concurrent reconnect wins over
+  // a stale cleanup snapshot. Never issue a publisher token if cleanup ended it.
+  if (isHost && body.canPublish === true && room.status === 'live') {
+    const { data: hostHeartbeat, error: heartbeatError } = await supabase
+      .rpc('touch_tikora_live_room_host', { p_room_id: room.id })
+
+    if (heartbeatError) {
+      console.error('[livekit-token] Could not refresh host activity:', heartbeatError.message)
+      return jsonResponse({ error: 'Unable to confirm the LIVE room is still active. Please retry.' }, 503)
+    }
+    if (hostHeartbeat !== true) {
+      return jsonResponse({ error: 'This LIVE room ended while reconnecting. Start a new LIVE session.' }, 409)
+    }
+  }
+
   // The room row is already subject to the user's RLS audience check:
   // authenticated viewers may subscribe, but only accepted room members publish.
   if (body.canPublish === true && !publishAuthorized) {
