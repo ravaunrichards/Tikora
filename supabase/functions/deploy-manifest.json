@@ -21,5 +21,6 @@
   "livekit-test-session",
   "system-diagnostics",
   "audio-asset-access",
-  "audio-catalog-api"
+  "audio-catalog-api",
+  "cleanup-stale-meetwave-rooms"
 ]
