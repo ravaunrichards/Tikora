@@ -45,3 +45,24 @@ test('Story viewer panel exposes loading, empty and error states and never displ
   assert.ok(component.includes('Story viewers · {storyViewerCount ?? storyViewers.length}'))
   assert.ok(component.includes("setStoryViewersOpen(false)"))
 })
+
+test('Story viewer supports timed image progression, video end progression and keyboard navigation', async () => {
+  assert.ok(component.includes("window.setTimeout(() => moveStory(1), 5000)"))
+  assert.ok(component.includes("activeStory.media_type !== 'image'"))
+  assert.ok(component.includes("onEnded={() => moveStory(1)}"))
+  assert.ok(component.includes("event.key === 'ArrowRight'"))
+  assert.ok(component.includes("event.key === 'ArrowLeft'"))
+  assert.ok(component.includes("event.key === 'Escape'"))
+  assert.ok(component.includes('autoFocus'))
+  assert.ok(component.includes('if (storyViewersOpen) setStoryViewersOpen(false); else setActiveGroupId(null)'))
+  assert.ok(component.includes("storyPaused || storyViewersOpen ? 'active paused' : 'active'"))
+  assert.ok(component.includes("aria-label={storyPaused ? 'Resume story' : 'Pause story'}"))
+  assert.ok(component.includes("setStoryPaused((value) => !value)"))
+})
+
+test('Story progress animation pauses on request and does not simulate video playback time', async () => {
+  const styles = await readFile(new URL('../src/stories.css', import.meta.url), 'utf8')
+  assert.ok(styles.includes('.story-viewer-progress span.active::after'))
+  assert.ok(styles.includes('.story-viewer-progress span.active.paused::after{animation-play-state:paused}'))
+  assert.ok(styles.includes('.story-viewer-progress span.active.video::after{animation:none;transform:scaleX(0)}'))
+})

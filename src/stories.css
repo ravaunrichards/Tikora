@@ -54,3 +54,11 @@
 .story-viewers-panel>p{margin:0;color:#acb5cb;font-size:9px;line-height:1.5}.story-viewers-error{color:#ffb6b6!important}
 .story-viewers-list{display:grid;gap:8px;overflow:auto;min-height:0}.story-viewer-entry{display:flex;align-items:center;gap:8px;min-width:0}.story-viewer-entry>img,.story-viewer-entry>span:first-child{width:30px;height:30px;flex:0 0 30px}.story-viewer-entry>span:nth-child(2){display:grid;gap:2px;min-width:0;flex:1}.story-viewer-entry strong{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.story-viewer-entry small,.story-viewer-entry time{color:#98a3bc;font-size:7px}.story-viewer-entry time{flex:0 0 auto}
 @media(max-width:680px){.story-viewers-panel{top:70px;bottom:14px;right:10px}}
+.story-viewer-progress span.active{position:relative;overflow:hidden;background:rgba(255,255,255,.25)}
+.story-viewer-progress span.active::after{content:'';position:absolute;inset:0;background:#fff;transform-origin:left;animation:tikora-story-progress 5s linear forwards}
+.story-viewer-progress span.active.paused::after{animation-play-state:paused}
+.story-viewer-progress span.active.video::after{animation:none;transform:scaleX(0)}
+@keyframes tikora-story-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.story-pause-button{width:auto!important;min-width:38px;padding:0 8px!important;font-size:8px}
+.story-viewer:focus{outline:none}
+@media(prefers-reduced-motion:reduce){.story-viewer-progress span.active::after{animation-duration:7s}}
