@@ -296,8 +296,13 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
   onOpenFanClub: () => void
   onOpenStudio: () => void
 }) {
+  type PostDailyAnalytics = { report_date: string; posts_published: number; view_events: number; unique_post_viewers: number; watch_seconds: number; likes: number; comments: number; reposts: number }
+  type LiveDailyAnalytics = { report_date: string; live_sessions: number; viewer_sessions: number; live_watch_seconds: number }
   const [videoGiftCoins, setVideoGiftCoins] = useState(0)
   const [videoGiftCount, setVideoGiftCount] = useState(0)
+  const [postAnalytics, setPostAnalytics] = useState<PostDailyAnalytics[] | null>(null)
+  const [liveAnalytics, setLiveAnalytics] = useState<LiveDailyAnalytics[] | null>(null)
+  const [analyticsError, setAnalyticsError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -306,23 +311,54 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
     let cancelled = false
     setVideoGiftCoins(0)
     setVideoGiftCount(0)
+    setPostAnalytics(null)
+    setLiveAnalytics(null)
+    setAnalyticsError('')
     if (!session || !supabase) { setLoading(false); return }
     setLoading(true)
-    void supabase.rpc('get_tikora_video_gift_summary')
-      .then(({ data, error: loadError }) => {
-        if (cancelled) return
-        if (loadError) setError('Video gift reporting is unavailable. Check that the deployed database includes the existing video-gift reporting migration.')
-        else {
-          const summary = (Array.isArray(data) ? data[0] : data) as { gross_gift_coins?: number; gift_count?: number } | null
-          setVideoGiftCoins(Number(summary?.gross_gift_coins ?? 0))
-          setVideoGiftCount(Number(summary?.gift_count ?? 0))
-          setError('')
-        }
-        setLoading(false)
-      })
+    void Promise.all([
+      supabase.rpc('get_tikora_video_gift_summary'),
+      supabase.rpc('get_tikora_creator_post_analytics', { p_days: 30 }),
+      supabase.rpc('get_tikora_creator_live_analytics', { p_days: 30 }),
+    ]).then(([giftResult, postResult, liveResult]) => {
+      if (cancelled) return
+      if (giftResult.error) setError('Video gift reporting is unavailable. Check that the deployed database includes the existing video-gift reporting migration.')
+      else {
+        const summary = (Array.isArray(giftResult.data) ? giftResult.data[0] : giftResult.data) as { gross_gift_coins?: number; gift_count?: number } | null
+        setVideoGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+        setVideoGiftCount(Number(summary?.gift_count ?? 0))
+        setError('')
+      }
+      if (postResult.error || liveResult.error) {
+        setAnalyticsError('Creator analytics are not available on this database yet. The Phase 11 creator analytics migration must be reviewed and applied through the normal release process.')
+      } else {
+        setPostAnalytics((postResult.data ?? []) as PostDailyAnalytics[])
+        setLiveAnalytics((liveResult.data ?? []) as LiveDailyAnalytics[])
+      }
+      setLoading(false)
+    }).catch(() => {
+      if (cancelled) return
+      setAnalyticsError('Creator analytics could not be loaded. Please try again.')
+      setError('Gift activity could not be refreshed. Please try again.')
+      setLoading(false)
+    })
     return () => { cancelled = true }
   }, [session?.user.id, refreshKey])
 
+  const postTotals = postAnalytics?.reduce((totals, day) => ({
+    views: totals.views + Number(day.view_events ?? 0),
+    watchSeconds: totals.watchSeconds + Number(day.watch_seconds ?? 0),
+    likes: totals.likes + Number(day.likes ?? 0),
+    comments: totals.comments + Number(day.comments ?? 0),
+    reposts: totals.reposts + Number(day.reposts ?? 0),
+    published: totals.published + Number(day.posts_published ?? 0),
+  }), { views: 0, watchSeconds: 0, likes: 0, comments: 0, reposts: 0, published: 0 })
+  const liveTotals = liveAnalytics?.reduce((totals, day) => ({
+    sessions: totals.sessions + Number(day.live_sessions ?? 0),
+    viewerSessions: totals.viewerSessions + Number(day.viewer_sessions ?? 0),
+    watchSeconds: totals.watchSeconds + Number(day.live_watch_seconds ?? 0),
+  }), { sessions: 0, viewerSessions: 0, watchSeconds: 0 })
+  const formatHours = (seconds: number) => (Math.max(0, seconds) / 3600).toFixed(1)
   const grossCoins = liveGiftCoins + videoGiftCoins
   const signedIn = Boolean(session)
   const format = (value: number) => Math.max(0, value).toLocaleString()
@@ -361,8 +397,33 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
 
     <section className="panel-card">
       <span className="eyebrow">PUBLISH & GROW</span><h2>Content workspace</h2>
-      <p className="studio-muted">Use the existing Tikora Studio for content creation and publishing. Scheduling, detailed analytics and audience reports will appear here only when backed by verified data and working workflows.</p>
+      <p className="studio-muted">Create, publish and schedule content in the existing Tikora Studio. Creator Centre reports the verified performance signals available from your published posts.</p>
       <button className="button button-primary" type="button" onClick={onOpenStudio}>Open Tikora Studio <span>→</span></button>
+    </section>
+
+    <section className="panel-card">
+      <div className="creator-centre-section-heading"><div><span className="eyebrow">AUDIENCE & PERFORMANCE</span><h2>Content and LIVE analytics</h2></div><span className="creator-centre-live-indicator">Last 30 days</span></div>
+      {!signedIn
+        ? <p className="account-center-note">Sign in to view private creator analytics.</p>
+        : loading && !postAnalytics && !liveAnalytics
+          ? <p className="account-center-note">Loading your creator analytics…</p>
+          : analyticsError
+            ? <p className="account-center-note" role="status">{analyticsError}</p>
+            : postTotals && liveTotals
+              ? <>
+                  <div className="creator-centre-analytics-group"><strong>Published content</strong><div className="account-center-metrics creator-centre-metrics">
+                    <div><strong>{format(postTotals.views)}</strong><small>Recorded post views</small></div>
+                    <div><strong>{formatHours(postTotals.watchSeconds)}</strong><small>Post watch hours</small></div>
+                    <div><strong>{format(postTotals.likes + postTotals.comments + postTotals.reposts)}</strong><small>Likes, comments & reposts</small></div>
+                  </div><p className="account-center-note">{format(postTotals.published)} posts published in this period · {format(postTotals.likes)} likes · {format(postTotals.comments)} comments · {format(postTotals.reposts)} reposts</p></div>
+                  <div className="creator-centre-analytics-group"><strong>LIVE performance</strong><div className="account-center-metrics creator-centre-metrics">
+                    <div><strong>{format(liveTotals.sessions)}</strong><small>LIVE sessions</small></div>
+                    <div><strong>{format(liveTotals.viewerSessions)}</strong><small>Viewer sessions</small></div>
+                    <div><strong>{formatHours(liveTotals.watchSeconds)}</strong><small>LIVE watch hours</small></div>
+                  </div></div>
+                  <p className="account-center-note">Viewer sessions count one viewer per LIVE room, not unique people across the full period. These reports do not include demographics, peak concurrent viewers or cash earnings.</p>
+                </>
+              : <p className="account-center-note">No creator analytics are available for this reporting period.</p>}
     </section>
 
     <section className="panel-card">
