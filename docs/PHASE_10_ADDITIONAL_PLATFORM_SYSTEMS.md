@@ -20,7 +20,7 @@ Scope: the 12 defined systems below. The Rangers programme is intentionally gate
 Repository inventory already includes:
 - Account centre: `src/AccountCenter.tsx`, `docs/ACCOUNT_TOOLS.md`, account preference and moderation migrations.
 - Profile and social graph: profile identity/appearance and social graph migrations.
-- Wallet and recharge: `src/WalletTopUp.tsx`, `src/WalletPackagesAdmin.tsx`, `scripts/check-wallet-topups.mjs`, wallet top-up, package management, coin package seed and financial-integrity migrations.
+- Wallet and recharge: `src/WalletTopUp.tsx`, `src/WalletPackagesAdmin.tsx`, `scripts/check-wallet-topups.mjs`, existing coin package catalogue/seed, payment configuration and financial-integrity migrations. **The existing coin packages are authoritative and must be reused unchanged** unless the owner separately requests a package/pricing change; do not create duplicate packages or reseed/overwrite package IDs, prices or display order.
 - Gifting and gifter progression: gift catalogue, gifting ledger, gifting controls, gifter-level program and admin gifter badge management.
 - LIVE viewer and battle foundations: viewer rankings/guardians, LIVE battle and Power-Up migrations, battle write protection, invitations, validation and realtime publication.
 - Existing admin promotional coin campaigns and user-recipient snapshot migrations.
@@ -37,7 +37,7 @@ Before coding each workstream, inspect the current implementation and migrations
 - Add session revocation, device/session visibility, rate limits and audit events.
 
 ### 2. Get Coins and Recharge Centre
-- Reuse existing wallet packages, top-up flow, payment provider configuration and immutable transaction ledger.
+- Reuse the existing coin packages, top-up flow, payment provider configuration and immutable transaction ledger. Do not create duplicate coin packages or modify existing package IDs, prices, currencies or display order as part of Phase 10.
 - Add a unified recharge centre for package discovery, supported payment methods, payment status, receipts, purchase history and support/dispute entry points.
 - Verify provider webhooks server-side; enforce signature validation, idempotency, replay protection and amount/currency reconciliation.
 - Preserve purchased versus promotional coin provenance and refund/chargeback reversals.
