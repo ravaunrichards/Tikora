@@ -115,12 +115,20 @@ begin
   left join public.gifter_badge_preferences preferences
     on preferences.user_id = badge.user_id
   where badge.user_id = any(coalesce(p_user_ids, array[]::uuid[]))
-    and badge.level = coalesce(
-      preferences.selected_badge_level,
-      (select max(earned.level)
-       from public.user_gifter_level_badges earned
-       where earned.user_id = badge.user_id)
-    )
+    and badge.level = case
+      when preferences.selected_badge_level is not null
+        and exists (
+          select 1 from public.user_gifter_level_badges selected
+          where selected.user_id = badge.user_id
+            and selected.level = preferences.selected_badge_level
+        )
+      then preferences.selected_badge_level
+      else (
+        select max(earned.level)
+        from public.user_gifter_level_badges earned
+        where earned.user_id = badge.user_id
+      )
+    end
     and case p_surface
       when 'profile' then coalesce(preferences.show_on_profile, true)
       when 'live' then coalesce(preferences.show_in_live, true)
