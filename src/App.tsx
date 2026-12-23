@@ -1055,6 +1055,13 @@ function App() {
 
       void (async () => {
         let lastError: unknown = null
+        // Release any tracks owned by the disconnected Room before reacquiring
+        // devices for the replacement Room. This avoids stale camera/mic captures.
+        await liveVideoEffectsRef.current?.stop().catch(() => undefined)
+        liveVideoEffectsRef.current = null
+        await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
+        await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
+        await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
         const maxAttempts = 8
         for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
           if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) return
