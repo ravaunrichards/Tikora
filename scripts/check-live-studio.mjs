@@ -12,7 +12,7 @@ for (const snippet of [
   "video_quality: liveQuality",
   "comments_enabled: liveCommentsEnabled",
   "replay_enabled: liveReplayEnabled",
-  "enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)",
+  "enableTikoraPublisherMedia(room, roomMode, roomQuality, {}, diagnosticContext)",
   "function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode",
   "function audienceFromDatabase(value: string | null | undefined)",
   "enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))",
