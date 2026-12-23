@@ -264,9 +264,11 @@ begin
   if v_is_super_admin then
     select coalesce(jsonb_agg(jsonb_build_object(
       'permission_key', pc.permission_key,
+      'effect', 'grant',
       'scope_type', 'global',
       'scope_id', null,
-      'role_key', 'super_admin'
+      'role_key', 'super_admin',
+      'allowed_scope_types', to_jsonb(pc.allowed_scope_types)
     ) order by pc.permission_key), '[]'::jsonb)
     into v_permissions
     from public.tikora_admin_permission_catalog pc;
@@ -275,11 +277,13 @@ begin
       'permission_key', grants.permission_key,
       'scope_type', grants.scope_type,
       'scope_id', grants.scope_id,
-      'role_key', grants.role_key
-    ) order by grants.permission_key, grants.scope_type, grants.scope_id), '[]'::jsonb)
+      'role_key', grants.role_key,
+      'effect', grants.effect,
+      'allowed_scope_types', to_jsonb(grants.allowed_scope_types)
+    ) order by grants.permission_key, grants.scope_type, grants.scope_id, grants.effect), '[]'::jsonb)
     into v_permissions
     from (
-      select distinct pc.permission_key, a.scope_type, a.scope_id, a.role_key
+      select distinct pc.permission_key, a.scope_type, a.scope_id, a.role_key, rp.effect, pc.allowed_scope_types
       from public.tikora_admin_role_assignments a
       join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
       join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
@@ -291,20 +295,6 @@ begin
           a.scope_type = 'global'
           or a.scope_type = any(pc.allowed_scope_types)
         )
-        and not exists (
-          select 1
-          from public.tikora_admin_role_assignments denied
-          join public.tikora_admin_role_permissions deny_rp on deny_rp.role_key = denied.role_key
-          where denied.user_id = v_user_id
-            and denied.revoked_at is null
-            and (denied.expires_at is null or denied.expires_at > now())
-            and deny_rp.permission_key = rp.permission_key
-            and deny_rp.effect = 'deny'
-            and (
-              denied.scope_type = 'global'
-              or (denied.scope_type = a.scope_type and denied.scope_id = a.scope_id)
-            )
-        )
     ) grants;
   end if;
 
@@ -312,7 +302,7 @@ begin
     'user_id', v_user_id,
     'is_legacy_admin', v_is_legacy_admin,
     'is_super_admin', v_is_super_admin,
-    'permissions', v_permissions
+    'permission_assignments', v_permissions
   );
 end;
 $$;
