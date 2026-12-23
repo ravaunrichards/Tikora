@@ -4605,6 +4605,16 @@ export type Database = {
         }
         Returns: Json
       }
+      send_team_gift: {
+        Args: {
+          p_gift_id: string
+          p_idempotency_key: string
+          p_quantity: number
+          p_recipient_ids: string[]
+          p_room_id: string
+        }
+        Returns: Json
+      }
       send_tikora_cohost_invitation: {
         Args: { p_invited_user: string; p_room_id: string; p_team?: string }
         Returns: string
