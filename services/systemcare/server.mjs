@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { openApiDocument } from './openapi.mjs'
 
@@ -23,10 +24,13 @@ function normalizeConfig(env) {
       supabaseUrl = parsed.toString().replace(/\/$/, '')
     }
   } catch { /* configuration remains unavailable */ }
-  const origins = (env.CORS_ORIGINS ?? '')
+  const configuredOrigins = (env.CORS_ORIGINS ?? '')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean)
+  // The standalone SystemCare page must be able to call its own API.
+  // Preserve operator-configured origins and add only this canonical service origin.
+  const origins = [...new Set([...configuredOrigins, 'https://tikora-systemcare.onrender.com'])]
   return { supabaseUrl, origins }
 }
 
@@ -52,30 +56,21 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
       return json(openApiDocument, 200, cors)
     }
 
-    if (request.method === 'GET' && url.pathname === '/') {
-      const configured = Boolean(config.supabaseUrl)
-      return json({
-        service: SERVICE_NAME,
-        status: configured ? 'ready' : 'configuration_required',
-        message: 'TIKORA SystemCare diagnostics gateway. Use the documented routes below.',
-        routes: {
-          health: { method: 'GET', path: '/health', purpose: 'Read service configuration health.' },
-          diagnostics: {
-            method: 'POST',
-            path: '/api/diagnostics',
-            purpose: 'Run diagnostics or retrieve incidents for the authenticated user.',
-            authentication: ['Authorization: Bearer <signed-in Tikora access token>', 'apikey: <Supabase public API key>'],
-            contentType: 'application/json',
-            actions: ['run', 'incidents'],
-            example: { action: 'run' },
-          },
+    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+      const page = await readFile(new URL('./public/index.html', import.meta.url), 'utf8')
+      return new Response(page, {
+        status: 200,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+          'x-frame-options': 'DENY',
+          'referrer-policy': 'no-referrer',
+          'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+          'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          ...cors,
         },
-        notes: [
-          'Diagnostic execution is intentionally POST-only; GET does not execute diagnostics.',
-          'A signed-in Tikora session and the Supabase public API key are required.',
-          'The diagnostics gateway forwards the caller session to the system-diagnostics Edge Function.',
-        ],
-      }, configured ? 200 : 503, cors)
+      })
     }
 
     if (request.method === 'GET' && url.pathname === '/health') {
