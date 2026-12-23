@@ -8,7 +8,7 @@ type GiftAsset = {
   asset_type: '2d' | '3d' | 'cinematic' | 'fullscreen'
   asset_url: string
   preview_url: string | null
-  animation_config: Record<string, unknown>
+  animation_config: Json
   status: 'draft' | 'published' | 'archived'
   created_at: string
 }
