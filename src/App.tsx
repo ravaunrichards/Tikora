@@ -6950,7 +6950,7 @@ function App() {
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
           <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
           <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
-          <AccountSecurityCenter session={session} profileUsername={profileUsername} profileEmail={session?.user.email ?? ''} onNotify={notify} onSwitchAccount={() => void switchAccount()} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
+          <AccountSecurityCenter session={session} profileUsername={profileUsername} onNotify={notify} onSwitchAccount={() => void switchAccount()} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
         </section>
       </div>
     )
