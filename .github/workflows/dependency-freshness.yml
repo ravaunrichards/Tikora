@@ -39,7 +39,21 @@ jobs:
           node-version: 24
           cache: npm
       - name: Install exact locked production dependencies
+        env:
+          # The repository .npmrc includes dev tools for builds; override it only in this audit job.
+          NPM_CONFIG_INCLUDE: prod
         run: npm ci --omit=dev --ignore-scripts
+      - name: Verify development tools are absent from the production audit install
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          for (const name of ['@capacitor/cli', 'native-run', 'xcode']) {
+            if (fs.existsSync('node_modules/' + name)) {
+              throw new Error('Production-only install unexpectedly includes dev tool: ' + name)
+            }
+          }
+          console.log('Verified: Capacitor CLI and iOS build tools are absent from the production dependency tree.')
+          NODE
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Restore the full locked toolchain for freshness reporting
