@@ -312,9 +312,9 @@ grant execute on function public.get_tikora_friend_suggestions(integer) to authe
 
 create or replace function public.is_tikora_profile_private(p_profile_id uuid)
 returns boolean language sql stable security definer set search_path = '' set row_security = off
-as $
+as $$
   select coalesce((select ap.profile_private from public.account_preferences ap where ap.user_id = p_profile_id), false);
-$;
+$$;
 revoke all on function public.is_tikora_profile_private(uuid) from public, anon;
 grant execute on function public.is_tikora_profile_private(uuid) to authenticated;
 
@@ -356,12 +356,12 @@ create trigger tikora_cleanup_relationship_requests_on_block after insert on pub
 -- Explicit friend-only audience. A friend is an accepted friend request, not a mutual follow.
 create or replace function public.is_tikora_friend(p_peer_id uuid)
 returns boolean language sql stable security definer set search_path = '' set row_security = off
-as $
+as $$
   select auth.uid() is not null and p_peer_id is not null and p_peer_id <> auth.uid()
     and not public.is_tikora_user_blocked(p_peer_id)
     and exists (select 1 from public.tikora_friend_requests r where r.status = 'accepted'
       and ((r.sender_id = auth.uid() and r.recipient_id = p_peer_id) or (r.sender_id = p_peer_id and r.recipient_id = auth.uid())));
-$;
+$$;
 revoke all on function public.is_tikora_friend(uuid) from public, anon;
 grant execute on function public.is_tikora_friend(uuid) to authenticated;
 
@@ -449,7 +449,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 with viewer as (
   select
     auth.uid() user_id,
@@ -672,8 +672,7 @@ order by
   id
 limit greatest(1, least(coalesce(p_limit, 20), 50))
 offset greatest(0, least(coalesce(p_offset, 0), 5000));
-$;
-
+$$;
 revoke all on function public.get_tikora_discovery_feed(text, integer, integer)
   from public, anon;
 grant execute on function public.get_tikora_discovery_feed(text, integer, integer)
