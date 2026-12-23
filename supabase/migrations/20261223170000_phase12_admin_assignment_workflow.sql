@@ -188,6 +188,12 @@ begin
 end;
 $$;
 
+revoke all on function public.tikora_admin_has_permission(text,text,uuid) from public, anon;
+grant execute on function public.tikora_admin_has_permission(text,text,uuid) to authenticated;
+revoke all on function public.admin_get_access_context() from public, anon;
+grant execute on function public.admin_get_access_context() to authenticated;
+
+
 -- Department grants are temporary, approved by a different Super Admin,
 -- and never writable directly by browser clients.
 
