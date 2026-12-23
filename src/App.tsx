@@ -1543,6 +1543,10 @@ function App() {
     const params = new URLSearchParams(window.location.search)
     const linkedLiveRoomId = params.get('live')?.trim()
     const linkedUsername = params.get('profile')?.trim().replace(/^@/, '')
+    if (linkedLiveRoomId && !session) {
+      openAuth('Sign in')
+      return
+    }
     profileLinkHandled.current = true
     if (linkedLiveRoomId) {
       void openPopularLiveRoom(linkedLiveRoomId)
@@ -1554,7 +1558,7 @@ function App() {
       return
     }
     void openCreatorProfile(linkedUsername, true)
-  }, [authReady])
+  }, [authReady, session?.user.id])
   const [overlayText, setOverlayText] = useSavedState('tikora.editor.overlayText', '')
   const [overlayColor, setOverlayColor] = useSavedState('tikora.editor.overlayColor', '#ffffff')
   const [overlayStyle, setOverlayStyle] = useSavedState<'Bold' | 'Outline' | 'Italic'>('tikora.editor.overlayStyle', 'Bold')
