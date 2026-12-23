@@ -37,7 +37,6 @@ export default function GiftAnimationStudio() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const preview = useMemo(() => draft.preview_url.trim() || draft.asset_url.trim(), [draft.preview_url, draft.asset_url])
   const previewConfig = useMemo<Record<string, unknown>>(() => {
     try {
       const parsed: unknown = JSON.parse(draft.animation_config)
