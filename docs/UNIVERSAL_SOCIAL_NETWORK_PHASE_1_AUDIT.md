@@ -19,7 +19,7 @@ This was an inspection-only phase. No production secrets or environment values w
 - 25 Edge Function source entrypoints.
 - 78 Markdown documents.
 - Stack: React 19.3, TypeScript, Vite 8.4, Supabase/Postgres, LiveKit and Capacitor Android delivery.
-- Latest main CI and Android/website delivery both passed for commit `08e3516df6f0c5645fd93a66b6dc4e573f25c221`. This does not prove third-party provider health or every end-to-end user journey.
+- The Phase 1 baseline commit's CI and Android/website delivery passed. Subsequent PR checks for System Recovery, SystemCare, League privacy and Discovery pagination are tracked separately; the latest post-merge main CI run must pass before treating the combined main head as validated. CI success does not prove third-party provider health or every end-to-end user journey.
 - Current reference manifest identifies 11 permanent reference repositories and totals 1,628 indexed entries (1,495 images, 23 documents, 110 source entries). Preserve original repositories, paths, provenance and licensing records; reconcile against any newer archive indexes before bulk imports.
 
 ## Existing product surface
@@ -37,8 +37,8 @@ Known implementation boundaries: Promote is a local planner, not live ad deliver
 | Public tables | 153 |
 | Public tables with RLS | 153 / 153 |
 | Migration-history entries | 135 |
-| Deployed Edge Functions | 24 |
-| Edge Functions ACTIVE | 24 / 24 |
+| Deployed Edge Functions | 25 |
+| Edge Functions ACTIVE | 25 / 25 |
 | Critical advisor findings | 0 |
 
 ### Migration and source divergence — P0 release blocker
@@ -82,7 +82,7 @@ At audit time, `tikora-main`'s latest observed live deployment was commit `3af69
 
 ### P0 environment-variable risk
 
-The Environment Test Centre static-site key-name inventory includes `VITE_SUPABASE_SECRET_API_KEY` and `VITE_SUPABASE_SERVICE_API_KEY`. Vite-prefixed variables are eligible for browser-build exposure. Actual values were not read, so exposure is not confirmed, but this is a high-priority risk. Remove privileged credentials from every `VITE_*` variable; keep service-role, secret API, LiveKit API secret, PayPal client secret and management tokens server-side only. Inspect the built bundle after correction.
+The Environment Test Centre static-site inventory included privileged-looking `VITE_SUPABASE_SECRET_API_KEY` and `VITE_SUPABASE_SERVICE_API_KEY` names, plus other service-only secret names. Vite-prefixed variables are eligible for browser-build exposure. Their values were not read, so actual exposure was not confirmed. A defensive cleanup was then applied to the static service: the privileged-looking Vite names and server-only LiveKit, PayPal, Render, Supabase JWT/service-role and shared-service-token values were cleared while the existing public publishable connection values were preserved; the cleanup deployment reported `live`. This does not rotate any credential that might have been exposed in an earlier bundle. Rotate the issuing-provider credentials if any cleared value was real, and keep all privileged secrets server-side. The updated provider-diagnostics source also flags non-empty privileged service/JWT key names in static-site inventories.
 
 Many Render services also carry duplicated Supabase, PayPal, LiveKit and cross-service variable names. Define a service-specific allowlist, distinguish public publishable keys from server-only secrets, inspect linked environment groups and test connectivity without exposing values. Merge environment updates; never replace an entire service environment blindly.
 
@@ -116,7 +116,7 @@ Follow-up engineering merged PRs #455 (System Recovery CI repair), #461 (MeetWav
 | P1 | Edge Function source/deploy parity | Recheck every future deployment; latest source and live slug inventories now match 25/25 |
 | P1 | 19 services on multiple branches | Define canonical topology and branch/environment map |
 | P1 | SECURITY DEFINER/Auth warnings | Review grants, checks, search_path and leaked-password setting |
-| P1 | Public SECURITY DEFINER League division leaderboard omits private-profile and active-account filters | Review and correct the RPC before treating division rankings as privacy-safe |
+| P1 | League division leaderboard privacy filter inconsistency | Code fix merged in PR #464; production migration remains pending migration-history reconciliation |
 | P1 | RLS/no-policy warnings | Confirm intended service-only grants; do not add broad policies |
 | P1 | Main deployment may lag main branch | Reconcile current production deployment |
 | P2 | FK/index advisor findings | Change only after query-plan/workload review |
@@ -132,7 +132,11 @@ Follow-up engineering merged PRs #455 (System Recovery CI repair), #461 (MeetWav
 - [x] Inventory all Render services and environment-variable names without exposing values.
 - [x] Inspect selected deployments, open PRs and main CI/Android delivery.
 - [x] Record implemented functionality, known limits, provider dependencies and prioritized blockers.
-- [ ] Resolve migration/source divergence and Edge Function parity — deferred to controlled engineering phase; no production mutation in Phase 1.
-- [ ] Prove provider credentials and authenticated user journeys — requires protected provider probes and test accounts; not claimed complete.
+- [ ] Reconcile exact production migration source/history divergence — documented in `docs/PRODUCTION_MIGRATION_RECONCILIATION.md`; no production migration mutation performed.
+- [x] Restore the missing MeetWave cleanup Edge Function source and reconcile the 25/25 deployed/source function slug inventory.
+- [x] Merge the League division privacy correction to main with a CI contract check; its production migration remains pending.
+- [x] Clear privileged-looking and server-only values from the Environment Test Centre static service; rotate actual provider credentials separately if they may have been exposed in prior builds.
+- [ ] Prove LiveKit/PayPal credentials and authenticated end-to-end user journeys — requires protected provider probes and real authorized test accounts; not claimed complete.
+- [ ] Complete iOS signing and broad device/browser acceptance — not evidenced by Android/website delivery alone.
 
 **Outcome:** Phase 1 inspection and baseline audit are complete. This audit does not certify TIKORA as production-ready. P0/P1 findings are release gates for the relevant later phases. Preserve working features and do not mutate production schema or credentials until each remediation has a reviewed plan and test evidence.
