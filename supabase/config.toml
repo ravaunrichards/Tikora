@@ -87,3 +87,7 @@ verify_jwt = false
 [functions.cleanup-stale-meetwave-rooms]
 # The handler validates a 64-character token against a hash in Supabase Vault.
 verify_jwt = false
+
+[functions.phase8-evidence-review]
+# Handler verifies the caller session and database-backed admin permission.
+verify_jwt = false
