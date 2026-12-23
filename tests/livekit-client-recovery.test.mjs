@@ -12,7 +12,7 @@ test('unexpected terminal LiveKit disconnect starts bounded automatic recovery',
 })
 
 test('every automatic retry requests a fresh token for the same room and role', () => {
-  assert.match(app, /connectToTikoraRoom\(\{[\s\S]{0,220}roomName: activeRoom\.roomName,[\s\S]{0,120}canPublish: activeRoom\.canPublish === true/)
+  assert.match(app, /connectToTikoraRoom\(\{[\s\S]{0,220}roomName: recoveryRoomName,[\s\S]{0,120}canPublish: activeRoom\.canPublish === true/)
   assert.match(app, /Request a fresh, short-lived room token on every retry/)
 })
 
