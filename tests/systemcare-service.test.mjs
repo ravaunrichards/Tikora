@@ -11,6 +11,40 @@ const request = (path, init = {}) => new Request('https://systemcare.example' + 
   headers: { origin: 'https://tikora.example', ...(init.headers ?? {}) },
 })
 
+
+test('OpenAPI endpoint documents authentication, request actions, and gateway error responses', async () => {
+  const response = await createSystemCareHandler({ env })(request('/openapi.json'))
+  const body = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(body.openapi, '3.1.0')
+  assert.deepEqual(body.paths['/api/diagnostics'].post.security, [{ BearerAuth: [], SupabaseApiKey: [] }])
+  assert.deepEqual(body.paths['/api/diagnostics'].post.requestBody.content['application/json'].schema, { $ref: '#/components/schemas/DiagnosticRequest' })
+  assert.ok(body.paths['/api/diagnostics'].post.responses['401'])
+  assert.ok(body.paths['/api/diagnostics'].post.responses['502'])
+  assert.deepEqual(body.components.schemas.DiagnosticRequest.properties.action.enum, ['run', 'incidents'])
+  assert.equal(body.components.securitySchemes.SupabaseApiKey.name, 'apikey')
+})
+
+test('root route documents health and authenticated diagnostics without exposing secrets', async () => {
+  const response = await createSystemCareHandler({ env })(request('/'))
+  const body = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(body.service, 'tikora-systemcare')
+  assert.equal(body.routes.health.method, 'GET')
+  assert.equal(body.routes.diagnostics.method, 'POST')
+  assert.deepEqual(body.routes.diagnostics.actions, ['run', 'incidents'])
+  assert.equal(JSON.stringify(body).includes('project-ref.supabase.co'), false)
+})
+
+test('GET diagnostics explains that execution is POST-only', async () => {
+  const response = await createSystemCareHandler({ env })(request('/api/diagnostics'))
+  const body = await response.json()
+  assert.equal(response.status, 405)
+  assert.equal(response.headers.get('allow'), 'POST, OPTIONS')
+  assert.equal(body.method, 'POST')
+  assert.deepEqual(body.allowedActions, ['run', 'incidents'])
+})
+
 test('health reports ready without exposing configuration values', async () => {
   const response = await createSystemCareHandler({ env })(request('/health'))
   const body = await response.json()
