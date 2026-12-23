@@ -3865,6 +3865,36 @@ export type Database = {
           { foreignKeyName: "short_drama_episodes_series_id_fkey"; columns: ["series_id"]; isOneToOne: false; referencedRelation: "short_drama_series"; referencedColumns: ["id"] },
         ]
       }
+      tikora_relationship_preferences: {
+        Row: { user_id: string; allow_friend_requests: boolean; allow_follow_requests: boolean; show_friends: boolean; show_followers: boolean; show_following: boolean; show_mutual_connections: boolean; allow_profile_suggestions: boolean; updated_at: string }
+        Insert: { user_id: string; allow_friend_requests?: boolean; allow_follow_requests?: boolean; show_friends?: boolean; show_followers?: boolean; show_following?: boolean; show_mutual_connections?: boolean; allow_profile_suggestions?: boolean; updated_at?: string }
+        Update: { user_id?: string; allow_friend_requests?: boolean; allow_follow_requests?: boolean; show_friends?: boolean; show_followers?: boolean; show_following?: boolean; show_mutual_connections?: boolean; allow_profile_suggestions?: boolean; updated_at?: string }
+        Relationships: []
+      }
+      tikora_friend_requests: {
+        Row: { id: string; sender_id: string; recipient_id: string; status: string; created_at: string; responded_at: string | null }
+        Insert: { id?: string; sender_id: string; recipient_id: string; status?: string; created_at?: string; responded_at?: string | null }
+        Update: { id?: string; sender_id?: string; recipient_id?: string; status?: string; created_at?: string; responded_at?: string | null }
+        Relationships: []
+      }
+      tikora_follow_requests: {
+        Row: { id: string; requester_id: string; target_id: string; status: string; created_at: string; responded_at: string | null }
+        Insert: { id?: string; requester_id: string; target_id: string; status?: string; created_at?: string; responded_at?: string | null }
+        Update: { id?: string; requester_id?: string; target_id?: string; status?: string; created_at?: string; responded_at?: string | null }
+        Relationships: []
+      }
+      tikora_follow_lists: {
+        Row: { id: string; owner_id: string; name: string; created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id: string; name: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; owner_id?: string; name?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      tikora_follow_list_members: {
+        Row: { list_id: string; user_id: string; added_at: string }
+        Insert: { list_id: string; user_id: string; added_at?: string }
+        Update: { list_id?: string; user_id?: string; added_at?: string }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
