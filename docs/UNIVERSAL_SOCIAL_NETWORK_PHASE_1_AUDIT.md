@@ -50,7 +50,7 @@ Production has 24 Edge Functions, while this repository tree has 23 source entry
 
 ### Supabase advisor findings
 
-A focused read-only review of all seven `anon`-executable SECURITY DEFINER functions found the division-specific League leaderboard `get_tikora_weekly_league_rankings_by_division(text, integer)` returns profile identifiers, names, usernames and avatar URLs without the active-account and private-profile predicates present in the adjacent daily/weekly public ranking RPCs. This is a potential privacy/control gap, not a proven data-exfiltration event. Add the same active-account and `profile_private` protections (or intentionally restrict the RPC to authenticated/authorized callers) in a reviewed migration, then test both anon and authenticated access. No production function or grant was changed during this audit.
+A focused read-only review of the seven `anon`-executable SECURITY DEFINER functions found the division-specific League leaderboard `get_tikora_weekly_league_rankings_by_division(text, integer)` returned profile identifiers, names, usernames and avatar URLs without the active-account and private-profile predicates used by adjacent discovery RPCs. This was a confirmed privacy-filter inconsistency; no unauthorized access incident was established. PR remediation now adds `public.is_tikora_account_active` and the `profile_private` filter to the division membership set, while preserving the existing anon/authenticated public leaderboard grants. The new migration is covered by a CI contract check. **Production application remains deferred** until the production/repository migration lineage is reconciled safely.
 
 - 7 SECURITY DEFINER functions executable by `anon`.
 - 105 SECURITY DEFINER functions executable by `authenticated`.
