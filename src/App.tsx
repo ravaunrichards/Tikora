@@ -936,6 +936,8 @@ function App() {
   const [followedCreators, setFollowedCreators] = useState<string[]>(demoMode ? ['nia', 'marc'] : [])
   const [pendingFollowRequestCreatorIds, setPendingFollowRequestCreatorIds] = useState<string[]>([])
   const [pendingFriendRequestCreatorIds, setPendingFriendRequestCreatorIds] = useState<string[]>([])
+  const [friendCreatorIds, setFriendCreatorIds] = useState<string[]>([])
+  const [incomingRelationshipRequests, setIncomingRelationshipRequests] = useState<Array<{ id: string; peerId: string; username: string; displayName: string; kind: 'friend' | 'follow' }>>([])
   const [followerCreatorIds, setFollowerCreatorIds] = useState<string[]>(demoMode ? ['nia'] : [])
   const [blockedCreatorIds, setBlockedCreatorIds] = useState<string[]>([])
   const [coinBalance, setCoinBalance] = useState<number>(0)
@@ -1396,13 +1398,33 @@ function App() {
     }
     let cancelled = false
     async function loadPendingRelationshipRequests() {
-      const [followResult, friendResult] = await Promise.all([
+      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult] = await Promise.all([
         client.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
+        client.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
+        client.from('tikora_friend_requests').select('id, sender_id').eq('recipient_id', session!.user.id).eq('status', 'pending'),
+        client.from('tikora_friend_requests').select('sender_id, recipient_id').or('sender_id.eq.' + session!.user.id + ',recipient_id.eq.' + session!.user.id).eq('status', 'accepted'),
       ])
       if (cancelled) return
       if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
       if (!friendResult.error) setPendingFriendRequestCreatorIds((friendResult.data ?? []).map((row) => row.recipient_id))
+      if (!acceptedFriendResult.error) setFriendCreatorIds((acceptedFriendResult.data ?? []).map((row) => row.sender_id === session!.user.id ? row.recipient_id : row.sender_id))
+      const requests = [
+        ...(incomingFriendResult.data ?? []).map((row) => ({ id: row.id, peerId: row.sender_id, kind: 'friend' as const })),
+        ...(incomingFollowResult.data ?? []).map((row) => ({ id: row.id, peerId: row.requester_id, kind: 'follow' as const })),
+      ]
+      if (requests.length) {
+        const profilesResult = await client.from('profiles').select('id, username, display_name').in('id', [...new Set(requests.map((request) => request.peerId))])
+        if (!cancelled && !profilesResult.error) {
+          const profilesById = new Map((profilesResult.data ?? []).map((profile) => [profile.id, profile]))
+          setIncomingRelationshipRequests(requests.flatMap((request) => {
+            const profile = profilesById.get(request.peerId)
+            return profile ? [{ ...request, username: profile.username, displayName: profile.display_name || profile.username }] : []
+          }))
+        }
+      } else {
+        setIncomingRelationshipRequests([])
+      }
     }
     void loadPendingRelationshipRequests()
     return () => { cancelled = true }
@@ -2125,7 +2147,7 @@ function App() {
 
         // The discovery directory is intentionally limited for performance, but relationship
         // lists must resolve every account ID from the real follows/blocks tables.
-        const relationshipIds = [...new Set([...followedCreators, ...followerCreatorIds, ...blockedCreatorIds])]
+        const relationshipIds = [...new Set([...followedCreators, ...followerCreatorIds, ...blockedCreatorIds, ...friendCreatorIds])]
           .filter((id) => id !== account.user.id)
         const relationshipProfiles: Array<{
           id: string
@@ -2198,7 +2220,7 @@ function App() {
     }
     void loadNetworkCreators()
     return () => { cancelled = true }
-  }, [session?.user.id, followedCreators, followerCreatorIds, blockedCreatorIds])
+  }, [session?.user.id, followedCreators, followerCreatorIds, blockedCreatorIds, friendCreatorIds])
 
   useEffect(() => {
     const client = supabase
@@ -3658,6 +3680,31 @@ function App() {
     }
     setPendingFriendRequestCreatorIds((current) => [...current, creatorId])
     notify('Friend request sent.')
+  }
+
+  async function respondToRelationshipRequest(request: { id: string; peerId: string; kind: 'friend' | 'follow' }, accept: boolean) {
+    if (!supabase || !session) return
+    const rpc = request.kind === 'friend' ? 'respond_tikora_friend_request' : 'respond_tikora_follow_request'
+    const { error } = await supabase.rpc(rpc, { p_request_id: request.id, p_accept: accept })
+    if (error) {
+      notify((accept ? 'Accept' : 'Reject') + ' request failed: ' + error.message)
+      return
+    }
+    setIncomingRelationshipRequests((current) => current.filter((item) => item.id !== request.id))
+    if (accept && request.kind === 'friend') setFriendCreatorIds((current) => current.includes(request.peerId) ? current : [...current, request.peerId])
+    if (accept && request.kind === 'follow') setFollowerCreatorIds((current) => current.includes(request.peerId) ? current : [...current, request.peerId])
+    notify(request.kind === 'friend' ? (accept ? 'Friend request accepted.' : 'Friend request rejected.') : (accept ? 'Follow request accepted.' : 'Follow request rejected.'))
+  }
+
+  async function removeFollower(followerId: string) {
+    if (!supabase || !session) return
+    const { error } = await supabase.rpc('remove_tikora_follower', { p_follower_id: followerId })
+    if (error) {
+      notify('Could not remove follower: ' + error.message)
+      return
+    }
+    setFollowerCreatorIds((current) => current.filter((id) => id !== followerId))
+    notify('Follower removed. They have not been blocked.')
   }
 
   async function openRoom(creator: Creator) {
@@ -6120,7 +6167,7 @@ function App() {
       const isBlocked = blockedCreatorIds.includes(creator.id)
       if (friendsTab === 'Blocked') return isBlocked
       if (isBlocked) return false
-      if (friendsTab === 'Friends') return followedCreators.includes(creator.id) && followerCreatorIds.includes(creator.id)
+      if (friendsTab === 'Friends') return friendCreatorIds.includes(creator.id)
       if (friendsTab === 'Followers') return followerCreatorIds.includes(creator.id)
       if (friendsTab === 'Following') return followedCreators.includes(creator.id)
       return !followedCreators.includes(creator.id)
@@ -6140,14 +6187,22 @@ function App() {
       : friendsTab === 'Following' ? 'Your following list is quiet'
       : friendsTab === 'Blocked' ? 'No blocked accounts'
       : 'No people found'
-    const emptyDescription = friendsTab === 'Friends' ? 'When someone you follow follows you back, they will appear here.'
+    const emptyDescription = friendsTab === 'Friends' ? 'People whose friend requests you accept will appear here. Mutual follows remain a separate connection.'
       : friendsTab === 'Followers' ? 'People who follow your Tikora profile will appear here.'
       : friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.'
       : friendsTab === 'Blocked' ? 'Accounts you block will be listed here so you can unblock them.'
       : 'Try another search or category.'
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="See your followers, mutual friends, manage who you follow and discover new creators." />
+        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="Manage accepted friendships, follow requests, followers and creator discovery." />
+        {session && incomingRelationshipRequests.length > 0 && <section className="panel-card relationship-requests-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">CONNECTION REQUESTS</div><h2>Requests for you</h2></div><span className="muted-count">{incomingRelationshipRequests.length} pending</span></div>
+          {incomingRelationshipRequests.map((request) => <div className="relationship-request-row" key={request.id}>
+            <div><strong>{request.displayName}</strong><small>@{request.username} · {request.kind === 'friend' ? 'Friend request' : 'Follow request'}</small></div>
+            <button type="button" className="button button-follow" onClick={() => void respondToRelationshipRequest(request, true)}>Accept</button>
+            <button type="button" className="button button-outline" onClick={() => void respondToRelationshipRequest(request, false)}>Decline</button>
+          </div>)}
+        </section>}
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
           {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
@@ -6179,6 +6234,7 @@ function App() {
                   <div className="creator-card-actions">
                     <button className="button button-outline" onClick={() => void openCreatorProfile(creator.id)}>View profile</button>
                     {isBlocked ? <button className="button button-follow" onClick={() => void toggleBlock(creator.id)}>Unblock</button> : <>
+                      {friendsTab === 'Followers' && <button className="button button-outline" onClick={() => void removeFollower(creator.id)}>Remove follower</button>}
                       <button className={followedCreators.includes(creator.id) ? 'button button-follow active' : 'button button-follow'} onClick={() => void toggleFollow(creator.id)}>
                         {followedCreators.includes(creator.id) ? 'Unfollow' : 'Follow'}
                       </button>
