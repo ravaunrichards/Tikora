@@ -6,8 +6,12 @@ const ui = read('src/MeetWave.tsx')
 const app = read('src/App.tsx')
 const client = read('src/lib/api.ts')
 const api = read('supabase/functions/meetwave-api/index.ts')
+const cleanup = read('supabase/functions/cleanup-stale-meetwave-rooms/index.ts')
 
 const checks = [
+  ['MeetWave stale-room cleanup validates the Vault-backed token before privileged access', cleanup.includes('x-tikora-cleanup-token') && cleanup.includes('verify_tikora_live_room_cleanup_secret') && cleanup.includes('secret.length !== 64')],
+  ['MeetWave cleanup preserves active LiveKit participants and rechecks before room closure', cleanup.includes('livekit.listParticipants') && cleanup.includes('Recheck LiveKit immediately before closure') && cleanup.includes('INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000')],
+  ['MeetWave cleanup reconciles meeting, participant and audit records', cleanup.includes('from("mw_meetings")') && cleanup.includes('from("mw_participants")') && cleanup.includes('from("mw_meeting_audit")')],
   ['MeetWave API accepts the screen action names for listing and creating meetings', api.includes("list_meetings:'list'") && api.includes("create_meeting:'create'")],
   ['MeetWave API uses the deployed consolidated mw_* schema', api.includes("from('mw_meetings')") && api.includes("from('mw_participants')") && api.includes("from('mw_meeting_messages')")],
   ['MeetWave API implements participant, poll, Q&A, reaction and waiting-room actions', ['list_participants','list_polls','list_questions','send_reaction','raise_hand','admit_participant','deny_participant','create_poll','ask_question','vote_poll','vote_question'].every(action => api.includes("action === '" + action + "'") || api.includes("action === '" + action + "' ||"))],
