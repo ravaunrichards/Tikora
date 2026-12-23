@@ -32,6 +32,13 @@ test('only recognized failed deployments can be retried without clearing cache',
   assert.match(edge, /clearCache: 'do_not_clear'/)
 })
 
+test('recovery inventory runs the configured Render health check without trusting a deployment request alone', () => {
+  assert.match(edge, /async function probeServiceHealth/)
+  assert.match(edge, /healthCheckPath/)
+  assert.match(edge, /redirect: 'manual'/)
+  assert.match(edge, /healthCheck,/)
+})
+
 test('mutations require an explicit confirmation and produce an admin audit record', () => {
   assert.match(edge, /body\.confirmation !== 'RECOVER'/)
   assert.match(edge, /tikora_admin_audit_log/)
