@@ -3770,7 +3770,12 @@ function App() {
       }
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
-      notify(isRejoiningLiveRoom ? 'You are back in your existing LIVE. Your room is connected to LiveKit.' : 'You are live. Your room is connected to LiveKit.')
+      const liveStartedMessage = isRejoiningLiveRoom
+        ? 'You are back in your existing LIVE. Your room is connected to LiveKit.'
+        : 'You are live. Your room is connected to LiveKit.'
+      notify(microphoneEnabled
+        ? liveStartedMessage
+        : liveStartedMessage + ' Your video LIVE is running without microphone audio; allow microphone access to enable sound.')
       if (roomReplayEnabled && liveRecordingConfigured) {
         // Recording is an optional sidecar. A transient Egress/network failure
         // must never tear down a successfully connected LIVE broadcast.
