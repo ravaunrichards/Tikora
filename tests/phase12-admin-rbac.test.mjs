@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const migration = read('supabase/migrations/20261223150000_phase12_admin_rbac_foundation.sql')
 const legacy = read('supabase/migrations/20261218071451_tikora_admin_centre.sql')
 const design = read('docs/PHASE_12B_RBAC_SECURITY_DESIGN.md')
+const adminUi = read('src/AdminCentre.tsx')
 
 assert.match(migration, /create table if not exists public\.tikora_admin_role_catalog/)
 assert.match(migration, /create table if not exists public\.tikora_admin_permission_catalog/)
@@ -31,5 +32,8 @@ assert.doesNotMatch(migration, /insert into public\.tikora_admins/i)
 assert.doesNotMatch(migration, /create or replace function public\.require_tikora_admin/i)
 assert.match(legacy, /a\.role in \('admin','super_admin'\)/)
 assert.match(design, /Keep the existing `tikora_admins` two-role contract intact/)
+assert.match(adminUi, /rpc\('admin_get_access_context'\)/, 'Admin Centre must load the server-issued access context.')
+assert.match(adminUi, /Department permission context/, 'Admin Centre must show department assignments as informational context.')
+assert.match(adminUi, /every protected operation must still be authorised by its backend endpoint/, 'UI visibility must not be represented as an authorization boundary.')
 
 console.log('Verified Phase 12 department RBAC schema, closed client table access, scoped/expiring/revocable grants, explicit-deny precedence, Super Admin compatibility and legacy RPC preservation.')
