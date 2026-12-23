@@ -3,6 +3,8 @@ import './style.css'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  || import.meta.env.VITE_SUPABASE_PUBLISHABLE_API_KEY
+  || import.meta.env.VITE_SUPABASE_ANON_KEY
 const supabase = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
   : null
@@ -16,7 +18,7 @@ const statusPill = (s) => {
   return '<span class="pill '+v+'">'+label+'</span>'
 }
 const groups = [
-  {name:'Supabase', keys:['VITE_SUPABASE_URL','VITE_SUPABASE_PUBLISHABLE_KEY','SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_ACCESS_TOKEN']},
+  {name:'Supabase', keys:['VITE_SUPABASE_URL','VITE_SUPABASE_PUBLISHABLE_KEY','VITE_SUPABASE_PUBLISHABLE_API_KEY','SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_ACCESS_TOKEN']},
   {name:'LiveKit', keys:['LIVEKIT_URL','LIVEKIT_API_KEY','LIVEKIT_API_SECRET','VITE_LIVEKIT_URL','LIVEKIT_EGRESS_S3_ACCESS_KEY','LIVEKIT_EGRESS_S3_SECRET','LIVEKIT_EGRESS_S3_BUCKET','LIVEKIT_EGRESS_S3_ENDPOINT','LIVEKIT_EGRESS_S3_REGION','LIVEKIT_RECORDING_WEBHOOK_URL']},
   {name:'PayPal', keys:['PAYPAL_SANDBOX_CLIENT_ID','PAYPAL_SANDBOX_CLIENT_SECRET','PAYPAL_SANDBOX_API_BASE','PAYPAL_SANDBOX_WEBHOOK_ID','PAYPAL_LIVE_CLIENT_ID','PAYPAL_LIVE_CLIENT_SECRET','PAYPAL_LIVE_API_BASE','PAYPAL_LIVE_WEBHOOK_ID']},
   {name:'Render & deployment', keys:['RENDER_API_KEY','RENDER_SERVICE_IDS_JSON','TIKORA_SHARED_SERVICE_TOKEN','SERVICE_NAME','SERVICE_ROLE']},
@@ -35,8 +37,6 @@ function keyStatus(key) {
     if (!c) return 'not_tested'
     return c.connected === true || c.status === 'passed' ? 'passed' : c.configured === false || c.status === 'warning' ? 'missing' : 'failed'
   }
-  // The current provider probe does not independently test browser WSS,
-  // recording storage credentials, or the recording webhook endpoint.
   if (key.startsWith('LIVEKIT_') || key === 'VITE_LIVEKIT_URL') return 'not_tested'
   if (key.startsWith('PAYPAL_SANDBOX_')) {
     const c = p.paypalSandbox
@@ -69,7 +69,7 @@ function render() {
     <header class="top"><div class="brand"><div class="mark">T</div><div><b>TIKORA</b><small>ENVIRONMENT TEST CENTRE</small></div></div><div class="topright"><span class="live-dot"></span><span>SECURE DIAGNOSTICS</span><button id="signout" class="ghost" ${state.session?'':'hidden'}>Sign out</button></div></header>
     <main>
       <section class="hero"><div><div class="eyebrow">CONFIGURATION · PROVIDERS · SERVICE HEALTH</div><h1>Environment Test Centre</h1><p>Verify required configuration and run real provider connection tests. Secrets stay on the server and are never displayed here.</p></div><div class="hero-icon">⌁</div></section>
-      ${!supabase ? '<section class="panel error"><h2>Build configuration missing</h2><p>Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY on this static service, then rebuild.</p></section>' : ''}
+      ${!supabase ? '<section class="panel error"><h2>Build configuration missing</h2><p>Set VITE_SUPABASE_URL and a browser-safe VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_PUBLISHABLE_API_KEY on this static service, then rebuild.</p></section>' : ''}
       ${!state.session ? `
         <section class="panel login"><div><span class="eyebrow">ADMIN ACCESS</span><h2>Sign in to run diagnostics</h2><p>Use your existing TIKORA Super Admin account. Only authorized Super Admins can run provider tests.</p></div>
         <form id="login"><label>Email<input name="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your account password"></label><button class="primary" type="submit" ${supabase?'':'disabled'}>Secure sign in <span>→</span></button><div id="loginmsg" class="message"></div></form></section>
