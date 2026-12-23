@@ -262,7 +262,7 @@ begin
   if char_length(btrim(coalesce(p_category,''))) not between 1 and 48 then
     raise exception 'Choose a LIVE category';
   end if;
-  if p_audience not in ('public','followers','private') then
+  if p_audience is null or p_audience not in ('public','followers','private') then
     raise exception 'Invalid LIVE audience';
   end if;
   if p_scheduled_at is null or p_scheduled_at < now() + interval '5 minutes'
@@ -566,7 +566,7 @@ begin
   select coalesce(array_agg(word),'{}'::text[]) into v_words
   from (
     select distinct left(lower(btrim(word)),40) as word
-    from unnest(coalesce(p_word_filter,'{}')) word
+    from unnest(coalesce(p_word_filter,'{}')) as raw(word)
     where char_length(btrim(word)) between 1 and 40
     limit 50
   ) filtered;
@@ -897,7 +897,9 @@ set row_security = off
 as $$
 declare v_schedule public.live_broadcast_schedules%rowtype;
 begin
-  if new.status = 'live' and old.status is distinct from 'live' and new.broadcast_schedule_id is not null then
+  if new.status = 'live'
+    and new.broadcast_schedule_id is not null
+    and (old.status is distinct from 'live' or old.broadcast_schedule_id is distinct from new.broadcast_schedule_id) then
     update public.live_broadcast_schedules
     set status = 'live',
         linked_room_id = new.id,
@@ -933,8 +935,39 @@ $$;
 
 drop trigger if exists tikora_notify_live_schedule_started on public.live_rooms;
 create trigger tikora_notify_live_schedule_started
-after update of status on public.live_rooms
+after update of status, broadcast_schedule_id on public.live_rooms
 for each row execute function public.notify_tikora_live_schedule_started();
+
+create or replace function public.link_tikora_live_broadcast_schedule(p_schedule_id uuid,p_room_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $
+declare
+  v_schedule public.live_broadcast_schedules%rowtype;
+  v_updated integer;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into v_schedule
+  from public.live_broadcast_schedules
+  where id = p_schedule_id and host_id = auth.uid() and status = 'scheduled'
+  for update;
+  if not found then raise exception 'This scheduled LIVE is no longer available'; end if;
+
+  update public.live_rooms
+  set broadcast_schedule_id = v_schedule.id,
+      title = v_schedule.title,
+      description = v_schedule.description,
+      category = v_schedule.category,
+      cover_path = v_schedule.cover_path
+  where id = p_room_id and host_id = auth.uid() and status = 'live';
+  get diagnostics v_updated = row_count;
+  if v_updated <> 1 then raise exception 'Start your LIVE room before linking its schedule'; end if;
+  return true;
+end;
+$;
 
 create or replace function public.end_tikora_live_broadcast_schedule()
 returns trigger
@@ -984,6 +1017,8 @@ revoke all on function public.record_tikora_live_broadcast_share(uuid) from publ
 grant execute on function public.record_tikora_live_broadcast_share(uuid) to authenticated;
 revoke all on function public.get_tikora_live_analytics(uuid) from public,anon;
 grant execute on function public.get_tikora_live_analytics(uuid) to authenticated;
+revoke all on function public.link_tikora_live_broadcast_schedule(uuid,uuid) from public,anon;
+grant execute on function public.link_tikora_live_broadcast_schedule(uuid,uuid) to authenticated;
 revoke all on function public.dispatch_tikora_live_schedule_reminders() from public,anon,authenticated;
 grant execute on function public.dispatch_tikora_live_schedule_reminders() to postgres;
 
