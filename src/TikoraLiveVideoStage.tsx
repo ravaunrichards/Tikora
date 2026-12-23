@@ -142,7 +142,29 @@ export default function TikoraLiveVideoStage({
   room, participants, localIdentity, mode, arrangement, layout,
   multiGuestEnabled, seatCapacity, isHost, isCoHost, onInviteGuest,
 }: Props) {
-  const hostParticipants = participants.filter((participant) => participant.role !== 'Guest')
+  const resolvedLocalIdentity = room?.localParticipant.identity || localIdentity
+  const localHostRole = isCoHost ? 'Co-host' : 'Host'
+  const localHostParticipant: StageParticipant | null = (isHost || isCoHost) && resolvedLocalIdentity
+    ? {
+        id: resolvedLocalIdentity,
+        name: 'You',
+        initials: 'YO',
+        role: localHostRole,
+        color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
+      }
+    : null
+  // The host's own tile must not depend on the backend roster arriving first.
+  // LiveKit owns the local identity and local camera publication; the roster is
+  // only authoritative for remote co-hosts and guests.
+  const remoteHosts = participants.filter((participant) =>
+    participant.role !== 'Guest'
+    && participant.id !== resolvedLocalIdentity
+    && !(isHost && participant.role === 'Host')
+  )
+  const hostParticipants = [
+    ...(localHostParticipant ? [localHostParticipant] : []),
+    ...remoteHosts,
+  ]
   const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')
   const coHostSessionActive = isCoHost || hostParticipants.some((participant) => participant.role === 'Co-host')
   const showHostStage = !multiGuestEnabled || coHostSessionActive
@@ -171,7 +193,7 @@ export default function TikoraLiveVideoStage({
               key={participant.id}
               room={room}
               participant={participant}
-              local={participant.id === localIdentity}
+              local={participant.id === resolvedLocalIdentity}
               mode={mode}
             />
           ))}
