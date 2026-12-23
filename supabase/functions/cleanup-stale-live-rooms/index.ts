@@ -95,7 +95,7 @@ Deno.serve(async (request: Request) => {
       } catch (error) {
         if (isLiveKitRoomMissing(error)) {
           // LiveKit can close the room between listRooms and listParticipants.
-          // Treat it as absent and preserve the host's five-minute reconnect grace.
+          // Treat it as absent and preserve the host's ten-minute reconnect grace.
           providerRoomExists = false
         } else {
           // Do not end a database room on an uncertain provider response.
@@ -127,7 +127,7 @@ Deno.serve(async (request: Request) => {
 
     // LiveKit may remove an empty room as soon as its last participant drops.
     // Treat a missing provider room exactly like a temporarily absent host:
-    // allow the host's five-minute reconnect window before ending Tikora LIVE.
+    // allow the host's ten-minute reconnect window before ending Tikora LIVE.
     const lastSeen = room.last_host_seen_at ?? room.started_at ?? room.created_at
     const absentForMs = now - new Date(lastSeen).getTime()
     if (!Number.isFinite(absentForMs) || absentForMs < HOST_ABSENCE_GRACE_MS) {
