@@ -209,7 +209,7 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
     const standardAdminGuard = /perform\s+public\.require_tikora_admin\s*\(\s*\)/i.test(definition.body);
     const superAdminGuard = /role\s*=\s*'super_admin'/i.test(definition.body) &&
       /auth\.uid\s*\(\s*\)/i.test(definition.body);
-    const targetScopedDepartmentGuard = name === 'admin_list_account_profiles' &&
+    const targetScopedDepartmentGuard = ['admin_list_account_profiles', 'admin_list_assigned_reports'].includes(name) &&
       /auth\.uid\s*\(\s*\)/i.test(definition.body) &&
       /public\.tikora_admin_has_permission\s*\(/i.test(definition.body);
     assert.ok(standardAdminGuard || superAdminGuard || targetScopedDepartmentGuard,
