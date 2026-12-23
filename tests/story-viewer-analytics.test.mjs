@@ -23,6 +23,19 @@ test('Story owner viewer list reads the story view ledger through the existing o
   assert.ok(migration.includes('s.creator_id = auth.uid()'))
 })
 
+test('Story viewer requests cannot apply stale results after switching stories', () => {
+  assert.ok(component.includes('const storyViewerRequestRef = useRef(0)'))
+  assert.ok(component.includes('storyViewerRequestRef.current += 1'))
+  assert.ok(component.includes('const requestId = ++storyViewerRequestRef.current'))
+  assert.ok(component.includes('if (requestId !== storyViewerRequestRef.current) return'))
+  assert.ok(component.includes('if (requestId === storyViewerRequestRef.current) setStoryViewersLoading(false)'))
+})
+
+test('Story analytics caps the visible viewer rows and labels the truncated list', () => {
+  assert.ok(component.includes('.limit(100)'))
+  assert.ok(component.includes('Showing the newest {storyViewers.length} of {storyViewerCount.toLocaleString()} views.'))
+})
+
 test('Story viewer panel exposes loading, empty and error states and never displays other creators views', () => {
   assert.ok(component.includes('storyViewersLoading && <p>Loading viewers…</p>'))
   assert.ok(component.includes('No views yet. Viewers will appear here after they open your story.'))
