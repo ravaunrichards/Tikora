@@ -1,7 +1,9 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
-const {makeServer,equalSecret,serviceRegistry,ROLES}=require("../src/server");
+const {makeServer,equalSecret,serviceRegistry,ROLES,isPublicSupabaseApiKey,resolvePublicSupabaseApiKey}=require("../src/server");
 async function withServer(options,run){const s=makeServer(options);await new Promise(r=>s.listen(0,"127.0.0.1",r));const a=s.address();try{await run("http://127.0.0.1:"+a.port);}finally{await new Promise(r=>s.close(r));}}
+test("public Supabase key resolver accepts configured publishable aliases and rejects secret keys",()=>{assert.equal(resolvePublicSupabaseApiKey({TIKORA_SHARED_SUPABASE_CLIENT_KEY:"sb_secret_not_for_clients",SUPABASE_PUBLISHABLE_API_KEY:"sb_publishable_test-key"}),"sb_publishable_test-key");assert.equal(resolvePublicSupabaseApiKey({SUPABASE_PUBLIC_ANON_API_KEY:"sb_publishable_legacy-alias"}),"sb_publishable_legacy-alias");assert.equal(resolvePublicSupabaseApiKey({SUPABASE_SECRET_API_KEY:"sb_secret_server-only"}),"");});
+test("public Supabase key resolver accepts only legacy anon JWTs, never service-role JWTs",()=>{const anon="eyJhbGciOiJub25lIn0."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".signature";const service="eyJhbGciOiJub25lIn0."+Buffer.from(JSON.stringify({role:"service_role"})).toString("base64url")+".signature";assert.equal(isPublicSupabaseApiKey(anon),true);assert.equal(isPublicSupabaseApiKey(service),false);assert.equal(resolvePublicSupabaseApiKey({SUPABASE_ANON_KEY:anon}),anon);});
 test("constant-time service secret comparison",()=>{assert.equal(equalSecret("same","same"),true);assert.equal(equalSecret("bad","same"),false);assert.equal(equalSecret("","same"),false);});
 test("registry includes nine downstream roles",()=>{const env=Object.fromEntries(ROLES.map(r=>[r.toUpperCase()+"_SERVICE_URL","https://"+r+".example/"]));const x=serviceRegistry(env);assert.equal(Object.keys(x).length,9);assert.equal(x.identity,"https://identity.example");});
 test("health endpoint is public",async()=>withServer({role:"identity",serviceName:"identity-test",env:{}},async base=>{const r=await fetch(base+"/health");assert.equal(r.status,200);assert.equal((await r.json()).role,"identity");}));
@@ -21,7 +23,7 @@ function supabaseMock(onRest){
   return onRest(String(url),init)||new Response("[]",{status:200,headers:{"content-type":"application/json"}});
  };
 }
-const domainEnv={TIKORA_SERVICE_TOKEN:"gateway-secret",SUPABASE_URL:"https://supabase.test",SUPABASE_ANON_KEY:"public-key"};
+const domainEnv={TIKORA_SERVICE_TOKEN:"gateway-secret",SUPABASE_URL:"https://supabase.test",SUPABASE_PUBLIC_ANON_API_KEY:"sb_publishable_test-key"};
 const domainHeaders={"authorization":"Bearer user-jwt","x-tikora-service-token":"gateway-secret","content-type":"application/json"};
 test("messaging sends direct messages through caller JWT and RLS",async()=>{
  let seen;
@@ -31,6 +33,7 @@ test("messaging sends direct messages through caller JWT and RLS",async()=>{
   assert.equal(r.status,201);
   assert.match(seen.url,/\/rest\/v1\/dm_messages$/);
   assert.equal(seen.init.headers.authorization,"Bearer user-jwt");
+  assert.equal(seen.init.headers.apikey,"sb_publishable_test-key");
   assert.deepEqual(JSON.parse(seen.init.body),{sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Hello Tikora",media_path:null});
  });
 });
