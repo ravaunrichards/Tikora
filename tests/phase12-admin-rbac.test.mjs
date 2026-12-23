@@ -63,6 +63,9 @@ for (const signature of [
   assert.match(assignmentWorkflow, new RegExp('revoke all on function public\.' + signature.replace(/[()]/g, '\\$&') + ' from public, anon'))
 }
 assert.match(assignmentWorkflow, /v_request\.requested_by = v_actor/)
+assert.match(assignmentWorkflow, /Department access cannot be requested for a restricted account/)
+assert.match(assignmentWorkflow, /Target account is restricted; department assignment cannot be approved/)
+assert.match(assignmentWorkflow, /Requested department role is no longer active/)
 assert.match(assignmentWorkflow, /admin_role_assignment_granted[\s\S]*requested_by/)
 assert.match(assignmentWorkflow, /A reason of 1 to 500 characters is required/)
 assert.match(assignmentWorkflow, /A revocation reason of 1 to 500 characters is required/)
