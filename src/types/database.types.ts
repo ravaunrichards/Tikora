@@ -4684,6 +4684,29 @@ export type Database = {
         Args: { p_campaign_id: string; p_coins_per_user: number; p_note?: string | null }
         Returns: Json
       }
+      get_tikora_follower_growth: {
+        Args: { p_days?: number }
+        Returns: { day: string; new_followers: number; cumulative_followers: number }[]
+      }
+      get_tikora_friend_suggestions: {
+        Args: { p_limit?: number }
+        Returns: { profile_id: string; username: string; display_name: string | null; avatar_url: string | null; mutual_friends: number }[]
+      }
+      get_tikora_public_profile_relationship_counts: {
+        Args: { p_profile_id: string }
+        Returns: { followers_count: number; following_count: number; friends_count: number }[]
+      }
+      get_tikora_public_profile_relationships: {
+        Args: { p_profile_id: string; p_relationship: string }
+        Returns: { related_profile_id: string }[]
+      }
+      cancel_tikora_follow_request: { Args: { p_request_id: string }; Returns: boolean }
+      request_tikora_follow: { Args: { p_target_id: string }; Returns: string }
+      send_tikora_friend_request: { Args: { p_recipient_id: string }; Returns: string }
+      cancel_tikora_friend_request: { Args: { p_request_id: string }; Returns: boolean }
+      respond_tikora_friend_request: { Args: { p_accept: boolean; p_request_id: string }; Returns: string }
+      respond_tikora_follow_request: { Args: { p_accept: boolean; p_request_id: string }; Returns: string }
+      remove_tikora_follower: { Args: { p_follower_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
