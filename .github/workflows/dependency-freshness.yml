@@ -38,10 +38,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install exact locked dependencies
-        run: npm ci
+      - name: Install exact locked production dependencies
+        run: npm ci --omit=dev --ignore-scripts
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
+      - name: Restore the full locked toolchain for freshness reporting
+        if: always()
+        run: npm ci
       - name: Capture outdated dependency report
         if: always()
         run: |
