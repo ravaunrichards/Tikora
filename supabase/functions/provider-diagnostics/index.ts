@@ -212,7 +212,7 @@ async function testPayPalForService(env: Map<string, string>, mode: 'sandbox' | 
       }
     }
     return {
-      status: webhookId && !webhookRegistered ? 'warning' : 'passed',
+      status: !webhookId || !webhookRegistered || !captureEventSubscribed ? 'warning' : 'passed',
       configured: true, oauthConnected: true, webhookIdConfigured: Boolean(webhookId),
       webhookRegistered, captureEventSubscribed,
     }
@@ -258,6 +258,7 @@ async function checkRenderInventory() {
       const keys = [...values.keys()]
       return { links, keys, values }
     }))
+    if (groupDetails.some((detail) => detail === null)) groupInventoryAvailable = false
     const groupKeysByService = new Map<string, Set<string>>()
     const groupValuesByService = new Map<string, Map<string, string>>()
     for (const detail of groupDetails) {
@@ -295,7 +296,6 @@ async function checkRenderInventory() {
       const applicable = !isStatic
       const sandbox = applicable ? await testPayPalForService(combined, 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
       const live = applicable ? await testPayPalForService(combined, 'live') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
-      // Group variable values are intentionally not fetched into this audit. If a provider key is supplied only by a group, report inventory presence but do not claim value validation.
       const paypalSandboxResult = sandbox
       const paypalLiveResult = live
       const lk = applicable ? await testLiveKitForService(combined) : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
@@ -307,7 +307,7 @@ async function checkRenderInventory() {
       }
     }))
     return {
-      status: audited.some((service) => service.securityFindings.length || service.paypalSandbox.status === 'failed' || service.paypalLive.status === 'failed' || service.livekit.status === 'failed')
+      status: audited.some((service) => service.securityFindings.length || service.paypalSandbox.status === 'failed' || service.paypalLive.status === 'failed' || service.livekit.status === 'failed') || !groupInventoryAvailable || audited.some((service) => service.inventoryStatus !== 'passed')
         ? 'warning' : audited.length ? 'passed' : 'not_tested',
       message: 'Audited all TIKORA repository services returned by Render. Secret values are not included in this response.',
       total: audited.length, services: audited,
