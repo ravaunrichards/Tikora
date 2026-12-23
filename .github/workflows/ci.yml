@@ -294,6 +294,7 @@ jobs:
           supabase/functions/render-admin-control/index.ts
           supabase/functions/provider-diagnostics/index.ts
           supabase/functions/system-diagnostics/index.ts
+          supabase/functions/system-recovery/index.ts
           supabase/functions/audio-asset-access/index.ts
           supabase/functions/audio-catalog-api/index.ts
           supabase/functions/meetwave-api/index.ts
