@@ -50,16 +50,10 @@
 /* Shared semantic tokens, horizontal tab navigation and reduced-motion support. */
 .admin-centre,
 .rcc {
-  color: var(--tk-text-primary, var(--text, #f4f5fb));
+  color: var(--tk-text-primary);
 }
 
-.admin-tabs {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  min-width: 0;
-  overscroll-behavior-inline: contain;
-}
+.admin-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; min-width: 0; overscroll-behavior-inline: contain; }
 
 .admin-tabs > button {
   flex: 0 0 auto;
@@ -92,7 +86,7 @@
 .rcc-logs article,
 .gift-studio-panel,
 .gift-studio-list article {
-  border-color: var(--tk-border-subtle, var(--border, rgba(255, 255, 255, .1)));
+  border-color: var(--tk-border-subtle);
 }
 
 .admin-centre .admin-tabs button,
@@ -108,7 +102,7 @@
 .rcc-form,
 .rcc-settings,
 .gift-studio-panel {
-  background-color: var(--tk-surface-raised, var(--surface, #171923));
+  background-color: var(--tk-surface-raised);
 }
 
 .admin-centre .admin-header p,
