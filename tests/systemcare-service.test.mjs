@@ -11,6 +11,20 @@ const request = (path, init = {}) => new Request('https://systemcare.example' + 
   headers: { origin: 'https://tikora.example', ...(init.headers ?? {}) },
 })
 
+
+test('OpenAPI endpoint documents authentication, request actions, and gateway error responses', async () => {
+  const response = await createSystemCareHandler({ env })(request('/openapi.json'))
+  const body = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(body.openapi, '3.1.0')
+  assert.deepEqual(body.paths['/api/diagnostics'].post.security, [{ BearerAuth: [], SupabaseApiKey: [] }])
+  assert.deepEqual(body.paths['/api/diagnostics'].post.requestBody.content['application/json'].schema, { $ref: '#/components/schemas/DiagnosticRequest' })
+  assert.ok(body.paths['/api/diagnostics'].post.responses['401'])
+  assert.ok(body.paths['/api/diagnostics'].post.responses['502'])
+  assert.deepEqual(body.components.schemas.DiagnosticRequest.properties.action.enum, ['run', 'incidents'])
+  assert.equal(body.components.securitySchemes.SupabaseApiKey.name, 'apikey')
+})
+
 test('root route documents health and authenticated diagnostics without exposing secrets', async () => {
   const response = await createSystemCareHandler({ env })(request('/'))
   const body = await response.json()
