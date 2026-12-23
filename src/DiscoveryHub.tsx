@@ -464,15 +464,16 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
         <form onSubmit={search}><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search creators, posts or hashtags" /><button type="submit" disabled={loading || !query.trim()}>Search</button></form>
         <h2>Creators</h2>
         <div className="discovery-creator-results">{creatorRows.map((creator) => {
-          const isFollowing = followedCreatorIds.includes(creator.creator_id)
-          const isBusy = followBusyIds.includes(creator.creator_id)
-          const isSelf = creator.creator_id === session?.user.id
+          const creatorId = creator.creator_id
+          const isFollowing = followedCreatorIds.includes(creatorId)
+          const isBusy = followBusyIds.includes(creatorId)
+          const isSelf = creatorId === session?.user.id
           return <article className="discovery-creator-result" key={creator.creator_id}>
             <button type="button" className="discovery-creator-open" onClick={() => onOpenCreator(creator.creator_id)}>
               <ProfileAvatar name={creator.display_name} userId={creator.creator_id} url={creator.avatar_url} />
               <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
             </button>
-            <button type="button" className="discovery-follow-button" aria-pressed={isFollowing} aria-disabled={isSelf} disabled={!session || isBusy} onClick={() => void toggleCreatorFollow(creator.creator_id)}>{isBusy ? 'Working…' : isFollowing ? 'Following' : 'Follow'}</button>
+            <button type="button" className="discovery-follow-button" aria-pressed={isFollowing} aria-disabled={isSelf} disabled={!session || isBusy} onClick={() => void toggleCreatorFollow(creatorId)}>{isBusy ? 'Working…' : isFollowing ? 'Following' : 'Follow'}</button>
           </article>
         })}</div>
         <h2>Posts</h2>
