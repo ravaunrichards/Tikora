@@ -772,6 +772,7 @@ before insert on public.live_chat_messages
 for each row execute function public.enforce_tikora_live_chat_controls();
 
 drop policy if exists "authenticated viewers send LIVE chat as themselves" on public.live_chat_messages;
+drop policy if exists "authenticated viewers send LIVE chat when enabled" on public.live_chat_messages;
 drop policy if exists "LIVE chat is visible to room viewers" on public.live_chat_messages;
 
 create policy "LIVE chat is visible to room viewers"
