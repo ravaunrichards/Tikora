@@ -92,17 +92,17 @@ Deno.serve(async (request: Request) => {
     if (participantError) return json({ error: 'Could not initialize participant membership.' }, 500)
     const { error: accessError } = await admin.from('mw_meeting_access')
       .upsert({ meeting_id: invitation.meeting_id, user_subject: userId, role: existingAccess?.role ?? participantRole }, { onConflict: 'meeting_id,user_subject' })
-    if (accessError) {
-      if (!existingParticipant) await admin.from('mw_participants').delete().eq('meeting_id', invitation.meeting_id).eq('user_subject', userId).eq('status', 'invited')
-      return json({ error: 'Could not initialize meeting access.' }, 500)
-    }
+    if (accessError) return json({ error: 'Could not initialize meeting access.' }, 500)
     const { data: accepted, error: acceptError } = await admin.from('mw_meeting_invitations')
       .update({ status: 'accepted', invitee_subject: userId })
       .eq('id', invitation.id).eq('status', 'pending').select('id').maybeSingle()
-    if (acceptError || !accepted) {
-      if (!existingAccess) await admin.from('mw_meeting_access').delete().eq('meeting_id', invitation.meeting_id).eq('user_subject', userId)
-      if (!existingParticipant) await admin.from('mw_participants').delete().eq('meeting_id', invitation.meeting_id).eq('user_subject', userId)
-      return json({ error: 'This invitation could not be accepted. It may already have been used.' }, acceptError ? 500 : 409)
+    if (acceptError) return json({ error: 'Could not accept the invitation.' }, 500)
+    if (!accepted) {
+      const { data: currentInvitation } = await admin.from('mw_meeting_invitations')
+        .select('status,invitee_subject').eq('id', invitation.id).maybeSingle()
+      if (currentInvitation?.status !== 'accepted' || currentInvitation.invitee_subject !== userId) {
+        return json({ error: 'This invitation was already used.' }, 409)
+      }
     }
     await audit(invitation.meeting_id, 'invitation.accepted')
     return json({ accepted: true, meetingId: invitation.meeting_id })
