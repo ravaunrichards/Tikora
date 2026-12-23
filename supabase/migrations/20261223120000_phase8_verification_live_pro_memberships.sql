@@ -481,7 +481,7 @@ with check (bucket_id='tikora-verification-evidence' and (storage.foldername(nam
 
 drop policy if exists "verification evidence owner read" on storage.objects;
 create policy "verification evidence owner read" on storage.objects for select to authenticated
-using (bucket_id='tikora-verification-evidence' and ((storage.foldername(name))[1]=(select auth.uid())::text or public.require_tikora_admin()));
+using (bucket_id='tikora-verification-evidence' and (storage.foldername(name))[1]=(select auth.uid())::text);
 
 drop policy if exists "verification evidence owner delete" on storage.objects;
 create policy "verification evidence owner delete" on storage.objects for delete to authenticated
