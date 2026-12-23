@@ -78,6 +78,12 @@ The Environment Test Centre static-site key-name inventory includes `VITE_SUPABA
 
 Many Render services also carry duplicated Supabase, PayPal, LiveKit and cross-service variable names. Define a service-specific allowlist, distinguish public publishable keys from server-only secrets, inspect linked environment groups and test connectivity without exposing values. Merge environment updates; never replace an entire service environment blindly.
 
+## Dependency security findings
+
+The locked development toolchain has five npm high-severity vulnerability instances attributable to one affected transitive package family: `plist@3.1.1`, reached through `@capacitor/cli@9.2.0` → `native-run@2.1.0` and `xcode@4.0.0` → `simple-plist@1.3.1`. Lockfile metadata marks this chain as development-only; it is not part of the production dependency install. The advisory is GHSA-rwwr-mcmf-whxp / CVE-2026-124078, affecting `plist` before 5.0.1 and fixed in 5.0.1 or later. The current upstream `simple-plist` stable release still depends on the 3.x range, so forcing `plist@5` through an override risks breaking Capacitor/iOS tooling. Do not use `npm audit fix --force` (the current resolver suggested replacing Capacitor CLI with a breaking, unrelated version).
+
+The Dependency Freshness workflow has been corrected to temporarily remove the repository's `.npmrc include=dev` only while it installs and audits the production dependency tree, then restore the full locked toolchain for reporting. The production-only audit passed at commit `c8370ffd9d67bb7cfe9b09b94f8fdc517a25c289`. The dev-toolchain plist advisory remains open for a compatibility-tested upstream fix or a verified safe override; Android build and production runtime dependency integrity must be rechecked before merging any dependency change.
+
 ## Provider readiness not yet proven
 
 Require protected, authenticated end-to-end tests for:
