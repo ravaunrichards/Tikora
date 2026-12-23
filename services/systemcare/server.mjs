@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { openApiDocument } from './openapi.mjs'
 
 const SERVICE_NAME = 'tikora-systemcare'
 const MAX_BODY_BYTES = 16 * 1024
@@ -46,6 +47,10 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
     if (!originAllowed) return json({ error: 'Origin is not allowed.' }, 403)
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
     const url = new URL(request.url)
+
+    if (request.method === 'GET' && url.pathname === '/openapi.json') {
+      return json(openApiDocument, 200, cors)
+    }
 
     if (request.method === 'GET' && url.pathname === '/') {
       const configured = Boolean(config.supabaseUrl)
