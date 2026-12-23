@@ -67,6 +67,8 @@ assert.ok(migration.includes('followers_only_chat'), 'Followers-only chat must b
 assert.ok(migration.includes('chat_word_filter'), 'Filtered words must be enforced by the insert trigger')
 assert.ok(migration.includes('p_action not in (\'remove\',\'pin\',\'unpin\')'), 'Chat moderation must have a narrow action allow-list')
 assert.ok(migration.includes('public.is_tikora_live_pro(v_host_id)'), 'Analytics must report the broadcast host LIVE PRO entitlement')
+assert.ok(migration.includes("from public.user_badges ub") && migration.includes("ub.badge_id = 'live_pro'"), 'LIVE PRO limits must use the canonical administrator-managed badge table')
+assert.ok(!migration.includes('live_pro_accounts'), 'LIVE PRO checks must not depend on the retired legacy entitlement table')
 assert.ok(migration.includes("cron.schedule(\n      'tikora-live-schedule-reminders'"), 'Upcoming LIVE reminders must be scheduled through one named cron job')
 assert.ok(!/LIVEKIT_API_(?:KEY|SECRET)|SERVICE_ROLE_KEY/i.test(migration), 'The LIVE operations migration must not embed provider credentials')
 assert.ok(migration.startsWith('-- Phase 3: Advanced LIVE broadcasting operations.'), 'The migration must be clearly marked as additive Phase 3 work')
