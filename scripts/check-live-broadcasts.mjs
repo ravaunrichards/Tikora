@@ -29,6 +29,8 @@ assert.ok(app.includes('No preview stream was started'), 'A missing LiveKit prov
 assert.ok(app.includes('This reference profile is not a connected Tikora account'), 'Static reference profiles must not open simulated LIVE sessions')
 assert.ok(!app.includes('LIVE opened in local preview'), 'LIVE must never report a local preview as a real broadcast')
 assert.ok(!app.includes('Co-host invitation saved in local preview'), 'Co-host invitations must be persisted by the server')
+assert.ok(app.includes('Recording is an optional sidecar'), 'Recording startup must not be allowed to tear down a live broadcast')
+assert.ok(app.includes('void startLiveRecording(roomRecord.id).catch'), 'Recording startup must be isolated from the Go Live success path')
 
 const requiredMediaSnippets = [
   'setMicrophoneEnabled(true,',
