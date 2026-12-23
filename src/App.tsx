@@ -940,6 +940,9 @@ function App() {
   const [incomingRelationshipRequests, setIncomingRelationshipRequests] = useState<Array<{ id: string; peerId: string; username: string; displayName: string; kind: 'friend' | 'follow' }>>([])
   const [relationshipPreferences, setRelationshipPreferences] = useState({ allow_friend_requests: true, allow_follow_requests: true, show_friends: true, show_followers: true, show_following: true, show_mutual_connections: true, allow_profile_suggestions: true })
   const [followLists, setFollowLists] = useState<Array<{ id: string; name: string }>>([])
+  const [followListMemberIds, setFollowListMemberIds] = useState<string[]>([])
+  const [friendSuggestionIds, setFriendSuggestionIds] = useState<string[]>([])
+  const [editingFollowListName, setEditingFollowListName] = useState('')
   const [newFollowListName, setNewFollowListName] = useState('')
   const [selectedFollowListId, setSelectedFollowListId] = useState('')
   const [followerGrowth, setFollowerGrowth] = useState<Array<{ day: string; new_followers: number; cumulative_followers: number }>>([])
@@ -1403,7 +1406,7 @@ function App() {
     }
     let cancelled = false
     async function loadPendingRelationshipRequests() {
-      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult, growthResult] = await Promise.all([
+      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult, growthResult, suggestionsResult] = await Promise.all([
         client.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
@@ -1412,6 +1415,7 @@ function App() {
         client.from('tikora_relationship_preferences').select('allow_friend_requests, allow_follow_requests, show_friends, show_followers, show_following, show_mutual_connections, allow_profile_suggestions').eq('user_id', session!.user.id).maybeSingle(),
         client.from('tikora_follow_lists').select('id, name').eq('owner_id', session!.user.id).order('created_at', { ascending: true }),
         client.rpc('get_tikora_follower_growth', { p_days: 30 }),
+        client.rpc('get_tikora_friend_suggestions', { p_limit: 50 }),
       ])
       if (cancelled) return
       if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
@@ -1420,6 +1424,7 @@ function App() {
       if (!preferencesResult.error && preferencesResult.data) setRelationshipPreferences({ ...relationshipPreferences, ...preferencesResult.data })
       if (!listsResult.error) { setFollowLists(listsResult.data ?? []); if (!selectedFollowListId && listsResult.data?.[0]) setSelectedFollowListId(listsResult.data[0].id) }
       if (!growthResult.error) setFollowerGrowth((growthResult.data ?? []).map((row) => ({ ...row, new_followers: Number(row.new_followers), cumulative_followers: Number(row.cumulative_followers) })))
+      if (!suggestionsResult.error) setFriendSuggestionIds((suggestionsResult.data ?? []).map((row) => row.profile_id))
       const requests = [
         ...(incomingFriendResult.data ?? []).map((row) => ({ id: row.id, peerId: row.sender_id, kind: 'friend' as const })),
         ...(incomingFollowResult.data ?? []).map((row) => ({ id: row.id, peerId: row.requester_id, kind: 'follow' as const })),
@@ -3754,6 +3759,35 @@ function App() {
     const { error } = await supabase.from('tikora_follow_list_members').insert({ list_id: selectedFollowListId, user_id: userId })
     if (error && error.code !== '23505') { notify('Could not add creator to list: ' + error.message); return }
     notify(error?.code === '23505' ? 'Creator is already in that list.' : 'Creator added to your list.')
+  }
+
+  async function renameFollowList() {
+    const name = editingFollowListName.trim()
+    if (!supabase || !session || !selectedFollowListId || !name) { notify('Enter a new list name first.'); return }
+    const { error } = await supabase.from('tikora_follow_lists').update({ name, updated_at: new Date().toISOString() }).eq('id', selectedFollowListId).eq('owner_id', session.user.id)
+    if (error) { notify('Could not rename creator list: ' + error.message); return }
+    setFollowLists((current) => current.map((list) => list.id === selectedFollowListId ? { ...list, name } : list))
+    setEditingFollowListName('')
+    notify('Creator list renamed.')
+  }
+
+  async function deleteFollowList() {
+    if (!supabase || !session || !selectedFollowListId) return
+    const { error } = await supabase.from('tikora_follow_lists').delete().eq('id', selectedFollowListId).eq('owner_id', session.user.id)
+    if (error) { notify('Could not delete creator list: ' + error.message); return }
+    const remaining = followLists.filter((list) => list.id !== selectedFollowListId)
+    setFollowLists(remaining)
+    setSelectedFollowListId(remaining[0]?.id ?? '')
+    setFollowListMemberIds([])
+    notify('Creator list deleted.')
+  }
+
+  async function removeCreatorFromList(userId: string) {
+    if (!supabase || !session || !selectedFollowListId) return
+    const { error } = await supabase.from('tikora_follow_list_members').delete().eq('list_id', selectedFollowListId).eq('user_id', userId)
+    if (error) { notify('Could not remove creator from list: ' + error.message); return }
+    setFollowListMemberIds((current) => current.filter((id) => id !== userId))
+    notify('Creator removed from list.')
   }
 
   async function openRoom(creator: Creator) {
@@ -6219,6 +6253,7 @@ function App() {
       if (friendsTab === 'Friends') return friendCreatorIds.includes(creator.id)
       if (friendsTab === 'Followers') return followerCreatorIds.includes(creator.id)
       if (friendsTab === 'Following') return followedCreators.includes(creator.id)
+      if (friendsTab === 'Discover people') return friendSuggestionIds.length ? friendSuggestionIds.includes(creator.id) : !followedCreators.includes(creator.id)
       return !followedCreators.includes(creator.id)
     })
     const listTitle = friendsTab === 'Friends' ? 'Your friends'
@@ -6280,7 +6315,15 @@ function App() {
         {session && friendsTab === 'Following' && <section className="panel-card follow-lists-panel">
           <div className="section-heading-row"><div><div className="eyebrow">CURATED CREATOR LISTS</div><h2>Your lists</h2></div></div>
           <div className="follow-list-create"><input value={newFollowListName} maxLength={40} onChange={(event) => setNewFollowListName(event.target.value)} placeholder="New list name" /><button type="button" className="button button-follow" onClick={() => void createFollowList()}>Create list</button></div>
-          {followLists.length > 0 && <select aria-label="Choose creator list" value={selectedFollowListId} onChange={(event) => setSelectedFollowListId(event.target.value)}>{followLists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select>}
+          {followLists.length > 0 && <>
+            <select aria-label="Choose creator list" value={selectedFollowListId} onChange={(event) => setSelectedFollowListId(event.target.value)}>{followLists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
+            <div className="follow-list-create">
+              <input value={editingFollowListName} maxLength={40} onChange={(event) => setEditingFollowListName(event.target.value)} placeholder="Rename selected list" aria-label="New creator list name" />
+              <button type="button" className="button button-outline" onClick={() => void renameFollowList()}>Rename</button>
+              <button type="button" className="button button-outline" onClick={() => void deleteFollowList()}>Delete list</button>
+            </div>
+            <p className="muted-count">{followListMemberIds.length} creators in this list</p>
+          </>}
         </section>}
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
           {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
@@ -6314,7 +6357,7 @@ function App() {
                     <button className="button button-outline" onClick={() => void openCreatorProfile(creator.id)}>View profile</button>
                     {isBlocked ? <button className="button button-follow" onClick={() => void toggleBlock(creator.id)}>Unblock</button> : <>
                       {friendsTab === 'Followers' && <button className="button button-outline" onClick={() => void removeFollower(creator.id)}>Remove follower</button>}
-                      {friendsTab === 'Following' && followLists.length > 0 && <button className="button button-soft" onClick={() => void addFollowingToList(creator.id)}>Add to list</button>}
+                      {friendsTab === 'Following' && followLists.length > 0 && (followListMemberIds.includes(creator.id) ? <button className="button button-soft" onClick={() => void removeCreatorFromList(creator.id)}>Remove from list</button> : <button className="button button-soft" onClick={() => void addFollowingToList(creator.id)}>Add to list</button>)}
                       <button className={followedCreators.includes(creator.id) ? 'button button-follow active' : 'button button-follow'} onClick={() => void toggleFollow(creator.id)}>
                         {followedCreators.includes(creator.id) ? 'Unfollow' : 'Follow'}
                       </button>
