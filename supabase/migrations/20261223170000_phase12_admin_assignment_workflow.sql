@@ -54,7 +54,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
   select
     auth.uid() is not null
     and p_permission_key is not null
@@ -108,7 +108,7 @@ as $
         )
       )
     );
-$;
+$$;
 
 create or replace function public.admin_get_access_context()
 returns jsonb
@@ -117,7 +117,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_is_super_admin boolean := false;
@@ -186,7 +186,7 @@ begin
     'permission_assignments', v_permissions
   );
 end;
-$;
+$$;
 
 -- Department grants are temporary, approved by a different Super Admin,
 -- and never writable directly by browser clients.
@@ -256,7 +256,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.tikora_admins a
@@ -276,7 +276,7 @@ begin
   order by q.requested_at desc
   limit 100;
 end;
-$;
+$$;
 
 create or replace function public.admin_list_role_assignments(p_user_id uuid default null)
 returns table (
@@ -299,7 +299,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.tikora_admins a
@@ -315,7 +315,7 @@ begin
   order by a.created_at desc
   limit 200;
 end;
-$;
+$$;
 
 create or replace function public.admin_request_role_assignment(
   p_user_id uuid,
@@ -559,7 +559,7 @@ revoke all on function public.admin_review_role_assignment_request(uuid,text,tex
 revoke all on function public.admin_revoke_role_assignment(uuid,text) from public, anon;
 grant execute on function public.admin_list_role_assignment_requests(text) to authenticated;
 grant execute on function public.admin_list_role_assignments(uuid) to authenticated;
-grant execute on function public.admin_request_role_assignment(uuid,text,text,uuid,text,timestamptz) to authenticated;
+grant execute on function public.admin_request_role_assignment(uuid,text,text,text,uuid,text,timestamptz) to authenticated;
 grant execute on function public.admin_review_role_assignment_request(uuid,text,text) to authenticated;
 grant execute on function public.admin_revoke_role_assignment(uuid,text) to authenticated;
 
@@ -569,7 +569,7 @@ comment on function public.admin_list_role_assignment_requests(text) is
   'Super Admin-only, bounded view of pending and historical department assignment requests; no direct table access.';
 comment on function public.admin_list_role_assignments(uuid) is
   'Super Admin-only, bounded view of department assignment history for operational review and revocation.';
-comment on function public.admin_request_role_assignment(uuid,text,text,uuid,text,timestamptz) is
+comment on function public.admin_request_role_assignment(uuid,text,text,text,uuid,text,timestamptz) is
   'Super Admin creates a pending department assignment request; no access is granted until a different Super Admin approves it.';
 comment on function public.admin_review_role_assignment_request(uuid,text,text) is
   'Independent Super Admin approves or rejects a pending request. Approval creates the assignment and audit record atomically.';
