@@ -266,7 +266,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
           destinationX = (width - destinationWidth) / 2
           destinationY = (height - destinationHeight) / 2
         } else if (transition === 'slide') {
-          destinationX = width * 0.12 * (1 - 2 * fadeOut)
+          destinationX = width * 0.12 * (fadeOut - fadeIn)
         } else if (transition === 'wipe') {
           const revealWidth = Math.max(1, width * transitionProgress)
           context.beginPath()
