@@ -105,13 +105,15 @@ type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
 type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string }
-type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number }
+type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number; gifterLevel: number }
+type GifterBadgePreferences = { showOnProfile: boolean; showInLive: boolean; showInComments: boolean; selectedLevel: number | null }
+const defaultGifterBadgePreferences: GifterBadgePreferences = { showOnProfile: true, showInLive: true, showInComments: true, selectedLevel: null }
 type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
 type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean; isAdmin: boolean }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean; isAdmin: boolean; gifterLevel: number }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -942,6 +944,8 @@ function App() {
   const [gifterProgramEnrolled, setGifterProgramEnrolled] = useState(false)
   const [gifterProgramReady, setGifterProgramReady] = useState(false)
   const [gifterProgramBusy, setGifterProgramBusy] = useState(false)
+  const [gifterBadgePreferences, setGifterBadgePreferences] = useState<GifterBadgePreferences>({ ...defaultGifterBadgePreferences })
+  const [gifterBadgePreferencesBusy, setGifterBadgePreferencesBusy] = useState(false)
   const [walletSynced, setWalletSynced] = useState(false)
   const [giftCatalog, setGiftCatalog] = useState<Gift[]>(demoMode ? gifts : [])
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
@@ -1712,7 +1716,7 @@ function App() {
 
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
-      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult, giftingPreferencesResult] = await Promise.all([
+      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult, giftingPreferencesResult, badgePreferencesResult] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
         fetchActiveGiftCatalogue(apiClient),
@@ -1720,6 +1724,7 @@ function App() {
         apiClient.from('gifter_level_catalog').select('level, xp_required').order('level', { ascending: true }),
         apiClient.from('gifter_program_memberships').select('enrolled').eq('user_id', userId).maybeSingle(),
         apiClient.from('tikora_gifting_preferences').select('allow_gifts, sender_policy').eq('user_id', userId).maybeSingle(),
+        apiClient.rpc('get_tikora_gifter_badge_preferences'),
       ])
       if (cancelled) return
 
@@ -1756,6 +1761,19 @@ function App() {
       } else {
         setGifterProgramEnrolled(Boolean(programResult.data?.enrolled))
         setGifterProgramReady(Boolean(programResult.data))
+      }
+
+      if (badgePreferencesResult.error) {
+        setGifterBadgePreferences({ ...defaultGifterBadgePreferences })
+        notify('Gifter badge display preferences could not be loaded: ' + badgePreferencesResult.error.message)
+      } else if (badgePreferencesResult.data) {
+        const preferences = badgePreferencesResult.data as { show_on_profile?: boolean; show_in_live?: boolean; show_in_comments?: boolean; selected_badge_level?: number | null }
+        setGifterBadgePreferences({
+          showOnProfile: preferences.show_on_profile ?? true,
+          showInLive: preferences.show_in_live ?? true,
+          showInComments: preferences.show_in_comments ?? true,
+          selectedLevel: preferences.selected_badge_level ?? null,
+        })
       }
 
       if (giftingPreferencesResult.error) {
@@ -1942,14 +1960,18 @@ function App() {
       if (leaderboardResult.error) {
         setLiveTopGifters([])
       } else {
-        setLiveTopGifters((leaderboardResult.data ?? []).map((item: {
-          gifter_id: string; display_name: string; username: string; total_coins: number; total_gifts: number
-        }) => ({
+        const leaderboardRows = (leaderboardResult.data ?? []) as { gifter_id: string; display_name: string; username: string; total_coins: number; total_gifts: number }[]
+        const badgeResult = leaderboardRows.length
+          ? await apiClient.rpc('get_tikora_public_gifter_badges', { p_user_ids: leaderboardRows.map((item) => item.gifter_id), p_surface: 'live' })
+          : { data: [], error: null }
+        const badgeLevels = new Map((badgeResult.data ?? []).map((badge: { user_id: string; level: number }) => [badge.user_id, Number(badge.level)]))
+        setLiveTopGifters(leaderboardRows.map((item) => ({
           gifterId: item.gifter_id,
           displayName: item.display_name,
           username: item.username,
           totalCoins: Number(item.total_coins),
           totalGifts: Number(item.total_gifts),
+          gifterLevel: badgeLevels.get(item.gifter_id) ?? 0,
         })))
       }
     }
@@ -3266,6 +3288,7 @@ function App() {
         verified: Boolean(creator.verified),
         livePro: false,
         isAdmin: false,
+        gifterLevel: 0,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
@@ -3312,7 +3335,7 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
+      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult] = await Promise.all([
         client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
         client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
         client.from('posts')
@@ -3328,6 +3351,7 @@ function App() {
         client.rpc('is_tikora_profile_admin', { p_user_id: profile.id }),
         client.from('post_reposts').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
         client.from('post_likes').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
+        client.rpc('get_tikora_public_gifter_badges', { p_user_ids: [profile.id], p_surface: 'profile' }),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -3381,6 +3405,7 @@ function App() {
         verified: Boolean(verificationResult.data),
         livePro: Boolean(liveProResult.data),
         isAdmin: !adminResult.error && adminResult.data === true,
+        gifterLevel: publicGifterBadgesResult.error ? 0 : Number(publicGifterBadgesResult.data?.[0]?.level ?? 0),
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorReposts(mappedReposts)
@@ -4643,6 +4668,33 @@ function App() {
     }
     setActiveRoom((current) => current && current.id === room.id ? { ...current, giftsEnabled: enabled } : current)
     notify(enabled ? 'Gifts are enabled in your LIVE.' : 'Gifts are paused in your LIVE.')
+  }
+
+  async function saveGifterBadgePreferences(patch: Partial<GifterBadgePreferences>) {
+    if (!supabase || !session || gifterBadgePreferencesBusy) return
+    const next = { ...gifterBadgePreferences, ...patch }
+    setGifterBadgePreferencesBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('set_tikora_gifter_badge_preferences', {
+        p_show_on_profile: next.showOnProfile,
+        p_show_in_live: next.showInLive,
+        p_show_in_comments: next.showInComments,
+        p_selected_badge_level: next.selectedLevel,
+      })
+      if (error) throw error
+      const saved = data as { show_on_profile?: boolean; show_in_live?: boolean; show_in_comments?: boolean; selected_badge_level?: number | null }
+      setGifterBadgePreferences({
+        showOnProfile: saved.show_on_profile ?? next.showOnProfile,
+        showInLive: saved.show_in_live ?? next.showInLive,
+        showInComments: saved.show_in_comments ?? next.showInComments,
+        selectedLevel: saved.selected_badge_level ?? null,
+      })
+      notify('Gifter badge display preferences saved.')
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : 'Gifter badge preferences could not be saved.')
+    } finally {
+      setGifterBadgePreferencesBusy(false)
+    }
   }
 
   async function setGifterProgramEnrollment(enrolled: boolean) {
@@ -6708,6 +6760,7 @@ function App() {
               <div className="public-profile-badges">
                 {profile.livePro && <span className="public-profile-live-pro">LIVE PRO</span>}
                 {profile.isAdmin && <span className="public-profile-admin-badge">ADMIN</span>}
+                {profile.gifterLevel > 0 && <span className="public-profile-gifter-badge"><img src={gifterLevelBadgeAsset(profile.gifterLevel)} alt={'Gifter level ' + profile.gifterLevel} /><span>GIFTER LV {profile.gifterLevel}</span></span>}
               </div>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
             </div>
@@ -6881,6 +6934,13 @@ function App() {
             <div className="gifter-program-setting">
               <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
               <button className={gifterProgramEnrolled ? 'button button-outline' : 'button button-follow'} disabled={!session || !gifterProgramReady || gifterProgramBusy} onClick={() => void setGifterProgramEnrollment(!gifterProgramEnrolled)}>{gifterProgramBusy ? 'Updating…' : gifterProgramEnrolled ? 'Opt out' : 'Opt in'}</button>
+            </div>
+            <div className="gifter-badge-preferences">
+              <div><strong>Badge display preferences</strong><span>Choose where your earned gifter badge appears. Hiding a badge never removes your progression or collection.</span></div>
+              <label><span>Show on public profile</span><input type="checkbox" checked={gifterBadgePreferences.showOnProfile} disabled={gifterBadgePreferencesBusy || !session} onChange={(event) => void saveGifterBadgePreferences({ showOnProfile: event.target.checked })} /></label>
+              <label><span>Show in LIVE and top-gifter panels</span><input type="checkbox" checked={gifterBadgePreferences.showInLive} disabled={gifterBadgePreferencesBusy || !session} onChange={(event) => void saveGifterBadgePreferences({ showInLive: event.target.checked })} /></label>
+              <label><span>Show in LIVE comments</span><input type="checkbox" checked={gifterBadgePreferences.showInComments} disabled={gifterBadgePreferencesBusy || !session} onChange={(event) => void saveGifterBadgePreferences({ showInComments: event.target.checked })} /></label>
+              <label className="gifter-primary-badge-select"><span>Primary badge</span><select value={gifterBadgePreferences.selectedLevel === null ? '' : String(gifterBadgePreferences.selectedLevel)} disabled={gifterBadgePreferencesBusy || !session || gifterLevel === 0} onChange={(event) => void saveGifterBadgePreferences({ selectedLevel: event.target.value ? Number(event.target.value) : null })}><option value="">Highest earned level</option>{Array.from({ length: gifterLevel }, (_, index) => index + 1).map((level) => <option key={level} value={level}>Level {level}</option>)}</select></label>
             </div>
             <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Progression map</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Reward badges</figcaption></figure></div>
           </section>
@@ -7569,7 +7629,7 @@ function App() {
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
-            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span><strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
+            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{gifter.gifterLevel > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel)} alt={'Gifter level ' + gifter.gifterLevel} /> }<strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
