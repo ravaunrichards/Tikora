@@ -9,7 +9,7 @@ const studio = read('src/GiftAnimationStudio.tsx')
 const wallet = read('src/WalletTopUp.tsx')
 const admin = read('src/AdminCentre.tsx')
 const baseMigration = read('supabase/migrations/20261221004819_phase9_wallet_gift_financial_integrity.sql')
-const migration = read('supabase/migrations/20261223030000_gift_animation_assets.sql')
+const migration = read('supabase/migrations/20261223173000_gift_animation_assets.sql')
 
 assert.match(studio, /admin_save_gift_asset/)
 assert.match(studio, /validHttps/)
