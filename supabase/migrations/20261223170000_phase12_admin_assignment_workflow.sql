@@ -382,10 +382,13 @@ begin
      or p_expires_at > now() + interval '90 days' then
     raise exception 'Department assignments must expire between one hour and 90 days from now';
   end if;
+  perform 1 from auth.users u where u.id = p_user_id for update;
+
   if exists (
     select 1 from public.tikora_admin_role_assignment_requests q
     where q.user_id = p_user_id and q.role_key = p_role_key
-      and q.scope_type = p_scope_type and q.scope_id is not distinct from p_scope_id
+      and q.scope_type = p_scope_type and q.scope_key is not distinct from p_scope_key
+      and q.scope_id is not distinct from p_scope_id
       and q.status = 'pending'
   ) then
     raise exception 'A matching department assignment request is already pending';
@@ -471,13 +474,16 @@ begin
     return jsonb_build_object('status','rejected','assignment_id',null);
   end if;
 
+  perform 1 from auth.users u where u.id = v_request.user_id for update;
+
   if exists (select 1 from public.tikora_admins a where a.user_id = v_request.user_id and a.role = 'super_admin') then
     raise exception 'Target became a legacy Super Admin; department assignment is not applicable';
   end if;
   if exists (
     select 1 from public.tikora_admin_role_assignments a
     where a.user_id = v_request.user_id and a.role_key = v_request.role_key
-      and a.scope_type = v_request.scope_type and a.scope_id is not distinct from v_request.scope_id
+      and a.scope_type = v_request.scope_type and a.scope_key is not distinct from v_request.scope_key
+      and a.scope_id is not distinct from v_request.scope_id
       and a.revoked_at is null and (a.expires_at is null or a.expires_at > now())
   ) then
     raise exception 'An active matching department assignment already exists';
