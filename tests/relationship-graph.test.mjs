@@ -78,3 +78,22 @@ test('relationship request inbox has responsive styling', () => {
   assert.match(profileStyles, /\.relationship-request-row/)
   assert.match(profileStyles, /@media\(max-width:560px\)[\s\S]*\.relationship-request-row/)
 })
+
+
+test('relationship privacy controls persist per authenticated owner and custom lists are owner scoped', () => {
+  assert.match(app, /saveRelationshipPreference/)
+  assert.match(app, /tikora_relationship_preferences/)
+  assert.match(app, /Allow friend requests/)
+  assert.match(app, /Show my followers/)
+  assert.match(app, /Include me in profile suggestions/)
+  assert.match(app, /createFollowList/)
+  assert.match(app, /tikora_follow_list_members/)
+  assert.match(app, /Add to list/)
+})
+
+test('follower analytics are loaded from the server and rendered as daily growth', () => {
+  assert.match(app, /rpc\('get_tikora_follower_growth', \{ p_days: 30 \}\)/)
+  assert.match(app, /Follower growth · 30 days/)
+  assert.match(app, /followerGrowth\.map/)
+  assert.match(migration, /get_tikora_follower_growth/)
+})
