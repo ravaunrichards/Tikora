@@ -50,6 +50,8 @@ Production has 24 Edge Functions, while this repository tree has 23 source entry
 
 ### Supabase advisor findings
 
+A focused read-only review of all seven `anon`-executable SECURITY DEFINER functions found the division-specific League leaderboard `get_tikora_weekly_league_rankings_by_division(text, integer)` returns profile identifiers, names, usernames and avatar URLs without the active-account and private-profile predicates present in the adjacent daily/weekly public ranking RPCs. This is a potential privacy/control gap, not a proven data-exfiltration event. Add the same active-account and `profile_private` protections (or intentionally restrict the RPC to authenticated/authorized callers) in a reviewed migration, then test both anon and authenticated access. No production function or grant was changed during this audit.
+
 - 7 SECURITY DEFINER functions executable by `anon`.
 - 105 SECURITY DEFINER functions executable by `authenticated`.
 - Leaked-password protection disabled.
@@ -102,6 +104,7 @@ Require protected, authenticated end-to-end tests for:
 | P1 | Deployed Edge Function missing from source tree | Recover exact source and establish parity |
 | P1 | 19 services on multiple branches | Define canonical topology and branch/environment map |
 | P1 | SECURITY DEFINER/Auth warnings | Review grants, checks, search_path and leaked-password setting |
+| P1 | Public SECURITY DEFINER League division leaderboard omits private-profile and active-account filters | Review and correct the RPC before treating division rankings as privacy-safe |
 | P1 | RLS/no-policy warnings | Confirm intended service-only grants; do not add broad policies |
 | P1 | Main deployment may lag main branch | Reconcile current production deployment |
 | P2 | FK/index advisor findings | Change only after query-plan/workload review |
