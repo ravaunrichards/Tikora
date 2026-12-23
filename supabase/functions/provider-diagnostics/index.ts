@@ -127,6 +127,220 @@ async function checkRender() {
   }
 }
 
+
+type RenderEnvEntry = { key?: string; value?: string }
+type RenderServiceAudit = {
+  id: string; name: string; type: string; inventoryStatus: string; keyNames: string[];
+  directKeyNames: string[]; groupKeyNames: string[];
+  paypalSandbox: Record<string, unknown>; paypalLive: Record<string, unknown>;
+  livekit: Record<string, unknown>; securityFindings: string[];
+}
+function unwrapRows(payload: any, key: string): any[] {
+  if (!Array.isArray(payload)) return []
+  return payload.map((row) => row?.[key] && typeof row[key] === 'object' ? row[key] : row)
+}
+async function renderGet(url: string, apiKey: string) {
+  return await fetch(url, {
+    headers: { Authorization: 'Bearer ' + apiKey, Accept: 'application/json' },
+    signal: AbortSignal.timeout(12000),
+  })
+}
+async function renderPaged(url: string, apiKey: string): Promise<any[]> {
+  const output: any[] = []
+  let cursor = ''
+  for (let page = 0; page < 10; page++) {
+    const target = new URL(url)
+    target.searchParams.set('limit', '100')
+    if (cursor) target.searchParams.set('cursor', cursor)
+    const response = await renderGet(target.toString(), apiKey)
+    if (!response.ok) throw new Error('Render API returned HTTP ' + response.status + '.')
+    const payload = await response.json()
+    if (!Array.isArray(payload)) break
+    output.push(...payload)
+    const next = payload.length ? payload[payload.length - 1]?.cursor : ''
+    if (!next || payload.length < 100) break
+    cursor = String(next)
+  }
+  return output
+}
+function envKeySet(entries: any[]): Map<string, string> {
+  const result = new Map<string, string>()
+  for (const row of entries) {
+    const item = row?.envVar && typeof row.envVar === 'object' ? row.envVar : row
+    if (typeof item?.key === 'string') result.set(item.key, typeof item.value === 'string' ? item.value : '')
+  }
+  return result
+}
+async function testPayPalForService(env: Map<string, string>, mode: 'sandbox' | 'live') {
+  const prefix = mode === 'sandbox' ? 'PAYPAL_SANDBOX' : 'PAYPAL_LIVE'
+  const base = mode === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'
+  const clientId = env.get(prefix + '_CLIENT_ID') ?? ''
+  const secret = env.get(prefix + '_CLIENT_SECRET') ?? ''
+  const apiBase = (env.get(prefix + '_API_BASE') ?? '').replace(/\/$/, '')
+  const webhookId = env.get(prefix + '_WEBHOOK_ID') ?? ''
+  const anyConfigured = Boolean(clientId || secret || apiBase || webhookId)
+  if (!anyConfigured) return { status: 'not_configured', configured: false, oauthConnected: false, webhookRegistered: false }
+  if (!clientId || !secret || !apiBase) {
+    return { status: 'missing', configured: false, oauthConnected: false, webhookRegistered: false }
+  }
+  if (apiBase !== base) {
+    return { status: 'failed', configured: true, oauthConnected: false, webhookRegistered: false, detail: 'Environment-specific PayPal API endpoint does not match the selected environment.' }
+  }
+  try {
+    const tokenResponse = await fetch(base + '/v1/oauth2/token', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Basic ' + btoa(clientId + ':' + secret),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'grant_type=client_credentials',
+      signal: AbortSignal.timeout(10000),
+    })
+    const token = await tokenResponse.json().catch(() => ({}))
+    if (!tokenResponse.ok || typeof token.access_token !== 'string') {
+      return { status: 'failed', configured: true, oauthConnected: false, webhookRegistered: false, httpStatus: tokenResponse.status }
+    }
+    let webhookRegistered = false
+    let captureEventSubscribed = false
+    if (webhookId) {
+      const webhookResponse = await fetch(base + '/v1/notifications/webhooks/' + encodeURIComponent(webhookId), {
+        headers: { Authorization: 'Bearer ' + token.access_token },
+        signal: AbortSignal.timeout(10000),
+      })
+      if (webhookResponse.ok) {
+        const webhook = await webhookResponse.json().catch(() => ({}))
+        webhookRegistered = webhook.id === webhookId
+        captureEventSubscribed = webhookRegistered && Array.isArray(webhook.event_types) &&
+          webhook.event_types.some((event: { name?: string }) => event.name === 'PAYMENT.CAPTURE.COMPLETED')
+      }
+    }
+    return {
+      status: !webhookId || !webhookRegistered || !captureEventSubscribed ? 'warning' : 'passed',
+      configured: true, oauthConnected: true, webhookIdConfigured: Boolean(webhookId),
+      webhookRegistered, captureEventSubscribed,
+    }
+  } catch {
+    return { status: 'failed', configured: true, oauthConnected: false, webhookRegistered: false }
+  }
+}
+async function testLiveKitForService(env: Map<string, string>) {
+  const url = env.get('LIVEKIT_URL') ?? ''
+  const key = env.get('LIVEKIT_API_KEY') ?? ''
+  const secret = env.get('LIVEKIT_API_SECRET') ?? ''
+  if (!url && !key && !secret) return { status: 'not_configured', configured: false, connected: false }
+  if (!url || !key || !secret) return { status: 'missing', configured: false, connected: false }
+  try {
+    await new RoomServiceClient(liveKitHttpUrl(url), key, secret).listRooms()
+    return { status: 'passed', configured: true, connected: true }
+  } catch {
+    return { status: 'failed', configured: true, connected: false }
+  }
+}
+async function checkRenderInventory() {
+  const apiKey = Deno.env.get('RENDER_API_KEY') ?? ''
+  if (!apiKey || isPlaceholderCredential(apiKey)) {
+    return { status: 'not_tested', message: 'RENDER_API_KEY is not configured in the provider-diagnostics Edge Function.', services: [], total: 0 }
+  }
+  try {
+    const serviceRows = await renderPaged('https://api.render.com/v1/services?includePreviews=false', apiKey)
+    const services = serviceRows.map((row) => row?.service && typeof row.service === 'object' ? row.service : row)
+    const tikora = services.filter((service) => {
+      const repo = typeof service?.repo === 'string' ? service.repo.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() : ''
+      return repo === 'https://github.com/ravaunrichards/tikora'
+    })
+    let groupInventoryAvailable = true
+    const groupRows = await renderPaged('https://api.render.com/v1/env-groups', apiKey).catch(() => { groupInventoryAvailable = false; return [] })
+    const groups = groupRows.map((row) => row?.envGroup && typeof row.envGroup === 'object' ? row.envGroup : row)
+    const groupDetails = await Promise.all(groups.map(async (group) => {
+      if (!group?.id) return null
+      const response = await renderGet('https://api.render.com/v1/env-groups/' + encodeURIComponent(group.id), apiKey)
+      if (!response.ok) return null
+      const detail = await response.json()
+      const links = Array.isArray(detail?.serviceLinks) ? detail.serviceLinks : []
+      const values = envKeySet(Array.isArray(detail?.envVars) ? detail.envVars : [])
+      const keys = [...values.keys()]
+      return { links, keys, values }
+    }))
+    if (groupDetails.some((detail) => detail === null)) groupInventoryAvailable = false
+    const groupKeysByService = new Map<string, Set<string>>()
+    const groupValuesByService = new Map<string, Map<string, string>>()
+    for (const detail of groupDetails) {
+      if (!detail) continue
+      for (const link of detail.links) {
+        if (!link?.id) continue
+        const set = groupKeysByService.get(String(link.id)) ?? new Set<string>()
+        detail.keys.forEach((key: string) => set.add(key))
+        groupKeysByService.set(String(link.id), set)
+        const values = groupValuesByService.get(String(link.id)) ?? new Map<string, string>()
+        detail.values.forEach((value: string, key: string) => values.set(key, value))
+        groupValuesByService.set(String(link.id), values)
+      }
+    }
+    const paypalCache = new Map<string, Promise<any>>()
+    const livekitCache = new Map<string, Promise<any>>()
+    const getPaypal = (env: Map<string, string>, mode: 'sandbox' | 'live') => {
+      const prefix = mode === 'sandbox' ? 'PAYPAL_SANDBOX' : 'PAYPAL_LIVE'
+      const signature = [prefix, env.get(prefix + '_CLIENT_ID') ?? '', env.get(prefix + '_CLIENT_SECRET') ?? '', env.get(prefix + '_API_BASE') ?? '', env.get(prefix + '_WEBHOOK_ID') ?? ''].join('\\u0000')
+      if (!paypalCache.has(signature)) paypalCache.set(signature, testPayPalForService(env, mode))
+      return paypalCache.get(signature)!
+    }
+    const getLiveKit = (env: Map<string, string>) => {
+      const signature = [env.get('LIVEKIT_URL') ?? '', env.get('LIVEKIT_API_KEY') ?? '', env.get('LIVEKIT_API_SECRET') ?? ''].join('\\u0000')
+      if (!livekitCache.has(signature)) livekitCache.set(signature, testLiveKitForService(env))
+      return livekitCache.get(signature)!
+    }
+    const audited: RenderServiceAudit[] = await Promise.all(tikora.map(async (service) => {
+      const id = String(service.id ?? '')
+      const name = String(service.name ?? id)
+      const type = String(service.type ?? service.serviceType ?? 'unknown')
+      let direct = new Map<string, string>()
+      let envRead = true
+      try {
+        const rows = await renderPaged('https://api.render.com/v1/services/' + encodeURIComponent(id) + '/env-vars', apiKey)
+        direct = envKeySet(rows)
+      } catch { envRead = false }
+      const groupKeys = groupKeysByService.get(id) ?? new Set<string>()
+      const combined = new Map<string, string>(groupValuesByService.get(id) ?? [])
+      for (const [key, value] of direct) combined.set(key, value)
+      const allKeys = new Set([...direct.keys(), ...groupKeys])
+      const isStatic = type === 'static_site' || type === 'static'
+      const findings: string[] = []
+      const paypalSecretKeys = ['PAYPAL_SANDBOX_CLIENT_SECRET', 'PAYPAL_LIVE_CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET']
+      if (isStatic && paypalSecretKeys.some((key) => allKeys.has(key))) findings.push('PayPal client secret key is configured on a static site; review and move server-side.')
+      if (isStatic && allKeys.has('LIVEKIT_API_SECRET')) findings.push('LiveKit API secret key is configured on a static site; review and move server-side.')
+      if (isStatic) {
+        const exposedSecretKeys = [...allKeys].filter((key) => /(SECRET|PASSWORD|PRIVATE_KEY|ACCESS_TOKEN|CLIENT_SECRET|SERVICE_ROLE|SERVICE_API_KEY|JWT_SIGNING|MANAGEMENT_API_TOKEN)/i.test(key) && !/(PUBLISHABLE|PUBLIC|ANON)/i.test(key))
+        for (const key of exposedSecretKeys) {
+          if (!findings.some((finding) => finding.includes(key))) findings.push('Potential private credential key ' + key + ' is configured on a static site; verify it is not bundled into public assets.')
+        }
+      }
+      if (!envRead) findings.push('Could not read this service environment inventory.')
+      const applicable = !isStatic
+      const sandbox = applicable ? await getPaypal(combined, 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const live = applicable ? await getPaypal(combined, 'live') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const paypalSandboxResult = sandbox
+      const paypalLiveResult = live
+      const lk = applicable ? await getLiveKit(combined) : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const livekitResult = lk
+      return {
+        id, name, type, inventoryStatus: envRead ? (groupInventoryAvailable ? 'passed' : 'warning') : 'failed', directKeyNames: [...direct.keys()].sort(), groupKeyNames: [...groupKeys].sort(),
+        keyNames: [...allKeys].sort(), paypalSandbox: paypalSandboxResult, paypalLive: paypalLiveResult,
+        livekit: livekitResult, securityFindings: findings,
+      }
+    }))
+    return {
+      status: audited.some((service) => service.securityFindings.length || service.paypalSandbox.status === 'failed' || service.paypalLive.status === 'failed' || service.livekit.status === 'failed') || !groupInventoryAvailable || audited.some((service) => service.inventoryStatus !== 'passed')
+        ? 'warning' : audited.length ? 'passed' : 'not_tested',
+      message: 'Audited all TIKORA repository services returned by Render. Secret values are not included in this response.',
+      total: audited.length, services: audited,
+      scope: 'TIKORA GitHub repository services; direct and linked environment-group keys; PayPal OAuth/webhook and LiveKit server authentication tested using the effective server-side service configuration. Secret values are never returned.',
+      groupInventory: { status: groupInventoryAvailable ? 'passed' : 'warning', groupsDiscovered: groups.length, groupsRead: groupDetails.filter(Boolean).length },
+    }
+  } catch {
+    return { status: 'failed', message: 'Render service/environment inventory could not be completed.', total: 0, services: [] }
+  }
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405)
@@ -154,12 +368,13 @@ Deno.serve(async (request: Request) => {
 
   const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url')
   const appUrl = !appUrlError && typeof configuredAppUrl === 'string' ? configuredAppUrl : ''
-  const [livekit, paypalSandbox, paypalLive, render] = await Promise.all([
-    checkLiveKit(), checkPayPal('sandbox', appUrl), checkPayPal('live', appUrl), checkRender(),
+  const [livekit, paypalSandbox, paypalLive, render, renderInventory] = await Promise.all([
+    checkLiveKit(), checkPayPal('sandbox', appUrl), checkPayPal('live', appUrl), checkRender(), checkRenderInventory(),
   ])
   return json({
     checkedAt: new Date().toISOString(),
     providers: { livekit, paypalSandbox, paypalLive, render },
+    renderInventory,
     android: { status: 'ci_only', detail: 'Android delivery is verified by GitHub Actions, not by this server-side provider probe.' },
   })
 })

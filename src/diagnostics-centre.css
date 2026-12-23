@@ -9,3 +9,11 @@
 .diagnostics-ledger-row span,.diagnostics-ledger-row small{font-size:11px;opacity:.72}
 .diagnostics-ledger-row p{margin:0;font-size:12px;overflow-wrap:anywhere}
 .diagnostics-enterprise-ledger>.diagnostics-safety{margin-top:10px}
+
+.diagnostics-recovery-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.diagnostics-recovery-toolbar button,.diagnostics-recovery-actions button{border:0;border-radius:9px;padding:10px 13px;background:#6855e8;color:white;font-weight:700;cursor:pointer}
+.diagnostics-recovery-toolbar span{font-size:12px;opacity:.75;overflow-wrap:anywhere}
+.diagnostics-recovery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.diagnostics-recovery-actions button:disabled,.diagnostics-recovery-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+
+.diagnostics-recovery-toolbar button+button{background:#16865a}

@@ -20,6 +20,7 @@
   "render-admin-control",
   "livekit-test-session",
   "system-diagnostics",
+  "system-recovery",
   "audio-asset-access",
   "audio-catalog-api"
 ]

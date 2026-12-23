@@ -9,6 +9,7 @@ type SystemIncident = { id: string; title: string; severity: string; status: str
 type RepairPlan = { id: string; title: string; rationale: string; risk_level: string; requires_approval: boolean; approval_status: string; execution_status: string; created_at: string }
 type LiveDiagnosticEvent = { id: string; event_key: string; details: Record<string, unknown>; occurred_at: string }
 type RepairEvent = { id: string; plan_id: string; event_type: string; notes: string; created_at: string }
+type RecoveryService = { id: string; name: string; type: string; suspended: boolean; healthCheck?: { status?: string; message?: string; httpStatus?: number }; latestDeploy: { status: string; createdAt?: string | null } | null; availableRepairs: Array<{ operation: 'resume_service' | 'retry_failed_deployment'; label: string; approvalRequired: boolean }> }
 type ProviderHealth = {
   configured?: boolean; connected?: boolean; oauthConnected?: boolean;
   webhookIdConfigured?: boolean; webhookRegistered?: boolean;
@@ -82,7 +83,7 @@ async function invokeSystemCare(action: 'run' | 'incidents') {
   return payload
 }
 
-export default function DiagnosticsCentre() {
+export default function DiagnosticsCentre({ canRecover = false }: { canRecover?: boolean } = {}) {
   const [checks, setChecks] = useState<Check[]>([])
   const [running, setRunning] = useState(false)
   const [lastRun, setLastRun] = useState<string | null>(null)
@@ -92,6 +93,78 @@ export default function DiagnosticsCentre() {
   const [repairPlans, setRepairPlans] = useState<RepairPlan[]>([])
   const [liveEvents, setLiveEvents] = useState<LiveDiagnosticEvent[]>([])
   const [repairEvents, setRepairEvents] = useState<RepairEvent[]>([])
+  const [recoveryServices, setRecoveryServices] = useState<RecoveryService[]>([])
+  const [recoveryBusy, setRecoveryBusy] = useState(false)
+  const [recoveryMessage, setRecoveryMessage] = useState('Inspect Render to find TIKORA services with a specific, supported recovery action.')
+
+  async function inspectRecoveries() {
+    if (!supabase || !canRecover) return
+    setRecoveryBusy(true)
+    setRecoveryMessage('Inspecting TIKORA Render services and latest deployment states…')
+    try {
+      const { data, error } = await supabase.functions.invoke('system-recovery', { body: { action: 'inspect' } })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.error || 'Recovery inventory could not be loaded.')
+      setRecoveryServices((data.services ?? []) as RecoveryService[])
+      setRecoveryMessage((data.services?.length ?? 0) + ' TIKORA service(s) inspected. Only individually confirmed suspended services or failed deployments are offered for recovery.')
+    } catch (cause) {
+      setRecoveryMessage(safeMessage(cause))
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }
+
+  async function repairAllEligible() {
+    if (!supabase || !canRecover || recoveryBusy) return
+    const eligible = recoveryServices.reduce((count, service) => count + service.availableRepairs.length, 0)
+    if (!eligible) {
+      setRecoveryMessage('No currently eligible Render recovery actions were found. Inspect the service inventory again after a new diagnostic run.')
+      return
+    }
+    const approved = window.confirm('Approve batch recovery for ' + eligible + ' currently eligible TIKORA Render action(s)? Each service will be re-checked immediately before its operation. Only suspended services will be resumed and deployments confirmed failed will be retried. Each operation is recorded separately.')
+    if (!approved) return
+    setRecoveryBusy(true)
+    setRecoveryMessage('Running one-click recovery across currently eligible TIKORA services…')
+    try {
+      const { data, error } = await supabase.functions.invoke('system-recovery', {
+        body: { action: 'execute_all', confirmation: 'RECOVER_ALL' },
+      })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.error || 'Batch recovery did not complete.')
+      setRecoveryMessage('Batch complete: ' + data.accepted + ' accepted, ' + data.skipped + ' skipped, ' + data.failed + ' failed. Re-run diagnostics and confirm each service health check before declaring recovery complete.' + (data.truncated ? ' The recovery batch was capped at 50 services; inspect and repeat for remaining services.' : ''))
+      setRecoveryBusy(false)
+      await inspectRecoveries()
+      await runDiagnostics()
+    } catch (cause) {
+      setRecoveryMessage(safeMessage(cause))
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }
+
+  async function executeRecovery(service: RecoveryService, operation: 'resume_service' | 'retry_failed_deployment') {
+    if (!supabase || !canRecover || recoveryBusy) return
+    const label = operation === 'resume_service' ? 'resume this suspended service' : 'retry this failed deployment'
+    const approved = window.confirm('Approve recovery for ' + service.name + '?\n\nThis will ' + label + ' on Render. No credentials, database records or user data will be changed. The operation will be recorded in the Admin audit log.')
+    if (!approved) return
+    setRecoveryBusy(true)
+    setRecoveryMessage('Executing approved recovery for ' + service.name + '…')
+    try {
+      const { data, error } = await supabase.functions.invoke('system-recovery', {
+        body: { action: 'execute', serviceId: service.id, operation, confirmation: 'RECOVER' },
+      })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.error || 'Render did not accept the recovery operation.')
+      setRecoveryMessage(data.verificationNote || 'Recovery request accepted. Run verification after the provider finishes.')
+      setRecoveryBusy(false)
+      await inspectRecoveries()
+      await runDiagnostics()
+    } catch (cause) {
+      setRecoveryMessage(safeMessage(cause))
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }
 
   async function runDiagnostics() {
     if (running) return
@@ -328,6 +401,40 @@ export default function DiagnosticsCentre() {
       </article>)}
       {!checks.length && <div className="diagnostics-empty">No diagnostic results yet. Run diagnostics to begin.</div>}
     </div>
+    <section className="diagnostics-enterprise-ledger" aria-label="System recovery and repair operations">
+      <div className="diagnostics-section-heading">
+        <h3>System recovery & repair operations</h3>
+        <p>Live Render inventory with action-specific safeguards. Every operation requires Super Admin authorization and is recorded.</p>
+      </div>
+      <div className="diagnostics-recovery-toolbar">
+        {canRecover
+          ? <>
+              <button type="button" onClick={() => void inspectRecoveries()} disabled={recoveryBusy}>{recoveryBusy ? 'Working…' : 'Inspect recovery options'}</button>
+              {recoveryServices.some(service => service.availableRepairs.length > 0) && <button type="button" onClick={() => void repairAllEligible()} disabled={recoveryBusy}>{recoveryBusy ? 'Recovering…' : 'Repair all eligible'}</button>}
+            </>
+          : <span>Super Admin authorization is required to execute recovery operations.</span>}
+        <span role="status">{recoveryMessage}</span>
+      </div>
+      <div className="diagnostics-list">
+        {recoveryServices.map(service => <article className="diagnostics-check" key={service.id}>
+          <div className="diagnostics-check-top">
+            <strong>{service.name}</strong>
+            <span className={`diagnostics-status ${service.suspended ? 'warning' : 'passed'}`}>{service.suspended ? 'suspended' : 'not suspended'}</span>
+          </div>
+          <p>{service.type} · Latest deployment: {service.latestDeploy?.status ?? 'not available'} · Health check: {service.healthCheck?.status ?? 'not tested'}</p>
+          {service.healthCheck?.message && <small>{service.healthCheck.message}{service.healthCheck.httpStatus ? ' (HTTP ' + service.healthCheck.httpStatus + ')' : ''}</small>}
+          {service.availableRepairs.length
+            ? <div className="diagnostics-recovery-actions">
+                {service.availableRepairs.map(repair => canRecover
+                  ? <button type="button" key={repair.operation} disabled={recoveryBusy} onClick={() => void executeRecovery(service, repair.operation)}>{recoveryBusy ? 'Working…' : repair.label}</button>
+                  : <span key={repair.operation}>{repair.label} · Super Admin only</span>)}
+              </div>
+            : <small>No approved automatic Render repair is indicated by the current service state.</small>}
+        </article>)}
+        {!recoveryServices.length && <div className="diagnostics-empty">Inspect recovery options to load live TIKORA service states.</div>}
+      </div>
+      <p className="diagnostics-safety"><strong>Recovery boundaries:</strong> the executor only resumes a service confirmed suspended or retries a deployment confirmed failed. It will not rotate credentials, invent environment values, mutate the database, stop live broadcasts, delete data, or automatically restart every service.</p>
+    </section>
     <section className="diagnostics-enterprise-ledger" aria-label="Enterprise incident and repair ledger">
       <div className="diagnostics-section-heading">
         <h3>Incident & repair management</h3>
@@ -352,7 +459,7 @@ export default function DiagnosticsCentre() {
                 <strong>{plan.title}</strong>
                 <span>{plan.risk_level} risk · {plan.approval_status} · {plan.execution_status}</span>
                 <p>{plan.rationale}</p>
-                <small>{plan.requires_approval ? 'Explicit approval required.' : 'Approval not required.'} Repair execution is not enabled by this release.</small>
+                <small>{plan.requires_approval ? 'Explicit approval required.' : 'Approval not required.'} Execute only through a supported, action-specific recovery workflow.</small>
               </div>)
             : <p>No repair proposals are waiting for review.</p>}
         </article>
@@ -377,7 +484,7 @@ export default function DiagnosticsCentre() {
             : <p>Client lifecycle evidence will appear after a signed-in Go Live attempt.</p>}
         </article>
       </div>
-      <p className="diagnostics-safety"><strong>Repair execution is locked.</strong> Proposed actions are recorded for review only. Service restarts, credential rotation, production database changes, security-sensitive changes and rollbacks require a separately authorized, action-specific workflow.</p>
+      <p className="diagnostics-safety"><strong>Unimplemented repair proposals remain locked.</strong> The live Render recovery panel above executes only the two supported, revalidated operations. Other repair proposals require their own verified and audited executor before they can be run.</p>
     </section>
     <aside className="diagnostics-safety"><strong>Safety boundaries</strong><p>These checks do not restart services, change settings, modify database records, alter permissions, or perform payment operations. A failed check is based on an attempted operation and its returned error; skipped checks are reported as warnings. Use the dedicated provider controls and approved deployment workflow for changes requiring elevated access.</p></aside>
   </section>

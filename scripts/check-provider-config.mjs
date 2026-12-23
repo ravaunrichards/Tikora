@@ -14,8 +14,10 @@ const livekitCleanup = readFileSync(new URL('../supabase/functions/cleanup-stale
 const livekitRecording = readFileSync(new URL('../supabase/functions/livekit-recording/index.ts', import.meta.url), 'utf8')
 const livekitWebhook = readFileSync(new URL('../supabase/functions/livekit-recording-webhook/index.ts', import.meta.url), 'utf8')
 const livekitAdmin = readFileSync(new URL('../supabase/functions/livekit-admin-control/index.ts', import.meta.url), 'utf8')
+const providerDiagnostics = readFileSync(new URL('../supabase/functions/provider-diagnostics/index.ts', import.meta.url), 'utf8')
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
+assert.match(providerDiagnostics, /(SERVICE_ROLE|SERVICE_API_KEY|JWT_SIGNING|MANAGEMENT_API_TOKEN)/, 'Static-site inventory must flag privileged service credentials and signing tokens.')
 // Service-role selector is an authorization label, not a credential. Scan
 // actual secret-bearing names while explicitly excluding that non-secret field.
 const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) =>
