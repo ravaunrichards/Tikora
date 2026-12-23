@@ -97,7 +97,7 @@ export default function GiftAnimationStudio() {
       p_status: draft.status,
     })
     if (saveError) setError(saveError.message)
-    else { setNotice('Gift asset saved and financial/admin audit entry recorded.'); reset(); await load() }
+    else { reset(); await load(); setNotice('Gift asset saved and financial audit entry recorded.') }
     setBusy(false)
   }
 
