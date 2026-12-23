@@ -1,35 +1,12 @@
--- Administrator-managed gift animation assets.
--- Financial ledgers and gift coin charging remain unchanged.
-
+-- Harden the existing administrator gift animation asset registry.
+-- The base table and RPC were introduced by phase 9; do not recreate them.
 begin;
 
-create table if not exists public.gift_assets (
-  id uuid primary key default gen_random_uuid(),
-  gift_id text not null references public.gifts(id) on update cascade on delete restrict,
-  asset_type text not null check (asset_type in ('2d', '3d', 'cinematic', 'fullscreen')),
-  asset_url text not null check (asset_url ~ '^https://[^[:space:]]+$'),
-  preview_url text check (preview_url is null or preview_url ~ '^https://[^[:space:]]+$'),
-  animation_config jsonb not null default '{}'::jsonb
-    check (jsonb_typeof(animation_config) = 'object'),
-  status text not null default 'draft'
-    check (status in ('draft', 'published', 'archived')),
-  created_by uuid references auth.users(id) on delete set null,
-  updated_by uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
+alter table public.gift_assets
+  add column if not exists updated_by uuid references public.profiles(id) on delete set null;
 
 create index if not exists gift_assets_gift_status_idx
   on public.gift_assets(gift_id, status, updated_at desc);
-
-alter table public.gift_assets enable row level security;
-revoke all on public.gift_assets from public, anon, authenticated;
-grant select on public.gift_assets to authenticated;
-
-drop policy if exists "Tikora administrators can read gift animation assets" on public.gift_assets;
-create policy "Tikora administrators can read gift animation assets"
-on public.gift_assets for select to authenticated
-using ((select public.is_tikora_admin()));
 
 create or replace function public.admin_save_gift_asset(
   p_id uuid,
@@ -44,7 +21,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-set row_security = off
+set row_security = 'off'
 as $$
 declare
   v_id uuid;
@@ -101,11 +78,10 @@ begin
     if v_id is null then raise exception 'Gift animation asset not found'; end if;
   end if;
 
-  insert into public.tikora_admin_audit_log(actor_user_id, action, target_user_id, details)
+  insert into public.wallet_financial_audit(actor_user_id, action, details)
   values (
     auth.uid(),
     case when p_id is null then 'gift_asset_created' else 'gift_asset_updated' end,
-    null,
     jsonb_build_object(
       'gift_asset_id', v_id,
       'gift_id', v_gift_id,
