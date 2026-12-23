@@ -15,6 +15,7 @@ import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
+import GiftAnimationStudio from './GiftAnimationStudio'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -54,7 +55,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -216,6 +217,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'payments' as const, label: 'Payment Merchants' },
     ] : []),
     { id: 'wallet', label: 'Wallet & coins' },
+    { id: 'gift-studio', label: 'Gift Animation Studio' },
     ...(role === 'super_admin' ? [{ id: 'promotional-gifts' as const, label: 'Promotional Coins & Gifts' }] : []),
   ]
 
@@ -296,6 +298,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
     {tab === 'payments' && role === 'super_admin' && <PaymentMerchantAdmin />}
+    {tab === 'gift-studio' && <GiftAnimationStudio />}
     {tab === 'promotional-gifts' && <AdminPromotionalGifts />}
     {tab === 'verification' && <VerificationAdmin />}
   </section>
