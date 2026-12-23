@@ -2015,7 +2015,7 @@ function App() {
       cancelled = true
       void apiClient.removeChannel(channel)
     }
-  }, [activeRoom?.id, session?.user.id])
+  }, [activeRoom?.id, session?.user.id, gifterBadgePreferences.showInLive, gifterBadgePreferences.selectedLevel])
 
   // Viewer watch-time is recorded through capped server heartbeats, never by client-supplied totals.
   useEffect(() => {
