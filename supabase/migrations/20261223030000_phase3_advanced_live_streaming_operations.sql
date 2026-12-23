@@ -630,16 +630,26 @@ declare v_room_id uuid; v_host_id uuid; v_affected integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_action not in ('remove','pin','unpin') then raise exception 'Unsupported moderation action'; end if;
-  select m.room_id,r.host_id into v_room_id,v_host_id
+  select m.room_id into v_room_id
   from public.live_chat_messages m
-  join public.live_rooms r on r.id = m.room_id
-  where m.id = p_message_id and r.status = 'live' and m.deleted_at is null
-  for update of m;
+  where m.id = p_message_id and m.deleted_at is null;
   if v_room_id is null then raise exception 'LIVE chat message not found'; end if;
+
+  -- Serialize room-level pin state before taking the message-row lock.
+  perform 1 from public.live_rooms
+  where id = v_room_id and status = 'live'
+  for update;
+  if not found then raise exception 'LIVE room is not active'; end if;
+
+  select host_id into v_host_id from public.live_rooms where id = v_room_id;
   if v_host_id <> auth.uid() and not public.is_tikora_live_moderator(v_room_id,auth.uid()) then
     raise exception 'Only the LIVE host or an appointed moderator can moderate chat';
   end if;
-  perform 1 from public.live_rooms where id = v_room_id for update;
+
+  perform 1 from public.live_chat_messages
+  where id = p_message_id and room_id = v_room_id and deleted_at is null
+  for update;
+  if not found then raise exception 'LIVE chat message not found'; end if;
   if p_action = 'pin' then
     update public.live_chat_messages set is_pinned = false
     where room_id = v_room_id and is_pinned = true and id <> p_message_id and deleted_at is null;
