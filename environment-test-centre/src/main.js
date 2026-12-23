@@ -37,7 +37,10 @@ function keyStatus(key) {
     if (!c) return 'not_tested'
     return c.connected === true || c.status === 'passed' ? 'passed' : c.configured === false || c.status === 'warning' ? 'missing' : 'failed'
   }
-  if (key.startsWith('LIVEKIT_') || key === 'VITE_LIVEKIT_URL') return 'not_tested'
+  if (key.startsWith('LIVEKIT_') || key === 'VITE_LIVEKIT_URL') {
+    const services = state.provider?.renderInventory?.services || []
+    return services.some(service => (service.keyNames || []).includes(key)) ? 'configured' : 'not_tested'
+  }
   if (key.startsWith('PAYPAL_SANDBOX_')) {
     const c = p.paypalSandbox
     if (!c) return 'not_tested'
@@ -56,6 +59,8 @@ function keyStatus(key) {
     const c = p.render || sys.find(x => x.key === 'render_api_and_health')
     return c?.connected === true || c?.status === 'passed' ? 'passed' : c?.configured === false || c?.status === 'warning' ? 'missing' : c ? 'failed' : 'not_tested'
   }
+  const inventoryServices = state.provider?.renderInventory?.services || []
+  if (inventoryServices.some(service => (service.keyNames || []).includes(key))) return 'configured'
   return 'not_tested'
 }
 function render() {
@@ -94,6 +99,7 @@ function render() {
             <div class="inventory-summary"><span>${services.length} services audited</span><span>${passed} provider pass results</span><span>${failed} provider failures</span><span>${findings} security findings</span></div>
             ${services.map(s => `<details class="service-audit"><summary><span><b>${esc(s.name)}</b><small>${esc(s.type)} · ${(s.keyNames||[]).length} environment keys</small></span><span class="service-status">${statusPill(s.inventoryStatus === 'failed' ? 'failed' : s.inventoryStatus !== 'passed' || s.securityFindings?.length ? 'warning' : 'configured')}</span></summary>
               <div class="service-provider-grid">
+                <div><small>Service reachability</small>${statusPill(s.serviceHealth?.status || 'not_tested')}<small>${esc(s.serviceHealth?.reason || '')}</small></div>
                 <div><small>PayPal Sandbox</small>${statusPill(s.paypalSandbox?.status || 'not_tested')}</div>
                 <div><small>PayPal Live</small>${statusPill(s.paypalLive?.status || 'not_tested')}</div>
                 <div><small>LiveKit</small>${statusPill(s.livekit?.status || 'not_tested')}</div>
@@ -112,7 +118,7 @@ function render() {
         <input id="filter" class="search" placeholder="Search key names…" value="${esc(state.filter)}" />
         ${filtered.map(g=>`<div class="keygroup"><h3>${esc(g.name)} <span>${g.keys.length} keys</span></h3>${g.keys.map(k=>`<div class="keyrow"><code>${esc(k)}</code><div>${statusPill(keyStatus(k))}</div></div>`).join('')}</div>`).join('')}
       </section>
-      <section class="panel note"><div class="noteicon">i</div><div><b>Important: honest test coverage</b><p>This centre inventories direct and linked environment key names for TIKORA Render repository services and tests PayPal OAuth and LiveKit server credentials when their values are available directly to the protected Edge Function. Linked environment-group values are not fetched for provider authentication in this version; those rows are marked NOT TESTED rather than failed. Secret values are never displayed. GitHub Actions secrets and Supabase Edge Function secrets remain separate scopes. Those require separate provider-side checks. Browser-safe public Supabase settings are used only for this app's connection; private credentials are never requested or printed.</p></div></section>
+      <section class="panel note"><div class="noteicon">i</div><div><b>Important: honest test coverage</b><p>This centre inventories direct and linked environment key names, probes each TIKORA Render service URL, and tests PayPal OAuth/webhooks and LiveKit server authentication using effective server-side configuration where supported. Static-site provider-auth probes are marked NOT APPLICABLE, not NOT TESTED. GitHub Actions secrets and Supabase Edge Function secrets remain separate scopes and require separate provider-side checks. Key inventory means CONFIGURED, not authenticated. Secret values are never displayed.</p></div></section>
       <footer>TIKORA Environment Test Centre <span>·</span> Independent test service <span>·</span> No production credentials modified</footer>
     </main>`
   const login = document.querySelector('#login')
