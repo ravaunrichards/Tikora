@@ -4,10 +4,10 @@
   "sourceRepository": "ravaunrichards/Tikora",
   "description": "Local product assets migrated from the temporary reference intake. Original source labels and paths are retained for provenance; files are stored locally for production use.",
   "totals": {
-    "total": 75,
-    "bytes": 2845672,
+    "total": 74,
+    "bytes": 2844799,
     "collections": {
-      "avatars": 2,
+      "avatars": 1,
       "badges": 63,
       "gifts": 1,
       "layouts": 9
@@ -853,20 +853,6 @@
       "publicUrl": "/assets/library/avatars/enigma-avatar.png",
       "rawUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/avatars/enigma-avatar.png",
       "htmlUrl": "https://github.com/ravaunrichards/Tikora/blob/main/public/assets/library/avatars/enigma-avatar.png"
-    },
-    {
-      "source": "Tikora Native Assets",
-      "originalSource": "Temporary-Reference",
-      "originalPath": "default profile avatar/default-profile-avatar-3d.svg",
-      "path": "assets/library/avatars/default-profile-avatar-3d.svg",
-      "name": "Default 3D profile avatar",
-      "category": "Native product asset",
-      "collection": "avatars",
-      "extension": "svg",
-      "bytes": 873,
-      "publicUrl": "/assets/library/avatars/default-profile-avatar-3d.svg",
-      "rawUrl": "https://raw.githubusercontent.com/ravaunrichards/Tikora/main/public/assets/library/avatars/default-profile-avatar-3d.svg",
-      "htmlUrl": "https://github.com/ravaunrichards/Tikora/blob/main/public/assets/library/avatars/default-profile-avatar-3d.svg"
     },
     {
       "source": "Tikora Native Assets",
