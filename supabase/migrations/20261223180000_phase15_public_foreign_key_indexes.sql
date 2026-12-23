@@ -46,7 +46,14 @@ begin
       where i.indrelid = c.conrelid
         and i.indisvalid
         and i.indisready
-        and (i.indkey::smallint[])[0:cardinality(c.conkey)-1] = c.conkey
+        and i.indpred is null
+        and i.indexprs is null
+        and i.indnkeyatts >= cardinality(c.conkey)
+        and array(
+          select i.indkey[position]::smallint
+          from generate_series(0, cardinality(c.conkey) - 1) as position
+          order by position
+        ) = c.conkey
     );
 
   if v_unindexed_public_fk_count > 0 then
