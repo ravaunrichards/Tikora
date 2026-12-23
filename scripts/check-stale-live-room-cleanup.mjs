@@ -23,7 +23,7 @@ assert.match(edge, /const lastSeen = room\.last_host_seen_at \?\? room\.started_
 assert.match(edge, /absentForMs < HOST_ABSENCE_GRACE_MS/)
 assert.match(edge, /livekit_room_missing_after_host_grace/)
 assert.doesNotMatch(edge, /let shouldEnd = !providerRoomNames\.has/,
-  'A missing LiveKit room must not bypass the five-minute reconnect grace period.')
+  'A missing LiveKit room must not bypass the ten-minute reconnect grace period.')
 assert.match(migration, /last_host_seen_at/)
 assert.match(schedulerMigration, /tikora-cleanup-stale-live-rooms/)
 assert.match(schedulerMigration, /\* \* \* \* \*/)
