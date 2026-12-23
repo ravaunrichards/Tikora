@@ -8,6 +8,9 @@ export const openApiDocument = {
   servers: [{ url: 'https://tikora-systemcare.onrender.com' }],
   tags: [{ name: 'Diagnostics' }, { name: 'Health' }],
   paths: {
+    '/openapi.json': {
+      get: { summary: 'Retrieve this OpenAPI 3.1 specification', responses: { '200': { description: 'OpenAPI document.', content: { 'application/json': { schema: { type: 'object' } } } } } },
+    },
     '/health': {
       get: {
         tags: ['Health'],
