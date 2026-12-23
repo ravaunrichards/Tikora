@@ -42,9 +42,17 @@ The Phase 11 dashboard currently uses:
 
 The Phase 11 UI correctly labels these as gross gift coins/activity, not cash earnings or withdrawable money. The underlying gift ledger records gross gift coins and settlement status; it does not, by itself, establish a creator cash conversion rate or payable cash balance.
 
-## LIVE audience analytics boundary
+## Creator-owned aggregate analytics implementation
 
-The repository includes LIVE viewer activity foundations (including `live_room_viewer_activity`) and gift events. Before displaying creator-level LIVE unique viewers, watch minutes, peak concurrent viewers or retention, inspect the complete table definitions, policies, write/heartbeat semantics and cleanup lifecycle. Do not infer peak concurrency from a current viewer count or sum room-level counts as unique people.
+Migration `20261223100000_phase11_creator_analytics_reporting.sql` adds two authenticated aggregate-only RPCs:
+- `get_tikora_creator_post_analytics(days)` returns daily published-post counts, accepted view events, daily unique post viewers, watch seconds, likes, comments and reposts for posts owned by `auth.uid()`. The requested window is clamped to 1–90 days.
+- `get_tikora_creator_live_analytics(days)` returns daily host LIVE session counts, viewer sessions (one viewer per room) and watch seconds for rooms owned by `auth.uid()`. The requested window is clamped to 1–90 days.
+
+Both functions are `SECURITY DEFINER` with an empty search path and `row_security = off`, require the authenticated caller identity, accept no arbitrary creator/user ID, revoke execution from `PUBLIC` and `anon`, and grant execution only to `authenticated`. The LIVE viewer-activity table remains service-role-only; no viewer identities are returned.
+
+The Creator Centre now requests these reports for the last 30 days and presents aggregate counts and watch hours. If the migration is not deployed, the UI explicitly reports that analytics are unavailable instead of displaying fabricated zeros.
+
+**Known limitations:** post unique viewers are daily unique counts and must not be summed as unique people over the full period. LIVE viewer sessions count one viewer per room and can count the same person across different rooms. The source schema does not provide historical peak concurrent viewer counts or demographic/geographic attributes; these are not displayed. LIVE history depends on retained `live_rooms` and activity rows.
 
 ## Not confirmed as operational by this review
 
@@ -62,8 +70,8 @@ Keep those programme states unavailable until their real data sources, authoriza
 ## Safe next implementation sequence
 
 1. Integrate Creator Centre with the existing Publishing Studio; do not duplicate publishing or scheduling.
-2. Add a creator-owned aggregate analytics RPC for posts, after reviewing current RLS, indexes and event semantics. Return explicit date windows and distinguish unique viewers, view events, watch time, likes, comments and reposts.
-3. Review LIVE viewer activity write semantics and privacy thresholds before adding LIVE audience analytics.
-4. Add focused authorization tests proving one creator cannot retrieve another creator's metrics and that arbitrary user IDs cannot be supplied to bypass ownership.
+2. Review the new aggregate RPCs against a disposable Supabase database, including ownership isolation and function grants.
+3. Add database-level authorization tests proving one creator cannot retrieve another creator's metrics.
+4. Add genuine audience demographics and peak LIVE concurrency only after the platform collects those signals with appropriate consent, retention and privacy controls.
 5. Reconcile the documented production migration-history state and obtain a reviewed release plan before applying any hosted schema change.
 6. Keep the PR draft until typecheck, build, focused tests, RLS/security tests and end-to-end checks pass.
