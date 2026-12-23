@@ -4538,6 +4538,22 @@ export type Database = {
           week_start: string
         }[]
       }
+      get_tikora_live_scheduled_broadcasts: {
+        Args: { p_limit?: number }
+        Returns: {
+          avatar_url: string | null
+          category: string
+          cover_path: string | null
+          description: string
+          display_name: string
+          host_id: string
+          reminder_set: boolean
+          schedule_id: string
+          scheduled_at: string
+          title: string
+          username: string
+        }[]
+      }
       get_tikora_live_top_viewers: {
         Args: { p_limit?: number; p_room_id: string }
         Returns: {
@@ -4814,6 +4830,10 @@ export type Database = {
       }
       set_tikora_live_participant_team: {
         Args: { p_room_id: string; p_team: string }
+        Returns: boolean
+      }
+      set_tikora_live_schedule_reminder: {
+        Args: { p_enabled?: boolean; p_schedule_id: string }
         Returns: boolean
       }
       set_tikora_multi_guest_layout: {
