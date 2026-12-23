@@ -69,20 +69,44 @@ function isUnauthorized(error: unknown): boolean {
   return context?.status === 401
 }
 
+function isRetryableLiveKitTokenError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { context?: { status?: number }; message?: string; name?: string }
+  const status = value.context?.status
+  if (status === 404 || status === 408 || status === 425 || status === 429 || (status !== undefined && status >= 500)) return true
+  if (status === 401 || status === 403 || status === 400) return false
+  return /fetch|network|timeout|temporarily unavailable|connection reset/i.test(
+    (value.message ?? '') + ' ' + (value.name ?? ''),
+  )
+}
+
 async function invokeFunction<T>(functionName: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   let accessToken = await getAccessToken()
-  let result = await supabase.functions.invoke<T>(functionName, {
+  const invoke = (token: string) => supabase!.functions.invoke<T>(functionName, {
     body: body as Record<string, unknown>,
-    headers: { ...extraHeaders, Authorization: 'Bearer ' + accessToken },
+    headers: { ...extraHeaders, Authorization: 'Bearer ' + token },
   })
+  let result = await invoke(accessToken)
   if (result.error && isUnauthorized(result.error)) {
     accessToken = await getAccessToken(true, accessToken)
-    result = await supabase.functions.invoke<T>(functionName, {
-      body: body as Record<string, unknown>,
-      headers: { ...extraHeaders, Authorization: 'Bearer ' + accessToken },
-    })
+    result = await invoke(accessToken)
   }
+
+  // Token issuance is safe to retry: it signs a short-lived room token and
+  // does not create a second database room. Recover from brief Edge/API
+  // propagation and network faults without replaying unrelated mutations.
+  if (functionName === 'livekit-token') {
+    for (let attempt = 0; result.error && attempt < 2 && isRetryableLiveKitTokenError(result.error); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 350 : 900))
+      result = await invoke(accessToken)
+      if (result.error && isUnauthorized(result.error)) {
+        accessToken = await getAccessToken(true, accessToken)
+        result = await invoke(accessToken)
+      }
+    }
+  }
+
   if (result.error) throw new Error(result.error.message || 'Tikora request failed.')
   return result.data as T
 }
