@@ -5,7 +5,7 @@ const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts'
 const migration = readFileSync('supabase/migrations/20261219135912_live_room_automatic_cleanup.sql', 'utf8')
 const schedulerMigration = readFileSync('supabase/migrations/20261220081500_tikora_cleanup_private_header.sql', 'utf8')
 
-assert.match(edge, /HOST_ABSENCE_GRACE_MS = 5 \* 60 \* 1000/)
+assert.match(edge, /HOST_ABSENCE_GRACE_MS = 10 \* 60 \* 1000/)
 assert.match(edge, /verify_tikora_live_room_cleanup_secret/)
 assert.match(edge, /livekit\.listRooms\(\)/)
 assert.match(edge, /livekit\.listParticipants\(room\.room_name\)/)
