@@ -3895,6 +3895,7 @@ export type Database = {
           reviewed_by: string | null
           role_key: string
           scope_id: string | null
+          scope_key: string | null
           scope_type: string
           status: string
           user_id: string
@@ -3913,12 +3914,13 @@ export type Database = {
           revocation_reason: string | null
           role_key: string
           scope_id: string | null
+          scope_key: string | null
           scope_type: string
           user_id: string
         }[]
       }
       admin_request_role_assignment: {
-        Args: { p_expires_at: string; p_reason: string; p_role_key: string; p_scope_id: string | null; p_scope_type: string; p_user_id: string }
+        Args: { p_expires_at: string; p_reason: string; p_role_key: string; p_scope_id: string | null; p_scope_key: string | null; p_scope_type: string; p_user_id: string }
         Returns: string
       }
       admin_review_role_assignment_request: {
