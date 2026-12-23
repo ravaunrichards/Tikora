@@ -23,3 +23,8 @@
 .recovery-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .recovery-actions button{padding:8px 10px;font-size:11px}
 @media(max-width:700px){.recovery-service{align-items:flex-start;flex-direction:column}.recovery-actions{justify-content:flex-start}.recovery-actions button{width:100%}}
+
+.recovery-header-actions{display:flex;gap:8px;flex-wrap:wrap}
+.recovery-header-actions .secondary{background:transparent;border:1px solid #40516c;color:#c5d2e4}
+.recovery-header-actions .primary{background:#16865a;border:1px solid #16865a;color:#fff}
+.recovery-header-actions button:disabled{opacity:.45;cursor:not-allowed}
