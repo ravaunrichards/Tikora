@@ -53,7 +53,7 @@ type Report = {
   created_at: string
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
-type AdminAccessAssignment = { permission_key: string; effect: 'grant' | 'deny'; scope_type: 'global' | 'queue' | 'resource'; scope_id: string | null; role_key: string; allowed_scope_types: string[] }
+type AdminAccessAssignment = { permission_key: string; effect: 'grant' | 'deny'; scope_type: 'global' | 'queue' | 'resource'; scope_id: string | null; scope_key: string | null; role_key: string; allowed_scope_types: string[] }
 type AdminAccessContext = { user_id: string; is_legacy_admin: boolean; is_super_admin: boolean; permission_assignments: AdminAccessAssignment[] }
 
 type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments'
@@ -257,7 +257,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
         <StatCard label="Administrators" value={dashboard?.admins ?? 0} detail="Assigned admin accounts" />
       </div>
       <div className="admin-note"><strong>Financial integrity</strong><span>Wallet coin totals are shown for oversight only. Direct balance edits are intentionally not exposed here; all coin movements must use audited, transaction-safe payment and ledger workflows.</span></div>
-      <section className="admin-note" aria-labelledby="admin-permissions-heading"><strong id="admin-permissions-heading">Department permission context</strong><span>Server-reported assignments for this signed-in administrator. These labels are informational; every protected operation must still be authorised by its backend endpoint.</span>{accessContext?.permission_assignments?.length ? <ul>{accessContext.permission_assignments.map((assignment, index) => <li key={assignment.permission_key + ':' + assignment.scope_type + ':' + (assignment.scope_id ?? 'global') + ':' + assignment.effect + ':' + index}><code>{assignment.permission_key}</code> — {assignment.effect}, {assignment.scope_type}{assignment.scope_id ? ' scope' : ''}{assignment.role_key ? ' · ' + assignment.role_key : ''}</li>)}</ul> : <small>No department assignments are currently active for this account.</small>}</section>
+      <section className="admin-note" aria-labelledby="admin-permissions-heading"><strong id="admin-permissions-heading">Department permission context</strong><span>Server-reported assignments for this signed-in administrator. These labels are informational; every protected operation must still be authorised by its backend endpoint.</span>{accessContext?.permission_assignments?.length ? <ul>{accessContext.permission_assignments.map((assignment, index) => <li key={assignment.permission_key + ':' + assignment.scope_type + ':' + (assignment.scope_id ?? 'global') + ':' + assignment.effect + ':' + index}><code>{assignment.permission_key}</code> — {assignment.effect}, {assignment.scope_type}{assignment.scope_key ? ' · ' + assignment.scope_key : ''}{assignment.scope_id ? ' scope' : ''}{assignment.role_key ? ' · ' + assignment.role_key : ''}</li>)}</ul> : <small>No department assignments are currently active for this account.</small>}</section>
     </div>}
 
     {tab === 'accounts' && <div className="admin-content">
