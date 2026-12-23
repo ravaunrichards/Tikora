@@ -316,7 +316,11 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       {['For You','Following','Friends','Explore','Trending'].includes(tab) && (
         <div className="discovery-feed">
           {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)
-            : !loading && <div className="discovery-empty"><strong>{tab === 'Following' ? 'Your Following feed is quiet' : tab === 'Friends' ? 'No mutual-friend posts yet' : 'No published posts to rank yet'}</strong><p>Only real, published Tikora posts appear here. No sample content or fabricated engagement is inserted.</p></div>}
+            : !loading && <div className="discovery-empty">
+              <strong>{error ? 'Your feed could not be loaded' : tab === 'Following' ? 'Your Following feed is quiet' : tab === 'Friends' ? 'No mutual-friend posts yet' : 'No published posts to rank yet'}</strong>
+              <p>{error ? 'Check your connection and try loading the feed again.' : 'Only real, published Tikora posts appear here. No sample content or fabricated engagement is inserted.'}</p>
+              {error && activeFeedKind && <button type="button" className="discovery-load-more" onClick={() => void loadFeed(activeFeedKind)}>Retry feed</button>}
+            </div>}
           {feedRows.length > 0 && hasMoreFeed && <button
             ref={feedLoadMoreRef}
             className="discovery-load-more"
