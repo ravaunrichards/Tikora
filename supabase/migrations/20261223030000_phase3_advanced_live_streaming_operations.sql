@@ -143,6 +143,39 @@ create index if not exists live_chat_messages_moderation_idx
   on public.live_chat_messages(room_id, created_at desc)
   where deleted_at is null;
 
+create table if not exists public.live_chat_moderation_events (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.live_rooms(id) on delete cascade,
+  message_id uuid not null references public.live_chat_messages(id) on delete cascade,
+  action text not null check (action in ('remove','pin','unpin')),
+  actor_id uuid not null references public.profiles(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists live_chat_moderation_events_room_idx
+  on public.live_chat_moderation_events(room_id, created_at desc);
+
+alter table public.live_chat_moderation_events enable row level security;
+revoke all on public.live_chat_moderation_events from public, anon, authenticated;
+grant select on public.live_chat_moderation_events to authenticated;
+
+drop policy if exists "LIVE chat moderation events are visible to room viewers" on public.live_chat_moderation_events;
+create policy "LIVE chat moderation events are visible to room viewers"
+  on public.live_chat_moderation_events for select to authenticated
+  using (public.can_view_tikora_live_room(room_id));
+
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    begin
+      execute 'alter publication supabase_realtime add table public.live_chat_moderation_events';
+    exception
+      when duplicate_object then null;
+    end;
+  end if;
+end;
+$;
+
 create unique index if not exists live_chat_one_pinned_message_per_room_idx
   on public.live_chat_messages(room_id)
   where is_pinned = true and deleted_at is null;
@@ -593,31 +626,39 @@ security definer
 set search_path = ''
 set row_security = off
 as $$
-declare v_room_id uuid; v_host_id uuid;
+declare v_room_id uuid; v_host_id uuid; v_affected integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_action not in ('remove','pin','unpin') then raise exception 'Unsupported moderation action'; end if;
   select m.room_id,r.host_id into v_room_id,v_host_id
   from public.live_chat_messages m
   join public.live_rooms r on r.id = m.room_id
-  where m.id = p_message_id and r.status = 'live'
+  where m.id = p_message_id and r.status = 'live' and m.deleted_at is null
   for update of m;
   if v_room_id is null then raise exception 'LIVE chat message not found'; end if;
   if v_host_id <> auth.uid() and not public.is_tikora_live_moderator(v_room_id,auth.uid()) then
     raise exception 'Only the LIVE host or an appointed moderator can moderate chat';
   end if;
+  perform 1 from public.live_rooms where id = v_room_id for update;
   if p_action = 'pin' then
     update public.live_chat_messages set is_pinned = false
     where room_id = v_room_id and is_pinned = true and id <> p_message_id and deleted_at is null;
     update public.live_chat_messages set is_pinned = true
     where id = p_message_id and deleted_at is null;
   elsif p_action = 'unpin' then
-    update public.live_chat_messages set is_pinned = false where id = p_message_id;
+    update public.live_chat_messages set is_pinned = false
+    where id = p_message_id and deleted_at is null;
   else
     update public.live_chat_messages
     set deleted_at = now(), deleted_by = auth.uid(), is_pinned = false
     where id = p_message_id and deleted_at is null;
   end if;
+  get diagnostics v_affected = row_count;
+  if v_affected <> 1 then raise exception 'LIVE chat message could not be moderated'; end if;
+
+  insert into public.live_chat_moderation_events(room_id,message_id,action,actor_id)
+  values (v_room_id,p_message_id,p_action,auth.uid());
+
   return true;
 end;
 $$;
