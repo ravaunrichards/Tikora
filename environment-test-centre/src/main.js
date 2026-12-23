@@ -92,7 +92,7 @@ function render() {
           const findings = services.reduce((n,s) => n + (s.securityFindings?.length || 0), 0)
           return `<section class="panel"><div class="sectionhead"><div><span class="eyebrow">ALL-SERVICE AUDIT</span><h2>Render services & provider configuration</h2><p class="muted">${esc(audit.message || '')} ${services.length} services included.</p></div><span class="subtle">${esc(audit.status || 'not_tested').toUpperCase()}</span></div>
             <div class="inventory-summary"><span>${services.length} services audited</span><span>${passed} provider pass results</span><span>${failed} provider failures</span><span>${findings} security findings</span></div>
-            ${services.map(s => `<details class="service-audit"><summary><span><b>${esc(s.name)}</b><small>${esc(s.type)} · ${(s.keyNames||[]).length} environment keys</small></span><span class="service-status">${statusPill(s.inventoryStatus === 'failed' ? 'failed' : s.inventoryStatus !== 'passed' || s.securityFindings?.length ? 'warning' : 'passed')}</span></summary>
+            ${services.map(s => `<details class="service-audit"><summary><span><b>${esc(s.name)}</b><small>${esc(s.type)} · ${(s.keyNames||[]).length} environment keys</small></span><span class="service-status">${statusPill(s.inventoryStatus === 'failed' ? 'failed' : s.inventoryStatus !== 'passed' || s.securityFindings?.length ? 'warning' : 'configured')}</span></summary>
               <div class="service-provider-grid">
                 <div><small>PayPal Sandbox</small>${statusPill(s.paypalSandbox?.status || 'not_tested')}</div>
                 <div><small>PayPal Live</small>${statusPill(s.paypalLive?.status || 'not_tested')}</div>
