@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
 import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
-const HOST_ABSENCE_GRACE_MS = 5 * 60 * 1000
+const HOST_ABSENCE_GRACE_MS = 10 * 60 * 1000
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -105,7 +105,8 @@ Deno.serve(async (request: Request) => {
         }
       }
 
-      const hostConnected = (participants ?? []).some((participant) => participant.identity === room.host_id)
+      const connectedParticipants = participants ?? []
+      const hostConnected = connectedParticipants.some((participant) => participant.identity === room.host_id)
       if (hostConnected) {
         hostsSeen++
         const { error } = await admin.from('live_rooms')
@@ -113,6 +114,13 @@ Deno.serve(async (request: Request) => {
           .eq('id', room.id)
           .eq('status', 'live')
         if (error) failures.push(room.room_name)
+        continue
+      }
+      // A broadcast remains active while ANY participant is connected. Do not
+      // delete the room or end its database record merely because the host
+      // temporarily disconnected while co-hosts/viewers are still present.
+      if (connectedParticipants.length > 0) {
+        console.info('Preserving Tikora LIVE room while participants remain connected:', room.room_name, connectedParticipants.length)
         continue
       }
     }
