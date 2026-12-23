@@ -148,7 +148,7 @@ async function repairAllEligible(){
   if(!supabase || !state.session || state.recoveryBusy) return
   const eligible=(state.recovery?.services||[]).reduce((count,service)=>count+(service.availableRepairs||[]).length,0)
   if(!eligible){state.recovery={...(state.recovery||{}),message:'No currently eligible recovery actions were found.'};render();return}
-  if(!window.confirm(\`Approve batch recovery for \${eligible} currently eligible TIKORA Render action(s)? Each service will be re-checked immediately before its operation. Only suspended services will be resumed and deployments confirmed failed will be retried. Each operation is audited separately.\`)) return
+  if(!window.confirm(`Approve batch recovery for ${eligible} currently eligible TIKORA Render action(s)? Each service will be re-checked immediately before its operation. Only suspended services will be resumed and deployments confirmed failed will be retried. Each operation is audited separately.`)) return
   state.recoveryBusy=true
   state.recovery={...(state.recovery||{}),message:'Running one-click recovery across eligible TIKORA services…'}
   render()
@@ -156,7 +156,7 @@ async function repairAllEligible(){
     const {data,error}=await supabase.functions.invoke('system-recovery',{body:{action:'execute_all',confirmation:'RECOVER_ALL'}})
     if(error) throw error
     if(!data?.ok) throw new Error(data?.error || 'Batch recovery did not complete.')
-    state.recovery={...(state.recovery||{}),message:\`Batch complete: \${data.accepted} accepted, \${data.skipped} skipped, \${data.failed} failed. Re-run diagnostics and confirm each health check before declaring recovery complete.\${data.truncated?' The batch was capped at 50 services; inspect and repeat for remaining services.':''}\`}
+    state.recovery={...(state.recovery||{}),message:`Batch complete: ${data.accepted} accepted, ${data.skipped} skipped, ${data.failed} failed. Re-run diagnostics and confirm each health check before declaring recovery complete.${data.truncated?' The batch was capped at 50 services; inspect and repeat for remaining services.':''}`}
     state.recoveryBusy=false
     await inspectRecovery()
     await runTests()
