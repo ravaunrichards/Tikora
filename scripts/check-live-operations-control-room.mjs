@@ -69,7 +69,7 @@ assert.ok(migration.includes('as $function$\ndeclare\n  v_schedule public.live_b
 assert.ok(migration.includes('end;\n$function$;'), 'Scheduled LIVE link function must close its SQL delimiter')
 assert.ok(migration.includes('do $moderation_publication$') && migration.includes('$moderation_publication$;'), 'Realtime publication setup must have a valid DO-block delimiter')
 assert.ok(!migration.includes('do $\nbegin'), 'Migration must not contain a truncated DO-block delimiter')
-assert.ok(!/^as \$/m.test(migration), 'Migration must not contain truncated function-body delimiters')
+assert.ok(!/^as \$(?:\\s|$)/m.test(migration), 'Migration must not contain truncated function-body delimiters')
 assert.ok(migration.includes('v_active_count >= (case when v_is_pro then 20 else 5 end) then'), 'LIVE PRO schedule quota CASE expression must be parenthesized for PostgreSQL')
 assert.ok(!migration.includes('after insert or update of last_heartbeat_at'), 'PostgreSQL heartbeat triggers must separate INSERT and UPDATE OF events')
 assert.ok(migration.includes("v_schedule.audience in ('public','followers')"), 'Private scheduled LIVE must not notify all followers when going live')
