@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const stage = readFileSync(new URL('../src/TikoraLiveVideoStage.tsx', import.meta.url), 'utf8')
 
 test('unexpected terminal LiveKit disconnect starts bounded automatic recovery', () => {
   assert.match(app, /const onDisconnected = \(reason\?: unknown\) =>/)
