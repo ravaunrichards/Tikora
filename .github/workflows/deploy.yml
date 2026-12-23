@@ -200,7 +200,7 @@ jobs:
             echo "- Tested commit: \`$TARGET_SHA\`"
             if [ "${{ steps.scope.outputs.deploy }}" = "true" ]; then
               echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
-              echo "- Supabase: approved functions in `supabase/functions/deploy-manifest.json` deployed if the Supabase step passed."
+              printf '%s\n' '- Supabase: approved functions in supabase/functions/deploy-manifest.json deployed if the Supabase step passed.'
             else
               echo "- Production deployment: not run because no production runtime changes were detected or a deployment preflight did not pass."
             fi
