@@ -223,8 +223,9 @@ set search_path = ''
 set row_security = off
 as $$
   select exists (
-    select 1 from public.live_pro_accounts a
-    where a.user_id = coalesce(p_user_id, auth.uid())
+    select 1 from public.user_badges ub
+    where ub.user_id = coalesce(p_user_id, auth.uid())
+      and ub.badge_id = 'live_pro'
   );
 $$;
 
