@@ -180,3 +180,7 @@ The current delivery branch is synchronized with the latest `main` baseline befo
 - The CI source assertion was updated to verify the new destination geometry used by the transition renderer.
 
 The migration remains source-only pending disposable migration replay and production migration-lineage review. No hosted database, provider credentials or production services are modified by this checkpoint.
+
+### Discovery engagement slice
+
+The DiscoveryHub For You, Following, Friends, Explore, Trending and Search cards now expose authenticated Like, Save/Bookmark, Repost, Share and Comment actions. Viewer reaction/bookmark/repost state is hydrated in three batched queries per page rather than issuing one set of requests per card. Mutations persist through the existing Supabase tables and rely on their RLS policies; visible counts/state update only after successful writes. Comment text is limited to 2,000 characters, and the action controls have narrow-screen styling. Regression coverage is in `tests/discovery-feed-actions.test.mjs`.
