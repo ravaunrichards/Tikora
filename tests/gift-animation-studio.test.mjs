@@ -16,6 +16,8 @@ test('Gift Animation Studio uses the existing protected gift asset RPC', () => {
   assert.match(studio, /p_animation_config/)
   assert.match(studio, /p_status/)
   assert.match(studio, /gift_assets/)
+  assert.match(studio, /<LiveGiftEffect/)
+  assert.match(studio, /LIVE renderer preview/)
   assert.match(admin, /GiftAnimationStudio/)
   assert.match(admin, /gift-studio/)
   assert.match(baseMigration, /create table if not exists public\.gift_assets/)
