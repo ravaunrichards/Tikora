@@ -211,3 +211,6 @@ The existing Admin Centre's Super Admin-only Administrator Access section now in
 The UI offers only currently supported global/resource scope combinations. Resource types are role-filtered, and the backend independently validates the role/resource combination. Global grants are limited to the read-only auditor and infrastructure operator templates. Queue scope remains disabled pending a trusted queue registry. Legacy admin-role management remains separate and unchanged.
 
 The generic Admin Centre security regression now recognizes the intentionally distinct target-resource permission check for `admin_list_account_profiles`; it still requires legacy admin or Super Admin checks for other administrative RPCs. Static tests cover two-person approval, self-approval rejection, bounded expiry, typed resource scopes, audit outcomes, row locking, revocation, authenticated-only RPC execution and the Super Admin UI contracts.
+
+
+Assignment requests and approvals also re-check that the target account is active and the role template remains active and compatible with the typed resource scope. This prevents a pending request from being approved after the target becomes restricted or its role policy changes.
