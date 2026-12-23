@@ -114,7 +114,7 @@ function render() {
           </section>`
         })() : ''}
         <section class="panel recovery-panel">
-          <div class="sectionhead"><div><span class="eyebrow">ACTIONABLE RECOVERY</span><h2>Repair & recovery operations</h2><p class="muted">Inspect live TIKORA Render service states. Supported repairs require explicit Super Admin approval and are audited.</p></div><button id="recovery-inspect" class="primary" ${state.recoveryBusy?'disabled':''}>${state.recoveryBusy?'Working…':'Inspect recovery options'}</button></div>
+          <div class="sectionhead"><div><span class="eyebrow">ACTIONABLE RECOVERY</span><h2>Repair & recovery operations</h2><p class="muted">Inspect live TIKORA Render service states. Supported repairs require explicit Super Admin approval and are audited.</p></div><div class="recovery-header-actions"><button id="recovery-inspect" class="secondary" ${state.recoveryBusy?'disabled':''}>${state.recoveryBusy?'Working…':'Inspect recovery options'}</button>${(state.recovery?.services||[]).some(service=>(service.availableRepairs||[]).length>0)?'<button id="recovery-all" class="primary" '+(state.recoveryBusy?'disabled':'')+'>'+(state.recoveryBusy?'Recovering…':'Repair all eligible')+'</button>':''}</div></div>
           <p class="muted" role="status">${esc(state.recovery?.message || 'No recovery inventory loaded yet.')}</p>
           ${(state.recovery?.services || []).map(service => `<div class="recovery-service"><div><b>${esc(service.name)}</b><small>${esc(service.type)} · Latest deployment: ${esc(service.latestDeploy?.status || 'not available')} · Health: ${esc(service.healthCheck?.status || 'not tested')} · ${service.suspended?'Suspended':'Not suspended'}</small></div>
             <div class="recovery-actions">${(service.availableRepairs || []).map(repair => `<button class="secondary recovery-action" data-recovery-id="${esc(service.id)}" data-recovery-operation="${esc(repair.operation)}" ${state.recoveryBusy?'disabled':''}>${esc(repair.label)}</button>`).join('') || '<span class="subtle">No supported repair indicated</span>'}</div>
@@ -140,8 +140,32 @@ function render() {
   document.querySelector('#signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();state.session=null;state.provider=null;state.system=null;render()})
   document.querySelector('#run')?.addEventListener('click',runTests)
   document.querySelector('#recovery-inspect')?.addEventListener('click',inspectRecovery)
+  document.querySelector('#recovery-all')?.addEventListener('click',repairAllEligible)
   document.querySelectorAll('.recovery-action').forEach(button => button.addEventListener('click', () => executeRecovery(button.dataset.recoveryId, button.dataset.recoveryOperation)))
   document.querySelector('#filter')?.addEventListener('input',e=>{state.filter=e.target.value;const pos=e.target.selectionStart;render();const el=document.querySelector('#filter');el.focus();el.setSelectionRange(pos,pos)})
+}
+async function repairAllEligible(){
+  if(!supabase || !state.session || state.recoveryBusy) return
+  const eligible=(state.recovery?.services||[]).reduce((count,service)=>count+(service.availableRepairs||[]).length,0)
+  if(!eligible){state.recovery={...(state.recovery||{}),message:'No currently eligible recovery actions were found.'};render();return}
+  if(!window.confirm(\`Approve batch recovery for \${eligible} currently eligible TIKORA Render action(s)? Each service will be re-checked immediately before its operation. Only suspended services will be resumed and deployments confirmed failed will be retried. Each operation is audited separately.\`)) return
+  state.recoveryBusy=true
+  state.recovery={...(state.recovery||{}),message:'Running one-click recovery across eligible TIKORA services…'}
+  render()
+  try{
+    const {data,error}=await supabase.functions.invoke('system-recovery',{body:{action:'execute_all',confirmation:'RECOVER_ALL'}})
+    if(error) throw error
+    if(!data?.ok) throw new Error(data?.error || 'Batch recovery did not complete.')
+    state.recovery={...(state.recovery||{}),message:\`Batch complete: \${data.accepted} accepted, \${data.skipped} skipped, \${data.failed} failed. Re-run diagnostics and confirm each health check before declaring recovery complete.\${data.truncated?' The batch was capped at 50 services; inspect and repeat for remaining services.':''}\`}
+    state.recoveryBusy=false
+    await inspectRecovery()
+    await runTests()
+  }catch(e){
+    state.recovery={...(state.recovery||{}),message:e instanceof Error?e.message:'Batch recovery failed.'}
+  }finally{
+    state.recoveryBusy=false
+    render()
+  }
 }
 async function inspectRecovery(){
   if(!supabase || !state.session || state.recoveryBusy) return
