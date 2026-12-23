@@ -1,6 +1,193 @@
 begin;
 
 -- Phase 12B.4: audited, two-person department assignment workflow.
+-- Resource identifiers are typed so UUID collisions across domains cannot
+-- accidentally carry permissions from one department into another.
+alter table public.tikora_admin_permission_catalog
+  add column if not exists scope_key text not null default 'global';
+
+update public.tikora_admin_permission_catalog
+set scope_key = case permission_key
+  when 'accounts.profile.read' then 'account'
+  when 'moderation.case.read' then 'moderation_case'
+  when 'moderation.case.decide' then 'moderation_case'
+  when 'reports.case.read' then 'report'
+  when 'reports.case.update' then 'report'
+  when 'live.room.read' then 'live_room'
+  when 'live.room.moderate' then 'live_room'
+  when 'verification.case.read' then 'verification_case'
+  when 'verification.case.review' then 'verification_case'
+  when 'creator.profile.read' then 'creator_profile'
+  when 'wallet.transaction.read' then 'wallet_transaction'
+  when 'payments.transaction.read' then 'payment_transaction'
+  when 'refund.case.propose' then 'refund_case'
+  when 'payout.case.read' then 'payout_case'
+  when 'security.case.read' then 'security_case'
+  when 'security.case.update' then 'security_case'
+  when 'audit.event.read' then 'audit_event'
+  else 'global'
+end;
+
+alter table public.tikora_admin_role_assignments
+  add column if not exists scope_key text;
+
+alter table public.tikora_admin_role_assignments
+  drop constraint if exists tikora_admin_assignment_scope_shape;
+alter table public.tikora_admin_role_assignments
+  add constraint tikora_admin_assignment_scope_shape check (
+    (scope_type = 'global' and scope_id is null and scope_key is null)
+    or (scope_type = 'resource' and scope_id is not null and scope_key in (
+      'account','moderation_case','report','live_room','verification_case',
+      'creator_profile','wallet_transaction','payment_transaction','refund_case',
+      'payout_case','security_case','audit_event'
+    ))
+  );
+
+create or replace function public.tikora_admin_has_permission(
+  p_permission_key text,
+  p_scope_type text default 'global',
+  p_scope_id uuid default null
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $
+  select
+    auth.uid() is not null
+    and p_permission_key is not null
+    and p_scope_type in ('global','queue','resource')
+    and ((p_scope_type = 'global' and p_scope_id is null)
+      or (p_scope_type in ('queue','resource') and p_scope_id is not null))
+    and exists (
+      select 1 from public.tikora_admin_permission_catalog pc
+      where pc.permission_key = p_permission_key
+        and p_scope_type = any(pc.allowed_scope_types)
+    )
+    and (
+      exists (
+        select 1 from public.tikora_admins a
+        where a.user_id = auth.uid() and a.role = 'super_admin'
+      )
+      or (
+        exists (
+          select 1
+          from public.tikora_admin_role_assignments a
+          join public.tikora_admin_role_catalog rc on rc.role_key = a.role_key and rc.is_active
+          join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
+          join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
+          where a.user_id = auth.uid()
+            and a.revoked_at is null
+            and (a.expires_at is null or a.expires_at > now())
+            and rp.permission_key = p_permission_key
+            and rp.effect = 'grant'
+            and (
+              a.scope_type = 'global'
+              or (a.scope_type = p_scope_type and a.scope_id = p_scope_id
+                and a.scope_key = pc.scope_key)
+            )
+        )
+        and not exists (
+          select 1
+          from public.tikora_admin_role_assignments a
+          join public.tikora_admin_role_catalog rc on rc.role_key = a.role_key and rc.is_active
+          join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
+          join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
+          where a.user_id = auth.uid()
+            and a.revoked_at is null
+            and (a.expires_at is null or a.expires_at > now())
+            and rp.permission_key = p_permission_key
+            and rp.effect = 'deny'
+            and (
+              a.scope_type = 'global'
+              or (a.scope_type = p_scope_type and a.scope_id = p_scope_id
+                and a.scope_key = pc.scope_key)
+            )
+        )
+      )
+    );
+$;
+
+create or replace function public.admin_get_access_context()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_is_super_admin boolean := false;
+  v_is_legacy_admin boolean := false;
+  v_permissions jsonb := '[]'::jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select exists (
+    select 1 from public.tikora_admins a
+    where a.user_id = v_user_id and a.role = 'super_admin'
+  ) into v_is_super_admin;
+
+  select exists (
+    select 1 from public.tikora_admins a
+    where a.user_id = v_user_id and a.role in ('admin','super_admin')
+  ) into v_is_legacy_admin;
+
+  if v_is_super_admin then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'permission_key', pc.permission_key,
+      'effect', 'grant',
+      'scope_type', 'global',
+      'scope_id', null,
+      'scope_key', pc.scope_key,
+      'role_key', 'super_admin',
+      'allowed_scope_types', to_jsonb(pc.allowed_scope_types)
+    ) order by pc.permission_key), '[]'::jsonb)
+    into v_permissions
+    from public.tikora_admin_permission_catalog pc;
+  else
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'permission_key', grants.permission_key,
+      'effect', grants.effect,
+      'scope_type', grants.scope_type,
+      'scope_id', grants.scope_id,
+      'scope_key', grants.scope_key,
+      'role_key', grants.role_key,
+      'allowed_scope_types', to_jsonb(grants.allowed_scope_types)
+    ) order by grants.permission_key, grants.scope_type, grants.scope_id, grants.effect), '[]'::jsonb)
+    into v_permissions
+    from (
+      select distinct pc.permission_key, a.scope_type, a.scope_id, a.scope_key,
+        a.role_key, rp.effect, pc.allowed_scope_types
+      from public.tikora_admin_role_assignments a
+      join public.tikora_admin_role_catalog rc on rc.role_key = a.role_key and rc.is_active
+      join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
+      join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
+      where a.user_id = v_user_id
+        and a.revoked_at is null
+        and (a.expires_at is null or a.expires_at > now())
+        and (
+          a.scope_type = 'global'
+          or (a.scope_type = 'resource' and a.scope_key = pc.scope_key
+            and 'resource' = any(pc.allowed_scope_types))
+        )
+    ) grants;
+  end if;
+
+  return jsonb_build_object(
+    'user_id', v_user_id,
+    'is_legacy_admin', v_is_legacy_admin,
+    'is_super_admin', v_is_super_admin,
+    'permission_assignments', v_permissions
+  );
+end;
+$;
+
 -- Department grants are temporary, approved by a different Super Admin,
 -- and never writable directly by browser clients.
 
@@ -9,6 +196,7 @@ create table if not exists public.tikora_admin_role_assignment_requests (
   user_id uuid not null references auth.users(id) on delete cascade,
   role_key text not null references public.tikora_admin_role_catalog(role_key),
   scope_type text not null check (scope_type in ('global','resource')),
+  scope_key text,
   scope_id uuid,
   requested_by uuid not null references auth.users(id),
   requested_at timestamptz not null default now(),
@@ -21,8 +209,12 @@ create table if not exists public.tikora_admin_role_assignment_requests (
   review_reason text,
   assignment_id uuid references public.tikora_admin_role_assignments(id),
   constraint tikora_admin_assignment_request_scope_shape check (
-    (scope_type = 'global' and scope_id is null)
-    or (scope_type = 'resource' and scope_id is not null)
+    (scope_type = 'global' and scope_id is null and scope_key is null)
+    or (scope_type = 'resource' and scope_id is not null and scope_key in (
+      'account','moderation_case','report','live_room','verification_case',
+      'creator_profile','wallet_transaction','payment_transaction','refund_case',
+      'payout_case','security_case','audit_event'
+    ))
   ),
   constraint tikora_admin_assignment_request_review_shape check (
     (status = 'pending' and reviewed_by is null and reviewed_at is null and review_reason is null and assignment_id is null)
@@ -48,6 +240,7 @@ returns table (
   role_key text,
   scope_type text,
   scope_id uuid,
+  scope_key text,
   reason text,
   requested_by uuid,
   requested_at timestamptz,
@@ -75,7 +268,7 @@ begin
     raise exception 'Invalid assignment request status filter';
   end if;
   return query
-  select q.id, q.user_id, q.role_key, q.scope_type, q.scope_id, q.reason,
+  select q.id, q.user_id, q.role_key, q.scope_type, q.scope_id, q.scope_key, q.reason,
     q.requested_by, q.requested_at, q.requested_expires_at, q.status,
     q.reviewed_by, q.reviewed_at, q.review_reason, q.assignment_id
   from public.tikora_admin_role_assignment_requests q
@@ -92,6 +285,7 @@ returns table (
   role_key text,
   scope_type text,
   scope_id uuid,
+  scope_key text,
   reason text,
   granted_by uuid,
   created_at timestamptz,
@@ -114,7 +308,7 @@ begin
     raise exception 'Super Admin authorization required' using errcode = '42501';
   end if;
   return query
-  select a.id, a.user_id, a.role_key, a.scope_type, a.scope_id, a.reason,
+  select a.id, a.user_id, a.role_key, a.scope_type, a.scope_id, a.scope_key, a.reason,
     a.granted_by, a.created_at, a.expires_at, a.revoked_at, a.revoked_by, a.revocation_reason
   from public.tikora_admin_role_assignments a
   where p_user_id is null or a.user_id = p_user_id
@@ -127,6 +321,7 @@ create or replace function public.admin_request_role_assignment(
   p_user_id uuid,
   p_role_key text,
   p_scope_type text,
+  p_scope_key text,
   p_scope_id uuid,
   p_reason text,
   p_expires_at timestamptz
@@ -164,17 +359,21 @@ begin
     raise exception 'Unknown or inactive department role';
   end if;
   if p_scope_type is null or p_scope_type not in ('global','resource')
-     or (p_scope_type = 'global' and p_scope_id is not null)
-     or (p_scope_type = 'resource' and p_scope_id is null) then
+     or (p_scope_type = 'global' and (p_scope_id is not null or p_scope_key is not null))
+     or (p_scope_type = 'resource' and (p_scope_id is null or p_scope_key is null)) then
     raise exception 'Only valid global or resource scopes are currently supported; queue scopes remain disabled pending a trusted queue registry';
   end if;
   if p_scope_type = 'resource' and not exists (
     select 1
     from public.tikora_admin_role_permissions rp
     join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
-    where rp.role_key = p_role_key and p_scope_type = any(pc.allowed_scope_types)
+    where rp.role_key = p_role_key and pc.scope_key = p_scope_key
+      and p_scope_type = any(pc.allowed_scope_types)
   ) then
-    raise exception 'This role has no permissions compatible with resource scope';
+    raise exception 'This role has no permissions compatible with the requested resource type';
+  end if;
+  if p_scope_type = 'global' and p_role_key not in ('read_only_auditor','infrastructure_operator') then
+    raise exception 'Global assignment is restricted to read-only audit and infrastructure health roles';
   end if;
   if nullif(btrim(coalesce(p_reason,'')), '') is null or char_length(p_reason) > 500 then
     raise exception 'A reason of 1 to 500 characters is required';
@@ -193,15 +392,15 @@ begin
   end if;
 
   insert into public.tikora_admin_role_assignment_requests(
-    user_id, role_key, scope_type, scope_id, requested_by, reason, requested_expires_at
+    user_id, role_key, scope_type, scope_key, scope_id, requested_by, reason, requested_expires_at
   ) values (
-    p_user_id, p_role_key, p_scope_type, p_scope_id, v_actor, btrim(p_reason), p_expires_at
+    p_user_id, p_role_key, p_scope_type, p_scope_key, p_scope_id, v_actor, btrim(p_reason), p_expires_at
   ) returning id into v_request_id;
 
   insert into public.tikora_admin_audit_log(actor_user_id, action, target_user_id, target_record_id, details)
   values (
     v_actor, 'admin_role_assignment_requested', p_user_id, v_request_id,
-    jsonb_build_object('role_key', p_role_key, 'scope_type', p_scope_type, 'scope_id', p_scope_id,
+    jsonb_build_object('role_key', p_role_key, 'scope_type', p_scope_type, 'scope_key', p_scope_key, 'scope_id', p_scope_id,
       'reason', btrim(p_reason), 'expires_at', p_expires_at)
   );
 
@@ -285,9 +484,9 @@ begin
   end if;
 
   insert into public.tikora_admin_role_assignments(
-    user_id, role_key, scope_type, scope_id, granted_by, reason, expires_at
+    user_id, role_key, scope_type, scope_key, scope_id, granted_by, reason, expires_at
   ) values (
-    v_request.user_id, v_request.role_key, v_request.scope_type, v_request.scope_id,
+    v_request.user_id, v_request.role_key, v_request.scope_type, v_request.scope_key, v_request.scope_id,
     v_actor, v_request.reason, v_request.requested_expires_at
   ) returning id into v_assignment_id;
 
@@ -299,7 +498,7 @@ begin
   insert into public.tikora_admin_audit_log(actor_user_id, action, target_user_id, target_record_id, details)
   values(v_actor, 'admin_role_assignment_granted', v_request.user_id, v_assignment_id,
     jsonb_build_object('request_id', p_request_id, 'role_key', v_request.role_key,
-      'scope_type', v_request.scope_type, 'scope_id', v_request.scope_id,
+      'scope_type', v_request.scope_type, 'scope_key', v_request.scope_key, 'scope_id', v_request.scope_id,
       'requested_by', v_request.requested_by, 'reason', v_request.reason,
       'expires_at', v_request.requested_expires_at));
 
@@ -347,7 +546,7 @@ begin
   insert into public.tikora_admin_audit_log(actor_user_id, action, target_user_id, target_record_id, details)
   values(v_actor, 'admin_role_assignment_revoked', v_assignment.user_id, p_assignment_id,
     jsonb_build_object('role_key', v_assignment.role_key, 'scope_type', v_assignment.scope_type,
-      'scope_id', v_assignment.scope_id, 'original_grantor', v_assignment.granted_by,
+      'scope_key', v_assignment.scope_key, 'scope_id', v_assignment.scope_id, 'original_grantor', v_assignment.granted_by,
       'original_reason', v_assignment.reason, 'revocation_reason', v_reason));
   return true;
 end;
@@ -355,7 +554,7 @@ $$;
 
 revoke all on function public.admin_list_role_assignment_requests(text) from public, anon;
 revoke all on function public.admin_list_role_assignments(uuid) from public, anon;
-revoke all on function public.admin_request_role_assignment(uuid,text,text,uuid,text,timestamptz) from public, anon;
+revoke all on function public.admin_request_role_assignment(uuid,text,text,text,uuid,text,timestamptz) from public, anon;
 revoke all on function public.admin_review_role_assignment_request(uuid,text,text) from public, anon;
 revoke all on function public.admin_revoke_role_assignment(uuid,text) from public, anon;
 grant execute on function public.admin_list_role_assignment_requests(text) to authenticated;
