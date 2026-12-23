@@ -355,6 +355,9 @@ begin
   if not exists (select 1 from auth.users u where u.id = p_user_id) then
     raise exception 'Target account does not exist';
   end if;
+  if exists (select 1 from public.account_lifecycle l where l.user_id = p_user_id and l.status <> 'active') then
+    raise exception 'Department access cannot be requested for a restricted account';
+  end if;
   if exists (select 1 from public.tikora_admins a where a.user_id = p_user_id and a.role = 'super_admin') then
     raise exception 'Legacy Super Admin accounts cannot receive department assignments';
   end if;
@@ -484,6 +487,20 @@ begin
 
   if exists (select 1 from public.tikora_admins a where a.user_id = v_request.user_id and a.role = 'super_admin') then
     raise exception 'Target became a legacy Super Admin; department assignment is not applicable';
+  end if;
+  if exists (select 1 from public.account_lifecycle l where l.user_id = v_request.user_id and l.status <> 'active') then
+    raise exception 'Target account is restricted; department assignment cannot be approved';
+  end if;
+  if not exists (select 1 from public.tikora_admin_role_catalog r where r.role_key = v_request.role_key and r.is_active) then
+    raise exception 'Requested department role is no longer active';
+  end if;
+  if v_request.scope_type = 'resource' and not exists (
+    select 1 from public.tikora_admin_role_permissions rp
+    join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
+    where rp.role_key = v_request.role_key and pc.scope_key = v_request.scope_key
+      and 'resource' = any(pc.allowed_scope_types)
+  ) then
+    raise exception 'Requested role no longer supports the approved resource scope';
   end if;
   if exists (
     select 1 from public.tikora_admin_role_assignments a
