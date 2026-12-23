@@ -3601,62 +3601,130 @@ function App() {
         followers: '—',
         category: 'Creator',
       }
-      const roomName = 'tikora-' + liveUser.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
-      const { data: roomRecord, error: insertError } = await supabase
+      // Every Render static frontend shares this Supabase project. Reuse an
+      // already-active host room instead of creating a second room that would
+      // collide with live_rooms_one_live_room_per_host_idx. This also lets a
+      // host reopen Tikora from another frontend and recover the same LIVE.
+      const roomFields = 'id, room_name, title, mode, audience, multi_guest_layout, cohost_format, cohost_enabled, video_quality, comments_enabled, replay_enabled, gifts_enabled, started_at'
+      const { data: existingLiveRoom, error: existingLiveRoomError } = await supabase
         .from('live_rooms')
-        .insert({
-          host_id: liveUser.id,
-          room_name: roomName,
-          title: liveTitle.trim() || 'Live on Tikora',
-          mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
-          multi_guest_layout: layout,
-          audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
-          cohost_format: arrangement,
-          cohost_enabled: liveCoHostsEnabled,
-          video_quality: liveQuality,
-          comments_enabled: liveCommentsEnabled,
-          replay_enabled: liveReplayEnabled,
-          // Keep the room private to its host while media initializes.
-          // Public discovery only includes status='live' rooms.
-          status: 'scheduled',
-          started_at: null,
-        })
-        .select('id, room_name')
-        .single()
+        .select(roomFields)
+        .eq('host_id', liveUser.id)
+        .eq('status', 'live')
+        .maybeSingle()
+      if (existingLiveRoomError) throw existingLiveRoomError
 
-      if (insertError) throw insertError
-      createdRoomId = roomRecord.id
+      let roomRecord = existingLiveRoom
+      let isRejoiningLiveRoom = Boolean(existingLiveRoom)
+      if (!roomRecord) {
+        const roomName = 'tikora-' + liveUser.id.slice(0, 8) + '-' + crypto.randomUUID().slice(0, 8)
+        const { data: createdRoom, error: insertError } = await supabase
+          .from('live_rooms')
+          .insert({
+            host_id: liveUser.id,
+            room_name: roomName,
+            title: liveTitle.trim() || 'Live on Tikora',
+            mode: liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera',
+            multi_guest_layout: layout,
+            audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+            cohost_format: arrangement,
+            cohost_enabled: liveCoHostsEnabled,
+            video_quality: liveQuality,
+            comments_enabled: liveCommentsEnabled,
+            replay_enabled: liveReplayEnabled,
+            // Keep the room private to its host while media initializes.
+            // Public discovery only includes status='live' rooms.
+            status: 'scheduled',
+            started_at: null,
+          })
+          .select(roomFields)
+          .single()
+
+        if (insertError || !createdRoom) throw insertError ?? new Error('Tikora could not create a LIVE room.')
+        roomRecord = createdRoom
+        createdRoomId = createdRoom.id
+      }
+
+      let roomMode = isRejoiningLiveRoom ? liveModeFromDatabase(roomRecord.mode) : (liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera')
+      let roomQuality = isRejoiningLiveRoom ? videoQualityFromDatabase(roomRecord.video_quality) : liveQuality
       diagnosticContext.roomId = roomRecord.id
       diagnosticStage = 'token_and_websocket_connect'
-      recordTikoraLiveDiagnostic('database_room_created', diagnosticContext, { stage: diagnosticStage })
+      recordTikoraLiveDiagnostic(isRejoiningLiveRoom ? 'database_room_reused' : 'database_room_created', diagnosticContext, { stage: diagnosticStage })
 
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true, diagnostics: diagnosticContext })
       connectedRoom = room
-      const broadcastMode = liveMode === 'Audio only' ? 'audio_only' : liveMode === 'Mobile gaming' ? 'mobile_gaming' : 'camera'
       diagnosticStage = 'publisher_media'
-      const microphoneEnabled = await enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)
-      // Publish the room to the rest of Tikora only after LiveKit and the
-      // selected publisher media have both initialized successfully.
-      const activatedAt = new Date().toISOString()
-      const { data: activatedRoom, error: activationError } = await supabase
-        .from('live_rooms')
-        .update({ status: 'live', started_at: activatedAt })
-        .eq('id', roomRecord.id)
-        .eq('host_id', liveUser.id)
-        .eq('status', 'scheduled')
-        .select('id')
-        .maybeSingle()
-      if (activationError || !activatedRoom) {
-        diagnosticStage = 'room_activation'
-        recordTikoraLiveDiagnostic('room_activation_failed', diagnosticContext, { stage: diagnosticStage, errorName: activationError instanceof Error ? activationError.name : 'ActivationError' })
-        throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
+      let microphoneEnabled = await enableTikoraPublisherMedia(room, roomMode, roomQuality, {}, diagnosticContext)
+      // A second frontend can win the first activation between our lookup and
+      // insert. If the partial unique index reports that race, join the winning
+      // active room instead of failing Go Live or tearing down that broadcast.
+      let activatedAt = roomRecord.started_at ?? new Date().toISOString()
+      if (!isRejoiningLiveRoom) {
+        const { data: activatedRoom, error: activationError } = await supabase
+          .from('live_rooms')
+          .update({ status: 'live', started_at: activatedAt })
+          .eq('id', roomRecord.id)
+          .eq('host_id', liveUser.id)
+          .eq('status', 'scheduled')
+          .select('id')
+          .maybeSingle()
+        if (activationError?.code === '23505') {
+          recordTikoraLiveDiagnostic('live_room_activation_race', diagnosticContext, { stage: 'room_activation' })
+          await room.disconnect().catch(() => undefined)
+          connectedRoom = null
+          const { data: winningRoom, error: winningRoomError } = await supabase
+            .from('live_rooms')
+            .select(roomFields)
+            .eq('host_id', liveUser.id)
+            .eq('status', 'live')
+            .maybeSingle()
+          if (winningRoomError || !winningRoom) {
+            throw winningRoomError ?? activationError
+          }
+          // Retire this attempt's unused scheduled row; the winning room stays
+          // untouched and remains the single active room for this host.
+          if (createdRoomId) {
+            const { error: redundantRoomCleanupError } = await supabase
+              .from('live_rooms')
+              .update({ status: 'ended', ended_at: new Date().toISOString() })
+              .eq('id', createdRoomId)
+              .eq('status', 'scheduled')
+            if (redundantRoomCleanupError) {
+              console.warn('Could not retire the duplicate scheduled LIVE room:', redundantRoomCleanupError.message)
+            }
+            createdRoomId = null
+          }
+          roomRecord = winningRoom
+          isRejoiningLiveRoom = true
+          diagnosticContext.roomId = winningRoom.id
+          roomMode = liveModeFromDatabase(winningRoom.mode)
+          roomQuality = videoQualityFromDatabase(winningRoom.video_quality)
+          const recoveredRoom = await connectToTikoraRoom({ roomName: winningRoom.room_name, canPublish: true, diagnostics: diagnosticContext })
+          connectedRoom = recoveredRoom
+          microphoneEnabled = await enableTikoraPublisherMedia(recoveredRoom, roomMode, roomQuality, {}, diagnosticContext)
+          activatedAt = winningRoom.started_at ?? activatedAt
+        } else if (activationError || !activatedRoom) {
+          diagnosticStage = 'room_activation'
+          recordTikoraLiveDiagnostic('room_activation_failed', diagnosticContext, { stage: diagnosticStage, errorName: activationError instanceof Error ? activationError.name : 'ActivationError' })
+          throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
+        }
       }
+      const roomTitle = roomRecord.title || liveTitle.trim() || 'Live on Tikora'
+      const roomAudience = isRejoiningLiveRoom ? audienceFromDatabase(roomRecord.audience) : (liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private')
+      const roomLayout = isRejoiningLiveRoom ? layoutFromDatabase(roomRecord.multi_guest_layout) : layout
+      const roomArrangement = isRejoiningLiveRoom ? arrangementFromDatabase(roomRecord.cohost_format) : arrangement
+      const roomCohostEnabled = isRejoiningLiveRoom ? Boolean(roomRecord.cohost_enabled) : liveCoHostsEnabled
+      const roomCommentsEnabled = isRejoiningLiveRoom ? roomRecord.comments_enabled !== false : liveCommentsEnabled
+      const roomReplayEnabled = isRejoiningLiveRoom ? roomRecord.replay_enabled !== false : liveReplayEnabled
       diagnosticStage = 'client_live_state'
-      recordTikoraLiveDiagnostic('room_activated', diagnosticContext, { stage: diagnosticStage, microphonePublished: microphoneEnabled, cameraPublished: liveMode === 'Camera' })
+      recordTikoraLiveDiagnostic('room_activated', diagnosticContext, { stage: diagnosticStage, microphonePublished: microphoneEnabled, cameraPublished: roomMode === 'camera' })
       setMuted(!microphoneEnabled)
-      setCameraOff(liveMode !== 'Camera')
+      setCameraOff(roomMode !== 'camera')
+      setArrangement(roomArrangement)
+      setLayout(roomLayout)
+      setLiveCoHostsEnabled(roomCohostEnabled)
       setScreenShareActive(false)
-      setLiveKitRoom(room)
+      setLiveKitRoom(connectedRoom)
       setParticipants([
         { id: liveUser.id, name: me.name, initials: me.initials, color: me.color, role: 'Host', team: 'a' },
       ])
@@ -3665,44 +3733,45 @@ function App() {
         roomName: roomRecord.room_name,
         name: me.name,
         handle: me.handle,
-        title: liveTitle,
-        mode: liveMode,
+        title: roomTitle,
+        mode: roomMode === 'audio_only' ? 'Audio only' : roomMode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
         isMine: true,
         viewers: 0,
-        audience: liveAudience === 'Public' ? 'public' : liveAudience === 'Followers' ? 'followers' : 'private',
+        audience: roomAudience,
         canPublish: true,
         participationRole: 'host',
-        giftsEnabled: true,
-        commentsEnabled: liveCommentsEnabled,
-        videoQuality: liveQuality,
-        replayEnabled: liveReplayEnabled,
+        giftsEnabled: roomRecord.gifts_enabled !== false,
+        commentsEnabled: roomCommentsEnabled,
+        videoQuality: roomQuality,
+        replayEnabled: roomReplayEnabled,
       })
+      void refreshLiveParticipants(roomRecord.id)
       // Enter the LIVE destination as soon as the room and publisher media are ready.
       // This keeps the navigation state in sync with the active broadcast overlay.
       setScreen('live')
-      if (liveAudience === 'Public') {
+      if (roomAudience === 'public') {
         const directoryRoom: BackendLiveRoom = {
           id: roomRecord.id,
           roomName: roomRecord.room_name,
-          title: liveTitle.trim() || 'Live on Tikora',
-          mode: liveMode,
+          title: roomTitle,
+          mode: roomMode === 'audio_only' ? 'Audio only' : roomMode === 'mobile_gaming' ? 'Mobile gaming' : 'Camera',
           audience: 'public',
           host: me,
           startedAt: activatedAt,
-          multiGuestLayout: layout,
-          cohostFormat: arrangement,
-          cohostEnabled: liveCoHostsEnabled,
-          giftsEnabled: true,
-          commentsEnabled: liveCommentsEnabled,
-          videoQuality: liveQuality,
-          replayEnabled: liveReplayEnabled,
+          multiGuestLayout: roomLayout,
+          cohostFormat: roomArrangement,
+          cohostEnabled: roomCohostEnabled,
+          giftsEnabled: roomRecord.gifts_enabled !== false,
+          commentsEnabled: roomCommentsEnabled,
+          videoQuality: roomQuality,
+          replayEnabled: roomReplayEnabled,
         }
         setBackendLiveRooms((current) => [directoryRoom, ...current.filter((item) => item.id !== directoryRoom.id)].slice(0, 40))
       }
       setStudioOpen(false)
       setLiveRecordingStatus('idle')
-      notify('You are live. Your room is connected to LiveKit.')
-      if (liveReplayEnabled && liveRecordingConfigured) {
+      notify(isRejoiningLiveRoom ? 'You are back in your existing LIVE. Your room is connected to LiveKit.' : 'You are live. Your room is connected to LiveKit.')
+      if (roomReplayEnabled && liveRecordingConfigured) {
         // Recording is an optional sidecar. A transient Egress/network failure
         // must never tear down a successfully connected LIVE broadcast.
         void startLiveRecording(roomRecord.id).catch((recordingError) => {

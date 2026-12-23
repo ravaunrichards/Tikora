@@ -6,12 +6,14 @@ const livekit = await readFile('src/lib/livekit.ts', 'utf8')
 const tokenFunction = await readFile('supabase/functions/livekit-token/index.ts', 'utf8')
 const livekitShared = await readFile('supabase/functions/_shared/livekit.ts', 'utf8')
 const meetwave = await readFile('supabase/functions/meetwave-api/index.ts', 'utf8')
+const diagnostics = await readFile('src/lib/system-diagnostics.ts', 'utf8')
 
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
   "label: 'Audio only'",
   "label: 'Game livestream'",
-  'enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)',
+  'enableTikoraPublisherMedia(room, roomMode, roomQuality, {}, diagnosticContext)',
+  'enableTikoraPublisherMedia(recoveredRoom, roomMode, roomQuality, {}, diagnosticContext)',
   'const invitedMode = liveModeFromDatabase(roomRecord.mode)',
   'enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))',
   'startTikoraScreenShare(liveKitRoom',
@@ -29,6 +31,12 @@ assert.ok(app.includes('No preview stream was started'), 'A missing LiveKit prov
 assert.ok(app.includes('This reference profile is not a connected Tikora account'), 'Static reference profiles must not open simulated LIVE sessions')
 assert.ok(!app.includes('LIVE opened in local preview'), 'LIVE must never report a local preview as a real broadcast')
 assert.ok(!app.includes('Co-host invitation saved in local preview'), 'Co-host invitations must be persisted by the server')
+assert.ok(app.includes("const roomFields = 'id, room_name, title, mode, audience, multi_guest_layout, cohost_format, cohost_enabled, video_quality, comments_enabled, replay_enabled, gifts_enabled, started_at'"), 'Go Live must look up an existing host room before creating a new room')
+assert.ok(app.includes(".eq('host_id', liveUser.id)\n        .eq('status', 'live')\n        .maybeSingle()"), 'Go Live must reuse the host active room across frontend deployments')
+assert.ok(app.includes("if (activationError?.code === '23505')"), 'Concurrent frontend Go Live attempts must recover from the one-live-room uniqueness race')
+assert.ok(app.includes('redundantRoomCleanupError'), 'The losing concurrent start attempt must retire its unused scheduled room')
+assert.ok(app.includes('You are back in your existing LIVE.'), 'Rejoining an active room must restore the same broadcast experience')
+assert.ok(diagnostics.includes("| 'database_room_reused'") && diagnostics.includes("| 'live_room_activation_race'"), 'LIVE room reuse diagnostic events must be part of the typed event contract')
 assert.ok(app.includes('Recording is an optional sidecar'), 'Recording startup must not be allowed to tear down a live broadcast')
 assert.ok(app.includes('void startLiveRecording(roomRecord.id).catch'), 'Recording startup must be isolated from the Go Live success path')
 

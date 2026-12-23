@@ -4,6 +4,8 @@ export type TikoraLiveDiagnosticEvent =
   | 'go_live_attempt'
   | 'auth_verified'
   | 'database_room_created'
+  | 'database_room_reused'
+  | 'live_room_activation_race'
   | 'token_request_started'
   | 'token_received'
   | 'livekit_connect_started'
