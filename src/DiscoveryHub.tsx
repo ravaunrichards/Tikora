@@ -75,8 +75,10 @@ function FeedCard({ post, onCreator, onFeedback }: {
   )
 }
 
-export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, onNotify }: {
+export default function DiscoveryHub({ session, followedCreatorIds, onToggleFollow, onOpenLiveRoom, onOpenCreator, onNotify }: {
   session: Session | null
+  followedCreatorIds: string[]
+  onToggleFollow: (creatorId: string) => Promise<void>
   onOpenLiveRoom: (roomId: string) => void
   onOpenCreator: (creatorId: string) => void
   onNotify: (message: string) => void
@@ -90,6 +92,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
   const [hashtags, setHashtags] = useState<HashtagRow[]>([])
   const [liveRows, setLiveRows] = useState<LiveRow[]>([])
   const [creatorRows, setCreatorRows] = useState<CreatorRow[]>([])
+  const [followBusyIds, setFollowBusyIds] = useState<string[]>([])
   const [searchRows, setSearchRows] = useState<FeedRow[]>([])
   const [rankingRows, setRankingRows] = useState<RankingRow[]>([])
   const [rankingType, setRankingType] = useState<'Creators' | 'Hosts' | 'Gifters'>('Creators')
@@ -272,6 +275,21 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
     setLoading(false)
   }
 
+  async function toggleCreatorFollow(creatorId: string) {
+    if (!session) {
+      onNotify('Sign in to follow creators on Tikora.')
+      return
+    }
+    if (creatorId === session.user.id || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) return
+    if (followBusyIds.includes(creatorId)) return
+    setFollowBusyIds((current) => [...current, creatorId])
+    try {
+      await onToggleFollow(creatorId)
+    } finally {
+      setFollowBusyIds((current) => current.filter((id) => id !== creatorId))
+    }
+  }
+
   async function applyFeedback(postId: string, type: 'not_interested' | 'hide_creator') {
     if (!supabase || !session) { onNotify('Sign in to change your recommendations.'); return }
     const { error: rpcError } = await supabase.rpc('set_tikora_post_recommendation_feedback', { p_post_id: postId, p_feedback_type: type })
@@ -354,10 +372,24 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       {tab === 'Search' && <div className="discovery-search-panel">
         <form onSubmit={search}><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search creators, posts or hashtags" /><button type="submit" disabled={loading || !query.trim()}>Search</button></form>
         <h2>Creators</h2>
-        <div className="discovery-creator-results">{creatorRows.map((creator) => <button key={creator.creator_id} onClick={() => onOpenCreator(creator.creator_id)}>
-          <ProfileAvatar name={creator.display_name} userId={creator.creator_id} url={creator.avatar_url} />
-          <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
-        </button>)}</div>
+        <div className="discovery-creator-results">{creatorRows.map((creator) => {
+          const isFollowing = followedCreatorIds.includes(creator.creator_id)
+          const isSelf = creator.creator_id === session?.user.id
+          const isBusy = followBusyIds.includes(creator.creator_id)
+          return <article className="discovery-creator-result" key={creator.creator_id}>
+            <button type="button" className="discovery-creator-open" onClick={() => onOpenCreator(creator.creator_id)}>
+              <ProfileAvatar name={creator.display_name} userId={creator.creator_id} url={creator.avatar_url} />
+              <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
+            </button>
+            {!isSelf && <button
+              type="button"
+              className={isFollowing ? 'discovery-follow-button following' : 'discovery-follow-button'}
+              aria-pressed={isFollowing}
+              disabled={!session || isBusy}
+              onClick={() => void toggleCreatorFollow(creator.creator_id)}
+            >{isBusy ? 'Saving…' : isFollowing ? 'Following' : 'Follow'}</button>}
+          </article>
+        })}</div>
         <h2>Posts</h2>
         <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)}</div>
         {!loading && !creatorRows.length && !searchRows.length && <div className="discovery-empty">Search results will appear here when matching public creators or posts exist.</div>}
