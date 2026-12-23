@@ -35,7 +35,7 @@ test('Phase 15 indexes every public foreign key reported by the live advisor', (
     'tikora_system_repair_plans_proposed_by_fk',
     'tikora_system_repair_plans_run_id_fk',
   ]
-  for (const index of expected) assert.match(migration, new RegExp('create index if not exists ' + index))
+  for (const index of expected) assert.match(migration, new RegExp('create index if not exists idx_' + index))
   assert.match(migration, /public foreign keys still lack a covering index/)
   assert.doesNotMatch(migration, /drop index/i)
 })
