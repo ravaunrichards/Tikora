@@ -81,3 +81,29 @@
 .media-photo-editor-item strong,.media-photo-editor-item small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .media-photo-editor-item small { color:var(--text-muted,#858b9b); }
 @media(max-width:560px) { .media-photo-editor-controls { grid-template-columns:1fr; } .media-photo-editor-item { grid-template-columns:48px minmax(0,1fr); } .media-photo-editor-item img { width:48px;height:48px; } .media-photo-editor-item button { grid-column:2; justify-self:start; } }
+
+
+/* Phase 13 migration: Creator Studio publishing workspace shares platform tokens. */
+.media-publishing { color: var(--tk-text-primary); }
+.media-publishing-header h2 { letter-spacing: -.025em; }
+.media-publishing-header p,.media-caption-meta,.media-publishing-side ul,.media-library-row small,
+.media-publishing-picker small,.media-publishing-stats span,.media-video-editor small,
+.media-video-editor-controls label,.licensed-music-picker > p,.licensed-music-picker > small,
+.licensed-music-track small,.media-photo-editor-controls label,.media-photo-editor-item small {
+  color: var(--tk-text-muted);
+}
+.media-publishing-tabs { border-color: var(--tk-border-subtle); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.media-publishing-tabs button { min-height: 44px; color: var(--tk-text-secondary); border-radius: var(--tk-radius-sm) var(--tk-radius-sm) 0 0; }
+.media-publishing-tabs button.active { color: var(--tk-text-primary); border-color: var(--tk-brand-violet); }
+.media-compose-card,.media-publishing-side,.media-library-panel,.media-video-editor,.media-photo-editor,
+.licensed-music-picker { border-color: var(--tk-border-subtle); background: var(--tk-surface-raised); }
+.media-publishing-picker { color: var(--tk-text-primary); border-color: var(--tk-border-subtle); background: var(--tk-surface-elevated); }
+.media-compose-preview img,.media-compose-preview video { background: var(--tk-surface-canvas); }
+.media-upload-progress { background: var(--tk-surface-elevated); }
+.media-upload-progress span { background: linear-gradient(90deg, var(--tk-brand-rose), var(--tk-brand-violet)); }
+.media-publishing-stats div { background: var(--tk-surface-elevated); }
+.media-publishing-stats strong { color: var(--tk-text-primary); }
+.media-library-row,.media-collection-item,.licensed-music-track { border-color: var(--tk-border-subtle); }
+.media-video-editor,.media-photo-editor { background: var(--tk-surface-elevated); }
+.media-video-editor-camera video,.media-video-editor-workspace > video { background: var(--tk-surface-canvas); }
+@media(prefers-reduced-motion:reduce) { .media-upload-progress span { transition: none; } }

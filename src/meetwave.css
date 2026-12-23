@@ -71,3 +71,33 @@
 @media(max-width:700px){.meetwave-embedded-shell{padding:12px;grid-template-rows:auto minmax(650px,1fr)}.meetwave-embedded-header{align-items:flex-start;flex-direction:column}.meetwave-embedded-frame{height:78vh;min-height:650px}}
 
 .meetwave-shell{min-width:0}.meetwave-danger{border-color:rgba(255,90,110,.35)!important;background:rgba(255,70,90,.12)!important;color:#ffb7c0!important}.meetwave-live-layout{align-items:start}.meetwave-chat-history article{display:grid;gap:5px}.meetwave-chat-history article button{margin-top:6px}.meetwave-controls button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Phase 13 migration: MeetWave shares the TIKORA semantic design language.
+   The participant video stage intentionally remains dark for media contrast. */
+.meetwave-shell { color: var(--tk-text-primary); }
+.meetwave-header,.meetwave-panel { border-color: var(--tk-border-subtle); border-radius: var(--tk-radius-xl); background-color: var(--tk-surface-raised); }
+.meetwave-header { background-image: linear-gradient(120deg,color-mix(in srgb,var(--tk-brand-cyan) 10%,transparent),color-mix(in srgb,var(--tk-brand-violet) 10%,transparent)); }
+.meetwave-eyebrow,.meetwave-kicker { color: var(--tk-brand-cyan); }
+.meetwave-header p:last-child,.meetwave-create-panel label,.meetwave-meeting-row span,.meetwave-meeting-row code,.meetwave-empty { color: var(--tk-text-muted); }
+.meetwave-close,.meetwave-refresh,.meetwave-meeting-row button,.meetwave-join-row button,.meetwave-chat-compose button,
+.meetwave-controls button {
+  min-height: 44px;
+  border-color: var(--tk-border-subtle);
+  border-radius: var(--tk-radius-md);
+  background: var(--tk-surface-elevated);
+  color: var(--tk-text-primary);
+}
+.meetwave-create-panel input,.meetwave-create-panel select,.meetwave-join-row input,.meetwave-chat-compose input {
+  min-height: 44px;
+  border-color: var(--tk-border-subtle);
+  border-radius: var(--tk-radius-md);
+  background: var(--tk-surface-elevated);
+  color: var(--tk-text-primary);
+}
+.meetwave-primary { background: linear-gradient(100deg,var(--tk-brand-cyan),var(--tk-brand-violet)); color: #08101b; cursor: pointer; }
+.meetwave-meeting-row,.meetwave-chat-history article { border-color: var(--tk-border-subtle); background: var(--tk-surface-elevated); }
+.meetwave-error { color: var(--tk-state-danger); border-color: color-mix(in srgb,var(--tk-state-danger) 35%,transparent); background: color-mix(in srgb,var(--tk-state-danger) 8%,var(--tk-surface-raised)); }
+.meetwave-notice { color: var(--tk-state-success); border-color: color-mix(in srgb,var(--tk-state-success) 35%,transparent); background: color-mix(in srgb,var(--tk-state-success) 8%,var(--tk-surface-raised)); }
+.meetwave-controls button.is-active { border-color: var(--tk-brand-cyan); color: var(--tk-brand-cyan); }
+@media(prefers-reduced-motion:reduce) { .meetwave-shell * { scroll-behavior: auto; } }

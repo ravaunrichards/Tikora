@@ -9,6 +9,13 @@ const styles = readFileSync('src/styles.css', 'utf8')
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 
 assert.ok(main.includes("import './design-system.css'"), 'Design system stylesheet must load from the application entry point.')
+assert.ok(main.includes("import './ui-ux-primitives.css'"), 'Shared UI/UX primitives must load from the application entry point.')
+const primitives = readFileSync('src/ui-ux-primitives.css', 'utf8')
+for (const primitive of ['.tk-button', '.tk-icon-button', '.tk-field', '.tk-dialog', '.tk-state', '.tk-skeleton', '.tk-empty-state', '.tk-page-heading']) {
+  assert.ok(primitives.includes(primitive), 'Missing shared UI/UX primitive: ' + primitive)
+}
+assert.ok(primitives.includes('prefers-reduced-motion: reduce'), 'UI/UX primitives must respect reduced motion.')
+assert.ok(primitives.includes('env(safe-area-inset-bottom)'), 'Mobile dialogs must respect safe-area insets.')
 assert.ok(app.includes("import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'"), 'Existing appearance preference module must remain integrated.')
 assert.ok(app.includes('applyTikoraSavedAppearance()'), 'The application must apply the saved appearance on startup.')
 assert.ok(wallpaper.includes("type Theme = 'dark' | 'amoled' | 'light'"), 'The existing dark, AMOLED and light appearance choices must remain supported.')
@@ -45,4 +52,26 @@ assert.ok(styles.includes('.topbar-search') && styles.includes('text-align: left
 assert.ok(styles.includes('min-width: 320px'), 'The application must preserve narrow-screen viewport support.')
 assert.ok(styles.includes('.mobile-nav') && styles.includes('.sidebar'), 'Existing responsive navigation must remain intact.')
 assert.equal(pkg.scripts?.['check:design-system'], 'node scripts/check-design-system.mjs', 'Regression check must be registered.')
+
+const adminStyles = readFileSync('src/admin-centre.css', 'utf8')
+const creatorStyles = readFileSync('src/media-publishing.css', 'utf8')
+for (const [name, source] of [['Admin Centre', adminStyles], ['Creator Studio', creatorStyles]]) {
+  assert.ok(source.includes('var(--tk-text-primary)'), name + ' must consume semantic text tokens.')
+  assert.ok(source.includes('var(--tk-surface-raised)'), name + ' must consume semantic surface tokens.')
+  assert.ok(source.includes('var(--tk-border-subtle)'), name + ' must consume semantic border tokens.')
+  assert.ok(source.includes('prefers-reduced-motion:reduce'), name + ' transitions must respect reduced motion.')
+}
+assert.ok(adminStyles.includes('.admin-tabs { flex-wrap: nowrap; overflow-x: auto;'), 'Admin Centre navigation must remain usable on narrow screens.')
+assert.ok(creatorStyles.includes('.media-publishing-tabs { border-color: var(--tk-border-subtle); overflow-x: auto;'), 'Creator Studio tabs must remain usable on narrow screens.')
+
+
+const liveKitStyles = readFileSync('src/livekit-control-centre.css', 'utf8')
+const meetWaveStyles = readFileSync('src/meetwave.css', 'utf8')
+for (const [name, source] of [['LiveKit Control Centre', liveKitStyles], ['MeetWave', meetWaveStyles]]) {
+  assert.ok(source.includes('var(--tk-text-primary)'), name + ' must consume semantic text tokens.')
+  assert.ok(source.includes('var(--tk-surface-raised)'), name + ' must consume semantic surface tokens.')
+  assert.ok(source.includes('var(--tk-border-subtle)'), name + ' must consume semantic border tokens.')
+  assert.ok(source.includes('prefers-reduced-motion:reduce'), name + ' motion must respect reduced-motion preferences.')
+}
+
 console.log('Verified: design-system entry integration, persisted dark/light/AMOLED appearance flow, semantic and legacy tokens, focus visibility, reduced motion, safe areas and preserved responsive navigation.')
