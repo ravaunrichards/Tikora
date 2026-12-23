@@ -1103,7 +1103,7 @@ function App() {
             setLiveConnectionStatus('connected')
             if (activeRoom.canPublish) {
               setMuted(!microphoneEnabled)
-              setCameraOff(activeRoom.mode !== 'Camera')
+              setCameraOff(activeRoom.mode !== 'Camera' || Boolean(mediaRecoveryError))
             }
             if (screenShareActive) {
               setScreenShareActive(false)
@@ -4132,9 +4132,7 @@ function App() {
           try {
             liveDisconnectIntentRef.current = false
             liveConnectionGenerationRef.current += 1
-            liveDisconnectIntentRef.current = false
-      liveConnectionGenerationRef.current += 1
-      const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
+            const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
             const invitedMode = liveModeFromDatabase(roomRecord.mode)
             const microphoneEnabled = await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
             setMuted(!microphoneEnabled)
@@ -4309,6 +4307,8 @@ function App() {
         .eq('status', 'live')
         .single()
       if (roomError) throw roomError
+      liveDisconnectIntentRef.current = false
+      liveConnectionGenerationRef.current += 1
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true })
       const invitedMode = liveModeFromDatabase(roomRecord.mode)
       const microphoneEnabled = await enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))
