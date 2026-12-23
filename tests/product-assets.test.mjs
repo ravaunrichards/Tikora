@@ -12,7 +12,7 @@ test('local product asset manifest and files are complete', async () => {
   assert.equal(manifest.kind, 'local-product-assets')
   assert.equal(manifest.totals.total, 74)
   assert.equal(manifest.assets.length, 74)
-  assert.equal(new Set(manifest.assets.map((asset) => asset.path)).size, 75)
+  assert.equal(new Set(manifest.assets.map((asset) => asset.path)).size, 74)
   let bytes = 0
   for (const asset of manifest.assets) {
     assert.ok(asset.path.startsWith('assets/library/'))
