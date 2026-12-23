@@ -1000,6 +1000,20 @@ function App() {
   const [layout, setLayout] = useState<RoomLayout>('Fluid Grid')
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
+  const [activeRoomCanModerate, setActiveRoomCanModerate] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    if (!supabase || !session || !activeRoom?.id || activeRoom.isMine || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
+      setActiveRoomCanModerate(false)
+      return
+    }
+    void (supabase as any).rpc('is_tikora_live_moderator', { p_room_id: activeRoom.id })
+      .then(({ data, error }: { data: boolean | null; error: { message: string } | null }) => {
+        if (!cancelled) setActiveRoomCanModerate(!error && Boolean(data))
+      })
+      .catch(() => { if (!cancelled) setActiveRoomCanModerate(false) })
+    return () => { cancelled = true }
+  }, [session?.user.id, activeRoom?.id, activeRoom?.isMine])
   const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null)
   const [liveConnectionStatus, setLiveConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected')
   const liveVideoEffectsRef = useRef<TikoraLiveVideoEffects | null>(null)
@@ -7403,7 +7417,9 @@ function App() {
 
       <LiveOperationsCenter
         open={liveOperationsOpen}
-        roomId={activeRoom?.isMine ? activeRoom.id ?? null : null}
+        roomId={activeRoom?.id && (activeRoom.isMine || activeRoomCanModerate) ? activeRoom.id : null}
+        isHost={Boolean(activeRoom?.isMine)}
+        canModerate={Boolean(activeRoom?.isMine || activeRoomCanModerate)}
         session={session}
         onClose={() => setLiveOperationsOpen(false)}
         onNotify={notify}
@@ -7487,7 +7503,7 @@ function App() {
           <div className="room-topbar">
             <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} userId={activeRoom.isMine ? session?.user.id : (creators.find((creator) => creator.name === activeRoom.name)?.id ?? null)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
-            {activeRoom.isMine && <button type="button" className="room-goal-trigger" onClick={() => setLiveOperationsOpen(true)}>LIVE Control Room</button>}
+            {(activeRoom.isMine || activeRoomCanModerate) && <button type="button" className="room-goal-trigger" onClick={() => setLiveOperationsOpen(true)}>LIVE Control Room</button>}
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
           <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span>{activeRoom.recordingActive && <span className="live-tag recording-indicator"><i /> RECORDING</span>}<strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={!liveRecordingConfigured || liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} title={!liveRecordingConfigured ? 'Recording service setup is not complete.' : undefined} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{!liveRecordingConfigured ? 'Recording setup required' : liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
