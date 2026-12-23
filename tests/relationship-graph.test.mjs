@@ -143,3 +143,14 @@ test('profile privacy helper uses valid PostgreSQL dollar-quoted function body',
   assert.match(migration, /create or replace function public\.is_tikora_profile_private\(p_profile_id uuid\)[\s\S]*?as \$\$[\s\S]*?\$\$;/i)
   assert.doesNotMatch(migration, /create or replace function public\.is_tikora_profile_private\(p_profile_id uuid\)[\s\S]*?as \$\n/)
 })
+
+
+test('relationship database types include the new tables and RPC contracts', async () => {
+  const types = await readFile(new URL('../src/types/database.types.ts', import.meta.url), 'utf8')
+  for (const table of ['tikora_relationship_preferences','tikora_friend_requests','tikora_follow_requests','tikora_follow_lists','tikora_follow_list_members']) {
+    assert.match(types, new RegExp(table))
+  }
+  for (const rpc of ['get_tikora_friend_suggestions','get_tikora_follower_growth','get_tikora_public_profile_relationships','request_tikora_follow','send_tikora_friend_request','remove_tikora_follower']) {
+    assert.match(types, new RegExp(rpc))
+  }
+})
