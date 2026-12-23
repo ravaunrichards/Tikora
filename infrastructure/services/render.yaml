@@ -5,7 +5,7 @@ services:
     name: tikora-backend-v2
     runtime: node
     repo: https://github.com/ravaunrichards/Tikora
-    branch: feat/tikora-three-unified-services
+    branch: main
     rootDir: infrastructure/rebuild-v2
     plan: free
     region: ohio
@@ -51,7 +51,7 @@ services:
     name: tikora-frontend-v2
     runtime: static
     repo: https://github.com/ravaunrichards/Tikora
-    branch: feat/tikora-three-unified-services
+    branch: main
     rootDir: .
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
@@ -76,7 +76,7 @@ services:
     name: tikora-fullstack-v2
     runtime: node
     repo: https://github.com/ravaunrichards/Tikora
-    branch: feat/tikora-three-unified-services
+    branch: main
     rootDir: .
     buildCommand: npm ci --include=dev && npm run build
     startCommand: node infrastructure/services/fullstack/server.cjs
