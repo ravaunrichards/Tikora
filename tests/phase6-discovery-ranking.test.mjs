@@ -54,6 +54,16 @@ test('For You and discovery feeds paginate with bounded pages, deduplication and
 
 })
 
+test('Discovery creator search uses the shared signed-in follow state and action', () => {
+  assert.ok(hub.includes('followedCreatorIds: string[]'))
+  assert.ok(hub.includes("onToggleFollow: (creatorId: string) => Promise<void>"))
+  assert.ok(hub.includes('const isFollowing = followedCreatorIds.includes(creator.creator_id)'))
+  assert.ok(hub.includes('await onToggleFollow(creatorId)'))
+  assert.ok(hub.includes('aria-pressed={isFollowing}'))
+  assert.ok(hub.includes('type="button"'))
+  assert.ok(hub.includes('creator_id === session?.user.id') || hub.includes('creator.creator_id === session?.user.id'))
+})
+
 test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls to Supabase RPCs', () => {
   for (const rpc of [
     'get_tikora_discovery_feed', 'get_tikora_trending_hashtags',
