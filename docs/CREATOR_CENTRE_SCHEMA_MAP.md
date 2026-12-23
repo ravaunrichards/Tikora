@@ -70,8 +70,8 @@ Keep those programme states unavailable until their real data sources, authoriza
 ## Safe next implementation sequence
 
 1. Integrate Creator Centre with the existing Publishing Studio; do not duplicate publishing or scheduling.
-2. Review the new aggregate RPCs against a disposable Supabase database, including ownership isolation and function grants.
-3. Add database-level authorization tests proving one creator cannot retrieve another creator's metrics.
+2. Run `supabase/tests/phase_11_creator_analytics_security.sql` against a disposable Supabase database to verify function metadata, execution grants and service-only LIVE activity access.
+3. Add authenticated fixture-based tests proving one creator cannot retrieve another creator's metrics.
 4. Add genuine audience demographics and peak LIVE concurrency only after the platform collects those signals with appropriate consent, retention and privacy controls.
 5. Reconcile the documented production migration-history state and obtain a reviewed release plan before applying any hosted schema change.
 6. Keep the PR draft until typecheck, build, focused tests, RLS/security tests and end-to-end checks pass.
