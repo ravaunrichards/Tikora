@@ -1035,6 +1035,11 @@ function App() {
     }
     const onDisconnected = (reason?: unknown) => {
       setLiveConnectionStatus('disconnected')
+      const disconnectContext = liveDiagnosticRef.current
+      if (disconnectContext) recordTikoraLiveDiagnostic('participant_disconnected', disconnectContext, {
+        stage: 'livekit_room_event',
+        disconnectReason: reason ? String(reason) : 'UNKNOWN',
+      })
       // The normal LiveKit SDK reconnect cycle emits Reconnecting/Reconnected.
       // This fallback handles a terminal disconnect after that cycle is exhausted.
       // A deliberate Leave/End must never be silently undone.
@@ -1058,6 +1063,10 @@ function App() {
         let lastError: unknown = null
         // Release any tracks owned by the disconnected Room before reacquiring
         // devices for the replacement Room. This avoids stale camera/mic captures.
+        // Close the old client transport before requesting another token. This
+        // releases the participant identity so the replacement connection does
+        // not race the previous session and trigger DUPLICATE_IDENTITY.
+        await liveKitRoom.disconnect().catch(() => undefined)
         await liveVideoEffectsRef.current?.stop().catch(() => undefined)
         liveVideoEffectsRef.current = null
         await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
@@ -7446,7 +7455,11 @@ function App() {
               <ScreenRenderBoundary
                 key={'live-video-stage-' + (activeRoom.id ?? 'active')}
                 screen="LIVE video stage"
-                fallback={null}
+                fallback={
+                  <div className="tikora-live-stage-empty" role="alert">
+                    LIVE video could not be displayed. Your room may still be connected; leave and rejoin if the stage does not recover.
+                  </div>
+                }
               >
               <TikoraLiveVideoStage
                 room={liveKitRoom}
