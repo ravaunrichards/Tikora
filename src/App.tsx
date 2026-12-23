@@ -938,6 +938,10 @@ function App() {
   const [pendingFriendRequestCreatorIds, setPendingFriendRequestCreatorIds] = useState<string[]>([])
   const [friendCreatorIds, setFriendCreatorIds] = useState<string[]>([])
   const [incomingRelationshipRequests, setIncomingRelationshipRequests] = useState<Array<{ id: string; peerId: string; username: string; displayName: string; kind: 'friend' | 'follow' }>>([])
+  const [relationshipPreferences, setRelationshipPreferences] = useState({ allow_friend_requests: true, allow_follow_requests: true, show_friends: true, show_followers: true, show_following: true, show_mutual_connections: true, allow_profile_suggestions: true })
+  const [followLists, setFollowLists] = useState<Array<{ id: string; name: string }>>([])
+  const [newFollowListName, setNewFollowListName] = useState('')
+  const [selectedFollowListId, setSelectedFollowListId] = useState('')
   const [followerCreatorIds, setFollowerCreatorIds] = useState<string[]>(demoMode ? ['nia'] : [])
   const [blockedCreatorIds, setBlockedCreatorIds] = useState<string[]>([])
   const [coinBalance, setCoinBalance] = useState<number>(0)
@@ -1398,17 +1402,21 @@ function App() {
     }
     let cancelled = false
     async function loadPendingRelationshipRequests() {
-      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult] = await Promise.all([
+      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult] = await Promise.all([
         client.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_friend_requests').select('id, sender_id').eq('recipient_id', session!.user.id).eq('status', 'pending'),
         client.from('tikora_friend_requests').select('sender_id, recipient_id').or('sender_id.eq.' + session!.user.id + ',recipient_id.eq.' + session!.user.id).eq('status', 'accepted'),
+        client.from('tikora_relationship_preferences').select('allow_friend_requests, allow_follow_requests, show_friends, show_followers, show_following, show_mutual_connections, allow_profile_suggestions').eq('user_id', session!.user.id).maybeSingle(),
+        client.from('tikora_follow_lists').select('id, name').eq('owner_id', session!.user.id).order('created_at', { ascending: true }),
       ])
       if (cancelled) return
       if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
       if (!friendResult.error) setPendingFriendRequestCreatorIds((friendResult.data ?? []).map((row) => row.recipient_id))
       if (!acceptedFriendResult.error) setFriendCreatorIds((acceptedFriendResult.data ?? []).map((row) => row.sender_id === session!.user.id ? row.recipient_id : row.sender_id))
+      if (!preferencesResult.error && preferencesResult.data) setRelationshipPreferences({ ...relationshipPreferences, ...preferencesResult.data })
+      if (!listsResult.error) { setFollowLists(listsResult.data ?? []); if (!selectedFollowListId && listsResult.data?.[0]) setSelectedFollowListId(listsResult.data[0].id) }
       const requests = [
         ...(incomingFriendResult.data ?? []).map((row) => ({ id: row.id, peerId: row.sender_id, kind: 'friend' as const })),
         ...(incomingFollowResult.data ?? []).map((row) => ({ id: row.id, peerId: row.requester_id, kind: 'follow' as const })),
@@ -3705,6 +3713,37 @@ function App() {
     }
     setFollowerCreatorIds((current) => current.filter((id) => id !== followerId))
     notify('Follower removed. They have not been blocked.')
+  }
+
+  async function saveRelationshipPreference(key: keyof typeof relationshipPreferences, value: boolean) {
+    if (!supabase || !session) { notify('Sign in to update relationship privacy.'); return }
+    const next = { ...relationshipPreferences, [key]: value }
+    setRelationshipPreferences(next)
+    const { error } = await supabase.from('tikora_relationship_preferences').upsert({ user_id: session.user.id, ...next, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    if (error) {
+      setRelationshipPreferences(relationshipPreferences)
+      notify('Privacy setting was not saved: ' + error.message)
+      return
+    }
+    notify('Relationship privacy updated.')
+  }
+
+  async function createFollowList() {
+    const name = newFollowListName.trim()
+    if (!supabase || !session || !name) { notify('Enter a list name and sign in first.'); return }
+    const { data, error } = await supabase.from('tikora_follow_lists').insert({ owner_id: session.user.id, name }).select('id, name').single()
+    if (error || !data) { notify('Could not create creator list: ' + (error?.message ?? 'No list returned')); return }
+    setFollowLists((current) => [...current, data])
+    setSelectedFollowListId(data.id)
+    setNewFollowListName('')
+    notify('Creator list created.')
+  }
+
+  async function addFollowingToList(userId: string) {
+    if (!supabase || !session || !selectedFollowListId) { notify('Create or select a creator list first.'); return }
+    const { error } = await supabase.from('tikora_follow_list_members').upsert({ list_id: selectedFollowListId, user_id: userId }, { onConflict: 'list_id,user_id' })
+    if (error) { notify('Could not add creator to list: ' + error.message); return }
+    notify('Creator added to your list.')
   }
 
   async function openRoom(creator: Creator) {
@@ -6203,6 +6242,27 @@ function App() {
             <button type="button" className="button button-outline" onClick={() => void respondToRelationshipRequest(request, false)}>Decline</button>
           </div>)}
         </section>}
+        {session && <section className="panel-card relationship-preferences-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">YOUR PRIVACY</div><h2>Relationship controls</h2></div></div>
+          <div className="relationship-preference-grid">
+            {([
+              ['allow_friend_requests', 'Allow friend requests'],
+              ['allow_follow_requests', 'Allow private follow requests'],
+              ['show_friends', 'Show my friends'],
+              ['show_followers', 'Show my followers'],
+              ['show_following', 'Show who I follow'],
+              ['show_mutual_connections', 'Show mutual connections'],
+              ['allow_profile_suggestions', 'Include me in profile suggestions'],
+            ] as const).map(([key, label]) => <label className="relationship-preference" key={key}>
+              <span>{label}</span><input type="checkbox" checked={relationshipPreferences[key]} onChange={(event) => void saveRelationshipPreference(key, event.target.checked)} />
+            </label>)}
+          </div>
+        </section>}
+        {session && friendsTab === 'Following' && <section className="panel-card follow-lists-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">CURATED CREATOR LISTS</div><h2>Your lists</h2></div></div>
+          <div className="follow-list-create"><input value={newFollowListName} maxLength={40} onChange={(event) => setNewFollowListName(event.target.value)} placeholder="New list name" /><button type="button" className="button button-follow" onClick={() => void createFollowList()}>Create list</button></div>
+          {followLists.length > 0 && <select aria-label="Choose creator list" value={selectedFollowListId} onChange={(event) => setSelectedFollowListId(event.target.value)}>{followLists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select>}
+        </section>}
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
           {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
@@ -6235,6 +6295,7 @@ function App() {
                     <button className="button button-outline" onClick={() => void openCreatorProfile(creator.id)}>View profile</button>
                     {isBlocked ? <button className="button button-follow" onClick={() => void toggleBlock(creator.id)}>Unblock</button> : <>
                       {friendsTab === 'Followers' && <button className="button button-outline" onClick={() => void removeFollower(creator.id)}>Remove follower</button>}
+                      {friendsTab === 'Following' && followLists.length > 0 && <button className="button button-soft" onClick={() => void addFollowingToList(creator.id)}>Add to list</button>}
                       <button className={followedCreators.includes(creator.id) ? 'button button-follow active' : 'button button-follow'} onClick={() => void toggleFollow(creator.id)}>
                         {followedCreators.includes(creator.id) ? 'Unfollow' : 'Follow'}
                       </button>
