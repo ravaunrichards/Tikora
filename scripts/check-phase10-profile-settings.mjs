@@ -32,7 +32,7 @@ assert.match(preferencesMigration, /with check \(user_id = \(select auth\.uid\(\
 
 // Saved account switching is an opt-in sign-in convenience, never a credential/session vault.
 assert.match(accountCenter, /SAVED_ACCOUNT_HINTS_KEY = 'tikora\.savedAccountHints\.v1'/, 'Saved account hints must use a namespaced local key')
-assert.match(accountCenter, /readSavedAccountHints\{[\s\S]*?\}\.slice\(0, 5\)/, 'Saved account hints must be capped at five entries')
+assert.match(accountCenter, /readSavedAccountHints\(\)[^{]*\{[\s\S]*?\.slice\(0, 5\)/, 'Saved account hints must be capped at five entries')
 assert.match(accountCenter, /Remember this account on this device/, 'Saving an account hint must require an explicit user opt-in')
 assert.match(accountCenter, /localStorage\.setItem\(SAVED_ACCOUNT_HINTS_KEY, JSON\.stringify\(next\)\)/, 'Only the selected sign-in hint list may be stored locally')
 assert.match(accountCenter, /onSwitchAccount\(item\.email\)/, 'Selecting a saved hint must route through the account switch callback')
