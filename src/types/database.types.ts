@@ -77,22 +77,7 @@ export type Database = {
           user_id?: string
           verified_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "account_verification_badges_application_id_fkey"
-            columns: ["application_id"]
-            isOneToOne: false
-            referencedRelation: "account_verification_applications"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "account_verification_badges_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       live_pro_tiers: {
         Row: { active: boolean; description: string; display_name: string; entitlements: Json; sort_order: number; tier_key: string }
