@@ -84,9 +84,9 @@ for (const snippet of [
   "rpc('record_tikora_live_broadcast_share'",
   "from('live_battle_results')",
   "storage.from('tikora-live-covers')",
-  '20 event limit',
+  "isLivePro ? '20' : '5'",
   'No self-service subscription checkout',
-  'Only the LIVE host and moderators can view broadcast analytics',
+  "rpc('get_tikora_live_analytics'",
   'Peak concurrent viewers is based on recorded 90-second heartbeat windows',
 ]) {
   assert.ok(controlRoom.includes(snippet), 'LIVE Control Room missing: ' + snippet)
