@@ -52,4 +52,16 @@ assert.ok(styles.includes('.topbar-search') && styles.includes('text-align: left
 assert.ok(styles.includes('min-width: 320px'), 'The application must preserve narrow-screen viewport support.')
 assert.ok(styles.includes('.mobile-nav') && styles.includes('.sidebar'), 'Existing responsive navigation must remain intact.')
 assert.equal(pkg.scripts?.['check:design-system'], 'node scripts/check-design-system.mjs', 'Regression check must be registered.')
+
+const adminStyles = readFileSync('src/admin-centre.css', 'utf8')
+const creatorStyles = readFileSync('src/media-publishing.css', 'utf8')
+for (const [name, source] of [['Admin Centre', adminStyles], ['Creator Studio', creatorStyles]]) {
+  assert.ok(source.includes('var(--tk-text-primary)'), name + ' must consume semantic text tokens.')
+  assert.ok(source.includes('var(--tk-surface-raised)'), name + ' must consume semantic surface tokens.')
+  assert.ok(source.includes('var(--tk-border-subtle)'), name + ' must consume semantic border tokens.')
+  assert.ok(source.includes('prefers-reduced-motion:reduce'), name + ' transitions must respect reduced motion.')
+}
+assert.ok(adminStyles.includes('.admin-tabs { flex-wrap: nowrap; overflow-x: auto;'), 'Admin Centre navigation must remain usable on narrow screens.')
+assert.ok(creatorStyles.includes('.media-publishing-tabs { border-color: var(--tk-border-subtle); overflow-x: auto;'), 'Creator Studio tabs must remain usable on narrow screens.')
+
 console.log('Verified: design-system entry integration, persisted dark/light/AMOLED appearance flow, semantic and legacy tokens, focus visibility, reduced motion, safe areas and preserved responsive navigation.')
