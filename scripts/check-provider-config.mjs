@@ -18,6 +18,8 @@ const providerDiagnostics = readFileSync(new URL('../supabase/functions/provider
 
 assert.match(providerConfig, /export function isPlaceholderCredential\(/)
 assert.match(providerDiagnostics, /(SERVICE_ROLE|SERVICE_API_KEY|JWT_SIGNING|MANAGEMENT_API_TOKEN)/, 'Static-site inventory must flag privileged service credentials and signing tokens.')
+assert.match(providerDiagnostics, /const value = combined\.get\(key\) \?\? ''/, 'Static-site credential warnings must inspect the server-side value state.')
+assert.match(providerDiagnostics, /value\.length > 0/, 'Empty secret-shaped variables must not be treated as exposed credentials.')
 // Service-role selector is an authorization label, not a credential. Scan
 // actual secret-bearing names while explicitly excluding that non-secret field.
 const credentialExampleLines = env.split(String.fromCharCode(10)).filter((line) =>
