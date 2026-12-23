@@ -290,7 +290,6 @@ begin
       where a.user_id = v_user_id
         and a.revoked_at is null
         and (a.expires_at is null or a.expires_at > now())
-        and rp.effect = 'grant'
         and (
           a.scope_type = 'global'
           or a.scope_type = any(pc.allowed_scope_types)
@@ -317,6 +316,6 @@ comment on table public.tikora_admin_role_assignments is
 comment on function public.tikora_admin_has_permission(text,text,uuid) is
   'Fail-closed department permission resolver. Legacy Super Admin is recognised; legacy admin does not automatically receive department permissions.';
 comment on function public.admin_get_access_context() is
-  'Returns only the authenticated caller own role flags and effective scoped permission keys; no email or sensitive account fields.';
+  'Returns only the authenticated caller own role flags and scoped permission assignments, including deny overrides; no email or sensitive account fields.';
 
 commit;
