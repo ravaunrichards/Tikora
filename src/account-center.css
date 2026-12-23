@@ -50,3 +50,6 @@
 .creator-centre-state{flex:none;padding:5px 8px;border:1px solid rgba(190,203,255,.14);border-radius:999px;color:#aab5cc;font-size:9px;font-weight:700}
 .creator-centre-state.is-available{border-color:rgba(105,207,165,.25);color:#8fe1c1;background:rgba(105,207,165,.06)}
 @media(max-width:620px){.creator-centre-actions{display:grid;grid-template-columns:1fr}.creator-centre-section-heading{align-items:flex-start}.creator-centre-programme{align-items:flex-start}.creator-centre-state{margin-top:2px}}
+
+.creator-centre-analytics-group{margin-top:16px}.creator-centre-analytics-group>strong{color:#edf0fa;font-size:11px}.creator-centre-analytics-group .creator-centre-metrics{margin-top:8px}.creator-centre-analytics-group .account-center-metrics>div{min-width:0}.creator-centre-analytics-group .account-center-metrics strong{font-size:20px}
+@media(max-width:620px){.creator-centre-analytics-group .account-center-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-centre-analytics-group .account-center-metrics>div:last-child:nth-child(odd){grid-column:1/-1}}
