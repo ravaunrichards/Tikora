@@ -39,6 +39,15 @@ test('recovery inventory runs the configured Render health check without trustin
   assert.match(edge, /healthCheck,/)
 })
 
+test('batch recovery requires RECOVER_ALL, revalidates every service and records each action separately', () => {
+  assert.match(edge, /action === 'execute_all'/)
+  assert.match(edge, /body\.confirmation !== 'RECOVER_ALL'/)
+  assert.match(edge, /Re-fetch the service immediately before every operation/)
+  assert.match(edge, /batch: true/)
+  assert.match(admin, /Repair all eligible/)
+  assert.match(standalone, /Repair all eligible/)
+})
+
 test('mutations require an explicit confirmation and produce an admin audit record', () => {
   assert.match(edge, /body\.confirmation !== 'RECOVER'/)
   assert.match(edge, /tikora_admin_audit_log/)
