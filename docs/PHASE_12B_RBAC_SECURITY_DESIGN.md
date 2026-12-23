@@ -1,0 +1,139 @@
+# Phase 12B — Department RBAC security design and live-schema audit
+
+**Repository:** `ravaunrichards/Tikora`  
+**Code baseline:** `main` as inspected on 2026-12-23  
+**Database:** production Supabase project, read-only inspection  
+**Status:** design and audit only; no schema, permission, user, secret or production changes were made.
+
+## Executive result
+
+The current Admin Centre cannot safely be expanded by adding department names to the frontend role union. The deployed database currently has a two-role administrator model and a shared legacy authorization helper. Department staff need a separate, explicit permission contract before they can be granted access.
+
+## Verified live database facts
+
+Read-only catalog inspection confirmed:
+
+- `public.tikora_admins` has `user_id`, `role`, `created_at` and `created_by`.
+- Its role constraint permits only `super_admin` and `admin`.
+- RLS is enabled. Authenticated users can select only their own admin grant; authenticated users have no direct insert or update privileges on this table.
+- `public.require_tikora_admin()` is SECURITY DEFINER and accepts only a signed-in user whose current row has role `admin` or `super_admin`.
+- Existing administrative SECURITY DEFINER RPCs generally call `require_tikora_admin()`. The current helper therefore grants the same legacy admin class access to these operations; it does not distinguish departments.
+- `public.admin_set_role(text,text)` independently requires `super_admin`, and currently permits only `admin`, `super_admin` or `remove`.
+- `public.tikora_admin_audit_log` has RLS enabled, no client SELECT/INSERT/UPDATE privileges for `authenticated`, and service-role access. The audit table is not directly exposed to browser clients.
+- The current UI role union and tabs match this two-role model. Client-side tab visibility is not an authorization boundary.
+
+The database function inventory includes account, report, verification, wallet, gift, gifter, promotional-coin, LIVE-battle and LIVE PRO operations. These are separate contracts and must not be treated as one permission merely because they currently share the legacy helper.
+
+## Compatibility decision
+
+Keep the existing `tikora_admins` two-role contract intact during the first RBAC rollout:
+
+1. Existing `super_admin` and `admin` accounts continue to use their current, tested legacy paths until each operation is explicitly migrated.
+2. Do not add `moderator`, `finance`, `verification_reviewer`, `live_operator` or other department names to the existing role constraint yet.
+3. Introduce a separate department assignment and permission catalog only after the repository migration history is reconciled and a disposable Supabase migration replay is available.
+4. New department users must be resolved through a server-issued access context; the frontend must not infer authority from a role label, email, profile metadata or locally cached state.
+5. Existing legacy RPCs must remain unavailable to department-only users until each is replaced or wrapped by an operation-specific permission check. Never weaken `require_tikora_admin()` to make department access appear to work.
+
+## Target permission contract
+
+Use stable permission keys in the form `<department>.<resource>.<action>`, for example:
+
+| Permission | Intended access |
+|---|---|
+| `admin.access.read` | View own staff access context |
+| `accounts.profile.read` | Read a redacted account summary |
+| `accounts.status.restrict` | Apply an approved account restriction |
+| `moderation.case.read` | Read assigned moderation cases |
+| `moderation.case.decide` | Record an authorised moderation decision |
+| `live.room.read` | Read LIVE room operational state |
+| `live.room.moderate` | Perform approved room moderation |
+| `verification.case.read` | Read assigned verification cases |
+| `verification.case.review` | Submit a verification decision |
+| `wallet.transaction.read` | Read permitted financial transaction summaries |
+| `wallet.refund.propose` | Propose a refund through the provider workflow |
+| `wallet.refund.approve` | Approve an eligible refund, with separation of duties |
+| `payout.case.read` | Read payout cases and status |
+| `payout.case.approve` | Approve a payout through its canonical workflow |
+| `platform.config.read` | Read non-secret configuration summaries |
+| `platform.config.change.propose` | Propose a validated configuration change |
+| `platform.config.change.approve` | Approve a high-impact configuration change |
+| `audit.event.read` | Read redacted audit events |
+
+Permission checks must evaluate actor, permission, resource scope, assignment state, expiry and any explicit deny. Initial rollout should support only documented global or assigned-queue scopes; do not accept arbitrary scope JSON from the client.
+
+## Initial role templates
+
+Role templates are permission bundles, not substitutes for server-side checks. Assign only permissions that have a tested backend enforcement path.
+
+- **Super Admin:** all approved platform permissions; privileged actions still require step-up and audit controls.
+- **Platform Administrator:** explicitly assigned operational departments; no implicit finance, private evidence, credentials or security-secret access.
+- **Moderator:** assigned moderation/report/LIVE queues only.
+- **Finance Staff:** payment, recharge, refund, reconciliation and payout permissions; no private content evidence or private messages by default.
+- **Verification Reviewer:** assigned verification queue and minimum necessary evidence access.
+- **Creator/Business Support:** limited creator/business profile and support-case context.
+- **Security Analyst:** approved security signals and case records only.
+- **Read-only Auditor:** redacted read-only views and controlled audit export.
+- **Infrastructure Operator:** health and approved operational runbooks; no user-content or financial access by default.
+
+Rangers remains unavailable until its purpose, eligibility, duties, authority, training, safeguards, oversight and appeals are approved.
+
+## Required backend implementation sequence
+
+### 12B.1 — Permission data model
+
+- Add normalized role-template, permission-catalog, role-permission and user-assignment records in a reviewed migration.
+- Use constrained permission keys and scope types; reject unknown permissions and unknown scopes.
+- Store grantor, creation time, expiry, revocation and reason.
+- Enable RLS and keep direct browser writes disabled. Mutations go through narrow server-side functions.
+- Keep the audit log service-only and append-only; record grant, revoke, expiry and denied privileged attempts.
+
+### 12B.2 — Authorization primitives
+
+- Add a server-side permission resolver that fails closed for missing, expired, revoked or ambiguous grants.
+- Keep legacy `require_tikora_admin()` semantics unchanged during migration.
+- Add operation-specific checks to each new or migrated RPC/Edge Function/API route.
+- Never accept actor IDs from payloads; derive actor identity from the verified Supabase session.
+- Use fixed search paths and explicit EXECUTE grants. Do not create public SECURITY DEFINER functions with broad default execution.
+- Ensure scopes are checked against the actual target row, not just a client-supplied scope label.
+
+### 12B.3 — Access context and UI
+
+- Expose a minimal server-generated access context containing staff identity, effective permissions, scopes, expiry and policy version.
+- Build department navigation from that context; hide unavailable departments but still enforce every operation on the server.
+- Show only fields allowed by the current permission, especially email, wallet totals, verification evidence and security data.
+- Preserve the existing Admin Centre route and all current child components.
+
+### 12B.4 — Operation migration order
+
+1. Read-only overview and redacted account lookup.
+2. Verification queue and reviewer decisions.
+3. Moderation reports and account restrictions.
+4. LIVE room/participant moderation.
+5. Financial read-only reconciliation.
+6. Refund and payout proposals/approvals with separate actors.
+7. Infrastructure and platform configuration changes with step-up and two-person approval.
+
+Do not expose an operation to a department until its backing RPC/Edge Function is migrated and its negative tests pass.
+
+## Mandatory regression tests
+
+- Ordinary authenticated user: denied access to every staff context and operation.
+- Department user: allowed only the exact assigned permission and scope.
+- Same department, wrong queue/resource: denied.
+- Expired, revoked or unknown assignment: denied immediately.
+- Admin without finance grant: denied finance data and mutation paths.
+- Verification reviewer: cannot access payment, private messages or platform secrets.
+- Finance staff: cannot access verification evidence or moderation evidence.
+- Moderator: cannot view wallet totals, payout records or secret configuration.
+- Read-only auditor: all writes denied, export redacted and audited.
+- Super Admin: allowed only through the documented privileged path; sensitive operations still require reason, step-up, approval and audit.
+- Cross-account, cross-queue, forged actor ID, stale permission cache and replay attempts: denied.
+- Audit failure: critical mutation fails closed or is durably recorded through a transactional outbox; never silently succeed without an audit trail.
+- Direct table grants, RLS policies and RPC EXECUTE grants are tested independently of UI visibility.
+
+## Release boundary and blockers
+
+- The current repository maintenance record documents migration-history reconciliation requirements. The live migration list was inspected, but this design does not apply or reconcile migrations.
+- No production migration, test data mutation, permission assignment, provider operation, secret change, deployment or merge was performed.
+- Before implementation, create the migration through the repository's Supabase CLI workflow, replay it against a disposable local/branch database, run advisors and role-matrix tests, then submit it for review.
+- Do not mark Phase 12B complete until the server permission resolver, migrated endpoints, access-context UI and negative tests are all present and CI passes on the exact PR head.
