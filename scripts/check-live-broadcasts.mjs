@@ -47,6 +47,7 @@ for (const snippet of requiredMediaSnippets) {
 }
 
 assert.ok(livekit.includes('normalizeTikoraLiveKitUrl'), 'Browser connection must normalize HTTPS LiveKit endpoints to WSS')
+assert.ok(livekit.includes('disconnectOnPageLeave: false'), 'LIVE must not be intentionally disconnected by page-leave lifecycle handling')
 assert.ok(livekit.includes("endpoint.protocol = 'wss:'"), 'HTTPS LiveKit endpoints must be converted to secure WebSockets')
 assert.ok(livekit.includes('Promise<boolean>'), 'Publisher startup must report microphone publishing state')
 assert.ok(livekit.includes("if (mode === 'audio_only')"), 'Microphone permission must remain mandatory for audio-only broadcasts')
