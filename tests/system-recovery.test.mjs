@@ -12,7 +12,7 @@ test('system recovery is deployed and gateway JWT verification delegates to auth
   assert.ok(manifest.includes('system-recovery'))
   assert.match(config, /\[functions\.system-recovery\][\s\S]*?verify_jwt = false/)
   assert.match(edge, /\.auth\.getUser\(\)/)
-  assert.match(edge, /data\?\.role !== 'super_admin'/)
+  assert.match(edge, /grant\?\.role !== 'super_admin'/)
 })
 
 test('recovery inventory is restricted to the TIKORA main repository', () => {
