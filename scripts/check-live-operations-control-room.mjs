@@ -76,6 +76,7 @@ assert.ok(migration.includes("v_schedule.audience in ('public','followers')"), '
 assert.ok(migration.includes("and s.audience in ('public','followers')"), 'Private schedules must not fan out broad follower reminders')
 assert.ok(migration.includes('make_interval(secs => v_slow_mode::integer)'), 'Slow mode must be enforced by the database')
 assert.ok(migration.includes('p_action not in (\'remove\',\'pin\',\'unpin\')'), 'Moderation actions must use a strict allow-list')
+assert.ok(migration.includes('p_action is null or p_action not in'), 'Null moderation actions must not fall through to the remove action')
 assert.ok(migration.includes('public.is_tikora_live_pro(v_host_id)'), 'Analytics must report the broadcast host entitlement')
 assert.ok(!migration.includes('live_pro_accounts'), 'LIVE PRO must not use the retired legacy entitlement table')
 assert.ok(!/LIVEKIT_API_(?:KEY|SECRET)|SERVICE_ROLE_KEY/i.test(migration), 'Migration must not embed provider secrets')
