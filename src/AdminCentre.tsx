@@ -234,7 +234,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {loading && <div className="admin-loading">Refreshing secure platform data…</div>}
 
     {tab === 'phase8' && <Phase8VerificationAdmin />}
-    {tab === 'company' && <CompanyManagement />
+    {tab === 'company' && <CompanyManagement />}
     {tab === 'diagnostics' && <DiagnosticsCentre canRecover={role === 'super_admin'} />}
     {tab === 'overview' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Platform overview</h2><p>Live counts returned by protected database functions.</p></div></div>
