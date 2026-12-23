@@ -90,4 +90,22 @@ assert.match(adminUi, /rpc\('admin_get_access_context'\)/, 'Admin Centre must lo
 assert.match(adminUi, /Department permission context/, 'Admin Centre must show department assignments as informational context.')
 assert.match(adminUi, /every protected operation must still be authorised by its backend endpoint/, 'UI visibility must not be represented as an authorization boundary.')
 
+
+
+// Negative authorization contract checks for the final typed-scope resolver.
+const typedResolver = assignmentWorkflow.slice(
+  assignmentWorkflow.indexOf('create or replace function public.tikora_admin_has_permission('),
+  assignmentWorkflow.indexOf('create or replace function public.admin_get_access_context()')
+);
+assert.match(typedResolver, /auth\.uid\(\) is not null/, 'Anonymous callers must fail closed.')
+assert.match(typedResolver, /pc\.permission_key = p_permission_key/, 'Unknown permissions must not resolve.')
+assert.match(typedResolver, /p_scope_type = any\(pc\.allowed_scope_types\)/, 'Unsupported permission scope types must fail closed.')
+assert.match(typedResolver, /a\.revoked_at is null/, 'Revoked assignments must not authorize.')
+assert.match(typedResolver, /a\.expires_at is null or a\.expires_at > now\(\)/, 'Expired assignments must not authorize.')
+assert.match(typedResolver, /rc\.is_active/, 'Inactive role templates must not authorize.')
+assert.match(typedResolver, /rp\.effect = 'grant'/, 'A positive grant is required.')
+assert.match(typedResolver, /rp\.effect = 'deny'/, 'An applicable explicit deny must override grants.')
+assert.match(typedResolver, /a\.scope_key = pc\.scope_key/, 'Resource UUIDs must be bound to the permission-specific resource type.')
+assert.match(typedResolver, /a\.scope_type = 'global'[\s\S]*a\.scope_type = p_scope_type and a\.scope_id = p_scope_id/, 'Resource grants must match the exact resource; global grants are explicit.')
+
 console.log('Verified Phase 12 department RBAC, typed resource scopes, two-person role assignment and approval, audited revocation, closed client table access, Super Admin compatibility and legacy RPC preservation.')
