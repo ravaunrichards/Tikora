@@ -1,0 +1,1 @@
+revoke execute on function public.is_tikora_profile_admin(uuid) from public, anon;
