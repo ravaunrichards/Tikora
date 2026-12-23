@@ -6039,6 +6039,8 @@ function App() {
     return (
       <DiscoveryHub
         session={session}
+        followedCreatorIds={followedCreators}
+        onToggleFollow={toggleFollow}
         onOpenLiveRoom={(roomId) => void openPopularLiveRoom(roomId)}
         onOpenCreator={(creatorId) => void openCreatorProfile(creatorId)}
         onNotify={notify}
