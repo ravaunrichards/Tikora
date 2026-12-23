@@ -317,7 +317,7 @@ begin
     and status = 'scheduled'
     and scheduled_at > now();
 
-  if v_active_count >= case when v_is_pro then 20 else 5 end then
+  if v_active_count >= (case when v_is_pro then 20 else 5 end) then
     raise exception 'Your scheduled LIVE limit has been reached';
   end if;
 
@@ -508,7 +508,7 @@ stable
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $function$
   select exists (
     select 1 from public.live_rooms r
     where r.id = p_room_id
@@ -526,7 +526,7 @@ as $
         )
       )
   );
-$;
+$function$;
 
 grant execute on function public.can_view_tikora_live_room(uuid) to anon, authenticated;
 
