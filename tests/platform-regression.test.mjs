@@ -206,12 +206,12 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
     assert.match(definition.header, /set\s+search_path\s*=\s*''/i, name + ' must use an empty search_path');
     assert.match(definition.header, /set\s+row_security\s*=\s*'?off'?/i, name + ' must explicitly define its RLS execution context');
 
-    const standardAdminGuard = /perform\\s+public\\.require_tikora_admin\\s*\\(\\s*\\)/i.test(definition.body);
-    const superAdminGuard = /role\\s*=\\s*'super_admin'/i.test(definition.body) &&
-      /auth\\.uid\\s*\\(\\s*\\)/i.test(definition.body);
+    const standardAdminGuard = /perform\s+public\.require_tikora_admin\s*\(\s*\)/i.test(definition.body);
+    const superAdminGuard = /role\s*=\s*'super_admin'/i.test(definition.body) &&
+      /auth\.uid\s*\(\s*\)/i.test(definition.body);
     const targetScopedDepartmentGuard = name === 'admin_list_account_profiles' &&
-      /auth\\.uid\\s*\\(\\s*\\)/i.test(definition.body) &&
-      /public\\.tikora_admin_has_permission\\s*\\(/i.test(definition.body);
+      /auth\.uid\s*\(\s*\)/i.test(definition.body) &&
+      /public\.tikora_admin_has_permission\s*\(/i.test(definition.body);
     assert.ok(standardAdminGuard || superAdminGuard || targetScopedDepartmentGuard,
       name + ' must enforce legacy admin, Super Admin, or an explicitly approved target-scoped department permission');
 
