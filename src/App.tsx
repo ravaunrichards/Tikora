@@ -1309,6 +1309,7 @@ function App() {
   const [fanClubSaving, setFanClubSaving] = useState(false)
   const [fanClubPerkRows, setFanClubPerkRows] = useState<{ id: string; min_level: number; name: string; description: string }[]>([])
   const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string }[]>([])
+  const [liveChatGifterLevels, setLiveChatGifterLevels] = useState<Record<string, number>>({})
   const [liveChatDraft, setLiveChatDraft] = useState('')
   const [liveChatBusy, setLiveChatBusy] = useState(false)
   const [liveMilestones, setLiveMilestones] = useState<string[]>(demoMode ? ['duration'] : [])
@@ -1880,6 +1881,27 @@ function App() {
     }, 4600)
     return () => window.clearTimeout(timeoutId)
   }, [activeGiftCelebration?.id])
+
+  // Resolve public gifter badge levels for the current LIVE chat without exposing private XP totals.
+  useEffect(() => {
+    const client = supabase
+    const roomId = activeRoom?.id
+    if (!client || !session || !roomId || !gifterBadgePreferences.showInComments || liveChatMessages.length === 0) {
+      setLiveChatGifterLevels({})
+      return
+    }
+    const userIds = [...new Set(liveChatMessages.map((message) => message.user_id))]
+    let cancelled = false
+    void client.rpc('get_tikora_public_gifter_badges', { p_user_ids: userIds, p_surface: 'comments' }).then(({ data, error }) => {
+      if (cancelled) return
+      if (error) {
+        setLiveChatGifterLevels({})
+        return
+      }
+      setLiveChatGifterLevels(Object.fromEntries((data ?? []).map((badge) => [badge.user_id, Number(badge.level)])))
+    })
+    return () => { cancelled = true }
+  }, [activeRoom?.id, session?.user.id, liveChatMessages, gifterBadgePreferences.showInComments])
 
   // Live gift feed and top-gifter rankings are room-scoped and Realtime-backed.
   useEffect(() => {
@@ -7567,7 +7589,8 @@ function App() {
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
                   ? liveChatMessages.map((message) => {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
-                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}</strong><span>{message.text}</span></div>
+                    const chatGifterLevel = liveChatGifterLevels[message.user_id] ?? 0
+                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{chatGifterLevel > 0 && <img className="live-chat-gifter-badge" src={gifterLevelBadgeAsset(chatGifterLevel)} alt={'Gifter level ' + chatGifterLevel} />}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}</strong><span>{message.text}</span></div>
                   })
                   : demoMode ? <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</> : <div className="room-chat-message system"><strong>Tikora</strong><span>No messages yet. Be the first to say hello.</span></div>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
