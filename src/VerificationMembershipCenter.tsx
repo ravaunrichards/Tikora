@@ -101,7 +101,7 @@ export function Phase8VerificationAdmin(){
   const [error,setError]=useState('');const [busy,setBusy]=useState(false)
   const load=useCallback(async()=>{if(!supabase)return;const {data,error}=await supabase.rpc('admin_list_phase8_applications');if(error)setError(error.message);else setQueues(data as Record<string,Array<Record<string,unknown>>>)},[])
   useEffect(()=>{void load()},[load])
-  async function act(name:Phase8AdminRpc,args:Record<string,unknown>){if(!supabase||busy)return;setBusy(true);setError('');const {error}=await supabase.rpc(name,args);if(error)setError(error.message);else await load();setBusy(false)}
+  async function act(name:Phase8AdminRpc,args:Record<string,unknown>){if(!supabase||busy)return;setBusy(true);setError('');const {error}=await supabase.rpc(name,args as never);if(error)setError(error.message);else await load();setBusy(false)}
   const list=(k:string)=>queues[k]||[]
   return <div className="admin-content"><div className="admin-section-title"><div><h2>Verification and LIVE PRO administration</h2><p>Independent queues and audited decisions.</p></div><button onClick={()=>void load()}>Refresh</button></div>
     {error&&<div className="admin-alert error" role="alert">{error}</div>}
