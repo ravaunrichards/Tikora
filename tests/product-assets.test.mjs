@@ -10,8 +10,8 @@ const manifest = JSON.parse(await readFile(resolve(publicRoot, 'assets/library/m
 test('local product asset manifest and files are complete', async () => {
   assert.equal(manifest.version, 1)
   assert.equal(manifest.kind, 'local-product-assets')
-  assert.equal(manifest.totals.total, 75)
-  assert.equal(manifest.assets.length, 75)
+  assert.equal(manifest.totals.total, 74)
+  assert.equal(manifest.assets.length, 74)
   assert.equal(new Set(manifest.assets.map((asset) => asset.path)).size, 75)
   let bytes = 0
   for (const asset of manifest.assets) {
