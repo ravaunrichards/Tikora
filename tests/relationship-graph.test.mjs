@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const migration = await readFile(new URL('../supabase/migrations/20261223040000_relationship_graph_requests_privacy.sql', import.meta.url), 'utf8')
+const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const profileStyles = await readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8')
 
 test('friendships are explicit accepted requests, not inferred mutual follows', () => {
   assert.match(migration, /create table if not exists public\.tikora_friend_requests/i)
@@ -45,4 +47,34 @@ test('all relationship RPCs are restricted to authenticated callers', () => {
   assert.match(migration, /revoke all on function public\.send_tikora_friend_request\(uuid\) from public, anon/i)
   assert.match(migration, /grant execute on function public\.send_tikora_friend_request\(uuid\) to authenticated/i)
   assert.match(migration, /revoke all on function public\.get_tikora_follower_growth\(integer\) from public, anon/i)
+})
+
+
+test('registered profile follow action routes private accounts through follow-request RPC', () => {
+  assert.match(app, /rpc\('request_tikora_follow', \{ p_target_id: creatorId \}\)/)
+  assert.match(app, /Follow request sent/)
+  assert.match(app, /Requested · Cancel/)
+  assert.match(app, /rpc\('cancel_tikora_follow_request'/)
+})
+
+test('profile exposes a distinct friend request action and incoming requests can be accepted or declined', () => {
+  assert.match(app, /rpc\('send_tikora_friend_request', \{ p_recipient_id: creatorId \}\)/)
+  assert.match(app, /respond_tikora_friend_request/)
+  assert.match(app, /respond_tikora_follow_request/)
+  assert.match(app, /Friend request sent/)
+  assert.match(app, /CONNECTION REQUESTS/)
+  assert.match(app, /Accept/)
+  assert.match(app, /Decline/)
+})
+
+test('Friends view uses accepted friend requests, not mutual follows, and followers can be removed', () => {
+  assert.match(app, /friendCreatorIds\.includes\(creator\.id\)/)
+  assert.match(app, /rpc\('remove_tikora_follower', \{ p_follower_id: followerId \}\)/)
+  assert.match(app, /Remove follower/)
+})
+
+test('relationship request inbox has responsive styling', () => {
+  assert.match(profileStyles, /\.relationship-requests-panel/)
+  assert.match(profileStyles, /\.relationship-request-row/)
+  assert.match(profileStyles, /@media\(max-width:560px\)[\s\S]*\.relationship-request-row/)
 })
