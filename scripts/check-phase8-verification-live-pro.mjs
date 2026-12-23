@@ -6,6 +6,7 @@ const migration = read('supabase/migrations/20261223120000_phase8_verification_l
 const centre = read('src/VerificationMembershipCenter.tsx')
 const app = read('src/App.tsx')
 const admin = read('src/AdminCentre.tsx')
+const types = read('src/types/database.types.ts')
 
 for (const category of ['identity','creator','celebrity','business','brand','organisation']) assert.match(migration,new RegExp("'"+category+"'"))
 for (const rpc of [
@@ -37,4 +38,5 @@ assert.match(app,/VerificationMembershipCenter/)
 assert.match(admin,/Phase8VerificationAdmin/)
 assert.match(app,/account_verification_badges/)
 assert.match(app,/profile\.verificationCategories/)
+assert.match(types,/account_verification_badges:/)
 console.log('Phase 8 separation, application RPCs, reviewer gates, RLS, membership entitlements, user centre and admin centre contracts are present.')
