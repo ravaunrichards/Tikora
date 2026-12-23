@@ -42,7 +42,7 @@ assert.match(assignmentWorkflow, /revoke all on table public\.tikora_admin_role_
 assert.match(assignmentWorkflow, /requesting Super Admin cannot approve or reject their own request/)
 assert.match(assignmentWorkflow, /p_expires_at <= now\(\) \+ interval '1 hour'[\s\S]*p_expires_at > now\(\) \+ interval '90 days'/)
 assert.match(assignmentWorkflow, /p_scope_type is null or p_scope_type not in \('global','resource'\)/, 'Queue scopes must remain disabled until a trusted queue registry exists.')
-assert.match(assignmentWorkflow, /p_scope_key = pc\.scope_key/)
+assert.match(assignmentWorkflow, /pc\.scope_key = p_scope_key/)
 assert.match(assignmentWorkflow, /a\.scope_key = pc\.scope_key/, 'Resource assignments must match a permission-specific resource type.')
 assert.match(assignmentWorkflow, /p_role_key not in \('read_only_auditor','infrastructure_operator'\)/, 'Global assignments must be restricted to approved low-risk templates.')
 assert.match(assignmentWorkflow, /p_decision is null or p_decision not in \('approve','reject'\)/)
