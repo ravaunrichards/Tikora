@@ -1440,6 +1440,7 @@ function App() {
     setWalletSynced(false)
     setGifterProgramEnrolled(false)
     setGifterProgramReady(false)
+    setGifterBadgePreferences({ ...defaultGifterBadgePreferences })
     setCreatorGrossGiftCoins(0)
     setCreatorGiftCount(0)
     setLiveGiftEvents([])
@@ -1707,6 +1708,7 @@ function App() {
       setCreatorGiftCount(0)
       setGifterProgramEnrolled(false)
       setGifterProgramReady(false)
+      setGifterBadgePreferences({ ...defaultGifterBadgePreferences })
       setGifterThresholds([...defaultGifterLevelThresholds])
       return
     }
