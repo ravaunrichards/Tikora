@@ -87,7 +87,7 @@ for (const snippet of [
   'isHost: boolean',
   'canModerate: boolean',
   'disabled={!isHost}',
-  'disabled={!saving || !isHost}',
+  'disabled={saving || !isHost}',
   "rpc('schedule_tikora_live_broadcast'",
   "rpc('cancel_tikora_live_broadcast_schedule'",
   "rpc('update_tikora_live_broadcast_metadata'",
