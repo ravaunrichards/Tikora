@@ -381,3 +381,90 @@ revoke all on function public.admin_list_phase8_applications() from public,anon;
 grant execute on function public.admin_list_phase8_applications() to authenticated;
 
 commit;
+
+
+-- Complete review, appeal, revocation and owner-status contracts.
+begin;
+
+create or replace function public.admin_review_live_pro_application(
+  p_application_id uuid,p_status text,p_reviewer_note text default '',p_membership_days integer default 365
+) returns boolean language plpgsql security definer set search_path = '' set row_security = off
+as $$
+declare v_app public.live_pro_applications%rowtype;
+begin
+  perform public.require_tikora_admin();
+  if p_status not in ('needs_information','approved','rejected') or char_length(coalesce(p_reviewer_note,''))>2000 then raise exception 'Invalid LIVE PRO review decision'; end if;
+  select * into v_app from public.live_pro_applications where id=p_application_id for update;
+  if not found or v_app.status not in ('pending','needs_information') then raise exception 'Application is not reviewable'; end if;
+  if p_status='approved' then
+    perform public.admin_grant_live_pro_membership(v_app.user_id,v_app.requested_tier,p_membership_days,v_app.id);
+  else
+    update public.live_pro_applications set status=p_status,reviewer_note=trim(coalesce(p_reviewer_note,'')),reviewed_at=now(),updated_at=now() where id=p_application_id;
+    insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
+    values(auth.uid(),'live_pro_application_'||p_status,v_app.user_id,jsonb_build_object('application_id',p_application_id,'note',p_reviewer_note));
+  end if;
+  return true;
+end $$;
+revoke all on function public.admin_review_live_pro_application(uuid,text,text,integer) from public,anon;
+grant execute on function public.admin_review_live_pro_application(uuid,text,text,integer) to authenticated;
+
+create or replace function public.admin_review_account_verification_appeal(
+  p_appeal_id uuid,p_decision text,p_reviewer_note text default ''
+) returns boolean language plpgsql security definer set search_path = '' set row_security = off
+as $$
+declare v_a public.account_verification_appeals%rowtype; v_app public.account_verification_applications%rowtype;
+begin
+  perform public.require_tikora_admin();
+  if p_decision not in ('accepted','denied') or char_length(coalesce(p_reviewer_note,''))>2000 then raise exception 'Invalid appeal decision'; end if;
+  select * into v_a from public.account_verification_appeals where id=p_appeal_id for update;
+  if not found or v_a.status<>'pending' then raise exception 'Appeal is not pending'; end if;
+  select * into v_app from public.account_verification_applications where id=v_a.application_id for update;
+  update public.account_verification_appeals set status=p_decision,reviewer_note=trim(coalesce(p_reviewer_note,'')),reviewed_at=now() where id=p_appeal_id;
+  if p_decision='accepted' then
+    update public.account_verification_applications set status='approved',reviewed_at=now(),reviewer_note=trim(coalesce(p_reviewer_note,'')),updated_at=now() where id=v_app.id;
+    insert into public.account_verification_badges(user_id,category,application_id,expires_at,public_label)
+    values(v_app.user_id,v_app.category,v_app.id,v_app.expires_at,coalesce(v_app.public_name,''))
+    on conflict(user_id,category) do update set application_id=excluded.application_id,verified_at=now(),expires_at=excluded.expires_at,public_label=excluded.public_label;
+  end if;
+  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
+  values(auth.uid(),'account_verification_appeal_'||p_decision,v_a.user_id,jsonb_build_object('appeal_id',p_appeal_id,'note',p_reviewer_note));
+  return true;
+end $$;
+revoke all on function public.admin_review_account_verification_appeal(uuid,text,text) from public,anon;
+grant execute on function public.admin_review_account_verification_appeal(uuid,text,text) to authenticated;
+
+create or replace function public.admin_revoke_account_verification(p_user_id uuid,p_category text,p_reason text default '')
+returns boolean language plpgsql security definer set search_path = '' set row_security = off
+as $$
+declare v_app_id uuid;
+begin
+  perform public.require_tikora_admin();
+  if p_category not in ('identity','creator','celebrity','business','brand','organisation') or char_length(coalesce(p_reason,''))>2000 then raise exception 'Invalid verification revocation'; end if;
+  delete from public.account_verification_badges where user_id=p_user_id and category=p_category;
+  update public.account_verification_applications set status='revoked',reviewer_note=trim(coalesce(p_reason,'')),reviewed_at=now(),updated_at=now()
+    where user_id=p_user_id and category=p_category and status='approved'
+    returning id into v_app_id;
+  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
+  values(auth.uid(),'account_verification_revoked',p_user_id,jsonb_build_object('category',p_category,'reason',p_reason,'application_id',v_app_id));
+  return true;
+end $$;
+revoke all on function public.admin_revoke_account_verification(uuid,text,text) from public,anon;
+grant execute on function public.admin_revoke_account_verification(uuid,text,text) to authenticated;
+
+create or replace function public.get_my_phase8_status()
+returns jsonb language plpgsql stable security definer set search_path = '' set row_security = off
+as $$
+declare v_user uuid:=auth.uid();
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  return jsonb_build_object(
+    'verification_applications',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'category',a.category,'status',a.status,'reviewer_note',a.reviewer_note,'submitted_at',a.submitted_at,'reviewed_at',a.reviewed_at) order by a.submitted_at desc) from public.account_verification_applications a where a.user_id=v_user),'[]'::jsonb),
+    'verification_badges',coalesce((select jsonb_agg(jsonb_build_object('category',b.category,'verified_at',b.verified_at,'expires_at',b.expires_at,'public_label',b.public_label)) from public.account_verification_badges b where b.user_id=v_user and (b.expires_at is null or b.expires_at>now())),'[]'::jsonb),
+    'live_pro_applications',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'requested_tier',a.requested_tier,'status',a.status,'reviewer_note',a.reviewer_note,'submitted_at',a.submitted_at,'reviewed_at',a.reviewed_at) order by a.submitted_at desc) from public.live_pro_applications a where a.user_id=v_user),'[]'::jsonb),
+    'live_pro_membership',(select jsonb_build_object('id',m.id,'tier',m.tier_key,'status',case when m.ends_at is not null and m.ends_at<=now() then 'expired' else m.status end,'starts_at',m.starts_at,'ends_at',m.ends_at,'entitlements',t.entitlements) from public.live_pro_memberships m join public.live_pro_tiers t on t.tier_key=m.tier_key where m.user_id=v_user order by m.created_at desc limit 1)
+  );
+end $$;
+revoke all on function public.get_my_phase8_status() from public,anon;
+grant execute on function public.get_my_phase8_status() to authenticated;
+
+commit;
