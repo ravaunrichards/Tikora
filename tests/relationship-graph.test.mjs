@@ -124,3 +124,22 @@ test('privacy controls and creator lists are rendered in the Friends workspace',
   assert.match(app, /Add to list/)
   assert.match(app, /Follower growth · 30 days/)
 })
+
+
+test('Discover people consumes server-ranked friend suggestions', () => {
+  assert.match(app, /rpc\('get_tikora_friend_suggestions', \{ p_limit: 50 \}\)/)
+  assert.match(app, /friendSuggestionIds\.includes\(creator\.id\)/)
+})
+
+test('custom creator lists support membership loading, rename, deletion and removal', () => {
+  assert.match(app, /from\('tikora_follow_list_members'\)\.select\('user_id'\)/)
+  assert.match(app, /async function renameFollowList/)
+  assert.match(app, /async function deleteFollowList/)
+  assert.match(app, /async function removeCreatorFromList/)
+  assert.match(app, /Remove from list/)
+})
+
+test('profile privacy helper uses valid PostgreSQL dollar-quoted function body', () => {
+  assert.match(migration, /create or replace function public\.is_tikora_profile_private\(p_profile_id uuid\)[\s\S]*?as \$\$[\s\S]*?\$\$;/i)
+  assert.doesNotMatch(migration, /create or replace function public\.is_tikora_profile_private\(p_profile_id uuid\)[\s\S]*?as \$\n/)
+})
