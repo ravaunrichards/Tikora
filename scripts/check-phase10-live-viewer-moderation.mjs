@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [migration, manager, token, roomPolicies] = await Promise.all([
+const [migration, manager, token, roomPolicies, app, panel] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261223130000_phase10_live_viewer_moderation.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261219225029_consolidate_live_room_select_policies.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/LiveViewerModerationPanel.tsx', import.meta.url), 'utf8'),
 ])
 
 // The ban ledger is room-scoped and cannot be read or written directly by client roles.
@@ -39,5 +41,18 @@ assert.match(token, /supabase\\s*\\.from\\('live_rooms'\\)[\\s\\S]{0,220}\\.eq\\
   'LiveKit room token lookup must use the authenticated Supabase client so room RLS applies')
 assert.match(token, /The room row is already subject to the user's RLS audience check/,
   'Token issuance must rely on the authenticated LIVE room audience policy')
+
+// The host-facing roster displays only authenticated viewer identities, never stage participants.
+assert.match(app, /import LiveViewerModerationPanel from '\.\/LiveViewerModerationPanel'/)
+assert.match(app, /activeRoom\.isMine && liveKitRoom && <LiveViewerModerationPanel/)
+assert.match(app, /functions\.invoke\('manage-live-participant'[\s\S]{0,240}participantIdentity: viewerId/)
+assert.match(panel, /metadata\.role !== 'viewer'/)
+assert.match(panel, /room\.remoteParticipants\.values\(\)/)
+assert.match(panel, /RoomEvent\.ParticipantConnected/)
+assert.match(panel, /RoomEvent\.ParticipantDisconnected/)
+assert.match(panel, /'remove-viewer'/)
+assert.match(panel, /'ban-viewer'/)
+assert.match(panel, /Viewer management/)
+assert.match(panel, /Remove disconnects this session\. Ban blocks this viewer from rejoining this LIVE room\./)
 
 console.log('Phase 10 LIVE viewer moderation security and access-control regression checks passed.')
