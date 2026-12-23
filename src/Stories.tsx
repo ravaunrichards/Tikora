@@ -59,6 +59,7 @@ export function Stories({ client, userId, onNotice }: Props) {
   const [creating, setCreating] = useState(false)
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [activeStoryIndex, setActiveStoryIndex] = useState(0)
+  const [storyPaused, setStoryPaused] = useState(false)
   const [storyViewersOpen, setStoryViewersOpen] = useState(false)
   const [storyViewersLoading, setStoryViewersLoading] = useState(false)
   const [storyViewers, setStoryViewers] = useState<StoryViewer[]>([])
@@ -168,6 +169,7 @@ export function Stories({ client, userId, onNotice }: Props) {
 
   useEffect(() => {
     storyViewerRequestRef.current += 1
+    setStoryPaused(false)
     setStoryViewersOpen(false)
     setStoryViewersLoading(false)
     setStoryViewers([])
@@ -251,7 +253,7 @@ export function Stories({ client, userId, onNotice }: Props) {
     setActiveStoryIndex(0)
   }
 
-  function moveStory(direction: -1 | 1) {
+  const moveStory = useCallback((direction: -1 | 1) => {
     if (!activeGroup) return
     const nextIndex = activeStoryIndex + direction
     if (nextIndex >= 0 && nextIndex < activeGroup.stories.length) {
@@ -266,7 +268,13 @@ export function Stories({ client, userId, onNotice }: Props) {
       setActiveGroupId(null)
       setActiveStoryIndex(0)
     }
-  }
+  }, [activeGroup, activeGroupIndex, activeStoryIndex, groups])
+
+  useEffect(() => {
+    if (!activeStory || activeStory.media_type !== 'image' || storyPaused || storyViewersOpen) return
+    const timer = window.setTimeout(() => moveStory(1), 5000)
+    return () => window.clearTimeout(timer)
+  }, [activeStory?.id, activeStory?.media_type, storyPaused, storyViewersOpen, moveStory])
 
   function handleFileChange(file: File | null) {
     if (!file) return
@@ -406,9 +414,26 @@ export function Stories({ client, userId, onNotice }: Props) {
 
       {activeGroup && activeStory && (
         <div className="story-viewer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveGroupId(null) }}>
-          <div className="story-viewer" role="dialog" aria-modal="true" aria-label={activeGroup.name + ' story'}>
+          <div
+            className="story-viewer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeGroup.name + ' story'}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowRight') { event.preventDefault(); moveStory(1) }
+              else if (event.key === 'ArrowLeft') { event.preventDefault(); moveStory(-1) }
+              else if (event.key === 'Escape') { event.preventDefault(); setActiveGroupId(null) }
+            }}
+          >
             <div className="story-viewer-progress">
-              {activeGroup.stories.map((story, index) => <span key={story.id} className={index <= activeStoryIndex ? 'viewed' : ''} />)}
+              {activeGroup.stories.map((story, index) => {
+                const className = index < activeStoryIndex ? 'viewed'
+                  : index === activeStoryIndex
+                    ? activeStory.media_type === 'image' ? storyPaused ? 'active paused' : 'active' : 'active video'
+                    : ''
+                return <span key={story.id} className={className} />
+              })}
             </div>
             <div className="story-viewer-top">
               <div className="story-viewer-creator">
@@ -416,6 +441,13 @@ export function Stories({ client, userId, onNotice }: Props) {
                 <div><strong>{activeGroup.name}</strong><small>{new Date(activeStory.created_at).toLocaleString()}</small></div>
               </div>
               <div className="story-viewer-actions">
+                {activeStory.media_type === 'image' && <button
+                  type="button"
+                  className="story-pause-button"
+                  aria-label={storyPaused ? 'Resume story' : 'Pause story'}
+                  aria-pressed={storyPaused}
+                  onClick={() => setStoryPaused((value) => !value)}
+                >{storyPaused ? 'Play' : 'Pause'}</button>}
                 {activeStory.creator_id === userId && <>
                   <button type="button" onClick={() => void deleteActiveStory()}>Delete</button>
                   <button type="button" className="story-viewers-button" onClick={() => void loadActiveStoryViewers()} disabled={storyViewersLoading}>
@@ -427,7 +459,7 @@ export function Stories({ client, userId, onNotice }: Props) {
             </div>
             <div className="story-viewer-media">
               {activeStory.media_type === 'video'
-                ? <video src={activeStory.mediaUrl} controls autoPlay muted playsInline />
+                ? <video src={activeStory.mediaUrl} controls autoPlay muted playsInline onEnded={() => moveStory(1)} />
                 : <img src={activeStory.mediaUrl} alt={activeStory.caption || activeGroup.name + ' story'} />}
             </div>
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
