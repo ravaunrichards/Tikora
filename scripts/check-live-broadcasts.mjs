@@ -7,6 +7,7 @@ const tokenFunction = await readFile('supabase/functions/livekit-token/index.ts'
 const livekitShared = await readFile('supabase/functions/_shared/livekit.ts', 'utf8')
 const meetwave = await readFile('supabase/functions/meetwave-api/index.ts', 'utf8')
 const diagnostics = await readFile('src/lib/system-diagnostics.ts', 'utf8')
+const diagnosticsEdge = await readFile('supabase/functions/system-diagnostics/index.ts', 'utf8')
 
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
@@ -37,6 +38,7 @@ assert.ok(app.includes("if (activationError?.code === '23505')"), 'Concurrent fr
 assert.ok(app.includes('redundantRoomCleanupError'), 'The losing concurrent start attempt must retire its unused scheduled room')
 assert.ok(app.includes('You are back in your existing LIVE.'), 'Rejoining an active room must restore the same broadcast experience')
 assert.ok(diagnostics.includes("| 'database_room_reused'") && diagnostics.includes("| 'live_room_activation_race'"), 'LIVE room reuse diagnostic events must be part of the typed event contract')
+assert.ok(diagnosticsEdge.includes("'database_room_reused'") && diagnosticsEdge.includes("'live_room_activation_race'"), 'The diagnostics Edge Function must accept LIVE room reuse lifecycle events')
 assert.ok(app.includes('Recording is an optional sidecar'), 'Recording startup must not be allowed to tear down a live broadcast')
 assert.ok(app.includes('void startLiveRecording(roomRecord.id).catch'), 'Recording startup must be isolated from the Go Live success path')
 
