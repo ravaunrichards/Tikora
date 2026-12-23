@@ -276,6 +276,19 @@ async function checkRenderInventory() {
         groupValuesByService.set(String(link.id), values)
       }
     }
+    const paypalCache = new Map<string, Promise<any>>()
+    const livekitCache = new Map<string, Promise<any>>()
+    const getPaypal = (env: Map<string, string>, mode: 'sandbox' | 'live') => {
+      const prefix = mode === 'sandbox' ? 'PAYPAL_SANDBOX' : 'PAYPAL_LIVE'
+      const signature = [prefix, env.get(prefix + '_CLIENT_ID') ?? '', env.get(prefix + '_CLIENT_SECRET') ?? '', env.get(prefix + '_API_BASE') ?? '', env.get(prefix + '_WEBHOOK_ID') ?? ''].join('\\u0000')
+      if (!paypalCache.has(signature)) paypalCache.set(signature, testPayPalForService(env, mode))
+      return paypalCache.get(signature)!
+    }
+    const getLiveKit = (env: Map<string, string>) => {
+      const signature = [env.get('LIVEKIT_URL') ?? '', env.get('LIVEKIT_API_KEY') ?? '', env.get('LIVEKIT_API_SECRET') ?? ''].join('\\u0000')
+      if (!livekitCache.has(signature)) livekitCache.set(signature, testLiveKitForService(env))
+      return livekitCache.get(signature)!
+    }
     const audited: RenderServiceAudit[] = await Promise.all(tikora.map(async (service) => {
       const id = String(service.id ?? '')
       const name = String(service.name ?? id)
@@ -303,11 +316,11 @@ async function checkRenderInventory() {
       }
       if (!envRead) findings.push('Could not read this service environment inventory.')
       const applicable = !isStatic
-      const sandbox = applicable ? await testPayPalForService(combined, 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
-      const live = applicable ? await testPayPalForService(combined, 'live') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const sandbox = applicable ? await getPaypal(combined, 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const live = applicable ? await getPaypal(combined, 'live') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
       const paypalSandboxResult = sandbox
       const paypalLiveResult = live
-      const lk = applicable ? await testLiveKitForService(combined) : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const lk = applicable ? await getLiveKit(combined) : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
       const livekitResult = lk
       return {
         id, name, type, inventoryStatus: envRead ? (groupInventoryAvailable ? 'passed' : 'warning') : 'failed', directKeyNames: [...direct.keys()].sort(), groupKeyNames: [...groupKeys].sort(),
