@@ -204,6 +204,7 @@ as $$
         exists (
           select 1
           from public.tikora_admin_role_assignments a
+          join public.tikora_admin_role_catalog rc on rc.role_key = a.role_key and rc.is_active
           join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
           where a.user_id = auth.uid()
             and a.revoked_at is null
@@ -218,6 +219,7 @@ as $$
         and not exists (
           select 1
           from public.tikora_admin_role_assignments a
+          join public.tikora_admin_role_catalog rc on rc.role_key = a.role_key and rc.is_active
           join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
           where a.user_id = auth.uid()
             and a.revoked_at is null
@@ -285,6 +287,7 @@ begin
     from (
       select distinct pc.permission_key, a.scope_type, a.scope_id, a.role_key, rp.effect, pc.allowed_scope_types
       from public.tikora_admin_role_assignments a
+      join public.tikora_admin_role_catalog rc on rc.role_key = a.role_key and rc.is_active
       join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
       join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
       where a.user_id = v_user_id
