@@ -12,13 +12,31 @@ export async function refreshTikoraAccessToken(): Promise<string> {
   return refreshAccessToken()
 }
 
+function isInvalidRefreshTokenError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { message?: unknown; code?: unknown; status?: unknown }
+  const message = typeof value.message === 'string' ? value.message : ''
+  const code = typeof value.code === 'string' ? value.code : ''
+  return code === 'refresh_token_not_found'
+    || (Number(value.status) === 400 && /invalid refresh token|refresh token not found/i.test(message))
+}
+
 async function refreshAccessToken(): Promise<string> {
   const client = supabase
   if (!client) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       const refreshed = await client.auth.refreshSession()
-      if (refreshed.error || !refreshed.data.session?.access_token) {
+      if (refreshed.error) {
+        if (isInvalidRefreshTokenError(refreshed.error)) {
+          // The stored refresh token no longer exists on the Auth server. Clear
+          // only this browser/device session; never revoke the user's other sessions.
+          await client.auth.signOut({ scope: 'local' })
+          throw new Error('Your Tikora session expired or was invalidated. This device session was safely reset. Sign in again to continue.')
+        }
+        throw new Error('Tikora could not refresh your session. Check your connection and try again.')
+      }
+      if (!refreshed.data.session?.access_token) {
         throw new Error('Your Tikora session expired. Sign in to Tikora again, then reopen LIVE.')
       }
       return refreshed.data.session.access_token
@@ -88,15 +106,19 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   // LIVE token issuance must use the same refreshed Supabase session as the Edge Function.
   // Bypass the Render gateway's duplicate session validator for this single route.
   if (path === '/v1/live/token') return invokeFunction<T>('livekit-token', options.body ?? {})
+  // The public catalogue is a read-only, authenticated Supabase query. Keep it
+  // independent of the optional Render gateway so a gateway outage or routing
+  // failure cannot make valid Recharge packages disappear from the UI.
+  if (path === '/v1/commerce/coin-packages') {
+    const { data, error } = await supabase.from('wallet_topup_packages')
+      .select('id, label, coins, amount, currency_code')
+      .eq('active', true).order('display_order', { ascending: true })
+    if (error) throw new Error(error.message)
+    return (data ?? []) as T
+  }
+
   if (!apiBase || !apiEnabled) {
     // Preserve existing production deployments until their gateway cutover is enabled.
-    if (path === '/v1/commerce/coin-packages') {
-      const { data, error } = await supabase.from('wallet_topup_packages')
-        .select('id, label, coins, amount, currency_code')
-        .eq('active', true).order('display_order', { ascending: true })
-      if (error) throw new Error(error.message)
-      return (data ?? []) as T
-    }
     const edgeFunctions: Record<string, string> = {
       '/v1/live/token': 'livekit-token',
       '/v1/meetwave': 'meetwave-api',
