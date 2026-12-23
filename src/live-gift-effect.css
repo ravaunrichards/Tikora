@@ -1,0 +1,13 @@
+.live-gift-effect{position:absolute;z-index:30;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;overflow:hidden;animation:live-gift-effect-in .55s cubic-bezier(.2,.8,.2,1) both}
+.live-gift-effect-glow{position:absolute;width:min(76vw,620px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,196,94,.34),rgba(160,86,255,.12) 42%,transparent 72%);filter:blur(8px);animation:live-gift-effect-pulse 1.8s ease-in-out infinite alternate}
+.live-gift-effect-media{position:relative;z-index:1;width:min(62vw,440px);height:min(54vh,440px);display:grid;place-items:center;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+.live-gift-effect-media img,.live-gift-effect-media video{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:18px}
+.live-gift-effect-media video{width:100%;height:100%;object-fit:contain}
+.live-gift-effect-fallback{font-size:clamp(76px,18vw,180px);filter:drop-shadow(0 8px 24px rgba(0,0,0,.4))}
+.live-gift-effect-caption{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 18px;border:1px solid rgba(255,255,255,.24);border-radius:18px;background:rgba(14,12,30,.78);color:#fff;text-align:center;backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.live-gift-effect-caption strong{font-size:clamp(15px,2.4vw,22px)}.live-gift-effect-caption span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.78}
+.live-gift-effect-fullscreen .live-gift-effect-media{width:100%;height:100%;max-height:none;position:absolute;inset:0}.live-gift-effect-fullscreen .live-gift-effect-media img,.live-gift-effect-fullscreen .live-gift-effect-media video{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:0}.live-gift-effect-fullscreen .live-gift-effect-caption{margin-top:auto;margin-bottom:7vh}
+.live-gift-effect-cinematic .live-gift-effect-media{width:min(90vw,900px);height:min(70vh,620px)}.live-gift-effect-3d .live-gift-effect-media{transform:perspective(900px) rotateY(-7deg);filter:drop-shadow(0 24px 42px rgba(0,0,0,.55))}
+@keyframes live-gift-effect-in{0%{opacity:0;transform:scale(.82)}12%{opacity:1;transform:scale(1.03)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.96)}}
+@keyframes live-gift-effect-pulse{from{transform:scale(.86);opacity:.65}to{transform:scale(1.12);opacity:1}}
+@media(prefers-reduced-motion:reduce){.live-gift-effect,.live-gift-effect-glow{animation:none}.live-gift-effect{opacity:1}}
