@@ -687,45 +687,31 @@ comment on function public.get_tikora_discovery_feed(text, integer, integer) is
 -- not the separate mutual-follow relationship.
 create or replace function public.get_tikora_public_profile_friend_count(p_profile_id uuid)
 returns bigint language sql stable security definer set search_path = '' set row_security = off
-as $
+as $$
   select count(*)::bigint
   from public.tikora_friend_requests r
   where r.status = 'accepted'
     and (r.sender_id = p_profile_id or r.recipient_id = p_profile_id)
     and not public.is_tikora_user_blocked(case when r.sender_id = p_profile_id then r.recipient_id else r.sender_id end)
-    and (
-      auth.uid() = p_profile_id
-      or coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
-    )
-    and (
-      not public.is_tikora_profile_private(p_profile_id)
-      or auth.uid() = p_profile_id
-      or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id)
-    );
-$;
+    and (auth.uid() = p_profile_id or coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true))
+    and (not public.is_tikora_profile_private(p_profile_id) or auth.uid() = p_profile_id or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id));
+$$;
 revoke all on function public.get_tikora_public_profile_friend_count(uuid) from public, anon;
 grant execute on function public.get_tikora_public_profile_friend_count(uuid) to authenticated;
 
 create or replace function public.get_tikora_public_profile_friends(p_profile_id uuid)
 returns table (friend_id uuid)
 language sql stable security definer set search_path = '' set row_security = off
-as $
+as $$
   select case when r.sender_id = p_profile_id then r.recipient_id else r.sender_id end
   from public.tikora_friend_requests r
   where r.status = 'accepted'
     and (r.sender_id = p_profile_id or r.recipient_id = p_profile_id)
     and not public.is_tikora_user_blocked(case when r.sender_id = p_profile_id then r.recipient_id else r.sender_id end)
-    and (
-      auth.uid() = p_profile_id
-      or coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
-    )
-    and (
-      not public.is_tikora_profile_private(p_profile_id)
-      or auth.uid() = p_profile_id
-      or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id)
-    )
+    and (auth.uid() = p_profile_id or coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true))
+    and (not public.is_tikora_profile_private(p_profile_id) or auth.uid() = p_profile_id or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id))
   order by r.created_at desc;
-$;
+$$;
 revoke all on function public.get_tikora_public_profile_friends(uuid) from public, anon;
 grant execute on function public.get_tikora_public_profile_friends(uuid) to authenticated;
 
