@@ -41,9 +41,7 @@ async function invokeSystemCare(action: 'run' | 'incidents') {
   // Read the persisted session, proactively refresh near-expiry tokens, and retry
   // exactly once after a 401. Never accept a user-entered token or bypass auth.
   async function getUsableAccessToken(forceRefresh = false): Promise<string> {
-    const { data, error } = forceRefresh
-      ? await supabase!.auth.refreshSession()
-      : await supabase!.auth.getSession()
+    const { data, error } = await supabase!.auth.getSession()
     if (error) throw error
     let session = data.session
     if (!session) throw new Error('Your Tikora session has expired. Sign in again.')
