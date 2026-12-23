@@ -14,7 +14,8 @@ test('Story viewer analytics are shown only to the owner of the active story', (
 test('Story owner viewer list reads the story view ledger through the existing owner RLS policy', () => {
   assert.ok(component.includes(".from('story_views')"))
   assert.ok(component.includes(".select('viewer_id, viewed_at', { count: 'exact' })"))
-  assert.ok(component.includes(".eq('story_id', activeStory.id)"))
+  assert.ok(component.includes('const storyId = activeStory.id'))
+  assert.ok(component.includes(".eq('story_id', storyId)"))
   assert.ok(component.includes(".order('viewed_at', { ascending: false })"))
   assert.ok(component.includes(".limit(100)"))
   assert.ok(component.includes(".from('profiles')"))
