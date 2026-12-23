@@ -209,7 +209,11 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
     const standardAdminGuard = /perform\s+public\.require_tikora_admin\s*\(\s*\)/i.test(definition.body);
     const superAdminGuard = /role\s*=\s*'super_admin'/i.test(definition.body) &&
       /auth\.uid\s*\(\s*\)/i.test(definition.body);
-    assert.ok(standardAdminGuard || superAdminGuard, name + ' must enforce administrator or Super Admin authorization');
+    const targetScopedDepartmentGuard = ['admin_list_account_profiles', 'admin_list_assigned_reports'].includes(name) &&
+      /auth\.uid\s*\(\s*\)/i.test(definition.body) &&
+      /public\.tikora_admin_has_permission\s*\(/i.test(definition.body);
+    assert.ok(standardAdminGuard || superAdminGuard || targetScopedDepartmentGuard,
+      name + ' must enforce legacy admin, Super Admin, or an explicitly approved target-scoped department permission');
 
     assert.match(definition.migration, new RegExp(String.raw`revoke\s+all\s+on\s+function\s+public\.${name}\(`, 'i'),
       name + ' must revoke default PUBLIC/anon execution');

@@ -3876,6 +3876,61 @@ export type Database = {
       use_tikora_live_battle_powerup: { Args: { p_battle_id: string; p_powerup_id: string }; Returns: Json }
 
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_get_access_context: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_account_profiles: {
+        Args: { p_search?: string | null }
+        Returns: { created_at: string; display_name: string | null; user_id: string; username: string | null }[]
+      }
+      admin_list_role_assignment_requests: {
+        Args: { p_status?: string }
+        Returns: {
+          assignment_id: string | null
+          expires_at: string
+          reason: string
+          request_id: string
+          requested_at: string
+          requested_by: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role_key: string
+          scope_id: string | null
+          scope_key: string | null
+          scope_type: string
+          status: string
+          user_id: string
+        }[]
+      }
+      admin_list_role_assignments: {
+        Args: { p_user_id?: string | null }
+        Returns: {
+          assignment_id: string
+          created_at: string
+          expires_at: string | null
+          granted_by: string | null
+          reason: string
+          revoked_at: string | null
+          revoked_by: string | null
+          revocation_reason: string | null
+          role_key: string
+          scope_id: string | null
+          scope_key: string | null
+          scope_type: string
+          user_id: string
+        }[]
+      }
+      admin_request_role_assignment: {
+        Args: { p_expires_at: string; p_reason: string; p_role_key: string; p_scope_id: string | null; p_scope_key: string | null; p_scope_type: string; p_user_id: string }
+        Returns: string
+      }
+      admin_review_role_assignment_request: {
+        Args: { p_decision: string; p_request_id: string; p_review_reason: string }
+        Returns: Json
+      }
+      admin_revoke_role_assignment: {
+        Args: { p_assignment_id: string; p_reason: string }
+        Returns: boolean
+      }
       admin_list_accounts: {
         Args: { p_search?: string }
         Returns: {
