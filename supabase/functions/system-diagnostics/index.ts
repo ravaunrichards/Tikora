@@ -8,7 +8,7 @@ const corsHeaders = {
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const LIVE_EVENT_KEYS = new Set([
-  'go_live_attempt', 'auth_verified', 'database_room_created',
+  'go_live_attempt', 'auth_verified', 'database_room_created', 'database_room_reused', 'live_room_activation_race',
   'token_request_started', 'token_received', 'livekit_connect_started',
   'livekit_connected', 'livekit_connect_failed', 'camera_published',
   'microphone_published', 'camera_capture_failed', 'microphone_capture_failed',
