@@ -9,6 +9,13 @@ const styles = readFileSync('src/styles.css', 'utf8')
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 
 assert.ok(main.includes("import './design-system.css'"), 'Design system stylesheet must load from the application entry point.')
+assert.ok(main.includes("import './ui-ux-primitives.css'"), 'Shared UI/UX primitives must load from the application entry point.')
+const primitives = readFileSync('src/ui-ux-primitives.css', 'utf8')
+for (const primitive of ['.tk-button', '.tk-icon-button', '.tk-field', '.tk-dialog', '.tk-state', '.tk-skeleton', '.tk-empty-state', '.tk-page-heading']) {
+  assert.ok(primitives.includes(primitive), 'Missing shared UI/UX primitive: ' + primitive)
+}
+assert.ok(primitives.includes('prefers-reduced-motion: reduce'), 'UI/UX primitives must respect reduced motion.')
+assert.ok(primitives.includes('env(safe-area-inset-bottom)'), 'Mobile dialogs must respect safe-area insets.')
 assert.ok(app.includes("import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'"), 'Existing appearance preference module must remain integrated.')
 assert.ok(app.includes('applyTikoraSavedAppearance()'), 'The application must apply the saved appearance on startup.')
 assert.ok(wallpaper.includes("type Theme = 'dark' | 'amoled' | 'light'"), 'The existing dark, AMOLED and light appearance choices must remain supported.')
