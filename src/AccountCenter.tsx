@@ -302,6 +302,8 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
   const [videoGiftCount, setVideoGiftCount] = useState(0)
   const [postAnalytics, setPostAnalytics] = useState<PostDailyAnalytics[] | null>(null)
   const [liveAnalytics, setLiveAnalytics] = useState<LiveDailyAnalytics[] | null>(null)
+  const [publishingStats, setPublishingStats] = useState<{ published: number; scheduled: number; drafts: number } | null>(null)
+  const [publishingError, setPublishingError] = useState('')
   const [analyticsError, setAnalyticsError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -313,6 +315,8 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
     setVideoGiftCount(0)
     setPostAnalytics(null)
     setLiveAnalytics(null)
+    setPublishingStats(null)
+    setPublishingError('')
     setAnalyticsError('')
     if (!session || !supabase) { setLoading(false); return }
     setLoading(true)
@@ -320,7 +324,10 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
       supabase.rpc('get_tikora_video_gift_summary'),
       supabase.rpc('get_tikora_creator_post_analytics', { p_days: 30 }),
       supabase.rpc('get_tikora_creator_live_analytics', { p_days: 30 }),
-    ]).then(([giftResult, postResult, liveResult]) => {
+      supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', session.user.id).eq('status', 'published'),
+      supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', session.user.id).eq('status', 'scheduled'),
+      supabase.from('post_drafts').select('id', { count: 'exact', head: true }).eq('owner_id', session.user.id),
+    ]).then(([giftResult, postResult, liveResult, publishedResult, scheduledResult, draftsResult]) => {
       if (cancelled) return
       if (giftResult.error) setError('Video gift reporting is unavailable. Check that the deployed database includes the existing video-gift reporting migration.')
       else {
@@ -334,6 +341,15 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
       } else {
         setPostAnalytics((postResult.data ?? []) as PostDailyAnalytics[])
         setLiveAnalytics((liveResult.data ?? []) as LiveDailyAnalytics[])
+      }
+      if (publishedResult.error || scheduledResult.error || draftsResult.error) {
+        setPublishingError('Publishing counts are unavailable. Open Creator Studio to manage your posts and drafts.')
+      } else {
+        setPublishingStats({
+          published: publishedResult.count ?? 0,
+          scheduled: scheduledResult.count ?? 0,
+          drafts: draftsResult.count ?? 0,
+        })
       }
       setLoading(false)
     }).catch(() => {
@@ -397,7 +413,16 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
 
     <section className="panel-card">
       <span className="eyebrow">PUBLISH & GROW</span><h2>Content workspace</h2>
-      <p className="studio-muted">Create, publish and schedule content in the existing Tikora Studio. Creator Centre reports the verified performance signals available from your published posts.</p>
+      <p className="studio-muted">Create, publish and schedule content in the existing Tikora Studio. These counts come from your own posts and drafts; scheduling continues to use Tikora's existing publication workflow.</p>
+      {publishingStats
+        ? <div className="account-center-metrics creator-centre-metrics">
+            <div><strong>{format(publishingStats.published)}</strong><small>Published posts</small></div>
+            <div><strong>{format(publishingStats.scheduled)}</strong><small>Scheduled posts</small></div>
+            <div><strong>{format(publishingStats.drafts)}</strong><small>Saved drafts</small></div>
+          </div>
+        : publishingError
+          ? <p className="account-center-note" role="status">{publishingError}</p>
+          : <p className="account-center-note">{signedIn ? 'Loading your publishing totals…' : 'Sign in to view publishing totals.'}</p>}
       <button className="button button-primary" type="button" onClick={onOpenStudio}>Open Tikora Studio <span>→</span></button>
     </section>
 
