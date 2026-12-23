@@ -118,7 +118,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -1344,6 +1344,7 @@ function App() {
   const [fanClubSaving, setFanClubSaving] = useState(false)
   const [fanClubPerkRows, setFanClubPerkRows] = useState<{ id: string; min_level: number; name: string; description: string }[]>([])
   const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string; is_pinned?: boolean }[]>([])
+  const [liveChatGifterLevels, setLiveChatGifterLevels] = useState<Record<string, number>>({})
   const [liveChatDraft, setLiveChatDraft] = useState('')
   const [liveChatBusy, setLiveChatBusy] = useState(false)
   const [liveMilestones, setLiveMilestones] = useState<string[]>(demoMode ? ['duration'] : [])
@@ -3577,6 +3578,7 @@ function App() {
         verificationCategories: verificationBadgesResult.error ? [] : (verificationBadgesResult.data || []).map((badge) => badge.category),
         livePro: Boolean(liveProResult.data),
         isAdmin: !adminResult.error && adminResult.data === true,
+        gifterLevel: publicGifterBadgesResult.error ? 0 : Number(publicGifterBadgesResult.data?.[0]?.level ?? 0),
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorReposts(mappedReposts)
