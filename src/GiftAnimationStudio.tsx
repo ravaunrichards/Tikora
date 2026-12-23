@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import type { Json } from './types/database.types'
+import LiveGiftEffect from './LiveGiftEffect'
 
 type GiftAsset = {
   id: string
@@ -37,6 +38,14 @@ export default function GiftAnimationStudio() {
   const [notice, setNotice] = useState('')
 
   const preview = useMemo(() => draft.preview_url.trim() || draft.asset_url.trim(), [draft.preview_url, draft.asset_url])
+  const previewConfig = useMemo<Record<string, unknown>>(() => {
+    try {
+      const parsed: unknown = JSON.parse(draft.animation_config)
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {}
+    } catch { return {} }
+  }, [draft.animation_config])
+  const previewDurationMs = Number(previewConfig.durationMs) || 4600
+  const previewGiftName = giftOptions.find(gift => gift.id === draft.gift_id)?.name || 'Gift preview'
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
@@ -125,10 +134,21 @@ export default function GiftAnimationStudio() {
         <div className="gift-studio-actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create asset'}</button><button type="button" className="gift-studio-secondary" onClick={reset} disabled={busy}>Reset</button></div>
         <small>Only HTTPS URLs are accepted. Use artwork and audio you own or are licensed to distribute. Publishing stores an approved asset configuration; it does not itself add renderer support or alter coin balances and payment records.</small>
       </form>
-      <aside className="gift-studio-panel gift-studio-preview"><h3>Live preview</h3><div className={'gift-studio-preview-stage type-' + draft.asset_type}>
-        {preview && validHttps(preview) ? <img src={preview} alt="Gift animation preview" /> : <span aria-hidden="true">🎁</span>}
+      <aside className="gift-studio-panel gift-studio-preview"><h3>LIVE renderer preview</h3><div className={'gift-studio-preview-stage type-' + draft.asset_type}>
+        <LiveGiftEffect
+          giftName={previewGiftName}
+          emoji="🎁"
+          asset={draft.asset_url.trim() ? {
+            assetType: draft.asset_type,
+            assetUrl: draft.asset_url.trim(),
+            previewUrl: draft.preview_url.trim() || null,
+            animationConfig: previewConfig,
+          } : null}
+          durationMs={previewDurationMs}
+          detail="Gift Animation Studio preview"
+        />
         <span className="gift-studio-preview-label">{draft.asset_type.toUpperCase()} · {draft.status.toUpperCase()}</span>
-      </div><p>LIVE supports muted MP4/WebM video and GIF/WebP/PNG/JPG/AVIF artwork. 3D-labelled effects currently use a video-based presentation; GLB/USDZ model files are not rendered yet. Publishing stores the asset and configuration, not new media formats.</p></aside>
+      </div><p>Preview uses the same muted LIVE renderer. Supported: MP4/WebM, GIF/WebP/PNG/JPG/AVIF. 3D-labelled effects use video presentation; GLB/USDZ model rendering is not available yet.</p></aside>
     </div>
     <div className="gift-studio-panel gift-studio-library"><div className="gift-studio-panel-title"><h3>Saved gift assets</h3><span>{assets.length} latest records</span></div>
       {loading ? <p>Loading saved assets…</p> : !assets.length ? <p>No gift animation assets have been saved yet.</p> :
