@@ -63,8 +63,9 @@ for (const asset of intakeAssets) {
     const canonicalPath = String(canonical.destinationPath ?? '').split('/').map(encodeURIComponent).join('/');
     const repository = canonical.destinationRepository;
     if (!repository || !canonicalPath || !canonicalPath.split('/').every(Boolean)) fail('Invalid permanent destination mapping: ' + key);
-    if (asset.duplicateOf && !String(asset.disposition ?? '').startsWith('DUPLICATE')) fail('Duplicate source mapping has no duplicate disposition: ' + key);
-    if (!asset.duplicateOf && String(asset.disposition ?? '').startsWith('DUPLICATE')) fail('Duplicate disposition is missing its canonical source key: ' + key);
+    const isDuplicateDisposition = /duplicate/i.test(String(asset.disposition ?? ''));
+    if (asset.duplicateOf && !isDuplicateDisposition) fail('Duplicate source mapping has no duplicate disposition: ' + key);
+    if (!asset.duplicateOf && isDuplicateDisposition) fail('Duplicate disposition is missing its canonical source key: ' + key);
   }
 }
 if (bytes !== intake.totals?.bytes) fail('Intake source byte total does not match its file records.');
