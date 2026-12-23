@@ -29,6 +29,10 @@ assert.ok(app.includes('No preview stream was started'), 'A missing LiveKit prov
 assert.ok(app.includes('This reference profile is not a connected Tikora account'), 'Static reference profiles must not open simulated LIVE sessions')
 assert.ok(!app.includes('LIVE opened in local preview'), 'LIVE must never report a local preview as a real broadcast')
 assert.ok(!app.includes('Co-host invitation saved in local preview'), 'Co-host invitations must be persisted by the server')
+assert.ok(app.includes("const roomFields = 'id, room_name, title, mode, audience, multi_guest_layout, cohost_format, cohost_enabled, video_quality, comments_enabled, replay_enabled, gifts_enabled, started_at'"), 'Go Live must look up an existing host room before creating a new room')
+assert.ok(app.includes(".eq('host_id', liveUser.id)\n        .eq('status', 'live')\n        .maybeSingle()"), 'Go Live must reuse the host active room across frontend deployments')
+assert.ok(app.includes("if (activationError?.code === '23505')"), 'Concurrent frontend Go Live attempts must recover from the one-live-room uniqueness race')
+assert.ok(app.includes('You are back in your existing LIVE.'), 'Rejoining an active room must restore the same broadcast experience')
 assert.ok(app.includes('Recording is an optional sidecar'), 'Recording startup must not be allowed to tear down a live broadcast')
 assert.ok(app.includes('void startLiveRecording(roomRecord.id).catch'), 'Recording startup must be isolated from the Go Live success path')
 
