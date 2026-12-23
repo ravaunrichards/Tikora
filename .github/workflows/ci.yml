@@ -176,6 +176,9 @@ jobs:
       - name: Validate LIVE Studio room settings and publishing
         run: npm run check:live-studio
 
+      - name: Validate Phase 3 LIVE scheduling, moderation, analytics and Control Room
+        run: npm run check:live-operations
+
       - name: Validate LiveKit Egress recordings, private playback and webhook lifecycle
         run: npm run check:live-recordings
 
