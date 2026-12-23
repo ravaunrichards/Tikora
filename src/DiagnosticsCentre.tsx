@@ -83,7 +83,7 @@ async function invokeSystemCare(action: 'run' | 'incidents') {
   return payload
 }
 
-export default function DiagnosticsCentre() {
+export default function DiagnosticsCentre({ canRecover = false }: { canRecover?: boolean } = {}) {
   const [checks, setChecks] = useState<Check[]>([])
   const [running, setRunning] = useState(false)
   const [lastRun, setLastRun] = useState<string | null>(null)
@@ -98,7 +98,7 @@ export default function DiagnosticsCentre() {
   const [recoveryMessage, setRecoveryMessage] = useState('Inspect Render to find TIKORA services with a specific, supported recovery action.')
 
   async function inspectRecoveries() {
-    if (!supabase || recoveryBusy) return
+    if (!supabase || !canRecover) return
     setRecoveryBusy(true)
     setRecoveryMessage('Inspecting TIKORA Render services and latest deployment states…')
     try {
@@ -115,7 +115,7 @@ export default function DiagnosticsCentre() {
   }
 
   async function executeRecovery(service: RecoveryService, operation: 'resume_service' | 'retry_failed_deployment') {
-    if (!supabase || recoveryBusy) return
+    if (!supabase || !canRecover || recoveryBusy) return
     const label = operation === 'resume_service' ? 'resume this suspended service' : 'retry this failed deployment'
     const approved = window.confirm('Approve recovery for ' + service.name + '?\n\nThis will ' + label + ' on Render. No credentials, database records or user data will be changed. The operation will be recorded in the Admin audit log.')
     if (!approved) return
@@ -379,9 +379,9 @@ export default function DiagnosticsCentre() {
         <p>Live Render inventory with action-specific safeguards. Every operation requires Super Admin authorization and is recorded.</p>
       </div>
       <div className="diagnostics-recovery-toolbar">
-        <button type="button" onClick={() => void inspectRecoveries()} disabled={recoveryBusy}>
-          {recoveryBusy ? 'Working…' : 'Inspect recovery options'}
-        </button>
+        {canRecover
+          ? <button type="button" onClick={() => void inspectRecoveries()} disabled={recoveryBusy}>{recoveryBusy ? 'Working…' : 'Inspect recovery options'}</button>
+          : <span>Super Admin authorization is required to execute recovery operations.</span>}
         <span role="status">{recoveryMessage}</span>
       </div>
       <div className="diagnostics-list">
@@ -393,9 +393,9 @@ export default function DiagnosticsCentre() {
           <p>{service.type} · Latest deployment: {service.latestDeploy?.status ?? 'not available'}</p>
           {service.availableRepairs.length
             ? <div className="diagnostics-recovery-actions">
-                {service.availableRepairs.map(repair => <button type="button" key={repair.operation} disabled={recoveryBusy} onClick={() => void executeRecovery(service, repair.operation)}>
-                  {recoveryBusy ? 'Working…' : repair.label}
-                </button>)}
+                {service.availableRepairs.map(repair => canRecover
+                  ? <button type="button" key={repair.operation} disabled={recoveryBusy} onClick={() => void executeRecovery(service, repair.operation)}>{recoveryBusy ? 'Working…' : repair.label}</button>
+                  : <span key={repair.operation}>{repair.label} · Super Admin only</span>)}
               </div>
             : <small>No approved automatic Render repair is indicated by the current service state.</small>}
         </article>)}
