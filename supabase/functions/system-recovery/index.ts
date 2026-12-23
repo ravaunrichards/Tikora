@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
+import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -7,7 +8,7 @@ const corsHeaders = {
 }
 const API_BASE = 'https://api.render.com/v1'
 const TIKORA_REPO = 'https://github.com/ravaunrichards/tikora'
-const FAILED_DEPLOY_STATES = new Set(['build_failed', 'deploy_failed', 'update_failed', 'build_canceled', 'canceled'])
+const FAILED_DEPLOY_STATES = new Set(['build_failed', 'deploy_failed', 'update_failed'])
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -121,7 +122,7 @@ Deno.serve(async (request: Request) => {
   const auth = await requireSuperAdmin(request)
   if (auth.error) return json({ ok: false, error: auth.error }, auth.status)
   const apiKey = Deno.env.get('RENDER_API_KEY') ?? ''
-  if (!apiKey) return json({ ok: false, code: 'render_not_configured', error: 'RENDER_API_KEY is missing from the Supabase Edge Function secrets. No repair was attempted.' }, 200)
+  if (isPlaceholderCredential(apiKey)) return json({ ok: false, code: 'render_not_configured', error: 'RENDER_API_KEY is missing or contains a placeholder in the Supabase Edge Function secrets. No repair was attempted.' }, 200)
   let body: Record<string, unknown>
   try {
     const parsed = await request.json()
