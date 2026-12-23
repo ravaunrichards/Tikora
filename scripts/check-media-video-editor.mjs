@@ -30,6 +30,7 @@ for (const snippet of [
   "const [transition, setTransition] = useState<Transition>('none')",
   "transition === 'zoom'",
   "transition === 'slide'",
+  'destinationX = width * 0.12 * (fadeOut - fadeIn)',
   "transition === 'wipe'",
   'const revealWidth = Math.max(1, width * transitionProgress)',
   'Clip transition',
