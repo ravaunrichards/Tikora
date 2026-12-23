@@ -51,7 +51,7 @@ jobs:
           const p = JSON.parse(fs.readFileSync('dependency-outdated.json', 'utf8') || '{}');
           const rows = Object.entries(p).map(([name, v]) => ({name, current:v.current, wanted:v.wanted, latest:v.latest}));
           const lines = ['# Dependency freshness report', '', 'Generated: ' + new Date().toISOString(), '', 'Outdated packages: ' + rows.length, '', ...rows.map(x => '- ' + x.name + ': current ' + x.current + '; wanted ' + x.wanted + '; latest ' + x.latest)];
-          fs.writeFileSync('dependency-freshness-summary.md', lines.join('\\n') + '\\n');
+          fs.writeFileSync('dependency-freshness-summary.md', lines.join(String.fromCharCode(10)) + String.fromCharCode(10));
           NODE
       - name: Publish dependency report
         if: always()
