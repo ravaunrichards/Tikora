@@ -22,6 +22,8 @@ for (const snippet of [
   'create table if not exists public.live_chat_moderation_events',
   'create table if not exists public.live_room_analytics_snapshots',
   'create table if not exists public.live_broadcast_analytics_events',
+  'alter publication supabase_realtime add table public.live_chat_moderation_events',
+  'insert into public.live_chat_moderation_events(room_id,message_id,action,actor_id)',
   'create or replace function public.schedule_tikora_live_broadcast',
   'create or replace function public.cancel_tikora_live_broadcast_schedule',
   'create or replace function public.set_tikora_live_schedule_reminder',
@@ -106,6 +108,9 @@ for (const snippet of [
   'linkedLiveRoomId = params.get(\'live\')?.trim()',
   'if (linkedLiveRoomId && !session)',
   'void openPopularLiveRoom(linkedLiveRoomId)',
+  "table: 'live_chat_moderation_events'",
+  "event.action === 'remove'",
+  'live-chat-pinned-badge',
   'live-description',
   'live-category',
 ]) {
