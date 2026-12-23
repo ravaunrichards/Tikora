@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import './live-gift-effect.css'
+
+export type LiveGiftAsset = {
+  assetType: '2d' | '3d' | 'cinematic' | 'fullscreen'
+  assetUrl: string
+  previewUrl: string | null
+  animationConfig: Record<string, unknown>
+}
+
+type Props = {
+  giftName: string
+  emoji: string
+  asset: LiveGiftAsset | null
+  durationMs: number
+  detail?: string
+}
+
+function safeHttps(value: string | null | undefined): string | null {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+function mediaKind(value: string | null): 'video' | 'image' | 'unsupported' {
+  if (!value) return 'unsupported'
+  const path = value.split('?')[0].split('#')[0].toLowerCase()
+  if (/\.(mp4|webm)$/.test(path)) return 'video'
+  if (/\.(gif|webp|png|jpe?g|avif)$/.test(path)) return 'image'
+  return 'unsupported'
+}
+
+export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail }: Props) {
+  const [mediaFailed, setMediaFailed] = useState(false)
+  const assetUrl = safeHttps(asset?.assetUrl)
+  const previewUrl = safeHttps(asset?.previewUrl)
+  const kind = mediaKind(assetUrl)
+  const previewKind = mediaKind(previewUrl)
+  const type = asset?.assetType ?? '2d'
+  const displayUrl = !mediaFailed && assetUrl && kind !== 'unsupported' ? assetUrl : previewUrl
+  const displayKind = !mediaFailed && assetUrl && kind !== 'unsupported' ? kind : previewKind
+  const boundedDuration = Math.max(1200, Math.min(10000, Number.isFinite(durationMs) ? durationMs : 4600))
+
+  return (
+    <div className={'live-gift-effect live-gift-effect-' + type} style={{ animationDuration: boundedDuration + 'ms' }} aria-label={giftName + ' gift animation'}>
+      <div className="live-gift-effect-glow" />
+      <div className="live-gift-effect-media">
+        {displayUrl && displayKind === 'video' ? (
+          <video key={displayUrl} src={displayUrl} autoPlay muted playsInline preload="auto" onError={() => setMediaFailed(true)} />
+        ) : displayUrl && displayKind === 'image' ? (
+          <img src={displayUrl} alt="" onError={() => setMediaFailed(true)} />
+        ) : (
+          <span className="live-gift-effect-fallback" aria-hidden="true">{emoji || '🎁'}</span>
+        )}
+      </div>
+      <div className="live-gift-effect-caption"><strong>{giftName}</strong>{detail && <span>{detail}</span>}<span>{type === '3d' ? '3D gift effect' : type === 'cinematic' ? 'Cinematic gift' : type === 'fullscreen' ? 'Special gift' : 'LIVE gift'}</span></div>
+    </div>
+  )
+}

@@ -51,6 +51,40 @@ export type Database = {
           },
         ]
       }
+      account_verification_badges: {
+        Row: {
+          application_id: string | null
+          category: string
+          expires_at: string | null
+          public_label: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          category: string
+          expires_at?: string | null
+          public_label?: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          application_id?: string | null
+          category?: string
+          expires_at?: string | null
+          public_label?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
+      live_pro_tiers: {
+        Row: { active: boolean; description: string; display_name: string; entitlements: Json; sort_order: number; tier_key: string }
+        Insert: { active?: boolean; description?: string; display_name: string; entitlements?: Json; sort_order: number; tier_key: string }
+        Update: { active?: boolean; description?: string; display_name?: string; entitlements?: Json; sort_order?: number; tier_key?: string }
+        Relationships: []
+      }
       account_lifecycle: {
         Row: {
           banned_at: string | null
@@ -3865,7 +3899,110 @@ export type Database = {
           { foreignKeyName: "short_drama_episodes_series_id_fkey"; columns: ["series_id"]; isOneToOne: false; referencedRelation: "short_drama_series"; referencedColumns: ["id"] },
         ]
       }
+      tikora_relationship_preferences: {
+        Row: { user_id: string; allow_friend_requests: boolean; allow_follow_requests: boolean; show_friends: boolean; show_followers: boolean; show_following: boolean; show_mutual_connections: boolean; allow_profile_suggestions: boolean; updated_at: string }
+        Insert: { user_id: string; allow_friend_requests?: boolean; allow_follow_requests?: boolean; show_friends?: boolean; show_followers?: boolean; show_following?: boolean; show_mutual_connections?: boolean; allow_profile_suggestions?: boolean; updated_at?: string }
+        Update: { user_id?: string; allow_friend_requests?: boolean; allow_follow_requests?: boolean; show_friends?: boolean; show_followers?: boolean; show_following?: boolean; show_mutual_connections?: boolean; allow_profile_suggestions?: boolean; updated_at?: string }
+        Relationships: []
+      }
+      tikora_friend_requests: {
+        Row: { id: string; sender_id: string; recipient_id: string; status: string; created_at: string; responded_at: string | null }
+        Insert: { id?: string; sender_id: string; recipient_id: string; status?: string; created_at?: string; responded_at?: string | null }
+        Update: { id?: string; sender_id?: string; recipient_id?: string; status?: string; created_at?: string; responded_at?: string | null }
+        Relationships: []
+      }
+      tikora_follow_requests: {
+        Row: { id: string; requester_id: string; target_id: string; status: string; created_at: string; responded_at: string | null }
+        Insert: { id?: string; requester_id: string; target_id: string; status?: string; created_at?: string; responded_at?: string | null }
+        Update: { id?: string; requester_id?: string; target_id?: string; status?: string; created_at?: string; responded_at?: string | null }
+        Relationships: []
+      }
+      tikora_follow_lists: {
+        Row: { id: string; owner_id: string; name: string; created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id: string; name: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; owner_id?: string; name?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      tikora_follow_list_members: {
+        Row: { list_id: string; user_id: string; added_at: string }
+        Insert: { list_id: string; user_id: string; added_at?: string }
+        Update: { list_id?: string; user_id?: string; added_at?: string }
+        Relationships: []
+      }
     }
+          { foreignKeyName: "short_drama_episodes_series_id_fkey"; columns: ["series_id"]; isOneToOne: false; referencedRelation: "short_drama_series"; referencedColumns: ["id"] },
+        ]
+      }
+      gift_assets: {
+        Row: {
+          id: string
+          gift_id: string
+          asset_type: string
+          asset_url: string
+          preview_url: string | null
+          animation_config: Json
+          status: string
+          created_by: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          gift_id: string
+          asset_type: string
+          asset_url: string
+          preview_url?: string | null
+          animation_config?: Json
+          status?: string
+          created_by?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          gift_id?: string
+          asset_type?: string
+          asset_url?: string
+          preview_url?: string | null
+          animation_config?: Json
+          status?: string
+          created_by?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_assets_gift_id_fkey"
+            columns: ["gift_id"]
+            isOneToOne: false
+            referencedRelation: "gifts"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      admin_save_gift_asset: {
+        Args: {
+          p_id: string | null
+          p_gift_id: string
+          p_asset_type: string
+          p_asset_url: string
+          p_preview_url: string | null
+          p_animation_config: Json
+          p_status: string
+        }
+        Returns: string
+      }
+      create_tikora_live_match: { Args: { p_battle_type?: string; p_duration_seconds?: number; p_room_id: string; p_scheduled_at?: string | null }; Returns: string }
+      invite_tikora_live_match_participant: { Args: { p_battle_id: string; p_invitee_id: string; p_team?: string }; Returns: string }
+      respond_tikora_live_match_invitation: { Args: { p_accept: boolean; p_invitation_id: string }; Returns: Json }
     Views: {
       [_ in never]: never
     }
@@ -4465,6 +4602,28 @@ export type Database = {
           gross_gift_coins: number
         }[]
       }
+      get_tikora_creator_post_analytics: {
+        Args: { p_days?: number }
+        Returns: {
+          report_date: string
+          posts_published: number
+          view_events: number
+          unique_post_viewers: number
+          watch_seconds: number
+          likes: number
+          comments: number
+          reposts: number
+        }[]
+      }
+      get_tikora_creator_live_analytics: {
+        Args: { p_days?: number }
+        Returns: {
+          report_date: string
+          live_sessions: number
+          viewer_sessions: number
+          live_watch_seconds: number
+        }[]
+      }
       get_tikora_my_league_division: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4598,6 +4757,16 @@ export type Database = {
         }
         Returns: Json
       }
+      send_team_gift: {
+        Args: {
+          p_gift_id: string
+          p_idempotency_key: string
+          p_quantity: number
+          p_recipient_ids: string[]
+          p_room_id: string
+        }
+        Returns: Json
+      }
       send_tikora_cohost_invitation: {
         Args: { p_invited_user: string; p_room_id: string; p_team?: string }
         Returns: string
@@ -4697,6 +4866,20 @@ export type Database = {
         }
         Returns: string
       }
+      submit_account_verification_application: { Args: { p_category: string; p_statement?: string; p_legal_name?: string | null; p_public_name?: string | null; p_website_url?: string | null; p_evidence_object_paths?: string[] }; Returns: string }
+      submit_live_pro_application: { Args: { p_requested_tier: string; p_experience_summary?: string; p_channel_url?: string | null; p_audience_size?: number | null }; Returns: string }
+      submit_account_verification_appeal: { Args: { p_application_id: string; p_reason: string }; Returns: string }
+      submit_live_pro_appeal: { Args: { p_membership_id: string; p_reason: string }; Returns: string }
+      admin_review_account_verification: { Args: { p_application_id: string; p_status: string; p_reviewer_note?: string; p_expiry?: string | null }; Returns: boolean }
+      admin_review_live_pro_application: { Args: { p_application_id: string; p_status: string; p_reviewer_note?: string; p_membership_days?: number }; Returns: boolean }
+      admin_review_account_verification_appeal: { Args: { p_appeal_id: string; p_decision: string; p_reviewer_note?: string }; Returns: boolean }
+      admin_review_live_pro_appeal: { Args: { p_appeal_id: string; p_decision: string; p_reviewer_note?: string }; Returns: boolean }
+      admin_revoke_account_verification: { Args: { p_user_id: string; p_category: string; p_reason?: string }; Returns: boolean }
+      admin_grant_live_pro_membership: { Args: { p_user_id: string; p_tier_key: string; p_days?: number; p_application_id?: string | null }; Returns: string }
+      admin_set_live_pro_membership_status: { Args: { p_membership_id: string; p_status: string; p_reason?: string }; Returns: boolean }
+      get_my_live_pro_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_phase8_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_phase8_applications: { Args: Record<PropertyKey, never>; Returns: Json }
       submit_tikora_verification_request: {
         Args: { p_evidence_url: string; p_statement?: string }
         Returns: string
@@ -4739,6 +4922,29 @@ export type Database = {
         Args: { p_campaign_id: string; p_coins_per_user: number; p_note?: string | null }
         Returns: Json
       }
+      get_tikora_follower_growth: {
+        Args: { p_days?: number }
+        Returns: { day: string; new_followers: number; cumulative_followers: number }[]
+      }
+      get_tikora_friend_suggestions: {
+        Args: { p_limit?: number }
+        Returns: { profile_id: string; username: string; display_name: string | null; avatar_url: string | null; mutual_friends: number }[]
+      }
+      get_tikora_public_profile_relationship_counts: {
+        Args: { p_profile_id: string }
+        Returns: { followers_count: number; following_count: number; friends_count: number }[]
+      }
+      get_tikora_public_profile_relationships: {
+        Args: { p_profile_id: string; p_relationship: string }
+        Returns: { related_profile_id: string }[]
+      }
+      cancel_tikora_follow_request: { Args: { p_request_id: string }; Returns: boolean }
+      request_tikora_follow: { Args: { p_target_id: string }; Returns: string }
+      send_tikora_friend_request: { Args: { p_recipient_id: string }; Returns: string }
+      cancel_tikora_friend_request: { Args: { p_request_id: string }; Returns: boolean }
+      respond_tikora_friend_request: { Args: { p_accept: boolean; p_request_id: string }; Returns: string }
+      respond_tikora_follow_request: { Args: { p_accept: boolean; p_request_id: string }; Returns: string }
+      remove_tikora_follower: { Args: { p_follower_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
