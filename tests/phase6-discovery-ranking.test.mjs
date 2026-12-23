@@ -38,16 +38,17 @@ test('server-side discovery, search and ranking RPCs use real platform tables', 
 
 test('For You and discovery feeds paginate with bounded pages, deduplication and a retryable scroll sentinel', () => {
   assert.ok(hub.includes('const DISCOVERY_FEED_PAGE_SIZE = 20'))
-  assert.match(hub, /p_offset:\\s*offset/)
-  assert.match(hub, /paging\\.offset = offset \\+ rows\\.length/)
-  assert.match(hub, /paging\\.hasMore = rows\\.length === DISCOVERY_FEED_PAGE_SIZE/)
-  assert.match(hub, /const existingIds = new Set\\(current\\.map\\(\\(row\\) => row\\.post_id\\)\\)/)
+  assert.ok(hub.includes('p_offset: offset'))
+  assert.ok(hub.includes('paging.offset = offset + rows.length'))
+  assert.ok(hub.includes('paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE'))
+  assert.ok(hub.includes('const existingIds = new Set(current.map((row) => row.post_id))'))
   assert.ok(hub.includes('new IntersectionObserver'))
   assert.ok(hub.includes("rootMargin: '480px 0px'"))
   assert.ok(hub.includes('Load more posts'))
   assert.ok(hub.includes('Retry feed'))
   assert.ok(hub.includes('feedAutoLoadPaused'))
   assert.ok(hub.includes('You are all caught up.'))
+
 })
 
 test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls to Supabase RPCs', () => {
