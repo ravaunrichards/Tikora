@@ -55,6 +55,9 @@ type Report = {
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 type AdminAccessAssignment = { permission_key: string; effect: 'grant' | 'deny'; scope_type: 'global' | 'queue' | 'resource'; scope_id: string | null; scope_key: string | null; role_key: string; allowed_scope_types: string[] }
 type AdminAccessContext = { user_id: string; is_legacy_admin: boolean; is_super_admin: boolean; permission_assignments: AdminAccessAssignment[] }
+type DepartmentRoleKey = 'platform_administrator' | 'moderator' | 'finance_staff' | 'verification_reviewer' | 'creator_business_support' | 'security_analyst' | 'read_only_auditor' | 'infrastructure_operator'
+type DepartmentAssignmentRequest = { request_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; requested_by: string; requested_at: string; expires_at: string; status: string }
+type DepartmentAssignment = { assignment_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; granted_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null }
 
 type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments'
 
@@ -74,6 +77,15 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   const [reports, setReports] = useState<Report[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [accessContext, setAccessContext] = useState<AdminAccessContext | null>(null)
+  const [assignmentRequests, setAssignmentRequests] = useState<DepartmentAssignmentRequest[]>([])
+  const [departmentAssignments, setDepartmentAssignments] = useState<DepartmentAssignment[]>([])
+  const [assignmentUserId, setAssignmentUserId] = useState('')
+  const [assignmentRoleKey, setAssignmentRoleKey] = useState<DepartmentRoleKey>('moderator')
+  const [assignmentScopeType, setAssignmentScopeType] = useState<'global' | 'resource'>('resource')
+  const [assignmentScopeKey, setAssignmentScopeKey] = useState('moderation_case')
+  const [assignmentScopeId, setAssignmentScopeId] = useState('')
+  const [assignmentReason, setAssignmentReason] = useState('')
+  const [assignmentExpiresAt, setAssignmentExpiresAt] = useState(() => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16))
   const [search, setSearch] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [adminRole, setAdminRole] = useState<'admin' | 'super_admin' | 'remove'>('admin')
@@ -105,6 +117,19 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       setError('Could not load the administrator permission context: ' + accessError.message)
     } else {
       setAccessContext(accessData as AdminAccessContext)
+    }
+    if (grant.role === 'super_admin') {
+      const [requestRows, assignmentRows] = await Promise.all([
+        supabase.rpc('admin_list_role_assignment_requests', { p_status: 'pending' }),
+        supabase.rpc('admin_list_role_assignments', { p_user_id: null }),
+      ])
+      if (requestRows.error) setError('Could not load department assignment requests: ' + requestRows.error.message)
+      else setAssignmentRequests((requestRows.data ?? []) as DepartmentAssignmentRequest[])
+      if (assignmentRows.error) setError('Could not load department assignment history: ' + assignmentRows.error.message)
+      else setDepartmentAssignments((assignmentRows.data ?? []) as DepartmentAssignment[])
+    } else {
+      setAssignmentRequests([])
+      setDepartmentAssignments([])
     }
     const apiEnabled = import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && Boolean(import.meta.env.VITE_TIKORA_API_URL)
     const fromApi = <T,>(path: string) => tikoraApi<T>(path)
@@ -199,6 +224,65 @@ export default function AdminCentre({ session }: { session: Session | null }) {
         ? tikoraApi<boolean>('/v1/admin/reports/' + report.report_id, { method: 'PATCH', body: { status } }).then(() => ({ error: null }))
         : supabase!.rpc('admin_update_report', { p_report_id: report.report_id, p_status: status }),
       'Report status updated.',
+    )
+  }
+
+  async function requestDepartmentAssignment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !assignmentUserId.trim() || !assignmentReason.trim()) return
+    if (assignmentScopeType === 'resource' && !assignmentScopeId.trim()) return
+    const expiresAt = new Date(assignmentExpiresAt)
+    if (Number.isNaN(expiresAt.getTime())) {
+      setError('Choose a valid department assignment expiry.')
+      return
+    }
+    await runAction(
+      () => supabase!.rpc('admin_request_role_assignment', {
+        p_user_id: assignmentUserId.trim(),
+        p_role_key: assignmentRoleKey,
+        p_scope_type: assignmentScopeType,
+        p_scope_key: assignmentScopeType === 'global' ? null : assignmentScopeKey,
+        p_scope_id: assignmentScopeType === 'global' ? null : assignmentScopeId.trim(),
+        p_reason: assignmentReason.trim(),
+        p_expires_at: expiresAt.toISOString(),
+      }),
+      'Department assignment request submitted for independent Super Admin approval.',
+    )
+    setAssignmentUserId('')
+    setAssignmentScopeId('')
+    setAssignmentReason('')
+  }
+
+  async function reviewDepartmentAssignment(request: DepartmentAssignmentRequest, decision: 'approve' | 'reject') {
+    if (!supabase) return
+    const reviewReason = window.prompt(
+      decision === 'approve' ? 'Optional approval note:' : 'Reason for rejecting this department access request:',
+    )
+    if (reviewReason === null) return
+    if (decision === 'reject' && !reviewReason.trim()) {
+      setError('A rejection reason is required.')
+      return
+    }
+    await runAction(
+      () => supabase!.rpc('admin_review_role_assignment_request', {
+        p_request_id: request.request_id,
+        p_decision: decision,
+        p_review_reason: reviewReason.trim(),
+      }),
+      decision === 'approve' ? 'Department access approved and activated.' : 'Department access request rejected.',
+    )
+  }
+
+  async function revokeDepartmentAssignment(assignment: DepartmentAssignment) {
+    if (!supabase || assignment.revoked_at) return
+    const reason = window.prompt('Reason for immediately revoking this department assignment:')
+    if (reason === null || !reason.trim()) return
+    await runAction(
+      () => supabase!.rpc('admin_revoke_role_assignment', {
+        p_assignment_id: assignment.assignment_id,
+        p_reason: reason.trim(),
+      }),
+      'Department assignment revoked and recorded in the audit log.',
     )
   }
 
@@ -300,7 +384,69 @@ export default function AdminCentre({ session }: { session: Session | null }) {
         <label>Permission level<select value={adminRole} onChange={event => setAdminRole(event.target.value as typeof adminRole)}><option value="admin">Administrator</option><option value="super_admin">Super Admin</option><option value="remove">Remove admin access</option></select></label>
         <button type="submit" disabled={busy || !adminEmail.trim()}>Apply access change</button>
       </form>
-      <div className="admin-note"><strong>High-privilege access</strong><span>Only a Super Admin can manage administrator roles. Only verified email accounts can receive access. Role changes are written to the audit log.</span></div>
+      <div className="admin-note"><strong>High-privilege access</strong><span>Only a Super Admin can manage legacy administrator roles. Only verified email accounts can receive legacy access. Role changes are written to the audit log.</span></div>
+
+      <div className="admin-section-title"><div><h2>Department access assignments</h2><p>Requests require a second, independent Super Admin to approve them before access becomes active.</p></div></div>
+      <form className="admin-role-form" onSubmit={requestDepartmentAssignment}>
+        <label>Staff account user ID<input required value={assignmentUserId} onChange={event => setAssignmentUserId(event.target.value)} placeholder="Supabase user UUID" /></label>
+        <label>Department role<select value={assignmentRoleKey} onChange={event => {
+          const next = event.target.value as DepartmentRoleKey
+          setAssignmentRoleKey(next)
+          if (next === 'read_only_auditor' || next === 'infrastructure_operator') setAssignmentScopeType('global')
+          else setAssignmentScopeType('resource')
+          const defaults: Record<DepartmentRoleKey, string> = {
+            platform_administrator: 'account', moderator: 'moderation_case', finance_staff: 'payment_transaction',
+            verification_reviewer: 'verification_case', creator_business_support: 'creator_profile',
+            security_analyst: 'security_case', read_only_auditor: 'audit_event', infrastructure_operator: '',
+          }
+          setAssignmentScopeKey(defaults[next])
+        }}>
+          <option value="platform_administrator">Platform Administrator</option><option value="moderator">Moderator</option>
+          <option value="finance_staff">Finance Staff</option><option value="verification_reviewer">Verification Reviewer</option>
+          <option value="creator_business_support">Creator & Business Support</option><option value="security_analyst">Security Analyst</option>
+          <option value="read_only_auditor">Read-only Auditor</option><option value="infrastructure_operator">Infrastructure Operator</option>
+        </select></label>
+        <label>Assignment scope<select value={assignmentScopeType} onChange={event => setAssignmentScopeType(event.target.value as 'global' | 'resource')}>
+          {assignmentRoleKey === 'read_only_auditor' || assignmentRoleKey === 'infrastructure_operator'
+            ? <option value="global">Global (restricted template)</option>
+            : <option value="resource">Specific resource only</option>}
+          {assignmentRoleKey === 'read_only_auditor' && <option value="resource">Specific audit event</option>}
+        </select></label>
+        {assignmentScopeType === 'resource' && <>
+          <label>Resource type<select value={assignmentScopeKey} onChange={event => setAssignmentScopeKey(event.target.value)}>
+            {(assignmentRoleKey === 'platform_administrator' ? [['account','Account'],['report','Report'],['live_room','LIVE room']] :
+              assignmentRoleKey === 'moderator' ? [['moderation_case','Moderation case'],['report','Report'],['live_room','LIVE room']] :
+              assignmentRoleKey === 'finance_staff' ? [['wallet_transaction','Wallet transaction'],['payment_transaction','Payment transaction'],['refund_case','Refund case'],['payout_case','Payout case']] :
+              assignmentRoleKey === 'verification_reviewer' ? [['verification_case','Verification case']] :
+              assignmentRoleKey === 'creator_business_support' ? [['creator_profile','Creator profile']] :
+              assignmentRoleKey === 'security_analyst' ? [['security_case','Security case']] :
+              assignmentRoleKey === 'read_only_auditor' ? [['audit_event','Audit event']] : []
+            ).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+          <label>Resource UUID<input required value={assignmentScopeId} onChange={event => setAssignmentScopeId(event.target.value)} placeholder="Exact resource UUID" /></label>
+        </>}
+        <label>Reason for access<textarea required maxLength={500} value={assignmentReason} onChange={event => setAssignmentReason(event.target.value)} placeholder="Business justification (1–500 characters)" /></label>
+        <label>Assignment expiry<input required type="datetime-local" value={assignmentExpiresAt} onChange={event => setAssignmentExpiresAt(event.target.value)} /></label>
+        <button type="submit" disabled={busy || !assignmentUserId.trim() || !assignmentReason.trim() || (assignmentScopeType === 'resource' && !assignmentScopeId.trim())}>Submit for second-person approval</button>
+      </form>
+
+      <div className="admin-section-title"><div><h3>Pending department access requests</h3><p>Requests from another Super Admin. You cannot approve your own request.</p></div></div>
+      <div className="admin-report-list">{assignmentRequests.map(request => <article className="admin-report" key={request.request_id}>
+        <div className="admin-report-top"><span className="admin-status pending">Pending approval</span><time>Expires {formatDate(request.expires_at)}</time></div>
+        <h3>{request.role_key.replaceAll('_',' ')} · {request.scope_type}{request.scope_key ? ' / ' + request.scope_key : ''}</h3>
+        <p>{request.reason}</p><div className="admin-report-meta">Target {request.user_id} · Requested by {request.requested_by}{request.scope_id ? ' · Resource ' + request.scope_id : ''}</div>
+        <div className="admin-report-actions"><button disabled={busy} onClick={() => void reviewDepartmentAssignment(request,'approve')}>Approve</button><button disabled={busy} onClick={() => void reviewDepartmentAssignment(request,'reject')}>Reject</button></div>
+      </article>)}{!assignmentRequests.length && <div className="admin-empty">No pending department access requests.</div>}</div>
+
+      <div className="admin-section-title"><div><h3>Department assignment history</h3><p>Active, expired and revoked department assignments. Revocation takes effect immediately.</p></div></div>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Staff user</th><th>Department role</th><th>Scope</th><th>Expires</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        {departmentAssignments.map(assignment => {
+          const expired = Boolean(assignment.expires_at && new Date(assignment.expires_at).getTime() <= Date.now())
+          const status = assignment.revoked_at ? 'revoked' : expired ? 'expired' : 'active'
+          return <tr key={assignment.assignment_id}><td><code>{assignment.user_id}</code></td><td>{assignment.role_key.replaceAll('_',' ')}</td><td>{assignment.scope_type}{assignment.scope_key ? ' / ' + assignment.scope_key : ''}{assignment.scope_id ? ' · ' + assignment.scope_id : ''}</td><td>{assignment.expires_at ? formatDate(assignment.expires_at) : '—'}</td><td><span className={'admin-status ' + status}>{status}</span></td><td>{status === 'active' ? <button className="admin-row-action" disabled={busy} onClick={() => void revokeDepartmentAssignment(assignment)}>Revoke</button> : '—'}</td></tr>
+        })}
+        {!departmentAssignments.length && <tr><td colSpan={6}>No department assignments recorded.</td></tr>}
+      </tbody></table></div>
     </div>}
     {tab === 'supabase' && role === 'super_admin' && <SupabaseControlCentre />}
     {tab === 'livekit' && role === 'super_admin' && <LiveKitControlCentre />}
