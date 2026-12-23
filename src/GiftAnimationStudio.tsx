@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import type { Json } from './types/database.types'
 
 type GiftAsset = {
   id: string
@@ -27,6 +28,7 @@ function validHttps(value: string) {
 
 export default function GiftAnimationStudio() {
   const [assets, setAssets] = useState<GiftAsset[]>([])
+  const [giftOptions, setGiftOptions] = useState<Array<{ id: string; name: string; coin_cost: number }>>([])
   const [draft, setDraft] = useState(emptyDraft)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -39,11 +41,16 @@ export default function GiftAnimationStudio() {
   const load = useCallback(async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
-    const { data, error: queryError } = await supabase.from('gift_assets')
-      .select('id,gift_id,asset_type,asset_url,preview_url,animation_config,status,created_at')
-      .order('updated_at', { ascending: false }).limit(100)
-    if (queryError) setError(queryError.message)
-    else setAssets((data ?? []) as GiftAsset[])
+    const [assetResult, giftResult] = await Promise.all([
+      supabase.from('gift_assets')
+        .select('id,gift_id,asset_type,asset_url,preview_url,animation_config,status,created_at')
+        .order('updated_at', { ascending: false }).limit(100),
+      supabase.from('gifts').select('id,name,coin_cost').eq('active', true).order('display_order', { ascending: true }).limit(500),
+    ])
+    if (assetResult.error) setError(assetResult.error.message)
+    else setAssets((assetResult.data ?? []) as GiftAsset[])
+    if (giftResult.error) setError(current => current || 'Gift catalogue could not be loaded: ' + giftResult.error.message)
+    else setGiftOptions((giftResult.data ?? []) as Array<{ id: string; name: string; coin_cost: number }>)
     setLoading(false)
   }, [])
 
@@ -71,11 +78,11 @@ export default function GiftAnimationStudio() {
     if (!draft.gift_id.trim()) { setError('Enter the exact gift catalogue ID.'); setBusy(false); return }
     if (!validHttps(draft.asset_url.trim())) { setError('The asset URL must use HTTPS.'); setBusy(false); return }
     if (draft.preview_url.trim() && !validHttps(draft.preview_url.trim())) { setError('The preview URL must use HTTPS.'); setBusy(false); return }
-    let animationConfig: Record<string, unknown>
+    let animationConfig: Json
     try {
       const parsed: unknown = JSON.parse(draft.animation_config)
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Animation settings must be a JSON object.')
-      animationConfig = parsed as Record<string, unknown>
+      animationConfig = parsed as Json
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Animation settings contain invalid JSON.')
       setBusy(false); return
@@ -105,7 +112,7 @@ export default function GiftAnimationStudio() {
     <div className="gift-studio-layout">
       <form className="gift-studio-panel" onSubmit={(event) => void save(event)}>
         <div className="gift-studio-panel-title"><h3>{editingId ? 'Edit gift animation' : 'Create gift animation'}</h3>{editingId && <button type="button" className="gift-studio-secondary" onClick={reset}>New asset</button>}</div>
-        <label>Gift catalogue ID<input required value={draft.gift_id} onChange={e => setDraft(v => ({...v,gift_id:e.target.value}))} placeholder="Exact gift ID from gift catalogue" /></label>
+        <label>Gift catalogue item<select required value={draft.gift_id} onChange={e => setDraft(v => ({...v,gift_id:e.target.value}))}><option value="">Choose an active gift</option>{giftOptions.map(gift => <option key={gift.id} value={gift.id}>{gift.name} · {Number(gift.coin_cost).toLocaleString()} coins</option>)}</select></label>
         <label>Animation format<select value={draft.asset_type} onChange={e => setDraft(v => ({...v,asset_type:e.target.value as GiftAsset['asset_type']}))}>
           <option value="2d">2D animation</option><option value="3d">3D animation</option><option value="cinematic">Cinematic sequence</option><option value="fullscreen">Fullscreen effect</option>
         </select></label>
@@ -116,12 +123,12 @@ export default function GiftAnimationStudio() {
           <option value="draft">Draft — not available in LIVE</option><option value="published">Published — eligible for LIVE</option><option value="archived">Archived — hidden</option>
         </select></label>
         <div className="gift-studio-actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create asset'}</button><button type="button" className="gift-studio-secondary" onClick={reset} disabled={busy}>Reset</button></div>
-        <small>Only HTTPS URLs are accepted. Use artwork and audio you own or are licensed to distribute. Publishing changes catalogue eligibility; it does not alter coin balances or payment records.</small>
+        <small>Only HTTPS URLs are accepted. Use artwork and audio you own or are licensed to distribute. Publishing stores an approved asset configuration; it does not itself add renderer support or alter coin balances and payment records.</small>
       </form>
       <aside className="gift-studio-panel gift-studio-preview"><h3>Live preview</h3><div className={'gift-studio-preview-stage type-' + draft.asset_type}>
         {preview && validHttps(preview) ? <img src={preview} alt="Gift animation preview" /> : <span aria-hidden="true">🎁</span>}
         <span className="gift-studio-preview-label">{draft.asset_type.toUpperCase()} · {draft.status.toUpperCase()}</span>
-      </div><p>Preview displays the supplied preview or asset URL. The actual LIVE renderer applies the saved animation configuration and supported media format.</p></aside>
+      </div><p>This panel previews the supplied image URL only. Publishing stores the asset and configuration; the LIVE client still needs a compatible renderer for 3D, cinematic and fullscreen formats.</p></aside>
     </div>
     <div className="gift-studio-panel gift-studio-library"><div className="gift-studio-panel-title"><h3>Saved gift assets</h3><span>{assets.length} latest records</span></div>
       {loading ? <p>Loading saved assets…</p> : !assets.length ? <p>No gift animation assets have been saved yet.</p> :
