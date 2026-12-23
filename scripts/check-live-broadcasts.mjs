@@ -34,7 +34,7 @@ assert.ok(!app.includes('LIVE opened in local preview'), 'LIVE must never report
 assert.ok(!app.includes('Co-host invitation saved in local preview'), 'Co-host invitations must be persisted by the server')
 assert.ok(app.includes("const roomFields = 'id, room_name, title, mode, audience, multi_guest_layout, cohost_format, cohost_enabled, video_quality, comments_enabled, replay_enabled, gifts_enabled, started_at'"), 'Go Live must look up an existing host room before creating a new room')
 assert.ok(app.includes(".eq('host_id', liveUser.id)\n        .eq('status', 'live')\n        .maybeSingle()"), 'Go Live must reuse the host active room across frontend deployments')
-assert.ok(app.includes("if (activationError?.code === '23505')"), 'Concurrent frontend Go Live attempts must recover from the one-live-room uniqueness race')
+assert.ok(app.includes('const activationConflict = Boolean(activationError && (') && app.includes("activationError.code === '23505'") && app.includes("Number((activationError as unknown as { status?: unknown }).status) === 409") && app.includes('if (activationConflict)'), 'Concurrent frontend Go Live attempts must recover from PostgreSQL duplicate-key, HTTP 409, and missing-row activation races')
 assert.ok(app.includes('redundantRoomCleanupError'), 'The losing concurrent start attempt must retire its unused scheduled room')
 assert.ok(app.includes('You are back in your existing LIVE.'), 'Rejoining an active room must restore the same broadcast experience')
 assert.ok(diagnostics.includes("| 'database_room_reused'") && diagnostics.includes("| 'live_room_activation_race'"), 'LIVE room reuse diagnostic events must be part of the typed event contract')
