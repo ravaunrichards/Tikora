@@ -17,21 +17,28 @@ This is the canonical index for locating Tikora environment configuration. Keep 
 
 Use these names to locate each service in the Render Dashboard. Service IDs are included to disambiguate similarly named services.
 
-| Logical area | Render service | Service ID |
-|---|---|---|
-| Website | `tikora-main` | `srv-dcjnccks728c738vrki0` |
-| Moderation | `tikora-moderation-v2-qec5` | `srv-dcjmkvlbedkc7386jlb0` |
-| Commerce | `tikora-commerce-v2-qec5` | `srv-dcjmkvlbedkc7386jl5g` |
-| Media | `tikora-media-v2-qec5` | `srv-dcjmkvlbedkc7386jl8g` |
-| API gateway | `tikora-api-gateway-v2-qec5` | `srv-dcjmkvlbedkc7386jl80` |
-| Notifications | `tikora-notifications-v2-qec5` | `srv-dcjmkvlbedkc7386jl70` |
-| Messaging | `tikora-messaging-v2-qec5` | `srv-dcjmkvlbedkc7386jl7g` |
-| Identity | `tikora-identity-v2-qec5` | `srv-dcjmkvlbedkc7386jl60` |
-| Live | `tikora-live-v2-qec5` | `srv-dcjmkvlbedkc7386jl90` |
-| Social | `tikora-social-v2-qec5` | `srv-dcjmkvlbedkc7386jl50` |
-| Admin | `tikora-admin-v2-qec5` | `srv-dcjmkvlbedkc7386jl4g` |
+| Logical area | Render service | Service ID | Type |
+|---|---|---|---|
+| SystemCare | `tikora-systemcare` | `srv-dclegl8m7kps73brjgd0` | Web service |
+| MeetWave web | `meetwave-web` | `srv-dckneuafngtc73cmvvq0` | Static site |
+| LiveKit test console | `tikora-livekit-test-console` | `srv-dckeem3ncjis73cpbag0` | Static site |
+| Full-stack app | `tikora-fullstack-v2-tgs5` | `srv-dckcfgjl550s7395aot0` | Web service |
+| Backend app | `tikora-backend-v2-tgs5` | `srv-dckcf13l550s73958iu0` | Web service |
+| Frontend app | `tikora-frontend-v2-tgs5` | `srv-dckcf13l550s73958itg` | Static site |
+| Main website | `tikora-main` | `srv-dcjnccks728c738vrki0` | Static site |
+| Preview website | `tikora-web-v2-preview` | `srv-dcjmnngm7kps73aphtl0` | Static site |
+| Moderation | `tikora-moderation-v2-qec5` | `srv-dcjmkvlbedkc7386jlb0` | Web service |
+| Commerce | `tikora-commerce-v2-qec5` | `srv-dcjmkvlbedkc7386jl5g` | Web service |
+| Media | `tikora-media-v2-qec5` | `srv-dcjmkvlbedkc7386jl8g` | Web service |
+| API gateway | `tikora-api-gateway-v2-qec5` | `srv-dcjmkvlbedkc7386jl80` | Web service |
+| Notifications | `tikora-notifications-v2-qec5` | `srv-dcjmkvlbedkc7386jl70` | Web service |
+| Messaging | `tikora-messaging-v2-qec5` | `srv-dcjmkvlbedkc7386jl7g` | Web service |
+| Identity | `tikora-identity-v2-qec5` | `srv-dcjmkvlbedkc7386jl60` | Web service |
+| Live | `tikora-live-v2-qec5` | `srv-dcjmkvlbedkc7386jl90` | Web service |
+| Social | `tikora-social-v2-qec5` | `srv-dcjmkvlbedkc7386jl50` | Web service |
+| Admin | `tikora-admin-v2-qec5` | `srv-dcjmkvlbedkc7386jl4g` | Web service |
 
-A preview website service also exists: `tikora-web-v2-preview`. Confirm whether it is still required before changing or removing it.
+This inventory was read from the connected Render workspace during the 2026-12-22 audit. Recheck it when services are added, renamed, or removed.
 
 ## 3. Provider variable catalog
 
@@ -51,6 +58,17 @@ A preview website service also exists: `tikora-web-v2-preview`. Confirm whether 
 - Sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE`, `PAYPAL_SANDBOX_WEBHOOK_ID`
 - Live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE`, `PAYPAL_LIVE_WEBHOOK_ID`
 - Keep sandbox and live values distinct. Do not mix live credentials into preview or test services.
+
+### Additional exact-name compatibility variables found in Render
+The 18-service Render key-name audit also found these exact keys. They are included in `.env.example` with safe placeholders; do not assume every service consumes every alias.
+
+- Supabase aliases: `SUPABASE_API_URL`, `SUPABASE_PUBLIC_ANON_API_KEY`, `SUPABASE_PUBLISHABLE_API_KEY`, `SUPABASE_SECRET_API_KEY`, `SUPABASE_SERVICE_API_KEY`, `SUPABASE-JWT_SIGNING_KEY`, `SUPABASE_JWT_LEGACY_SECRET`
+- MeetWave: `MEETWAVE_API_URL`, `MEETWAVE_CORS_ORIGIN`, `MEETWAVE_SUPABASE_PUBLISHABLE_KEY`
+- App/gateway compatibility: `TIKORA_APP_ORIGIN`, `TiKORA_API_GATEWAY`, `TIKORA_DEPLOYMENT_REVISION`
+- Frontend: `VITE_SYSTEMCARE_URL`
+- Runtime and build values: `PORT`, `FRONTEND_DIST_DIR`, `RENDER_API_KEY`
+
+The exact capitalization of `TiKORA_API_GATEWAY` and the hyphen in `SUPABASE-JWT_SIGNING_KEY` are intentional because those names are present in the live Render configuration. Prefer canonical names for new code and remove compatibility aliases only after confirming all consumers have migrated.
 
 ### Tikora application and internal services
 - Runtime: `NODE_ENV`, `VITE_TIKORA_DEMO_MODE`, `VITE_TIKORA_API_ENABLED`, `VITE_TIKORA_API_URL`, `CORS_ORIGINS`
