@@ -37,7 +37,13 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
       const isLive = this.props.screen.toLowerCase().includes('live')
 
       // Never cover LIVE with a generic render-error screen.
-      if (isLive) return this.props.fallback ?? null
+      if (isLive) return this.props.fallback ?? (
+        <section className="screen-fallback live-screen-fallback" role="alert" aria-label="LIVE display error">
+          <strong>LIVE display could not be rendered.</strong>
+          <p>The room may still be connected. The render error was recorded locally; leave and rejoin LIVE if the stage does not recover.</p>
+          {this.props.onExit && <button type="button" className="button button-soft" onClick={this.props.onExit}>{this.props.exitLabel ?? 'Leave LIVE'}</button>}
+        </section>
+      )
 
       if (this.props.fallback) return this.props.fallback
       return (
