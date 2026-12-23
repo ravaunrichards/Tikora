@@ -6,6 +6,22 @@ import { TikoraIcon3D } from './TikoraIcon3D'
 
 type BaseProps = { session: Session | null; onNotify: (message: string) => void }
 
+type SavedAccountHint = { email: string; displayName: string; savedAt: number }
+const SAVED_ACCOUNT_HINTS_KEY = 'tikora.savedAccountHints.v1'
+
+function readSavedAccountHints(): SavedAccountHint[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(SAVED_ACCOUNT_HINTS_KEY) ?? '[]')
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is SavedAccountHint =>
+      Boolean(item) && typeof item.email === 'string' && item.email.includes('@') &&
+      typeof item.displayName === 'string' && typeof item.savedAt === 'number',
+    ).slice(0, 5)
+  } catch {
+    return []
+  }
+}
+
 export function VerifiedCreatorMark({ userId }: { userId: string | null }) {
   const [verified, setVerified] = useState(false)
   const [livePro, setLivePro] = useState(false)
@@ -187,9 +203,10 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
   </div>
 }
 
-export function AccountSecurityCenter({ session, profileUsername, onNotify, onSwitchAccount, onSignedOut }: BaseProps & {
+export function AccountSecurityCenter({ session, profileUsername, profileEmail, onNotify, onSwitchAccount, onSignedOut }: BaseProps & {
   profileUsername: string
-  onSwitchAccount: () => void
+  profileEmail: string
+  onSwitchAccount: (email?: string) => void
   onSignedOut: () => void
 }) {
   const [status, setStatus] = useState<'active' | 'deactivated'>('active')
