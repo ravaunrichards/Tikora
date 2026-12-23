@@ -1,0 +1,1 @@
+grant execute on function public.is_tikora_profile_admin(uuid) to authenticated, service_role; revoke execute on function public.is_tikora_profile_admin(uuid) from anon, public;
