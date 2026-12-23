@@ -37,6 +37,8 @@ create table if not exists public.tikora_friend_requests (
 );
 create unique index if not exists tikora_friend_requests_one_pending_direction
   on public.tikora_friend_requests(sender_id, recipient_id) where status = 'pending';
+create unique index if not exists tikora_friend_requests_one_accepted_pair
+  on public.tikora_friend_requests(least(sender_id, recipient_id), greatest(sender_id, recipient_id)) where status = 'accepted';
 create index if not exists tikora_friend_requests_recipient_pending
   on public.tikora_friend_requests(recipient_id, created_at desc) where status = 'pending';
 create index if not exists tikora_friend_requests_sender_history
@@ -113,6 +115,7 @@ begin
      or public.is_tikora_user_blocked(p_recipient_id) then raise exception 'This Tikora account is unavailable'; end if;
   if not coalesce((select allow_friend_requests from public.tikora_relationship_preferences where user_id = p_recipient_id), true)
     then raise exception 'This account is not accepting friend requests'; end if;
+  if exists (select 1 from public.tikora_friend_requests r where r.status = 'accepted' and ((r.sender_id = v_sender and r.recipient_id = p_recipient_id) or (r.sender_id = p_recipient_id and r.recipient_id = v_sender))) then raise exception 'You are already friends'; end if;
   if exists (select 1 from public.tikora_friend_requests r where r.sender_id = v_sender and r.recipient_id = p_recipient_id and r.status = 'pending')
     then raise exception 'A friend request is already pending'; end if;
   if exists (select 1 from public.tikora_friend_requests r where r.sender_id = p_recipient_id and r.recipient_id = v_sender and r.status = 'pending')
@@ -306,6 +309,14 @@ $$;
 revoke all on function public.get_tikora_friend_suggestions(integer) from public, anon;
 grant execute on function public.get_tikora_friend_suggestions(integer) to authenticated;
 
+create or replace function public.is_tikora_profile_private(p_profile_id uuid)
+returns boolean language sql stable security definer set search_path = '' set row_security = off
+as $
+  select coalesce((select ap.profile_private from public.account_preferences ap where ap.user_id = p_profile_id), false);
+$;
+revoke all on function public.is_tikora_profile_private(uuid) from public, anon;
+grant execute on function public.is_tikora_profile_private(uuid) to authenticated;
+
 -- Direct client inserts cannot bypass private-account follow requests. The SECURITY DEFINER
 -- request/approval RPCs remain the only route that can create private-account follows.
 drop policy if exists "users can follow from their own account" on public.follows;
@@ -315,7 +326,7 @@ create policy "users can follow from their own account"
     follower_id = (select auth.uid())
     and follower_id <> followed_id
     and not public.is_tikora_user_blocked(followed_id)
-    and not coalesce((select ap.profile_private from public.account_preferences ap where ap.user_id = followed_id), false)
+    and not public.is_tikora_profile_private(followed_id)
   );
 
 -- A block invalidates pending requests in both directions immediately.
@@ -340,5 +351,51 @@ revoke all on function public.cleanup_tikora_relationship_requests_on_block() fr
 drop trigger if exists tikora_cleanup_relationship_requests_on_block on public.blocks;
 create trigger tikora_cleanup_relationship_requests_on_block after insert on public.blocks
   for each row execute function public.cleanup_tikora_relationship_requests_on_block();
+
+-- Public profile friendship counts and lists now reflect accepted friend requests,
+-- not the separate mutual-follow relationship.
+create or replace function public.get_tikora_public_profile_friend_count(p_profile_id uuid)
+returns bigint language sql stable security definer set search_path = '' set row_security = off
+as $
+  select count(*)::bigint
+  from public.tikora_friend_requests r
+  where r.status = 'accepted'
+    and (r.sender_id = p_profile_id or r.recipient_id = p_profile_id)
+    and not public.is_tikora_user_blocked(case when r.sender_id = p_profile_id then r.recipient_id else r.sender_id end)
+    and (
+      auth.uid() = p_profile_id
+      or coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
+    )
+    and (
+      not public.is_tikora_profile_private(p_profile_id)
+      or auth.uid() = p_profile_id
+      or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id)
+    );
+$;
+revoke all on function public.get_tikora_public_profile_friend_count(uuid) from public, anon;
+grant execute on function public.get_tikora_public_profile_friend_count(uuid) to authenticated;
+
+create or replace function public.get_tikora_public_profile_friends(p_profile_id uuid)
+returns table (friend_id uuid)
+language sql stable security definer set search_path = '' set row_security = off
+as $
+  select case when r.sender_id = p_profile_id then r.recipient_id else r.sender_id end
+  from public.tikora_friend_requests r
+  where r.status = 'accepted'
+    and (r.sender_id = p_profile_id or r.recipient_id = p_profile_id)
+    and not public.is_tikora_user_blocked(case when r.sender_id = p_profile_id then r.recipient_id else r.sender_id end)
+    and (
+      auth.uid() = p_profile_id
+      or coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
+    )
+    and (
+      not public.is_tikora_profile_private(p_profile_id)
+      or auth.uid() = p_profile_id
+      or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id)
+    )
+  order by r.created_at desc;
+$;
+revoke all on function public.get_tikora_public_profile_friends(uuid) from public, anon;
+grant execute on function public.get_tikora_public_profile_friends(uuid) to authenticated;
 
 commit;
