@@ -3514,3 +3514,5 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .gifter-badge-preferences input[type=checkbox]{width:17px;height:17px;accent-color:#a78bfa}
 .gifter-badge-preferences .gifter-primary-badge-select select{max-width:160px;padding:7px 9px;border:1px solid rgba(190,203,255,.16);border-radius:8px;background:#171d32;color:#edf0fa;font:inherit;font-size:10px}
 .live-gifter-level-badge{display:block;width:34px;height:25px;object-fit:contain;filter:drop-shadow(0 1px 4px rgba(164,129,255,.3))}
+
+.live-chat-gifter-badge{display:inline-block;width:24px;height:18px;margin:0 4px;vertical-align:middle;object-fit:contain;filter:drop-shadow(0 1px 4px rgba(164,129,255,.28))}
