@@ -83,12 +83,35 @@ function render() {
           ${checks.length ? checks.map(c=>`<div class="checkrow"><div class="checkmain"><b>${esc(c.component)} · ${esc(c.key.replaceAll('_',' '))}</b><small>${esc(c.message)}</small></div><div class="checkend">${statusPill(c.status)}<small>${Number(c.durationMs||0)} ms</small></div></div>`).join('') : '<div class="empty">Run all tests to retrieve live provider results.</div>'}
           ${state.provider?.providers ? Object.entries(state.provider.providers).map(([k,v])=>`<div class="checkrow"><div class="checkmain"><b>${esc(k.replace(/([A-Z])/g,' $1'))}</b><small>${esc(v.detail || (v.connected?'Connection verified':v.oauthConnected?'OAuth verified':'Provider probe completed'))}</small></div><div class="checkend">${statusPill(v.connected||v.oauthConnected?'passed':v.configured===false?'missing':v.configured?'failed':'not_tested')}</div></div>`).join('') : ''}
         </section>
+        ${state.provider?.renderInventory ? (() => {
+          const audit = state.provider.renderInventory
+          const services = Array.isArray(audit.services) ? audit.services : []
+          const passed = services.filter(s => s.paypalSandbox?.status === 'passed' || s.paypalLive?.status === 'passed' || s.livekit?.status === 'passed').length
+          const failed = services.filter(s => s.paypalSandbox?.status === 'failed' || s.paypalLive?.status === 'failed' || s.livekit?.status === 'failed').length
+          const findings = services.reduce((n,s) => n + (s.securityFindings?.length || 0), 0)
+          return `<section class="panel"><div class="sectionhead"><div><span class="eyebrow">ALL-SERVICE AUDIT</span><h2>Render services & provider configuration</h2><p class="muted">${esc(audit.message || '')} ${services.length} services included.</p></div><span class="subtle">${esc(audit.status || 'not_tested').toUpperCase()}</span></div>
+            <div class="inventory-summary"><span>${services.length} services audited</span><span>${passed} provider pass results</span><span>${failed} provider failures</span><span>${findings} security findings</span></div>
+            ${services.map(s => `<details class="service-audit"><summary><span><b>${esc(s.name)}</b><small>${esc(s.type)} · ${(s.keyNames||[]).length} environment keys</small></span><span class="service-status">${statusPill(s.securityFindings?.length ? 'warning' : 'passed')}</span></summary>
+              <div class="service-provider-grid">
+                <div><small>PayPal Sandbox</small>${statusPill(s.paypalSandbox?.status || 'not_tested')}</div>
+                <div><small>PayPal Live</small>${statusPill(s.paypalLive?.status || 'not_tested')}</div>
+                <div><small>LiveKit</small>${statusPill(s.livekit?.status || 'not_tested')}</div>
+              </div>
+              ${s.securityFindings?.length ? `<div class="security-findings">${s.securityFindings.map(x=>'<p>'+esc(x)+'</p>').join('')}</div>` : ''}
+              <div class="key-inventory"><b>Environment key names</b><p>${(s.keyNames||[]).map(k=>'<code>'+esc(k)+'</code>').join(' ') || 'No keys returned'}</p>
+                <small>Direct: ${(s.directKeyNames||[]).length} · Linked groups: ${(s.groupKeyNames||[]).length}</small>
+              </div>
+              ${s.paypalSandbox?.reason || s.paypalLive?.reason || s.livekit?.reason ? '<p class="muted">'+esc(s.paypalSandbox?.reason || s.paypalLive?.reason || s.livekit?.reason)+'</p>' : ''}
+            </details>`).join('')}
+            <p class="muted inventory-scope">${esc(audit.scope || '')}</p>
+          </section>`
+        })() : ''}
       `}
       <section class="panel"><div class="sectionhead"><div><span class="eyebrow">CONFIGURATION CATALOGUE</span><h2>Environment key inventory</h2><p class="muted">Search expected key names. Status only changes when the corresponding live test can verify that key.</p></div></div>
         <input id="filter" class="search" placeholder="Search key names…" value="${esc(state.filter)}" />
         ${filtered.map(g=>`<div class="keygroup"><h3>${esc(g.name)} <span>${g.keys.length} keys</span></h3>${g.keys.map(k=>`<div class="keyrow"><code>${esc(k)}</code><div>${statusPill(keyStatus(k))}</div></div>`).join('')}</div>`).join('')}
       </section>
-      <section class="panel note"><div class="noteicon">i</div><div><b>Important: honest test coverage</b><p>This centre tests Supabase session/database access, LiveKit server authentication, PayPal OAuth/webhook configuration, and Render API/service health through protected Edge Functions. It does not claim to inspect every individual Render service's hidden environment values or GitHub Actions secret inventory. Those require separate provider-side checks. Browser-safe public Supabase settings are used only for this app's connection; private credentials are never requested or printed.</p></div></section>
+      <section class="panel note"><div class="noteicon">i</div><div><b>Important: honest test coverage</b><p>This centre checks all TIKORA Render repository services, inventories direct and linked environment key names, tests PayPal OAuth and LiveKit server credentials where the provider values are available directly to the protected Edge Function, and reports security placement findings. It does not expose secret values. GitHub Actions secret inventory and Supabase Edge Function secret inventory are separate scopes and are not claimed as inspected. Those require separate provider-side checks. Browser-safe public Supabase settings are used only for this app's connection; private credentials are never requested or printed.</p></div></section>
       <footer>TIKORA Environment Test Centre <span>·</span> Independent test service <span>·</span> No production credentials modified</footer>
     </main>`
   const login = document.querySelector('#login')
