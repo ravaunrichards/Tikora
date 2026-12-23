@@ -69,18 +69,18 @@ function isUnauthorized(error: unknown): boolean {
   return context?.status === 401
 }
 
-async function invokeFunction<T>(functionName: string, body: unknown): Promise<T> {
+async function invokeFunction<T>(functionName: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
   if (!supabase) throw new Error('Tikora authentication is unavailable. Please try again after the app reconnects.')
   let accessToken = await getAccessToken()
   let result = await supabase.functions.invoke<T>(functionName, {
     body: body as Record<string, unknown>,
-    headers: { Authorization: 'Bearer ' + accessToken },
+    headers: { ...extraHeaders, Authorization: 'Bearer ' + accessToken },
   })
   if (result.error && isUnauthorized(result.error)) {
     accessToken = await getAccessToken(true, accessToken)
     result = await supabase.functions.invoke<T>(functionName, {
       body: body as Record<string, unknown>,
-      headers: { Authorization: 'Bearer ' + accessToken },
+      headers: { ...extraHeaders, Authorization: 'Bearer ' + accessToken },
     })
   }
   if (result.error) throw new Error(result.error.message || 'Tikora request failed.')
@@ -106,6 +106,9 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   // LIVE token issuance must use the same refreshed Supabase session as the Edge Function.
   // Bypass the Render gateway's duplicate session validator for this single route.
   if (path === '/v1/live/token') return invokeFunction<T>('livekit-token', options.body ?? {})
+  // MeetWave shares the canonical Supabase project and session with the working Main Service.
+  // Route directly to its deployed Edge Function so frontend/gateway branch differences cannot split meeting state.
+  if (path === '/v1/meetwave') return invokeFunction<T>('meetwave-api', options.body ?? {}, options.idempotencyKey ? { 'idempotency-key': options.idempotencyKey } : {})
   // The public catalogue is a read-only, authenticated Supabase query. Keep it
   // independent of the optional Render gateway so a gateway outage or routing
   // failure cannot make valid Recharge packages disappear from the UI.

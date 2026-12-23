@@ -3668,7 +3668,12 @@ function App() {
           .eq('status', 'scheduled')
           .select('id')
           .maybeSingle()
-        if (activationError?.code === '23505') {
+        const activationConflict = Boolean(activationError && (
+          activationError.code === '23505'
+          || Number((activationError as unknown as { status?: unknown }).status) === 409
+          || /duplicate key|unique constraint|unique index|conflict|live_rooms_one_live_room_per_host_idx/i.test(activationError.message)
+        )) || (!activationError && !activatedRoom)
+        if (activationConflict) {
           recordTikoraLiveDiagnostic('live_room_activation_race', diagnosticContext, { stage: 'room_activation' })
           await room.disconnect().catch(() => undefined)
           connectedRoom = null
@@ -3705,7 +3710,13 @@ function App() {
           activatedAt = winningRoom.started_at ?? activatedAt
         } else if (activationError || !activatedRoom) {
           diagnosticStage = 'room_activation'
-          recordTikoraLiveDiagnostic('room_activation_failed', diagnosticContext, { stage: diagnosticStage, errorName: activationError instanceof Error ? activationError.name : 'ActivationError' })
+          recordTikoraLiveDiagnostic('room_activation_failed', diagnosticContext, {
+            stage: diagnosticStage,
+            errorName: activationError instanceof Error ? activationError.name : 'ActivationError',
+            errorCode: activationError?.code ?? null,
+            httpStatus: (activationError as unknown as { status?: unknown } | null)?.status ?? null,
+            errorMessage: activationError?.message?.slice(0, 180) ?? 'No active room row was returned',
+          })
           throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
         }
       }
