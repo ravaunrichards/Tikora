@@ -43,7 +43,13 @@ begin
     'show_on_profile', coalesce(v_preferences.show_on_profile, true),
     'show_in_live', coalesce(v_preferences.show_in_live, true),
     'show_in_comments', coalesce(v_preferences.show_in_comments, true),
-    'selected_badge_level', v_preferences.selected_badge_level
+    'selected_badge_level', case
+      when v_preferences.selected_badge_level is not null and exists (
+        select 1 from public.user_gifter_level_badges earned
+        where earned.user_id = v_user_id and earned.level = v_preferences.selected_badge_level
+      ) then v_preferences.selected_badge_level
+      else null
+    end
   );
 end;
 $$;
@@ -73,7 +79,16 @@ begin
     where badge.user_id = v_user_id
       and badge.level = p_selected_badge_level
   ) then
-    raise exception 'You can only display a gifter badge level you have earned';
+    if exists (
+      select 1 from public.gifter_badge_preferences current_preferences
+      where current_preferences.user_id = v_user_id
+        and current_preferences.selected_badge_level = p_selected_badge_level
+    ) then
+      -- A revoked primary badge is stale preference state, not a reason to block visibility changes.
+      p_selected_badge_level := null;
+    else
+      raise exception 'You can only display a gifter badge level you have earned';
+    end if;
   end if;
 
   insert into public.gifter_badge_preferences(
