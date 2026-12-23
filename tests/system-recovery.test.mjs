@@ -1,0 +1,46 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const edge = readFileSync(new URL('../supabase/functions/system-recovery/index.ts', import.meta.url), 'utf8')
+const manifest = JSON.parse(readFileSync(new URL('../supabase/functions/deploy-manifest.json', import.meta.url), 'utf8'))
+const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8')
+const admin = readFileSync(new URL('../src/DiagnosticsCentre.tsx', import.meta.url), 'utf8')
+const standalone = readFileSync(new URL('../environment-test-centre/src/main.js', import.meta.url), 'utf8')
+
+test('system recovery is deployed and gateway JWT verification delegates to auth.getUser', () => {
+  assert.ok(manifest.includes('system-recovery'))
+  assert.match(config, /\[functions\.system-recovery\][\s\S]*?verify_jwt = false/)
+  assert.match(edge, /\.auth\.getUser\(\)/)
+  assert.match(edge, /data\?\.role !== 'super_admin'/)
+})
+
+test('recovery inventory is restricted to the TIKORA main repository', () => {
+  assert.match(edge, /https:\/\/github\.com\/ravaunrichards\/tikora/)
+  assert.match(edge, /normalizedRepo\(service\.repo\) === TIKORA_REPO/)
+})
+
+test('only confirmed suspended services can be resumed', () => {
+  assert.match(edge, /service\.suspended === true/)
+  assert.match(edge, /\/resume/)
+  assert.match(edge, /if \(!suspended\)/)
+})
+
+test('only recognized failed deployments can be retried without clearing cache', () => {
+  assert.match(edge, /FAILED_DEPLOY_STATES/)
+  assert.match(edge, /if \(!FAILED_DEPLOY_STATES\.has\(state\)\)/)
+  assert.match(edge, /clearCache: 'do_not_clear'/)
+})
+
+test('mutations require an explicit confirmation and produce an admin audit record', () => {
+  assert.match(edge, /body\.confirmation !== 'RECOVER'/)
+  assert.match(edge, /tikora_admin_audit_log/)
+  assert.match(edge, /system_recovery_/)
+})
+
+test('both Admin Centre and standalone Environment Test Centre expose repair actions', () => {
+  assert.match(admin, /Inspect recovery options/)
+  assert.match(admin, /executeRecovery/)
+  assert.match(standalone, /Repair & recovery operations/)
+  assert.match(standalone, /executeRecovery/)
+})
