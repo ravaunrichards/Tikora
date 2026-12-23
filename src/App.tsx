@@ -5422,7 +5422,7 @@ function App() {
     notify('You have signed out of Tikora')
   }
 
-  async function switchAccount() {
+  async function switchAccount(email?: string) {
     if (supabase) {
       const { error } = await supabase.auth.signOut()
       if (error) {
@@ -5430,7 +5430,7 @@ function App() {
         return
       }
     }
-    setAuthEmail('')
+    setAuthEmail(email ?? '')
     setAuthPassword('')
     setScreen('profile')
     openAuth('Sign in')
@@ -6525,7 +6525,7 @@ function App() {
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
           <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
           <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
-          <AccountSecurityCenter session={session} profileUsername={profileUsername} onNotify={notify} onSwitchAccount={() => void switchAccount()} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
+          <AccountSecurityCenter session={session} profileUsername={profileUsername} profileEmail={session?.user.email ?? ''} onNotify={notify} onSwitchAccount={(email) => void switchAccount(email)} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
         </section>
       </div>
     )
