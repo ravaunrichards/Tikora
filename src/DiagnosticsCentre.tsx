@@ -29,29 +29,56 @@ async function invokeSystemCare(action: 'run' | 'incidents') {
   if (!supabase) throw new Error('Supabase client is not configured.')
   const serviceUrlValue = (import.meta.env.VITE_SYSTEMCARE_URL ?? '').trim()
   const serviceUrl = serviceUrlValue.endsWith('/') ? serviceUrlValue.slice(0, -1) : serviceUrlValue
+  const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
+
+  async function getUsableAccessToken(forceRefresh = false): Promise<string> {
+    const { data, error } = await supabase!.auth.getSession()
+    if (error) throw error
+    let session = data.session
+    if (!session) throw new Error('Your Tikora session has expired. Sign in again.')
+    const expiresAt = Number(session.expires_at ?? 0)
+    if (forceRefresh || (expiresAt > 0 && expiresAt * 1000 <= Date.now() + 60_000)) {
+      const refreshed = await supabase!.auth.refreshSession()
+      if (refreshed.error || !refreshed.data.session) {
+        throw new Error('Your Tikora session could not be refreshed. Sign in again.')
+      }
+      session = refreshed.data.session
+    }
+    return session.access_token
+  }
+
   if (!serviceUrl) {
+    // Supabase's client handles auth headers and refresh for Edge Function calls.
     const { data, error } = await supabase.functions.invoke('system-diagnostics', { body: { action } })
     if (error) throw error
     return data
   }
+  if (!publicKey) throw new Error('The public Supabase API key is not configured.')
 
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
-  if (sessionError) throw sessionError
-  const accessToken = sessionData.session?.access_token
-  const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
-  if (!accessToken || !publicKey) throw new Error('A verified Tikora session and public Supabase key are required.')
+  async function send(accessToken: string) {
+    return fetch(serviceUrl + '/api/diagnostics', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer ' + accessToken,
+        apikey: publicKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ action }),
+      cache: 'no-store',
+    })
+  }
 
-  const response = await fetch(serviceUrl + '/api/diagnostics', {
-    method: 'POST',
-    headers: {
-      authorization: 'Bearer ' + accessToken,
-      apikey: publicKey,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({ action }),
-  })
+  let response = await send(await getUsableAccessToken())
+  if (response.status === 401) {
+    response = await send(await getUsableAccessToken(true))
+  }
   const payload = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'SystemCare request failed with HTTP ' + response.status + '.')
+  if (!response.ok) {
+    const message = typeof payload.error === 'string' ? payload.error : 'SystemCare request failed with HTTP ' + response.status + '.'
+    if (response.status === 401) throw new Error('Your Tikora session is invalid or expired. Please sign in again.')
+    if (response.status === 403) throw new Error(message)
+    throw new Error(message)
+  }
   return payload
 }
 
