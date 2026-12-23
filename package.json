@@ -77,7 +77,8 @@
     "check:live-session-sync": "node scripts/check-live-session-sync.mjs",
     "check:enterprise-diagnostics": "node scripts/check-enterprise-diagnostics.mjs",
     "check:league-privacy": "node scripts/check-league-privacy.mjs",
-    "check:live-operations": "node scripts/check-live-operations-control-room.mjs"
+    "check:live-operations": "node scripts/check-live-operations-control-room.mjs",
+    "check:phase10-live-viewer-moderation": "node scripts/check-phase10-live-viewer-moderation.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
