@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>TIKORA SystemCare</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#26364e;--muted:#9aabc2;--text:#edf4ff;--accent:#68a8ff;--good:#31c48d;--warn:#f5b942;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#172b49 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:34px 22px 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:13px}.mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#5ea7ff,#7665e8);display:grid;place-items:center;font-weight:900;font-size:20px}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.sub{color:var(--muted);margin:3px 0 0}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 12px;letter-spacing:-.04em}.lead{color:var(--muted);max-width:720px;font-size:16px;margin:0 0 28px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:linear-gradient(180deg,rgba(20,34,54,.96),rgba(15,26,43,.96));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 14px 35px #0002}.wide{grid-column:1/-1}.card h2{font-size:18px;margin:0 0 5px}.hint{color:var(--muted);font-size:13px;margin:0 0 18px}.statusrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.statusrow:first-of-type{border-top:0}.state{font-weight:700}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--warn);margin-right:8px}.good .dot{background:var(--good)}.bad .dot{background:var(--bad)}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;background:#0b1525;border:1px solid #344760;border-radius:10px;padding:12px;color:var(--text);font:inherit;outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #68a8ff22}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:10px;background:var(--accent);color:#071321;font-weight:800;padding:11px 16px;font:inherit;cursor:pointer}button.secondary{background:#243650;color:var(--text);border:1px solid #3b506d}button:disabled{opacity:.55;cursor:wait}.notice{border:1px solid var(--line);background:#0b1525;border-radius:12px;padding:13px;color:var(--muted);font-size:13px;margin-top:15px}.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#07101d;border:1px solid var(--line);border-radius:12px;padding:15px;min-height:90px;color:#c9d8ec;font:13px/1.5 ui-monospace,SFMono-Regular,monospace}.footer{color:var(--muted);font-size:12px;margin-top:22px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand"><div class="mark">T</div><div><div class="eyebrow">TIKORA Operations</div><div style="font-weight:800;font-size:18px">SystemCare</div><p class="sub">Diagnostics gateway and service health console</p></div></div><div class="pill">LIVE SERVICE CONSOLE</div></header>
+<h1>System health. Clear visibility. Controlled diagnostics.</h1>
+<p class="lead">Monitor the SystemCare gateway and securely request diagnostics from the TIKORA system-diagnostics function. Diagnostic requests are authenticated and never run automatically when this page opens.</p>
+<div class="grid">
+<section class="card"><h2>Gateway status</h2><p class="hint">Live check against this deployed service.</p>
+<div class="statusrow"><span>SystemCare service</span><span id="gateway" class="state"><i class="dot"></i>Checking…</span></div>
+<div class="statusrow"><span>Supabase URL configuration</span><span id="supabase" class="state">Checking…</span></div>
+<div class="statusrow"><span>Last checked</span><span id="checked" class="state">—</span></div>
+<div class="actions"><button id="refresh" class="secondary" type="button">Refresh health</button></div></section>
+<section class="card"><h2>Authenticated diagnostics</h2><p class="hint">Run administrator diagnostics from inside your signed-in TIKORA application. The app retrieves and refreshes its own Supabase Auth session and sends the current access token securely.</p>
+<div class="notice"><strong>Do not paste an access token here.</strong><br>This standalone Render website is on a different origin and cannot read TIKORA's browser session. A token copied manually may be expired, belong to another Supabase project, or be mistyped.</div>
+<div class="statusrow"><span>Where to run diagnostics</span><span class="state">TIKORA Admin Centre</span></div>
+<div class="statusrow"><span>Navigation</span><span class="state">Admin Centre → Diagnostics</span></div>
+<div class="statusrow"><span>Authentication</span><span class="state">Automatic from active session</span></div>
+</section>
+<section class="card wide"><h2>Gateway health response</h2><p class="hint">This standalone console verifies service availability only. Authenticated diagnostic actions are initiated by the TIKORA application.</p><div id="output" class="output" role="status" aria-live="polite">Open TIKORA → Admin Centre → Diagnostics → Run diagnostics.</div></section>
+</div><p class="footer">TIKORA SystemCare · Read-only health check · Authenticated diagnostic actions · API documentation: <a href="/openapi.json" style="color:#8bbcff">OpenAPI specification</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function setState(el,ok,text){el.className='state '+(ok?'good':'bad');el.innerHTML='<i class="dot"></i>'+text}
+async function health(){ $('refresh').disabled=true; $('gateway').textContent='Checking…'; $('supabase').textContent='Checking…'; try{const r=await fetch('/health',{cache:'no-store'});const d=await r.json();setState($('gateway'),r.ok,d.status==='ready'?'Online':'Needs configuration');setState($('supabase'),!!d.checks?.supabaseUrlConfigured,d.checks?.supabaseUrlConfigured?'Configured':'Missing SUPABASE_URL');$('checked').textContent=new Date().toLocaleTimeString();}catch(e){setState($('gateway'),false,'Unreachable');setState($('supabase'),false,'Not verified');$('output').textContent='Health check failed: '+e.message;}finally{$('refresh').disabled=false}}
+$('refresh').addEventListener('click',health);health();
+</script></body></html>
