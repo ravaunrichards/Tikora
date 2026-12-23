@@ -89,7 +89,9 @@ jobs:
           echo "Production runtime changes detected: $DEPLOY"
 
       - name: Deploy all configured Render services at the tested commit
+        id: render-deploy
         if: steps.scope.outputs.deploy == 'true'
+        continue-on-error: true
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_IDS_JSON: ${{ secrets.RENDER_SERVICE_IDS_JSON }}
@@ -162,6 +164,7 @@ jobs:
           version: 3.6.0
 
       - name: Deploy approved Tikora Edge Functions
+        id: supabase-deploy
         if: steps.scope.outputs.deploy == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -193,19 +196,30 @@ jobs:
         if: always()
         env:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
+          SCOPE_DEPLOY: ${{ steps.scope.outputs.deploy }}
+          RENDER_OUTCOME: ${{ steps.render-deploy.outcome }}
+          SUPABASE_OUTCOME: ${{ steps.supabase-deploy.outcome }}
         run: |
           {
             echo "## Tikora production deployment"
             echo
-            echo "- Tested commit: \`$TARGET_SHA\`"
-            if [ "${{ steps.scope.outputs.deploy }}" = "true" ]; then
-              echo "- Render: deployment requests sent for configured service IDs if the Render step passed."
-              printf '%s\n' '- Supabase: approved functions in supabase/functions/deploy-manifest.json deployed if the Supabase step passed.'
+            echo "- Tested commit: `$TARGET_SHA`"
+            if [ "$SCOPE_DEPLOY" = "true" ]; then
+              if [ "$RENDER_OUTCOME" = "success" ]; then
+                echo "- Render: deployment requests accepted for eligible main-branch services."
+              else
+                echo "- Render: **not deployed** — configure `RENDER_API_KEY` and `RENDER_SERVICE_IDS_JSON`, or review the Render preflight failure."
+              fi
+              if [ "$SUPABASE_OUTCOME" = "success" ]; then
+                echo "- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`."
+              else
+                echo "- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`."
+              fi
             else
-              echo "- Production deployment: not run because no production runtime changes were detected or a deployment preflight did not pass."
+              echo "- Production deployment: not run because no production runtime changes were detected."
             fi
-            echo "- Database migrations: intentionally not auto-applied. Production activation documentation identifies pending migrations that require review and sequencing."
-            echo "- Provider credentials/configuration: remain in their provider secret stores; this workflow never copies them into source control or browser bundles."
+            echo "- Database migrations: intentionally not auto-applied; production migration reconciliation remains a separate reviewed release task."
+            echo "- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles."
           } >> "$GITHUB_STEP_SUMMARY"
 
 # Branch-alignment preflight is intentionally required before production deploys.
