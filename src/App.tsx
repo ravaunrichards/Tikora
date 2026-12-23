@@ -112,7 +112,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean; isAdmin: boolean }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -3313,7 +3313,7 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
+      const [followersResult, followingResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
         client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
         client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
         client.from('posts')
@@ -3323,6 +3323,7 @@ function App() {
           .order('created_at', { ascending: false })
           .limit(24),
         client.from('verified_creator_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
+        client.from('account_verification_badges').select('category').eq('user_id', profile.id),
         client.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: [profile.id] }),
         client.from('user_badges').select('badge_id').eq('user_id', profile.id).eq('badge_id', 'live_pro').maybeSingle(),
         client.rpc('get_tikora_public_profile_friend_count', { p_profile_id: profile.id }),
@@ -3380,6 +3381,7 @@ function App() {
         profileTheme: (profile.profile_theme ?? 'ocean') as PublicCreatorProfile['profileTheme'],
         profileWallpaper: (profile.profile_wallpaper ?? 'aurora') as PublicCreatorProfile['profileWallpaper'],
         verified: Boolean(verificationResult.data),
+        verificationCategories: verificationBadgesResult.error ? [] : (verificationBadgesResult.data || []).map((badge) => badge.category),
         livePro: Boolean(liveProResult.data),
         isAdmin: !adminResult.error && adminResult.data === true,
       })
@@ -6704,6 +6706,7 @@ function App() {
               <div className="public-profile-name-line">
                 <h1>{profile.displayName}</h1>
                 {profile.verified && <span className="public-profile-verified" aria-label="Tikora verified creator" title="Tikora verified creator">✓</span>}
+                {(profile.verificationCategories || []).map((category) => <span className="public-profile-verified" key={category} aria-label={'Verified ' + category} title={'Verified ' + category}>{category === 'identity' ? 'ID' : category.charAt(0).toUpperCase() + category.slice(1)}</span>)}
               </div>
               <p className="public-profile-handle">@{profile.username}</p>
               <div className="public-profile-badges">
