@@ -199,27 +199,28 @@ jobs:
           SCOPE_DEPLOY: ${{ steps.scope.outputs.deploy }}
           RENDER_OUTCOME: ${{ steps.render-deploy.outcome }}
           SUPABASE_OUTCOME: ${{ steps.supabase-deploy.outcome }}
+        shell: bash
         run: |
+          set -euo pipefail
           {
-            echo "## Tikora production deployment"
-            echo
-            echo "- Tested commit: `$TARGET_SHA`"
-            if [ "$SCOPE_DEPLOY" = "true" ]; then
-              if [ "$RENDER_OUTCOME" = "success" ]; then
-                echo "- Render: deployment requests accepted for eligible main-branch services."
+            printf '%s\\n' '## Tikora production deployment' ''
+            printf '%s\\n' "- Tested commit: ${TARGET_SHA}"
+            if [ "${SCOPE_DEPLOY}" = "true" ]; then
+              if [ "${RENDER_OUTCOME}" = "success" ]; then
+                printf '%s\\n' '- Render: deployment requests accepted for eligible main-branch services.'
               else
-                echo "- Render: **not deployed** — configure `RENDER_API_KEY` and `RENDER_SERVICE_IDS_JSON`, or review the Render preflight failure."
+                printf '%s\\n' '- Render: **not deployed** — configure `RENDER_API_KEY` and `RENDER_SERVICE_IDS_JSON`, or review the Render preflight failure.'
               fi
-              if [ "$SUPABASE_OUTCOME" = "success" ]; then
-                echo "- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`."
+              if [ "${SUPABASE_OUTCOME}" = "success" ]; then
+                printf '%s\\n' '- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`.'
               else
-                echo "- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`."
+                printf '%s\\n' '- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`.'
               fi
             else
-              echo "- Production deployment: not run because no production runtime changes were detected."
+              printf '%s\\n' '- Production deployment: not run because no production runtime changes were detected.'
             fi
-            echo "- Database migrations: intentionally not auto-applied; production migration reconciliation remains a separate reviewed release task."
-            echo "- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles."
+            printf '%s\\n' '- Database migrations: intentionally not auto-applied; production migration reconciliation remains a separate reviewed release task.'
+            printf '%s\\n' '- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles.'
           } >> "$GITHUB_STEP_SUMMARY"
 
 # Branch-alignment preflight is intentionally required before production deploys.
