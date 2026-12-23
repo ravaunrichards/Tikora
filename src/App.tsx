@@ -1347,6 +1347,8 @@ function App() {
   const [giftCategory, setGiftCategory] = useState('All categories')
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [giftRecipientId, setGiftRecipientId] = useState('')
+  const [giftTeamRecipientIds, setGiftTeamRecipientIds] = useState<string[]>([])
+  const teamGiftRequestRef = useRef<{ fingerprint: string; key: string } | null>(null)
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [liveRecordingStatus, setLiveRecordingStatus] = useState<'idle' | 'starting' | 'recording' | 'stopping'>('idle')
@@ -4555,8 +4557,14 @@ function App() {
         notify('Your wallet balance is still syncing. The gift was not sent.')
         return
       }
+      const teamRecipients = [...new Set(giftTeamRecipientIds)].filter((id) => giftRecipientOptions.some((item) => item.id === id)).sort()
+      const isTeamGift = teamRecipients.length >= 2
+      if (teamRecipients.length > 10) {
+        notify('Team gifts support up to 10 recipients at a time.')
+        return
+      }
       const recipient = giftRecipientOptions.find((item) => item.id === selectedGiftRecipientId)
-      if (!recipient) {
+      if (!isTeamGift && !recipient) {
         notify('No other live participant is available to receive a gift')
         return
       }
@@ -4564,12 +4572,32 @@ function App() {
       if (giftSoundEnabled) prepareGiftAudio()
       setGiftSending(true)
       try {
-        const { data, error } = await supabase.rpc('send_gift', {
-          p_room_id: activeRoom.id,
-          p_recipient_id: recipient.id,
-          p_gift_id: gift.id,
-          p_quantity: quantity,
-        })
+        let data: unknown
+        let error: { message: string } | null = null
+        if (isTeamGift) {
+          const fingerprint = JSON.stringify([activeRoom.id, teamRecipients, gift.id, quantity])
+          if (!teamGiftRequestRef.current || teamGiftRequestRef.current.fingerprint !== fingerprint) {
+            teamGiftRequestRef.current = { fingerprint, key: globalThis.crypto.randomUUID() }
+          }
+          const response = await supabase.rpc('send_team_gift', {
+            p_room_id: activeRoom.id,
+            p_recipient_ids: teamRecipients,
+            p_gift_id: gift.id,
+            p_quantity: quantity,
+            p_idempotency_key: teamGiftRequestRef.current.key,
+          })
+          data = response.data
+          error = response.error
+        } else {
+          const response = await supabase.rpc('send_gift', {
+            p_room_id: activeRoom.id,
+            p_recipient_id: recipient!.id,
+            p_gift_id: gift.id,
+            p_quantity: quantity,
+          })
+          data = response.data
+          error = response.error
+        }
         if (error) {
           if (error.message.toLowerCase().includes('insufficient')) {
             setGiftOpen(false)
@@ -4584,13 +4612,16 @@ function App() {
           coins_spent: number
           combo_count?: number
           gift_name?: string
+          recipient_count?: number
         }
+        if (isTeamGift) teamGiftRequestRef.current = null
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
         if (giftSoundEnabled) void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1)) })
         setGiftOpen(false)
         notify(
           gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent' +
+          (isTeamGift ? ' to ' + teamRecipients.length + ' LIVE participants' : '') +
           (Number(result.combo_count ?? 1) > 1 ? ' · ' + result.combo_count + '× combo' : ''),
         )
       } finally {
@@ -7575,6 +7606,7 @@ function App() {
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
             <label className="gift-search-row"><span>Search all gifts</span><input type="search" value={giftSearch} onChange={(event) => { setGiftSearch(event.target.value); setGiftVisibleLimit(72) }} placeholder="Find by gift name, coin price or price band" aria-label="Search all LIVE gifts" /></label>
             {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
+            {session && giftRecipientOptions.length >= 2 && <label className="gift-recipient-row"><span>Team gift · optional (2–10)</span><select multiple value={giftTeamRecipientIds} onChange={(event) => { const selected = Array.from(event.currentTarget.selectedOptions, (option) => option.value); if (selected.length > 10) { notify('Team gifts support up to 10 recipients at a time.'); return } setGiftTeamRecipientIds(selected) }} aria-label="Choose multiple LIVE gift recipients">{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select><small>{giftTeamRecipientIds.length ? 'Each selected participant receives the chosen quantity; total cost is multiplied by ' + giftTeamRecipientIds.length + '.' : 'Select at least two participants to send one gift to the whole team.'}</small></label>}
             <div className="gift-category-tabs">{['All categories', ...Array.from(new Set(giftCatalog.map((gift) => gift.category).filter((category): category is string => Boolean(category))))].map((category) => <button key={category} className={giftCategory === category ? 'active' : ''} onClick={() => { setGiftCategory(category); setGiftVisibleLimit(72) }}>{category}</button>)}</div>
             <div className="gift-quantity-row"><span>Quantity</span>{[1,5,10,20,99].map((quantity) => <button key={quantity} className={giftQuantity === quantity ? 'selected' : ''} onClick={() => setGiftQuantity(quantity)}>×{quantity}</button>)}</div>
             {giftCatalogLoading && <p className="gift-catalog-status">Loading live gift catalogue…</p>}
