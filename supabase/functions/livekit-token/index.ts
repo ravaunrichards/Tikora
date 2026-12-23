@@ -141,7 +141,23 @@ Deno.serve(async (request: Request) => {
   if (body.canPublish === true) {
     try {
       const livekitAdmin = createLiveKitRoomService(liveKitConfig)
-      await livekitAdmin.listRooms()
+      const providerRooms = await livekitAdmin.listRooms()
+      if (!providerRooms.some((providerRoom) => providerRoom.name === roomName)) {
+        try {
+          // Give an empty room a ten-minute reconnect/idle window. This does
+          // not evict connected participants; LiveKit only applies it while
+          // the room has no participants.
+          await livekitAdmin.createRoom({
+            name: roomName,
+            emptyTimeout: 10 * 60,
+            departureTimeout: 60,
+          })
+        } catch (createError) {
+          // Another publisher may have created the room between list/create.
+          const refreshedRooms = await livekitAdmin.listRooms()
+          if (!refreshedRooms.some((providerRoom) => providerRoom.name === roomName)) throw createError
+        }
+      }
     } catch (error) {
       console.error('[livekit-token] LiveKit provider authentication failed:', error instanceof Error ? error.message : 'Unknown provider error')
       return jsonResponse({
