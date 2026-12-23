@@ -165,3 +165,10 @@ Do not expose an operation to a department until its backing RPC/Edge Function i
 The existing Admin Centre now requests `admin_get_access_context()` for an already-authorised legacy administrator and displays the returned department permission assignments in the existing Overview. The display includes permission key, grant/deny effect, scope type and role template; it does not expose private staff data or grant new access. The existing Admin Centre route, legacy `tikora_admins` gate, tabs and operation handlers remain unchanged.
 
 This is an informational UI integration only. It does **not** yet admit department-only staff into the Admin Centre, hide every operation by department, or authorize any RPC/Edge Function. The backend operations continue to use their existing authorization contracts until migrated individually. Do not assign department roles or release the UI separately from the migration that creates `admin_get_access_context()`.
+
+
+## Phase 12B.3 — Scoped, minimised account profile read
+
+Added `20261223160000_phase12_admin_account_profile_read.sql` with a separate `admin_list_account_profiles(search)` RPC for department-based account lookup. It checks `accounts.profile.read` against each actual target user's resource scope through `tikora_admin_has_permission()`, caps results at 100, limits search length, and returns only user ID, display name, username and account creation time. It deliberately excludes email, wallet balances, phone, private messages and moderation evidence. The existing `admin_list_accounts()` RPC and its legacy admin contract remain unchanged. This new RPC is not wired to the existing all-admin account table; department access is not enabled until staff assignment and negative tests are complete.
+
+Static regression assertions cover target-resource permission checks, bounded results, minimised columns and authenticated-only execution. CI migration replay and exact-head test/build status are required before treating this slice as validated.
