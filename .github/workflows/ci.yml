@@ -125,6 +125,9 @@ jobs:
       - name: Validate Supabase security defaults and private-profile discovery
         run: npm run check:supabase-security
 
+      - name: Validate private-account filtering in League division rankings
+        run: npm run check:league-privacy
+
       - name: Validate redundant LIVE room policy removal
         run: npm run check:live-room-policy
 
