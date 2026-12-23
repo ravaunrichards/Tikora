@@ -120,7 +120,7 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
 export default function DiscoveryHub({ session, followedCreatorIds, onToggleFollow, onOpenLiveRoom, onOpenCreator, onNotify }: {
   session: Session | null
   followedCreatorIds: string[]
-  onToggleFollow: (creatorId: string) => Promise<void>
+  onToggleFollow: (creatorId: string) => Promise<'following' | 'requested' | 'unfollowed' | 'failed'>
   onOpenLiveRoom: (roomId: string) => void
   onOpenCreator: (creatorId: string) => void
   onNotify: (message: string) => void
