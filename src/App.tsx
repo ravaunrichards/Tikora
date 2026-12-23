@@ -1900,7 +1900,7 @@ function App() {
         setLiveChatGifterLevels({})
         return
       }
-      setLiveChatGifterLevels(Object.fromEntries((data ?? []).map((badge) => [badge.user_id, Number(badge.level)])))
+      setLiveChatGifterLevels(Object.fromEntries((data ?? []).map((badge) => [badge.user_id, Number(badge.level)] as const)))
     })
     return () => { cancelled = true }
   }, [activeRoom?.id, session?.user.id, liveChatMessages, gifterBadgePreferences.showInComments])
@@ -1988,7 +1988,7 @@ function App() {
         const badgeResult = leaderboardRows.length
           ? await apiClient.rpc('get_tikora_public_gifter_badges', { p_user_ids: leaderboardRows.map((item) => item.gifter_id), p_surface: 'live' })
           : { data: [], error: null }
-        const badgeLevels = new Map((badgeResult.data ?? []).map((badge: { user_id: string; level: number }) => [badge.user_id, Number(badge.level)]))
+        const badgeLevels = new Map<string, number>((badgeResult.data ?? []).map((badge: { user_id: string; level: number }) => [badge.user_id, Number(badge.level)] as const))
         setLiveTopGifters(leaderboardRows.map((item) => ({
           gifterId: item.gifter_id,
           displayName: item.display_name,
