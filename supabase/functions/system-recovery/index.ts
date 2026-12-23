@@ -93,7 +93,29 @@ async function latestDeploy(serviceId: string, apiKey: string) {
   const rows = unwrap(payload, 'deploy')
   return rows[0] ?? null
 }
-function serviceSummary(service: Record<string, any>, deploy: Record<string, any> | null) {
+async function probeServiceHealth(service: Record<string, any>) {
+  const details = object(service.serviceDetails)
+  const urlValue = typeof details.url === 'string' ? details.url : typeof service.url === 'string' ? service.url : ''
+  const pathValue = typeof details.healthCheckPath === 'string' ? details.healthCheckPath : typeof service.healthCheckPath === 'string' ? service.healthCheckPath : ''
+  if (!urlValue || !pathValue) return { status: 'not_configured', message: 'No service health-check URL and path are configured.' }
+  try {
+    const base = new URL(urlValue)
+    if (base.protocol !== 'https:' || !base.hostname.endsWith('.onrender.com') || !pathValue.startsWith('/') || pathValue.startsWith('//')) {
+      return { status: 'not_tested', message: 'The configured health-check target is outside the approved Render service URL scope.' }
+    }
+    const target = new URL(pathValue, base)
+    const response = await fetch(target, { method: 'GET', signal: AbortSignal.timeout(8000), redirect: 'manual' })
+    return {
+      status: response.ok ? 'passed' : 'failed',
+      httpStatus: response.status,
+      checkedAt: new Date().toISOString(),
+      message: response.ok ? 'Configured service health check responded successfully.' : 'Configured service health check returned HTTP ' + response.status + '.',
+    }
+  } catch {
+    return { status: 'failed', message: 'Configured service health check could not be reached.' }
+  }
+}
+function serviceSummary(service: Record<string, any>, deploy: Record<string, any> | null, healthCheck: Record<string, unknown>) {
   const details = object(service.serviceDetails)
   const suspended = service.suspended === true || String(service.suspended ?? '').toLowerCase() === 'suspended'
   const deployStatus = String(deploy?.status ?? 'unknown').toLowerCase()
@@ -106,6 +128,7 @@ function serviceSummary(service: Record<string, any>, deploy: Record<string, any
     suspended,
     serviceStatus: String(service.suspended ? 'suspended' : service.status ?? 'unknown'),
     url: typeof details.url === 'string' ? details.url : typeof service.url === 'string' ? service.url : null,
+    healthCheck,
     latestDeploy: deploy ? {
       id: typeof deploy.id === 'string' ? deploy.id : null,
       status: deployStatus,
@@ -146,8 +169,11 @@ Deno.serve(async (request: Request) => {
       const services = await listTikoraServices(apiKey)
       const result = await Promise.all(services.map(async (service) => {
         const id = String(service.id ?? '')
-        const deploy = id ? await latestDeploy(id, apiKey).catch(() => null) : null
-        return serviceSummary(service, deploy)
+        const [deploy, healthCheck] = await Promise.all([
+          id ? latestDeploy(id, apiKey).catch(() => null) : Promise.resolve(null),
+          probeServiceHealth(service),
+        ])
+        return serviceSummary(service, deploy, healthCheck)
       }))
       return json({
         ok: true,
@@ -199,10 +225,11 @@ Deno.serve(async (request: Request) => {
     const refreshed = await listTikoraServices(apiKey)
     const current = refreshed.find((item) => String(item.id ?? '') === serviceId)
     const latest = await latestDeploy(serviceId, apiKey).catch(() => null)
+    const healthCheck = current ? await probeServiceHealth(current) : { status: 'not_tested', message: 'Service was not returned for post-operation verification.' }
     return json({
       ok: true,
       operation: operationResult,
-      verification: current ? serviceSummary(current, latest) : null,
+      verification: current ? serviceSummary(current, latest, healthCheck) : null,
       verificationNote: operation === 'resume_service'
         ? 'Resume request accepted. Service readiness still requires a successful health check after Render finishes resuming it.'
         : 'Deployment retry accepted. A successful build and live health check must be confirmed after the deployment completes.',
