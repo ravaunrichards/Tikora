@@ -43,14 +43,7 @@ export function VerificationCenter({ session, onNotify }: BaseProps) {
     let cancelled = false
     setVerified(false)
     setRequestStatus('')
-    if (!session) { setLoading(false); return }
-    if (!supabase) {
-      setError('Creator Centre reporting is not configured in this app environment.')
-      setAnalyticsError('Creator analytics are unavailable because the app database connection is not configured.')
-      setPublishingError('Publishing counts are unavailable because the app database connection is not configured.')
-      setLoading(false)
-      return
-    }
+    if (!session || !supabase) { setLoading(false); return }
     setLoading(true)
     void Promise.all([
       supabase.from('verified_creator_accounts').select('user_id').eq('user_id', session.user.id).maybeSingle(),
@@ -325,7 +318,14 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
     setPublishingStats(null)
     setPublishingError('')
     setAnalyticsError('')
-    if (!session || !supabase) { setLoading(false); return }
+    if (!session) { setLoading(false); return }
+    if (!supabase) {
+      setError('Creator Centre reporting is not configured in this app environment.')
+      setAnalyticsError('Creator analytics are unavailable because the app database connection is not configured.')
+      setPublishingError('Publishing counts are unavailable because the app database connection is not configured.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     void Promise.all([
       supabase.rpc('get_tikora_video_gift_summary'),
