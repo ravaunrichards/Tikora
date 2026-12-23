@@ -7230,7 +7230,7 @@ function App() {
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
-          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
+          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} onOpenStudio={() => setScreen('studio')} /></>}
           {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
