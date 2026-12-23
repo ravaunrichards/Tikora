@@ -285,6 +285,8 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
     setFollowBusyIds((current) => [...current, creatorId])
     try {
       await onToggleFollow(creatorId)
+    } catch (cause) {
+      onNotify(cause instanceof Error ? cause.message : 'The follow action could not be completed.')
     } finally {
       setFollowBusyIds((current) => current.filter((id) => id !== creatorId))
     }
