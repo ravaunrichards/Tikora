@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only audit of Render source-branch drift and configured health URLs."""
 import json, os, urllib.request, urllib.error
+from urllib.parse import quote
 from datetime import datetime, timezone
 
 with open("ops/platform-services.json", encoding="utf-8") as f:
@@ -21,7 +22,7 @@ for service in manifest["services"]:
     if service["branch"] == manifest["default_branch"]:
         row.update(branch_status="tracks-default-branch", default_branch_ahead_by=0, service_branch_ahead_by=0)
     else:
-        url = "https://api.github.com/repos/" + repo + "/compare/" + manifest["default_branch"] + "..." + service["branch"]
+        url = "https://api.github.com/repos/" + repo + "/compare/" + manifest["default_branch"] + "..." + quote(service["branch"], safe="")
         try:
             _, cmp = fetch(url)
             row.update(branch_status=cmp.get("status", "unknown"),
