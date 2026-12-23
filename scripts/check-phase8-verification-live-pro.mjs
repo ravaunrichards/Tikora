@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const migration = read('supabase/migrations/20261223120000_phase8_verification_live_pro_memberships.sql')
+const centre = read('src/VerificationMembershipCenter.tsx')
+const app = read('src/App.tsx')
+const admin = read('src/AdminCentre.tsx')
+
+for (const category of ['identity','creator','celebrity','business','brand','organisation']) assert.match(migration,new RegExp("'"+category+"'"))
+for (const rpc of [
+  'submit_account_verification_application','submit_live_pro_application',
+  'submit_account_verification_appeal','submit_live_pro_appeal',
+  'admin_review_account_verification','admin_review_live_pro_application',
+  'admin_review_account_verification_appeal','admin_review_live_pro_appeal',
+  'admin_revoke_account_verification','admin_grant_live_pro_membership',
+  'admin_set_live_pro_membership_status','get_my_live_pro_entitlements','get_my_phase8_status'
+]) assert.match(migration,new RegExp('function public\\.'+rpc+'\\('))
+assert.match(migration,/perform public\.require_tikora_admin\(\)/)
+assert.match(migration,/alter table public\.account_verification_applications enable row level security/)
+assert.match(migration,/alter table public\.live_pro_memberships enable row level security/)
+assert.match(migration,/revoke all on public\.live_pro_memberships from anon, authenticated/)
+assert.match(migration,/account_verification_badges/)
+assert.match(migration,/live_pro_tiers/)
+assert.match(centre,/ACCOUNT VERIFICATION CENTRE/)
+assert.match(centre,/PROFESSIONAL BROADCASTER MEMBERSHIP/)
+assert.match(centre,/submit_account_verification_application/)
+assert.match(centre,/submit_live_pro_application/)
+assert.match(centre,/admin_review_account_verification/)
+assert.match(centre,/admin_review_live_pro_application/)
+assert.match(app,/VerificationMembershipCenter/)
+assert.match(admin,/Phase8VerificationAdmin/)
+console.log('Phase 8 separation, application RPCs, reviewer gates, RLS, membership entitlements, user centre and admin centre contracts are present.')
