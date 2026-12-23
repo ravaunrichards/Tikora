@@ -35,6 +35,7 @@ import AdminCentre from './AdminCentre'
 import GiftGallery from './GiftGallery'
 import Rankings from './Rankings'
 import DiscoveryHub from './DiscoveryHub'
+import LiveOperationsCenter from './LiveOperationsCenter'
 import Faq from './Faq'
 import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
@@ -968,6 +969,7 @@ function App() {
   const [guardianRankingError, setGuardianRankingError] = useState('')
   const [showInLiveRankings, setShowInLiveRankings] = useState(true)
   const [studioOpen, setStudioOpen] = useState(false)
+  const [liveOperationsOpen, setLiveOperationsOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
@@ -986,6 +988,9 @@ function App() {
   const [forYouTab, setForYouTab] = useState<'All' | 'Videos'>('All')
   const [friendsTab, setFriendsTab] = useState<'Friends' | 'Followers' | 'Following' | 'Blocked' | 'Discover people'>('Friends')
   const [liveTitle, setLiveTitle] = useState('Good vibes and good people ✨')
+  const [liveDescription, setLiveDescription] = useState('')
+  const [liveCategory, setLiveCategory] = useState('Community')
+  const [pendingLiveScheduleId, setPendingLiveScheduleId] = useState<string | null>(null)
   const [liveMode, setLiveMode] = useState<LiveMode>('Camera')
   const [liveAudience, setLiveAudience] = useSavedState<'Public' | 'Followers' | 'Invite only'>('tikora.live.audience', 'Public')
   const [liveQuality, setLiveQuality] = useSavedState<'Auto' | 'Standard' | 'High'>('tikora.live.quality', 'Auto')
@@ -3845,6 +3850,29 @@ function App() {
             errorMessage: activationError?.message?.slice(0, 180) ?? 'No active room row was returned',
           })
           throw activationError ?? new Error('Tikora could not synchronize the LIVE room activation. Please retry.')
+        }
+      }
+      if (!isRejoiningLiveRoom) {
+        const liveOperationsClient = supabase as any
+        if (pendingLiveScheduleId) {
+          const { error: scheduleLinkError } = await liveOperationsClient.rpc('link_tikora_live_broadcast_schedule', {
+            p_schedule_id: pendingLiveScheduleId,
+            p_room_id: roomRecord.id,
+          })
+          if (scheduleLinkError) {
+            notify('Your LIVE is connected, but the scheduled event could not be linked: ' + scheduleLinkError.message)
+          } else {
+            setPendingLiveScheduleId(null)
+          }
+        } else {
+          const { error: metadataError } = await liveOperationsClient.rpc('update_tikora_live_broadcast_metadata', {
+            p_room_id: roomRecord.id,
+            p_title: liveTitle.trim() || 'Live on Tikora',
+            p_description: liveDescription,
+            p_category: liveCategory,
+            p_cover_path: null,
+          })
+          if (metadataError) notify('Your LIVE is running, but some broadcast details could not be saved: ' + metadataError.message)
         }
       }
       const roomTitle = roomRecord.title || liveTitle.trim() || 'Live on Tikora'
@@ -7316,6 +7344,10 @@ function App() {
             <div className="modal-heading"><div><div className="eyebrow">LIVE STUDIO</div><h2>Set the room.</h2><p>Choose how you want to show up for your community.</p></div><button type="button" className="modal-close" onClick={() => setStudioOpen(false)}>×</button></div>
             <label className="field-label" htmlFor="live-title">LIVE title</label>
             <input id="live-title" className="text-field" value={liveTitle} onChange={(event) => setLiveTitle(event.target.value)} maxLength={80} placeholder="Give your LIVE a title" />
+            <label className="field-label" htmlFor="live-description">LIVE description</label>
+            <textarea id="live-description" className="text-area" value={liveDescription} onChange={(event) => setLiveDescription(event.target.value)} maxLength={500} rows={2} placeholder="Tell viewers what this LIVE is about." />
+            <label className="field-label" htmlFor="live-category">LIVE category</label>
+            <select id="live-category" className="text-field" value={liveCategory} onChange={(event) => setLiveCategory(event.target.value)}>{['Community','Music','Gaming','Talk & podcasts','Education','Lifestyle','Sports','Culture','Entertainment','Business'].map((category) => <option key={category}>{category}</option>)}</select>
             <div className="field-label">Choose your format</div>
             <div className="mode-options">
               {([
@@ -7340,11 +7372,29 @@ function App() {
               <div className="fan-club-toggle-row fanclub-live-entry"><div><strong>Fan Club</strong><span>Open your community, members and shared Heart Me.</span></div><button type="button" className="button button-outline" onClick={() => { setStudioOpen(false); setScreen('fan-club') }}>Open Fan Club</button></div>
             </div>
             <div className="studio-info"><span><TikoraIcon3D name="friends" size={20} /></span><p>Choose your audience and room settings. You can invite co-hosts, change layouts, set goals and start battles after the room opens.</p></div>
+            <button type="button" className="button button-outline full-button" onClick={() => { setStudioOpen(false); setLiveOperationsOpen(true) }}>Schedule a LIVE · Open Control Room</button>
             <button className="button button-primary full-button studio-submit" type="submit" disabled={liveConnectBusy}>{liveConnectBusy ? 'Connecting…' : 'Start LIVE'} <span>→</span></button>
             <p className="demo-caption">{isSupabaseConfigured ? 'Authenticated accounts create a real room and connect to LiveKit. Sign in before starting.' : 'Local preview mode. Add Supabase and LiveKit configuration to enable authenticated broadcasting.'}</p>
           </form>
         </div>
       )}
+
+      <LiveOperationsCenter
+        open={liveOperationsOpen}
+        roomId={activeRoom?.isMine ? activeRoom.id ?? null : null}
+        session={session}
+        onClose={() => setLiveOperationsOpen(false)}
+        onNotify={notify}
+        onStartScheduled={(schedule) => {
+          setPendingLiveScheduleId(schedule.id)
+          setLiveTitle(schedule.title)
+          setLiveDescription(schedule.description ?? '')
+          setLiveCategory(schedule.category || 'Community')
+          setLiveAudience(schedule.audience === 'followers' ? 'Followers' : schedule.audience === 'private' ? 'Invite only' : 'Public')
+          setLiveOperationsOpen(false)
+          setStudioOpen(true)
+        }}
+      />
 
       {createOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false) }}>
@@ -7415,6 +7465,7 @@ function App() {
           <div className="room-topbar">
             <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} userId={activeRoom.isMine ? session?.user.id : (creators.find((creator) => creator.name === activeRoom.name)?.id ?? null)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>
             <div className="room-status"><i /> {activeRoom.isMine ? 'YOUR LIVE' : 'LIVE'} <span>◉ {activeRoom.viewers.toLocaleString()}</span></div>
+            {activeRoom.isMine && <button type="button" className="room-goal-trigger" onClick={() => setLiveOperationsOpen(true)}>LIVE Control Room</button>}
             <button className="room-close" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}>×</button>
           </div>
           <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span>{activeRoom.recordingActive && <span className="live-tag recording-indicator"><i /> RECORDING</span>}<strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={!liveRecordingConfigured || liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} title={!liveRecordingConfigured ? 'Recording service setup is not complete.' : undefined} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{!liveRecordingConfigured ? 'Recording setup required' : liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
