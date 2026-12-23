@@ -83,6 +83,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
   const [tab, setTab] = useState<HubTab>('For You')
     const [feedRows, setFeedRows] = useState<FeedRow[]>([])
   const [hasMoreFeed, setHasMoreFeed] = useState(false)
+  const [feedAutoLoadPaused, setFeedAutoLoadPaused] = useState(false)
   const feedPagingRef = useRef<FeedPagingState>({ generation: 0, kind: 'for_you', offset: 0, hasMore: true, loading: false })
   const feedLoadMoreRef = useRef<HTMLButtonElement | null>(null)
   const [hashtags, setHashtags] = useState<HashtagRow[]>([])
@@ -128,6 +129,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       paging.hasMore = true
       setFeedRows([])
       setHasMoreFeed(true)
+      setFeedAutoLoadPaused(false)
       setError('')
     }
 
@@ -161,9 +163,11 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
       paging.offset = offset + rows.length
       paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE
       setHasMoreFeed(paging.hasMore)
+      setFeedAutoLoadPaused(false)
       setError('')
     } catch (cause) {
       if (paging.generation === generation) {
+        if (append) setFeedAutoLoadPaused(true)
         setError(cause instanceof Error ? cause.message : 'The discovery feed could not be loaded.')
       }
     } finally {
@@ -219,13 +223,13 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
 
   useEffect(() => {
     const target = feedLoadMoreRef.current
-    if (!activeFeedKind || !hasMoreFeed || loading || !target || typeof IntersectionObserver === 'undefined') return
+    if (!activeFeedKind || !hasMoreFeed || feedAutoLoadPaused || loading || !target || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) void loadFeed(activeFeedKind, true)
     }, { rootMargin: '480px 0px', threshold: 0 })
     observer.observe(target)
     return () => observer.disconnect()
-  }, [activeFeedKind, hasMoreFeed, loading, loadFeed])
+  }, [activeFeedKind, hasMoreFeed, feedAutoLoadPaused, loading, loadFeed])
 
   useEffect(() => {
     if (tab !== 'Preferences' || !supabase || !session) return
@@ -317,7 +321,10 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
             ref={feedLoadMoreRef}
             className="discovery-load-more"
             type="button"
-            onClick={() => activeFeedKind && void loadFeed(activeFeedKind, true)}
+            onClick={() => {
+              setFeedAutoLoadPaused(false)
+              if (activeFeedKind) void loadFeed(activeFeedKind, true)
+            }}
             disabled={loading}
           >{loading ? 'Loading more posts…' : 'Load more posts'}</button>}
           {feedRows.length > 0 && !hasMoreFeed && !loading && <p className="discovery-feed-end">You are all caught up.</p>}
