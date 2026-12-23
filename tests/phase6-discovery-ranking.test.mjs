@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 
 const migration = await readFile(new URL('../supabase/migrations/20261220233057_phase6_discovery_ranking_engine.sql', import.meta.url), 'utf8')
 const hub = await readFile(new URL('../src/DiscoveryHub.tsx', import.meta.url), 'utf8')
+const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
 
 test('Phase 5 schema migration is ordered before Phase 6 ranking functions', async () => {
   const { readdir } = await import('node:fs/promises')
@@ -60,8 +61,10 @@ test('Discovery creator search uses the shared signed-in follow state and action
   assert.ok(hub.includes('const isFollowing = followedCreatorIds.includes(creator.creator_id)'))
   assert.ok(hub.includes('await onToggleFollow(creatorId)'))
   assert.ok(hub.includes('aria-pressed={isFollowing}'))
-  assert.ok(hub.includes('type="button"'))
-  assert.ok(hub.includes('creator_id === session?.user.id') || hub.includes('creator.creator_id === session?.user.id'))
+  assert.ok(hub.includes('disabled={!session || isBusy}'))
+  assert.ok(hub.includes('creator.creator_id === session?.user.id'))
+  assert.ok(app.includes('followedCreatorIds={followedCreators}'))
+  assert.ok(app.includes('onToggleFollow={toggleFollow}'))
 })
 
 test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls to Supabase RPCs', () => {
