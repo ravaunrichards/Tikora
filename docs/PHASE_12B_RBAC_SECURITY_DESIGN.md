@@ -158,3 +158,10 @@ Do not expose an operation to a department until its backing RPC/Edge Function i
 - No production migration, test data mutation, permission assignment, provider operation, secret change, deployment or merge was performed.
 - Before implementation, create the migration through the repository's Supabase CLI workflow, replay it against a disposable local/branch database, run advisors and role-matrix tests, then submit it for review.
 - Do not mark Phase 12B complete until the server permission resolver, migrated endpoints, access-context UI and negative tests are all present and CI passes on the exact PR head.
+
+
+## Phase 12B.2 — Access-context UI integration
+
+The existing Admin Centre now requests `admin_get_access_context()` for an already-authorised legacy administrator and displays the returned department permission assignments in the existing Overview. The display includes permission key, grant/deny effect, scope type and role template; it does not expose private staff data or grant new access. The existing Admin Centre route, legacy `tikora_admins` gate, tabs and operation handlers remain unchanged.
+
+This is an informational UI integration only. It does **not** yet admit department-only staff into the Admin Centre, hide every operation by department, or authorize any RPC/Edge Function. The backend operations continue to use their existing authorization contracts until migrated individually. Do not assign department roles or release the UI separately from the migration that creates `admin_get_access_context()`.
