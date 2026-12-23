@@ -79,3 +79,7 @@ verify_jwt = true
 [functions.system-diagnostics]
 # The handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
 verify_jwt = false
+
+[functions.system-recovery]
+# The handler validates the caller's Supabase JWT and requires the Super Admin role.
+verify_jwt = false
