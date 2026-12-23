@@ -9,10 +9,12 @@ function bodyOf(req){return new Promise((resolve,reject)=>{const chunks=[];let s
 function equalSecret(a,b){if(!a||!b)return false;const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
 function serviceRegistry(env){return Object.fromEntries(ROLES.map(r=>[r,env[ENV[r]]?String(env[ENV[r]]).replace(/\/+$/,""):null]));}
 function parse(body){try{return JSON.parse(body);}catch{return {error:"invalid_upstream_response"};}}
+function isPublicSupabaseApiKey(value){const key=typeof value==="string"?value.trim():"";if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))return true;const parts=key.split(".");if(parts.length!==3)return false;try{return JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"))?.role==="anon";}catch{return false;}}
+function resolvePublicSupabaseApiKey(env){const candidates=[env.SUPABASE_PUBLISHABLE_API_KEY,env.SUPABASE_PUBLIC_ANON_API_KEY,env.TIKORA_SHARED_SUPABASE_CLIENT_KEY,env.SUPABASE_PUBLISHABLE_KEY,env.SUPABASE_ANON_KEY];return candidates.map(value=>typeof value==="string"?value.trim():"").find(isPublicSupabaseApiKey)||"";}
 function makeServer(options={}){
  const env=options.env||process.env, fetcher=options.fetchImpl||fetch;
  const role=options.role||env.SERVICE_ROLE||"api-gateway", name=options.serviceName||env.SERVICE_NAME||"tikora-"+role;
- const started=Date.now(), registry=serviceRegistry(env), base=String(env.TIKORA_SHARED_SUPABASE_URL||env.SUPABASE_URL||"").replace(/\/+$/,""), anon=env.TIKORA_SHARED_SUPABASE_CLIENT_KEY||env.SUPABASE_PUBLISHABLE_KEY||env.SUPABASE_ANON_KEY||"", secret=env.TIKORA_SHARED_SERVICE_TOKEN||env.TIKORA_SERVICE_TOKEN||"";
+ const started=Date.now(), registry=serviceRegistry(env), base=String(env.TIKORA_SHARED_SUPABASE_URL||env.SUPABASE_URL||"").replace(/\/+$/,""), anon=resolvePublicSupabaseApiKey(env), secret=env.TIKORA_SHARED_SERVICE_TOKEN||env.TIKORA_SERVICE_TOKEN||"";
  async function userFor(req){const authorization=req.headers.authorization||"";if(!authorization.startsWith("Bearer ")||!base||!anon)return {error:"Authentication required",status:401};const r=await fetcher(base+"/auth/v1/user",{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(8000)});if(!r.ok)return {error:"Invalid or expired session",status:401};const user=await r.json();if(!user||typeof user.id!=="string")return {error:"Invalid session",status:401};const active=await fetcher(base+"/rest/v1/rpc/is_tikora_account_active",{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify({p_user_id:user.id}),signal:AbortSignal.timeout(8000)});if(!active.ok)return {error:"Account status could not be verified",status:503};if(await active.json()!==true)return {error:"This Tikora account is not active",status:403};return {user,authorization};}
  async function rest(path,authorization,init={}){const headers={apikey:anon,authorization,"content-type":"application/json",...(init.headers||{})};const r=await fetcher(base+"/rest/v1/"+path,{...init,headers,signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
  async function rpc(fn,authorization,payload={}){return rest("rpc/"+fn,authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify(payload)});}
@@ -229,7 +231,7 @@ function makeServer(options={}){
    if(req.method==="GET"&&url.pathname==="/health")return send(res,200,{status:"ok",service:name,role,uptimeSeconds:Math.floor((Date.now()-started)/1000)},id);
    if(req.method==="GET"&&url.pathname==="/ready"){
     if(role==="api-gateway"){const missing=ROLES.filter(r=>!registry[r]);return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missingServices:missing},id);}
-    const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"TIKORA_SHARED_SUPABASE_CLIENT_KEY"].filter(Boolean);
+    const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"SUPABASE_PUBLISHABLE_API_KEY (or SUPABASE_PUBLIC_ANON_API_KEY)"].filter(Boolean);
     return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missing},id);
    }
    if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"unified-routing",gateway:role==="api-gateway"},id);
@@ -250,4 +252,4 @@ if(require.main===module){
  function stop(signal){console.log(JSON.stringify({event:"shutdown",service:name,signal}));server.close(()=>process.exit(0));setTimeout(()=>process.exit(1),10000).unref();}
  process.on("SIGTERM",()=>stop("SIGTERM"));process.on("SIGINT",()=>stop("SIGINT"));
 }
-module.exports={makeServer,equalSecret,serviceRegistry,ROLES};
+module.exports={makeServer,equalSecret,serviceRegistry,ROLES,isPublicSupabaseApiKey,resolvePublicSupabaseApiKey};
