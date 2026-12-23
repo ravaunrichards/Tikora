@@ -74,8 +74,18 @@ async function requireSuperAdmin(request: Request) {
   return { admin, userId: authData.user.id, error: null, status: 200 as const }
 }
 async function listTikoraServices(apiKey: string) {
-  const payload = await renderRequest('/services?limit=100&includePreviews=false', apiKey)
-  const rows = unwrap(payload, 'service')
+  const rows: Record<string, any>[] = []
+  let cursor = ''
+  for (let page = 0; page < 10; page++) {
+    const params = new URLSearchParams({ limit: '100', includePreviews: 'false' })
+    if (cursor) params.set('cursor', cursor)
+    const payload = await renderRequest('/services?' + params.toString(), apiKey)
+    if (!Array.isArray(payload)) break
+    rows.push(...unwrap(payload, 'service'))
+    const next = payload.length ? object(payload[payload.length - 1]).cursor : ''
+    if (!next || payload.length < 100) break
+    cursor = String(next)
+  }
   return rows.filter((service) => normalizedRepo(service.repo) === TIKORA_REPO)
 }
 async function latestDeploy(serviceId: string, apiKey: string) {
