@@ -355,6 +355,7 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
     }).catch(() => {
       if (cancelled) return
       setAnalyticsError('Creator analytics could not be loaded. Please try again.')
+      setPublishingError('Publishing counts could not be loaded. Please try again.')
       setError('Gift activity could not be refreshed. Please try again.')
       setLoading(false)
     })
