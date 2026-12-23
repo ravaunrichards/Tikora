@@ -5,7 +5,6 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const migration = read('supabase/migrations/20261223150000_phase12_admin_rbac_foundation.sql')
 const accountReadMigration = read('supabase/migrations/20261223160000_phase12_admin_account_profile_read.sql')
 const assignmentWorkflow = read('supabase/migrations/20261223170000_phase12_admin_assignment_workflow.sql')
-const assignmentWorkflow = read('supabase/migrations/20261223170000_phase12_admin_assignment_workflow.sql')
 const legacy = read('supabase/migrations/20261218071451_tikora_admin_centre.sql')
 const design = read('docs/PHASE_12B_RBAC_SECURITY_DESIGN.md')
 const adminUi = read('src/AdminCentre.tsx')
