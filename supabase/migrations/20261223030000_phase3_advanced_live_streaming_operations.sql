@@ -273,7 +273,7 @@ begin
     char_length(p_cover_path) > 400
     or split_part(p_cover_path,'/',1) <> v_user_id::text
   ) then
-    raise exception 'LIVE cover must be uploaded to your own private creator folder';
+    raise exception 'LIVE cover must be uploaded to your own creator folder';
   end if;
 
   v_is_pro := public.is_tikora_live_pro(v_user_id);
@@ -827,7 +827,7 @@ begin
   where room_id = p_room_id and event_type = 'share';
 
   v_average := case when v_unique > 0 then floor(v_watch::numeric / v_unique)::bigint else 0 end;
-  v_is_pro := public.is_tikora_live_pro(auth.uid());
+  v_is_pro := public.is_tikora_live_pro(v_host_id);
 
   return jsonb_build_object(
     'unique_viewers',v_unique,
@@ -871,7 +871,9 @@ begin
     union
     select d.id,d.host_id,d.title,d.scheduled_at,f.follower_id
     from due d
-    join public.live_broadcast_schedules s on s.id = d.id and s.notify_followers = true
+    join public.live_broadcast_schedules s on s.id = d.id
+      and s.notify_followers = true
+      and s.audience in ('public','followers')
     join public.follows f on f.followed_id = d.host_id
   )
   insert into public.user_notifications(user_id,notification_type,title,body,reference_id)
@@ -924,7 +926,9 @@ begin
         union
         select f.follower_id
         from public.follows f
-        where f.followed_id = v_schedule.host_id and v_schedule.notify_followers = true
+        where f.followed_id = v_schedule.host_id
+          and v_schedule.notify_followers = true
+          and v_schedule.audience in ('public','followers')
       ) recipients
       where recipients.user_id <> v_schedule.host_id;
     end if;
@@ -944,7 +948,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $function$
 declare
   v_schedule public.live_broadcast_schedules%rowtype;
   v_updated integer;
@@ -967,7 +971,7 @@ begin
   if v_updated <> 1 then raise exception 'Start your LIVE room before linking its schedule'; end if;
   return true;
 end;
-$;
+$function$;
 
 create or replace function public.end_tikora_live_broadcast_schedule()
 returns trigger
