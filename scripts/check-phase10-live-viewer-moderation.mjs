@@ -34,7 +34,7 @@ assert.match(manager, /listParticipants\(roomName\)/)
 assert.match(manager, /from\('live_room_viewer_bans'\)\.upsert/)
 assert.match(manager, /revokeTokenTs/)
 assert.match(manager, /accessRevoked: true/)
-assert.match(manager, /viewerBanned: body\.action === 'ban-viewer'/)
+assert.match(manager, /viewerBanned: isBan/)
 
 // LiveKit tokens already consult the database authorization function before issuing room access.
 assert.match(token, /supabase\\s*\\.from\\('live_rooms'\\)[\\s\\S]{0,220}\\.eq\\('room_name', roomName\\)/,
