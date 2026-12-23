@@ -42,7 +42,7 @@ test('For You and discovery feeds paginate with bounded pages, deduplication and
   assert.ok(hub.includes('Math.min(nextOffset, DISCOVERY_FEED_MAX_OFFSET)'))
   assert.ok(hub.includes('offset < DISCOVERY_FEED_MAX_OFFSET'))
   assert.ok(hub.includes('p_offset: offset'))
-  assert.ok(hub.includes('paging.offset = offset + rows.length'))
+  assert.ok(hub.includes('const nextOffset = offset + rows.length'))
   assert.ok(hub.includes('paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE'))
   assert.ok(hub.includes('const existingIds = new Set(current.map((row) => row.post_id))'))
   assert.ok(hub.includes('new IntersectionObserver'))
