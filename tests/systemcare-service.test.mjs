@@ -68,8 +68,14 @@ test('health reports ready without exposing configuration values', async () => {
 })
 
 test('health is not ready when required provider configuration is absent', async () => {
-  const response = await createSystemCareHandler({ env: {} })(request('/health'))
+  const handler = createSystemCareHandler({ env: {} })
+  const response = await handler(new Request('https://systemcare.example/health'))
   assert.equal(response.status, 503)
+  const serviceOriginResponse = await handler(new Request('https://systemcare.example/health', {
+    headers: { origin: 'https://tikora-systemcare.onrender.com' },
+  }))
+  assert.equal(serviceOriginResponse.status, 503)
+  assert.equal(serviceOriginResponse.headers.get('access-control-allow-origin'), 'https://tikora-systemcare.onrender.com')
 })
 
 test('rejects origins outside the configured allowlist', async () => {
