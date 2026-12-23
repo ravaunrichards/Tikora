@@ -38,6 +38,9 @@ test('server-side discovery, search and ranking RPCs use real platform tables', 
 
 test('For You and discovery feeds paginate with bounded pages, deduplication and a retryable scroll sentinel', () => {
   assert.ok(hub.includes('const DISCOVERY_FEED_PAGE_SIZE = 20'))
+  assert.ok(hub.includes('const DISCOVERY_FEED_MAX_OFFSET = 5000'))
+  assert.ok(hub.includes('Math.min(nextOffset, DISCOVERY_FEED_MAX_OFFSET)'))
+  assert.ok(hub.includes('offset < DISCOVERY_FEED_MAX_OFFSET'))
   assert.ok(hub.includes('p_offset: offset'))
   assert.ok(hub.includes('paging.offset = offset + rows.length'))
   assert.ok(hub.includes('paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE'))
