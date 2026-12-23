@@ -1448,6 +1448,19 @@ function App() {
 
   useEffect(() => {
     let cancelled = false
+    if (!supabase || !session || !selectedFollowListId) {
+      setFollowListMemberIds([])
+      return
+    }
+    void supabase.from('tikora_follow_list_members').select('user_id').eq('list_id', selectedFollowListId)
+      .then(({ data, error }) => {
+        if (!cancelled) setFollowListMemberIds(error ? [] : (data ?? []).map((row) => row.user_id))
+      })
+    return () => { cancelled = true }
+  }, [session?.user.id, selectedFollowListId])
+
+  useEffect(() => {
+    let cancelled = false
     const client = supabase
     const account = session
     setAccountPreferencesReady(false)
