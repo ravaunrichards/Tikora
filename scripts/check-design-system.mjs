@@ -64,4 +64,14 @@ for (const [name, source] of [['Admin Centre', adminStyles], ['Creator Studio', 
 assert.ok(adminStyles.includes('.admin-tabs { flex-wrap: nowrap; overflow-x: auto;'), 'Admin Centre navigation must remain usable on narrow screens.')
 assert.ok(creatorStyles.includes('.media-publishing-tabs { border-color: var(--tk-border-subtle); overflow-x: auto;'), 'Creator Studio tabs must remain usable on narrow screens.')
 
+
+const liveKitStyles = readFileSync('src/livekit-control-centre.css', 'utf8')
+const meetWaveStyles = readFileSync('src/meetwave.css', 'utf8')
+for (const [name, source] of [['LiveKit Control Centre', liveKitStyles], ['MeetWave', meetWaveStyles]]) {
+  assert.ok(source.includes('var(--tk-text-primary)'), name + ' must consume semantic text tokens.')
+  assert.ok(source.includes('var(--tk-surface-raised)'), name + ' must consume semantic surface tokens.')
+  assert.ok(source.includes('var(--tk-border-subtle)'), name + ' must consume semantic border tokens.')
+  assert.ok(source.includes('prefers-reduced-motion:reduce'), name + ' motion must respect reduced-motion preferences.')
+}
+
 console.log('Verified: design-system entry integration, persisted dark/light/AMOLED appearance flow, semantic and legacy tokens, focus visibility, reduced motion, safe areas and preserved responsive navigation.')
