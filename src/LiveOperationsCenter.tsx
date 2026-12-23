@@ -421,7 +421,7 @@ export default function LiveOperationsCenter({
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close LIVE Control Room">×</button>
         </header>
         <nav className="live-operations-tabs" aria-label="LIVE Control Room sections">
-          {(isHost ? ['Overview', 'Schedule', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO'] : ['Overview', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO'] as Tab[]).map((item) => (
+          {((isHost ? ['Overview', 'Schedule', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO'] : ['Overview', 'Moderation', 'Analytics', 'Battle history', 'LIVE PRO']) as Tab[]).map((item) => (
             <button key={item} type="button" className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}</button>
           ))}
         </nav>
@@ -436,14 +436,15 @@ export default function LiveOperationsCenter({
                 <strong>{roomMeta.title}</strong>
                 <span>{roomMeta.category} · {roomMeta.audience.replaceAll('_', ' ')}</span>
               </div>
+              {!isHost && <p className="live-operations-help">Broadcast metadata and cover changes are reserved for the LIVE host. You can share the room and use the Moderation tab.</p>}
               <form className="live-operations-form" onSubmit={saveLiveMetadata}>
                 <div className="live-operations-form-heading"><h3>Broadcast details</h3><p>Update the live title and discovery metadata.</p></div>
-                <label>LIVE title<input className="text-field" value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} maxLength={80} required /></label>
-                <label>Description<textarea className="text-field" value={metaDescription} onChange={(event) => setMetaDescription(event.target.value)} rows={3} maxLength={500} placeholder="Tell viewers what this LIVE is about." /></label>
-                <label>Category<select className="text-field" value={metaCategory} onChange={(event) => setMetaCategory(event.target.value)}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
-                <label>Cover image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setMetaCover(event.target.files?.[0] ?? null)} /></label>
+                <label>LIVE title<input className="text-field" value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} maxLength={80} required disabled={!isHost} /></label>
+                <label>Description<textarea className="text-field" value={metaDescription} onChange={(event) => setMetaDescription(event.target.value)} rows={3} maxLength={500} placeholder="Tell viewers what this LIVE is about." disabled={!isHost} /></label>
+                <label>Category<select className="text-field" value={metaCategory} onChange={(event) => setMetaCategory(event.target.value)} disabled={!isHost}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+                <label>Cover image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setMetaCover(event.target.files?.[0] ?? null)} disabled={!isHost} /></label>
                 {coverPreview && <img className="live-operations-cover-preview" src={coverPreview} alt="New LIVE cover preview" />}
-                <button className="button button-primary full-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save broadcast details'}</button>
+                <button className="button button-primary full-button" type="submit" disabled={saving || !isHost}>{saving ? 'Saving…' : 'Save broadcast details'}</button>
               </form>
               <div className="live-operations-actions">
                 <button type="button" className="button button-outline" onClick={() => void shareLive()}>Copy and share LIVE link</button>
@@ -490,19 +491,19 @@ export default function LiveOperationsCenter({
             {!roomId ? <div className="live-operations-empty">Moderation tools become available from an active LIVE Control Room.</div> : <>
               <div className="live-operations-form-heading"><h3>Chat safety controls</h3><p>Server-enforced controls apply to every chat client in this room.</p></div>
               <form className="live-operations-form" onSubmit={saveChatControls}>
-                <label>Slow mode<select className="text-field" value={slowMode} onChange={(event) => setSlowMode(Number(event.target.value))}>{secondsOptions.map((seconds) => <option key={seconds} value={seconds}>{seconds === 0 ? 'Off' : seconds + ' seconds between messages'}</option>)}</select></label>
-                <label className="live-operations-check"><input type="checkbox" checked={followersOnly} onChange={(event) => setFollowersOnly(event.target.checked)} /> Followers-only chat.</label>
-                <label>Filtered words<textarea className="text-field" rows={3} value={blockedWordsDraft} onChange={(event) => setBlockedWordsDraft(event.target.value)} placeholder="Enter words separated by commas or new lines." /></label>
-                <small className="live-operations-help">Up to 50 words. The host, Co-Hosts and appointed moderators are exempt from slow mode and the word filter.</small>
-                <button className="button button-primary full-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save moderation controls'}</button>
+                <label>Slow mode<select className="text-field" value={slowMode} onChange={(event) => setSlowMode(Number(event.target.value))} disabled={!isHost}>{secondsOptions.map((seconds) => <option key={seconds} value={seconds}>{seconds === 0 ? 'Off' : seconds + ' seconds between messages'}</option>)}</select></label>
+                <label className="live-operations-check"><input type="checkbox" checked={followersOnly} onChange={(event) => setFollowersOnly(event.target.checked)} disabled={!isHost} /> Followers-only chat.</label>
+                <label>Filtered words<textarea className="text-field" rows={3} value={blockedWordsDraft} onChange={(event) => setBlockedWordsDraft(event.target.value)} placeholder="Enter words separated by commas or new lines." disabled={!isHost} /></label>
+                <small className="live-operations-help">Up to 50 words. Only the host changes room-wide safety settings; appointed moderators can remove or pin individual chat messages.</small>
+                <button className="button button-primary full-button" type="submit" disabled={saving || !isHost}>{saving ? 'Saving…' : 'Save moderation controls'}</button>
               </form>
               <div className="live-operations-form-heading"><h3>Moderators</h3><p>Moderators can remove and pin chat messages. They do not publish camera or microphone tracks.</p></div>
-              <form className="live-operations-inline-form" onSubmit={addModerator}>
+              {isHost && <form className="live-operations-inline-form" onSubmit={addModerator}>
                 <input className="text-field" value={moderatorUsername} onChange={(event) => setModeratorUsername(event.target.value)} placeholder="Tikora username" aria-label="Tikora username" maxLength={25} />
                 <button className="button button-outline" type="submit" disabled={saving || !moderatorUsername.trim()}>Add moderator</button>
-              </form>
+              </form>}
               <div className="live-operations-moderators">
-                {moderators.map((moderator) => <div key={moderator.user_id}><span className="live-operations-avatar">{(moderator.display_name || moderator.username).slice(0,2).toUpperCase()}</span><span><strong>{moderator.display_name || moderator.username}</strong><small>@{moderator.username}</small></span><button type="button" className="live-operations-text-button danger" onClick={() => void removeModerator(moderator.user_id)} disabled={saving}>Remove</button></div>)}
+                {moderators.map((moderator) => <div key={moderator.user_id}><span className="live-operations-avatar">{(moderator.display_name || moderator.username).slice(0,2).toUpperCase()}</span><span><strong>{moderator.display_name || moderator.username}</strong><small>@{moderator.username}</small></span>{isHost && <button type="button" className="live-operations-text-button danger" onClick={() => void removeModerator(moderator.user_id)} disabled={saving}>Remove</button>}</div>)}
                 {!moderators.length && <p className="live-operations-empty">No moderators have been appointed.</p>}
               </div>
               <div className="live-operations-form-heading"><h3>Recent chat moderation</h3><p>Remove unsafe messages or pin an important community notice.</p></div>
@@ -577,7 +578,7 @@ export default function LiveOperationsCenter({
           </div>
         )}
         <footer className="live-operations-footer">
-          <span>Room-level controls are enforced by Supabase policies and server-side functions.</span>
+          <span>{canModerate ? 'Host and moderator permissions are enforced by Supabase policies and server-side functions.' : 'Room-level controls are enforced by Supabase policies and server-side functions.'}</span>
           <button type="button" className="button button-soft" onClick={onClose}>Close</button>
         </footer>
       </section>
