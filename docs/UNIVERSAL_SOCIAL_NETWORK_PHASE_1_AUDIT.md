@@ -88,7 +88,7 @@ Require protected, authenticated end-to-end tests for:
 
 ## Open PRs and CI
 
-- PR #455 (Environment Test Centre/System Recovery) remained open. CI head `b405b2f02c5fceb3040996229de2d12e2e46cd92` was still running; the disposable local Supabase migration replay had started. Do not merge until all checks finish and the diff is reviewed.
+- PR #455 (Environment Test Centre/System Recovery) remains open. Its CI run completed with failure in `Type-check all Supabase Edge Functions`: `system-recovery/index.ts` passes `auth.userId` as `string | undefined` to `audit()` at lines 226 and 293, which requires `string`. The disposable local Supabase migration replay and responsive UI browser smoke passed. Fix the nullable identity typing without weakening authorization, rerun all checks, then review the diff before merge.
 - PR #450 (SystemCare session recovery) remained open; authenticated end-to-end verification was still pending.
 - Main CI and Android/website delivery for `08e3516df6f0c5645fd93a66b6dc4e573f25c221` passed.
 
