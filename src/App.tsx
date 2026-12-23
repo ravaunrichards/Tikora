@@ -1098,7 +1098,7 @@ function App() {
               return
             }
 
-            setLiveDisconnectIntentRef.current = false
+            liveDisconnectIntentRef.current = false
             setLiveKitRoom(recoveredRoom)
             setLiveConnectionStatus('connected')
             if (activeRoom.canPublish) {
