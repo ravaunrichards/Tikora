@@ -97,3 +97,30 @@ test('follower analytics are loaded from the server and rendered as daily growth
   assert.match(app, /followerGrowth\.map/)
   assert.match(migration, /get_tikora_follower_growth/)
 })
+
+
+test('public follower and following lists are served through privacy-aware RPCs', () => {
+  assert.match(migration, /create or replace function public\.get_tikora_public_profile_relationships/i)
+  assert.match(migration, /show_followers/)
+  assert.match(migration, /show_following/)
+  assert.match(migration, /show_mutual_connections/)
+  assert.match(migration, /drop policy if exists "follows are visible" on public\.follows/i)
+  assert.match(migration, /users read their own follow edges/)
+  assert.match(app, /rpc\('get_tikora_public_profile_relationships'/)
+  assert.match(app, /rpc\('get_tikora_public_profile_relationship_counts'/)
+})
+
+test('outgoing friend requests can be cancelled and accepted friends have a distinct profile state', () => {
+  assert.match(migration, /cancel_tikora_friend_request/)
+  assert.match(app, /cancelFriendRequest/)
+  assert.match(app, /Cancel friend request/)
+  assert.match(app, /alreadyFriends \? 'Friends'/)
+})
+
+test('privacy controls and creator lists are rendered in the Friends workspace', () => {
+  assert.match(app, /Relationship controls/)
+  assert.match(app, /Curated creator lists/i)
+  assert.match(app, /Create list/)
+  assert.match(app, /Add to list/)
+  assert.match(app, /Follower growth · 30 days/)
+})
