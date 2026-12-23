@@ -7,6 +7,7 @@ const sourcePath = new URL('../supabase/migrations/20261220233300_phase6_engagem
 
 const migration = await readFile(migrationPath, 'utf8')
 const previous = await readFile(sourcePath, 'utf8')
+const hub = await readFile(new URL('../src/DiscoveryHub.tsx', import.meta.url), 'utf8')
 
 test('personalization opt-out migration replaces the existing discovery feed RPC', () => {
   assert.match(migration, /create\s+or\s+replace\s+function\s+public\.get_tikora_discovery_feed/i)
@@ -52,4 +53,10 @@ test('the original ranking used viewer activity outside the personalization pref
   assert.match(previous, /case\s+when\s+mutual_friend\s+then\s+1\.15/i)
   assert.match(previous, /case\s+when\s+viewer_liked\s+then\s+0\.65/i)
   assert.match(previous, /case\s+when\s+viewer_watched\s+then\s+0\.85/i)
+})
+
+
+test('preference label accurately describes its discovery-wide scope', () => {
+  assert.ok(hub.includes('Use my activity to personalise discovery recommendations'))
+  assert.ok(!hub.includes('Use my activity to personalise For You'))
 })
