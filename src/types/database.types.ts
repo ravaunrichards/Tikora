@@ -3929,10 +3929,6 @@ export type Database = {
         Update: { list_id?: string; user_id?: string; added_at?: string }
         Relationships: []
       }
-    }
-          { foreignKeyName: "short_drama_episodes_series_id_fkey"; columns: ["series_id"]; isOneToOne: false; referencedRelation: "short_drama_series"; referencedColumns: ["id"] },
-        ]
-      }
       gift_assets: {
         Row: {
           id: string
