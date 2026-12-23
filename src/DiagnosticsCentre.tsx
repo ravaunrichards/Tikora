@@ -128,6 +128,7 @@ export default function DiagnosticsCentre() {
       if (error) throw error
       if (!data?.ok) throw new Error(data?.error || 'Render did not accept the recovery operation.')
       setRecoveryMessage(data.verificationNote || 'Recovery request accepted. Run verification after the provider finishes.')
+      setRecoveryBusy(false)
       await inspectRecoveries()
       await runDiagnostics()
     } catch (cause) {
