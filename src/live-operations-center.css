@@ -447,3 +447,5 @@
     align-items: flex-start;
   }
 }
+
+.live-chat-pinned-badge{display:inline-flex;align-items:center;margin-left:7px;padding:2px 6px;border-radius:999px;background:rgba(167,139,250,.16);color:#c9b6ff;font-size:9px;font-weight:850;letter-spacing:.06em;vertical-align:middle}
