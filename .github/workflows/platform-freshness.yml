@@ -1,6 +1,12 @@
 name: Platform release freshness
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ops/platform-services.json"
+      - "scripts/audit-platform-freshness.py"
+      - ".github/workflows/platform-freshness.yml"
   schedule:
     - cron: "41 8 * * *"
   workflow_dispatch:
