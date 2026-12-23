@@ -6,12 +6,15 @@ const livekit = await readFile('src/lib/livekit.ts', 'utf8')
 const tokenFunction = await readFile('supabase/functions/livekit-token/index.ts', 'utf8')
 const livekitShared = await readFile('supabase/functions/_shared/livekit.ts', 'utf8')
 const meetwave = await readFile('supabase/functions/meetwave-api/index.ts', 'utf8')
+const diagnostics = await readFile('src/lib/system-diagnostics.ts', 'utf8')
+const diagnosticsEdge = await readFile('supabase/functions/system-diagnostics/index.ts', 'utf8')
 
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
   "label: 'Audio only'",
   "label: 'Game livestream'",
-  'enableTikoraPublisherMedia(room, broadcastMode, liveQuality, {}, diagnosticContext)',
+  'enableTikoraPublisherMedia(room, roomMode, roomQuality, {}, diagnosticContext)',
+  'enableTikoraPublisherMedia(recoveredRoom, roomMode, roomQuality, {}, diagnosticContext)',
   'const invitedMode = liveModeFromDatabase(roomRecord.mode)',
   'enableTikoraPublisherMedia(room, invitedMode, videoQualityFromDatabase(roomRecord.video_quality))',
   'startTikoraScreenShare(liveKitRoom',
@@ -29,6 +32,15 @@ assert.ok(app.includes('No preview stream was started'), 'A missing LiveKit prov
 assert.ok(app.includes('This reference profile is not a connected Tikora account'), 'Static reference profiles must not open simulated LIVE sessions')
 assert.ok(!app.includes('LIVE opened in local preview'), 'LIVE must never report a local preview as a real broadcast')
 assert.ok(!app.includes('Co-host invitation saved in local preview'), 'Co-host invitations must be persisted by the server')
+assert.ok(app.includes("const roomFields = 'id, room_name, title, mode, audience, multi_guest_layout, cohost_format, cohost_enabled, video_quality, comments_enabled, replay_enabled, gifts_enabled, started_at'"), 'Go Live must look up an existing host room before creating a new room')
+assert.ok(app.includes(".eq('host_id', liveUser.id)\n        .eq('status', 'live')\n        .maybeSingle()"), 'Go Live must reuse the host active room across frontend deployments')
+assert.ok(app.includes("if (activationError?.code === '23505')"), 'Concurrent frontend Go Live attempts must recover from the one-live-room uniqueness race')
+assert.ok(app.includes('redundantRoomCleanupError'), 'The losing concurrent start attempt must retire its unused scheduled room')
+assert.ok(app.includes('You are back in your existing LIVE.'), 'Rejoining an active room must restore the same broadcast experience')
+assert.ok(diagnostics.includes("| 'database_room_reused'") && diagnostics.includes("| 'live_room_activation_race'"), 'LIVE room reuse diagnostic events must be part of the typed event contract')
+assert.ok(diagnosticsEdge.includes("'database_room_reused'") && diagnosticsEdge.includes("'live_room_activation_race'"), 'The diagnostics Edge Function must accept LIVE room reuse lifecycle events')
+assert.ok(app.includes('Recording is an optional sidecar'), 'Recording startup must not be allowed to tear down a live broadcast')
+assert.ok(app.includes('void startLiveRecording(roomRecord.id).catch'), 'Recording startup must be isolated from the Go Live success path')
 
 const requiredMediaSnippets = [
   'setMicrophoneEnabled(true,',
@@ -45,8 +57,14 @@ for (const snippet of requiredMediaSnippets) {
 }
 
 assert.ok(livekit.includes('normalizeTikoraLiveKitUrl'), 'Browser connection must normalize HTTPS LiveKit endpoints to WSS')
+assert.ok(livekit.includes('disconnectOnPageLeave: false'), 'LIVE must not be intentionally disconnected by page-leave lifecycle handling')
 assert.ok(livekit.includes("endpoint.protocol = 'wss:'"), 'HTTPS LiveKit endpoints must be converted to secure WebSockets')
 assert.ok(livekit.includes('Promise<boolean>'), 'Publisher startup must report microphone publishing state')
+assert.ok(livekit.includes('withTikoraMediaTimeout'), 'Camera and microphone startup must have a bounded permission/capture wait')
+assert.ok(livekit.includes("withTikoraMediaTimeout(cameraStart, 'camera')"), 'Camera capture must not leave Go Live waiting indefinitely')
+assert.ok(livekit.includes("withTikoraMediaTimeout(microphoneStart, 'microphone')"), 'Microphone capture must not leave Go Live waiting indefinitely')
+assert.ok(livekit.includes("error.name === 'TimeoutError'"), 'Late media permission resolutions must be handled safely')
+assert.ok(app.includes('Your video LIVE is running without microphone audio'), 'Video LIVE must remain available when microphone capture is unavailable')
 assert.ok(livekit.includes("if (mode === 'audio_only')"), 'Microphone permission must remain mandatory for audio-only broadcasts')
 assert.ok(livekit.includes('Continue video/gameplay LIVE without audio'), 'Camera and gameplay LIVE must continue if microphone permission is unavailable')
 assert.ok(tokenFunction.includes('getLiveKitProviderConfig()'), 'LIVE token service must use the shared LiveKit configuration')
@@ -56,5 +74,7 @@ assert.ok(livekitShared.includes("endpoint.protocol = 'wss:'"), 'Shared provider
 assert.ok(livekitShared.includes('new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)'), 'Shared provider factory must use the normalized HTTPS server endpoint')
 assert.ok(meetwave.includes('getLiveKitProviderConfig()') && meetwave.includes('createLiveKitRoomService(config)'), 'MeetWave must reuse the same LiveKit provider config without sharing meeting rooms')
 assert.ok(tokenFunction.includes('LiveKit rejected the configured server credentials'), 'Invalid LiveKit credentials must return an actionable configuration error')
+assert.ok(tokenFunction.includes('emptyTimeout: 10 * 60'), 'New LiveKit rooms must retain a ten-minute empty-room reconnect window')
+assert.ok(tokenFunction.includes('departureTimeout: 60'), 'New LiveKit rooms must allow a short participant departure grace period')
 
 console.log('LIVE broadcast formats, LiveKit URL normalization and resilient media startup checks passed.')

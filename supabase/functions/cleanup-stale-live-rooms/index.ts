@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { RoomServiceClient } from 'npm:livekit-server-sdk@2.21.0'
 import { isPlaceholderCredential } from '../_shared/provider-config.ts'
 
-const HOST_ABSENCE_GRACE_MS = 5 * 60 * 1000
+const HOST_ABSENCE_GRACE_MS = 10 * 60 * 1000
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -95,7 +95,7 @@ Deno.serve(async (request: Request) => {
       } catch (error) {
         if (isLiveKitRoomMissing(error)) {
           // LiveKit can close the room between listRooms and listParticipants.
-          // Treat it as absent and preserve the host's five-minute reconnect grace.
+          // Treat it as absent and preserve the host's ten-minute reconnect grace.
           providerRoomExists = false
         } else {
           // Do not end a database room on an uncertain provider response.
@@ -105,7 +105,8 @@ Deno.serve(async (request: Request) => {
         }
       }
 
-      const hostConnected = (participants ?? []).some((participant) => participant.identity === room.host_id)
+      const connectedParticipants = participants ?? []
+      const hostConnected = connectedParticipants.some((participant) => participant.identity === room.host_id)
       if (hostConnected) {
         hostsSeen++
         const { error } = await admin.from('live_rooms')
@@ -115,11 +116,18 @@ Deno.serve(async (request: Request) => {
         if (error) failures.push(room.room_name)
         continue
       }
+      // A broadcast remains active while ANY participant is connected. Do not
+      // delete the room or end its database record merely because the host
+      // temporarily disconnected while co-hosts/viewers are still present.
+      if (connectedParticipants.length > 0) {
+        console.info('Preserving Tikora LIVE room while participants remain connected:', room.room_name, connectedParticipants.length)
+        continue
+      }
     }
 
     // LiveKit may remove an empty room as soon as its last participant drops.
     // Treat a missing provider room exactly like a temporarily absent host:
-    // allow the host's five-minute reconnect window before ending Tikora LIVE.
+    // allow the host's ten-minute reconnect window before ending Tikora LIVE.
     const lastSeen = room.last_host_seen_at ?? room.started_at ?? room.created_at
     const absentForMs = now - new Date(lastSeen).getTime()
     if (!Number.isFinite(absentForMs) || absentForMs < HOST_ABSENCE_GRACE_MS) {

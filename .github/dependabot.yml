@@ -3,8 +3,8 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
+      interval: daily
+    open-pull-requests-limit: 20
     labels:
       - dependencies
       - maintenance
@@ -19,11 +19,29 @@ updates:
         update-types:
           - patch
           - minor
+  - package-ecosystem: npm
+    directory: /infrastructure/rebuild-v2
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 20
+    labels:
+      - dependencies
+      - infrastructure
+      - maintenance
+  - package-ecosystem: npm
+    directory: /services/systemcare
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 20
+    labels:
+      - dependencies
+      - systemcare
+      - maintenance
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
+      interval: daily
+    open-pull-requests-limit: 20
     labels:
       - github-actions
       - maintenance
