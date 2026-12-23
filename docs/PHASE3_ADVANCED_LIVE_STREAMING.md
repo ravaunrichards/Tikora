@@ -27,7 +27,7 @@ The cron schedule is installed only when pg_cron is already available and the mi
 
 ### Moderation
 
-The new live_room_moderators membership is room-scoped and intentionally separate from Co-Host and Multi-Guest publishing roles. Only the active room host appoints or removes moderators. Moderators can review recent chat, remove messages, and pin/unpin one current room notice. They do not receive camera, microphone, or LiveKit publishing permissions.
+The new live_room_moderators membership is room-scoped and intentionally separate from Co-Host and Multi-Guest publishing roles. Only the active room host appoints or removes moderators. Appointed moderators can open the Control Room for their assigned room (including private rooms), review recent chat, remove messages, pin/unpin one current room notice and review room analytics/battle history. They cannot schedule a broadcast, change its metadata or room-wide safety settings, or appoint other moderators. They do not receive camera, microphone, or LiveKit publishing permissions.
 
 The host can configure:
 - Slow mode from off through 120 seconds.
