@@ -25,15 +25,30 @@ test('OpenAPI endpoint documents authentication, request actions, and gateway er
   assert.equal(body.components.securitySchemes.SupabaseApiKey.name, 'apikey')
 })
 
-test('root route documents health and authenticated diagnostics without exposing secrets', async () => {
+test('root route serves the standalone SystemCare dashboard without exposing or requesting manual tokens', async () => {
   const response = await createSystemCareHandler({ env })(request('/'))
-  const body = await response.json()
+  const html = await response.text()
   assert.equal(response.status, 200)
-  assert.equal(body.service, 'tikora-systemcare')
-  assert.equal(body.routes.health.method, 'GET')
-  assert.equal(body.routes.diagnostics.method, 'POST')
-  assert.deepEqual(body.routes.diagnostics.actions, ['run', 'incidents'])
-  assert.equal(JSON.stringify(body).includes('project-ref.supabase.co'), false)
+  assert.match(response.headers.get('content-type') ?? '', /text\/html/i)
+  assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)
+  assert.equal(response.headers.get('x-frame-options'), 'DENY')
+  assert.match(html, /TIKORA SystemCare/)
+  assert.match(html, /Admin Centre/)
+  assert.match(html, /Do not paste an access token here/)
+  assert.doesNotMatch(html, /project-ref\.supabase\.co/)
+})
+
+test('SystemCare canonical service origin is allowed while unlisted origins remain blocked', async () => {
+  const handler = createSystemCareHandler({ env })
+  const allowed = await handler(new Request('https://systemcare.example/health', {
+    headers: { origin: 'https://tikora-systemcare.onrender.com' },
+  }))
+  assert.equal(allowed.status, 200)
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://tikora-systemcare.onrender.com')
+  const blocked = await handler(new Request('https://systemcare.example/health', {
+    headers: { origin: 'https://attacker.example' },
+  }))
+  assert.equal(blocked.status, 403)
 })
 
 test('GET diagnostics explains that execution is POST-only', async () => {
@@ -53,8 +68,14 @@ test('health reports ready without exposing configuration values', async () => {
 })
 
 test('health is not ready when required provider configuration is absent', async () => {
-  const response = await createSystemCareHandler({ env: {} })(request('/health'))
+  const handler = createSystemCareHandler({ env: {} })
+  const response = await handler(new Request('https://systemcare.example/health'))
   assert.equal(response.status, 503)
+  const serviceOriginResponse = await handler(new Request('https://systemcare.example/health', {
+    headers: { origin: 'https://tikora-systemcare.onrender.com' },
+  }))
+  assert.equal(serviceOriginResponse.status, 503)
+  assert.equal(serviceOriginResponse.headers.get('access-control-allow-origin'), 'https://tikora-systemcare.onrender.com')
 })
 
 test('rejects origins outside the configured allowlist', async () => {
