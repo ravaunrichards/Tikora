@@ -60,4 +60,4 @@ for r in rows:
         service_branch_ahead_by=r.get("service_branch_ahead_by","?"),health_status=r.get("health_status","not-configured")))
 lines += ["","## Limitations"] + ["- "+x for x in report["limitations"]]
 with open("platform-freshness.md","w",encoding="utf-8") as f:
-    f.write("\\n".join(lines)+"\\n")
+    f.write(chr(10).join(lines)+chr(10))
