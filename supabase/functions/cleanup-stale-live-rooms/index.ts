@@ -135,25 +135,48 @@ Deno.serve(async (request: Request) => {
       continue
     }
 
-    if (providerRoomExists) {
-      try {
-        await livekit.deleteRoom(room.room_name)
-      } catch (error) {
-        console.error('Could not close stale LiveKit room:', room.room_name, error instanceof Error ? error.message : 'Unknown error')
-        failures.push(room.room_name)
-        continue
-      }
+    // A null activity marker cannot be safely compared. Preserve the row for
+    // another cleanup pass rather than risk ending a room during recovery.
+    if (!room.last_host_seen_at) {
+      hostGraceActive++
+      continue
     }
 
-    const { error: updateError } = await admin.from('live_rooms')
+    // Compare-and-set the exact activity timestamp read above. A host token
+    // request refreshes last_host_seen_at before it can reconnect; if that
+    // happens after this cleanup snapshot, this update affects zero rows.
+    // End the DB row first so a token request cannot pass the live-status check
+    // while cleanup is deleting the provider room.
+    const staleBefore = new Date(now - HOST_ABSENCE_GRACE_MS).toISOString()
+    const { data: endedRoom, error: updateError } = await admin.from('live_rooms')
       .update({ status: 'ended', ended_at: new Date(now).toISOString() })
       .eq('id', room.id)
       .eq('status', 'live')
+      .eq('last_host_seen_at', room.last_host_seen_at)
+      .lt('last_host_seen_at', staleBefore)
+      .select('id')
+      .maybeSingle()
 
     if (updateError) {
       console.error('Could not mark stale LIVE room ended:', room.room_name, updateError.message)
       failures.push(room.room_name)
       continue
+    }
+    if (!endedRoom) {
+      // Activity changed or another worker already ended the row. A later
+      // pass can safely re-evaluate it using a fresh snapshot.
+      hostGraceActive++
+      continue
+    }
+
+    if (providerRoomExists) {
+      try {
+        await livekit.deleteRoom(room.room_name)
+      } catch (error) {
+        console.error('Database room ended but stale LiveKit room cleanup failed:', room.room_name, error instanceof Error ? error.message : 'Unknown error')
+        failures.push(room.room_name)
+        continue
+      }
     }
     ended++
     console.info(
