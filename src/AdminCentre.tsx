@@ -15,7 +15,9 @@ import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
+import GiftAnimationStudio from './GiftAnimationStudio'
 
+import { Phase8VerificationAdmin } from './VerificationMembershipCenter'
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
   accounts: number
@@ -59,7 +61,7 @@ type DepartmentRoleKey = 'platform_administrator' | 'moderator' | 'finance_staff
 type DepartmentAssignmentRequest = { request_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; requested_by: string; requested_at: string; expires_at: string; status: string }
 type DepartmentAssignment = { assignment_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; granted_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'phase8'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -300,7 +302,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
+    { id: 'overview', label: 'Overview' }, { id: 'phase8', label: 'Verification & LIVE PRO' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
@@ -310,6 +312,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'payments' as const, label: 'Payment Merchants' },
     ] : []),
     { id: 'wallet', label: 'Wallet & coins' },
+    { id: 'gift-studio', label: 'Gift Animation Studio' },
     ...(role === 'super_admin' ? [{ id: 'promotional-gifts' as const, label: 'Promotional Coins & Gifts' }] : []),
   ]
 
@@ -326,6 +329,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     {loading && <div className="admin-loading">Refreshing secure platform data…</div>}
 
+    {tab === 'phase8' && <Phase8VerificationAdmin />}
     {tab === 'company' && <CompanyManagement />}
     {tab === 'diagnostics' && <DiagnosticsCentre canRecover={role === 'super_admin'} />}
     {tab === 'overview' && <div className="admin-content">
@@ -453,6 +457,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
     {tab === 'payments' && role === 'super_admin' && <PaymentMerchantAdmin />}
+    {tab === 'gift-studio' && <GiftAnimationStudio />}
     {tab === 'promotional-gifts' && <AdminPromotionalGifts />}
     {tab === 'verification' && <VerificationAdmin />}
   </section>
