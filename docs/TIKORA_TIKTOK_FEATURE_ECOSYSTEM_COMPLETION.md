@@ -168,3 +168,15 @@ For each work package, report:
 - status: **PASS**, **FAIL**, **PARTIAL**, **NOT TESTED**, or **BLOCKED**.
 
 Do not merge a feature that weakens privacy, financial integrity, or a working core journey merely to clear a checklist. Do not declare the ecosystem complete until every acceptance row has evidence.
+
+
+## Verified implementation checkpoint — 23 December 2026
+
+The current delivery branch is synchronized with the latest `main` baseline before review. The following scoped changes are implemented in this delivery increment:
+
+- The discovery preference now clearly describes its scope across recommendations.
+- The server-side For You ranking migration gates followed-creator, mutual-friend, previously-liked, previously-watched and topic-affinity multipliers behind the viewer's personalization preference. Aggregate popularity, freshness, privacy, blocking, negative-feedback and suspicious-engagement protections remain active.
+- The creator video editor renders selectable zoom, slide and center-wipe transitions into the exported video and assigns defaults through the creator, cinematic and story templates.
+- The CI source assertion was updated to verify the new destination geometry used by the transition renderer.
+
+The migration remains source-only pending disposable migration replay and production migration-lineage review. No hosted database, provider credentials or production services are modified by this checkpoint.
