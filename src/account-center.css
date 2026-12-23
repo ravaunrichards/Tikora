@@ -30,3 +30,26 @@
 @media(max-width:620px){.video-gift-panel{padding:14px}.video-gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.account-center-metrics,.account-center-status-grid{grid-template-columns:1fr}.video-gift-footer .button{width:100%}}
 
 .live-pro-profile-mark{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:3px 7px;border:1px solid rgba(56,189,248,.42);border-radius:999px;color:#7dd3fc;background:rgba(14,165,233,.12);font-size:8px;font-weight:900;letter-spacing:.08em;line-height:1.2}
+
+
+/* Creator Centre — responsive overview and programme status */
+.creator-centre{gap:14px}
+.creator-centre-hero{background:linear-gradient(135deg,rgba(111,89,190,.13),rgba(16,23,42,.5))}
+.creator-centre-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.creator-centre-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.creator-centre-section-heading h2{margin:5px 0 0}
+.creator-centre-live-indicator{padding:5px 8px;border:1px solid rgba(150,170,220,.18);border-radius:999px;color:#aab8d5;font-size:9px}
+.creator-centre-metrics{margin-top:14px}
+.creator-centre-disclaimer{margin:10px 0 0;padding:10px 12px;border-left:2px solid rgba(238,194,113,.7);color:#c5b48e;background:rgba(238,194,113,.055);font-size:10px;line-height:1.6}
+.creator-centre-programmes{display:grid;gap:0;margin-top:12px}
+.creator-centre-programme{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(190,203,255,.09)}
+.creator-centre-programme:last-child{border-bottom:0}
+.creator-centre-programme>div{display:grid;gap:4px;min-width:0}
+.creator-centre-programme strong{color:#edf0fa;font-size:11px}
+.creator-centre-programme small{color:#929fba;font-size:9px;line-height:1.45}
+.creator-centre-state{flex:none;padding:5px 8px;border:1px solid rgba(190,203,255,.14);border-radius:999px;color:#aab5cc;font-size:9px;font-weight:700}
+.creator-centre-state.is-available{border-color:rgba(105,207,165,.25);color:#8fe1c1;background:rgba(105,207,165,.06)}
+@media(max-width:620px){.creator-centre-actions{display:grid;grid-template-columns:1fr}.creator-centre-section-heading{align-items:flex-start}.creator-centre-programme{align-items:flex-start}.creator-centre-state{margin-top:2px}}
+
+.creator-centre-analytics-group{margin-top:16px}.creator-centre-analytics-group>strong{color:#edf0fa;font-size:11px}.creator-centre-analytics-group .creator-centre-metrics{margin-top:8px}.creator-centre-analytics-group .account-center-metrics>div{min-width:0}.creator-centre-analytics-group .account-center-metrics strong{font-size:20px}
+@media(max-width:620px){.creator-centre-analytics-group .account-center-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-centre-analytics-group .account-center-metrics>div:last-child:nth-child(odd){grid-column:1/-1}}

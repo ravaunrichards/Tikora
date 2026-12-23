@@ -6,22 +6,6 @@ import { TikoraIcon3D } from './TikoraIcon3D'
 
 type BaseProps = { session: Session | null; onNotify: (message: string) => void }
 
-type SavedAccountHint = { email: string; displayName: string; savedAt: number }
-const SAVED_ACCOUNT_HINTS_KEY = 'tikora.savedAccountHints.v1'
-
-function readSavedAccountHints(): SavedAccountHint[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(SAVED_ACCOUNT_HINTS_KEY) ?? '[]')
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((item): item is SavedAccountHint =>
-      Boolean(item) && typeof item.email === 'string' && item.email.includes('@') &&
-      typeof item.displayName === 'string' && typeof item.savedAt === 'number',
-    ).slice(0, 5)
-  } catch {
-    return []
-  }
-}
-
 export function VerifiedCreatorMark({ userId }: { userId: string | null }) {
   const [verified, setVerified] = useState(false)
   const [livePro, setLivePro] = useState(false)
@@ -203,47 +187,12 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
   </div>
 }
 
-export function AccountSecurityCenter({ session, profileUsername, profileEmail, onNotify, onSwitchAccount, onSignedOut }: BaseProps & {
+export function AccountSecurityCenter({ session, profileUsername, onNotify, onSwitchAccount, onSignedOut }: BaseProps & {
   profileUsername: string
-  profileEmail: string
-  onSwitchAccount: (email?: string) => void
+  onSwitchAccount: () => void
   onSignedOut: () => void
 }) {
   const [status, setStatus] = useState<'active' | 'deactivated'>('active')
-  const [savedAccountHints, setSavedAccountHints] = useState<SavedAccountHint[]>([])
-  const [rememberCurrentAccount, setRememberCurrentAccount] = useState(false)
-
-  useEffect(() => {
-    setSavedAccountHints(readSavedAccountHints())
-  }, [session?.user.id])
-
-  function saveCurrentAccountHint() {
-    const email = profileEmail.trim()
-    if (!email || !email.includes('@')) return
-    const next = [
-      { email, displayName: String(session?.user.user_metadata?.display_name ?? profileUsername ?? email), savedAt: Date.now() },
-      ...savedAccountHints.filter((item) => item.email.toLowerCase() !== email.toLowerCase()),
-    ].slice(0, 5)
-    try {
-      localStorage.setItem(SAVED_ACCOUNT_HINTS_KEY, JSON.stringify(next))
-      setSavedAccountHints(next)
-      setRememberCurrentAccount(false)
-      onNotify('This account sign-in hint was saved on this device. No password or session token was stored.')
-    } catch {
-      onNotify('Tikora could not save this account hint in this browser.')
-    }
-  }
-
-  function removeSavedAccountHint(email: string) {
-    const next = savedAccountHints.filter((item) => item.email.toLowerCase() !== email.toLowerCase())
-    try {
-      localStorage.setItem(SAVED_ACCOUNT_HINTS_KEY, JSON.stringify(next))
-      setSavedAccountHints(next)
-    } catch {
-      onNotify('Tikora could not update saved account hints in this browser.')
-    }
-  }
-
   const [loading, setLoading] = useState(false)
   const [deactivateConfirm, setDeactivateConfirm] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState('')
@@ -316,22 +265,7 @@ export function AccountSecurityCenter({ session, profileUsername, profileEmail, 
     <section className="panel-card">
       <span className="eyebrow">ACCOUNT ACCESS</span><h2>Switch account</h2>
       <p className="studio-muted">Sign out of this account, then sign in to another Tikora account. Switching accounts does not merge their profiles, wallets or content.</p>
-      <button type="button" className="button button-outline" disabled={!session || busy} onClick={() => onSwitchAccount()}>Sign in to another account</button>
-      <div className="account-center-saved-accounts">
-        <label className="account-center-note">
-          <input type="checkbox" checked={rememberCurrentAccount} onChange={(event) => setRememberCurrentAccount(event.target.checked)} disabled={!session || !profileEmail} />
-          Remember this account on this device
-        </label>
-        {rememberCurrentAccount && <button type="button" className="button button-outline" disabled={!session || busy || !profileEmail} onClick={saveCurrentAccountHint}>Save sign-in hint</button>}
-        <p className="account-center-note">Saved accounts store only the email address and display name on this device. Passwords, access tokens and wallet data are never saved here. You must authenticate again when switching.</p>
-        {savedAccountHints.length > 0 && <div className="account-center-status-grid" aria-label="Saved account sign-in hints">
-          {savedAccountHints.map((item) => <div key={item.email}>
-            <strong>{item.displayName || item.email}</strong><small>{item.email}</small>
-            <button type="button" className="button button-outline" disabled={busy} onClick={() => onSwitchAccount(item.email)}>Switch to this account</button>
-            <button type="button" className="button button-outline" disabled={busy} onClick={() => removeSavedAccountHint(item.email)}>Remove saved hint</button>
-          </div>)}
-        </div>}
-      </div>
+      <button type="button" className="button button-outline" disabled={!session || busy} onClick={onSwitchAccount}>Switch account</button>
     </section>
     <section className="panel-card">
       <span className="eyebrow">ACCOUNT STATUS</span><h2>Deactivate account</h2>
@@ -356,62 +290,199 @@ export function AccountSecurityCenter({ session, profileUsername, profileEmail, 
   </div>
 }
 
-export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOpenFanClub }: BaseProps & {
+export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOpenFanClub, onOpenStudio }: BaseProps & {
   liveGiftCoins: number
   liveGiftCount: number
   onOpenFanClub: () => void
+  onOpenStudio: () => void
 }) {
+  type PostDailyAnalytics = { report_date: string; posts_published: number; view_events: number; unique_post_viewers: number; watch_seconds: number; likes: number; comments: number; reposts: number }
+  type LiveDailyAnalytics = { report_date: string; live_sessions: number; viewer_sessions: number; live_watch_seconds: number }
   const [videoGiftCoins, setVideoGiftCoins] = useState(0)
   const [videoGiftCount, setVideoGiftCount] = useState(0)
+  const [postAnalytics, setPostAnalytics] = useState<PostDailyAnalytics[] | null>(null)
+  const [liveAnalytics, setLiveAnalytics] = useState<LiveDailyAnalytics[] | null>(null)
+  const [publishingStats, setPublishingStats] = useState<{ published: number; scheduled: number; drafts: number } | null>(null)
+  const [publishingError, setPublishingError] = useState('')
+  const [analyticsError, setAnalyticsError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     setVideoGiftCoins(0)
     setVideoGiftCount(0)
-    if (!session || !supabase) return
+    setPostAnalytics(null)
+    setLiveAnalytics(null)
+    setPublishingStats(null)
+    setPublishingError('')
+    setAnalyticsError('')
+    if (!session) { setLoading(false); return }
+    if (!supabase) {
+      setError('Creator Centre reporting is not configured in this app environment.')
+      setAnalyticsError('Creator analytics are unavailable because the app database connection is not configured.')
+      setPublishingError('Publishing counts are unavailable because the app database connection is not configured.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    void supabase.rpc('get_tikora_video_gift_summary')
-      .then(({ data, error: loadError }) => {
-        if (cancelled) return
-        if (loadError) setError('Video gift reporting is unavailable until migration 025 is applied.')
-        else {
-          const summary = (Array.isArray(data) ? data[0] : data) as { gross_gift_coins?: number; gift_count?: number } | null
-          setVideoGiftCoins(Number(summary?.gross_gift_coins ?? 0))
-          setVideoGiftCount(Number(summary?.gift_count ?? 0))
-          setError('')
-        }
-        setLoading(false)
-      })
+    void Promise.all([
+      supabase.rpc('get_tikora_video_gift_summary'),
+      supabase.rpc('get_tikora_creator_post_analytics', { p_days: 30 }),
+      supabase.rpc('get_tikora_creator_live_analytics', { p_days: 30 }),
+      supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', session.user.id).eq('status', 'published'),
+      supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', session.user.id).eq('status', 'scheduled'),
+      supabase.from('post_drafts').select('id', { count: 'exact', head: true }).eq('owner_id', session.user.id),
+    ]).then(([giftResult, postResult, liveResult, publishedResult, scheduledResult, draftsResult]) => {
+      if (cancelled) return
+      if (giftResult.error) setError('Video gift reporting is unavailable. Check that the deployed database includes the existing video-gift reporting migration.')
+      else {
+        const summary = (Array.isArray(giftResult.data) ? giftResult.data[0] : giftResult.data) as { gross_gift_coins?: number; gift_count?: number } | null
+        setVideoGiftCoins(Number(summary?.gross_gift_coins ?? 0))
+        setVideoGiftCount(Number(summary?.gift_count ?? 0))
+        setError('')
+      }
+      if (postResult.error || liveResult.error) {
+        setAnalyticsError('Creator analytics are not available on this database yet. The Phase 11 creator analytics migration must be reviewed and applied through the normal release process.')
+      } else {
+        setPostAnalytics((postResult.data ?? []) as PostDailyAnalytics[])
+        setLiveAnalytics((liveResult.data ?? []) as LiveDailyAnalytics[])
+      }
+      if (publishedResult.error || scheduledResult.error || draftsResult.error) {
+        setPublishingError('Publishing counts are unavailable. Open Creator Studio to manage your posts and drafts.')
+      } else {
+        setPublishingStats({
+          published: publishedResult.count ?? 0,
+          scheduled: scheduledResult.count ?? 0,
+          drafts: draftsResult.count ?? 0,
+        })
+      }
+      setLoading(false)
+    }).catch(() => {
+      if (cancelled) return
+      setAnalyticsError('Creator analytics could not be loaded. Please try again.')
+      setPublishingError('Publishing counts could not be loaded. Please try again.')
+      setError('Gift activity could not be refreshed. Please try again.')
+      setLoading(false)
+    })
     return () => { cancelled = true }
-  }, [session?.user.id])
+  }, [session?.user.id, refreshKey])
 
+  const postTotals = postAnalytics?.reduce((totals, day) => ({
+    views: totals.views + Number(day.view_events ?? 0),
+    watchSeconds: totals.watchSeconds + Number(day.watch_seconds ?? 0),
+    likes: totals.likes + Number(day.likes ?? 0),
+    comments: totals.comments + Number(day.comments ?? 0),
+    reposts: totals.reposts + Number(day.reposts ?? 0),
+    published: totals.published + Number(day.posts_published ?? 0),
+  }), { views: 0, watchSeconds: 0, likes: 0, comments: 0, reposts: 0, published: 0 })
+  const liveTotals = liveAnalytics?.reduce((totals, day) => ({
+    sessions: totals.sessions + Number(day.live_sessions ?? 0),
+    viewerSessions: totals.viewerSessions + Number(day.viewer_sessions ?? 0),
+    watchSeconds: totals.watchSeconds + Number(day.live_watch_seconds ?? 0),
+  }), { sessions: 0, viewerSessions: 0, watchSeconds: 0 })
+  const formatHours = (seconds: number) => (Math.max(0, seconds) / 3600).toFixed(1)
   const grossCoins = liveGiftCoins + videoGiftCoins
-  return <div className="page-stack account-center-page">
-    <section className="panel-card">
-      <span className="eyebrow">CREATOR BUSINESS</span><h2>Monetization</h2>
-      <p className="studio-muted">Review recorded gift support and the features connected to your creator account.</p>
-      <div className="account-center-metrics">
-        <div><strong>{liveGiftCoins.toLocaleString()}</strong><small>LIVE gift coins</small></div>
-        <div><strong>{videoGiftCoins.toLocaleString()}</strong><small>Video gift coins</small></div>
-        <div><strong>{grossCoins.toLocaleString()}</strong><small>Total gross gift coins</small></div>
+  const signedIn = Boolean(session)
+  const format = (value: number) => Math.max(0, value).toLocaleString()
+  const featureStatus = [
+    { title: 'Gift activity', detail: 'Recorded LIVE and video gift events', state: 'Available' },
+    { title: 'Fan Club', detail: 'Existing membership and creator perks', state: 'Available' },
+    { title: 'Paid subscriptions', detail: 'Recurring billing and entitlement settlement', state: 'Not enabled' },
+    { title: 'Advertising share', detail: 'Qualified ad events and revenue settlement', state: 'Not enabled' },
+    { title: 'Brand partnerships', detail: 'Campaign contracts and settlement workflow', state: 'Not enabled' },
+    { title: 'Cash payouts', detail: 'Verified payout onboarding and provider transfers', state: 'Not enabled' },
+  ]
+
+  return <div className="page-stack account-center-page creator-centre">
+    <section className="panel-card creator-centre-hero">
+      <span className="eyebrow">TIKORA CREATOR CENTRE</span>
+      <h2>Your creator business, in one place</h2>
+      <p className="studio-muted">Manage your content, understand audience support and review which earning programmes are currently available to your account.</p>
+      {!signedIn && <p className="account-center-note">Sign in to load your private creator activity.</p>}
+      <div className="creator-centre-actions">
+        <button className="button button-primary" type="button" onClick={onOpenStudio}>Open Creator Studio</button>
+        <button className="button button-outline" type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={!signedIn || loading}>Refresh activity</button>
       </div>
-      <p className="account-center-note">{liveGiftCount.toLocaleString()} LIVE gift transactions · {videoGiftCount.toLocaleString()} video gifts received {loading ? '· Refreshing…' : ''}</p>
-      {error && <p className="account-center-error">{error}</p>}
     </section>
+
     <section className="panel-card">
-      <span className="eyebrow">SUBSCRIPTIONS & PERKS</span><h2>Fan Club</h2>
-      <p className="studio-muted">Tikora's current Fan Club supports memberships, creator-defined level perks, exclusive posts and member chat. These are not paid recurring subscriptions.</p>
+      <div className="creator-centre-section-heading"><div><span className="eyebrow">SUPPORT ACTIVITY</span><h2>Gift performance</h2></div><span className="creator-centre-live-indicator">{loading ? 'Updating' : 'Recorded totals'}</span></div>
+      <div className="account-center-metrics creator-centre-metrics">
+        <div><strong>{format(liveGiftCoins)}</strong><small>LIVE gift coins</small></div>
+        <div><strong>{format(videoGiftCoins)}</strong><small>Video gift coins</small></div>
+        <div><strong>{format(grossCoins)}</strong><small>Gross gift coins</small></div>
+      </div>
+      <p className="account-center-note">{format(liveGiftCount)} LIVE gift transactions · {format(videoGiftCount)} video gift events {loading ? '· Refreshing…' : ''}</p>
+      {error && <p className="account-center-error" role="alert">{error}</p>}
+      <p className="creator-centre-disclaimer">These are gross coin activity totals, not creator cash earnings, a cash conversion, or a withdrawable balance.</p>
+    </section>
+
+    <section className="panel-card">
+      <span className="eyebrow">PUBLISH & GROW</span><h2>Content workspace</h2>
+      <p className="studio-muted">Create, publish and schedule content in the existing Tikora Studio. These counts come from your own posts and drafts; scheduling continues to use Tikora's existing publication workflow.</p>
+      {publishingStats
+        ? <div className="account-center-metrics creator-centre-metrics">
+            <div><strong>{format(publishingStats.published)}</strong><small>Published posts</small></div>
+            <div><strong>{format(publishingStats.scheduled)}</strong><small>Scheduled posts</small></div>
+            <div><strong>{format(publishingStats.drafts)}</strong><small>Saved drafts</small></div>
+          </div>
+        : publishingError
+          ? <p className="account-center-note" role="status">{publishingError}</p>
+          : <p className="account-center-note">{signedIn ? 'Loading your publishing totals…' : 'Sign in to view publishing totals.'}</p>}
+      <button className="button button-primary" type="button" onClick={onOpenStudio}>Open Tikora Studio <span>→</span></button>
+    </section>
+
+    <section className="panel-card">
+      <div className="creator-centre-section-heading"><div><span className="eyebrow">AUDIENCE & PERFORMANCE</span><h2>Content and LIVE analytics</h2></div><span className="creator-centre-live-indicator">Last 30 days</span></div>
+      {!signedIn
+        ? <p className="account-center-note">Sign in to view private creator analytics.</p>
+        : loading && !postAnalytics && !liveAnalytics
+          ? <p className="account-center-note">Loading your creator analytics…</p>
+          : analyticsError
+            ? <p className="account-center-note" role="status">{analyticsError}</p>
+            : postTotals && liveTotals
+              ? <>
+                  <div className="creator-centre-analytics-group"><strong>Published content</strong><div className="account-center-metrics creator-centre-metrics">
+                    <div><strong>{format(postTotals.views)}</strong><small>Recorded post views</small></div>
+                    <div><strong>{formatHours(postTotals.watchSeconds)}</strong><small>Post watch hours</small></div>
+                    <div><strong>{format(postTotals.likes + postTotals.comments + postTotals.reposts)}</strong><small>Likes, comments & reposts</small></div>
+                  </div><p className="account-center-note">{format(postTotals.published)} posts published in this period · {format(postTotals.likes)} likes · {format(postTotals.comments)} comments · {format(postTotals.reposts)} reposts</p></div>
+                  <div className="creator-centre-analytics-group"><strong>LIVE performance</strong><div className="account-center-metrics creator-centre-metrics">
+                    <div><strong>{format(liveTotals.sessions)}</strong><small>LIVE sessions</small></div>
+                    <div><strong>{format(liveTotals.viewerSessions)}</strong><small>Viewer sessions</small></div>
+                    <div><strong>{formatHours(liveTotals.watchSeconds)}</strong><small>LIVE watch hours</small></div>
+                  </div></div>
+                  <p className="account-center-note">Viewer sessions count one viewer per LIVE room, not unique people across the full period. These reports do not include demographics, peak concurrent viewers or cash earnings.</p>
+                </>
+              : <p className="account-center-note">No creator analytics are available for this reporting period.</p>}
+    </section>
+
+    <section className="panel-card">
+      <span className="eyebrow">MEMBERSHIPS & COMMUNITY</span><h2>Fan Club</h2>
+      <p className="studio-muted">Manage existing Fan Club memberships, creator-defined level perks, exclusive posts and member chat. These features are not represented as paid recurring subscriptions.</p>
       <button className="button button-primary" type="button" onClick={onOpenFanClub}>Manage Fan Club & perks <span>→</span></button>
     </section>
+
     <section className="panel-card">
-      <span className="eyebrow">PAYOUT STATUS</span><h2>Creator cash earnings</h2>
-      <p className="account-center-note">Gross gift coins are activity records, not cash, stored value or a withdrawable balance. Creator revenue share, conversion rates, subscription billing, tax handling, refunds, disputes and payout settlement have not been configured.</p>
+      <span className="eyebrow">PROGRAMME AVAILABILITY</span><h2>Monetisation programmes</h2>
+      <div className="creator-centre-programmes">
+        {featureStatus.map((item) => <div className="creator-centre-programme" key={item.title}>
+          <div><strong>{item.title}</strong><small>{item.detail}</small></div>
+          <span className={item.state === 'Available' ? 'creator-centre-state is-available' : 'creator-centre-state'}>{item.state}</span>
+        </div>)}
+      </div>
+      <p className="account-center-note">Programme availability is not an eligibility approval. Monetisation applications and commercial terms must be configured and reviewed before activation.</p>
+    </section>
+
+    <section className="panel-card">
+      <span className="eyebrow">FINANCIAL SAFEGUARDS</span><h2>Creator cash earnings & payouts</h2>
+      <p className="account-center-note">Creator revenue share, cash-denominated earnings, recurring subscription billing, advertising settlement, tax handling, refunds, disputes and payout transfers are not configured. No withdrawable cash balance is currently presented.</p>
       <div className="account-center-status-grid">
-        <span><strong>Gift tracking</strong><small>Recorded in Tikora</small></span>
-        <span><strong>Paid subscriptions</strong><small>Not enabled</small></span>
-        <span><strong>Cash payouts</strong><small>Not enabled</small></span>
+        <span><strong>Gift tracking</strong><small>Recorded coin activity</small></span>
+        <span><strong>Cash earnings</strong><small>Not enabled</small></span>
+        <span><strong>Payout transfers</strong><small>Not enabled</small></span>
       </div>
     </section>
   </div>

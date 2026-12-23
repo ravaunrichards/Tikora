@@ -174,3 +174,28 @@
 .public-profile-tab.active{border-bottom-color:#60a5fa;color:#f8fafc}
 .public-profile-tab:focus-visible{outline:2px solid #60a5fa;outline-offset:-3px;border-radius:8px}
 @media(max-width:560px){.public-profile-tabs{gap:2px}.public-profile-tab{min-width:68px;padding:12px 13px 11px;font-size:12px}}
+
+
+.public-profile-gifter-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid rgba(195,160,255,.28);border-radius:999px;background:rgba(150,105,230,.12);color:#eadcff;font-size:9px;font-weight:800;letter-spacing:.04em}
+.public-profile-gifter-badge img{display:block;width:24px;height:20px;object-fit:contain}
+
+/* Relationship request inbox and actions. */
+.relationship-requests-panel{display:grid;gap:12px}
+.relationship-request-row{display:flex;align-items:center;gap:9px;padding:11px 0;border-top:1px solid rgba(190,203,255,.1)}
+.relationship-request-row>div{display:grid;gap:4px;flex:1;min-width:0}
+.relationship-request-row strong{color:#f3f5ff;font-size:14px}
+.relationship-request-row small{color:#aeb9d1;font-size:12px}
+.relationship-request-row .button{min-width:82px}
+@media(max-width:560px){.relationship-request-row{flex-wrap:wrap}.relationship-request-row>div{flex-basis:100%}.relationship-request-row .button{flex:1}}
+
+.relationship-preferences-panel,.follow-lists-panel,.follower-growth-panel{display:grid;gap:13px}
+.relationship-preference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.relationship-preference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;color:#dce4f7;font-size:13px;border-top:1px solid rgba(190,203,255,.1)}
+.relationship-preference input{accent-color:#9b8cff;width:17px;height:17px;flex:0 0 auto}
+.follow-list-create{display:flex;gap:9px;flex-wrap:wrap}
+.follow-list-create input,.follow-lists-panel select{min-width:0;flex:1;border:1px solid rgba(190,203,255,.2);border-radius:10px;background:rgba(10,15,32,.7);color:#f3f5ff;padding:10px 12px}
+.follower-growth-bars{height:96px;display:flex;align-items:end;gap:4px;overflow:hidden}
+.follower-growth-day{height:100%;min-width:0;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px}
+.follower-growth-day span{display:block;width:100%;max-width:14px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#9b8cff,#5869c9)}
+.follower-growth-day small{font-size:9px;color:#8793b0}
+@media(max-width:560px){.relationship-preference-grid{grid-template-columns:1fr}.follow-list-create input{flex-basis:100%}.follower-growth-bars{gap:2px}}

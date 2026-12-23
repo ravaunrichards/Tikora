@@ -23,5 +23,6 @@
   "system-recovery",
   "audio-asset-access",
   "audio-catalog-api",
-  "cleanup-stale-meetwave-rooms"
+  "cleanup-stale-meetwave-rooms",
+  "phase8-evidence-review"
 ]

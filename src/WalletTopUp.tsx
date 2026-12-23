@@ -16,6 +16,7 @@ type WalletPackage = {
 type WalletTopUpStatus = 'created' | 'completed' | 'failed' | 'cancelled';
 type WalletTopUpSettings = { currency_code: string; price_per_coin: number | null; min_custom_coins: number; max_custom_coins: number; custom_enabled: boolean };
 
+type WalletTransaction = { id: string; transaction_type: string; amount: number; reference_id: string | null; note: string | null; created_at: string }
 type WalletTopUpOrder = {
   id: string;
   coins: number;
@@ -101,6 +102,9 @@ export default function WalletTopUp({
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [checkoutError, setCheckoutError] = useState(false);
   const [topUpOrders, setTopUpOrders] = useState<WalletTopUpOrder[]>([]);
+  const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [transactionsError, setTransactionsError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
@@ -185,6 +189,41 @@ export default function WalletTopUp({
     void loadPackages();
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
+
+  useEffect(() => {
+    if (!open || !session || !supabase) {
+      setWalletTransactions([]);
+      setTransactionsLoading(false);
+      setTransactionsError('');
+      return;
+    }
+    let cancelled = false;
+    setTransactionsLoading(true);
+    setTransactionsError('');
+    void supabase.from('wallet_transactions')
+      .select('id,transaction_type,amount,reference_id,note,created_at')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(25)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setWalletTransactions([]);
+          setTransactionsError('Wallet transaction ledger could not be loaded.');
+        } else {
+          setWalletTransactions((data ?? []).map(row => ({
+            id: row.id,
+            transaction_type: row.transaction_type,
+            amount: Number(row.amount),
+            reference_id: row.reference_id,
+            note: row.note,
+            created_at: row.created_at,
+          })));
+        }
+        setTransactionsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [open, session?.user.id, historyRefreshKey]);
 
   useEffect(() => {
     if (!open || !session || !supabase) {
@@ -628,6 +667,34 @@ export default function WalletTopUp({
                   ))}
                 </div>
               )}
+            </section>
+
+            <section className="wallet-history" aria-labelledby="wallet-ledger-title">
+              <div className="wallet-history-heading">
+                <strong id="wallet-ledger-title">Wallet transaction ledger</strong>
+                <span>Latest 25</span>
+              </div>
+              {transactionsLoading && <p className="wallet-payment-status" role="status">Loading wallet transactions…</p>}
+              {transactionsError && <p className="wallet-payment-error" role="alert">{transactionsError}</p>}
+              {!transactionsLoading && !transactionsError && walletTransactions.length === 0 && (
+                <p className="wallet-history-empty">No wallet transactions recorded yet.</p>
+              )}
+              {walletTransactions.length > 0 && <div className="wallet-history-list">
+                {walletTransactions.map(transaction => (
+                  <article className="wallet-history-row" key={transaction.id}>
+                    <div className="wallet-history-details">
+                      <strong>{(transaction.note || transaction.transaction_type.replaceAll('_', ' ')).slice(0, 90)}</strong>
+                      <small>{formatHistoryDate(transaction.created_at)} · Ref {transaction.id.slice(0, 8).toUpperCase()}</small>
+                    </div>
+                    <div className="wallet-history-payment">
+                      <strong>{transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} coins</strong>
+                      <span className={'wallet-history-state ' + (transaction.amount >= 0 ? 'wallet-history-state-completed' : 'wallet-history-state-failed')}>
+                        {transaction.transaction_type.replaceAll('_', ' ')}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>}
             </section>
           </div>
         ) : (

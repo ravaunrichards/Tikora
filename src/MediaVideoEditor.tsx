@@ -9,6 +9,7 @@ type Props = {
 type Look = 'normal' | 'warm' | 'mono' | 'vivid' | 'soft'
 type Frame = 'original' | 'portrait' | 'square' | 'landscape'
 type Template = 'custom' | 'creator' | 'cinematic' | 'story' | 'mono'
+type Transition = 'none' | 'zoom' | 'slide' | 'wipe'
 
 const LOOKS: Record<Look, string> = {
   normal: 'none',
@@ -35,6 +36,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
   const [look, setLook] = useState<Look>('normal')
   const [frame, setFrame] = useState<Frame>('original')
   const [fade, setFade] = useState(true)
+  const [transition, setTransition] = useState<Transition>('none')
   const [overlay, setOverlay] = useState('')
   const [template, setTemplate] = useState<Template>('custom')
   const [voiceoverBlob, setVoiceoverBlob] = useState<Blob | null>(null)
@@ -165,16 +167,17 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
 
   function applyTemplate(value: Template) {
     setTemplate(value)
-    const presets: Record<Exclude<Template, 'custom'>, { look: Look; frame: Frame; fade: boolean }> = {
-      creator: { look: 'vivid', frame: 'original', fade: true },
-      cinematic: { look: 'warm', frame: 'landscape', fade: true },
-      story: { look: 'soft', frame: 'portrait', fade: true },
-      mono: { look: 'mono', frame: 'square', fade: false },
+    const presets: Record<Exclude<Template, 'custom'>, { look: Look; frame: Frame; fade: boolean; transition: Transition }> = {
+      creator: { look: 'vivid', frame: 'original', fade: true, transition: 'zoom' },
+      cinematic: { look: 'warm', frame: 'landscape', fade: true, transition: 'slide' },
+      story: { look: 'soft', frame: 'portrait', fade: true, transition: 'wipe' },
+      mono: { look: 'mono', frame: 'square', fade: false, transition: 'none' },
     }
     if (value !== 'custom') {
       setLook(presets[value].look)
       setFrame(presets[value].frame)
       setFade(presets[value].fade)
+      setTransition(presets[value].transition)
     }
   }
 
@@ -244,13 +247,33 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
         if (sourceRatio > targetRatio) { sw = video.videoHeight * targetRatio; sx = (video.videoWidth - sw) / 2 }
         else { sh = video.videoWidth / targetRatio; sy = (video.videoHeight - sh) / 2 }
         const elapsed = video.currentTime - from
-        const fadeIn = fade ? Math.min(1, Math.max(0, elapsed / 0.45)) : 1
-        const fadeOut = fade ? Math.min(1, Math.max(0, (to - video.currentTime) / 0.45)) : 1
+        const fadeIn = Math.min(1, Math.max(0, elapsed / 0.45))
+        const fadeOut = Math.min(1, Math.max(0, (to - video.currentTime) / 0.45))
+        const transitionProgress = Math.min(fadeIn, fadeOut)
+        const fadeOpacity = fade ? transitionProgress : 1
         context.save()
         context.clearRect(0, 0, width, height)
         context.filter = LOOKS[look]
-        context.globalAlpha = Math.min(fadeIn, fadeOut)
-        context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height)
+        context.globalAlpha = fadeOpacity
+        let destinationX = 0
+        let destinationY = 0
+        let destinationWidth = width
+        let destinationHeight = height
+        if (transition === 'zoom') {
+          const scale = 1 + 0.12 * (1 - transitionProgress)
+          destinationWidth = width * scale
+          destinationHeight = height * scale
+          destinationX = (width - destinationWidth) / 2
+          destinationY = (height - destinationHeight) / 2
+        } else if (transition === 'slide') {
+          destinationX = width * 0.12 * (fadeOut - fadeIn)
+        } else if (transition === 'wipe') {
+          const revealWidth = Math.max(1, width * transitionProgress)
+          context.beginPath()
+          context.rect((width - revealWidth) / 2, 0, revealWidth, height)
+          context.clip()
+        }
+        context.drawImage(video, sx, sy, sw, sh, destinationX, destinationY, destinationWidth, destinationHeight)
         context.filter = 'none'
         if (overlay.trim()) {
           context.globalAlpha = Math.min(fadeIn, fadeOut)
@@ -318,7 +341,8 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
           <label>Trim start <input type="range" min={0} max={Math.max(0, (videoRef.current?.duration || 1) - 0.25)} step={0.1} value={trimStart} onChange={(event) => setTrimStart(Math.min(Number(event.target.value), Math.max(0, trimEnd - 0.25)))} /> <output>{trimStart.toFixed(1)}s</output></label>
           <label>Trim end <input type="range" min={Math.min(trimStart + 0.25, videoRef.current?.duration || 1)} max={videoRef.current?.duration || 1} step={0.1} value={Math.max(trimStart + 0.25, trimEnd)} onChange={(event) => setTrimEnd(Number(event.target.value))} /> <output>{trimEnd.toFixed(1)}s</output></label>
           <label>Crop / aspect ratio <select value={frame} onChange={(event) => setFrame(event.target.value as Frame)}><option value="original">Original</option><option value="portrait">Portrait 9:16</option><option value="square">Square 1:1</option><option value="landscape">Landscape 16:9</option></select></label>
-          <label>Filter / look <select value={look} onChange={(event) => setLook(event.target.value as Look)}><option value="normal">Original</option><option value="warm">Warm</option><option value="mono">Black & white</option><option value="vivid">Vivid</option><option value="soft">Soft</option></select></label>
+          <label>Filter / look <select value={look} onChange={(event) => { setLook(event.target.value as Look); setTemplate('custom') }}><option value="normal">Original</option><option value="warm">Warm</option><option value="mono">Black & white</option><option value="vivid">Vivid</option><option value="soft">Soft</option></select></label>
+          <label>Clip transition <select value={transition} onChange={(event) => { setTransition(event.target.value as Transition); setTemplate('custom') }}><option value="none">None</option><option value="zoom">Zoom in / out</option><option value="slide">Slide through</option><option value="wipe">Center wipe</option></select></label>
           <label>On-video caption <input value={overlay} maxLength={120} onChange={(event) => setOverlay(event.target.value)} placeholder="Optional text overlay" /></label>
           <label className="media-video-editor-check"><input type="checkbox" checked={fade} onChange={(event) => { setFade(event.target.checked); setTemplate('custom') }} /> Fade in / fade out transitions</label>
         </div>

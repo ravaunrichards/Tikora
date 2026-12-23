@@ -109,6 +109,7 @@ jobs:
           PY
           supabase start
           supabase db reset
+          supabase test db
 
       - name: Stop local Supabase stack
         if: always()
@@ -260,6 +261,9 @@ jobs:
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization
 
+      - name: Validate Creator Centre publishing, analytics ownership and monetisation boundaries
+        run: npm run check:creator-centre
+
       - name: Validate platform account moderation and ban visibility
         run: npm run check:account-moderation
 
@@ -326,6 +330,7 @@ jobs:
           supabase/functions/system-recovery/index.ts
           supabase/functions/audio-asset-access/index.ts
           supabase/functions/audio-catalog-api/index.ts
+          supabase/functions/phase8-evidence-review/index.ts
           supabase/functions/meetwave-api/index.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions

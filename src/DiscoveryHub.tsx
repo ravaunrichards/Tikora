@@ -13,18 +13,45 @@ type FeedRow = {
   body: string; topic: string; hashtags: string[]; content_format: string; media_type: string | null
   media_path: string | null; published_at: string; likes_count: number; comments_count: number
   reposts_count: number; views_count: number; rank_score: number; media_url?: string
+  viewer_liked?: boolean; viewer_bookmarked?: boolean; viewer_reposted?: boolean
 }
 type HashtagRow = { hashtag: string; post_count: number; engagement_count: number }
 type CreatorRow = { creator_id: string; username: string; display_name: string; bio: string; avatar_url: string | null; followers_count: number; is_live: boolean }
 type LiveRow = { room_id: string; host_id: string; room_title: string; room_mode: string; started_at: string; host_username: string; host_display_name: string; avatar_url: string | null; viewer_count: number; gift_coins: number }
-type ScheduledLiveRow = { schedule_id: string; host_id: string; title: string; description: string; category: string; cover_path: string | null; scheduled_at: string; username: string; display_name: string; avatar_url: string | null; reminder_set: boolean }
+type ScheduledLiveRow = { schedule_id: string; host_id: string; title: string; description: string; category: string; cover_path: string | null; scheduled_at: string; username: string; display_name: string; avatar_url: string | null; reminder_set: boolean; cover_url?: string }
 type RankingRow = { creator_id?: string; host_id?: string; gifter_id?: string; username: string; display_name: string; avatar_url: string | null; ranking_score?: number; ranking_position?: number; live_minutes?: number; gift_coins?: number; gift_count?: number }
 type HubTab = 'For You' | 'Following' | 'Friends' | 'Explore' | 'Trending' | 'LIVE' | 'Hashtags' | 'Search' | 'Rankings' | 'Preferences'
+type FeedAction = 'like' | 'bookmark' | 'repost'
 
-function FeedCard({ post, onCreator, onFeedback }: {
+async function hydrateViewerActions(rows: FeedRow[], userId: string): Promise<FeedRow[]> {
+  if (!supabase || !rows.length) return rows
+  const postIds = [...new Set(rows.map((row) => row.post_id))]
+  const [likes, bookmarks, reposts] = await Promise.all([
+    supabase.from('post_likes').select('post_id').eq('user_id', userId).in('post_id', postIds),
+    supabase.from('post_bookmarks').select('post_id').eq('user_id', userId).in('post_id', postIds),
+    supabase.from('post_reposts').select('post_id').eq('user_id', userId).in('post_id', postIds),
+  ])
+  const error = likes.error ?? bookmarks.error ?? reposts.error
+  if (error) throw error
+  const likedIds = new Set((likes.data ?? []).map((row) => row.post_id))
+  const bookmarkedIds = new Set((bookmarks.data ?? []).map((row) => row.post_id))
+  const repostedIds = new Set((reposts.data ?? []).map((row) => row.post_id))
+  return rows.map((row) => ({
+    ...row,
+    viewer_liked: likedIds.has(row.post_id),
+    viewer_bookmarked: bookmarkedIds.has(row.post_id),
+    viewer_reposted: repostedIds.has(row.post_id),
+  }))
+}
+
+function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }: {
   post: FeedRow; onCreator: (id: string) => void
   onFeedback: (postId: string, type: 'not_interested' | 'hide_creator') => void
+  onAction: (post: FeedRow, action: FeedAction) => void
+  onComment: (postId: string, body: string) => Promise<boolean>
+  onShare: (postId: string) => void
 }) {
+  const [commentDraft, setCommentDraft] = useState('')
   const cardRef = useRef<HTMLElement | null>(null)
   const recorded = useRef(false)
 
@@ -72,6 +99,21 @@ function FeedCard({ post, onCreator, onFeedback }: {
         <span>◉ {Number(post.views_count).toLocaleString()}</span>
         <span>{new Date(post.published_at).toLocaleDateString()}</span>
       </footer>
+      <div className="discovery-post-actions" aria-label="Post actions">
+        <button type="button" aria-pressed={Boolean(post.viewer_liked)} className={post.viewer_liked ? 'active' : ''} onClick={() => onAction(post, 'like')}>♥ {post.viewer_liked ? 'Liked' : 'Like'}</button>
+        <button type="button" aria-pressed={Boolean(post.viewer_bookmarked)} className={post.viewer_bookmarked ? 'active' : ''} onClick={() => onAction(post, 'bookmark')}>▣ {post.viewer_bookmarked ? 'Saved' : 'Save'}</button>
+        <button type="button" aria-pressed={Boolean(post.viewer_reposted)} className={post.viewer_reposted ? 'active' : ''} onClick={() => onAction(post, 'repost')}>↗ {post.viewer_reposted ? 'Reposted' : 'Repost'}</button>
+        <button type="button" onClick={() => onShare(post.post_id)}>Share</button>
+      </div>
+      <form className="discovery-comment-form" onSubmit={(event) => {
+        event.preventDefault()
+        const body = commentDraft.trim()
+        if (!body) return
+        void onComment(post.post_id, body).then((saved) => { if (saved) setCommentDraft('') })
+      }}>
+        <input aria-label="Write a comment" value={commentDraft} maxLength={2000} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment…" />
+        <button type="submit" disabled={!commentDraft.trim()}>Comment</button>
+      </form>
     </article>
   )
 }
@@ -79,7 +121,7 @@ function FeedCard({ post, onCreator, onFeedback }: {
 export default function DiscoveryHub({ session, followedCreatorIds, onToggleFollow, onOpenLiveRoom, onOpenCreator, onNotify }: {
   session: Session | null
   followedCreatorIds: string[]
-  onToggleFollow: (creatorId: string) => Promise<void>
+  onToggleFollow: (creatorId: string) => Promise<'following' | 'requested' | 'unfollowed' | 'failed'>
   onOpenLiveRoom: (roomId: string) => void
   onOpenCreator: (creatorId: string) => void
   onNotify: (message: string) => void
@@ -92,8 +134,8 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
   const feedLoadMoreRef = useRef<HTMLButtonElement | null>(null)
   const [hashtags, setHashtags] = useState<HashtagRow[]>([])
   const [liveRows, setLiveRows] = useState<LiveRow[]>([])
-  const [scheduledRows, setScheduledRows] = useState<ScheduledLiveRow[]>([])
-  const [reminderBusyIds, setReminderBusyIds] = useState<string[]>([])
+  const [scheduledLiveRows, setScheduledLiveRows] = useState<ScheduledLiveRow[]>([])
+  const [scheduleReminderBusyIds, setScheduleReminderBusyIds] = useState<string[]>([])
   const [creatorRows, setCreatorRows] = useState<CreatorRow[]>([])
   const [followBusyIds, setFollowBusyIds] = useState<string[]>([])
   const [searchRows, setSearchRows] = useState<FeedRow[]>([])
@@ -109,6 +151,19 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
   const [regionalOptIn, setRegionalOptIn] = useState(false)
   const [personalized, setPersonalized] = useState(true)
   const [saving, setSaving] = useState(false)
+
+
+  async function toggleCreatorFollow(creatorId: string) {
+    if (!session || creatorId === session?.user.id || followBusyIds.includes(creatorId)) return
+    setFollowBusyIds((current) => [...current, creatorId])
+    try {
+      await onToggleFollow(creatorId)
+    } catch (cause) {
+      onNotify(cause instanceof Error ? cause.message : 'The follow action could not be completed.')
+    } finally {
+      setFollowBusyIds((current) => current.filter((id) => id !== creatorId))
+    }
+  }
 
   const loadFeed = useCallback(async (kind: FeedKind, append = false) => {
     const paging = feedPagingRef.current
@@ -153,7 +208,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
       })
       if (rpcError) throw rpcError
 
-      const rows = (data ?? []) as FeedRow[]
+      const rows = await hydrateViewerActions((data ?? []) as FeedRow[], session.user.id)
       const hydrated = await Promise.all(rows.map(async (row) => {
         if (!row.media_path || !supabase) return row
         const { data: signed } = await supabase.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
@@ -195,31 +250,63 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
   }, [session])
 
   const loadLive = useCallback(async () => {
-    if (!supabase || !session) return
-    setLoading(true); setError('')
-    const [liveResult, scheduledResult] = await Promise.all([
-      supabase.rpc('get_tikora_live_discovery', { p_limit: 30 }),
-      (supabase as any).rpc('get_tikora_live_scheduled_broadcasts', { p_limit: 30 }),
-    ])
-    setLiveRows((liveResult.data ?? []) as LiveRow[])
-    setScheduledRows((scheduledResult.data ?? []) as ScheduledLiveRow[])
-    setError(liveResult.error?.message ?? scheduledResult.error?.message ?? '')
-    setLoading(false)
+    const client = supabase
+    if (!client || !session) {
+      setLiveRows([])
+      setScheduledLiveRows([])
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const [liveResult, scheduledResult] = await Promise.all([
+        client.rpc('get_tikora_live_discovery', { p_limit: 30 }),
+        client.rpc('get_tikora_live_scheduled_broadcasts', { p_limit: 30 }),
+      ])
+      setLiveRows((liveResult.data ?? []) as LiveRow[])
+      if (scheduledResult.error) {
+        setScheduledLiveRows([])
+      } else {
+        const schedules = (scheduledResult.data ?? []) as ScheduledLiveRow[]
+        setScheduledLiveRows(schedules.map((row) => {
+          if (!row.cover_path) return row
+          const { data: cover } = client.storage.from('tikora-live-covers').getPublicUrl(row.cover_path)
+          return { ...row, cover_url: cover.publicUrl }
+        }))
+      }
+      setError(liveResult.error?.message ?? scheduledResult.error?.message ?? '')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'LIVE discovery could not be loaded.')
+    } finally {
+      setLoading(false)
+    }
   }, [session])
 
-  async function toggleScheduleReminder(scheduleId: string, enabled: boolean) {
-    if (!supabase || !session || reminderBusyIds.includes(scheduleId)) return
-    setReminderBusyIds((current) => [...current, scheduleId])
-    const { error: reminderError } = await (supabase as any).rpc('set_tikora_live_schedule_reminder', {
-      p_schedule_id: scheduleId,
-      p_enabled: enabled,
-    })
-    if (reminderError) onNotify(reminderError.message)
-    else {
-      setScheduledRows((current) => current.map((row) => row.schedule_id === scheduleId ? { ...row, reminder_set: enabled } : row))
-      onNotify(enabled ? 'LIVE reminder enabled.' : 'LIVE reminder removed.')
+  async function toggleScheduledLiveReminder(schedule: ScheduledLiveRow) {
+    const client = supabase
+    if (!client || !session) {
+      onNotify('Sign in to set reminders for upcoming LIVE broadcasts.')
+      return
     }
-    setReminderBusyIds((current) => current.filter((id) => id !== scheduleId))
+    if (scheduleReminderBusyIds.includes(schedule.schedule_id)) return
+    setScheduleReminderBusyIds((current) => [...current, schedule.schedule_id])
+    try {
+      const enabled = !schedule.reminder_set
+      const { data, error: rpcError } = await client.rpc('set_tikora_live_schedule_reminder', {
+        p_schedule_id: schedule.schedule_id,
+        p_enabled: enabled,
+      })
+      if (rpcError) throw rpcError
+      if (data !== true) throw new Error('The LIVE reminder could not be updated.')
+      setScheduledLiveRows((current) => current.map((row) =>
+        row.schedule_id === schedule.schedule_id ? { ...row, reminder_set: enabled } : row
+      ))
+      onNotify(enabled ? 'Reminder set' : 'Reminder removed')
+    } catch (cause) {
+      onNotify(cause instanceof Error ? cause.message : 'The LIVE reminder could not be updated.')
+    } finally {
+      setScheduleReminderBusyIds((current) => current.filter((id) => id !== schedule.schedule_id))
+    }
   }
 
   const loadRankings = useCallback(async () => {
@@ -288,7 +375,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
       supabase.rpc('search_tikora_posts', { p_query: query.trim().replace(/^#/, ''), p_limit: 20 }),
     ])
     setCreatorRows((creatorResult.data ?? []) as CreatorRow[])
-    const rows = (postResult.data ?? []) as FeedRow[]
+    const rows = await hydrateViewerActions((postResult.data ?? []) as FeedRow[], session.user.id)
     const hydrated = await Promise.all(rows.map(async (row) => {
       if (!row.media_path || !supabase) return row
       const { data: signed } = await supabase.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
@@ -299,21 +386,55 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
     setLoading(false)
   }
 
-  async function toggleCreatorFollow(creatorId: string) {
-    if (!session) {
-      onNotify('Sign in to follow creators on Tikora.')
-      return
-    }
-    if (creatorId === session.user.id || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) return
-    if (followBusyIds.includes(creatorId)) return
-    setFollowBusyIds((current) => [...current, creatorId])
+  function updateFeedPost(postId: string, patch: Partial<FeedRow>) {
+    const apply = (rows: FeedRow[]) => rows.map((row) => row.post_id === postId ? { ...row, ...patch } : row)
+    setFeedRows(apply)
+    setSearchRows(apply)
+  }
+
+  async function toggleFeedPostAction(post: FeedRow, action: FeedAction) {
+    if (!supabase || !session) { onNotify('Sign in to interact with published Tikora posts.'); return }
+    const field = action === 'like' ? 'viewer_liked' : action === 'bookmark' ? 'viewer_bookmarked' : 'viewer_reposted'
+    const active = Boolean(post[field])
+    const result = action === 'like'
+      ? active
+        ? await supabase.from('post_likes').delete().eq('post_id', post.post_id).eq('user_id', session.user.id)
+        : await supabase.from('post_likes').insert({ post_id: post.post_id, user_id: session.user.id })
+      : action === 'bookmark'
+        ? active
+          ? await supabase.from('post_bookmarks').delete().eq('post_id', post.post_id).eq('user_id', session.user.id)
+          : await supabase.from('post_bookmarks').insert({ post_id: post.post_id, user_id: session.user.id })
+        : active
+          ? await supabase.from('post_reposts').delete().eq('post_id', post.post_id).eq('user_id', session.user.id)
+          : await supabase.from('post_reposts').insert({ post_id: post.post_id, user_id: session.user.id })
+    if (result.error) { onNotify(result.error.message); return }
+    const delta = active ? -1 : 1
+    updateFeedPost(post.post_id, {
+      [field]: !active,
+      ...(action === 'like' ? { likes_count: Math.max(0, post.likes_count + delta) } : {}),
+      ...(action === 'repost' ? { reposts_count: Math.max(0, post.reposts_count + delta) } : {}),
+    })
+  }
+
+  async function addDiscoveryComment(postId: string, body: string): Promise<boolean> {
+    if (!supabase || !session) { onNotify('Sign in to comment on Tikora posts.'); return false }
+    const text = body.trim()
+    if (!text || text.length > 2000) return false
+    const { error: insertError } = await supabase.from('comments').insert({ post_id: postId, author_id: session.user.id, body: text })
+    if (insertError) { onNotify(insertError.message); return false }
+    setFeedRows((current) => current.map((row) => row.post_id === postId ? { ...row, comments_count: row.comments_count + 1 } : row))
+    setSearchRows((current) => current.map((row) => row.post_id === postId ? { ...row, comments_count: row.comments_count + 1 } : row))
+    onNotify('Comment published.')
+    return true
+  }
+
+  async function shareDiscoveryPost(postId: string) {
+    const url = window.location.origin + '/post/' + postId
     try {
-      await onToggleFollow(creatorId)
-    } catch (cause) {
-      onNotify(cause instanceof Error ? cause.message : 'The follow action could not be completed.')
-    } finally {
-      setFollowBusyIds((current) => current.filter((id) => id !== creatorId))
-    }
+      if (navigator.share) await navigator.share({ title: 'Tikora post', url })
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); onNotify('Post link copied.') }
+      else onNotify('Sharing is not available in this browser.')
+    } catch { /* The share sheet may be dismissed by the user. */ }
   }
 
   async function applyFeedback(postId: string, type: 'not_interested' | 'hide_creator') {
@@ -362,7 +483,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
       {loading && <p className="discovery-loading">Loading live Tikora data…</p>}
       {['For You','Following','Friends','Explore','Trending'].includes(tab) && (
         <div className="discovery-feed">
-          {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)
+          {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} onAction={toggleFeedPostAction} onComment={addDiscoveryComment} onShare={shareDiscoveryPost} />)
             : !loading && <div className="discovery-empty">
               <strong>{error ? 'Your feed could not be loaded' : tab === 'Following' ? 'Your Following feed is quiet' : tab === 'Friends' ? 'No mutual-friend posts yet' : 'No published posts to rank yet'}</strong>
               <p>{error ? 'Check your connection and try loading the feed again.' : 'Only real, published Tikora posts appear here. No sample content or fabricated engagement is inserted.'}</p>
@@ -381,46 +502,53 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
           {feedRows.length > 0 && !hasMoreFeed && !loading && <p className="discovery-feed-end">You are all caught up.</p>}
         </div>
       )}
-      {tab === 'LIVE' && <div className="discovery-live-list">
-        {liveRows.map((room) => {
-          const isFollowing = followedCreatorIds.includes(room.host_id)
-          const isBusy = followBusyIds.includes(room.host_id)
-          return <article className="discovery-live-row" key={room.room_id}>
-            <ProfileAvatar name={room.host_display_name} userId={room.host_id} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
-            <div><strong>{room.room_title}</strong><small>@{room.host_username} · {room.room_mode.replaceAll('_',' ')}</small><small>{Number(room.viewer_count).toLocaleString()} viewers · {Number(room.gift_coins).toLocaleString()} gift coins</small></div>
-            {room.host_id !== session?.user.id && <button
-              type="button"
-              className={isFollowing ? 'discovery-follow-button following' : 'discovery-follow-button'}
-              aria-pressed={isFollowing}
-              disabled={!session || isBusy}
-              onClick={() => void toggleCreatorFollow(room.host_id)}
-            >{isBusy ? 'Saving…' : isFollowing ? 'Following' : 'Follow'}</button>}
-            <button type="button" onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
-          </article>
-        })}
-        {scheduledRows.length > 0 && <section className="discovery-upcoming-live">
-          <header><div><strong>Upcoming LIVE broadcasts</strong><small>Set a reminder and join when the creator goes on air.</small></div><span>{scheduledRows.length} scheduled</span></header>
-          <div className="discovery-upcoming-live-grid">
-            {scheduledRows.map((schedule) => {
-              const coverUrl = schedule.cover_path && supabase
-                ? supabase.storage.from('tikora-live-covers').getPublicUrl(schedule.cover_path).data.publicUrl
-                : null
-              const reminderBusy = reminderBusyIds.includes(schedule.schedule_id)
+      {tab === 'LIVE' && <>
+        <section className="discovery-upcoming-live" aria-labelledby="discovery-upcoming-live-title">
+          <header className="discovery-upcoming-live-heading">
+            <div><h2 id="discovery-upcoming-live-title">Upcoming LIVE broadcasts</h2><p>Discover scheduled creator broadcasts and set a reminder.</p></div>
+            <span>{scheduledLiveRows.length.toLocaleString()} upcoming</span>
+          </header>
+          {scheduledLiveRows.length ? <div className="discovery-upcoming-live-grid">
+            {scheduledLiveRows.map((schedule) => {
+              const reminderBusy = scheduleReminderBusyIds.includes(schedule.schedule_id)
               return <article className="discovery-upcoming-live-card" key={schedule.schedule_id}>
-                {coverUrl ? <img className="discovery-upcoming-live-cover" src={coverUrl} alt="Scheduled LIVE cover" loading="lazy" /> : <div className="discovery-upcoming-live-cover discovery-upcoming-live-cover-empty">LIVE</div>}
+                {schedule.cover_url
+                  ? <img src={schedule.cover_url} alt={schedule.title + ' LIVE cover'} loading="lazy" />
+                  : <div className="discovery-upcoming-live-cover discovery-upcoming-live-cover-placeholder" aria-hidden="true"><span>LIVE</span></div>}
                 <div className="discovery-upcoming-live-content">
-                  <strong>{schedule.title}</strong>
-                  <small>{schedule.category} · {new Date(schedule.scheduled_at).toLocaleString()}</small>
-                  <p>{schedule.description || 'Join this creator for an upcoming LIVE broadcast.'}</p>
-                  <button type="button" className={schedule.reminder_set ? 'discovery-reminder-button active' : 'discovery-reminder-button'} disabled={!session || reminderBusy} aria-pressed={schedule.reminder_set} onClick={() => void toggleScheduleReminder(schedule.schedule_id,!schedule.reminder_set)}>{reminderBusy ? 'Saving…' : schedule.reminder_set ? 'Reminder set ✓' : 'Remind me'}</button>
+                  <button type="button" className="discovery-upcoming-live-host" onClick={() => onOpenCreator(schedule.host_id)}>
+                    <ProfileAvatar name={schedule.display_name} userId={schedule.host_id} url={schedule.avatar_url} />
+                    <span><strong>{schedule.display_name}</strong><small>@{schedule.username}</small></span>
+                  </button>
+                  <div className="discovery-upcoming-live-details">
+                    <strong>{schedule.title}</strong>
+                    {schedule.description && <p>{schedule.description}</p>}
+                    <small>{new Date(schedule.scheduled_at).toLocaleString()} · {schedule.category}</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="discovery-reminder-button"
+                    aria-pressed={schedule.reminder_set}
+                    disabled={!session || reminderBusy}
+                    onClick={() => void toggleScheduledLiveReminder(schedule)}
+                  >{reminderBusy ? 'Saving…' : schedule.reminder_set ? 'Reminder set · Remove' : 'Set reminder'}</button>
                 </div>
-                <button type="button" className="discovery-upcoming-host" onClick={() => onOpenCreator(schedule.host_id)}><ProfileAvatar name={schedule.display_name} userId={schedule.host_id} url={schedule.avatar_url} /><span>@{schedule.username}</span></button>
               </article>
             })}
-          </div>
-        </section>}
-        {!loading && !liveRows.length && !scheduledRows.length && <div className="discovery-empty">No public LIVE rooms or upcoming broadcasts are available right now.</div>}
-      </div>}
+          </div> : !loading && <div className="discovery-empty">
+            {session ? 'No upcoming public LIVE broadcasts yet. Follow creators to discover their schedules.' : 'Sign in to discover upcoming LIVE broadcasts and set reminders.'}
+          </div>}
+        </section>
+        <div className="discovery-live-list">
+          <h2>Live now</h2>
+          {liveRows.map((room) => <article className="discovery-live-row" key={room.room_id}>
+            <ProfileAvatar name={room.host_display_name} userId={room.host_id} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
+            <div><strong>{room.room_title}</strong><small>@{room.host_username} · {room.room_mode.replaceAll('_',' ')}</small><small>{Number(room.viewer_count).toLocaleString()} viewers · {Number(room.gift_coins).toLocaleString()} gift coins</small></div>
+            <button type="button" onClick={() => void toggleCreatorFollow(room.host_id)}>{followedCreatorIds.includes(room.host_id) ? 'Following host' : 'Follow host'}</button><button onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
+          </article>)}
+          {!loading && !liveRows.length && <div className="discovery-empty">No public LIVE rooms are active right now.</div>}
+        </div>
+      </>}
       {tab === 'Hashtags' && <div className="discovery-hashtag-grid">
         {hashtags.map((tag) => <button key={tag.hashtag} onClick={() => { setQuery(tag.hashtag); setTab('Search') }}>
           <strong>#{tag.hashtag}</strong><small>{Number(tag.post_count).toLocaleString()} posts · {Number(tag.engagement_count).toLocaleString()} engagements</small>
@@ -431,25 +559,20 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
         <form onSubmit={search}><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search creators, posts or hashtags" /><button type="submit" disabled={loading || !query.trim()}>Search</button></form>
         <h2>Creators</h2>
         <div className="discovery-creator-results">{creatorRows.map((creator) => {
-          const isFollowing = followedCreatorIds.includes(creator.creator_id)
-          const isSelf = creator.creator_id === session?.user.id
-          const isBusy = followBusyIds.includes(creator.creator_id)
+          const creatorId = creator.creator_id
+          const isFollowing = followedCreatorIds.includes(creatorId)
+          const isBusy = followBusyIds.includes(creatorId)
+          const isSelf = creatorId === session?.user.id
           return <article className="discovery-creator-result" key={creator.creator_id}>
             <button type="button" className="discovery-creator-open" onClick={() => onOpenCreator(creator.creator_id)}>
               <ProfileAvatar name={creator.display_name} userId={creator.creator_id} url={creator.avatar_url} />
               <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
             </button>
-            {!isSelf && <button
-              type="button"
-              className={isFollowing ? 'discovery-follow-button following' : 'discovery-follow-button'}
-              aria-pressed={isFollowing}
-              disabled={!session || isBusy}
-              onClick={() => void toggleCreatorFollow(creator.creator_id)}
-            >{isBusy ? 'Saving…' : isFollowing ? 'Following' : 'Follow'}</button>}
+            <button type="button" className="discovery-follow-button" aria-pressed={isFollowing} aria-disabled={isSelf} disabled={!session || isBusy || isSelf} onClick={() => void toggleCreatorFollow(creatorId)}>{isBusy ? 'Working…' : isFollowing ? 'Following' : 'Follow'}</button>
           </article>
         })}</div>
         <h2>Posts</h2>
-        <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)}</div>
+        <div className="discovery-feed">{searchRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} onAction={toggleFeedPostAction} onComment={addDiscoveryComment} onShare={shareDiscoveryPost} />)}</div>
         {!loading && !creatorRows.length && !searchRows.length && <div className="discovery-empty">Search results will appear here when matching public creators or posts exist.</div>}
       </div>}
       {tab === 'Rankings' && <div className="discovery-rankings">
@@ -458,24 +581,13 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
           <select value={period} onChange={(event) => setPeriod(event.target.value as typeof period)}><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="year">Annual</option></select>
           {rankingType === 'Creators' && <input value={regionFilter} onChange={(event) => setRegionFilter(event.target.value.toUpperCase())} placeholder="Region code (optional)" />}
         </div>
-        {rankingRows.map((row, index) => {
-          const creatorId = row.creator_id ?? row.host_id ?? row.gifter_id
-          const isFollowing = Boolean(creatorId && followedCreatorIds.includes(creatorId))
-          const isBusy = Boolean(creatorId && followBusyIds.includes(creatorId))
-          return <article className="discovery-rank-row" key={creatorId ?? index}>
-            <strong>#{row.ranking_position ?? index + 1}</strong>
-            <ProfileAvatar name={row.display_name} userId={creatorId ?? ''} url={row.avatar_url} />
-            <span><b>{row.display_name}</b><small>@{row.username}</small></span>
-            <em>{rankingType === 'Creators' ? Number(row.ranking_score ?? 0).toLocaleString() + ' points' : rankingType === 'Hosts' ? Number(row.live_minutes ?? 0).toLocaleString() + ' min · ' + Number(row.gift_coins ?? 0).toLocaleString() + ' coins' : Number(row.gift_coins ?? 0).toLocaleString() + ' coins'}</em>
-            {creatorId && creatorId !== session?.user.id && <button
-              type="button"
-              className={isFollowing ? 'discovery-follow-button following' : 'discovery-follow-button'}
-              aria-pressed={isFollowing}
-              disabled={!session || isBusy}
-              onClick={() => void toggleCreatorFollow(creatorId)}
-            >{isBusy ? 'Saving…' : isFollowing ? 'Following' : 'Follow'}</button>}
-          </article>
-        })}
+        {rankingRows.map((row, index) => <article className="discovery-rank-row" key={row.creator_id ?? row.host_id ?? row.gifter_id}>
+          <strong>#{row.ranking_position ?? index + 1}</strong>
+          <ProfileAvatar name={row.display_name} userId={row.creator_id ?? row.host_id ?? row.gifter_id} url={row.avatar_url} />
+          <span><b>{row.display_name}</b><small>@{row.username}</small></span>
+          <button type="button" onClick={() => void toggleCreatorFollow(row.creator_id ?? row.host_id ?? row.gifter_id ?? '')} disabled={!session}>Follow</button>
+          <em>{rankingType === 'Creators' ? Number(row.ranking_score ?? 0).toLocaleString() + ' points' : rankingType === 'Hosts' ? Number(row.live_minutes ?? 0).toLocaleString() + ' min · ' + Number(row.gift_coins ?? 0).toLocaleString() + ' coins' : Number(row.gift_coins ?? 0).toLocaleString() + ' coins'}</em>
+        </article>)}
         {!loading && !rankingRows.length && <div className="discovery-empty">No ranking activity has been recorded for this period yet.</div>}
         <p className="discovery-footnote">Regional creator rankings include only creators who opted in and selected a region. Host and gifter rankings use public LIVE activity.</p>
       </div>}
@@ -484,7 +596,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
         <label>Topics you want to see<input value={topics} onChange={(event) => setTopics(event.target.value)} placeholder="Music, gaming, comedy, lifestyle" /></label>
         <label>Region code (optional)<input value={region} onChange={(event) => setRegion(event.target.value.toUpperCase())} placeholder="JM or JM-01" maxLength={6} /></label>
         <label className="discovery-check"><input type="checkbox" checked={regionalOptIn} onChange={(event) => setRegionalOptIn(event.target.checked)} /> Include me in regional creator rankings</label>
-        <label className="discovery-check"><input type="checkbox" checked={personalized} onChange={(event) => setPersonalized(event.target.checked)} /> Use my activity to personalise For You</label>
+        <label className="discovery-check"><input type="checkbox" checked={personalized} onChange={(event) => setPersonalized(event.target.checked)} /> Use my activity to personalise discovery recommendations</label>
         <div className="discovery-preference-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save preferences'}</button><button type="button" className="secondary" onClick={() => void resetPreferences()} disabled={saving}>Reset recommendations</button></div>
         <p>Views are recorded as daily per-post aggregates. “Not interested” and “Hide creator” feedback is applied server-side to future recommendations.</p>
       </form>}

@@ -47,8 +47,10 @@ import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import { playPreferredAudio } from './lib/audio-assets'
 import VideoGiftTray from './VideoGiftTray'
+import LiveGiftEffect from './LiveGiftEffect'
 import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
@@ -107,14 +109,16 @@ type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
-type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string }
-type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number }
+type LiveGiftEvent = { id: string; senderId: string; senderName: string; recipientId: string; recipientName: string; giftId: string; giftName: string; emoji: string; quantity: number; coinsSpent: number; comboCount: number; animationKey: string; createdAt: string; asset: { assetType: '2d' | '3d' | 'cinematic' | 'fullscreen'; assetUrl: string; previewUrl: string | null; animationConfig: Record<string, unknown> } | null; animationDurationMs: number }
+type GifterBadgePreferences = { showOnProfile: boolean; showInLive: boolean; showInComments: boolean; selectedLevel: number | null }
+const defaultGifterBadgePreferences: GifterBadgePreferences = { showOnProfile: true, showInLive: true, showInComments: true, selectedLevel: null }
+type LiveTopGifter = { gifterId: string; displayName: string; username: string; totalCoins: number; totalGifts: number; gifterLevel?: number }
 type LiveTopViewer = { viewerId: string; displayName: string; username: string; avatarUrl: string; rankingPosition: number; totalPoints: number; giftCoins: number; likePoints: number; commentPoints: number; watchSeconds: number }
 type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId: string | null; gifterDisplayName: string | null; gifterUsername: string | null; pledgesSent: number; weekStart: string; weekEnd: string; rankingPosition: number }
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; livePro: boolean; isAdmin: boolean }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -937,6 +941,18 @@ function App() {
   const [posts, setPosts] = useState<FeedPost[]>(demoMode ? initialPosts : [])
   const [likedPosts, setLikedPosts] = useState<string[]>([])
   const [followedCreators, setFollowedCreators] = useState<string[]>(demoMode ? ['nia', 'marc'] : [])
+  const [pendingFollowRequestCreatorIds, setPendingFollowRequestCreatorIds] = useState<string[]>([])
+  const [pendingFriendRequestCreatorIds, setPendingFriendRequestCreatorIds] = useState<string[]>([])
+  const [friendCreatorIds, setFriendCreatorIds] = useState<string[]>([])
+  const [incomingRelationshipRequests, setIncomingRelationshipRequests] = useState<Array<{ id: string; peerId: string; username: string; displayName: string; kind: 'friend' | 'follow' }>>([])
+  const [relationshipPreferences, setRelationshipPreferences] = useState({ allow_friend_requests: true, allow_follow_requests: true, show_friends: true, show_followers: true, show_following: true, show_mutual_connections: true, allow_profile_suggestions: true })
+  const [followLists, setFollowLists] = useState<Array<{ id: string; name: string }>>([])
+  const [followListMemberIds, setFollowListMemberIds] = useState<string[]>([])
+  const [friendSuggestionIds, setFriendSuggestionIds] = useState<string[]>([])
+  const [editingFollowListName, setEditingFollowListName] = useState('')
+  const [newFollowListName, setNewFollowListName] = useState('')
+  const [selectedFollowListId, setSelectedFollowListId] = useState('')
+  const [followerGrowth, setFollowerGrowth] = useState<Array<{ day: string; new_followers: number; cumulative_followers: number }>>([])
   const [followerCreatorIds, setFollowerCreatorIds] = useState<string[]>(demoMode ? ['nia'] : [])
   const [blockedCreatorIds, setBlockedCreatorIds] = useState<string[]>([])
   const [coinBalance, setCoinBalance] = useState<number>(0)
@@ -945,6 +961,8 @@ function App() {
   const [gifterProgramEnrolled, setGifterProgramEnrolled] = useState(false)
   const [gifterProgramReady, setGifterProgramReady] = useState(false)
   const [gifterProgramBusy, setGifterProgramBusy] = useState(false)
+  const [gifterBadgePreferences, setGifterBadgePreferences] = useState<GifterBadgePreferences>({ ...defaultGifterBadgePreferences })
+  const [gifterBadgePreferencesBusy, setGifterBadgePreferencesBusy] = useState(false)
   const [walletSynced, setWalletSynced] = useState(false)
   const [giftCatalog, setGiftCatalog] = useState<Gift[]>(demoMode ? gifts : [])
   const [giftCatalogLoading, setGiftCatalogLoading] = useState(false)
@@ -1326,6 +1344,7 @@ function App() {
   const [fanClubSaving, setFanClubSaving] = useState(false)
   const [fanClubPerkRows, setFanClubPerkRows] = useState<{ id: string; min_level: number; name: string; description: string }[]>([])
   const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string; is_pinned?: boolean }[]>([])
+  const [liveChatGifterLevels, setLiveChatGifterLevels] = useState<Record<string, number>>({})
   const [liveChatDraft, setLiveChatDraft] = useState('')
   const [liveChatBusy, setLiveChatBusy] = useState(false)
   const [liveMilestones, setLiveMilestones] = useState<string[]>(demoMode ? ['duration'] : [])
@@ -1367,6 +1386,8 @@ function App() {
   const [giftCategory, setGiftCategory] = useState('All categories')
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [giftRecipientId, setGiftRecipientId] = useState('')
+  const [giftTeamRecipientIds, setGiftTeamRecipientIds] = useState<string[]>([])
+  const teamGiftRequestKeysRef = useRef<Map<string, string>>(new Map())
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [liveRecordingStatus, setLiveRecordingStatus] = useState<'idle' | 'starting' | 'recording' | 'stopping'>('idle')
@@ -1405,6 +1426,77 @@ function App() {
   const profileLinkHandled = useRef(false)
 
   const lastLoadedUserId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !session) {
+      setPendingFollowRequestCreatorIds([])
+      setPendingFriendRequestCreatorIds([])
+      setFriendCreatorIds([])
+      setIncomingRelationshipRequests([])
+      setRelationshipPreferences({ allow_friend_requests: true, allow_follow_requests: true, show_friends: true, show_followers: true, show_following: true, show_mutual_connections: true, allow_profile_suggestions: true })
+      setFollowLists([])
+      setFollowListMemberIds([])
+      setFriendSuggestionIds([])
+      setSelectedFollowListId('')
+      setFollowerGrowth([])
+      return
+    }
+    const apiClient = client
+    let cancelled = false
+    async function loadPendingRelationshipRequests() {
+      const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult, growthResult, suggestionsResult] = await Promise.all([
+        apiClient.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_friend_requests').select('id, sender_id').eq('recipient_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_friend_requests').select('sender_id, recipient_id').or('sender_id.eq.' + session!.user.id + ',recipient_id.eq.' + session!.user.id).eq('status', 'accepted'),
+        apiClient.from('tikora_relationship_preferences').select('allow_friend_requests, allow_follow_requests, show_friends, show_followers, show_following, show_mutual_connections, allow_profile_suggestions').eq('user_id', session!.user.id).maybeSingle(),
+        apiClient.from('tikora_follow_lists').select('id, name').eq('owner_id', session!.user.id).order('created_at', { ascending: true }),
+        apiClient.rpc('get_tikora_follower_growth', { p_days: 30 }),
+        apiClient.rpc('get_tikora_friend_suggestions', { p_limit: 50 }),
+      ])
+      if (cancelled) return
+      if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
+      if (!friendResult.error) setPendingFriendRequestCreatorIds((friendResult.data ?? []).map((row) => row.recipient_id))
+      if (!acceptedFriendResult.error) setFriendCreatorIds((acceptedFriendResult.data ?? []).map((row) => row.sender_id === session!.user.id ? row.recipient_id : row.sender_id))
+      if (!preferencesResult.error && preferencesResult.data) setRelationshipPreferences({ ...relationshipPreferences, ...preferencesResult.data })
+      if (!listsResult.error) { setFollowLists(listsResult.data ?? []); if (!selectedFollowListId && listsResult.data?.[0]) setSelectedFollowListId(listsResult.data[0].id) }
+      if (!growthResult.error) setFollowerGrowth((growthResult.data ?? []).map((row) => ({ ...row, new_followers: Number(row.new_followers), cumulative_followers: Number(row.cumulative_followers) })))
+      if (!suggestionsResult.error) setFriendSuggestionIds((suggestionsResult.data ?? []).map((row) => row.profile_id))
+      const requests = [
+        ...(incomingFriendResult.data ?? []).map((row) => ({ id: row.id, peerId: row.sender_id, kind: 'friend' as const })),
+        ...(incomingFollowResult.data ?? []).map((row) => ({ id: row.id, peerId: row.requester_id, kind: 'follow' as const })),
+      ]
+      if (requests.length) {
+        const profilesResult = await apiClient.from('profiles').select('id, username, display_name').in('id', [...new Set(requests.map((request) => request.peerId))])
+        if (!cancelled && !profilesResult.error) {
+          const profilesById = new Map((profilesResult.data ?? []).map((profile) => [profile.id, profile]))
+          setIncomingRelationshipRequests(requests.flatMap((request) => {
+            const profile = profilesById.get(request.peerId)
+            return profile ? [{ ...request, username: profile.username, displayName: profile.display_name || profile.username }] : []
+          }))
+        }
+      } else {
+        setIncomingRelationshipRequests([])
+      }
+    }
+    void loadPendingRelationshipRequests()
+    return () => { cancelled = true }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!supabase || !session || !selectedFollowListId) {
+      setFollowListMemberIds([])
+      return
+    }
+    void supabase.from('tikora_follow_list_members').select('user_id').eq('list_id', selectedFollowListId)
+      .then(({ data, error }) => {
+        if (!cancelled) setFollowListMemberIds(error ? [] : (data ?? []).map((row) => row.user_id))
+      })
+    return () => { cancelled = true }
+  }, [session?.user.id, selectedFollowListId])
 
   useEffect(() => {
     let cancelled = false
@@ -1456,6 +1548,7 @@ function App() {
     setWalletSynced(false)
     setGifterProgramEnrolled(false)
     setGifterProgramReady(false)
+    setGifterBadgePreferences({ ...defaultGifterBadgePreferences })
     setCreatorGrossGiftCoins(0)
     setCreatorGiftCount(0)
     setLiveGiftEvents([])
@@ -1733,6 +1826,7 @@ function App() {
       setCreatorGiftCount(0)
       setGifterProgramEnrolled(false)
       setGifterProgramReady(false)
+      setGifterBadgePreferences({ ...defaultGifterBadgePreferences })
       setGifterThresholds([...defaultGifterLevelThresholds])
       return
     }
@@ -1743,7 +1837,7 @@ function App() {
 
     async function loadAccountGiftData() {
       setGiftCatalogLoading(true)
-      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult, giftingPreferencesResult] = await Promise.all([
+      const [walletResult, profileResult, catalogueResult, earningsResult, levelsResult, programResult, giftingPreferencesResult, badgePreferencesResult] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userId).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userId).maybeSingle(),
         fetchActiveGiftCatalogue(apiClient),
@@ -1751,6 +1845,7 @@ function App() {
         apiClient.from('gifter_level_catalog').select('level, xp_required').order('level', { ascending: true }),
         apiClient.from('gifter_program_memberships').select('enrolled').eq('user_id', userId).maybeSingle(),
         apiClient.from('tikora_gifting_preferences').select('allow_gifts, sender_policy').eq('user_id', userId).maybeSingle(),
+        apiClient.rpc('get_tikora_gifter_badge_preferences'),
       ])
       if (cancelled) return
 
@@ -1787,6 +1882,19 @@ function App() {
       } else {
         setGifterProgramEnrolled(Boolean(programResult.data?.enrolled))
         setGifterProgramReady(Boolean(programResult.data))
+      }
+
+      if (badgePreferencesResult.error) {
+        setGifterBadgePreferences({ ...defaultGifterBadgePreferences })
+        notify('Gifter badge display preferences could not be loaded: ' + badgePreferencesResult.error.message)
+      } else if (badgePreferencesResult.data) {
+        const preferences = badgePreferencesResult.data as { show_on_profile?: boolean; show_in_live?: boolean; show_in_comments?: boolean; selected_badge_level?: number | null }
+        setGifterBadgePreferences({
+          showOnProfile: preferences.show_on_profile ?? true,
+          showInLive: preferences.show_in_live ?? true,
+          showInComments: preferences.show_in_comments ?? true,
+          selectedLevel: preferences.selected_badge_level ?? null,
+        })
       }
 
       if (giftingPreferencesResult.error) {
@@ -1890,9 +1998,30 @@ function App() {
     if (!gift) return
     const timeoutId = window.setTimeout(() => {
       setActiveGiftCelebration((current) => current?.id === gift.id ? null : current)
-    }, 4600)
+    }, Math.max(1200, Math.min(10000, activeGiftCelebration.animationDurationMs || 4600)))
     return () => window.clearTimeout(timeoutId)
   }, [activeGiftCelebration?.id])
+
+  // Resolve public gifter badge levels for the current LIVE chat without exposing private XP totals.
+  useEffect(() => {
+    const client = supabase
+    const roomId = activeRoom?.id
+    if (!client || !session || !roomId || !gifterBadgePreferences.showInComments || liveChatMessages.length === 0) {
+      setLiveChatGifterLevels({})
+      return
+    }
+    const userIds = [...new Set(liveChatMessages.slice(-100).map((message) => message.user_id))]
+    let cancelled = false
+    void client.rpc('get_tikora_public_gifter_badges', { p_user_ids: userIds, p_surface: 'comments' }).then(({ data, error }) => {
+      if (cancelled) return
+      if (error) {
+        setLiveChatGifterLevels({})
+        return
+      }
+      setLiveChatGifterLevels(Object.fromEntries((data ?? []).map((badge) => [badge.user_id, Number(badge.level)] as const)))
+    })
+    return () => { cancelled = true }
+  }, [activeRoom?.id, session?.user.id, liveChatMessages, gifterBadgePreferences.showInComments])
 
   // Live gift feed and top-gifter rankings are room-scoped and Realtime-backed.
   useEffect(() => {
@@ -1927,12 +2056,15 @@ function App() {
         }[]
         const profileIds = [...new Set(rows.flatMap((row) => [row.sender_id, row.recipient_id]))]
         const giftIds = [...new Set(rows.map((row) => row.gift_id))]
-        const [profilesResult, giftsResult] = await Promise.all([
+        const [profilesResult, giftsResult, assetsResult] = await Promise.all([
           profileIds.length
             ? apiClient.from('profiles').select('id, display_name, username').in('id', profileIds)
             : Promise.resolve({ data: [], error: null }),
           giftIds.length
             ? apiClient.from('gifts').select('id, name, emoji').in('id', giftIds)
+            : Promise.resolve({ data: [], error: null }),
+          giftIds.length
+            ? apiClient.from('gift_assets').select('gift_id,asset_type,asset_url,preview_url,animation_config').eq('status', 'published').in('gift_id', giftIds).order('updated_at', { ascending: false })
             : Promise.resolve({ data: [], error: null }),
         ])
         if (cancelled) return
@@ -1942,8 +2074,22 @@ function App() {
         const giftMap = new Map((giftsResult.data ?? []).map((gift: { id: string; name: string; emoji: string }) => [
           gift.id, gift,
         ]))
+        const assetMap = new Map<string, { asset_type: string; asset_url: string; preview_url: string | null; animation_config: Json }>()
+        for (const asset of (assetsResult.data ?? []) as { gift_id: string; asset_type: string; asset_url: string; preview_url: string | null; animation_config: Json }[]) {
+          if (!assetMap.has(asset.gift_id)) assetMap.set(asset.gift_id, asset)
+        }
         const hydratedEvents = rows.map((row) => {
           const gift = giftMap.get(row.gift_id)
+          const publishedAsset = assetMap.get(row.gift_id)
+          const config = publishedAsset?.animation_config && typeof publishedAsset.animation_config === 'object' && !Array.isArray(publishedAsset.animation_config)
+            ? publishedAsset.animation_config as Record<string, unknown>
+            : {}
+          const configuredDuration = Number(config.durationMs)
+          const animationDurationMs = Number.isFinite(configuredDuration) ? Math.max(1200, Math.min(10000, configuredDuration)) : 4600
+          const assetType = publishedAsset?.asset_type
+          const asset = publishedAsset && (assetType === '2d' || assetType === '3d' || assetType === 'cinematic' || assetType === 'fullscreen')
+            ? { assetType, assetUrl: publishedAsset.asset_url, previewUrl: publishedAsset.preview_url, animationConfig: config }
+            : null
           return {
             id: row.id,
             senderId: row.sender_id,
@@ -1958,6 +2104,8 @@ function App() {
             comboCount: Number(row.combo_count ?? 1),
             animationKey: row.animation_key || 'gift-pop',
             createdAt: row.created_at,
+            asset,
+            animationDurationMs,
           }
         })
         setLiveGiftEvents(hydratedEvents)
@@ -1973,14 +2121,19 @@ function App() {
       if (leaderboardResult.error) {
         setLiveTopGifters([])
       } else {
-        setLiveTopGifters((leaderboardResult.data ?? []).map((item: {
-          gifter_id: string; display_name: string; username: string; total_coins: number; total_gifts: number
-        }) => ({
+        const leaderboardRows = (leaderboardResult.data ?? []) as { gifter_id: string; display_name: string; username: string; total_coins: number; total_gifts: number }[]
+        const badgeResult = leaderboardRows.length
+          ? await apiClient.rpc('get_tikora_public_gifter_badges', { p_user_ids: leaderboardRows.map((item) => item.gifter_id), p_surface: 'live' })
+          : { data: [], error: null }
+        const badgeLevels = new Map<string, number>((badgeResult.data ?? []).map((badge: { user_id: string; level: number }) => [badge.user_id, Number(badge.level)] as const))
+        if (cancelled) return
+        setLiveTopGifters(leaderboardRows.map((item) => ({
           gifterId: item.gifter_id,
           displayName: item.display_name,
           username: item.username,
           totalCoins: Number(item.total_coins),
           totalGifts: Number(item.total_gifts),
+          gifterLevel: badgeLevels.get(item.gifter_id) ?? 0,
         })))
       }
     }
@@ -1999,7 +2152,7 @@ function App() {
       cancelled = true
       void apiClient.removeChannel(channel)
     }
-  }, [activeRoom?.id, session?.user.id])
+  }, [activeRoom?.id, session?.user.id, gifterBadgePreferences.showInLive, gifterBadgePreferences.selectedLevel])
 
   // Viewer watch-time is recorded through capped server heartbeats, never by client-supplied totals.
   useEffect(() => {
@@ -2133,7 +2286,7 @@ function App() {
 
         // The discovery directory is intentionally limited for performance, but relationship
         // lists must resolve every account ID from the real follows/blocks tables.
-        const relationshipIds = [...new Set([...followedCreators, ...followerCreatorIds, ...blockedCreatorIds])]
+        const relationshipIds = [...new Set([...followedCreators, ...followerCreatorIds, ...blockedCreatorIds, ...friendCreatorIds])]
           .filter((id) => id !== account.user.id)
         const relationshipProfiles: Array<{
           id: string
@@ -2206,7 +2359,7 @@ function App() {
     }
     void loadNetworkCreators()
     return () => { cancelled = true }
-  }, [session?.user.id, followedCreators, followerCreatorIds, blockedCreatorIds])
+  }, [session?.user.id, followedCreators, followerCreatorIds, blockedCreatorIds, friendCreatorIds])
 
   useEffect(() => {
     const client = supabase
@@ -3308,6 +3461,7 @@ function App() {
         verified: Boolean(creator.verified),
         livePro: false,
         isAdmin: false,
+        gifterLevel: 0,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
@@ -3354,9 +3508,8 @@ function App() {
         return
       }
 
-      const [followersResult, followingResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
-        client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
-        client.from('follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
+      const [relationshipCountsResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult] = await Promise.all([
+        client.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id }),
         client.from('posts')
           .select('id, body, topic, media_path, media_type, created_at', { count: 'exact' })
           .eq('author_id', profile.id)
@@ -3364,12 +3517,14 @@ function App() {
           .order('created_at', { ascending: false })
           .limit(24),
         client.from('verified_creator_accounts').select('user_id').eq('user_id', profile.id).maybeSingle(),
+        client.from('account_verification_badges').select('category').eq('user_id', profile.id),
         client.rpc('get_tikora_public_creator_like_counts', { p_profile_ids: [profile.id] }),
         client.from('user_badges').select('badge_id').eq('user_id', profile.id).eq('badge_id', 'live_pro').maybeSingle(),
         client.rpc('get_tikora_public_profile_friend_count', { p_profile_id: profile.id }),
         client.rpc('is_tikora_profile_admin', { p_user_id: profile.id }),
         client.from('post_reposts').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
         client.from('post_likes').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
+        client.rpc('get_tikora_public_gifter_badges', { p_user_ids: [profile.id], p_surface: 'profile' }),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -3421,8 +3576,10 @@ function App() {
         profileTheme: (profile.profile_theme ?? 'ocean') as PublicCreatorProfile['profileTheme'],
         profileWallpaper: (profile.profile_wallpaper ?? 'aurora') as PublicCreatorProfile['profileWallpaper'],
         verified: Boolean(verificationResult.data),
+        verificationCategories: verificationBadgesResult.error ? [] : (verificationBadgesResult.data || []).map((badge) => badge.category),
         livePro: Boolean(liveProResult.data),
         isAdmin: !adminResult.error && adminResult.data === true,
+        gifterLevel: publicGifterBadgesResult.error ? 0 : Number(publicGifterBadgesResult.data?.[0]?.level ?? 0),
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorReposts(mappedReposts)
@@ -3431,8 +3588,8 @@ function App() {
       setPublicCreatorCounts({
         friends: friendsResult.error ? null : Number(friendsResult.data ?? 0),
         subscribers: null,
-        followers: followersResult.error ? null : followersResult.count ?? 0,
-        following: followingResult.error ? null : followingResult.count ?? 0,
+        followers: relationshipCountsResult.error ? null : Number(relationshipCountsResult.data?.[0]?.followers_count ?? 0),
+        following: relationshipCountsResult.error ? null : Number(relationshipCountsResult.data?.[0]?.following_count ?? 0),
         posts: postsResult.count ?? 0,
         likes: likesResult.error ? null : Number(likesResult.data?.[0]?.likes_count ?? 0),
       })
@@ -3463,10 +3620,8 @@ function App() {
     try {
       await toggleFollow(profile.id)
       if (supabase) {
-        const { count, error } = await supabase.from('follows')
-          .select('follower_id', { count: 'exact', head: true })
-          .eq('followed_id', profile.id)
-        if (!error) setPublicCreatorCounts((current) => ({ ...current, followers: count ?? 0 }))
+        const { data, error } = await supabase.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id })
+        if (!error && data?.[0]) setPublicCreatorCounts((current) => ({ ...current, followers: Number(data[0].followers_count), following: Number(data[0].following_count) }))
       }
     } finally {
       setPublicCreatorFollowBusy(false)
@@ -3614,23 +3769,164 @@ function App() {
   }
 
 
-  async function toggleFollow(creatorId: string) {
+  async function toggleFollow(creatorId: string): Promise<'following' | 'requested' | 'unfollowed' | 'failed'> {
     const following = followedCreators.includes(creatorId)
+    const requestPending = pendingFollowRequestCreatorIds.includes(creatorId)
     if (!demoMode && (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId))) {
       notify('Sign in to Tikora to follow a registered creator. No local-only follow was recorded.')
-      return
+      return 'failed'
     }
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
-      const result = following
-        ? await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
-        : await supabase.from('follows').insert({ follower_id: session.user.id, followed_id: creatorId })
-      if (result.error) {
-        notify('Follow update failed: ' + result.error.message)
-        return
+      if (requestPending) {
+        const pending = await supabase.from('tikora_follow_requests').select('id').eq('requester_id', session.user.id).eq('target_id', creatorId).eq('status', 'pending').maybeSingle()
+        if (pending.error || !pending.data) {
+          notify('The follow request could not be found. Refresh and try again.')
+          return 'failed'
+        }
+        const cancelled = await supabase.rpc('cancel_tikora_follow_request', { p_request_id: pending.data.id })
+        if (cancelled.error) {
+          notify('Follow request cancellation failed: ' + cancelled.error.message)
+          return 'failed'
+        }
+        setPendingFollowRequestCreatorIds((current) => current.filter((id) => id !== creatorId))
+        notify('Follow request cancelled')
+        return 'failed'
+      }
+      if (following) {
+        const result = await supabase.from('follows').delete().eq('follower_id', session.user.id).eq('followed_id', creatorId)
+        if (result.error) {
+          notify('Follow update failed: ' + result.error.message)
+          return 'failed'
+        }
+      } else {
+        const result = await supabase.rpc('request_tikora_follow', { p_target_id: creatorId })
+        if (result.error) {
+          notify('Follow update failed: ' + result.error.message)
+          return 'failed'
+        }
+        if (result.data === 'requested') {
+          setPendingFollowRequestCreatorIds((current) => current.includes(creatorId) ? current : [...current, creatorId])
+          notify('Follow request sent. You will be notified when it is approved.')
+          return 'requested'
+        }
       }
     }
     setFollowedCreators((current) => following ? current.filter((id) => id !== creatorId) : [...current, creatorId])
     notify(following ? 'Creator removed from Following' : 'You are now following this creator')
+    return following ? 'unfollowed' : 'following'
+  }
+
+  async function sendFriendRequest(creatorId: string) {
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(creatorId)) {
+      notify('Sign in to Tikora to send a friend request.')
+      return
+    }
+    if (pendingFriendRequestCreatorIds.includes(creatorId)) {
+      notify('Your friend request is already pending.')
+      return
+    }
+    const { error } = await supabase.rpc('send_tikora_friend_request', { p_recipient_id: creatorId })
+    if (error) {
+      notify('Friend request failed: ' + error.message)
+      return
+    }
+    setPendingFriendRequestCreatorIds((current) => [...current, creatorId])
+    notify('Friend request sent.')
+  }
+
+  async function cancelFriendRequest(creatorId: string) {
+    if (!supabase || !session) return
+    const { data, error } = await supabase.from('tikora_friend_requests').select('id').eq('sender_id', session.user.id).eq('recipient_id', creatorId).eq('status', 'pending').maybeSingle()
+    if (error || !data) { notify('The pending friend request could not be found.'); return }
+    const result = await supabase.rpc('cancel_tikora_friend_request', { p_request_id: data.id })
+    if (result.error) { notify('Could not cancel friend request: ' + result.error.message); return }
+    setPendingFriendRequestCreatorIds((current) => current.filter((id) => id !== creatorId))
+    notify('Friend request cancelled.')
+  }
+
+  async function respondToRelationshipRequest(request: { id: string; peerId: string; kind: 'friend' | 'follow' }, accept: boolean) {
+    if (!supabase || !session) return
+    const rpc = request.kind === 'friend' ? 'respond_tikora_friend_request' : 'respond_tikora_follow_request'
+    const { error } = await supabase.rpc(rpc, { p_request_id: request.id, p_accept: accept })
+    if (error) {
+      notify((accept ? 'Accept' : 'Reject') + ' request failed: ' + error.message)
+      return
+    }
+    setIncomingRelationshipRequests((current) => current.filter((item) => item.id !== request.id))
+    if (accept && request.kind === 'friend') setFriendCreatorIds((current) => current.includes(request.peerId) ? current : [...current, request.peerId])
+    if (accept && request.kind === 'follow') setFollowerCreatorIds((current) => current.includes(request.peerId) ? current : [...current, request.peerId])
+    notify(request.kind === 'friend' ? (accept ? 'Friend request accepted.' : 'Friend request rejected.') : (accept ? 'Follow request accepted.' : 'Follow request rejected.'))
+  }
+
+  async function removeFollower(followerId: string) {
+    if (!supabase || !session) return
+    const { error } = await supabase.rpc('remove_tikora_follower', { p_follower_id: followerId })
+    if (error) {
+      notify('Could not remove follower: ' + error.message)
+      return
+    }
+    setFollowerCreatorIds((current) => current.filter((id) => id !== followerId))
+    notify('Follower removed. They have not been blocked.')
+  }
+
+  async function saveRelationshipPreference(key: keyof typeof relationshipPreferences, value: boolean) {
+    if (!supabase || !session) { notify('Sign in to update relationship privacy.'); return }
+    const next = { ...relationshipPreferences, [key]: value }
+    setRelationshipPreferences(next)
+    const { error } = await supabase.from('tikora_relationship_preferences').upsert({ user_id: session.user.id, ...next, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    if (error) {
+      setRelationshipPreferences(relationshipPreferences)
+      notify('Privacy setting was not saved: ' + error.message)
+      return
+    }
+    notify('Relationship privacy updated.')
+  }
+
+  async function createFollowList() {
+    const name = newFollowListName.trim()
+    if (!supabase || !session || !name) { notify('Enter a list name and sign in first.'); return }
+    const { data, error } = await supabase.from('tikora_follow_lists').insert({ owner_id: session.user.id, name }).select('id, name').single()
+    if (error || !data) { notify('Could not create creator list: ' + (error?.message ?? 'No list returned')); return }
+    setFollowLists((current) => [...current, data])
+    setSelectedFollowListId(data.id)
+    setNewFollowListName('')
+    notify('Creator list created.')
+  }
+
+  async function addFollowingToList(userId: string) {
+    if (!supabase || !session || !selectedFollowListId) { notify('Create or select a creator list first.'); return }
+    const { error } = await supabase.from('tikora_follow_list_members').insert({ list_id: selectedFollowListId, user_id: userId })
+    if (error && error.code !== '23505') { notify('Could not add creator to list: ' + error.message); return }
+    notify(error?.code === '23505' ? 'Creator is already in that list.' : 'Creator added to your list.')
+  }
+
+  async function renameFollowList() {
+    const name = editingFollowListName.trim()
+    if (!supabase || !session || !selectedFollowListId || !name) { notify('Enter a new list name first.'); return }
+    const { error } = await supabase.from('tikora_follow_lists').update({ name, updated_at: new Date().toISOString() }).eq('id', selectedFollowListId).eq('owner_id', session.user.id)
+    if (error) { notify('Could not rename creator list: ' + error.message); return }
+    setFollowLists((current) => current.map((list) => list.id === selectedFollowListId ? { ...list, name } : list))
+    setEditingFollowListName('')
+    notify('Creator list renamed.')
+  }
+
+  async function deleteFollowList() {
+    if (!supabase || !session || !selectedFollowListId) return
+    const { error } = await supabase.from('tikora_follow_lists').delete().eq('id', selectedFollowListId).eq('owner_id', session.user.id)
+    if (error) { notify('Could not delete creator list: ' + error.message); return }
+    const remaining = followLists.filter((list) => list.id !== selectedFollowListId)
+    setFollowLists(remaining)
+    setSelectedFollowListId(remaining[0]?.id ?? '')
+    setFollowListMemberIds([])
+    notify('Creator list deleted.')
+  }
+
+  async function removeCreatorFromList(userId: string) {
+    if (!supabase || !session || !selectedFollowListId) return
+    const { error } = await supabase.from('tikora_follow_list_members').delete().eq('list_id', selectedFollowListId).eq('user_id', userId)
+    if (error) { notify('Could not remove creator from list: ' + error.message); return }
+    setFollowListMemberIds((current) => current.filter((id) => id !== userId))
+    notify('Creator removed from list.')
   }
 
   async function openRoom(creator: Creator) {
@@ -4615,8 +4911,18 @@ function App() {
         notify('Your wallet balance is still syncing. The gift was not sent.')
         return
       }
+      const teamRecipients = [...new Set(giftTeamRecipientIds)].filter((id) => giftRecipientOptions.some((item) => item.id === id)).sort()
+      const isTeamGift = teamRecipients.length >= 2
+      if (giftTeamRecipientIds.length === 1 && teamRecipients.length === 1) {
+        notify('Select at least two recipients for a team gift, or clear the team selection to send one gift.')
+        return
+      }
+      if (teamRecipients.length > 10) {
+        notify('Team gifts support up to 10 recipients at a time.')
+        return
+      }
       const recipient = giftRecipientOptions.find((item) => item.id === selectedGiftRecipientId)
-      if (!recipient) {
+      if (!isTeamGift && !recipient) {
         notify('No other live participant is available to receive a gift')
         return
       }
@@ -4624,12 +4930,34 @@ function App() {
       if (giftSoundEnabled) prepareGiftAudio()
       setGiftSending(true)
       try {
-        const { data, error } = await supabase.rpc('send_gift', {
-          p_room_id: activeRoom.id,
-          p_recipient_id: recipient.id,
-          p_gift_id: gift.id,
-          p_quantity: quantity,
-        })
+        let data: unknown
+        let error: { message: string } | null = null
+        if (isTeamGift) {
+          const fingerprint = JSON.stringify([activeRoom.id, teamRecipients, gift.id, quantity])
+          let idempotencyKey = teamGiftRequestKeysRef.current.get(fingerprint)
+          if (!idempotencyKey) {
+            idempotencyKey = globalThis.crypto.randomUUID()
+            teamGiftRequestKeysRef.current.set(fingerprint, idempotencyKey)
+          }
+          const response = await supabase.rpc('send_team_gift', {
+            p_room_id: activeRoom.id,
+            p_recipient_ids: teamRecipients,
+            p_gift_id: gift.id,
+            p_quantity: quantity,
+            p_idempotency_key: idempotencyKey,
+          })
+          data = response.data
+          error = response.error
+        } else {
+          const response = await supabase.rpc('send_gift', {
+            p_room_id: activeRoom.id,
+            p_recipient_id: recipient!.id,
+            p_gift_id: gift.id,
+            p_quantity: quantity,
+          })
+          data = response.data
+          error = response.error
+        }
         if (error) {
           if (error.message.toLowerCase().includes('insufficient')) {
             setGiftOpen(false)
@@ -4644,13 +4972,16 @@ function App() {
           coins_spent: number
           combo_count?: number
           gift_name?: string
+          recipient_count?: number
         }
+        if (isTeamGift) teamGiftRequestKeysRef.current.delete(JSON.stringify([activeRoom.id, teamRecipients, gift.id, quantity]))
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
         if (giftSoundEnabled) void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1)) })
         setGiftOpen(false)
         notify(
           gift.emoji + ' ' + gift.name + ' × ' + quantity + ' sent' +
+          (isTeamGift ? ' to ' + teamRecipients.length + ' LIVE participants' : '') +
           (Number(result.combo_count ?? 1) > 1 ? ' · ' + result.combo_count + '× combo' : ''),
         )
       } finally {
@@ -4723,6 +5054,33 @@ function App() {
     }
     setActiveRoom((current) => current && current.id === room.id ? { ...current, giftsEnabled: enabled } : current)
     notify(enabled ? 'Gifts are enabled in your LIVE.' : 'Gifts are paused in your LIVE.')
+  }
+
+  async function saveGifterBadgePreferences(patch: Partial<GifterBadgePreferences>) {
+    if (!supabase || !session || gifterBadgePreferencesBusy) return
+    const next = { ...gifterBadgePreferences, ...patch }
+    setGifterBadgePreferencesBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('set_tikora_gifter_badge_preferences', {
+        p_show_on_profile: next.showOnProfile,
+        p_show_in_live: next.showInLive,
+        p_show_in_comments: next.showInComments,
+        p_selected_badge_level: next.selectedLevel,
+      })
+      if (error) throw error
+      const saved = data as { show_on_profile?: boolean; show_in_live?: boolean; show_in_comments?: boolean; selected_badge_level?: number | null }
+      setGifterBadgePreferences({
+        showOnProfile: saved.show_on_profile ?? next.showOnProfile,
+        showInLive: saved.show_in_live ?? next.showInLive,
+        showInComments: saved.show_in_comments ?? next.showInComments,
+        selectedLevel: saved.selected_badge_level ?? null,
+      })
+      notify('Gifter badge display preferences saved.')
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : 'Gifter badge preferences could not be saved.')
+    } finally {
+      setGifterBadgePreferencesBusy(false)
+    }
   }
 
   async function setGifterProgramEnrollment(enrolled: boolean) {
@@ -6133,9 +6491,10 @@ function App() {
       const isBlocked = blockedCreatorIds.includes(creator.id)
       if (friendsTab === 'Blocked') return isBlocked
       if (isBlocked) return false
-      if (friendsTab === 'Friends') return followedCreators.includes(creator.id) && followerCreatorIds.includes(creator.id)
+      if (friendsTab === 'Friends') return friendCreatorIds.includes(creator.id)
       if (friendsTab === 'Followers') return followerCreatorIds.includes(creator.id)
       if (friendsTab === 'Following') return followedCreators.includes(creator.id)
+      if (friendsTab === 'Discover people') return friendSuggestionIds.length ? friendSuggestionIds.includes(creator.id) : !followedCreators.includes(creator.id)
       return !followedCreators.includes(creator.id)
     })
     const listTitle = friendsTab === 'Friends' ? 'Your friends'
@@ -6153,14 +6512,60 @@ function App() {
       : friendsTab === 'Following' ? 'Your following list is quiet'
       : friendsTab === 'Blocked' ? 'No blocked accounts'
       : 'No people found'
-    const emptyDescription = friendsTab === 'Friends' ? 'When someone you follow follows you back, they will appear here.'
+    const emptyDescription = friendsTab === 'Friends' ? 'People whose friend requests you accept will appear here. Mutual follows remain a separate connection.'
       : friendsTab === 'Followers' ? 'People who follow your Tikora profile will appear here.'
       : friendsTab === 'Following' ? 'Follow creators you enjoy and they will appear here.'
       : friendsTab === 'Blocked' ? 'Accounts you block will be listed here so you can unblock them.'
       : 'Try another search or category.'
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="See your followers, mutual friends, manage who you follow and discover new creators." />
+        <PageHeading eyebrow="YOUR CONNECTIONS" title="Friends" subtitle="Manage accepted friendships, follow requests, followers and creator discovery." />
+        {session && incomingRelationshipRequests.length > 0 && <section className="panel-card relationship-requests-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">CONNECTION REQUESTS</div><h2>Requests for you</h2></div><span className="muted-count">{incomingRelationshipRequests.length} pending</span></div>
+          {incomingRelationshipRequests.map((request) => <div className="relationship-request-row" key={request.id}>
+            <div><strong>{request.displayName}</strong><small>@{request.username} · {request.kind === 'friend' ? 'Friend request' : 'Follow request'}</small></div>
+            <button type="button" className="button button-follow" onClick={() => void respondToRelationshipRequest(request, true)}>Accept</button>
+            <button type="button" className="button button-outline" onClick={() => void respondToRelationshipRequest(request, false)}>Decline</button>
+          </div>)}
+        </section>}
+        {session && <section className="panel-card relationship-preferences-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">YOUR PRIVACY</div><h2>Relationship controls</h2></div></div>
+          <div className="relationship-preference-grid">
+            {([
+              ['allow_friend_requests', 'Allow friend requests'],
+              ['allow_follow_requests', 'Allow private follow requests'],
+              ['show_friends', 'Show my friends'],
+              ['show_followers', 'Show my followers'],
+              ['show_following', 'Show who I follow'],
+              ['show_mutual_connections', 'Show mutual connections'],
+              ['allow_profile_suggestions', 'Include me in profile suggestions'],
+            ] as const).map(([key, label]) => <label className="relationship-preference" key={key}>
+              <span>{label}</span><input type="checkbox" checked={relationshipPreferences[key]} onChange={(event) => void saveRelationshipPreference(key, event.target.checked)} />
+            </label>)}
+          </div>
+        </section>}
+        {session && friendsTab === 'Followers' && <section className="panel-card follower-growth-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">AUDIENCE ANALYTICS</div><h2>Follower growth · 30 days</h2></div><strong>{followerGrowth.reduce((sum, item) => sum + item.new_followers, 0)} new</strong></div>
+          <div className="follower-growth-bars" aria-label="Daily new followers over the last 30 days">
+            {followerGrowth.map((item) => <div className="follower-growth-day" key={item.day} title={item.day + ': ' + item.new_followers + ' new followers'}>
+              <span style={{ height: Math.max(3, item.new_followers / Math.max(1, ...followerGrowth.map((point) => point.new_followers)) * 100) + '%' }} />
+              <small>{item.day.slice(8)}</small>
+            </div>)}
+          </div>
+        </section>}
+        {session && friendsTab === 'Following' && <section className="panel-card follow-lists-panel">
+          <div className="section-heading-row"><div><div className="eyebrow">CURATED CREATOR LISTS</div><h2>Your lists</h2></div></div>
+          <div className="follow-list-create"><input value={newFollowListName} maxLength={40} onChange={(event) => setNewFollowListName(event.target.value)} placeholder="New list name" /><button type="button" className="button button-follow" onClick={() => void createFollowList()}>Create list</button></div>
+          {followLists.length > 0 && <>
+            <select aria-label="Choose creator list" value={selectedFollowListId} onChange={(event) => setSelectedFollowListId(event.target.value)}>{followLists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
+            <div className="follow-list-create">
+              <input value={editingFollowListName} maxLength={40} onChange={(event) => setEditingFollowListName(event.target.value)} placeholder="Rename selected list" aria-label="New creator list name" />
+              <button type="button" className="button button-outline" onClick={() => void renameFollowList()}>Rename</button>
+              <button type="button" className="button button-outline" onClick={() => void deleteFollowList()}>Delete list</button>
+            </div>
+            <p className="muted-count">{followListMemberIds.length} creators in this list</p>
+          </>}
+        </section>}
         <div className="friends-page-tabs" role="tablist" aria-label="Friends and creator discovery">
           {(['Friends', 'Followers', 'Following', 'Discover people', 'Blocked'] as const).map((tab) => (
             <button key={tab} type="button" role="tab" aria-selected={friendsTab === tab} className={friendsTab === tab ? 'active' : ''} onClick={() => setFriendsTab(tab)}>{tab}</button>
@@ -6192,6 +6597,8 @@ function App() {
                   <div className="creator-card-actions">
                     <button className="button button-outline" onClick={() => void openCreatorProfile(creator.id)}>View profile</button>
                     {isBlocked ? <button className="button button-follow" onClick={() => void toggleBlock(creator.id)}>Unblock</button> : <>
+                      {friendsTab === 'Followers' && <button className="button button-outline" onClick={() => void removeFollower(creator.id)}>Remove follower</button>}
+                      {friendsTab === 'Following' && followLists.length > 0 && (followListMemberIds.includes(creator.id) ? <button className="button button-soft" onClick={() => void removeCreatorFromList(creator.id)}>Remove from list</button> : <button className="button button-soft" onClick={() => void addFollowingToList(creator.id)}>Add to list</button>)}
                       <button className={followedCreators.includes(creator.id) ? 'button button-follow active' : 'button button-follow'} onClick={() => void toggleFollow(creator.id)}>
                         {followedCreators.includes(creator.id) ? 'Unfollow' : 'Follow'}
                       </button>
@@ -6543,7 +6950,7 @@ function App() {
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
           <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
           <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
-          <AccountSecurityCenter session={session} profileUsername={profileUsername} profileEmail={session?.user.email ?? ''} onNotify={notify} onSwitchAccount={(email) => void switchAccount(email)} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
+          <AccountSecurityCenter session={session} profileUsername={profileUsername} onNotify={notify} onSwitchAccount={() => void switchAccount()} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
         </section>
       </div>
     )
@@ -6711,19 +7118,10 @@ function App() {
       const idColumn = listType === 'Followers' ? 'follower_id' : 'followed_id'
       const ownerColumn = listType === 'Followers' ? 'followed_id' : 'follower_id'
       const relationshipIds: string[] = []
-      if (listType === 'Friends') {
-        const { data, error } = await client.rpc('get_tikora_public_profile_friends', { p_profile_id: profileId })
-        if (error) throw error
-        relationshipIds.push(...(data ?? []).map((row: { friend_id: string }) => row.friend_id))
-      } else {
-        for (let from = 0; ; from += 500) {
-          const page = await client.from('follows').select(idColumn).eq(ownerColumn, profileId).range(from, from + 499)
-          if (page.error) throw page.error
-          const rows = (page.data ?? []) as Array<Record<string, string>>
-          relationshipIds.push(...rows.map((row) => row[idColumn]).filter((id): id is string => Boolean(id)))
-          if (rows.length < 500) break
-        }
-      }
+      const relationshipType = listType === 'Followers' ? 'followers' : listType === 'Following' ? 'following' : 'friends'
+      const { data, error } = await client.rpc('get_tikora_public_profile_relationships', { p_profile_id: profileId, p_relationship: relationshipType })
+      if (error) throw error
+      relationshipIds.push(...(data ?? []).map((row: { related_profile_id: string }) => row.related_profile_id))
       const uniqueIds = [...new Set(relationshipIds)].filter((id) => id !== profileId && !blockedCreatorIds.includes(id))
       const profiles: Array<{ id: string; username: string; display_name: string; avatar_url?: string | null; avatar_path?: string | null }> = []
       for (let index = 0; index < uniqueIds.length; index += 100) {
@@ -6771,6 +7169,9 @@ function App() {
     if (!profile) return null
     const initials = profile.displayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR'
     const following = followedCreators.includes(profile.id)
+    const followRequested = pendingFollowRequestCreatorIds.includes(profile.id)
+    const friendRequested = pendingFriendRequestCreatorIds.includes(profile.id)
+    const alreadyFriends = friendCreatorIds.includes(profile.id)
     const blocked = blockedCreatorIds.includes(profile.id)
     return (
       <div className="page-stack public-profile-page">
@@ -6784,11 +7185,13 @@ function App() {
               <div className="public-profile-name-line">
                 <h1>{profile.displayName}</h1>
                 {profile.verified && <span className="public-profile-verified" aria-label="Tikora verified creator" title="Tikora verified creator">✓</span>}
+                {(profile.verificationCategories || []).map((category) => <span className="public-profile-verified" key={category} aria-label={'Verified ' + category} title={'Verified ' + category}>{category === 'identity' ? 'ID' : category.charAt(0).toUpperCase() + category.slice(1)}</span>)}
               </div>
               <p className="public-profile-handle">@{profile.username}</p>
               <div className="public-profile-badges">
                 {profile.livePro && <span className="public-profile-live-pro">LIVE PRO</span>}
                 {profile.isAdmin && <span className="public-profile-admin-badge">ADMIN</span>}
+                {profile.gifterLevel > 0 && <span className="public-profile-gifter-badge"><img src={gifterLevelBadgeAsset(profile.gifterLevel)} alt={'Gifter level ' + profile.gifterLevel} /><span>GIFTER LV {profile.gifterLevel}</span></span>}
               </div>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
             </div>
@@ -6812,8 +7215,11 @@ function App() {
             </div>
           </div>
           <div className="public-profile-actions">
-            <button className={following ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
-              {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : 'Follow'}
+            <button className={following || followRequested ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
+              {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : followRequested ? 'Requested · Cancel' : 'Follow'}
+            </button>
+            <button className="button button-soft" onClick={() => alreadyFriends ? undefined : friendRequested ? void cancelFriendRequest(profile.id) : void sendFriendRequest(profile.id)} disabled={blocked || alreadyFriends || !session}>
+              {alreadyFriends ? 'Friends' : friendRequested ? 'Cancel friend request' : 'Add friend'}
             </button>
             <button className="button button-soft" onClick={() => { setActiveChat(profile.id); setScreen('inbox') }} disabled={blocked}>Message</button>
             <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'audio')} disabled={blocked}>Voice call</button>
@@ -6962,6 +7368,13 @@ function App() {
             <div className="gifter-program-setting">
               <div><strong>Gifter Level Up Program</strong><span>{!session ? 'Sign in to manage your participation.' : !gifterProgramReady ? 'Program status is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Enrolled · New gifts count toward your next badge.' : 'Opted out · Your earned progress and badges remain.'}</span></div>
               <button className={gifterProgramEnrolled ? 'button button-outline' : 'button button-follow'} disabled={!session || !gifterProgramReady || gifterProgramBusy} onClick={() => void setGifterProgramEnrollment(!gifterProgramEnrolled)}>{gifterProgramBusy ? 'Updating…' : gifterProgramEnrolled ? 'Opt out' : 'Opt in'}</button>
+            </div>
+            <div className="gifter-badge-preferences">
+              <div><strong>Badge display preferences</strong><span>Choose where your earned gifter badge appears. Hiding a badge never removes your progression or collection.</span></div>
+              <label><span>Show on public profile</span><input type="checkbox" checked={gifterBadgePreferences.showOnProfile} disabled={gifterBadgePreferencesBusy || !session} onChange={(event) => void saveGifterBadgePreferences({ showOnProfile: event.target.checked })} /></label>
+              <label><span>Show in LIVE and top-gifter panels</span><input type="checkbox" checked={gifterBadgePreferences.showInLive} disabled={gifterBadgePreferencesBusy || !session} onChange={(event) => void saveGifterBadgePreferences({ showInLive: event.target.checked })} /></label>
+              <label><span>Show in LIVE comments</span><input type="checkbox" checked={gifterBadgePreferences.showInComments} disabled={gifterBadgePreferencesBusy || !session} onChange={(event) => void saveGifterBadgePreferences({ showInComments: event.target.checked })} /></label>
+              <label className="gifter-primary-badge-select"><span>Primary badge</span><select value={gifterBadgePreferences.selectedLevel === null ? '' : String(gifterBadgePreferences.selectedLevel)} disabled={gifterBadgePreferencesBusy || !session || gifterLevel === 0} onChange={(event) => void saveGifterBadgePreferences({ selectedLevel: event.target.value ? Number(event.target.value) : null })}><option value="">Highest earned level</option>{Array.from({ length: gifterLevel }, (_, index) => index + 1).map((level) => <option key={level} value={level}>Level {level}</option>)}</select></label>
             </div>
             <div className="gifter-reference-panels"><figure><img src={gifterProgressionReference} alt="Gifter level progression reference" loading="lazy" /><figcaption>Progression map</figcaption></figure><figure><img src={gifterRewardsReference} alt="Gifter rewards reference" loading="lazy" /><figcaption>Reward badges</figcaption></figure></div>
           </section>
@@ -7311,8 +7724,8 @@ function App() {
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
-          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} /></>}
-          {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationCenter session={session} onNotify={notify} /></>}
+          {screen === 'monetization' && <><PageHeading eyebrow="CREATOR BUSINESS" title="Monetization" subtitle="Track support activity and see which creator revenue features are available." /><MonetizationCenter session={session} liveGiftCoins={creatorGrossGiftCoins} liveGiftCount={creatorGiftCount} onNotify={notify} onOpenFanClub={() => setScreen('fan-club')} onOpenStudio={() => setScreen('studio')} /></>}
+          {screen === 'verification' && <><PageHeading eyebrow="CREATOR IDENTITY" title="Verification" subtitle="Request a manual review of your public creator identity." /><VerificationMembershipCenter session={session} onNotify={notify} /></>}
           {screen === 'account-legacy' && <><PageHeading eyebrow="ACCOUNT CONTINUITY" title="Account Legacy" subtitle="Nominate a contact for a future, separately reviewed account-legacy process." /><AccountLegacyCenter session={session} onNotify={notify} /></>}
           {screen === 'faq' && <Faq session={session} onOpenGiftGallery={() => setScreen('gifts')} onOpenProfile={openOwnProfile} onOpenSignIn={() => { openOwnProfile(); openAuth('Sign in') }} />}
           {screen === 'more' && renderMore()}
@@ -7541,17 +7954,13 @@ function App() {
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
-                <div className="gift-celebration-halo" />
-                <div className="gift-celebration-card">
-                  <span className="gift-celebration-overline">{activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× GIFT COMBO' : 'LIVE GIFT'}</span>
-                  <span className="gift-celebration-emoji">{activeGiftCelebration.emoji}</span>
-                  <strong>{activeGiftCelebration.giftName}{activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : ''}</strong>
-                  <span>{activeGiftCelebration.senderName} sent this to {activeGiftCelebration.recipientName}</span>
-                  <small>◈ {activeGiftCelebration.coinsSpent.toLocaleString()} coins</small>
-                </div>
-                <span className="gift-celebration-particle gift-particle-one">✦</span>
-                <span className="gift-celebration-particle gift-particle-two">✧</span>
-                <span className="gift-celebration-particle gift-particle-three">✦</span>
+                <LiveGiftEffect
+                  giftName={activeGiftCelebration.giftName + (activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : '')}
+                  emoji={activeGiftCelebration.emoji}
+                  asset={activeGiftCelebration.asset}
+                  durationMs={activeGiftCelebration.animationDurationMs}
+                  detail={(activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× combo · ' : '') + activeGiftCelebration.senderName + ' sent this to ' + activeGiftCelebration.recipientName + ' · ' + activeGiftCelebration.coinsSpent.toLocaleString() + ' coins'}
+                />
               </div>}
               <div className="live-gift-feed" aria-live="polite" aria-label="Recent LIVE gifts">
                 {liveGiftEvents.slice(0, 4).map((event) => <div className="live-gift-toast" key={event.id}>
@@ -7614,7 +8023,8 @@ function App() {
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
                   ? liveChatMessages.map((message) => {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
-                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}{message.is_pinned && <small className="live-chat-pinned-badge">PINNED</small>}</strong><span>{message.text}</span></div>
+                    const chatGifterLevel = liveChatGifterLevels[message.user_id] ?? 0
+                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{chatGifterLevel > 0 && <img className="live-chat-gifter-badge" src={gifterLevelBadgeAsset(chatGifterLevel)} alt={'Gifter level ' + chatGifterLevel} />}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}{message.is_pinned && <small className="live-chat-pinned-badge">PINNED</small>}</strong><span>{message.text}</span></div>
                   })
                   : demoMode ? <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</> : <div className="room-chat-message system"><strong>Tikora</strong><span>No messages yet. Be the first to say hello.</span></div>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
@@ -7666,6 +8076,7 @@ function App() {
             <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
             <label className="gift-search-row"><span>Search all gifts</span><input type="search" value={giftSearch} onChange={(event) => { setGiftSearch(event.target.value); setGiftVisibleLimit(72) }} placeholder="Find by gift name, coin price or price band" aria-label="Search all LIVE gifts" /></label>
             {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
+            {session && giftRecipientOptions.length >= 2 && <label className="gift-recipient-row"><span>Team gift · optional (2–10)</span><select multiple value={giftTeamRecipientIds} onChange={(event) => { const selected = Array.from(event.currentTarget.selectedOptions, (option) => option.value); if (selected.length > 10) { notify('Team gifts support up to 10 recipients at a time.'); return } setGiftTeamRecipientIds(selected) }} aria-label="Choose multiple LIVE gift recipients">{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select><small>{giftTeamRecipientIds.length ? 'Each selected participant receives the chosen quantity; total cost is multiplied by ' + giftTeamRecipientIds.length + '.' : 'Select at least two participants to send one gift to the whole team.'}</small></label>}
             <div className="gift-category-tabs">{['All categories', ...Array.from(new Set(giftCatalog.map((gift) => gift.category).filter((category): category is string => Boolean(category))))].map((category) => <button key={category} className={giftCategory === category ? 'active' : ''} onClick={() => { setGiftCategory(category); setGiftVisibleLimit(72) }}>{category}</button>)}</div>
             <div className="gift-quantity-row"><span>Quantity</span>{[1,5,10,20,99].map((quantity) => <button key={quantity} className={giftQuantity === quantity ? 'selected' : ''} onClick={() => setGiftQuantity(quantity)}>×{quantity}</button>)}</div>
             {giftCatalogLoading && <p className="gift-catalog-status">Loading live gift catalogue…</p>}
@@ -7676,7 +8087,7 @@ function App() {
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
-            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span><strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
+            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0)} /> }<strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">

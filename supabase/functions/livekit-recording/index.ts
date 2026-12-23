@@ -127,6 +127,21 @@ Deno.serve(async (request: Request) => {
   if (room.host_id !== userId) return json({ error: 'Only the LIVE host can manage its recording.' }, 403)
 
   if (body.action === 'start') {
+    // LIVE recording is a professional production tool: require an active LIVE PRO
+    // membership with the explicit production_tools entitlement. Stop/playback remain
+    // available so an expired or suspended membership cannot strand an active recording.
+    const { data: membership, error: membershipError } = await admin
+      .from('live_pro_memberships')
+      .select('id, ends_at, status, live_pro_tiers!inner(entitlements)')
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+    const tier = membership?.live_pro_tiers as { entitlements?: Record<string, unknown> } | null
+    const hasProductionTools = !membershipError && membership &&
+      (!membership.ends_at || new Date(membership.ends_at).getTime() > Date.now()) &&
+      tier?.entitlements?.production_tools === true
+    if (!hasProductionTools) return json({ error: 'LIVE recording requires an active LIVE PRO membership with production tools enabled.' }, 403)
+
     if (room.status !== 'live') return json({ error: 'Recording can only start while the room is live.' }, 409)
     if (!room.replay_enabled && body.force !== true) {
       return json({ error: 'Replay recording is disabled for this LIVE room.' }, 409)
