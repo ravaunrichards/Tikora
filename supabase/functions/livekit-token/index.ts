@@ -133,20 +133,14 @@ Deno.serve(async (request: Request) => {
   // timestamp as a compare-and-set guard, so a concurrent reconnect wins over
   // a stale cleanup snapshot. Never issue a publisher token if cleanup ended it.
   if (isHost && body.canPublish === true && room.status === 'live') {
-    const hostSeenAt = new Date().toISOString()
-    const { data: refreshedRoom, error: heartbeatError } = await supabase
-      .from('live_rooms')
-      .update({ last_host_seen_at: hostSeenAt })
-      .eq('id', room.id)
-      .eq('status', 'live')
-      .select('id')
-      .maybeSingle()
+    const { data: hostHeartbeat, error: heartbeatError } = await supabase
+      .rpc('touch_tikora_live_room_host', { p_room_id: room.id })
 
     if (heartbeatError) {
       console.error('[livekit-token] Could not refresh host activity:', heartbeatError.message)
       return jsonResponse({ error: 'Unable to confirm the LIVE room is still active. Please retry.' }, 503)
     }
-    if (!refreshedRoom) {
+    if (hostHeartbeat !== true) {
       return jsonResponse({ error: 'This LIVE room ended while reconnecting. Start a new LIVE session.' }, 409)
     }
   }
