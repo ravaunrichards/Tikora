@@ -117,14 +117,15 @@ Deno.serve(async (request: Request) => {
     }
 
     const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
-    let connected
+    let viewerIsConnected = false
     try {
-      connected = await roomService.listParticipants(roomName)
+      const connected = await roomService.listParticipants(roomName)
+      viewerIsConnected = connected.some((participant) => participant.identity === participantIdentity)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'LiveKit participant lookup failed'
       return jsonResponse({ error: 'Unable to verify connected viewer: ' + message }, 502)
     }
-    if (!connected.some((participant) => participant.identity === participantIdentity)) {
+    if (!viewerIsConnected) {
       return jsonResponse({ error: 'Viewer is not currently connected to this LIVE room' }, 404)
     }
 
