@@ -1062,6 +1062,7 @@ function App() {
         await stopTikoraScreenShare(liveKitRoom).catch(() => undefined)
         await liveKitRoom.localParticipant.setCameraEnabled(false).catch(() => undefined)
         await liveKitRoom.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
+        if (screenShareActive) setScreenShareActive(false)
         const maxAttempts = 8
         for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
           if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) return
@@ -1079,6 +1080,10 @@ function App() {
               canPublish: activeRoom.canPublish === true,
               diagnostics: context ?? undefined,
             })
+            if (liveDisconnectIntentRef.current || liveConnectionGenerationRef.current !== recoveryGeneration) {
+              await recoveredRoom.disconnect().catch(() => undefined)
+              return
+            }
             let microphoneEnabled = false
             let mediaRecoveryError: unknown = null
             if (activeRoom.canPublish) {
