@@ -7,6 +7,7 @@ import RootErrorRecovery from './RootErrorRecovery'
 import './styles.css'
 import './account-tools.css'
 import './design-system.css'
+import './ui-ux-primitives.css'
 import './premium-experience.css'
 
 if (Capacitor.isNativePlatform()) {
