@@ -51,6 +51,49 @@ export type Database = {
           },
         ]
       }
+      account_verification_badges: {
+        Row: {
+          application_id: string | null
+          category: string
+          expires_at: string | null
+          public_label: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          category: string
+          expires_at?: string | null
+          public_label?: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          application_id?: string | null
+          category?: string
+          expires_at?: string | null
+          public_label?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_verification_badges_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "account_verification_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_verification_badges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_pro_tiers: {
         Row: { active: boolean; description: string; display_name: string; entitlements: Json; sort_order: number; tier_key: string }
         Insert: { active?: boolean; description?: string; display_name: string; entitlements?: Json; sort_order: number; tier_key: string }
