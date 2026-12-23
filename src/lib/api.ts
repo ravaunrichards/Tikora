@@ -80,7 +80,7 @@ async function invokeFunction<T>(functionName: string, body: unknown, extraHeade
     accessToken = await getAccessToken(true, accessToken)
     result = await supabase.functions.invoke<T>(functionName, {
       body: body as Record<string, unknown>,
-      headers: { Authorization: 'Bearer ' + accessToken },
+      headers: { ...extraHeaders, Authorization: 'Bearer ' + accessToken },
     })
   }
   if (result.error) throw new Error(result.error.message || 'Tikora request failed.')
