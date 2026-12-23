@@ -420,17 +420,18 @@ export function Stories({ client, userId, onNotice }: Props) {
             aria-modal="true"
             aria-label={activeGroup.name + ' story'}
             tabIndex={-1}
+            autoFocus
             onKeyDown={(event) => {
               if (event.key === 'ArrowRight') { event.preventDefault(); moveStory(1) }
               else if (event.key === 'ArrowLeft') { event.preventDefault(); moveStory(-1) }
-              else if (event.key === 'Escape') { event.preventDefault(); setActiveGroupId(null) }
+              else if (event.key === 'Escape') { event.preventDefault(); if (storyViewersOpen) setStoryViewersOpen(false); else setActiveGroupId(null) }
             }}
           >
             <div className="story-viewer-progress">
               {activeGroup.stories.map((story, index) => {
                 const className = index < activeStoryIndex ? 'viewed'
                   : index === activeStoryIndex
-                    ? activeStory.media_type === 'image' ? storyPaused ? 'active paused' : 'active' : 'active video'
+                    ? activeStory.media_type === 'image' ? storyPaused || storyViewersOpen ? 'active paused' : 'active' : 'active video'
                     : ''
                 return <span key={story.id} className={className} />
               })}
