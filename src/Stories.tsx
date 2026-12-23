@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './stories.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
@@ -64,6 +64,7 @@ export function Stories({ client, userId, onNotice }: Props) {
   const [storyViewers, setStoryViewers] = useState<StoryViewer[]>([])
   const [storyViewerCount, setStoryViewerCount] = useState<number | null>(null)
   const [storyViewersError, setStoryViewersError] = useState('')
+  const storyViewerRequestRef = useRef(0)
 
   const loadStories = useCallback(async () => {
     if (!client || !userId) {
@@ -166,7 +167,9 @@ export function Stories({ client, userId, onNotice }: Props) {
   const activeStory = activeGroup?.stories[activeStoryIndex] ?? null
 
   useEffect(() => {
+    storyViewerRequestRef.current += 1
     setStoryViewersOpen(false)
+    setStoryViewersLoading(false)
     setStoryViewers([])
     setStoryViewerCount(null)
     setStoryViewersError('')
@@ -174,6 +177,8 @@ export function Stories({ client, userId, onNotice }: Props) {
 
   async function loadActiveStoryViewers() {
     if (!client || !userId || !activeStory || activeStory.creator_id !== userId) return
+    const requestId = ++storyViewerRequestRef.current
+    const storyId = activeStory.id
     setStoryViewersLoading(true)
     setStoryViewersOpen(true)
     setStoryViewersError('')
@@ -181,10 +186,11 @@ export function Stories({ client, userId, onNotice }: Props) {
       const { data, error, count } = await client
         .from('story_views')
         .select('viewer_id, viewed_at', { count: 'exact' })
-        .eq('story_id', activeStory.id)
+        .eq('story_id', storyId)
         .order('viewed_at', { ascending: false })
         .limit(100)
       if (error) throw error
+      if (requestId !== storyViewerRequestRef.current) return
 
       const rows = (data ?? []) as Array<{ viewer_id: string; viewed_at: string }>
       const viewerIds = [...new Set(rows.map((row) => row.viewer_id))]
@@ -197,6 +203,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         if (result.error) throw result.error
         profiles = (result.data ?? []) as typeof profiles
       }
+      if (requestId !== storyViewerRequestRef.current) return
 
       const profileMap = new Map(profiles.map((profile) => [profile.id, profile]))
       const hydrated = await Promise.all(rows.map(async (row) => {
@@ -215,14 +222,17 @@ export function Stories({ client, userId, onNotice }: Props) {
           viewedAt: row.viewed_at,
         }
       }))
+      if (requestId !== storyViewerRequestRef.current) return
       setStoryViewers(hydrated)
       setStoryViewerCount(count ?? rows.length)
       setStoryViewersOpen(true)
     } catch (error) {
-      setStoryViewersError(error instanceof Error ? error.message : 'Story viewers could not be loaded.')
-      setStoryViewersOpen(true)
+      if (requestId === storyViewerRequestRef.current) {
+        setStoryViewersError(error instanceof Error ? error.message : 'Story viewers could not be loaded.')
+        setStoryViewersOpen(true)
+      }
     } finally {
-      setStoryViewersLoading(false)
+      if (requestId === storyViewerRequestRef.current) setStoryViewersLoading(false)
     }
   }
 
@@ -427,6 +437,7 @@ export function Stories({ client, userId, onNotice }: Props) {
               <header><strong>Story viewers · {storyViewerCount ?? storyViewers.length}</strong><button type="button" onClick={() => setStoryViewersOpen(false)}>Close</button></header>
               {storyViewersLoading && <p>Loading viewers…</p>}
               {storyViewersError && <p className="story-viewers-error">{storyViewersError}</p>}
+              {storyViewers.length > 0 && storyViewerCount !== null && storyViewerCount > storyViewers.length && <p>Showing the newest {storyViewers.length} of {storyViewerCount.toLocaleString()} views.</p>}
               {!storyViewersLoading && !storyViewersError && !storyViewers.length && <p>No views yet. Viewers will appear here after they open your story.</p>}
               <div className="story-viewers-list">
                 {storyViewers.map((viewer) => <div className="story-viewer-entry" key={viewer.viewerId}>
