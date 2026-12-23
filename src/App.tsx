@@ -3896,9 +3896,8 @@ function App() {
           })
           if (scheduleLinkError) {
             notify('Your LIVE is connected, but the scheduled event could not be linked: ' + scheduleLinkError.message)
-          } else {
-            setPendingLiveScheduleId(null)
           }
+          setPendingLiveScheduleId(null)
         } else {
           const { error: metadataError } = await liveOperationsClient.rpc('update_tikora_live_broadcast_metadata', {
             p_room_id: roomRecord.id,
