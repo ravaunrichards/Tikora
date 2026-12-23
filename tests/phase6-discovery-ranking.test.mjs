@@ -57,8 +57,9 @@ test('For You and discovery feeds paginate with bounded pages, deduplication and
 
 test('Discovery creator search uses the shared signed-in follow state and action', () => {
   assert.ok(hub.includes('followedCreatorIds: string[]'))
-  assert.ok(hub.includes("onToggleFollow: (creatorId: string) => Promise<void>"))
-  assert.ok(hub.includes('const isFollowing = followedCreatorIds.includes(creator.creator_id)'))
+  assert.ok(hub.includes("onToggleFollow: (creatorId: string) => Promise<'following' | 'requested' | 'unfollowed' | 'failed'>"))
+  assert.ok(hub.includes('const creatorId = creator.creator_id'))
+  assert.ok(hub.includes('const isFollowing = followedCreatorIds.includes(creatorId)'))
   assert.ok(hub.includes('await onToggleFollow(creatorId)'))
   assert.ok(hub.includes("catch (cause) {\n      onNotify(cause instanceof Error ? cause.message : 'The follow action could not be completed.')"))
   assert.ok(hub.includes('setFollowBusyIds((current) => current.filter((id) => id !== creatorId))'))
@@ -68,7 +69,7 @@ test('Discovery creator search uses the shared signed-in follow state and action
   assert.ok(app.includes('followedCreatorIds={followedCreators}'))
   assert.ok(app.includes('onToggleFollow={toggleFollow}'))
   assert.ok(hub.includes('toggleCreatorFollow(room.host_id)'))
-  assert.ok(hub.includes('toggleCreatorFollow(creator.creator_id)'))
+  assert.ok(hub.includes('toggleCreatorFollow(creatorId)'))
   assert.ok(hub.includes('row.creator_id ?? row.host_id ?? row.gifter_id'))
 })
 
