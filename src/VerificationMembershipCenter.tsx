@@ -8,6 +8,8 @@ const categories = ['identity','creator','celebrity','business','brand','organis
 export function VerificationMembershipCenter({session,onNotify}:Props) {
   const [category,setCategory]=useState('identity')
   const [statement,setStatement]=useState('')
+  const [evidencePaths,setEvidencePaths]=useState<string[]>([])
+  const [uploading,setUploading]=useState(false)
   const [legalName,setLegalName]=useState('')
   const [publicName,setPublicName]=useState('')
   const [website,setWebsite]=useState('')
@@ -32,9 +34,9 @@ export function VerificationMembershipCenter({session,onNotify}:Props) {
     e.preventDefault();if(!supabase||busy)return
     setBusy(true);setError('')
     const {error}=await supabase.rpc('submit_account_verification_application',{
-      p_category:category,p_statement:statement,p_legal_name:legalName||null,p_public_name:publicName||null,p_website_url:website||null,p_evidence_object_paths:[]
+      p_category:category,p_statement:statement,p_legal_name:legalName||null,p_public_name:publicName||null,p_website_url:website||null,p_evidence_object_paths:evidencePaths
     })
-    if(error)setError(error.message);else{setStatement('');onNotify('Verification application submitted.');await load()}
+    if(error)setError(error.message);else{setStatement('');setEvidencePaths([]);onNotify('Verification application submitted.');await load()}
     setBusy(false)
   }
   async function apply(e:FormEvent){
@@ -58,8 +60,26 @@ export function VerificationMembershipCenter({session,onNotify}:Props) {
         <label className="field-label">Legal name / registered entity (reviewer-only)</label><input className="text-field" value={legalName} onChange={e=>setLegalName(e.target.value)} maxLength={200}/>
         <label className="field-label">Public name / brand</label><input className="text-field" value={publicName} onChange={e=>setPublicName(e.target.value)} maxLength={80}/>
         <label className="field-label">Official website</label><input className="text-field" type="url" value={website} onChange={e=>setWebsite(e.target.value)} placeholder="https://…"/>
+        <label className="field-label">Supporting evidence (PDF, JPG, PNG or WebP; max 10 MB each)</label>
+        <input className="text-field" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple disabled={busy||uploading||evidencePaths.length>=20} onChange={async e=>{
+          const files=Array.from(e.target.files||[]);e.target.value='';
+          if(!supabase||!session||!files.length)return;
+          if(evidencePaths.length+files.length>20){setError('You can attach up to 20 evidence files.');return}
+          setUploading(true);setError('');
+          const added:string[]=[];
+          for(const file of files){
+            if(file.size>10*1024*1024){setError(file.name+' exceeds the 10 MB limit.');continue}
+            if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type)){setError(file.name+' has an unsupported file type.');continue}
+            const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+            const path=session.user.id+'/'+crypto.randomUUID()+'-'+safeName;
+            const {error:uploadError}=await supabase.storage.from('tikora-verification-evidence').upload(path,file,{contentType:file.type,upsert:false});
+            if(uploadError)setError(uploadError.message);else added.push(path);
+          }
+          setEvidencePaths(current=>[...current,...added]);setUploading(false);
+        }}/>
+        {evidencePaths.map(path=><p className="account-center-note" key={path}>{path.split('/').pop()} <button type="button" disabled={busy||uploading} onClick={async()=>{if(!supabase)return;const {error:removeError}=await supabase.storage.from('tikora-verification-evidence').remove([path]);if(removeError)setError(removeError.message);else setEvidencePaths(current=>current.filter(item=>item!==path))}}>Remove</button></p>)}
         <label className="field-label">Application statement</label><textarea className="text-area" rows={4} required maxLength={2000} value={statement} onChange={e=>setStatement(e.target.value)}/>
-        <button className="button button-primary" disabled={busy}>Apply for verification</button>
+        <button className="button button-primary" disabled={busy||uploading}>{uploading ? "Uploading evidence…" : "Apply for verification"}</button>
       </form>
     </section>
     <section className="panel-card"><span className="eyebrow">PROFESSIONAL BROADCASTER MEMBERSHIP</span><h2>LIVE PRO</h2><p className="studio-muted">LIVE PRO grants broadcaster features only. It never verifies identity.</p>
