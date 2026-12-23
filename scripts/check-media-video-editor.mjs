@@ -22,7 +22,7 @@ for (const snippet of [
   'trimEnd',
   'video.currentTime = from',
   'canvas.captureStream(30)',
-  'context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height)',
+  'context.drawImage(video, sx, sy, sw, sh, destinationX, destinationY, destinationWidth, destinationHeight)',
   'context.filter = LOOKS[look]',
   "portrait: 9 / 16",
   'Fade in / fade out transitions',
