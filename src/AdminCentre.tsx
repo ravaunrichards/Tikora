@@ -15,6 +15,7 @@ import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
+import { Phase8VerificationAdmin } from './VerificationMembershipCenter'
 
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -54,7 +55,7 @@ type Report = {
 }
 type AuditEntry = { id: number; actor_email: string | null; action: string; target_user_id: string | null; details: Record<string, unknown>; created_at: string }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'phase8'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -206,7 +207,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
+    { id: 'overview', label: 'Overview' }, { id: 'phase8', label: 'Verification & LIVE PRO' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
@@ -232,7 +233,8 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     {loading && <div className="admin-loading">Refreshing secure platform data…</div>}
 
-    {tab === 'company' && <CompanyManagement />}
+    {tab === 'phase8' && <Phase8VerificationAdmin />}
+    {tab === 'company' && <CompanyManagement />
     {tab === 'diagnostics' && <DiagnosticsCentre canRecover={role === 'super_admin'} />}
     {tab === 'overview' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Platform overview</h2><p>Live counts returned by protected database functions.</p></div></div>
