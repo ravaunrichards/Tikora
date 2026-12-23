@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './live-gift-effect.css'
 
 export type LiveGiftAsset = {
   assetType: '2d' | '3d' | 'cinematic' | 'fullscreen'
@@ -12,6 +13,7 @@ type Props = {
   emoji: string
   asset: LiveGiftAsset | null
   durationMs: number
+  detail?: string
 }
 
 function safeHttps(value: string | null | undefined): string | null {
@@ -32,7 +34,7 @@ function mediaKind(value: string | null): 'video' | 'image' | 'unsupported' {
   return 'unsupported'
 }
 
-export default function LiveGiftEffect({ giftName, emoji, asset, durationMs }: Props) {
+export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail }: Props) {
   const [mediaFailed, setMediaFailed] = useState(false)
   const assetUrl = safeHttps(asset?.assetUrl)
   const previewUrl = safeHttps(asset?.previewUrl)
@@ -55,7 +57,7 @@ export default function LiveGiftEffect({ giftName, emoji, asset, durationMs }: P
           <span className="live-gift-effect-fallback" aria-hidden="true">{emoji || '🎁'}</span>
         )}
       </div>
-      <div className="live-gift-effect-caption"><strong>{giftName}</strong><span>{type === '3d' ? '3D gift effect' : type === 'cinematic' ? 'Cinematic gift' : type === 'fullscreen' ? 'Special gift' : 'LIVE gift'}</span></div>
+      <div className="live-gift-effect-caption"><strong>{giftName}</strong>{detail && <span>{detail}</span>}<span>{type === '3d' ? '3D gift effect' : type === 'cinematic' ? 'Cinematic gift' : type === 'fullscreen' ? 'Special gift' : 'LIVE gift'}</span></div>
     </div>
   )
 }
