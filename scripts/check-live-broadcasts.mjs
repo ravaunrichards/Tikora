@@ -58,5 +58,7 @@ assert.ok(livekitShared.includes("endpoint.protocol = 'wss:'"), 'Shared provider
 assert.ok(livekitShared.includes('new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret)'), 'Shared provider factory must use the normalized HTTPS server endpoint')
 assert.ok(meetwave.includes('getLiveKitProviderConfig()') && meetwave.includes('createLiveKitRoomService(config)'), 'MeetWave must reuse the same LiveKit provider config without sharing meeting rooms')
 assert.ok(tokenFunction.includes('LiveKit rejected the configured server credentials'), 'Invalid LiveKit credentials must return an actionable configuration error')
+assert.ok(tokenFunction.includes('emptyTimeout: 10 * 60'), 'New LiveKit rooms must retain a ten-minute empty-room reconnect window')
+assert.ok(tokenFunction.includes('departureTimeout: 60'), 'New LiveKit rooms must allow a short participant departure grace period')
 
 console.log('LIVE broadcast formats, LiveKit URL normalization and resilient media startup checks passed.')
