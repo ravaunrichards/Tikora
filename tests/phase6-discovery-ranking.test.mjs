@@ -60,6 +60,8 @@ test('Discovery creator search uses the shared signed-in follow state and action
   assert.ok(hub.includes("onToggleFollow: (creatorId: string) => Promise<void>"))
   assert.ok(hub.includes('const isFollowing = followedCreatorIds.includes(creator.creator_id)'))
   assert.ok(hub.includes('await onToggleFollow(creatorId)'))
+  assert.ok(hub.includes("catch (cause) {\n      onNotify(cause instanceof Error ? cause.message : 'The follow action could not be completed.')"))
+  assert.ok(hub.includes('setFollowBusyIds((current) => current.filter((id) => id !== creatorId))'))
   assert.ok(hub.includes('aria-pressed={isFollowing}'))
   assert.ok(hub.includes('disabled={!session || isBusy}'))
   assert.ok(hub.includes('creator.creator_id === session?.user.id'))
