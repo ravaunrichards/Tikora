@@ -5,6 +5,8 @@ import './discovery-hub.css'
 import { ProfileAvatar } from './ProfileAvatar'
 
 type FeedKind = 'for_you' | 'following' | 'friends' | 'explore' | 'trending'
+type FeedPagingState = { generation: number; kind: FeedKind; offset: number; hasMore: boolean; loading: boolean }
+const DISCOVERY_FEED_PAGE_SIZE = 20
 type FeedRow = {
   post_id: string; author_id: string; username: string; display_name: string; avatar_url: string | null
   body: string; topic: string; hashtags: string[]; content_format: string; media_type: string | null
@@ -80,6 +82,9 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
 }) {
   const [tab, setTab] = useState<HubTab>('For You')
     const [feedRows, setFeedRows] = useState<FeedRow[]>([])
+  const [hasMoreFeed, setHasMoreFeed] = useState(false)
+  const feedPagingRef = useRef<FeedPagingState>({ generation: 0, kind: 'for_you', offset: 0, hasMore: true, loading: false })
+  const feedLoadMoreRef = useRef<HTMLButtonElement | null>(null)
   const [hashtags, setHashtags] = useState<HashtagRow[]>([])
   const [liveRows, setLiveRows] = useState<LiveRow[]>([])
   const [creatorRows, setCreatorRows] = useState<CreatorRow[]>([])
@@ -97,18 +102,76 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
   const [personalized, setPersonalized] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  const loadFeed = useCallback(async (kind: FeedKind) => {
-    if (!supabase || !session) { setFeedRows([]); setError('Sign in to load your personalised Tikora discovery feed.'); return }
-    setLoading(true); setError('')
-    const { data, error: rpcError } = await supabase.rpc('get_tikora_discovery_feed', { p_feed: kind, p_limit: 20, p_offset: 0 })
-    if (rpcError) { setError(rpcError.message); setFeedRows([]); setLoading(false); return }
-    const rows = (data ?? []) as FeedRow[]
-    const hydrated = await Promise.all(rows.map(async (row) => {
-      if (!row.media_path || !supabase) return row
-      const { data: signed } = await supabase.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
-      return signed?.signedUrl ? { ...row, media_url: signed.signedUrl } : row
-    }))
-    setFeedRows(hydrated); setLoading(false)
+  const loadFeed = useCallback(async (kind: FeedKind, append = false) => {
+    const paging = feedPagingRef.current
+    if (!supabase || !session) {
+      if (!append) {
+        paging.generation += 1
+        paging.kind = kind
+        paging.offset = 0
+        paging.hasMore = false
+        paging.loading = false
+        setFeedRows([])
+        setHasMoreFeed(false)
+        setLoading(false)
+      }
+      setError('Sign in to load your personalised Tikora discovery feed.')
+      return
+    }
+
+    if (append) {
+      if (paging.loading || !paging.hasMore || paging.kind !== kind) return
+    } else {
+      paging.generation += 1
+      paging.kind = kind
+      paging.offset = 0
+      paging.hasMore = true
+      setFeedRows([])
+      setHasMoreFeed(true)
+      setError('')
+    }
+
+    const generation = paging.generation
+    const offset = append ? paging.offset : 0
+    paging.loading = true
+    setLoading(true)
+
+    try {
+      const { data, error: rpcError } = await supabase.rpc('get_tikora_discovery_feed', {
+        p_feed: kind,
+        p_limit: DISCOVERY_FEED_PAGE_SIZE,
+        p_offset: offset,
+      })
+      if (rpcError) throw rpcError
+
+      const rows = (data ?? []) as FeedRow[]
+      const hydrated = await Promise.all(rows.map(async (row) => {
+        if (!row.media_path || !supabase) return row
+        const { data: signed } = await supabase.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
+        return signed?.signedUrl ? { ...row, media_url: signed.signedUrl } : row
+      }))
+
+      // A tab or account change invalidates any slower response from the previous feed.
+      if (paging.generation !== generation) return
+      setFeedRows((current) => {
+        if (!append) return hydrated
+        const existingIds = new Set(current.map((row) => row.post_id))
+        return [...current, ...hydrated.filter((row) => !existingIds.has(row.post_id))]
+      })
+      paging.offset = offset + rows.length
+      paging.hasMore = rows.length === DISCOVERY_FEED_PAGE_SIZE
+      setHasMoreFeed(paging.hasMore)
+      setError('')
+    } catch (cause) {
+      if (paging.generation === generation) {
+        setError(cause instanceof Error ? cause.message : 'The discovery feed could not be loaded.')
+      }
+    } finally {
+      if (paging.generation === generation) {
+        paging.loading = false
+        setLoading(false)
+      }
+    }
   }, [session])
 
   const loadHashtags = useCallback(async () => {
@@ -147,6 +210,22 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
     else if (tab === 'LIVE') void loadLive()
     else if (tab === 'Rankings') void loadRankings()
   }, [tab, loadFeed, loadHashtags, loadLive, loadRankings])
+
+  const activeFeedKind: FeedKind | null = tab === 'For You' ? 'for_you'
+    : tab === 'Following' ? 'following'
+      : tab === 'Friends' ? 'friends'
+        : tab === 'Explore' ? 'explore'
+          : tab === 'Trending' ? 'trending' : null
+
+  useEffect(() => {
+    const target = feedLoadMoreRef.current
+    if (!activeFeedKind || !hasMoreFeed || loading || !target || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) void loadFeed(activeFeedKind, true)
+    }, { rootMargin: '480px 0px', threshold: 0 })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [activeFeedKind, hasMoreFeed, loading, loadFeed])
 
   useEffect(() => {
     if (tab !== 'Preferences' || !supabase || !session) return
@@ -234,6 +313,14 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
         <div className="discovery-feed">
           {feedRows.length ? feedRows.map((post) => <FeedCard key={post.post_id} post={post} onCreator={onOpenCreator} onFeedback={applyFeedback} />)
             : !loading && <div className="discovery-empty"><strong>{tab === 'Following' ? 'Your Following feed is quiet' : tab === 'Friends' ? 'No mutual-friend posts yet' : 'No published posts to rank yet'}</strong><p>Only real, published Tikora posts appear here. No sample content or fabricated engagement is inserted.</p></div>}
+          {feedRows.length > 0 && hasMoreFeed && <button
+            ref={feedLoadMoreRef}
+            className="discovery-load-more"
+            type="button"
+            onClick={() => activeFeedKind && void loadFeed(activeFeedKind, true)}
+            disabled={loading}
+          >{loading ? 'Loading more posts…' : 'Load more posts'}</button>}
+          {feedRows.length > 0 && !hasMoreFeed && !loading && <p className="discovery-feed-end">You are all caught up.</p>}
         </div>
       )}
       {tab === 'LIVE' && <div className="discovery-live-list">
