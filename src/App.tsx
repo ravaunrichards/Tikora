@@ -1442,18 +1442,19 @@ function App() {
       setFollowerGrowth([])
       return
     }
+    const apiClient = client
     let cancelled = false
     async function loadPendingRelationshipRequests() {
       const [followResult, friendResult, incomingFollowResult, incomingFriendResult, acceptedFriendResult, preferencesResult, listsResult, growthResult, suggestionsResult] = await Promise.all([
-        client.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
-        client.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
-        client.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
-        client.from('tikora_friend_requests').select('id, sender_id').eq('recipient_id', session!.user.id).eq('status', 'pending'),
-        client.from('tikora_friend_requests').select('sender_id, recipient_id').or('sender_id.eq.' + session!.user.id + ',recipient_id.eq.' + session!.user.id).eq('status', 'accepted'),
-        client.from('tikora_relationship_preferences').select('allow_friend_requests, allow_follow_requests, show_friends, show_followers, show_following, show_mutual_connections, allow_profile_suggestions').eq('user_id', session!.user.id).maybeSingle(),
-        client.from('tikora_follow_lists').select('id, name').eq('owner_id', session!.user.id).order('created_at', { ascending: true }),
-        client.rpc('get_tikora_follower_growth', { p_days: 30 }),
-        client.rpc('get_tikora_friend_suggestions', { p_limit: 50 }),
+        apiClient.from('tikora_follow_requests').select('target_id').eq('requester_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_friend_requests').select('recipient_id').eq('sender_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_follow_requests').select('id, requester_id').eq('target_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_friend_requests').select('id, sender_id').eq('recipient_id', session!.user.id).eq('status', 'pending'),
+        apiClient.from('tikora_friend_requests').select('sender_id, recipient_id').or('sender_id.eq.' + session!.user.id + ',recipient_id.eq.' + session!.user.id).eq('status', 'accepted'),
+        apiClient.from('tikora_relationship_preferences').select('allow_friend_requests, allow_follow_requests, show_friends, show_followers, show_following, show_mutual_connections, allow_profile_suggestions').eq('user_id', session!.user.id).maybeSingle(),
+        apiClient.from('tikora_follow_lists').select('id, name').eq('owner_id', session!.user.id).order('created_at', { ascending: true }),
+        apiClient.rpc('get_tikora_follower_growth', { p_days: 30 }),
+        apiClient.rpc('get_tikora_friend_suggestions', { p_limit: 50 }),
       ])
       if (cancelled) return
       if (!followResult.error) setPendingFollowRequestCreatorIds((followResult.data ?? []).map((row) => row.target_id))
@@ -1468,7 +1469,7 @@ function App() {
         ...(incomingFollowResult.data ?? []).map((row) => ({ id: row.id, peerId: row.requester_id, kind: 'follow' as const })),
       ]
       if (requests.length) {
-        const profilesResult = await client.from('profiles').select('id, username, display_name').in('id', [...new Set(requests.map((request) => request.peerId))])
+        const profilesResult = await apiClient.from('profiles').select('id, username, display_name').in('id', [...new Set(requests.map((request) => request.peerId))])
         if (!cancelled && !profilesResult.error) {
           const profilesById = new Map((profilesResult.data ?? []).map((profile) => [profile.id, profile]))
           setIncomingRelationshipRequests(requests.flatMap((request) => {
@@ -3507,7 +3508,7 @@ function App() {
         return
       }
 
-      const [relationshipCountsResult, postsResult, verificationResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult] = await Promise.all([
+      const [relationshipCountsResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult] = await Promise.all([
         client.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id }),
         client.from('posts')
           .select('id, body, topic, media_path, media_type, created_at', { count: 'exact' })
@@ -6949,7 +6950,7 @@ function App() {
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
           <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
           <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
-          <AccountSecurityCenter session={session} profileUsername={profileUsername} profileEmail={session?.user.email ?? ''} onNotify={notify} onSwitchAccount={(email) => void switchAccount(email)} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
+          <AccountSecurityCenter session={session} profileUsername={profileUsername} profileEmail={session?.user.email ?? ''} onNotify={notify} onSwitchAccount={() => void switchAccount()} onSignedOut={() => { setAuthOpen(false); setScreen('home') }} />
         </section>
       </div>
     )
@@ -8086,7 +8087,7 @@ function App() {
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
-            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{gifter.gifterLevel > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel)} alt={'Gifter level ' + gifter.gifterLevel} /> }<strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
+            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0)} /> }<strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
