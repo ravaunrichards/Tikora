@@ -3876,6 +3876,23 @@ export type Database = {
       use_tikora_live_battle_powerup: { Args: { p_battle_id: string; p_powerup_id: string }; Returns: Json }
 
       admin_get_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_get_access_context: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_account_profiles: {
+        Args: { p_search?: string | null }
+        Returns: { created_at: string; display_name: string | null; user_id: string; username: string | null }[]
+      }
+      admin_request_role_assignment: {
+        Args: { p_expires_at: string; p_reason: string; p_role_key: string; p_scope_id: string | null; p_scope_type: string; p_user_id: string }
+        Returns: string
+      }
+      admin_review_role_assignment_request: {
+        Args: { p_decision: string; p_request_id: string; p_review_reason: string }
+        Returns: Json
+      }
+      admin_revoke_role_assignment: {
+        Args: { p_assignment_id: string; p_reason: string }
+        Returns: boolean
+      }
       admin_list_accounts: {
         Args: { p_search?: string }
         Returns: {
