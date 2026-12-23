@@ -29,13 +29,13 @@ test('root route serves the standalone SystemCare dashboard without exposing or 
   const response = await createSystemCareHandler({ env })(request('/'))
   const html = await response.text()
   assert.equal(response.status, 200)
-  assert.match(response.headers.get('content-type') ?? '', /text\\/html/i)
+  assert.match(response.headers.get('content-type') ?? '', /text\/html/i)
   assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)
   assert.equal(response.headers.get('x-frame-options'), 'DENY')
   assert.match(html, /TIKORA SystemCare/)
   assert.match(html, /Admin Centre/)
   assert.match(html, /Do not paste an access token here/)
-  assert.doesNotMatch(html, /project-ref\\.supabase\\.co/)
+  assert.doesNotMatch(html, /project-ref\.supabase\.co/)
 })
 
 test('SystemCare canonical service origin is allowed while unlisted origins remain blocked', async () => {
