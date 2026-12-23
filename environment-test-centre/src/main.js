@@ -1,0 +1,125 @@
+import { createClient } from '@supabase/supabase-js'
+import './style.css'
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabase = SUPABASE_URL && SUPABASE_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  : null
+
+const app = document.querySelector('#app')
+const state = { session: null, provider: null, system: null, busy: false, filter: '', lastRun: null }
+const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const statusPill = (s) => {
+  const v = String(s || 'not_tested').toLowerCase().replaceAll(' ', '_')
+  const label = ({passed:'PASS',connected:'PASS',failed:'FAIL',warning:'WARNING',missing:'MISSING',not_tested:'NOT TESTED',configured:'CONFIGURED'}[v] || v.toUpperCase())
+  return '<span class="pill '+v+'">'+label+'</span>'
+}
+const groups = [
+  {name:'Supabase', keys:['VITE_SUPABASE_URL','VITE_SUPABASE_PUBLISHABLE_KEY','SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_ACCESS_TOKEN']},
+  {name:'LiveKit', keys:['LIVEKIT_URL','LIVEKIT_API_KEY','LIVEKIT_API_SECRET','VITE_LIVEKIT_URL','LIVEKIT_EGRESS_S3_ACCESS_KEY','LIVEKIT_EGRESS_S3_SECRET','LIVEKIT_EGRESS_S3_BUCKET','LIVEKIT_EGRESS_S3_ENDPOINT','LIVEKIT_EGRESS_S3_REGION','LIVEKIT_RECORDING_WEBHOOK_URL']},
+  {name:'PayPal', keys:['PAYPAL_SANDBOX_CLIENT_ID','PAYPAL_SANDBOX_CLIENT_SECRET','PAYPAL_SANDBOX_API_BASE','PAYPAL_SANDBOX_WEBHOOK_ID','PAYPAL_LIVE_CLIENT_ID','PAYPAL_LIVE_CLIENT_SECRET','PAYPAL_LIVE_API_BASE','PAYPAL_LIVE_WEBHOOK_ID']},
+  {name:'Render & deployment', keys:['RENDER_API_KEY','RENDER_SERVICE_IDS_JSON','TIKORA_SHARED_SERVICE_TOKEN','SERVICE_NAME','SERVICE_ROLE']},
+  {name:'TIKORA services', keys:['API_BASE_URL','CORS_ORIGINS','IDENTITY_SERVICE_URL','SOCIAL_SERVICE_URL','LIVE_SERVICE_URL','MESSAGING_SERVICE_URL','MEDIA_SERVICE_URL','COMMERCE_SERVICE_URL','NOTIFICATIONS_SERVICE_URL','MODERATION_SERVICE_URL','ADMIN_SERVICE_URL']}
+]
+function keyStatus(key) {
+  const p = state.provider?.providers || {}
+  const sys = state.system?.checks || []
+  if (key.startsWith('VITE_SUPABASE_')) return state.session ? 'passed' : 'not_tested'
+  if (key === 'SUPABASE_URL' || key === 'SUPABASE_ANON_KEY' || key === 'SUPABASE_SERVICE_ROLE_KEY') {
+    const c = sys.find(x => x.key === 'supabase_database')
+    return c?.status === 'passed' ? 'passed' : c?.status || 'not_tested'
+  }
+  if (key.startsWith('LIVEKIT_') || key === 'VITE_LIVEKIT_URL') {
+    const c = p.livekit || sys.find(x => x.key === 'livekit_control_plane')
+    if (!c) return 'not_tested'
+    return c.connected === true || c.status === 'passed' ? 'passed' : c.configured === false || c.status === 'warning' ? 'missing' : 'failed'
+  }
+  if (key.startsWith('PAYPAL_SANDBOX_')) {
+    const c = p.paypalSandbox
+    if (!c) return 'not_tested'
+    if (key.includes('WEBHOOK')) return c.webhookRegistered ? 'passed' : c.webhookIdConfigured ? 'failed' : 'missing'
+    if (key.includes('API_BASE')) return c.configured ? 'passed' : 'failed'
+    return c.oauthConnected ? 'passed' : c.configured ? 'failed' : 'missing'
+  }
+  if (key.startsWith('PAYPAL_LIVE_')) {
+    const c = p.paypalLive
+    if (!c) return 'not_tested'
+    if (key.includes('WEBHOOK')) return c.webhookRegistered ? 'passed' : c.webhookIdConfigured ? 'failed' : 'missing'
+    if (key.includes('API_BASE')) return c.configured ? 'passed' : 'failed'
+    return c.oauthConnected ? 'passed' : c.configured ? 'failed' : 'missing'
+  }
+  if (key === 'RENDER_API_KEY') {
+    const c = p.render || sys.find(x => x.key === 'render_api_and_health')
+    return c?.connected === true || c?.status === 'passed' ? 'passed' : c?.configured === false || c?.status === 'warning' ? 'missing' : c ? 'failed' : 'not_tested'
+  }
+  return 'not_tested'
+}
+function render() {
+  const filtered = groups.map(g => ({...g, keys:g.keys.filter(k => k.toLowerCase().includes(state.filter.toLowerCase()))})).filter(g => g.keys.length)
+  const checks = state.system?.checks || []
+  const pass = checks.filter(x=>x.status==='passed').length
+  const fail = checks.filter(x=>x.status==='failed').length
+  const warning = checks.filter(x=>x.status==='warning').length
+  const notTested = checks.filter(x=>x.status==='not_tested').length
+  app.innerHTML = `
+    <header class="top"><div class="brand"><div class="mark">T</div><div><b>TIKORA</b><small>ENVIRONMENT TEST CENTRE</small></div></div><div class="topright"><span class="live-dot"></span><span>SECURE DIAGNOSTICS</span><button id="signout" class="ghost" ${state.session?'':'hidden'}>Sign out</button></div></header>
+    <main>
+      <section class="hero"><div><div class="eyebrow">CONFIGURATION · PROVIDERS · SERVICE HEALTH</div><h1>Environment Test Centre</h1><p>Verify required configuration and run real provider connection tests. Secrets stay on the server and are never displayed here.</p></div><div class="hero-icon">⌁</div></section>
+      ${!supabase ? '<section class="panel error"><h2>Build configuration missing</h2><p>Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY on this static service, then rebuild.</p></section>' : ''}
+      ${!state.session ? `
+        <section class="panel login"><div><span class="eyebrow">ADMIN ACCESS</span><h2>Sign in to run diagnostics</h2><p>Use your existing TIKORA Super Admin account. Only authorized Super Admins can run provider tests.</p></div>
+        <form id="login"><label>Email<input name="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your account password"></label><button class="primary" type="submit" ${supabase?'':'disabled'}>Secure sign in <span>→</span></button><div id="loginmsg" class="message"></div></form></section>
+      ` : `
+        <section class="controlbar"><div class="identity"><span class="avatar">${esc((state.session.user.email||'A')[0].toUpperCase())}</span><div><b>${esc(state.session.user.email)}</b><small>Authenticated session · Super Admin permission checked by Supabase</small></div></div><button id="run" class="primary" ${state.busy?'disabled':''}>${state.busy?'Running tests…':'▶ Run all tests'}</button></section>
+        <section class="metrics">
+          <div class="metric"><small>CHECKS PASSED</small><strong class="green">${pass}</strong></div><div class="metric"><small>FAILED</small><strong class="red">${fail}</strong></div><div class="metric"><small>WARNINGS</small><strong class="amber">${warning}</strong></div><div class="metric"><small>NOT TESTED</small><strong>${notTested}</strong></div>
+        </section>
+        ${state.lastRun ? '<div class="runmeta">Last run: '+esc(new Date(state.lastRun).toLocaleString())+'</div>' : ''}
+        <section class="panel"><div class="sectionhead"><div><span class="eyebrow">LIVE TEST RESULTS</span><h2>Provider connection checks</h2></div><span class="subtle">Server-side verification</span></div>
+          ${checks.length ? checks.map(c=>`<div class="checkrow"><div class="checkmain"><b>${esc(c.component)} · ${esc(c.key.replaceAll('_',' '))}</b><small>${esc(c.message)}</small></div><div class="checkend">${statusPill(c.status)}<small>${Number(c.durationMs||0)} ms</small></div></div>`).join('') : '<div class="empty">Run all tests to retrieve live provider results.</div>'}
+          ${state.provider?.providers ? Object.entries(state.provider.providers).map(([k,v])=>`<div class="checkrow"><div class="checkmain"><b>${esc(k.replace(/([A-Z])/g,' $1'))}</b><small>${esc(v.detail || (v.connected?'Connection verified':v.oauthConnected?'OAuth verified':'Provider probe completed'))}</small></div><div class="checkend">${statusPill(v.connected||v.oauthConnected?'passed':v.configured===false?'missing':v.configured?'failed':'not_tested')}</div></div>`).join('') : ''}
+        </section>
+      `}
+      <section class="panel"><div class="sectionhead"><div><span class="eyebrow">CONFIGURATION CATALOGUE</span><h2>Environment key inventory</h2><p class="muted">Search expected key names. Status only changes when the corresponding live test can verify that key.</p></div></div>
+        <input id="filter" class="search" placeholder="Search key names…" value="${esc(state.filter)}" />
+        ${filtered.map(g=>`<div class="keygroup"><h3>${esc(g.name)} <span>${g.keys.length} keys</span></h3>${g.keys.map(k=>`<div class="keyrow"><code>${esc(k)}</code><div>${statusPill(keyStatus(k))}</div></div>`).join('')}</div>`).join('')}
+      </section>
+      <section class="panel note"><div class="noteicon">i</div><div><b>Important: honest test coverage</b><p>This centre tests Supabase session/database access, LiveKit server authentication, PayPal OAuth/webhook configuration, and Render API/service health through protected Edge Functions. It does not claim to inspect every individual Render service's hidden environment values or GitHub Actions secret inventory. Those require separate provider-side checks. Browser-safe public Supabase settings are used only for this app's connection; private credentials are never requested or printed.</p></div></section>
+      <footer>TIKORA Environment Test Centre <span>·</span> Independent test service <span>·</span> No production credentials modified</footer>
+    </main>`
+  const login = document.querySelector('#login')
+  if(login) login.addEventListener('submit', async e=>{
+    e.preventDefault(); const b=login.querySelector('button'); b.disabled=true
+    const fd=new FormData(login); const {data,error}=await supabase.auth.signInWithPassword({email:fd.get('email'),password:fd.get('password')})
+    const msg=document.querySelector('#loginmsg')
+    if(error){msg.textContent=error.message;msg.className='message bad';b.disabled=false;return}
+    state.session=data.session; render(); 
+  })
+  document.querySelector('#signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();state.session=null;state.provider=null;state.system=null;render()})
+  document.querySelector('#run')?.addEventListener('click',runTests)
+  document.querySelector('#filter')?.addEventListener('input',e=>{state.filter=e.target.value;const pos=e.target.selectionStart;render();const el=document.querySelector('#filter');el.focus();el.setSelectionRange(pos,pos)})
+}
+async function runTests(){
+  state.busy=true;render()
+  try{
+    const {data:{session},error:sessionError}=await supabase.auth.getSession()
+    if(sessionError||!session){state.session=null;throw new Error('Your session expired. Sign in again.')}
+    state.session=session
+    const [provider,system]=await Promise.all([
+      supabase.functions.invoke('provider-diagnostics',{body:{}}),
+      supabase.functions.invoke('system-diagnostics',{body:{action:'run'}})
+    ])
+    if(provider.error) throw new Error('Provider diagnostics: '+provider.error.message)
+    if(system.error) throw new Error('System diagnostics: '+system.error.message)
+    if(provider.data?.error) throw new Error(provider.data.error)
+    if(system.data?.error) throw new Error(system.data.error)
+    state.provider=provider.data;state.system=system.data;state.lastRun=system.data.checkedAt||new Date().toISOString()
+  }catch(e){state.system={checks:[{key:'diagnostics_request',component:'Test Centre',status:'failed',durationMs:0,message:e.message}]}}
+  finally{state.busy=false;render()}
+}
+async function init(){
+  if(supabase){const {data}=await supabase.auth.getSession();state.session=data.session;supabase.auth.onAuthStateChange((_event,session)=>{state.session=session;render()})}
+  render()
+}
+init()
