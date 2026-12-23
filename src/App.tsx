@@ -6286,7 +6286,8 @@ function App() {
       .select('id, room_name, title, mode, audience, host_id, started_at, multi_guest_layout, cohost_format, cohost_enabled, gifts_enabled, comments_enabled, video_quality, replay_enabled')
       .eq('id', roomId)
       .eq('status', 'live')
-      .eq('audience', 'public')
+      // Access is enforced by live_rooms RLS through can_view_tikora_live_room:
+      // public, followed-host and explicitly invited room members only.
       .maybeSingle()
     if (error || !room) {
       notify(error?.message ?? 'This public LIVE has ended.')
