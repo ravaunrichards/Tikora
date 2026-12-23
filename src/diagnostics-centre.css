@@ -15,3 +15,5 @@
 .diagnostics-recovery-toolbar span{font-size:12px;opacity:.75;overflow-wrap:anywhere}
 .diagnostics-recovery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .diagnostics-recovery-actions button:disabled,.diagnostics-recovery-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+
+.diagnostics-recovery-toolbar button+button{background:#16865a}
