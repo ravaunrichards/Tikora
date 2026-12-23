@@ -34,7 +34,7 @@ The host can configure:
 - Followers-only chat.
 - Up to fifty blocked words.
 
-A database trigger enforces room status, comment availability, audience access, follower access, slow mode and the filtered-word list on chat inserts. This is not a client-only filter. Hosts, Co-Hosts, Multi-Guest participants and appointed moderators are exempt from ordinary viewer slow-mode and word filters.
+A database trigger enforces room status, comment availability, audience access, follower access, slow mode and the filtered-word list on chat inserts. This is not a client-only filter. Pin/remove actions also write a room-readable moderation event that is published to Supabase Realtime; connected chat clients immediately hide removed messages and update the pinned notice without exposing deleted message bodies. Hosts, Co-Hosts, Multi-Guest participants and appointed moderators are exempt from ordinary viewer slow-mode and word filters.
 
 ### Broadcast metadata and analytics
 
