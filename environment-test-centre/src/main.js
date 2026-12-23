@@ -80,6 +80,7 @@ function render() {
         </section>
         ${state.lastRun ? '<div class="runmeta">Last run: '+esc(new Date(state.lastRun).toLocaleString())+'</div>' : ''}
         <section class="panel"><div class="sectionhead"><div><span class="eyebrow">LIVE TEST RESULTS</span><h2>Provider connection checks</h2></div><span class="subtle">Server-side verification</span></div>
+          ${state.provider?.error ? '<div class="message bad">Provider tests: '+esc(state.provider.error)+'</div>' : ''}
           ${checks.length ? checks.map(c=>`<div class="checkrow"><div class="checkmain"><b>${esc(c.component)} · ${esc(c.key.replaceAll('_',' '))}</b><small>${esc(c.message)}</small></div><div class="checkend">${statusPill(c.status)}<small>${Number(c.durationMs||0)} ms</small></div></div>`).join('') : '<div class="empty">Run all tests to retrieve live provider results.</div>'}
           ${state.provider?.providers ? Object.entries(state.provider.providers).map(([k,v])=>`<div class="checkrow"><div class="checkmain"><b>${esc(k.replace(/([A-Z])/g,' $1'))}</b><small>${esc(v.detail || (v.connected?'Connection verified':v.oauthConnected?'OAuth verified':'Provider probe completed'))}</small></div><div class="checkend">${statusPill(v.connected||v.oauthConnected?'passed':v.configured===false?'missing':v.configured?'failed':'not_tested')}</div></div>`).join('') : ''}
         </section>
@@ -132,15 +133,18 @@ async function runTests(){
     const {data:{session},error:sessionError}=await supabase.auth.getSession()
     if(sessionError||!session){state.session=null;throw new Error('Your session expired. Sign in again.')}
     state.session=session
-    const [provider,system]=await Promise.all([
+    const results=await Promise.allSettled([
       supabase.functions.invoke('provider-diagnostics',{body:{}}),
       supabase.functions.invoke('system-diagnostics',{body:{action:'run'}})
     ])
-    if(provider.error) throw new Error('Provider diagnostics: '+provider.error.message)
-    if(system.error) throw new Error('System diagnostics: '+system.error.message)
-    if(provider.data?.error) throw new Error(provider.data.error)
-    if(system.data?.error) throw new Error(system.data.error)
-    state.provider=provider.data;state.system=system.data;state.lastRun=system.data.checkedAt||new Date().toISOString()
+    const providerResult=results[0].status==='fulfilled' ? results[0].value : null
+    const systemResult=results[1].status==='fulfilled' ? results[1].value : null
+    if(providerResult && !providerResult.error && !providerResult.data?.error) state.provider=providerResult.data
+    else state.provider={error:providerResult?.error?.message || providerResult?.data?.error || (results[0].status==='rejected' ? String(results[0].reason) : 'Provider diagnostics did not return a result.')}
+    if(systemResult && !systemResult.error && !systemResult.data?.error) state.system=systemResult.data
+    else state.system={checks:[{key:'system_diagnostics_request',component:'System diagnostics',status:'failed',durationMs:0,message:systemResult?.error?.message || systemResult?.data?.error || (results[1].status==='rejected' ? String(results[1].reason) : 'System diagnostics did not return a result.')} ]}
+    if(state.provider?.error && state.system?.checks?.[0]?.key==='system_diagnostics_request') throw new Error('Both provider and system diagnostics failed. '+state.provider.error+' '+state.system.checks[0].message)
+    state.lastRun=state.provider?.checkedAt||state.system?.checkedAt||new Date().toISOString()
   }catch(e){state.system={checks:[{key:'diagnostics_request',component:'Test Centre',status:'failed',durationMs:0,message:e.message}]}}
   finally{state.busy=false;render()}
 }
