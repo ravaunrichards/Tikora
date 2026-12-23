@@ -3866,10 +3866,72 @@ export type Database = {
         ]
       }
     }
+      gift_assets: {
+        Row: {
+          id: string
+          gift_id: string
+          asset_type: string
+          asset_url: string
+          preview_url: string | null
+          animation_config: Json
+          status: string
+          created_by: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          gift_id: string
+          asset_type: string
+          asset_url: string
+          preview_url?: string | null
+          animation_config?: Json
+          status?: string
+          created_by?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          gift_id?: string
+          asset_type?: string
+          asset_url?: string
+          preview_url?: string | null
+          animation_config?: Json
+          status?: string
+          created_by?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_assets_gift_id_fkey"
+            columns: ["gift_id"]
+            isOneToOne: false
+            referencedRelation: "gifts"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_save_gift_asset: {
+        Args: {
+          p_id: string | null
+          p_gift_id: string
+          p_asset_type: string
+          p_asset_url: string
+          p_preview_url: string | null
+          p_animation_config: Json
+          p_status: string
+        }
+        Returns: string
+      }
       create_tikora_live_match: { Args: { p_battle_type?: string; p_duration_seconds?: number; p_room_id: string; p_scheduled_at?: string | null }; Returns: string }
       invite_tikora_live_match_participant: { Args: { p_battle_id: string; p_invitee_id: string; p_team?: string }; Returns: string }
       respond_tikora_live_match_invitation: { Args: { p_accept: boolean; p_invitation_id: string }; Returns: Json }
