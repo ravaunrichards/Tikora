@@ -1402,6 +1402,14 @@ function App() {
     if (!client || !session) {
       setPendingFollowRequestCreatorIds([])
       setPendingFriendRequestCreatorIds([])
+      setFriendCreatorIds([])
+      setIncomingRelationshipRequests([])
+      setRelationshipPreferences({ allow_friend_requests: true, allow_follow_requests: true, show_friends: true, show_followers: true, show_following: true, show_mutual_connections: true, allow_profile_suggestions: true })
+      setFollowLists([])
+      setFollowListMemberIds([])
+      setFriendSuggestionIds([])
+      setSelectedFollowListId('')
+      setFollowerGrowth([])
       return
     }
     let cancelled = false
