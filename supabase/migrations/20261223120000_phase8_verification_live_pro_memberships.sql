@@ -294,7 +294,7 @@ as $$
 declare v_id uuid; v_old uuid;
 begin
   perform public.require_tikora_admin();
-  if p_user_id is null or p_days not between 1 and 3660 or not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Invalid account or membership duration'; end if;
+  if p_user_id is null or p_days is null or p_days not between 1 and 3660 or not exists(select 1 from public.profiles where id=p_user_id) then raise exception 'Invalid account or membership duration'; end if;
   if not exists(select 1 from public.live_pro_tiers where tier_key=p_tier_key and active) then raise exception 'Unknown or inactive LIVE PRO tier'; end if;
   if p_application_id is not null and not exists(select 1 from public.live_pro_applications where id=p_application_id and user_id=p_user_id and status in ('pending','needs_information')) then raise exception 'Application does not belong to this user or is not reviewable'; end if;
   select id into v_old from public.live_pro_memberships where user_id=p_user_id and status='active' for update;
@@ -442,8 +442,9 @@ begin
   if p_category not in ('identity','creator','celebrity','business','brand','organisation') or char_length(coalesce(p_reason,''))>2000 then raise exception 'Invalid verification revocation'; end if;
   delete from public.account_verification_badges where user_id=p_user_id and category=p_category;
   update public.account_verification_applications set status='revoked',reviewer_note=trim(coalesce(p_reason,'')),reviewed_at=now(),updated_at=now()
-    where user_id=p_user_id and category=p_category and status='approved'
-    returning id into v_app_id;
+    where user_id=p_user_id and category=p_category and status='approved';
+  select id into v_app_id from public.account_verification_applications
+    where user_id=p_user_id and category=p_category order by reviewed_at desc nulls last limit 1;
   insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
   values(auth.uid(),'account_verification_revoked',p_user_id,jsonb_build_object('category',p_category,'reason',p_reason,'application_id',v_app_id));
   return true;
