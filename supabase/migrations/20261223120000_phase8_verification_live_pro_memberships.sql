@@ -469,3 +469,20 @@ revoke all on function public.get_my_phase8_status() from public,anon;
 grant execute on function public.get_my_phase8_status() to authenticated;
 
 commit;
+
+-- Private evidence storage for verification applications.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('tikora-verification-evidence','tikora-verification-evidence',false,10485760,array['application/pdf','image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists "verification evidence owner upload" on storage.objects;
+create policy "verification evidence owner upload" on storage.objects for insert to authenticated
+with check (bucket_id='tikora-verification-evidence' and (storage.foldername(name))[1]=(select auth.uid())::text);
+
+drop policy if exists "verification evidence owner read" on storage.objects;
+create policy "verification evidence owner read" on storage.objects for select to authenticated
+using (bucket_id='tikora-verification-evidence' and ((storage.foldername(name))[1]=(select auth.uid())::text or public.require_tikora_admin()));
+
+drop policy if exists "verification evidence owner delete" on storage.objects;
+create policy "verification evidence owner delete" on storage.objects for delete to authenticated
+using (bucket_id='tikora-verification-evidence' and (storage.foldername(name))[1]=(select auth.uid())::text);
