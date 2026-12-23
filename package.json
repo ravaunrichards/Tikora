@@ -76,7 +76,8 @@
     "check:live-video-stage": "node scripts/check-live-video-stage.mjs",
     "check:live-session-sync": "node scripts/check-live-session-sync.mjs",
     "check:enterprise-diagnostics": "node scripts/check-enterprise-diagnostics.mjs",
-    "check:league-privacy": "node scripts/check-league-privacy.mjs"
+    "check:league-privacy": "node scripts/check-league-privacy.mjs",
+    "check:phase8": "node scripts/check-phase8-verification-live-pro.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
