@@ -473,7 +473,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
               <ProfileAvatar name={creator.display_name} userId={creator.creator_id} url={creator.avatar_url} />
               <span><strong>{creator.display_name}</strong><small>@{creator.username} · {Number(creator.followers_count).toLocaleString()} followers{creator.is_live ? ' · LIVE' : ''}</small></span>
             </button>
-            <button type="button" className="discovery-follow-button" aria-pressed={isFollowing} aria-disabled={isSelf} disabled={!session || isBusy} onClick={() => void toggleCreatorFollow(creatorId)}>{isBusy ? 'Working…' : isFollowing ? 'Following' : 'Follow'}</button>
+            <button type="button" className="discovery-follow-button" aria-pressed={isFollowing} aria-disabled={isSelf} disabled={!session || isBusy || isSelf} onClick={() => void toggleCreatorFollow(creatorId)}>{isBusy ? 'Working…' : isFollowing ? 'Following' : 'Follow'}</button>
           </article>
         })}</div>
         <h2>Posts</h2>
