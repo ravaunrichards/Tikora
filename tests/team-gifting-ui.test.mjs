@@ -17,7 +17,7 @@ test('LIVE team gifts call the atomic RPC with all selected recipients', () => {
 })
 
 test('team gift retries reuse the key for an unchanged payload and clear it after success', () => {
-  assert.match(app, /teamGiftRequestRef\.current\.fingerprint !== fingerprint/)
+  assert.match(app, /teamGiftRequestKeysRef\.current.get\(fingerprint\)/)
   assert.match(app, /teamGiftRequestRef\.current = \{ fingerprint, key: globalThis\.crypto\.randomUUID\(\) \}/)
   assert.match(app, /if \(isTeamGift\) teamGiftRequestRef\.current = null/)
 })
