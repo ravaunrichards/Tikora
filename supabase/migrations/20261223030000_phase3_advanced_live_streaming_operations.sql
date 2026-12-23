@@ -845,8 +845,14 @@ end;
 $$;
 
 drop trigger if exists tikora_capture_live_concurrency_snapshot on public.live_room_viewer_activity;
+drop trigger if exists tikora_capture_live_concurrency_snapshot_update on public.live_room_viewer_activity;
+
 create trigger tikora_capture_live_concurrency_snapshot
-after insert or update of last_heartbeat_at on public.live_room_viewer_activity
+after insert on public.live_room_viewer_activity
+for each row execute function public.capture_tikora_live_concurrency_snapshot();
+
+create trigger tikora_capture_live_concurrency_snapshot_update
+after update of last_heartbeat_at on public.live_room_viewer_activity
 for each row execute function public.capture_tikora_live_concurrency_snapshot();
 
 create or replace function public.get_tikora_live_analytics(p_room_id uuid)
