@@ -130,7 +130,7 @@ async function checkRender() {
 
 type RenderEnvEntry = { key?: string; value?: string }
 type RenderServiceAudit = {
-  id: string; name: string; type: string; keyNames: string[];
+  id: string; name: string; type: string; inventoryStatus: string; keyNames: string[];
   directKeyNames: string[]; groupKeyNames: string[];
   paypalSandbox: Record<string, unknown>; paypalLive: Record<string, unknown>;
   livekit: Record<string, unknown>; securityFindings: string[];
