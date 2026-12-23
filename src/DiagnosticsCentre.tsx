@@ -9,7 +9,7 @@ type SystemIncident = { id: string; title: string; severity: string; status: str
 type RepairPlan = { id: string; title: string; rationale: string; risk_level: string; requires_approval: boolean; approval_status: string; execution_status: string; created_at: string }
 type LiveDiagnosticEvent = { id: string; event_key: string; details: Record<string, unknown>; occurred_at: string }
 type RepairEvent = { id: string; plan_id: string; event_type: string; notes: string; created_at: string }
-type RecoveryService = { id: string; name: string; type: string; suspended: boolean; latestDeploy: { status: string; createdAt?: string | null } | null; availableRepairs: Array<{ operation: 'resume_service' | 'retry_failed_deployment'; label: string; approvalRequired: boolean }> }
+type RecoveryService = { id: string; name: string; type: string; suspended: boolean; healthCheck?: { status?: string; message?: string; httpStatus?: number }; latestDeploy: { status: string; createdAt?: string | null } | null; availableRepairs: Array<{ operation: 'resume_service' | 'retry_failed_deployment'; label: string; approvalRequired: boolean }> }
 type ProviderHealth = {
   configured?: boolean; connected?: boolean; oauthConnected?: boolean;
   webhookIdConfigured?: boolean; webhookRegistered?: boolean;
@@ -390,7 +390,8 @@ export default function DiagnosticsCentre({ canRecover = false }: { canRecover?:
             <strong>{service.name}</strong>
             <span className={`diagnostics-status ${service.suspended ? 'warning' : 'passed'}`}>{service.suspended ? 'suspended' : 'not suspended'}</span>
           </div>
-          <p>{service.type} · Latest deployment: {service.latestDeploy?.status ?? 'not available'}</p>
+          <p>{service.type} · Latest deployment: {service.latestDeploy?.status ?? 'not available'} · Health check: {service.healthCheck?.status ?? 'not tested'}</p>
+          {service.healthCheck?.message && <small>{service.healthCheck.message}{service.healthCheck.httpStatus ? ' (HTTP ' + service.healthCheck.httpStatus + ')' : ''}</small>}
           {service.availableRepairs.length
             ? <div className="diagnostics-recovery-actions">
                 {service.availableRepairs.map(repair => canRecover
