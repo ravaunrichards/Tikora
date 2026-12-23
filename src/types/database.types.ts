@@ -4410,6 +4410,28 @@ export type Database = {
           gross_gift_coins: number
         }[]
       }
+      get_tikora_creator_post_analytics: {
+        Args: { p_days?: number }
+        Returns: {
+          report_date: string
+          posts_published: number
+          view_events: number
+          unique_post_viewers: number
+          watch_seconds: number
+          likes: number
+          comments: number
+          reposts: number
+        }[]
+      }
+      get_tikora_creator_live_analytics: {
+        Args: { p_days?: number }
+        Returns: {
+          report_date: string
+          live_sessions: number
+          viewer_sessions: number
+          live_watch_seconds: number
+        }[]
+      }
       get_tikora_my_league_division: {
         Args: Record<PropertyKey, never>
         Returns: string
