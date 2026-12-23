@@ -21,9 +21,9 @@ for (const rpc of [
   'admin_set_live_pro_membership_status','get_my_live_pro_entitlements','get_my_phase8_status'
 ]) assert.match(migration,new RegExp('function public\\.'+rpc+'\\('))
 assert.match(migration,/perform public\.require_tikora_admin\(\)/)
-assert.match(migration,/alter table public\.account_verification_applications enable row level security/)
-assert.match(migration,/alter table public\.live_pro_memberships enable row level security/)
-assert.match(migration,/revoke all on public\.live_pro_memberships from anon, authenticated/)
+assert.match(migration,/foreach t in array array\[[\s\S]*?'account_verification_applications'[\s\S]*?'live_pro_memberships'[\s\S]*?\] loop/, 'Sensitive verification and membership tables must be included in the protected-table loop')
+assert.match(migration,/execute format\('alter table public\.%I enable row level security',t\)/, 'Every protected workflow table must have RLS enabled')
+assert.match(migration,/execute format\('revoke all on public\.%I from anon, authenticated',t\)/, 'Direct client privileges must be revoked from every protected workflow table')
 assert.match(migration,/account_verification_badges/)
 assert.match(migration,/live_pro_tiers/)
 assert.match(migration,/tikora-verification-evidence/)
