@@ -4,7 +4,7 @@ const source = readFileSync(new URL('../src/DiagnosticsCentre.tsx', import.meta.
 const admin = readFileSync(new URL('../src/AdminCentre.tsx', import.meta.url), 'utf8')
 const checks = [
   ['diagnostics tab is registered', /id: 'diagnostics', label: 'System Health & Diagnostics'/.test(admin)],
-  ['diagnostics screen is mounted', /tab === 'diagnostics' && <DiagnosticsCentre \/>/.test(admin)],
+  ['diagnostics screen is mounted with role-scoped recovery access', /tab === 'diagnostics' && <DiagnosticsCentre canRecover=\{role === 'super_admin'\} \/>/.test(admin)],
   ['authenticated user is verified with the Auth server', /supabase\.auth\.getUser\(\)/.test(source)],
   ['protected database RPC is skipped without a verified user', /if \(authenticatedUserId\)/.test(source) && /no verified signed-in user/.test(source)],
   ['missing Supabase configuration is a warning, not a false failure', /status: 'warning',[\s\S]*?Supabase is not configured in this environment/.test(source)],
