@@ -3133,9 +3133,10 @@ function App() {
     const userSession = session as Session
     let cancelled = false
     async function loadRoomChat() {
-      const { data, error } = await apiClient.from('live_chat_messages')
-        .select('id, user_id, body, created_at')
+      const { data, error } = await (apiClient as any).from('live_chat_messages')
+        .select('id, user_id, body, created_at, is_pinned')
         .eq('room_id', validRoomId)
+        .is('deleted_at', null)
         .order('created_at', { ascending: true })
         .limit(100)
       if (cancelled) return
