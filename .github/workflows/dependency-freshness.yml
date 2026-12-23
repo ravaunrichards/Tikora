@@ -1,6 +1,12 @@
 name: Dependency freshness
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-freshness.yml"
   schedule:
     - cron: "23 8 * * *"
   workflow_dispatch:
