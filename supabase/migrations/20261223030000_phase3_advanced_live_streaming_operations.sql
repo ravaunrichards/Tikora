@@ -658,7 +658,7 @@ as $$
 declare v_room_id uuid; v_host_id uuid; v_affected integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
-  if p_action not in ('remove','pin','unpin') then raise exception 'Unsupported moderation action'; end if;
+  if p_action is null or p_action not in ('remove','pin','unpin') then raise exception 'Unsupported moderation action'; end if;
   select m.room_id into v_room_id
   from public.live_chat_messages m
   where m.id = p_message_id and m.deleted_at is null;
