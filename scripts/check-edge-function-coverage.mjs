@@ -27,6 +27,7 @@ const expectedJwt = {
   'audio-catalog-api': true,
   'cleanup-expired-stories': false,
   'cleanup-stale-live-rooms': false,
+  'cleanup-stale-meetwave-rooms': false,
   'delete-tikora-account': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,
