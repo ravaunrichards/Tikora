@@ -17,7 +17,7 @@ const checks = [
   ['MeetWave uses the existing Tikora session and does not request a second login', ui.includes('supabase.auth.getUser()') && client.includes('supabase.auth.getSession()') && !ui.includes('signInWithPassword')],
   ['MeetWave UI does not display the account email or expose a second logout action', !/\{\s*(?:user|profile)\??\.email\s*\}/i.test(ui) && !ui.includes('signOut(') && !ui.includes('Sign out')],
   ['MeetWave meeting creation sends an idempotency key', ui.includes("crypto.randomUUID()") && client.includes('idempotency-key')],
-  ['MeetWave uses the shared authenticated Tikora gateway instead of a second auth client', ui.includes("tikoraApi<T>('/v1/meetwave'") && !ui.includes('createClient(') && client.includes('VITE_TIKORA_API_URL')],
+  ['MeetWave uses the canonical Supabase Edge Function and the existing Tikora session on every frontend', ui.includes("tikoraApi<T>('/v1/meetwave'") && !ui.includes('createClient(') && client.includes("if (path === '/v1/meetwave') return invokeFunction<T>('meetwave-api'") && client.includes("'idempotency-key': options.idempotencyKey")],
 ]
 for (const [label, ok] of checks) assert.ok(ok, label)
 console.log('MeetWave native integration contract checks passed: ' + checks.length)
