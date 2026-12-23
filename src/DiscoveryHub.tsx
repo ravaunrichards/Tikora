@@ -358,11 +358,22 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
         </div>
       )}
       {tab === 'LIVE' && <div className="discovery-live-list">
-        {liveRows.map((room) => <article className="discovery-live-row" key={room.room_id}>
-          <ProfileAvatar name={room.host_display_name} userId={room.host_id} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
-          <div><strong>{room.room_title}</strong><small>@{room.host_username} · {room.room_mode.replaceAll('_',' ')}</small><small>{Number(room.viewer_count).toLocaleString()} viewers · {Number(room.gift_coins).toLocaleString()} gift coins</small></div>
-          <button onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
-        </article>)}
+        {liveRows.map((room) => {
+          const isFollowing = followedCreatorIds.includes(room.host_id)
+          const isBusy = followBusyIds.includes(room.host_id)
+          return <article className="discovery-live-row" key={room.room_id}>
+            <ProfileAvatar name={room.host_display_name} userId={room.host_id} url={room.avatar_url} className="discovery-live-avatar" fallbackClassName="discovery-live-avatar" />
+            <div><strong>{room.room_title}</strong><small>@{room.host_username} · {room.room_mode.replaceAll('_',' ')}</small><small>{Number(room.viewer_count).toLocaleString()} viewers · {Number(room.gift_coins).toLocaleString()} gift coins</small></div>
+            {room.host_id !== session?.user.id && <button
+              type="button"
+              className={isFollowing ? 'discovery-follow-button following' : 'discovery-follow-button'}
+              aria-pressed={isFollowing}
+              disabled={!session || isBusy}
+              onClick={() => void toggleCreatorFollow(room.host_id)}
+            >{isBusy ? 'Saving…' : isFollowing ? 'Following' : 'Follow'}</button>}
+            <button type="button" onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
+          </article>
+        })}
         {!loading && !liveRows.length && <div className="discovery-empty">No public LIVE rooms are active right now.</div>}
       </div>}
       {tab === 'Hashtags' && <div className="discovery-hashtag-grid">
@@ -402,12 +413,24 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
           <select value={period} onChange={(event) => setPeriod(event.target.value as typeof period)}><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="year">Annual</option></select>
           {rankingType === 'Creators' && <input value={regionFilter} onChange={(event) => setRegionFilter(event.target.value.toUpperCase())} placeholder="Region code (optional)" />}
         </div>
-        {rankingRows.map((row, index) => <article className="discovery-rank-row" key={row.creator_id ?? row.host_id ?? row.gifter_id}>
-          <strong>#{row.ranking_position ?? index + 1}</strong>
-          <ProfileAvatar name={row.display_name} userId={row.creator_id ?? row.host_id ?? row.gifter_id} url={row.avatar_url} />
-          <span><b>{row.display_name}</b><small>@{row.username}</small></span>
-          <em>{rankingType === 'Creators' ? Number(row.ranking_score ?? 0).toLocaleString() + ' points' : rankingType === 'Hosts' ? Number(row.live_minutes ?? 0).toLocaleString() + ' min · ' + Number(row.gift_coins ?? 0).toLocaleString() + ' coins' : Number(row.gift_coins ?? 0).toLocaleString() + ' coins'}</em>
-        </article>)}
+        {rankingRows.map((row, index) => {
+          const creatorId = row.creator_id ?? row.host_id ?? row.gifter_id
+          const isFollowing = Boolean(creatorId && followedCreatorIds.includes(creatorId))
+          const isBusy = Boolean(creatorId && followBusyIds.includes(creatorId))
+          return <article className="discovery-rank-row" key={creatorId ?? index}>
+            <strong>#{row.ranking_position ?? index + 1}</strong>
+            <ProfileAvatar name={row.display_name} userId={creatorId ?? ''} url={row.avatar_url} />
+            <span><b>{row.display_name}</b><small>@{row.username}</small></span>
+            <em>{rankingType === 'Creators' ? Number(row.ranking_score ?? 0).toLocaleString() + ' points' : rankingType === 'Hosts' ? Number(row.live_minutes ?? 0).toLocaleString() + ' min · ' + Number(row.gift_coins ?? 0).toLocaleString() + ' coins' : Number(row.gift_coins ?? 0).toLocaleString() + ' coins'}</em>
+            {creatorId && creatorId !== session?.user.id && <button
+              type="button"
+              className={isFollowing ? 'discovery-follow-button following' : 'discovery-follow-button'}
+              aria-pressed={isFollowing}
+              disabled={!session || isBusy}
+              onClick={() => void toggleCreatorFollow(creatorId)}
+            >{isBusy ? 'Saving…' : isFollowing ? 'Following' : 'Follow'}</button>}
+          </article>
+        })}
         {!loading && !rankingRows.length && <div className="discovery-empty">No ranking activity has been recorded for this period yet.</div>}
         <p className="discovery-footnote">Regional creator rankings include only creators who opted in and selected a region. Host and gifter rankings use public LIVE activity.</p>
       </div>}
