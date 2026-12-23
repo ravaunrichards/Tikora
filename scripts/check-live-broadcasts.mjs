@@ -8,6 +8,7 @@ const livekitShared = await readFile('supabase/functions/_shared/livekit.ts', 'u
 const meetwave = await readFile('supabase/functions/meetwave-api/index.ts', 'utf8')
 const diagnostics = await readFile('src/lib/system-diagnostics.ts', 'utf8')
 const diagnosticsEdge = await readFile('supabase/functions/system-diagnostics/index.ts', 'utf8')
+const api = await readFile('src/lib/api.ts', 'utf8')
 
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
@@ -56,6 +57,11 @@ for (const snippet of requiredMediaSnippets) {
   assert.ok(livekit.includes(snippet), `LiveKit publisher setup is missing: ${snippet}`)
 }
 
+assert.ok(api.includes('isRetryableLiveKitTokenError'), 'LiveKit token requests must classify transient transport and edge propagation failures')
+assert.ok(api.includes("functionName === 'livekit-token'"), 'Automatic retries must be restricted to safe LiveKit token issuance')
+assert.ok(api.includes('attempt < 2'), 'LiveKit token recovery must use a bounded retry count')
+assert.ok(api.includes('attempt === 0 ? 350 : 900'), 'LiveKit token recovery must use bounded backoff delays')
+assert.ok(api.includes('status === 404') && api.includes('status >= 500'), 'Transient not-found, throttling and server failures must be eligible for token retry')
 assert.ok(livekit.includes('normalizeTikoraLiveKitUrl'), 'Browser connection must normalize HTTPS LiveKit endpoints to WSS')
 assert.ok(livekit.includes('disconnectOnPageLeave: false'), 'LIVE must not be intentionally disconnected by page-leave lifecycle handling')
 assert.ok(livekit.includes("endpoint.protocol = 'wss:'"), 'HTTPS LiveKit endpoints must be converted to secure WebSockets')
