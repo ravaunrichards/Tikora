@@ -38,10 +38,10 @@ test('scheduled diagnostics is disabled until explicitly enabled and uses a secr
   assert.doesNotMatch(workflow, /SUPABASE_SERVICE_ROLE_KEY/)
 })
 
-test('LIVE room consistency honors the ten-minute host reconnect grace', () => {
+test('LIVE room consistency honors the five-minute host reconnect grace', () => {
   assert.match(edge, /const olderThanReconnectGrace = missing\.filter/)
   assert.match(edge, /status: olderThanReconnectGrace > 0 \? 'warning' : 'passed'/)
-  assert.match(edge, /within the ten-minute host reconnect grace/)
+  assert.match(edge, /within the five-minute host reconnect grace/)
 })
 
 test('repair audit events are append-only and cannot be updated or deleted', () => {
