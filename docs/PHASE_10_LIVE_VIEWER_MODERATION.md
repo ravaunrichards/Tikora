@@ -27,7 +27,7 @@ Both actions require the authenticated LIVE host, an active room, a valid user U
 
 ## Not included in this slice
 
-The host-facing viewer roster, moderation menu, report workflow, moderator delegation, timed bans, and cross-LIVE moderation history are not yet wired into the app UI. This PR supplies the authorization-safe backend foundation only. The existing LIVE viewer ranking and gift ledgers remain unchanged.
+The host now has a collapsible viewer-management panel in the LIVE chat area. It lists connected remote participants whose signed LiveKit metadata identifies them as viewers, and exposes Remove and Ban actions. Co-Hosts and Multi-Guest participants are intentionally excluded. Report workflow, moderator delegation, timed bans, and cross-LIVE moderation history remain out of scope. The existing LIVE viewer ranking and gift ledgers remain unchanged.
 
 ## Data protection
 
