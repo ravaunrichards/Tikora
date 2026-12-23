@@ -116,7 +116,7 @@ export default function GiftAnimationStudio() {
         <label>Animation format<select value={draft.asset_type} onChange={e => setDraft(v => ({...v,asset_type:e.target.value as GiftAsset['asset_type']}))}>
           <option value="2d">2D animation</option><option value="3d">3D animation</option><option value="cinematic">Cinematic sequence</option><option value="fullscreen">Fullscreen effect</option>
         </select></label>
-        <label>Asset URL (HTTPS)<input required type="url" value={draft.asset_url} onChange={e => setDraft(v => ({...v,asset_url:e.target.value}))} placeholder="https://cdn.example.com/gift-animation.webm" /></label>
+        <label>Asset URL (HTTPS)<input required type="url" value={draft.asset_url} onChange={e => setDraft(v => ({...v,asset_url:e.target.value}))} placeholder="https://cdn.example.com/gift-animation.webm (MP4/WebM or GIF/WebP/PNG/JPG)" /></label>
         <label>Preview URL (optional)<input type="url" value={draft.preview_url} onChange={e => setDraft(v => ({...v,preview_url:e.target.value}))} placeholder="https://cdn.example.com/gift-preview.webp" /></label>
         <label>Animation configuration (JSON)<textarea rows={7} spellCheck={false} value={draft.animation_config} onChange={e => setDraft(v => ({...v,animation_config:e.target.value}))} /></label>
         <label>Publication status<select value={draft.status} onChange={e => setDraft(v => ({...v,status:e.target.value as GiftAsset['status']}))}>
@@ -128,7 +128,7 @@ export default function GiftAnimationStudio() {
       <aside className="gift-studio-panel gift-studio-preview"><h3>Live preview</h3><div className={'gift-studio-preview-stage type-' + draft.asset_type}>
         {preview && validHttps(preview) ? <img src={preview} alt="Gift animation preview" /> : <span aria-hidden="true">🎁</span>}
         <span className="gift-studio-preview-label">{draft.asset_type.toUpperCase()} · {draft.status.toUpperCase()}</span>
-      </div><p>This panel previews the supplied image URL only. Publishing stores the asset and configuration; the LIVE client still needs a compatible renderer for 3D, cinematic and fullscreen formats.</p></aside>
+      </div><p>LIVE supports muted MP4/WebM video and GIF/WebP/PNG/JPG/AVIF artwork. 3D-labelled effects currently use a video-based presentation; GLB/USDZ model files are not rendered yet. Publishing stores the asset and configuration, not new media formats.</p></aside>
     </div>
     <div className="gift-studio-panel gift-studio-library"><div className="gift-studio-panel-title"><h3>Saved gift assets</h3><span>{assets.length} latest records</span></div>
       {loading ? <p>Loading saved assets…</p> : !assets.length ? <p>No gift animation assets have been saved yet.</p> :
