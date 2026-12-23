@@ -5,7 +5,7 @@ const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const app = await read('src/App.tsx')
 const token = await read('supabase/functions/livekit-token/index.ts')
 
-const insertStart = app.indexOf(".from('live_rooms')\n        .insert({")
+const insertStart = app.indexOf(".from('live_rooms')\n          .insert({")
 assert.ok(insertStart >= 0, 'LIVE startup must create its canonical database room row.')
 const insertEnd = app.indexOf("        .select(roomFields)", insertStart)
 assert.ok(insertEnd > insertStart, 'LIVE room insert must return its canonical ID and room name.')
