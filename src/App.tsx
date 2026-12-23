@@ -1348,7 +1348,7 @@ function App() {
   const [giftQuantity, setGiftQuantity] = useState(1)
   const [giftRecipientId, setGiftRecipientId] = useState('')
   const [giftTeamRecipientIds, setGiftTeamRecipientIds] = useState<string[]>([])
-  const teamGiftRequestRef = useRef<{ fingerprint: string; key: string } | null>(null)
+  const teamGiftRequestKeysRef = useRef<Map<string, string>>(new Map())
   const [favoriteGifts, setFavoriteGifts] = useSavedState<string[]>('tikora.favoriteGifts', [])
   const [recordingTab, setRecordingTab] = useState<'Highlights' | 'Replays' | 'Clips'>('Highlights')
   const [liveRecordingStatus, setLiveRecordingStatus] = useState<'idle' | 'starting' | 'recording' | 'stopping'>('idle')
@@ -4559,6 +4559,10 @@ function App() {
       }
       const teamRecipients = [...new Set(giftTeamRecipientIds)].filter((id) => giftRecipientOptions.some((item) => item.id === id)).sort()
       const isTeamGift = teamRecipients.length >= 2
+      if (giftTeamRecipientIds.length === 1 && teamRecipients.length === 1) {
+        notify('Select at least two recipients for a team gift, or clear the team selection to send one gift.')
+        return
+      }
       if (teamRecipients.length > 10) {
         notify('Team gifts support up to 10 recipients at a time.')
         return
@@ -4576,15 +4580,17 @@ function App() {
         let error: { message: string } | null = null
         if (isTeamGift) {
           const fingerprint = JSON.stringify([activeRoom.id, teamRecipients, gift.id, quantity])
-          if (!teamGiftRequestRef.current || teamGiftRequestRef.current.fingerprint !== fingerprint) {
-            teamGiftRequestRef.current = { fingerprint, key: globalThis.crypto.randomUUID() }
+          let idempotencyKey = teamGiftRequestKeysRef.current.get(fingerprint)
+          if (!idempotencyKey) {
+            idempotencyKey = globalThis.crypto.randomUUID()
+            teamGiftRequestKeysRef.current.set(fingerprint, idempotencyKey)
           }
           const response = await supabase.rpc('send_team_gift', {
             p_room_id: activeRoom.id,
             p_recipient_ids: teamRecipients,
             p_gift_id: gift.id,
             p_quantity: quantity,
-            p_idempotency_key: teamGiftRequestRef.current.key,
+            p_idempotency_key: idempotencyKey,
           })
           data = response.data
           error = response.error
@@ -4614,7 +4620,7 @@ function App() {
           gift_name?: string
           recipient_count?: number
         }
-        if (isTeamGift) teamGiftRequestRef.current = null
+        if (isTeamGift) teamGiftRequestKeysRef.current.delete(JSON.stringify([activeRoom.id, teamRecipients, gift.id, quantity]))
         setCoinBalance(Number(result.coins_remaining))
         setGifterXp(Number(result.gifter_xp))
         if (giftSoundEnabled) void playPreferredAudio('virtual_gifts').then(played => { if (!played) playTikoraGiftSound(totalCost, Number(result.combo_count ?? 1)) })
