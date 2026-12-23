@@ -210,14 +210,15 @@ export async function enableTikoraPublisherMedia(
       throw new Error('Tikora could not start a working camera: ' + message)
     }
   }
-  const microphoneStart = room.localParticipant.setMicrophoneEnabled(true, microphoneOptions)
+  let microphoneStart: Promise<unknown> | null = null
   try {
+    microphoneStart = room.localParticipant.setMicrophoneEnabled(true, microphoneOptions)
     await withTikoraMediaTimeout(microphoneStart, 'microphone')
     if (diagnostics) recordTikoraLiveDiagnostic('microphone_published', diagnostics, { microphonePublished: true, stage: 'microphone_capture' })
     return true
   } catch (error) {
     if (diagnostics) recordTikoraLiveDiagnostic('microphone_capture_failed', diagnostics, { errorName: error instanceof Error ? error.name : 'MicrophoneError', stage: 'microphone_capture' })
-    if (error instanceof Error && error.name === 'TimeoutError') {
+    if (error instanceof Error && error.name === 'TimeoutError' && microphoneStart) {
       // If permission is granted after timeout, immediately disable that late
       // publication; the user can enable the mic from the room controls.
       void microphoneStart.then(() => room.localParticipant.setMicrophoneEnabled(false)).catch(() => undefined)
