@@ -154,3 +154,19 @@ test('relationship database types include the new tables and RPC contracts', asy
     assert.match(types, new RegExp(rpc))
   }
 })
+
+
+test('relationship SQL helper functions use valid PostgreSQL dollar-quoted bodies', () => {
+  assert.doesNotMatch(migration, /^as \$$/m)
+  for (const signature of [
+    'is_tikora_profile_private(p_profile_id uuid)',
+    'is_tikora_friend(p_peer_id uuid)',
+    'get_tikora_discovery_feed(',
+  ]) {
+    const start = migration.indexOf('create or replace function public.' + signature)
+    assert.notEqual(start, -1, 'Missing function: ' + signature)
+    const bodyStart = migration.indexOf('as $$', start)
+    const bodyEnd = migration.indexOf('$$;', bodyStart + 5)
+    assert.ok(bodyStart > start && bodyEnd > bodyStart, 'Function has invalid dollar quoting: ' + signature)
+  }
+})
