@@ -3649,7 +3649,7 @@ function App() {
       let roomQuality = isRejoiningLiveRoom ? videoQualityFromDatabase(roomRecord.video_quality) : liveQuality
       diagnosticContext.roomId = roomRecord.id
       diagnosticStage = 'token_and_websocket_connect'
-      recordTikoraLiveDiagnostic('database_room_created', diagnosticContext, { stage: diagnosticStage })
+      recordTikoraLiveDiagnostic(isRejoiningLiveRoom ? 'database_room_reused' : 'database_room_created', diagnosticContext, { stage: diagnosticStage })
 
       const room = await connectToTikoraRoom({ roomName: roomRecord.room_name, canPublish: true, diagnostics: diagnosticContext })
       connectedRoom = room
@@ -3681,6 +3681,19 @@ function App() {
           if (winningRoomError || !winningRoom) {
             throw winningRoomError ?? activationError
           }
+          // Retire this attempt's unused scheduled row; the winning room stays
+          // untouched and remains the single active room for this host.
+          if (createdRoomId) {
+            const { error: redundantRoomCleanupError } = await supabase
+              .from('live_rooms')
+              .update({ status: 'ended', ended_at: new Date().toISOString() })
+              .eq('id', createdRoomId)
+              .eq('status', 'scheduled')
+            if (redundantRoomCleanupError) {
+              console.warn('Could not retire the duplicate scheduled LIVE room:', redundantRoomCleanupError.message)
+            }
+            createdRoomId = null
+          }
           roomRecord = winningRoom
           isRejoiningLiveRoom = true
           diagnosticContext.roomId = winningRoom.id
@@ -3704,7 +3717,7 @@ function App() {
       const roomCommentsEnabled = isRejoiningLiveRoom ? roomRecord.comments_enabled !== false : liveCommentsEnabled
       const roomReplayEnabled = isRejoiningLiveRoom ? roomRecord.replay_enabled !== false : liveReplayEnabled
       diagnosticStage = 'client_live_state'
-      recordTikoraLiveDiagnostic('room_activated', diagnosticContext, { stage: diagnosticStage, microphonePublished: microphoneEnabled, cameraPublished: liveMode === 'Camera' })
+      recordTikoraLiveDiagnostic('room_activated', diagnosticContext, { stage: diagnosticStage, microphonePublished: microphoneEnabled, cameraPublished: roomMode === 'camera' })
       setMuted(!microphoneEnabled)
       setCameraOff(roomMode !== 'camera')
       setArrangement(roomArrangement)
