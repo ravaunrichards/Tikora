@@ -17,6 +17,7 @@ type FeedRow = {
 type HashtagRow = { hashtag: string; post_count: number; engagement_count: number }
 type CreatorRow = { creator_id: string; username: string; display_name: string; bio: string; avatar_url: string | null; followers_count: number; is_live: boolean }
 type LiveRow = { room_id: string; host_id: string; room_title: string; room_mode: string; started_at: string; host_username: string; host_display_name: string; avatar_url: string | null; viewer_count: number; gift_coins: number }
+type ScheduledLiveRow = { schedule_id: string; host_id: string; title: string; description: string; category: string; cover_path: string | null; scheduled_at: string; username: string; display_name: string; avatar_url: string | null; reminder_set: boolean }
 type RankingRow = { creator_id?: string; host_id?: string; gifter_id?: string; username: string; display_name: string; avatar_url: string | null; ranking_score?: number; ranking_position?: number; live_minutes?: number; gift_coins?: number; gift_count?: number }
 type HubTab = 'For You' | 'Following' | 'Friends' | 'Explore' | 'Trending' | 'LIVE' | 'Hashtags' | 'Search' | 'Rankings' | 'Preferences'
 
@@ -91,6 +92,8 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
   const feedLoadMoreRef = useRef<HTMLButtonElement | null>(null)
   const [hashtags, setHashtags] = useState<HashtagRow[]>([])
   const [liveRows, setLiveRows] = useState<LiveRow[]>([])
+  const [scheduledRows, setScheduledRows] = useState<ScheduledLiveRow[]>([])
+  const [reminderBusyIds, setReminderBusyIds] = useState<string[]>([])
   const [creatorRows, setCreatorRows] = useState<CreatorRow[]>([])
   const [followBusyIds, setFollowBusyIds] = useState<string[]>([])
   const [searchRows, setSearchRows] = useState<FeedRow[]>([])
@@ -194,9 +197,30 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
   const loadLive = useCallback(async () => {
     if (!supabase || !session) return
     setLoading(true); setError('')
-    const { data, error: rpcError } = await supabase.rpc('get_tikora_live_discovery', { p_limit: 30 })
-    setLiveRows((data ?? []) as LiveRow[]); setError(rpcError?.message ?? ''); setLoading(false)
+    const [liveResult, scheduledResult] = await Promise.all([
+      supabase.rpc('get_tikora_live_discovery', { p_limit: 30 }),
+      (supabase as any).rpc('get_tikora_live_scheduled_broadcasts', { p_limit: 30 }),
+    ])
+    setLiveRows((liveResult.data ?? []) as LiveRow[])
+    setScheduledRows((scheduledResult.data ?? []) as ScheduledLiveRow[])
+    setError(liveResult.error?.message ?? scheduledResult.error?.message ?? '')
+    setLoading(false)
   }, [session])
+
+  async function toggleScheduleReminder(scheduleId: string, enabled: boolean) {
+    if (!supabase || !session || reminderBusyIds.includes(scheduleId)) return
+    setReminderBusyIds((current) => [...current, scheduleId])
+    const { error: reminderError } = await (supabase as any).rpc('set_tikora_live_schedule_reminder', {
+      p_schedule_id: scheduleId,
+      p_enabled: enabled,
+    })
+    if (reminderError) onNotify(reminderError.message)
+    else {
+      setScheduledRows((current) => current.map((row) => row.schedule_id === scheduleId ? { ...row, reminder_set: enabled } : row))
+      onNotify(enabled ? 'LIVE reminder enabled.' : 'LIVE reminder removed.')
+    }
+    setReminderBusyIds((current) => current.filter((id) => id !== scheduleId))
+  }
 
   const loadRankings = useCallback(async () => {
     if (!supabase || !session) return
@@ -374,7 +398,28 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
             <button type="button" onClick={() => onOpenLiveRoom(room.room_id)}>Watch LIVE</button>
           </article>
         })}
-        {!loading && !liveRows.length && <div className="discovery-empty">No public LIVE rooms are active right now.</div>}
+        {scheduledRows.length > 0 && <section className="discovery-upcoming-live">
+          <header><div><strong>Upcoming LIVE broadcasts</strong><small>Set a reminder and join when the creator goes on air.</small></div><span>{scheduledRows.length} scheduled</span></header>
+          <div className="discovery-upcoming-live-grid">
+            {scheduledRows.map((schedule) => {
+              const coverUrl = schedule.cover_path && supabase
+                ? supabase.storage.from('tikora-live-covers').getPublicUrl(schedule.cover_path).data.publicUrl
+                : null
+              const reminderBusy = reminderBusyIds.includes(schedule.schedule_id)
+              return <article className="discovery-upcoming-live-card" key={schedule.schedule_id}>
+                {coverUrl ? <img className="discovery-upcoming-live-cover" src={coverUrl} alt="Scheduled LIVE cover" loading="lazy" /> : <div className="discovery-upcoming-live-cover discovery-upcoming-live-cover-empty">LIVE</div>}
+                <div className="discovery-upcoming-live-content">
+                  <strong>{schedule.title}</strong>
+                  <small>{schedule.category} · {new Date(schedule.scheduled_at).toLocaleString()}</small>
+                  <p>{schedule.description || 'Join this creator for an upcoming LIVE broadcast.'}</p>
+                  <button type="button" className={schedule.reminder_set ? 'discovery-reminder-button active' : 'discovery-reminder-button'} disabled={!session || reminderBusy} aria-pressed={schedule.reminder_set} onClick={() => void toggleScheduleReminder(schedule.schedule_id,!schedule.reminder_set)}>{reminderBusy ? 'Saving…' : schedule.reminder_set ? 'Reminder set ✓' : 'Remind me'}</button>
+                </div>
+                <button type="button" className="discovery-upcoming-host" onClick={() => onOpenCreator(schedule.host_id)}><ProfileAvatar name={schedule.display_name} userId={schedule.host_id} url={schedule.avatar_url} /><span>@{schedule.username}</span></button>
+              </article>
+            })}
+          </div>
+        </section>}
+        {!loading && !liveRows.length && !scheduledRows.length && <div className="discovery-empty">No public LIVE rooms or upcoming broadcasts are available right now.</div>}
       </div>}
       {tab === 'Hashtags' && <div className="discovery-hashtag-grid">
         {hashtags.map((tag) => <button key={tag.hashtag} onClick={() => { setQuery(tag.hashtag); setTab('Search') }}>
