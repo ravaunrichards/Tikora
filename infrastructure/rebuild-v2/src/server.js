@@ -16,7 +16,7 @@ function makeServer(options={}){
  async function userFor(req){const authorization=req.headers.authorization||"";if(!authorization.startsWith("Bearer ")||!base||!anon)return {error:"Authentication required",status:401};const r=await fetcher(base+"/auth/v1/user",{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(8000)});if(!r.ok)return {error:"Invalid or expired session",status:401};const user=await r.json();if(!user||typeof user.id!=="string")return {error:"Invalid session",status:401};const active=await fetcher(base+"/rest/v1/rpc/is_tikora_account_active",{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify({p_user_id:user.id}),signal:AbortSignal.timeout(8000)});if(!active.ok)return {error:"Account status could not be verified",status:503};if(await active.json()!==true)return {error:"This Tikora account is not active",status:403};return {user,authorization};}
  async function rest(path,authorization,init={}){const headers={apikey:anon,authorization,"content-type":"application/json",...(init.headers||{})};const r=await fetcher(base+"/rest/v1/"+path,{...init,headers,signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
  async function rpc(fn,authorization,payload={}){return rest("rpc/"+fn,authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify(payload)});}
- async function edge(fn,authorization,payload){const r=await fetcher(base+"/functions/v1/"+fn,{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});return {status:r.status,body:await r.text()};}
+ async function edge(fn,authorization,payload,extraHeaders={}){const r=await fetcher(base+"/functions/v1/"+fn,{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json",...(extraHeaders||{})},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});return {status:r.status,body:await r.text()};}
  async function domain(req,res,url,id){
   const auth=await userFor(req);if(auth.error)return send(res,auth.status,{error:auth.error,requestId:id},id);
   let result;
@@ -50,23 +50,18 @@ function makeServer(options={}){
    let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
    result=await edge("livekit-token",auth.authorization,payload);return send(res,result.status,parse(result.body),id);
   }
-  // MeetWave is a dedicated Supabase Edge Function, reached through the authenticated Tikora gateway.
+  // MeetWave uses the same canonical Tikora Supabase Edge Function as the Main Service.
+  // Do not route to a separate MeetWave project or require duplicate provider credentials.
   if(role==="api-gateway"&&req.method==="POST"&&url.pathname==="/v1/meetwave"){
-   const target=String(env.MEETWAVE_API_URL||"").trim();
-   const projectKey=String(env.MEETWAVE_SUPABASE_PUBLISHABLE_KEY||"").trim();
-   if(!target||!projectKey)return send(res,503,{error:"MeetWave API is not configured for this deployment.",code:"MEETWAVE_API_NOT_CONFIGURED",requestId:id},id);
-   let endpoint;try{endpoint=new URL(target);}catch{return send(res,503,{error:"MeetWave API endpoint is invalid.",code:"MEETWAVE_API_URL_INVALID",requestId:id},id);}
-   if(endpoint.protocol!=="https:"||!endpoint.hostname.endsWith(".supabase.co")||!endpoint.pathname.endsWith("/functions/v1/meetwave-api"))return send(res,503,{error:"MeetWave API endpoint must be its HTTPS Supabase meetwave-api function URL.",code:"MEETWAVE_API_URL_INVALID",requestId:id},id);
-   let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
-   if(!payload||typeof payload!=="object"||Array.isArray(payload))return send(res,400,{error:"Invalid JSON body"},id);
+   let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body",requestId:id},id);}
+   if(!payload||typeof payload!=="object"||Array.isArray(payload))return send(res,400,{error:"Invalid JSON body",requestId:id},id);
+   const idem=req.headers["idempotency-key"];
+   const extraHeaders=typeof idem==="string"&&idem.length<=128?{"idempotency-key":idem}:{};
    try{
-    const headers={apikey:projectKey,authorization:auth.authorization,"content-type":"application/json"};
-    const idem=req.headers["idempotency-key"];if(typeof idem==="string"&&idem.length<=128)headers["idempotency-key"]=idem;
-    const upstream=await fetcher(endpoint.toString(),{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
-    const upstreamBody=await upstream.text();
-    return send(res,upstream.status,parse(upstreamBody),id);
+    result=await edge("meetwave-api",auth.authorization,payload,extraHeaders);
+    return send(res,result.status,parse(result.body),id);
    }catch(error){
-    console.error("[meetwave-gateway] upstream request failed:",error instanceof Error?error.message:"unknown error");
+    console.error("[meetwave-gateway] canonical Edge Function request failed:",error instanceof Error?error.message:"unknown error");
     return send(res,502,{error:"MeetWave service could not be reached.",code:"MEETWAVE_UPSTREAM_UNAVAILABLE",requestId:id},id);
    }
   }
