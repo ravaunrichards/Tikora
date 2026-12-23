@@ -309,7 +309,12 @@ async function checkRenderInventory() {
       if (isStatic && paypalSecretKeys.some((key) => allKeys.has(key))) findings.push('PayPal client secret key is configured on a static site; review and move server-side.')
       if (isStatic && allKeys.has('LIVEKIT_API_SECRET')) findings.push('LiveKit API secret key is configured on a static site; review and move server-side.')
       if (isStatic) {
-        const exposedSecretKeys = [...allKeys].filter((key) => /(SECRET|PASSWORD|PRIVATE_KEY|ACCESS_TOKEN|CLIENT_SECRET|SERVICE_ROLE|SERVICE_API_KEY|JWT_SIGNING|MANAGEMENT_API_TOKEN)/i.test(key) && !/(PUBLISHABLE|PUBLIC|ANON)/i.test(key))
+        const exposedSecretKeys = [...allKeys].filter((key) => {
+          const value = combined.get(key) ?? ''
+          return value.length > 0 &&
+            /(SECRET|PASSWORD|PRIVATE_KEY|ACCESS_TOKEN|CLIENT_SECRET|SERVICE_ROLE|SERVICE_API_KEY|JWT_SIGNING|MANAGEMENT_API_TOKEN)/i.test(key) &&
+            !/(PUBLISHABLE|PUBLIC|ANON)/i.test(key)
+        })
         for (const key of exposedSecretKeys) {
           if (!findings.some((finding) => finding.includes(key))) findings.push('Potential private credential key ' + key + ' is configured on a static site; verify it is not bundled into public assets.')
         }
