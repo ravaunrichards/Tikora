@@ -715,4 +715,53 @@ $$;
 revoke all on function public.get_tikora_public_profile_friends(uuid) from public, anon;
 grant execute on function public.get_tikora_public_profile_friends(uuid) to authenticated;
 
+create or replace function public.get_tikora_public_profile_relationship_counts(p_profile_id uuid)
+returns table (followers_count bigint, following_count bigint, friends_count bigint)
+language sql stable security definer set search_path = '' set row_security = off
+as $$
+  select
+    case when auth.uid() = p_profile_id or (coalesce((select rp.show_followers from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true) and (not public.is_tikora_profile_private(p_profile_id) or auth.uid() = p_profile_id or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id))) then (select count(*)::bigint from public.follows f where f.followed_id = p_profile_id and not public.is_tikora_user_blocked(f.follower_id)) else 0::bigint end,
+    case when auth.uid() = p_profile_id or (coalesce((select rp.show_following from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true) and (not public.is_tikora_profile_private(p_profile_id) or auth.uid() = p_profile_id or exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id))) then (select count(*)::bigint from public.follows f where f.follower_id = p_profile_id and not public.is_tikora_user_blocked(f.followed_id)) else 0::bigint end,
+    public.get_tikora_public_profile_friend_count(p_profile_id);
+$$;
+revoke all on function public.get_tikora_public_profile_relationship_counts(uuid) from public, anon;
+grant execute on function public.get_tikora_public_profile_relationship_counts(uuid) to authenticated;
+
+create or replace function public.get_tikora_public_profile_relationships(p_profile_id uuid, p_relationship text)
+returns table (related_profile_id uuid)
+language plpgsql stable security definer set search_path = '' set row_security = off
+as $$
+declare v_visible boolean := false;
+begin
+  if auth.uid() is null then raise exception 'Sign in to view relationship lists'; end if;
+  if p_relationship not in ('followers','following','friends') then raise exception 'Choose a valid relationship list'; end if;
+  if public.is_tikora_user_blocked(p_profile_id) then return; end if;
+  v_visible := auth.uid() = p_profile_id
+    or (not public.is_tikora_profile_private(p_profile_id) and case p_relationship
+      when 'followers' then coalesce((select rp.show_followers from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
+      when 'following' then coalesce((select rp.show_following from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
+      else coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true) end)
+    or (exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = p_profile_id) and case p_relationship
+      when 'followers' then coalesce((select rp.show_followers from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
+      when 'following' then coalesce((select rp.show_following from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true)
+      else coalesce((select rp.show_friends from public.tikora_relationship_preferences rp where rp.user_id = p_profile_id), true) end);
+  if not v_visible then return; end if;
+  if p_relationship = 'followers' then
+    return query select f.follower_id from public.follows f where f.followed_id = p_profile_id and not public.is_tikora_user_blocked(f.follower_id) order by f.created_at desc;
+  elsif p_relationship = 'following' then
+    return query select f.followed_id from public.follows f where f.follower_id = p_profile_id and not public.is_tikora_user_blocked(f.followed_id) order by f.created_at desc;
+  else
+    return query select fr.friend_id from public.get_tikora_public_profile_friends(p_profile_id) fr;
+  end if;
+end;
+$$;
+revoke all on function public.get_tikora_public_profile_relationships(uuid, text) from public, anon;
+grant execute on function public.get_tikora_public_profile_relationships(uuid, text) to authenticated;
+
+-- Do not expose the global follow graph through direct table reads. The owner can
+-- still read their own incoming/outgoing rows; public lists use the privacy-aware RPC.
+drop policy if exists "follows are visible" on public.follows;
+create policy "users read their own follow edges" on public.follows
+  for select to authenticated using (follower_id = (select auth.uid()) or followed_id = (select auth.uid()));
+
 commit;
