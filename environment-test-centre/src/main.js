@@ -10,7 +10,7 @@ const supabase = SUPABASE_URL && SUPABASE_KEY
   : null
 
 const app = document.querySelector('#app')
-const state = { session: null, provider: null, system: null, busy: false, filter: '', lastRun: null }
+const state = { session: null, provider: null, system: null, busy: false, filter: '', lastRun: null, recovery: null, recoveryBusy: false }
 const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const statusPill = (s) => {
   const v = String(s || 'not_tested').toLowerCase().replaceAll(' ', '_')
@@ -113,6 +113,14 @@ function render() {
             <p class="muted inventory-scope">${esc(audit.scope || '')}</p>
           </section>`
         })() : ''}
+        <section class="panel recovery-panel">
+          <div class="sectionhead"><div><span class="eyebrow">ACTIONABLE RECOVERY</span><h2>Repair & recovery operations</h2><p class="muted">Inspect live TIKORA Render service states. Supported repairs require explicit Super Admin approval and are audited.</p></div><button id="recovery-inspect" class="primary" ${state.recoveryBusy?'disabled':''}>${state.recoveryBusy?'Working…':'Inspect recovery options'}</button></div>
+          <p class="muted" role="status">${esc(state.recovery?.message || 'No recovery inventory loaded yet.')}</p>
+          ${(state.recovery?.services || []).map(service => `<div class="recovery-service"><div><b>${esc(service.name)}</b><small>${esc(service.type)} · Latest deployment: ${esc(service.latestDeploy?.status || 'not available')} · ${service.suspended?'Suspended':'Not suspended'}</small></div>
+            <div class="recovery-actions">${(service.availableRepairs || []).map(repair => `<button class="secondary recovery-action" data-recovery-id="${esc(service.id)}" data-recovery-operation="${esc(repair.operation)}" ${state.recoveryBusy?'disabled':''}>${esc(repair.label)}</button>`).join('') || '<span class="subtle">No supported repair indicated</span>'}</div>
+          </div>`).join('')}
+          <p class="muted inventory-scope">The recovery executor currently supports resuming a TIKORA service confirmed suspended and retrying a deployment confirmed failed. It does not guess credentials, change environment values, alter database contents, terminate LIVE rooms or delete data. A request being accepted is not the same as a passing health check.</p>
+        </section>
       `}
       <section class="panel"><div class="sectionhead"><div><span class="eyebrow">CONFIGURATION CATALOGUE</span><h2>Environment key inventory</h2><p class="muted">Search expected key names. Status only changes when the corresponding live test can verify that key.</p></div></div>
         <input id="filter" class="search" placeholder="Search key names…" value="${esc(state.filter)}" />
@@ -131,7 +139,50 @@ function render() {
   })
   document.querySelector('#signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();state.session=null;state.provider=null;state.system=null;render()})
   document.querySelector('#run')?.addEventListener('click',runTests)
+  document.querySelector('#recovery-inspect')?.addEventListener('click',inspectRecovery)
+  document.querySelectorAll('.recovery-action').forEach(button => button.addEventListener('click', () => executeRecovery(button.dataset.recoveryId, button.dataset.recoveryOperation)))
   document.querySelector('#filter')?.addEventListener('input',e=>{state.filter=e.target.value;const pos=e.target.selectionStart;render();const el=document.querySelector('#filter');el.focus();el.setSelectionRange(pos,pos)})
+}
+async function inspectRecovery(){
+  if(!supabase || !state.session || state.recoveryBusy) return
+  state.recoveryBusy=true
+  state.recovery={...(state.recovery||{}),message:'Inspecting TIKORA Render service states…'}
+  render()
+  try{
+    const {data,error}=await supabase.functions.invoke('system-recovery',{body:{action:'inspect'}})
+    if(error) throw error
+    if(!data?.ok) throw new Error(data?.error || 'Recovery inventory could not be loaded.')
+    state.recovery={services:data.services||[],message:\`\${(data.services||[]).length} TIKORA service(s) inspected. Review each offered operation before approving it.\`}
+  }catch(e){
+    state.recovery={...(state.recovery||{}),message:e instanceof Error?e.message:'Recovery inspection failed.'}
+  }finally{
+    state.recoveryBusy=false
+    render()
+  }
+}
+async function executeRecovery(serviceId,operation){
+  if(!supabase || !state.session || state.recoveryBusy || !serviceId) return
+  const service=(state.recovery?.services||[]).find(item=>item.id===serviceId)
+  if(!service) return
+  const label=operation==='resume_service'?'resume this suspended service':'retry this failed deployment'
+  if(!window.confirm(\`Approve recovery for \${service.name}? This will \${label} on Render. It will not change credentials, database data or user accounts. The action is recorded in the Admin audit log.\`)) return
+  state.recoveryBusy=true
+  state.recovery={...(state.recovery||{}),message:\`Executing approved recovery for \${service.name}…\`}
+  render()
+  try{
+    const {data,error}=await supabase.functions.invoke('system-recovery',{body:{action:'execute',serviceId,operation,confirmation:'RECOVER'}})
+    if(error) throw error
+    if(!data?.ok) throw new Error(data?.error || 'Render did not accept the recovery operation.')
+    state.recovery={...(state.recovery||{}),message:data.verificationNote || 'Recovery accepted. A separate health check is required to verify service readiness.'}
+    state.recoveryBusy=false
+    await inspectRecovery()
+    await runTests()
+  }catch(e){
+    state.recovery={...(state.recovery||{}),message:e instanceof Error?e.message:'Recovery operation failed.'}
+  }finally{
+    state.recoveryBusy=false
+    render()
+  }
 }
 async function runTests(){
   state.busy=true;render()
