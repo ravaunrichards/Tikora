@@ -5,7 +5,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const admin = read('src/AdminCentre.tsx')
 const component = read('src/GifterBadgeAdmin.tsx')
 const migration = read('supabase/migrations/20261219093001_admin_gifter_badge_management.sql')
-const displayMigration = read('supabase/migrations/20261223021000_gifter_badge_display_preferences.sql')
+const displayMigration = read('supabase/migrations/20261223173200_gifter_badge_display_preferences.sql')
 const app = read('src/App.tsx')
 const types = read('src/types/database.types.ts')
 const packageJson = JSON.parse(read('package.json'))
