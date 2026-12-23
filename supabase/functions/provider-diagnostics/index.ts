@@ -180,8 +180,11 @@ async function testPayPalForService(env: Map<string, string>, mode: 'sandbox' | 
   const webhookId = env.get(prefix + '_WEBHOOK_ID') ?? ''
   const anyConfigured = Boolean(clientId || secret || apiBase || webhookId)
   if (!anyConfigured) return { status: 'not_configured', configured: false, oauthConnected: false, webhookRegistered: false }
-  if (!clientId || !secret || apiBase !== base) {
+  if (!clientId || !secret || !apiBase) {
     return { status: 'missing', configured: false, oauthConnected: false, webhookRegistered: false }
+  }
+  if (apiBase !== base) {
+    return { status: 'failed', configured: true, oauthConnected: false, webhookRegistered: false, detail: 'Environment-specific PayPal API endpoint does not match the selected environment.' }
   }
   try {
     const tokenResponse = await fetch(base + '/v1/oauth2/token', {
@@ -292,6 +295,12 @@ async function checkRenderInventory() {
       const paypalSecretKeys = ['PAYPAL_SANDBOX_CLIENT_SECRET', 'PAYPAL_LIVE_CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET']
       if (isStatic && paypalSecretKeys.some((key) => allKeys.has(key))) findings.push('PayPal client secret key is configured on a static site; review and move server-side.')
       if (isStatic && allKeys.has('LIVEKIT_API_SECRET')) findings.push('LiveKit API secret key is configured on a static site; review and move server-side.')
+      if (isStatic) {
+        const exposedSecretKeys = [...allKeys].filter((key) => /(SECRET|PASSWORD|PRIVATE_KEY|ACCESS_TOKEN|CLIENT_SECRET)/i.test(key) && !/(PUBLISHABLE|PUBLIC|ANON)/i.test(key))
+        for (const key of exposedSecretKeys) {
+          if (!findings.some((finding) => finding.includes(key))) findings.push('Potential private credential key ' + key + ' is configured on a static site; verify it is not bundled into public assets.')
+        }
+      }
       if (!envRead) findings.push('Could not read this service environment inventory.')
       const applicable = !isStatic
       const sandbox = applicable ? await testPayPalForService(combined, 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
