@@ -34,6 +34,27 @@ Keep the existing `tikora_admins` two-role contract intact during the first RBAC
 4. New department users must be resolved through a server-issued access context; the frontend must not infer authority from a role label, email, profile metadata or locally cached state.
 5. Existing legacy RPCs must remain unavailable to department-only users until each is replaced or wrapped by an operation-specific permission check. Never weaken `require_tikora_admin()` to make department access appear to work.
 
+## Phase 12B.1 — RBAC schema foundation added to the review branch
+
+The additive migration `20261223150000_phase12_admin_rbac_foundation.sql` now defines:
+
+- A constrained department role catalogue and permission catalogue.
+- Role-to-permission mappings with explicit grant/deny effect.
+- User role assignments with global, queue or resource scope, grantor, reason, expiry and revocation metadata.
+- RLS on all four tables and no direct browser-client table privileges.
+- `tikora_admin_has_permission(permission, scope_type, scope_id)`, a fail-closed SECURITY DEFINER resolver with fixed search path, active-role check, expiry/revocation checks, scope matching and explicit-deny precedence.
+- `admin_get_access_context()`, which returns only the authenticated caller's legacy flags and scoped permission assignments (including deny entries), without email or financial/private data.
+- A conservative set of department permission templates. Finance templates do not include payout approval or direct balance adjustment; no role template grants Super Admin.
+
+Compatibility safeguards:
+- Existing `tikora_admins` role constraint and `require_tikora_admin()` remain unchanged.
+- Existing admin RPCs are not yet migrated to the new resolver.
+- Legacy `admin` does not automatically receive any department permission.
+- No role-assignment mutation RPC is included yet. Assignment/revocation must be introduced with audited Super Admin authorization, separation of duties and approval workflow.
+- No new assignment has been created for any user.
+
+A static regression test was added at `tests/phase12-admin-rbac.test.mjs`; the repository CI also replays all migrations against its disposable local Supabase stack. Neither this migration nor any permission assignment has been applied to the hosted production project.
+
 ## Target permission contract
 
 Use stable permission keys in the form `<department>.<resource>.<action>`, for example:
