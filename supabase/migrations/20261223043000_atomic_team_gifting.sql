@@ -59,7 +59,7 @@ begin
      or array_position(p_recipient_ids, null) is not null then
     raise exception 'Choose 2 to 10 recipients, a gift, a quantity from 1 to 100, and a request key';
   end if;
-  if (select count(distinct recipient_id) from unnest(p_recipient_ids) as recipient_id)
+  if (select count(distinct u.recipient_id) from unnest(p_recipient_ids) as u(recipient_id))
        <> cardinality(p_recipient_ids) then
     raise exception 'Each recipient can only appear once';
   end if;
@@ -102,7 +102,7 @@ begin
   end if;
 
   for v_recipient_id in
-    select recipient_id from unnest(v_normalized_ids) as recipient_id order by recipient_id
+    select u.recipient_id from unnest(v_normalized_ids) as u(recipient_id) order by u.recipient_id
   loop
     if v_recipient_id = v_sender_id then
       raise exception 'You cannot send a team gift to yourself';
