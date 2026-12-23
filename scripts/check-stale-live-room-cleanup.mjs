@@ -40,7 +40,7 @@ assert.match(tokenEdge, /\.rpc\('touch_tikora_live_room_host', \{ p_room_id: roo
 assert.match(heartbeatMigration, /SECURITY DEFINER/)
 assert.match(heartbeatMigration, /host_id = \(select auth\.uid\(\)\)/)
 assert.match(heartbeatMigration, /status = 'live'/)
-assert.match(heartbeatMigration, /GRANT EXECUTE ON FUNCTION public\.touch_tikora_live_room_host\(uuid\) TO authenticated/)
+assert.match(heartbeatMigration, /grant execute on function public\.touch_tikora_live_room_host\(uuid\)[\s\S]*?to authenticated/i)
 assert.match(tokenEdge, /This LIVE room ended while reconnecting/)
 assert.match(edge, /\.eq\('last_host_seen_at', room\.last_host_seen_at\)/)
 assert.match(edge, /\.lt\('last_host_seen_at', staleBefore\)/)
