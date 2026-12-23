@@ -1,5 +1,6 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
 import TikoraLiveVideoStage from './TikoraLiveVideoStage'
+import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
@@ -57,6 +58,7 @@ import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
 import ShortDrama from './ShortDrama'
 import './public-profile.css'
+import './live-viewer-moderation.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
@@ -4049,6 +4051,22 @@ function App() {
     notify('LIVE ended')
   }
 
+  async function moderateLiveViewer(viewerId: string, action: 'remove-viewer' | 'ban-viewer') {
+    const currentRoom = activeRoom
+    if (!supabase || !session || !currentRoom?.isMine || !currentRoom.roomName) {
+      notify('Only the host of an active LIVE can moderate viewers.')
+      return
+    }
+    const { data, error } = await supabase.functions.invoke('manage-live-participant', {
+      body: { action, roomName: currentRoom.roomName, participantIdentity: viewerId, reason: action === 'ban-viewer' ? 'Host moderation' : undefined },
+    })
+    if (error || data?.removed !== true) {
+      notify(data?.error ?? error?.message ?? 'Viewer moderation could not be completed.')
+      return
+    }
+    notify(action === 'ban-viewer' ? 'Viewer banned from this LIVE.' : 'Viewer removed from this LIVE.')
+  }
+
   async function leaveCurrentLive() {
     const roomId = activeRoom?.id
     const participantRole = activeRoom?.participationRole
@@ -7590,6 +7608,7 @@ function App() {
             </div>
             <aside className="room-chat">
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
+              {activeRoom.isMine && liveKitRoom && <LiveViewerModerationPanel room={liveKitRoom} onModerate={moderateLiveViewer} />}
               <div className="room-chat-messages">
                 {activeRoom.commentsEnabled === false ? <div className="room-chat-message system"><strong>Tikora</strong><span>Comments are disabled by the host.</span></div> : <>
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
