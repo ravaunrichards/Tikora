@@ -245,7 +245,8 @@ async function checkRenderInventory() {
       const repo = typeof service?.repo === 'string' ? service.repo.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() : ''
       return repo === 'https://github.com/ravaunrichards/tikora'
     })
-    const groupRows = await renderPaged('https://api.render.com/v1/env-groups', apiKey).catch(() => [])
+    let groupInventoryAvailable = true
+    const groupRows = await renderPaged('https://api.render.com/v1/env-groups', apiKey).catch(() => { groupInventoryAvailable = false; return [] })
     const groups = groupRows.map((row) => row?.envGroup && typeof row.envGroup === 'object' ? row.envGroup : row)
     const groupDetails = await Promise.all(groups.map(async (group) => {
       if (!group?.id) return null
@@ -253,10 +254,12 @@ async function checkRenderInventory() {
       if (!response.ok) return null
       const detail = await response.json()
       const links = Array.isArray(detail?.serviceLinks) ? detail.serviceLinks : []
-      const keys = Array.isArray(detail?.envVars) ? detail.envVars.map((v: any) => v?.key).filter((v: any) => typeof v === 'string') : []
-      return { links, keys }
+      const values = envKeySet(Array.isArray(detail?.envVars) ? detail.envVars : [])
+      const keys = [...values.keys()]
+      return { links, keys, values }
     }))
     const groupKeysByService = new Map<string, Set<string>>()
+    const groupValuesByService = new Map<string, Map<string, string>>()
     for (const detail of groupDetails) {
       if (!detail) continue
       for (const link of detail.links) {
@@ -264,6 +267,9 @@ async function checkRenderInventory() {
         const set = groupKeysByService.get(String(link.id)) ?? new Set<string>()
         detail.keys.forEach((key: string) => set.add(key))
         groupKeysByService.set(String(link.id), set)
+        const values = groupValuesByService.get(String(link.id)) ?? new Map<string, string>()
+        detail.values.forEach((value: string, key: string) => values.set(key, value))
+        groupValuesByService.set(String(link.id), values)
       }
     }
     const audited: RenderServiceAudit[] = await Promise.all(tikora.map(async (service) => {
@@ -277,6 +283,8 @@ async function checkRenderInventory() {
         direct = envKeySet(rows)
       } catch { envRead = false }
       const groupKeys = groupKeysByService.get(id) ?? new Set<string>()
+      const combined = new Map<string, string>(groupValuesByService.get(id) ?? [])
+      for (const [key, value] of direct) combined.set(key, value)
       const allKeys = new Set([...direct.keys(), ...groupKeys])
       const isStatic = type === 'static_site' || type === 'static'
       const findings: string[] = []
@@ -285,22 +293,15 @@ async function checkRenderInventory() {
       if (isStatic && allKeys.has('LIVEKIT_API_SECRET')) findings.push('LiveKit API secret key is configured on a static site; review and move server-side.')
       if (!envRead) findings.push('Could not read this service environment inventory.')
       const applicable = !isStatic
-      const sandbox = applicable ? await testPayPalForService(new Map([...direct, ...Array.from(groupKeys).map((key) => [key, ''] as [string, string])]), 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
-      const live = applicable ? await testPayPalForService(new Map([...direct, ...Array.from(groupKeys).map((key) => [key, ''] as [string, string])]), 'live') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const sandbox = applicable ? await testPayPalForService(combined, 'sandbox') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const live = applicable ? await testPayPalForService(combined, 'live') : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
       // Group variable values are intentionally not fetched into this audit. If a provider key is supplied only by a group, report inventory presence but do not claim value validation.
-      const hasGroupOnlyPaypal = [...groupKeys].some((key) => key.startsWith('PAYPAL_') && !direct.has(key))
-      const paypalSandboxResult = hasGroupOnlyPaypal && sandbox.status === 'missing'
-        ? { status: 'not_tested', configured: true, reason: 'PayPal key supplied by linked environment group; value validation unavailable in this pass.' }
-        : sandbox
-      const paypalLiveResult = hasGroupOnlyPaypal && live.status === 'missing'
-        ? { status: 'not_tested', configured: true, reason: 'PayPal key supplied by linked environment group; value validation unavailable in this pass.' }
-        : live
-      const lk = applicable ? await testLiveKitForService(new Map([...direct, ...Array.from(groupKeys).map((key) => [key, ''] as [string, string])])) : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
-      const livekitResult = [...groupKeys].some((key) => key.startsWith('LIVEKIT_') && !direct.has(key)) && lk.status === 'missing'
-        ? { status: 'not_tested', configured: true, reason: 'LiveKit key supplied by linked environment group; value validation unavailable in this pass.' }
-        : lk
+      const paypalSandboxResult = sandbox
+      const paypalLiveResult = live
+      const lk = applicable ? await testLiveKitForService(combined) : { status: 'not_tested', reason: 'Static-site service; server-side provider authentication not run.' }
+      const livekitResult = lk
       return {
-        id, name, type, inventoryStatus: envRead ? 'passed' : 'failed', directKeyNames: [...direct.keys()].sort(), groupKeyNames: [...groupKeys].sort(),
+        id, name, type, inventoryStatus: envRead ? (groupInventoryAvailable ? 'passed' : 'warning') : 'failed', directKeyNames: [...direct.keys()].sort(), groupKeyNames: [...groupKeys].sort(),
         keyNames: [...allKeys].sort(), paypalSandbox: paypalSandboxResult, paypalLive: paypalLiveResult,
         livekit: livekitResult, securityFindings: findings,
       }
@@ -310,7 +311,8 @@ async function checkRenderInventory() {
         ? 'warning' : audited.length ? 'passed' : 'not_tested',
       message: 'Audited all TIKORA repository services returned by Render. Secret values are not included in this response.',
       total: audited.length, services: audited,
-      scope: 'TIKORA GitHub repository services; direct and linked environment-group key names; server-side PayPal and LiveKit checks only where direct values are available.',
+      scope: 'TIKORA GitHub repository services; direct and linked environment-group keys; PayPal OAuth/webhook and LiveKit server authentication tested using the effective server-side service configuration. Secret values are never returned.',
+      groupInventory: { status: groupInventoryAvailable ? 'passed' : 'warning', groupsDiscovered: groups.length, groupsRead: groupDetails.filter(Boolean).length },
     }
   } catch {
     return { status: 'failed', message: 'Render service/environment inventory could not be completed.', total: 0, services: [] }
