@@ -281,7 +281,7 @@ export default function DiscoveryHub({ session, onOpenLiveRoom, onOpenCreator, o
         <label>Topics you want to see<input value={topics} onChange={(event) => setTopics(event.target.value)} placeholder="Music, gaming, comedy, lifestyle" /></label>
         <label>Region code (optional)<input value={region} onChange={(event) => setRegion(event.target.value.toUpperCase())} placeholder="JM or JM-01" maxLength={6} /></label>
         <label className="discovery-check"><input type="checkbox" checked={regionalOptIn} onChange={(event) => setRegionalOptIn(event.target.checked)} /> Include me in regional creator rankings</label>
-        <label className="discovery-check"><input type="checkbox" checked={personalized} onChange={(event) => setPersonalized(event.target.checked)} /> Use my activity to personalise For You</label>
+        <label className="discovery-check"><input type="checkbox" checked={personalized} onChange={(event) => setPersonalized(event.target.checked)} /> Use my activity to personalise discovery recommendations</label>
         <div className="discovery-preference-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save preferences'}</button><button type="button" className="secondary" onClick={() => void resetPreferences()} disabled={saving}>Reset recommendations</button></div>
         <p>Views are recorded as daily per-post aggregates. “Not interested” and “Hide creator” feedback is applied server-side to future recommendations.</p>
       </form>}
