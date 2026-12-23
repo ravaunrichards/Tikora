@@ -9,3 +9,24 @@
 .discovery-comment-form button{background:var(--accent,#7457f5);border-color:transparent;color:white}
 .discovery-comment-form button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:480px){.discovery-post-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.discovery-post-actions button{width:100%}.discovery-comment-form{align-items:stretch}.discovery-comment-form button{padding-inline:10px}}
+
+.discovery-upcoming-live{display:grid;gap:12px;min-width:0}
+.discovery-upcoming-live-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.discovery-upcoming-live-heading h2{margin:0;font-size:clamp(18px,2.4vw,23px)}
+.discovery-upcoming-live-heading p{margin:5px 0 0;color:var(--muted,#98a2b3);font-size:13px}
+.discovery-upcoming-live-heading>span{color:var(--muted,#98a2b3);font-size:12px;white-space:nowrap}
+.discovery-upcoming-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.discovery-upcoming-live-card{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;overflow:hidden;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:17px;background:var(--panel,#151925)}
+.discovery-upcoming-live-card>img,.discovery-upcoming-live-cover{display:grid;width:100%;aspect-ratio:16/9;object-fit:cover;background:linear-gradient(135deg,rgba(116,87,245,.35),rgba(32,190,205,.2),rgba(15,18,28,.95));place-items:center}
+.discovery-upcoming-live-cover span{font-size:26px;font-weight:900;letter-spacing:.16em;color:white}
+.discovery-upcoming-live-content{display:grid;gap:12px;padding:14px}
+.discovery-upcoming-live-host{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.discovery-upcoming-live-host>span:last-child{display:grid;gap:3px;min-width:0}
+.discovery-upcoming-live-host small,.discovery-upcoming-live-details small{color:var(--muted,#98a2b3);font-size:12px}
+.discovery-upcoming-live-details{display:grid;gap:5px;min-width:0}
+.discovery-upcoming-live-details>strong{font-size:16px;overflow-wrap:anywhere}
+.discovery-upcoming-live-details p{margin:0;color:var(--muted,#98a2b3);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.discovery-reminder-button{justify-self:start;min-height:40px;padding:10px 14px;border:1px solid transparent;border-radius:10px;background:var(--accent,#7457f5);color:white;font-weight:750;cursor:pointer}
+.discovery-reminder-button[aria-pressed="true"]{border-color:var(--line,rgba(255,255,255,.18));background:transparent;color:inherit}
+.discovery-reminder-button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:640px){.discovery-upcoming-live-heading{align-items:flex-start;flex-direction:column}.discovery-upcoming-live-grid{grid-template-columns:minmax(0,1fr)}.discovery-upcoming-live-card{grid-template-columns:minmax(0,1fr)}.discovery-reminder-button{width:100%}}
