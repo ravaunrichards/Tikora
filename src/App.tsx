@@ -1309,7 +1309,7 @@ function App() {
   const [fanClubMemberCount, setFanClubMemberCount] = useState(0)
   const [fanClubSaving, setFanClubSaving] = useState(false)
   const [fanClubPerkRows, setFanClubPerkRows] = useState<{ id: string; min_level: number; name: string; description: string }[]>([])
-  const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string }[]>([])
+  const [liveChatMessages, setLiveChatMessages] = useState<{ id: string; user_id: string; text: string; created_at: string; is_pinned?: boolean }[]>([])
   const [liveChatDraft, setLiveChatDraft] = useState('')
   const [liveChatBusy, setLiveChatBusy] = useState(false)
   const [liveMilestones, setLiveMilestones] = useState<string[]>(demoMode ? ['duration'] : [])
@@ -3144,16 +3144,26 @@ function App() {
         notify('LIVE chat could not be loaded: ' + error.message)
         return
       }
-      setLiveChatMessages((data ?? []).map((item: { id: string; user_id: string; body: string; created_at: string }) => ({
-        id: item.id, user_id: item.user_id, text: item.body, created_at: item.created_at,
+      setLiveChatMessages((data ?? []).map((item: { id: string; user_id: string; body: string; created_at: string; is_pinned?: boolean }) => ({
+        id: item.id, user_id: item.user_id, text: item.body, created_at: item.created_at, is_pinned: Boolean(item.is_pinned),
       })))
     }
     void loadRoomChat()
     const channel = apiClient.channel('tikora-live-chat-' + roomId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_chat_messages', filter: 'room_id=eq.' + roomId }, (payload) => {
-        const item = payload.new as { id: string; user_id: string; body: string; created_at: string }
+        const item = payload.new as { id: string; user_id: string; body: string; created_at: string; is_pinned?: boolean }
         if (item.user_id === userSession.user.id) return
-        setLiveChatMessages((current) => current.some((row) => row.id === item.id) ? current : [...current, { id: item.id, user_id: item.user_id, text: item.body, created_at: item.created_at }])
+        setLiveChatMessages((current) => current.some((row) => row.id === item.id) ? current : [...current, { id: item.id, user_id: item.user_id, text: item.body, created_at: item.created_at, is_pinned: Boolean(item.is_pinned) }])
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_chat_moderation_events', filter: 'room_id=eq.' + roomId }, (payload) => {
+        const event = payload.new as { message_id: string; action: 'remove' | 'pin' | 'unpin' }
+        setLiveChatMessages((current) => {
+          if (event.action === 'remove') return current.filter((row) => row.id !== event.message_id)
+          return current.map((row) => ({
+            ...row,
+            is_pinned: event.action === 'pin' ? row.id === event.message_id : row.id === event.message_id ? false : row.is_pinned,
+          }))
+        })
       })
       .subscribe()
     return () => { cancelled = true; void apiClient.removeChannel(channel) }
@@ -5868,7 +5878,7 @@ function App() {
         notify('LIVE message could not be sent: ' + error.message)
         return
       }
-      setLiveChatMessages((current) => [...current, { id: data.id, user_id: session.user.id, text, created_at: data.created_at }])
+      setLiveChatMessages((current) => [...current, { id: data.id, user_id: session.user.id, text, created_at: data.created_at, is_pinned: false }])
     } else {
       setSentComments((current) => [...current, text])
     }
@@ -7570,7 +7580,7 @@ function App() {
                 {supabase && session && activeRoom.id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)
                   ? liveChatMessages.map((message) => {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
-                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}</strong><span>{message.text}</span></div>
+                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}{message.is_pinned && <small className="live-chat-pinned-badge">PINNED</small>}</strong><span>{message.text}</span></div>
                   })
                   : demoMode ? <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</> : <div className="room-chat-message system"><strong>Tikora</strong><span>No messages yet. Be the first to say hello.</span></div>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
