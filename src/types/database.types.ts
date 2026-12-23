@@ -51,6 +51,12 @@ export type Database = {
           },
         ]
       }
+      live_pro_tiers: {
+        Row: { active: boolean; description: string; display_name: string; entitlements: Json; sort_order: number; tier_key: string }
+        Insert: { active?: boolean; description?: string; display_name: string; entitlements?: Json; sort_order: number; tier_key: string }
+        Update: { active?: boolean; description?: string; display_name?: string; entitlements?: Json; sort_order?: number; tier_key?: string }
+        Relationships: []
+      }
       account_lifecycle: {
         Row: {
           banned_at: string | null
@@ -4642,6 +4648,20 @@ export type Database = {
         }
         Returns: string
       }
+      submit_account_verification_application: { Args: { p_category: string; p_statement?: string; p_legal_name?: string | null; p_public_name?: string | null; p_website_url?: string | null; p_evidence_object_paths?: string[] }; Returns: string }
+      submit_live_pro_application: { Args: { p_requested_tier: string; p_experience_summary?: string; p_channel_url?: string | null; p_audience_size?: number | null }; Returns: string }
+      submit_account_verification_appeal: { Args: { p_application_id: string; p_reason: string }; Returns: string }
+      submit_live_pro_appeal: { Args: { p_membership_id: string; p_reason: string }; Returns: string }
+      admin_review_account_verification: { Args: { p_application_id: string; p_status: string; p_reviewer_note?: string; p_expiry?: string | null }; Returns: boolean }
+      admin_review_live_pro_application: { Args: { p_application_id: string; p_status: string; p_reviewer_note?: string; p_membership_days?: number }; Returns: boolean }
+      admin_review_account_verification_appeal: { Args: { p_appeal_id: string; p_decision: string; p_reviewer_note?: string }; Returns: boolean }
+      admin_review_live_pro_appeal: { Args: { p_appeal_id: string; p_decision: string; p_reviewer_note?: string }; Returns: boolean }
+      admin_revoke_account_verification: { Args: { p_user_id: string; p_category: string; p_reason?: string }; Returns: boolean }
+      admin_grant_live_pro_membership: { Args: { p_user_id: string; p_tier_key: string; p_days?: number; p_application_id?: string | null }; Returns: string }
+      admin_set_live_pro_membership_status: { Args: { p_membership_id: string; p_status: string; p_reason?: string }; Returns: boolean }
+      get_my_live_pro_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_phase8_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_phase8_applications: { Args: Record<PropertyKey, never>; Returns: Json }
       submit_tikora_verification_request: {
         Args: { p_evidence_url: string; p_statement?: string }
         Returns: string
