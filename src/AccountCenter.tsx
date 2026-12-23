@@ -290,26 +290,28 @@ export function AccountSecurityCenter({ session, profileUsername, onNotify, onSw
   </div>
 }
 
-export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOpenFanClub }: BaseProps & {
+export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOpenFanClub, onOpenStudio }: BaseProps & {
   liveGiftCoins: number
   liveGiftCount: number
   onOpenFanClub: () => void
+  onOpenStudio: () => void
 }) {
   const [videoGiftCoins, setVideoGiftCoins] = useState(0)
   const [videoGiftCount, setVideoGiftCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     setVideoGiftCoins(0)
     setVideoGiftCount(0)
-    if (!session || !supabase) return
+    if (!session || !supabase) { setLoading(false); return }
     setLoading(true)
     void supabase.rpc('get_tikora_video_gift_summary')
       .then(({ data, error: loadError }) => {
         if (cancelled) return
-        if (loadError) setError('Video gift reporting is unavailable until migration 025 is applied.')
+        if (loadError) setError('Video gift reporting is unavailable. Check that the deployed database includes the existing video-gift reporting migration.')
         else {
           const summary = (Array.isArray(data) ? data[0] : data) as { gross_gift_coins?: number; gift_count?: number } | null
           setVideoGiftCoins(Number(summary?.gross_gift_coins ?? 0))
@@ -319,33 +321,74 @@ export function MonetizationCenter({ session, liveGiftCoins, liveGiftCount, onOp
         setLoading(false)
       })
     return () => { cancelled = true }
-  }, [session?.user.id])
+  }, [session?.user.id, refreshKey])
 
   const grossCoins = liveGiftCoins + videoGiftCoins
-  return <div className="page-stack account-center-page">
-    <section className="panel-card">
-      <span className="eyebrow">CREATOR BUSINESS</span><h2>Monetization</h2>
-      <p className="studio-muted">Review recorded gift support and the features connected to your creator account.</p>
-      <div className="account-center-metrics">
-        <div><strong>{liveGiftCoins.toLocaleString()}</strong><small>LIVE gift coins</small></div>
-        <div><strong>{videoGiftCoins.toLocaleString()}</strong><small>Video gift coins</small></div>
-        <div><strong>{grossCoins.toLocaleString()}</strong><small>Total gross gift coins</small></div>
+  const signedIn = Boolean(session)
+  const format = (value: number) => Math.max(0, value).toLocaleString()
+  const featureStatus = [
+    { title: 'Gift activity', detail: 'Recorded LIVE and video gift events', state: 'Available' },
+    { title: 'Fan Club', detail: 'Existing membership and creator perks', state: 'Available' },
+    { title: 'Paid subscriptions', detail: 'Recurring billing and entitlement settlement', state: 'Not enabled' },
+    { title: 'Advertising share', detail: 'Qualified ad events and revenue settlement', state: 'Not enabled' },
+    { title: 'Brand partnerships', detail: 'Campaign contracts and settlement workflow', state: 'Not enabled' },
+    { title: 'Cash payouts', detail: 'Verified payout onboarding and provider transfers', state: 'Not enabled' },
+  ]
+
+  return <div className="page-stack account-center-page creator-centre">
+    <section className="panel-card creator-centre-hero">
+      <span className="eyebrow">TIKORA CREATOR CENTRE</span>
+      <h2>Your creator business, in one place</h2>
+      <p className="studio-muted">Manage your content, understand audience support and review which earning programmes are currently available to your account.</p>
+      {!signedIn && <p className="account-center-note">Sign in to load your private creator activity.</p>}
+      <div className="creator-centre-actions">
+        <button className="button button-primary" type="button" onClick={onOpenStudio}>Open Creator Studio</button>
+        <button className="button button-outline" type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={!signedIn || loading}>Refresh activity</button>
       </div>
-      <p className="account-center-note">{liveGiftCount.toLocaleString()} LIVE gift transactions · {videoGiftCount.toLocaleString()} video gifts received {loading ? '· Refreshing…' : ''}</p>
-      {error && <p className="account-center-error">{error}</p>}
     </section>
+
     <section className="panel-card">
-      <span className="eyebrow">SUBSCRIPTIONS & PERKS</span><h2>Fan Club</h2>
-      <p className="studio-muted">Tikora's current Fan Club supports memberships, creator-defined level perks, exclusive posts and member chat. These are not paid recurring subscriptions.</p>
+      <div className="creator-centre-section-heading"><div><span className="eyebrow">SUPPORT ACTIVITY</span><h2>Gift performance</h2></div><span className="creator-centre-live-indicator">{loading ? 'Updating' : 'Recorded totals'}</span></div>
+      <div className="account-center-metrics creator-centre-metrics">
+        <div><strong>{format(liveGiftCoins)}</strong><small>LIVE gift coins</small></div>
+        <div><strong>{format(videoGiftCoins)}</strong><small>Video gift coins</small></div>
+        <div><strong>{format(grossCoins)}</strong><small>Gross gift coins</small></div>
+      </div>
+      <p className="account-center-note">{format(liveGiftCount)} LIVE gift transactions · {format(videoGiftCount)} video gift events {loading ? '· Refreshing…' : ''}</p>
+      {error && <p className="account-center-error" role="alert">{error}</p>}
+      <p className="creator-centre-disclaimer">These are gross coin activity totals, not creator cash earnings, a cash conversion, or a withdrawable balance.</p>
+    </section>
+
+    <section className="panel-card">
+      <span className="eyebrow">PUBLISH & GROW</span><h2>Content workspace</h2>
+      <p className="studio-muted">Use the existing Tikora Studio for content creation and publishing. Scheduling, detailed analytics and audience reports will appear here only when backed by verified data and working workflows.</p>
+      <button className="button button-primary" type="button" onClick={onOpenStudio}>Open Tikora Studio <span>→</span></button>
+    </section>
+
+    <section className="panel-card">
+      <span className="eyebrow">MEMBERSHIPS & COMMUNITY</span><h2>Fan Club</h2>
+      <p className="studio-muted">Manage existing Fan Club memberships, creator-defined level perks, exclusive posts and member chat. These features are not represented as paid recurring subscriptions.</p>
       <button className="button button-primary" type="button" onClick={onOpenFanClub}>Manage Fan Club & perks <span>→</span></button>
     </section>
+
     <section className="panel-card">
-      <span className="eyebrow">PAYOUT STATUS</span><h2>Creator cash earnings</h2>
-      <p className="account-center-note">Gross gift coins are activity records, not cash, stored value or a withdrawable balance. Creator revenue share, conversion rates, subscription billing, tax handling, refunds, disputes and payout settlement have not been configured.</p>
+      <span className="eyebrow">PROGRAMME AVAILABILITY</span><h2>Monetisation programmes</h2>
+      <div className="creator-centre-programmes">
+        {featureStatus.map((item) => <div className="creator-centre-programme" key={item.title}>
+          <div><strong>{item.title}</strong><small>{item.detail}</small></div>
+          <span className={item.state === 'Available' ? 'creator-centre-state is-available' : 'creator-centre-state'}>{item.state}</span>
+        </div>)}
+      </div>
+      <p className="account-center-note">Programme availability is not an eligibility approval. Monetisation applications and commercial terms must be configured and reviewed before activation.</p>
+    </section>
+
+    <section className="panel-card">
+      <span className="eyebrow">FINANCIAL SAFEGUARDS</span><h2>Creator cash earnings & payouts</h2>
+      <p className="account-center-note">Creator revenue share, cash-denominated earnings, recurring subscription billing, advertising settlement, tax handling, refunds, disputes and payout transfers are not configured. No withdrawable cash balance is currently presented.</p>
       <div className="account-center-status-grid">
-        <span><strong>Gift tracking</strong><small>Recorded in Tikora</small></span>
-        <span><strong>Paid subscriptions</strong><small>Not enabled</small></span>
-        <span><strong>Cash payouts</strong><small>Not enabled</small></span>
+        <span><strong>Gift tracking</strong><small>Recorded coin activity</small></span>
+        <span><strong>Cash earnings</strong><small>Not enabled</small></span>
+        <span><strong>Payout transfers</strong><small>Not enabled</small></span>
       </div>
     </section>
   </div>
