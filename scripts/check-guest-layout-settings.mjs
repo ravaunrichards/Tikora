@@ -106,4 +106,15 @@ assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Spotli
 assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid { grid-template-columns: repeat(2'), 'Mobile breakpoints must never collapse Fixed Grid to two columns')
 assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }'), 'Mobile breakpoints must not replace the explicit Roundtable 1 reference rows')
 
+
+const audioRoundReferenceCss = css.slice(css.lastIndexOf('/* Audio-only Round Seat: match the centered, circular, wrapping reference seats. */'))
+assert.ok(audioRoundReferenceCss.startsWith('/* Audio-only Round Seat: match the centered, circular, wrapping reference seats. */'), 'The final Audio-only Round Seat reference geometry must override earlier legacy rules')
+assert.ok(audioRoundReferenceCss.includes('display: flex;') && audioRoundReferenceCss.includes('flex-wrap: wrap;'), 'Round seats must use the reference centered wrapping row arrangement')
+assert.ok(audioRoundReferenceCss.includes('justify-content: center;') && audioRoundReferenceCss.includes('align-content: center;') && audioRoundReferenceCss.includes('align-items: center;'), 'Round seats must remain centered on both axes')
+assert.ok(audioRoundReferenceCss.includes('flex: 0 0 clamp(76px, 15vw, 96px);') && audioRoundReferenceCss.includes('height: clamp(76px, 15vw, 96px);'), 'Occupied round seats must use the reference 76–96px circular footprint')
+assert.ok(audioRoundReferenceCss.includes('border-radius: 50%;') && audioRoundReferenceCss.includes('.guest-seat-empty {'), 'Occupied and empty invite seats must both be circular')
+assert.ok(audioRoundReferenceCss.includes('gap: 12px;') && audioRoundReferenceCss.includes('overflow: auto;'), 'Round seats must retain reference spacing and allow overflow for maximum capacity')
+assert.ok(audioRoundReferenceCss.includes('@media (max-width: 560px)') && audioRoundReferenceCss.includes('gap: 9px;'), 'Round seats must tighten spacing responsively on small screens')
+assert.ok(!audioRoundReferenceCss.includes('grid-template-columns:'), 'Round Seat must not fall back to a square grid geometry')
+
 console.log('Independent Co-Host publishing and host-inclusive Multi-Guest seat limits, reference counts and responsive geometry passed.')
