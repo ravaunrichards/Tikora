@@ -3149,20 +3149,6 @@ function App() {
   }, [activeRoom?.id, activeRoom?.isMine, session?.user.id, multiGuestOpen])
 
   useEffect(() => {
-    if (!supabase || !activeRoom?.id || !session) return
-    const client = supabase as NonNullable<typeof supabase>
-    const channel = client.channel('tikora-live-guest-roster-' + activeRoom.id)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'live_guest_participants',
-        filter: 'room_id=eq.' + activeRoom.id,
-      }, () => { void refreshLiveParticipants(activeRoom.id!) })
-      .subscribe()
-    return () => { void client.removeChannel(channel) }
-  }, [activeRoom?.id, session?.user.id])
-
-  useEffect(() => {
     const client = supabase
     if (!client || !backendBattleId) return
     const channel = client.channel('tikora-live-battle-' + backendBattleId)
