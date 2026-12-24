@@ -1035,9 +1035,27 @@ function App() {
   const [liveReplayEnabled, setLiveReplayEnabled] = useSavedState<boolean>('tikora.live.replayEnabled', true)
   const [layout, setLayout] = useState<RoomLayout>('Fluid Grid')
   const [audioOnlyGuestLayout, setAudioOnlyGuestLayout] = useSavedState<AudioOnlyGuestLayout>('tikora.live.audioOnlyGuestLayout', 'Grid Seat')
+  const [guestStageExpanded, setGuestStageExpanded] = useState(false)
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [activeRoomCanModerate, setActiveRoomCanModerate] = useState(false)
+  useEffect(() => {
+    setGuestStageExpanded(false)
+  }, [activeRoom?.id])
+
+  useEffect(() => {
+    if (!guestStageExpanded) return
+    const previousOverflow = document.body.style.overflow
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setGuestStageExpanded(false)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [guestStageExpanded])
   useEffect(() => {
     let cancelled = false
     if (!supabase || !session || !activeRoom?.id || activeRoom.isMine || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeRoom.id)) {
@@ -8200,7 +8218,7 @@ function App() {
               {battleWinner && <div className="victory-lap">🏆 {battleWinner} takes the lead · Victory lap!</div>}
             </div>
           )}
-          <div className="room-workspace">
+          <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '')}>
             <div className="room-stage-area">
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
@@ -8239,6 +8257,8 @@ function App() {
                 multiGuestEnabled={multiGuestEnabled}
                 seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
                 audioOnlyGuestLayout={audioOnlyGuestLayout}
+                guestStageExpanded={guestStageExpanded}
+                onToggleGuestStageExpanded={() => setGuestStageExpanded((value) => !value)}
                 isHost={activeRoom.isMine}
                 isCoHost={activeRoom.participationRole === 'co_host'}
                 onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
