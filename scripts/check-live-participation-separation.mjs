@@ -9,8 +9,8 @@ const [app, cohostMigration, guestMigration, hardeningMigration, token, manager,
   readFile('supabase/functions/livekit-token/index.ts', 'utf8'),
   readFile('supabase/functions/manage-live-participant/index.ts', 'utf8'),
   readFile('docs/LIVE_PARTICIPATION_REFERENCE_MAP.md', 'utf8'),
-  readFile('supabase/migrations/20261219093003_cohost_invitation_realtime_publication.sql', 'utf8'),
-  readFile('supabase/migrations/20261220235900_phase7_independent_cohost_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219093003_068_cohost_invitation_realtime_publication.sql', 'utf8'),
+  readFile('supabase/migrations/20261220235900_098_independent_cohost_capacity.sql', 'utf8'),
 ])
 
 assert.ok(
