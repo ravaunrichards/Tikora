@@ -104,3 +104,15 @@ test('stale LIVE-room cleanup recognizes host sessions through stable account me
   assert.match(cleanup, /function participantUserId\(/)
   assert.match(cleanup, /participantUserId\(participant\) === room\.host_id/)
 })
+
+test('LiveKit signaling and network quality transitions are captured for timeout diagnosis', () => {
+  assert.match(livekit, /RoomEvent\.SignalReconnecting/)
+  assert.match(livekit, /RoomEvent\.SignalConnected/)
+  assert.match(livekit, /RoomEvent\.ConnectionQualityChanged/)
+  assert.match(livekit, /online: typeof navigator !== 'undefined' \? navigator\.onLine : true/)
+  assert.match(livekit, /pageVisible: typeof document !== 'undefined'/)
+  assert.match(livekit, /connectionQuality: String\(quality\)/)
+  assert.match(livekit, /'signal_reconnecting'/)
+  assert.match(livekit, /'signal_connected'/)
+  assert.match(livekit, /'connection_quality_changed'/)
+})
