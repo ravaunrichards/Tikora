@@ -68,3 +68,23 @@ test("domain application routes still reject requests without the trusted gatewa
   assert.equal((await response.json()).error,"trusted_gateway_required");
  },"identity");
 });
+
+test("gateway readiness requires its internal token as well as every upstream URL",async()=>{
+ const env={
+  TIKORA_SHARED_SERVICE_TOKEN:"",
+  TIKORA_SERVICE_TOKEN:""
+ };
+ for(const role of ["identity","social","live","messaging","media","commerce","notifications","moderation","admin"]){
+  env[role.toUpperCase()+"_SERVICE_URL"]="https://"+role+".example.test";
+ }
+ await withServer(env,async base=>{
+  for(const route of ["/ready","/api/ready"]){
+   const response=await fetch(base+route);
+   assert.equal(response.status,503);
+   const payload=await response.json();
+   assert.equal(payload.status,"not_ready");
+   assert.deepEqual(payload.missingServices,[]);
+   assert.ok(payload.missingConfiguration.includes("TIKORA_SHARED_SERVICE_TOKEN or TIKORA_SERVICE_TOKEN"));
+  }
+ },"api-gateway");
+});
