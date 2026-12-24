@@ -19,6 +19,7 @@ type Props = {
   layout: string
   multiGuestEnabled: boolean
   seatCapacity: number
+  circularAudioSeats: boolean
   isHost: boolean
   isCoHost: boolean
   onInviteGuest: () => void
@@ -151,7 +152,7 @@ function VideoTile({ room, participant, local, mode }: {
 
 export default function TikoraLiveVideoStage({
   room, participants, localIdentity, mode, arrangement, layout,
-  multiGuestEnabled, seatCapacity, isHost, isCoHost, onInviteGuest,
+  multiGuestEnabled, seatCapacity, circularAudioSeats, isHost, isCoHost, onInviteGuest,
 }: Props) {
   const [guestStageExpanded, setGuestStageExpanded] = useState(false)
 
@@ -231,8 +232,9 @@ export default function TikoraLiveVideoStage({
       )}
       {multiGuestEnabled && (
         <section
-          className={'tikora-live-guest-stage layout-' + layoutClass + (guestStageExpanded ? ' is-expanded' : '')}
+          className={'tikora-live-guest-stage layout-' + layoutClass + (guestStageExpanded ? ' is-expanded' : '') + (mode === 'Audio only' && circularAudioSeats ? ' is-audio-round-seats' : '')}
           data-layout={layout}
+          data-audio-round-seats={mode === 'Audio only' && circularAudioSeats ? 'true' : 'false'}
           aria-label={layout + ' Multi-Guest participant stage'}
         >
           <div className="tikora-live-guest-heading">
