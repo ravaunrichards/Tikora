@@ -216,6 +216,8 @@ jobs:
 
       - name: Validate unified LIVE session activation and discovery state
         run: npm run check:live-session-sync
+      - name: Validate LIVE overlay priority and blank-screen recovery
+        run: npm run check:live-render-recovery
 
       - name: Validate account tools and feature routing
         run: npm run check:account-tools

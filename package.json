@@ -84,7 +84,8 @@
     "check:phase8": "node scripts/check-phase8-verification-live-pro.mjs",
     "check:creator-centre": "node scripts/check-creator-centre.mjs",
     "migration:new": "node scripts/new-migration.mjs",
-    "migration:materialize": "node scripts/materialize-supabase-migrations.mjs"
+    "migration:materialize": "node scripts/materialize-supabase-migrations.mjs",
+    "check:live-render-recovery": "node scripts/check-live-render-recovery.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
