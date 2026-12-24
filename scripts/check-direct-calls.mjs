@@ -19,7 +19,7 @@ const checks = [
   ['active calls support media controls and hang-up', /setMicrophoneEnabled/.test(component) && /setCameraEnabled/.test(component) && /end_tikora_call/.test(component)],
   ['call tokens require an authenticated participant', /call\.caller_id, call\.callee_id/.test(token) && /call\.status === 'accepted' \|\| \(call\.status === 'ringing' && isCaller\)/.test(token) && /Only the caller may join while ringing/.test(token)],
   ['App mounts the global call center', /import CallCenter from '\.\/CallCenter'/.test(app) && /<CallCenter/.test(app)],
-  ['Inbox suggests creators through the existing follow workflow', /Suggested accounts/.test(app) && /toggleFollow\(creator\.id\)/.test(app)],
+  ['Messages inbox does not inject suggested creators into conversation history', (() => { const start = app.indexOf('function renderInbox()'); const end = app.indexOf('async function openRelationshipList', start); const inbox = start >= 0 && end > start ? app.slice(start, end) : ''; return start >= 0 && end > start && !/Suggested accounts|toggleFollow\(creator\.id\)/.test(inbox) })()],
   ['responsive call overlay styles exist', /tikora-call-backdrop/.test(css) && /tikora-call-video/.test(css)],
   ['voice and video buttons route to the explicitly selected creator', /requestCreatorCall\(peerId: string, callType: 'audio' \| 'video'\)/.test(app) && /peerId=\{callRequest\?\.peerId/.test(app) && /callRequest=\{callRequest\}/.test(app)],
   ['block actions remove follows and terminate active direct calls', /create table if not exists public\.blocks/.test(socialMigration) && /delete from public\.follows/.test(socialMigration) && /update public\.tikora_calls[\s\S]*?status = 'ended'/.test(socialMigration)],
