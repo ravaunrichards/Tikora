@@ -1640,11 +1640,17 @@ function App() {
 
   useEffect(() => {
     if (demoMode) return
+    // Keep a profile-selected UUID even when the recipient is not already in
+    // the loaded network/conversation list. renderInbox adds that profile as
+    // a one-off contact so Message works for a first-time conversation.
+    const selectedRegisteredProfile = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)
     if (!networkCreators.length) {
-      setActiveChat('')
+      if (!selectedRegisteredProfile) setActiveChat('')
       return
     }
-    if (!networkCreators.some((creator) => creator.id === activeChat)) setActiveChat(networkCreators[0].id)
+    if (!networkCreators.some((creator) => creator.id === activeChat) && !selectedRegisteredProfile) {
+      setActiveChat(networkCreators[0].id)
+    }
   }, [demoMode, networkCreators, activeChat])
 
   useEffect(() => {
@@ -7034,7 +7040,19 @@ function App() {
         unread: conversation.unread_count,
       }
     }) : []
-    const contacts = session ? [...networkContacts, ...remoteOnlyContacts] : demoMode ? chats : []
+    const selectedProfileContact = session && publicCreatorProfile?.id === activeChat && !networkIds.has(activeChat)
+      && !remoteOnlyContacts.some((contact) => contact.id === activeChat)
+      ? [{
+          id: publicCreatorProfile.id,
+          name: publicCreatorProfile.displayName || publicCreatorProfile.username,
+          initials: (publicCreatorProfile.displayName || publicCreatorProfile.username).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T',
+          color: '#5368B8',
+          message: 'Start a conversation',
+          time: 'New',
+          unread: 0,
+        }]
+      : []
+    const contacts = session ? [...networkContacts, ...remoteOnlyContacts, ...selectedProfileContact] : demoMode ? chats : []
     const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))

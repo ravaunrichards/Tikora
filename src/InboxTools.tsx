@@ -20,30 +20,11 @@ export const defaultInboxPreferences: InboxPreferences = {
 
 const emotes = ['😀', '😂', '🥹', '😍', '🥰', '😘', '😎', '🤔', '😭', '😅', '🙌', '👏', '❤️', '🧡', '💛', '💚', '💙', '💜', '💯', '🔥', '✨', '🎉', '🌹', '🇯🇲']
 
-function playFallbackInboxAlertTone(tone: Exclude<InboxPreferences['alertTone'], 'off'>) {
-  const AudioContextConstructor = window.AudioContext
-  if (!AudioContextConstructor) return
-  const context = new AudioContextConstructor()
-  const oscillator = context.createOscillator()
-  const gain = context.createGain()
-  const frequency = tone === 'soft' ? 520 : tone === 'chime' ? 1046 : 740
-  oscillator.type = tone === 'chime' ? 'sine' : 'triangle'
-  oscillator.frequency.value = frequency
-  gain.gain.setValueAtTime(0.0001, context.currentTime)
-  gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.02)
-  gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18)
-  oscillator.connect(gain)
-  gain.connect(context.destination)
-  oscillator.start()
-  oscillator.stop(context.currentTime + 0.2)
-  oscillator.onended = () => { void context.close() }
-}
-
 export function playInboxAlertTone(tone: InboxPreferences['alertTone']) {
   if (tone === 'off') return
-  void playPreferredAudio('messages').then((played) => {
-    if (!played) playFallbackInboxAlertTone(tone)
-  }).catch(() => playFallbackInboxAlertTone(tone))
+  // Only play a verified, user-selected real recording. Do not synthesize a
+  // placeholder oscillator tone when the licensed audio catalogue is empty.
+  void playPreferredAudio('messages')
 }
 
 export default function InboxTools({
