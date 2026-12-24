@@ -7045,7 +7045,7 @@ function App() {
       ? [{
           id: publicCreatorProfile.id,
           name: publicCreatorProfile.displayName || publicCreatorProfile.username,
-          initials: (publicCreatorProfile.displayName || publicCreatorProfile.username).split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T',
+          initials: (publicCreatorProfile.displayName || publicCreatorProfile.username).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T',
           color: '#5368B8',
           message: 'Start a conversation',
           time: 'New',
