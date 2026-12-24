@@ -29,23 +29,43 @@ for (const item of selections) {
   if (!asset || !asset.rawUrl) {
     throw new Error('Required permanent reference mapping is missing: ' + item.source)
   }
-  // GitHub raw-content endpoints can throttle the 51-file extraction job.
-  // Retry transient rate limits and server errors instead of failing the full
-  // build on a temporary 429. Respect Retry-After when GitHub provides it.
+  // GitHub raw-content endpoints can intermittently return 503 during CI.
+  // Keep the permanent GitHub source as canonical, but fall back to jsDelivr's
+  // GitHub mirror for the exact same repository path when raw content is down.
+  const encodedPath = item.source.split('/').map(encodeURIComponent).join('/')
+  const urls = [
+    asset.rawUrl,
+    'https://cdn.jsdelivr.net/gh/ravaunrichards/Tikora-UI-UX-References@main/references/' + encodedPath,
+  ]
   let response
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    response = await fetch(asset.rawUrl)
-    if (response.ok) break
-    const retryable = response.status === 429 || response.status >= 500
-    if (!retryable || attempt === 5) {
-      throw new Error('Unable to fetch permanent reference asset (' + response.status + '): ' + asset.rawUrl)
+  let lastStatus = 0
+  for (const url of urls) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        response = await fetch(url)
+      } catch (error) {
+        if (attempt === 2) {
+          console.warn('Reference asset endpoint unavailable: ' + url + ' (' + error.message + ')')
+          break
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)))
+        continue
+      }
+      if (response.ok) break
+      lastStatus = response.status
+      const retryable = response.status === 429 || response.status >= 500
+      if (!retryable || attempt === 2) break
+      const retryAfter = Number(response.headers.get('retry-after'))
+      const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 10000)
+        : 1000 * (attempt + 1)
+      console.warn('Temporary HTTP ' + response.status + ' from ' + url + '; retrying in ' + delayMs + 'ms.')
+      await new Promise((resolve) => setTimeout(resolve, delayMs))
     }
-    const retryAfter = Number(response.headers.get('retry-after'))
-    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
-      ? Math.min(retryAfter * 1000, 30000)
-      : Math.min(1000 * (2 ** attempt), 16000)
-    console.warn('Temporary HTTP ' + response.status + ' while fetching reference asset; retrying in ' + delayMs + 'ms.')
-    await new Promise((resolve) => setTimeout(resolve, delayMs))
+    if (response?.ok) break
+  }
+  if (!response?.ok) {
+    throw new Error('Unable to fetch permanent reference asset from canonical or mirror source (last HTTP status ' + lastStatus + '): ' + asset.rawUrl)
   }
   const destination = join(outputRoot, item.output)
   await mkdir(dirname(destination), { recursive: true })

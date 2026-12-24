@@ -3541,3 +3541,218 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .live-gifter-level-badge{display:block;width:34px;height:25px;object-fit:contain;filter:drop-shadow(0 1px 4px rgba(164,129,255,.3))}
 
 .live-chat-gifter-badge{display:inline-block;width:24px;height:18px;margin:0 4px;vertical-align:middle;object-fit:contain;filter:drop-shadow(0 1px 4px rgba(164,129,255,.28))}
+
+
+/* Reference-locked Multi-Guest viewport fit and seat geometry. */
+/* The LIVE canvas is a fixed viewport surface. Fit every configured seat inside it. */
+.tikora-live-stage {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  gap: clamp(4px, .8vh, 8px);
+}
+.tikora-live-stage > .tikora-live-host-stage {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  grid-auto-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.tikora-live-stage:has(> .tikora-live-host-stage + .tikora-live-guest-stage) > .tikora-live-host-stage {
+  flex: 0 1 25%;
+  max-height: 28%;
+}
+.tikora-live-stage > .tikora-live-guest-stage {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  gap: clamp(3px, .7vh, 7px);
+}
+.tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-heading {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 12px;
+  font-size: 8px;
+}
+.tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-grid {
+  display: grid;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-content: stretch;
+  align-items: stretch;
+  justify-items: stretch;
+  grid-auto-flow: row;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(3px, .7vh, 7px);
+  overflow: hidden;
+}
+.tikora-live-stage .tikora-live-video-tile,
+.tikora-live-stage .guest-seat-empty,
+.tikora-live-stage > .tikora-live-host-stage > .tikora-live-video-tile {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.tikora-live-stage .tikora-live-video-placeholder {
+  min-height: 0;
+  gap: clamp(2px, .5vh, 6px);
+  padding: 3px;
+}
+.tikora-live-stage .tikora-live-avatar {
+  width: clamp(22px, 5vw, 52px);
+  max-width: 42%;
+  max-height: 42%;
+  font-size: clamp(10px, 2vw, 20px);
+}
+.tikora-live-stage .tikora-live-video-placeholder strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(7px, 1.35vw, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tikora-live-stage .tikora-live-video-placeholder small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(6px, 1vw, 9px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tikora-live-stage .tikora-live-video-label {
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  gap: 3px;
+  padding: 3px 4px;
+  border-radius: 5px;
+}
+.tikora-live-stage .tikora-live-video-label span,
+.tikora-live-stage .tikora-live-video-label small {
+  font-size: 6px;
+}
+.tikora-live-stage .tikora-live-video-label strong {
+  min-width: 0;
+  font-size: clamp(6px, 1vw, 9px);
+}
+
+/* Side by Side: two wide seats, then two rows of four compact seats. */
+.tikora-live-guest-stage[data-layout="Side by Side"] .tikora-live-guest-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.tikora-live-guest-stage[data-layout="Side by Side"] .tikora-live-guest-grid > :nth-child(-n+2) {
+  grid-column: span 2;
+  grid-row: 1;
+}
+
+/* Fixed Grid: nine equal seats in a three-by-three matrix. */
+.tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+/* Fluid Grid: one tall primary seat and two stacked seats on the right. */
+.tikora-live-guest-stage[data-layout="Fluid Grid"] .tikora-live-guest-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.tikora-live-guest-stage[data-layout="Fluid Grid"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child,
+.tikora-live-guest-stage[data-layout="Fluid Grid"] .tikora-live-guest-grid > .guest-seat-empty:first-child {
+  grid-row: 1 / span 2;
+}
+
+/* Fixed Panel: one tall panel on the left and three fixed panels on the right. */
+.tikora-live-guest-stage[data-layout="Fixed Panel"] .tikora-live-guest-grid {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.tikora-live-guest-stage[data-layout="Fixed Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child,
+.tikora-live-guest-stage[data-layout="Fixed Panel"] .tikora-live-guest-grid > .guest-seat-empty:first-child {
+  grid-row: 1 / span 3;
+}
+
+/* Fluid Panel: full-canvas primary tile with two compact lower-right overlays. */
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .42fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child,
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:first-child {
+  grid-area: 1 / 1 / 4 / 3;
+  z-index: 0;
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:nth-child(2),
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:nth-child(2) {
+  grid-area: 2 / 2 / 3 / 3;
+  z-index: 1;
+  min-height: 0;
+  margin: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:nth-child(3),
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:nth-child(3) {
+  grid-area: 3 / 2 / 4 / 3;
+  z-index: 1;
+  min-height: 0;
+  margin: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+}
+
+/* Full Screen: one guest seat fills the entire canvas. */
+.tikora-live-guest-stage[data-layout="Full Screen"] .tikora-live-guest-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Roundtable 1: two columns of four equal seats. */
+.tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+/* Roundtable 2: four compact seats on each side of one tall center seat. */
+.tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+.tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child,
+.tikora-live-guest-stage[data-layout="Roundtable 2"] .tikora-live-guest-grid > .guest-seat-empty:first-child {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+}
+
+/* Spotlight: one full-width seat above two rows of four compact seats. */
+.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 2.1fr) repeat(2, minmax(0, 1fr));
+}
+.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child,
+.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid > .guest-seat-empty:first-child {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+/* On narrow phones, scale gaps and labels only; never change reference geometry. */
+@media (max-width: 640px) {
+  .tikora-live-stage { padding: 6px; gap: 5px; }
+  .tikora-live-stage > .tikora-live-guest-stage { gap: 4px; }
+  .tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-grid { gap: 4px; }
+  .tikora-live-stage .tikora-live-video-label { right: 2px; bottom: 2px; left: 2px; padding: 2px 3px; }
+}
