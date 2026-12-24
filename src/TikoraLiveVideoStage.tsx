@@ -20,6 +20,8 @@ type Props = {
   multiGuestEnabled: boolean
   seatCapacity: number
   audioOnlyGuestLayout: 'Round Seat' | 'Grid Seat'
+  guestStageExpanded: boolean
+  onToggleGuestStageExpanded: () => void
   isHost: boolean
   isCoHost: boolean
   onInviteGuest: () => void
@@ -152,24 +154,8 @@ function VideoTile({ room, participant, local, mode }: {
 
 export default function TikoraLiveVideoStage({
   room, participants, localIdentity, mode, arrangement, layout,
-  multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, isHost, isCoHost, onInviteGuest,
+  multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, guestStageExpanded, onToggleGuestStageExpanded, isHost, isCoHost, onInviteGuest,
 }: Props) {
-  const [guestStageExpanded, setGuestStageExpanded] = useState(false)
-
-  useEffect(() => {
-    if (!guestStageExpanded) return
-    const previousOverflow = document.body.style.overflow
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setGuestStageExpanded(false)
-    }
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [guestStageExpanded])
-
   const resolvedLocalIdentity = room?.localParticipant.identity || localIdentity
   const localHostRole = isCoHost ? 'Co-host' : 'Host'
   const localHostParticipant: StageParticipant | null = (isHost || isCoHost) && resolvedLocalIdentity
@@ -232,7 +218,7 @@ export default function TikoraLiveVideoStage({
       )}
       {multiGuestEnabled && (
         <section
-          className={'tikora-live-guest-stage layout-' + layoutClass + (guestStageExpanded ? ' is-expanded' : '') + (mode === 'Audio only' && audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : '')}
+          className={'tikora-live-guest-stage layout-' + layoutClass + (mode === 'Audio only' && audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : '')}
           data-layout={layout}
           data-audio-layout={mode === 'Audio only' ? audioOnlyGuestLayout : undefined}
           aria-label={layout + ' Multi-Guest participant stage'}
@@ -243,10 +229,10 @@ export default function TikoraLiveVideoStage({
             <button
               type="button"
               className="tikora-live-guest-expand"
-              aria-label={guestStageExpanded ? 'Collapse guest layout' : 'Expand guest layout'}
+              aria-label={guestStageExpanded ? 'Collapse full LIVE workspace' : 'Expand full LIVE workspace'}
               aria-expanded={guestStageExpanded}
-              title={guestStageExpanded ? 'Collapse guest layout' : 'Expand guest layout'}
-              onClick={() => setGuestStageExpanded((expanded) => !expanded)}
+              title={guestStageExpanded ? 'Collapse full LIVE workspace' : 'Expand full LIVE workspace'}
+              onClick={onToggleGuestStageExpanded}
             >
               <span aria-hidden="true">{guestStageExpanded ? '⤡' : '⤢'}</span>
               <small>{guestStageExpanded ? 'Collapse' : 'Expand'}</small>
