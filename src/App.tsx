@@ -172,7 +172,8 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
 
 type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string; mediaUrl?: string; mediaType?: string }
-function getMessageMediaType(path: string | null | undefined): string | undefined {
+function getMessageMediaType(mediaType: string | null | undefined, path: string | null | undefined): string | undefined {
+  if (mediaType) return mediaType
   const extension = path?.split('.').pop()?.toLowerCase()
   if (!extension) return undefined
   if (['jpg', 'jpeg'].includes(extension)) return 'image/jpeg'
@@ -1364,7 +1365,7 @@ function App() {
         },
       }))
     }).catch(() => undefined)
-    void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }>>(
+    void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; media_type?: string | null; created_at: string; read_at: string | null }>>(
       '/v1/messaging/conversations/' + activeChat + '/messages?limit=50',
     ).then((rows) => {
       if (cancelled) return
@@ -1382,7 +1383,7 @@ function App() {
           time: new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
           attachmentName: message.media_path ? message.media_path.split('/').pop() || 'Attachment' : undefined,
           mediaUrl,
-          mediaType: getMessageMediaType(message.media_path),
+          mediaType: getMessageMediaType(message.media_type, message.media_path),
         }
       }))
       if (!cancelled) setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
@@ -2993,9 +2994,9 @@ function App() {
     let cancelled = false
     async function loadDirectMessages() {
       const [sent, received] = await Promise.all([
-        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, created_at, read_at')
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, media_type, created_at, read_at')
           .eq('sender_id', userSession.user.id).eq('recipient_id', activeChat).order('created_at', { ascending: true }).limit(200),
-        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, created_at, read_at')
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, media_type, created_at, read_at')
           .eq('sender_id', activeChat).eq('recipient_id', userSession.user.id).order('created_at', { ascending: true }).limit(200),
       ])
       if (cancelled) return
@@ -3017,7 +3018,7 @@ function App() {
           time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
           attachmentName: row.media_path ? row.media_path.split('/').pop() || 'Attachment' : undefined,
           mediaUrl,
-          mediaType: getMessageMediaType(row.media_path),
+          mediaType: getMessageMediaType(row.media_type, row.media_path),
         }
       }))
       setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
@@ -3043,7 +3044,7 @@ function App() {
         table: 'dm_messages',
         filter: 'recipient_id=eq.' + userSession.user.id,
       }, (payload) => {
-        const row = payload.new as { id: string; sender_id: string; body: string; media_path?: string | null; created_at: string }
+        const row = payload.new as { id: string; sender_id: string; body: string; media_path?: string | null; media_type?: string | null; created_at: string }
         setRemoteConversations((current) => {
           const existing = current.find((conversation) => conversation.peer_id === row.sender_id)
           const next = {
@@ -3060,20 +3061,30 @@ function App() {
           playInboxAlertTone(preferences.alertTone)
         }
         if (activeChat === row.sender_id) {
-          const message: ChatMessage = {
-            id: row.id,
-            sender: 'them',
-            text: row.body,
-            time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-          }
-          setChatThreads((current) => {
-            const existing = current[row.sender_id] ?? []
-            return existing.some((item) => item.id === message.id)
-              ? current
-              : { ...current, [row.sender_id]: [...existing, message] }
-          })
-          void apiClient.from('dm_messages').update({ read_at: new Date().toISOString() })
-            .eq('id', row.id).eq('recipient_id', userSession.user.id)
+          void (async () => {
+            let mediaUrl: string | undefined
+            if (row.media_path) {
+              const signed = await apiClient.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
+              if (!signed.error) mediaUrl = signed.data.signedUrl
+            }
+            const message: ChatMessage = {
+              id: row.id,
+              sender: 'them',
+              text: row.body || '',
+              time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+              attachmentName: row.media_path ? row.media_path.split('/').pop() || 'Attachment' : undefined,
+              mediaUrl,
+              mediaType: getMessageMediaType(row.media_type, row.media_path),
+            }
+            setChatThreads((current) => {
+              const existing = current[row.sender_id] ?? []
+              return existing.some((item) => item.id === message.id)
+                ? current
+                : { ...current, [row.sender_id]: [...existing, message] }
+            })
+            void apiClient.from('dm_messages').update({ read_at: new Date().toISOString() })
+              .eq('id', row.id).eq('recipient_id', userSession.user.id)
+          })()
         }
       })
       .subscribe()
@@ -5928,6 +5939,7 @@ function App() {
         recipient_id: activeChat,
         body: '',
         media_path: path,
+        media_type: file.type,
       }).select('id, created_at').single()
       if (inserted.error) throw inserted.error
       const signed = await storage.createSignedUrl(path, 3600)
@@ -7306,7 +7318,7 @@ function App() {
               const lastMessage = messages[messages.length - 1]
               return <button className={activeChat === chat.id ? 'chat-preview active' : 'chat-preview'} key={chat.id} onClick={() => setActiveChat(chat.id)}>
                 <Avatar initials={chat.initials} color={chat.color} size="large" userId={chat.id} />
-                <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text ?? chat.message}</span></span>
+                <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text || (lastMessage?.attachmentName ? '📎 ' + lastMessage.attachmentName : chat.message)}</span></span>
                 <span className="chat-preview-time">{lastMessage?.time ?? chat.time}{chat.unread > 0 && <i>{chat.unread}</i>}</span>
               </button>
             })}
