@@ -73,7 +73,7 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
       })
     }
 
-    if (request.method === 'GET' && url.pathname === '/health') {
+    if (request.method === 'GET' && (url.pathname === '/health' || url.pathname === '/ready')) {
       const configured = Boolean(config.supabaseUrl)
       return json({
         service: SERVICE_NAME,
