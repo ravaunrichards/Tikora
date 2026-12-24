@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, stage, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration, audioCss, entry] = await Promise.all([
+const [app, stage, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
@@ -10,8 +10,6 @@ const [app, stage, data, referenceCapacityMigration, correctionMigration, css, u
   readFile('src/styles.css', 'utf8'),
   readFile('supabase/migrations/058_Unify_Guest_Stage_Host_Seats.sql', 'utf8'),
   readFile('supabase/migrations/098_Independent_Cohost_Capacity.sql', 'utf8'),
-  readFile('src/audio-only-seat-layout.css', 'utf8'),
-  readFile('src/main.tsx', 'utf8'),
 ])
 
 assert.ok(app.includes('multiGuestEnabled={multiGuestEnabled}'), 'The new stage must receive Multi-Guest enablement')
@@ -24,14 +22,12 @@ assert.ok(stage.includes('seatCapacity - (coHostSessionActive ? 1 : 0)'), 'The p
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
 assert.ok(app.includes("useSavedState<AudioOnlyGuestLayout>('tikora.live.audioOnlyGuestLayout', 'Grid Seat')"), 'Audio-only layout selection must persist independently')
 assert.ok(app.includes("audioOnlyGuestLayout === 'Round Seat'") && app.includes("audioOnlyGuestLayout === 'Grid Seat'"), 'Audio-only must offer both independent seat layouts')
-assert.ok(stage.includes("audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : ''") && stage.includes("audioOnlyGuestLayout === 'Grid Seat' ? ' is-audio-grid-seats' : ''"), 'Audio-only Round Seat and Grid Seat must each use their own dedicated layout class')
+assert.ok(stage.includes("audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : ''") && !stage.includes('is-audio-grid-seats'), 'Only the circular Round Seat gets a dedicated class; Grid Seat keeps the selected reference layout')
 assert.ok(stage.includes('data-layout={layout}') && stage.includes('data-audio-layout'), 'Audio-only Grid Seat must retain the same selected reference layout metadata as Video + LIVE')
 assert.ok(!app.includes('circularAudioSeats=') && !app.includes('Round audio seats</strong>'), 'Audio-only layout choices must not be stored in per-video-layout settings')
 assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%'), 'Round Seat must retain its separate circular styling')
-assert.ok(entry.includes("import './audio-only-seat-layout.css'") && audioCss.includes('.tikora-live-guest-stage.is-audio-grid-seats .tikora-live-guest-grid'), 'Audio-only Grid Seat must load its own independent grid stylesheet')
-assert.ok(audioCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr))') && audioCss.includes('grid-template-columns: repeat(3, minmax(0, 1fr))') && audioCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), 'Audio-only Grid Seat must have deliberate desktop, tablet and mobile seat columns')
-assert.ok(audioCss.includes('grid-auto-rows: minmax(0, 1fr)') && audioCss.includes('grid-template-rows: none') && audioCss.includes('grid-area: auto !important'), 'Audio-only seats must remain evenly sized and must not inherit video layout overlays')
-assert.ok(!audioCss.includes('.tikora-live-stage:not(.tikora-live-audio-stage)'), 'Audio-only layout overrides must not target Video + LIVE stages')
+assert.ok(!css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid {'), 'Round Seat must not replace the selected reference grid geometry')
+assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid > .tikora-live-video-tile') && css.includes('justify-self: center;') && css.includes('border-radius: 50%'), 'Only the individual Round Seat tiles become centered circles within reference-defined positions')
 
 for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"' + layout + '\"] .tikora-live-guest-grid'), 'Missing new reference grid styling for ' + layout)
