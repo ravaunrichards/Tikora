@@ -94,8 +94,9 @@ test('banned accounts are filtered from public surfaces', () => {
 
 test('CI workflow retains a disposable Supabase migration reset and type checks', () => {
   const workflow = read('.github/workflows/ci.yml');
-  assert.match(workflow, /supabase start/);
-  assert.match(workflow, /supabase db reset/);
+  assert.match(workflow, /node scripts\/materialize-supabase-migrations\.mjs --out/);
+  assert.match(workflow, /supabase --workdir .* start/);
+  assert.match(workflow, /supabase --workdir .* db reset/);
   assert.match(workflow, /npm run typecheck/);
   assert.match(workflow, /deno check/);
   assert.match(workflow, /npm run build/);
