@@ -104,6 +104,31 @@ export async function connectToTikoraRoom({ roomName, canPublish = false, diagno
       recordTikoraLiveDiagnostic('participant_disconnected', diagnostics, {
         disconnectReason: reason ? String(reason) : 'UNKNOWN',
         stage: 'livekit_room',
+        online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        pageVisible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
+      })
+    })
+    room.on(RoomEvent.SignalReconnecting, () => {
+      recordTikoraLiveDiagnostic('signal_reconnecting', diagnostics, {
+        stage: 'signaling_websocket',
+        online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        pageVisible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
+      })
+    })
+    room.on(RoomEvent.SignalConnected, () => {
+      recordTikoraLiveDiagnostic('signal_connected', diagnostics, { stage: 'signaling_websocket' })
+    })
+    room.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+      if (participant.identity !== room.localParticipant.identity) return
+      const network = typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { connection?: { effectiveType?: string } }).connection
+        : undefined
+      recordTikoraLiveDiagnostic('connection_quality_changed', diagnostics, {
+        stage: 'local_media_connection',
+        connectionQuality: String(quality),
+        effectiveType: network?.effectiveType,
+        online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        pageVisible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
       })
     })
   }
