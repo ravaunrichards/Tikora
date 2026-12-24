@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { RoomEvent, Track, type Room } from 'livekit-client'
+import { findTikoraLiveRemoteParticipant } from './lib/livekit'
 
 type StageParticipant = {
   id: string
@@ -24,7 +25,7 @@ type Props = {
 }
 
 function findVideoTrack(room: Room, identity: string, local: boolean, mode: string): Track | null {
-  const participant = local ? room.localParticipant : room.remoteParticipants.get(identity)
+  const participant = local ? room.localParticipant : findTikoraLiveRemoteParticipant(room, identity)
   if (!participant) return null
   const publications = [...participant.videoTrackPublications.values()].filter((publication) => !publication.isMuted)
   const screenShare = publications.find((item) => item.source === Track.Source.ScreenShare && item.track?.kind === Track.Kind.Video)
@@ -158,7 +159,7 @@ export default function TikoraLiveVideoStage({
   // only authoritative for remote co-hosts and guests.
   const remoteHosts = participants.filter((participant) =>
     participant.role !== 'Guest'
-    && participant.id !== resolvedLocalIdentity
+    && participant.id !== localIdentity
     && !(isHost && participant.role === 'Host')
   )
   const hostParticipants = [
