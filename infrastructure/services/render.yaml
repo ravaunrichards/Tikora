@@ -1,12 +1,11 @@
 # Three additional, independently deployable Tikora application services.
 # Existing Tikora services are referenced by URL and are not adopted or modified.
-# Manual PR previews are opt-in so reviewers can validate staging credentials first.
-previews:
-  generation: manual
-  expireAfterDays: 7
+# Service-level manual PR previews are available on the Hobby workspace.
 services:
   - type: web
     name: tikora-backend-v2
+    previews:
+      generation: manual
     runtime: node
     repo: https://github.com/ravaunrichards/Tikora
     branch: main
@@ -53,6 +52,8 @@ services:
 
   - type: web
     name: tikora-frontend-v2
+    previews:
+      generation: manual
     runtime: static
     repo: https://github.com/ravaunrichards/Tikora
     branch: main
@@ -78,6 +79,8 @@ services:
 
   - type: web
     name: tikora-fullstack-v2
+    previews:
+      generation: manual
     runtime: node
     repo: https://github.com/ravaunrichards/Tikora
     branch: main
