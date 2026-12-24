@@ -228,6 +228,24 @@ function makeServer(options={}){
   res.setHeader("access-control-allow-methods","GET, POST, PATCH, DELETE, OPTIONS");
   if(req.method==="OPTIONS"){res.writeHead(204);return res.end();}
   try{
+   if(req.method==="POST"&&url.pathname==="/livekit/webhook"){
+    const apiKey=env.LIVEKIT_API_KEY||"",apiSecret=env.LIVEKIT_API_SECRET||"";
+    if(!apiKey||!apiSecret)return send(res,503,{error:"livekit_webhook_not_configured",requestId:id},id);
+    const authorization=req.headers.authorization||"";
+    if(!authorization)return send(res,401,{error:"livekit_webhook_authorization_required",requestId:id},id);
+    const raw=await bodyOf(req);
+    let event;
+    try{
+     const {WebhookReceiver}=await import("livekit-server-sdk");
+     event=await new WebhookReceiver(apiKey,apiSecret).receive(raw.toString("utf8"),authorization);
+    }catch(error){
+     console.warn(JSON.stringify({event:"livekit_webhook_rejected",requestId:id,reason:error.message||"signature_verification_failed"}));
+     return send(res,401,{error:"invalid_livekit_webhook_signature",requestId:id},id);
+    }
+    const eventName=typeof event.event==="string"&&event.event?event.event:"unknown";
+    console.log(JSON.stringify({event:"livekit_webhook_received",requestId:id,livekitEvent:eventName,roomName:event.room?.name||null,webhookEventId:event.id||null}));
+    return send(res,200,{received:true,event:eventName},id);
+   }
    if(req.method==="GET"&&url.pathname==="/health")return send(res,200,{status:"ok",service:name,role,uptimeSeconds:Math.floor((Date.now()-started)/1000)},id);
    if(req.method==="GET"&&url.pathname==="/ready"){
     if(role==="api-gateway"){const missing=ROLES.filter(r=>!registry[r]);return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missingServices:missing},id);}
