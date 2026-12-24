@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const [app, stage, css] = await Promise.all([
+  readFile('src/App.tsx', 'utf8'),
+  readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
+  readFile('src/styles.css', 'utf8'),
+])
+
+test('LIVE battles use a fixed five-minute duration without a host-facing duration selector', () => {
+  assert.match(app, /p_duration_seconds:\s*300/)
+  assert.doesNotMatch(app, /battleDurationSeconds|setBattleDurationSeconds/)
+  assert.doesNotMatch(app, /aria-label="Battle duration"|<option value="180">3 min|<option value="600">10 min|<option value="900">15 min/)
+  assert.match(app, /aria-label="Battle type"/, 'Battle type remains independently selectable')
+})
+
+test('Multi-Guest stage exposes an accessible expand/collapse control', () => {
+  assert.match(stage, /guestStageExpanded/)
+  assert.match(stage, /aria-expanded=\{guestStageExpanded\}/)
+  assert.match(stage, /Expand guest layout/)
+  assert.match(stage, /Collapse guest layout/)
+  assert.match(stage, /event\.key === 'Escape'/)
+  assert.match(stage, /is-expanded/)
+  assert.match(css, /\.tikora-live-guest-stage\.is-expanded\s*\{/)
+  assert.match(css, /\.tikora-live-guest-expand\s*\{/)
+})
+
+console.log('Fixed five-minute LIVE battles and guest-stage expand/collapse contract passed.')
