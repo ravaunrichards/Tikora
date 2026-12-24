@@ -9,24 +9,35 @@ const files = readdirSync(migrationDirectory)
 
 assert.ok(files.length > 0, 'No Supabase SQL migrations were found')
 
-const versions = files.map((file) => {
-  const match = /^(\d{14})_[a-z0-9][a-z0-9_-]*\.sql$/i.exec(file)
-  assert.ok(match, `Migration "${file}" must start with a 14-digit Supabase version and a descriptive name`)
-  return match[1]
+const migrations = files.map((file) => {
+  const match = /^(\d{14})_(\d{3})_([a-z0-9][a-z0-9_-]*)\.sql$/i.exec(file)
+  assert.ok(
+    match,
+    `Migration "${file}" must use a 14-digit Supabase version followed by a three-digit sequence and description`,
+  )
+  return { version: match[1], sequence: Number(match[2]) }
 })
 
-const uniqueVersions = new Set(versions)
+const uniqueVersions = new Set(migrations.map(({ version }) => version))
 assert.equal(
   uniqueVersions.size,
-  versions.length,
+  migrations.length,
   'Supabase migration versions must be unique; duplicate version prefixes were found',
 )
 
-for (let index = 1; index < versions.length; index += 1) {
-  assert.ok(
-    versions[index] > versions[index - 1],
-    `Migration versions must be strictly increasing: ${files[index - 1]} then ${files[index]}`,
+for (let index = 0; index < migrations.length; index += 1) {
+  const expected = index + 1
+  assert.equal(
+    migrations[index].sequence,
+    expected,
+    `Migration sequence must be continuous: expected ${String(expected).padStart(3, '0')} at position ${expected}, received ${String(migrations[index].sequence).padStart(3, '0')}`,
   )
+  if (index > 0) {
+    assert.ok(
+      migrations[index].version > migrations[index - 1].version,
+      `Supabase migration versions must be strictly increasing at ${files[index]}`,
+    )
+  }
 }
 
-console.log(`Verified ${files.length} Supabase migrations: all filenames are valid, versions are unique, and ordering is strictly increasing.`)
+console.log(`Verified ${files.length} Supabase migrations: timestamps are valid, versions are unique and ordered, and 001-${String(files.length).padStart(3, '0')} numbering is continuous.`)

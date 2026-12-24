@@ -10,11 +10,11 @@ const [app, stage, data, styles, migration, packageJson, workflow, docs, layoutS
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('.github/workflows/ci.yml', 'utf8'),
   readFile('docs/FEATURE_COMPLETENESS.md', 'utf8'),
-  readFile('supabase/migrations/20261219054018_20261219040000_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
-  readFile('supabase/migrations/20261219071347_multi_guest_reference_layout_capacities.sql', 'utf8'),
-  readFile('supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
-  readFile('supabase/migrations/20261219080152_unify_guest_stage_host_seats.sql', 'utf8'),
-  readFile('supabase/migrations/20261220235900_phase7_independent_cohost_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219054018_056_independent_multi_guest_layout_seat_settings.sql', 'utf8'),
+  readFile('supabase/migrations/20261219071347_057_057_multi_guest_reference_layout_capacities.sql', 'utf8'),
+  readFile('supabase/migrations/20261219093848_071_071_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/20261219080152_058_058_unify_guest_stage_host_seats.sql', 'utf8'),
+  readFile('supabase/migrations/20261220235900_098_independent_cohost_capacity.sql', 'utf8'),
 ])
 
 const layouts = [

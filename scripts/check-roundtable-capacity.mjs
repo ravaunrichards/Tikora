@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const migration = readFileSync(new URL('../supabase/migrations/20261219093848_correct_roundtable_one_guest_seat_capacity.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261219093848_071_071_correct_roundtable_one_guest_seat_capacity.sql', import.meta.url), 'utf8')
 const expectedFunctions = [
   'enforce_tikora_multi_guest_seat_settings',
   'send_tikora_cohost_invitation',
