@@ -1,5 +1,9 @@
 # Three additional, independently deployable Tikora application services.
 # Existing Tikora services are referenced by URL and are not adopted or modified.
+# Manual PR previews are opt-in so reviewers can validate staging credentials first.
+previews:
+  generation: manual
+  expireAfterDays: 7
 services:
   - type: web
     name: tikora-backend-v2
