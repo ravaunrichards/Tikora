@@ -82,7 +82,9 @@
     "check:ranking-integrity": "node scripts/check-ranking-integrity.mjs",
     "check:gift-animation-studio": "node scripts/check-gift-animation-studio.mjs",
     "check:phase8": "node scripts/check-phase8-verification-live-pro.mjs",
-    "check:creator-centre": "node scripts/check-creator-centre.mjs"
+    "check:creator-centre": "node scripts/check-creator-centre.mjs",
+    "migration:new": "node scripts/new-migration.mjs",
+    "migration:materialize": "node scripts/materialize-supabase-migrations.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
