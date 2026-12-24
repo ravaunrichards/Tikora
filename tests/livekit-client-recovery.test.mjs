@@ -118,6 +118,10 @@ test('LiveKit signaling and network quality transitions are captured for timeout
 })
 
 test('Multi-Guest stage uses the unique local media identity for the local tile', () => {
-  const guestTile = stage.slice(stage.indexOf('orderedGuestStage.map'), stage.indexOf('</div>', stage.indexOf('orderedGuestStage.map')))
+  const guestParticipantIndex = stage.indexOf('orderedGuestStage[index]')
+  assert.ok(guestParticipantIndex >= 0, 'Multi-Guest stage must resolve the participant assigned to each seat.')
+  const guestTileEnd = stage.indexOf('mode={mode}', guestParticipantIndex)
+  assert.ok(guestTileEnd > guestParticipantIndex, 'Multi-Guest seat must render a participant video tile.')
+  const guestTile = stage.slice(guestParticipantIndex, guestTileEnd)
   assert.match(guestTile, /local=\{participant\.id === resolvedLocalIdentity\}/)
 })
