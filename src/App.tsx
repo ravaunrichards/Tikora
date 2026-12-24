@@ -1610,6 +1610,8 @@ function App() {
       setOwnLikedPostsError('')
       return
     }
+    const db = client as NonNullable<typeof client>
+    const userSession = account as Session
     let cancelled = false
     async function loadOwnLikedPosts() {
       setOwnLikedPostsLoading(true)
@@ -1617,9 +1619,9 @@ function App() {
       try {
         const rows: Array<{ posts: { id: string; author_id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; visibility: 'public' | 'followers' | 'private'; created_at: string } | null }> = []
         for (let offset = 0; ; offset += 500) {
-          const page = await client.from('post_likes')
+          const page = await db.from('post_likes')
             .select('created_at, posts!inner(id, author_id, body, topic, media_path, media_type, visibility, created_at, status)')
-            .eq('user_id', account.user.id)
+            .eq('user_id', userSession.user.id)
             .eq('posts.status', 'published')
             .order('created_at', { ascending: false })
             .range(offset, offset + 499)
@@ -1635,13 +1637,13 @@ function App() {
         }
         const postIds = liked.map((post) => post.id)
         const [{ data: likeRows, error: likeError }, { data: commentRows }] = await Promise.all([
-          client.from('post_likes').select('post_id').in('post_id', postIds),
-          client.from('comments').select('post_id').in('post_id', postIds),
+          db.from('post_likes').select('post_id').in('post_id', postIds),
+          db.from('comments').select('post_id').in('post_id', postIds),
         ])
         if (likeError) throw likeError
         const mediaUrls = await Promise.all(liked.map(async (post) => {
           if (!post.media_path) return ''
-          try { return await getTikoraSignedMediaUrl(client, post.media_path) }
+          try { return await getTikoraSignedMediaUrl(db, post.media_path) }
           catch { return '' }
         }))
         const likeCounts = new Map<string, number>()
@@ -1650,7 +1652,7 @@ function App() {
         for (const row of commentRows ?? []) commentCounts.set(row.post_id, (commentCounts.get(row.post_id) ?? 0) + 1)
         const mapped: FeedPost[] = liked.map((post, index) => ({
           id: post.id,
-          creatorId: post.author_id === account.user.id ? 'you' : post.author_id,
+          creatorId: post.author_id === userSession.user.id ? 'you' : post.author_id,
           caption: post.body,
           topic: post.topic || 'Community',
           art: 'art-orbit',
