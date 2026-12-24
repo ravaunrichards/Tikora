@@ -21,7 +21,12 @@ export default function MessagesComposer({ draft, onDraftChange, onSendText, onS
   const [error, setError] = useState('')
 
   useEffect(() => () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+    const recorder = recorderRef.current
+    if (recorder?.state === 'recording') {
+      recorder.ondataavailable = null
+      recorder.onstop = null
+      recorder.stop()
+    }
     streamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
@@ -86,7 +91,8 @@ export default function MessagesComposer({ draft, onDraftChange, onSendText, onS
         const mimeType = (recorder.mimeType || 'audio/webm').split(';')[0]
         const blob = new Blob(chunks, { type: mimeType })
         if (!blob.size) { setError('No voice audio was captured. Please try again.'); return }
-        const file = new File([blob], 'voice-message-' + Date.now() + '.webm', { type: mimeType || 'audio/webm' })
+        const extension = ({ 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/webm': 'webm' } as Record<string, string>)[mimeType] || 'webm'
+        const file = new File([blob], 'voice-message-' + Date.now() + '.' + extension, { type: mimeType || 'audio/webm' })
         void sendFile(file)
       }
       recorder.start()
