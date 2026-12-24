@@ -88,6 +88,13 @@ for (const [layout, ...tokens] of requiredReferenceGeometry) {
   assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="' + layout + '"] .tikora-live-guest-grid'), 'Missing final reference-fit layout selector: ' + layout)
   for (const token of tokens) assert.ok(referenceFitCss.includes(token), 'Reference-fit layout ' + layout + ' is missing geometry: ' + token)
 }
+
+for (const layout of ['Fluid Grid', 'Fixed Panel', 'Fluid Panel', 'Roundtable 2', 'Spotlight']) {
+  assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="' + layout + '"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child'), 'Specificity must override legacy video-tile placement for ' + layout)
+  assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="' + layout + '"] .tikora-live-guest-grid > .guest-seat-empty:first-child'), 'Empty first seats must use the same reference placement for ' + layout)
+}
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:nth-child(2)'), 'Fluid Panel occupied secondary seats must overlay the main tile')
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:nth-child(3)'), 'Fluid Panel empty secondary seats must retain the lower-right overlay')
 assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Side by Side"] .tikora-live-guest-grid > :nth-child(-n+2)'), 'Side by Side must keep its two wide top seats')
 assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid > :first-child'), 'Spotlight must keep its full-width primary seat')
 assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid { grid-template-columns: repeat(2'), 'Mobile breakpoints must never collapse Fixed Grid to two columns')
