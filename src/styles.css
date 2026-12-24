@@ -3830,6 +3830,20 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 
 
 /* Audio-only LIVE: TikTok-inspired circular guest seats with an explicit grid fallback. */
+.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid > .tikora-live-video-tile,
+.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid > .guest-seat-empty {
+  position: relative;
+  justify-self: center;
+  align-self: center;
+  width: min(100%, 148px);
+  max-width: 148px;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 50%;
+  overflow: hidden;
+}
 .tikora-live-guest-stage.is-audio-round-seats .tikora-live-video-placeholder {
   border-radius: 50%;
   padding: 8px;
