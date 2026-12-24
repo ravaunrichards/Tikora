@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(path, 'utf8')
-const migration = read('supabase/migrations/20261223172908_filter_private_accounts_from_league_division_rankings.sql')
+const migration = read('supabase/migrations/20261223172908_169_filter_private_accounts_from_league_division_rankings.sql')
 const previous = read('supabase/migrations/20261222100000_activate_league_divisions_d5_default.sql')
 const packageJson = JSON.parse(read('package.json'))
 const workflow = read('.github/workflows/ci.yml')
