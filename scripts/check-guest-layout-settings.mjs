@@ -69,7 +69,7 @@ assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide seat l
 
 const referenceFitCss = css.slice(css.lastIndexOf('/* Reference-locked Multi-Guest viewport fit and seat geometry. */'))
 assert.ok(referenceFitCss.startsWith('/* Reference-locked Multi-Guest viewport fit and seat geometry. */'), 'Append the final reference-locked viewport rules after legacy responsive rules')
-const stageViewportRule = referenceFitCss.slice(referenceFitCss.indexOf('.tikora-live-stage {'), referenceFitCss.indexOf('\\n}', referenceFitCss.indexOf('.tikora-live-stage {')) + 2)
+const stageViewportRule = referenceFitCss.slice(referenceFitCss.indexOf('.tikora-live-stage {'), referenceFitCss.indexOf('\n}', referenceFitCss.indexOf('.tikora-live-stage {')) + 2)
 assert.ok(stageViewportRule.includes('min-height: 0') && stageViewportRule.includes('overflow: hidden'), 'The LIVE stage must fit the viewport without its own scrollbar')
 assert.ok(referenceFitCss.includes('.tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-grid') && referenceFitCss.includes('grid-auto-rows: minmax(0, 1fr)'), 'Guest seat rows must shrink into the available stage height')
 assert.ok(referenceFitCss.includes('.tikora-live-stage .tikora-live-video-tile') && referenceFitCss.includes('min-height: 0'), 'Guest and empty seats must not enforce oversized minimum heights')
