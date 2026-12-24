@@ -31,6 +31,7 @@ if (backendPackage.dependencies?.supabase !== '3.6.0' ||
 if (!renderRelease.includes('srv-dckcf13l550s73958iu0') ||
     !renderRelease.includes('SUPABASE_ACCESS_TOKEN') ||
     !renderRelease.includes('RENDER_SERVICE_ID') ||
+    !renderRelease.includes('RENDER_SERVICE_TYPE') ||
     !renderRelease.includes('RENDER_GIT_BRANCH') ||
     !renderRelease.includes('--dry-run') ||
     !renderRelease.includes("'functions', 'deploy'")) {

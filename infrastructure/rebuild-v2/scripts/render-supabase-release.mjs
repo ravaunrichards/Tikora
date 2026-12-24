@@ -19,6 +19,7 @@ const functionRoot = join(repositoryRoot, 'supabase', 'functions')
 export function isProductionBackendRenderBuild(env = process.env) {
   return env.RENDER === 'true' &&
     env.RENDER_SERVICE_ID === PRODUCTION_BACKEND_SERVICE_ID &&
+    env.RENDER_SERVICE_TYPE === 'web' &&
     env.RENDER_GIT_BRANCH === 'main' &&
     env.IS_PULL_REQUEST !== 'true'
 }

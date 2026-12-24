@@ -11,6 +11,7 @@ test('the release hook runs only for the TIKORA production backend on main', () 
   assert.equal(isProductionBackendRenderBuild({
     RENDER: 'true',
     RENDER_SERVICE_ID: PRODUCTION_BACKEND_SERVICE_ID,
+    RENDER_SERVICE_TYPE: 'web',
     RENDER_GIT_BRANCH: 'main',
     IS_PULL_REQUEST: 'false',
   }), true)
@@ -25,6 +26,7 @@ test('the release hook skips local installs, other services and pull-request pre
   }
   assert.equal(isProductionBackendRenderBuild({}), false)
   assert.equal(isProductionBackendRenderBuild({ ...baseline, RENDER_SERVICE_ID: 'another-service' }), false)
+  assert.equal(isProductionBackendRenderBuild({ ...baseline, RENDER_SERVICE_TYPE: 'static' }), false)
   assert.equal(isProductionBackendRenderBuild({ ...baseline, RENDER_GIT_BRANCH: 'feature/example' }), false)
   assert.equal(isProductionBackendRenderBuild({ ...baseline, IS_PULL_REQUEST: 'true' }), false)
 })
