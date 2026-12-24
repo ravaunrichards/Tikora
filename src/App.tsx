@@ -8100,7 +8100,7 @@ function App() {
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
                 <LiveRewardDrops roomId={activeRoom.id ?? ''} userId={session?.user.id ?? null} isHost={activeRoom.isMine} walletBalance={coinBalance} onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }} onOpenWallet={() => setWalletOpen(true)} onNotify={notify} />
                 <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
-                <div className="room-battle-launch">{!battle && <><select aria-label="Battle type" value={battleType} onChange={(event) => setBattleType(event.target.value as 'individual' | 'team')}><option value="team">Team battle</option><option value="individual">Individual battle</option></select></>}<button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button></div>
+                
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>
@@ -8213,6 +8213,15 @@ function App() {
           </div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
+            {activeRoom.isMine && <section className="cohost-arrangement-bar cohost-battle-setup" aria-label="LIVE battle match setup">
+              <div className="cohost-arrangement-copy"><strong>LIVE battle match</strong><span>Choose the match format here before starting. Active Co-Hosts and their assigned teams are shown below.</span></div>
+              <div className="cohost-arrangement-options" role="group" aria-label="Battle type">
+                <button type="button" className={battleType === 'team' ? 'arrangement-option selected' : 'arrangement-option'} aria-pressed={battleType === 'team'} disabled={battle} onClick={() => setBattleType('team')}><strong>Team Battle</strong><small>Team A vs Team B · Co-Host team assignments</small></button>
+                <button type="button" className={battleType === 'individual' ? 'arrangement-option selected' : 'arrangement-option'} aria-pressed={battleType === 'individual'} disabled={battle} onClick={() => setBattleType('individual')}><strong>Individual Battle</strong><small>One creator vs one creator</small></button>
+              </div>
+              <div className="cohost-arrangement-copy"><strong>Match duration · 5 minutes</strong><span>Fixed at 300 seconds. Duration cannot be changed.</span></div>
+              <button type="button" className={battle ? 'button button-soft full-button' : 'button button-primary full-button'} onClick={() => void toggleRoomBattle()}><span>{battle ? 'End current battle' : 'Start ' + (battleType === 'team' ? 'Team' : 'Individual') + ' Battle'}</span></button>
+            </section>}
             <div className="cohost-arrangement-bar">
               <div className="cohost-arrangement-copy"><strong>Co-host composition</strong><span>Choose the independent-host layout for this Co-host session.</span></div>
               <div className="cohost-arrangement-options">
