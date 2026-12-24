@@ -11,6 +11,35 @@ export type LiveJoinOptions = {
   diagnostics?: TikoraLiveDiagnosticContext
 }
 
+const tikoraParticipantUserIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+/** Return the stable Supabase account UUID for a LIVE participant.
+ * New broadcast tokens carry it in metadata; the identity fallback preserves
+ * compatibility with rooms created before session-scoped identities shipped.
+ */
+export function getTikoraLiveParticipantUserId(participant: { identity: string; metadata?: string }): string {
+  try {
+    const metadata = JSON.parse(participant.metadata || '{}') as { userId?: unknown }
+    if (typeof metadata.userId === 'string' && tikoraParticipantUserIdPattern.test(metadata.userId)) {
+      return metadata.userId
+    }
+  } catch {
+    // Legacy participants may have no JSON metadata.
+  }
+  return participant.identity
+}
+
+/** Resolve a roster account UUID to one of its active LiveKit media sessions. */
+export function findTikoraLiveRemoteParticipant(room: Room, userId: string) {
+  const legacyParticipant = room.remoteParticipants.get(userId)
+  if (legacyParticipant) return legacyParticipant
+  const matches = [...room.remoteParticipants.values()]
+    .filter((participant) => getTikoraLiveParticipantUserId(participant) === userId)
+  return matches.find((participant) =>
+    [...participant.videoTrackPublications.values()].some((publication) => Boolean(publication.track))
+  ) ?? matches[0] ?? null
+}
+
 export function normalizeTikoraLiveKitUrl(value: string): string {
   let endpoint: URL
   try {
@@ -49,11 +78,14 @@ export async function connectToTikoraRoom({ roomName, canPublish = false, diagno
     throw new Error('Tikora Supabase connection is unavailable. LIVE cannot start until the production Supabase connection is configured.')
   }
   if (diagnostics) recordTikoraLiveDiagnostic('token_request_started', diagnostics, { stage: 'token_request' })
+  // Every LiveKit broadcast connection gets its own identity. The stable
+  // account UUID remains in token metadata for roster and moderation actions.
+  const connectionId = crypto.randomUUID()
   let data: { url: string; token: string }
   try {
     data = await tikoraApi<{ url: string; token: string }>('/v1/live/token', {
       method: 'POST',
-      body: { roomName, canPublish },
+      body: { roomName, canPublish, connectionId },
     })
     if (!data?.token || !data?.url) {
       throw new Error('Tikora could not obtain a LiveKit room token. Check the livekit-token Edge Function.')
@@ -72,6 +104,31 @@ export async function connectToTikoraRoom({ roomName, canPublish = false, diagno
       recordTikoraLiveDiagnostic('participant_disconnected', diagnostics, {
         disconnectReason: reason ? String(reason) : 'UNKNOWN',
         stage: 'livekit_room',
+        online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        pageVisible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
+      })
+    })
+    room.on(RoomEvent.SignalReconnecting, () => {
+      recordTikoraLiveDiagnostic('signal_reconnecting', diagnostics, {
+        stage: 'signaling_websocket',
+        online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        pageVisible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
+      })
+    })
+    room.on(RoomEvent.SignalConnected, () => {
+      recordTikoraLiveDiagnostic('signal_connected', diagnostics, { stage: 'signaling_websocket' })
+    })
+    room.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+      if (participant.identity !== room.localParticipant.identity) return
+      const network = typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { connection?: { effectiveType?: string } }).connection
+        : undefined
+      recordTikoraLiveDiagnostic('connection_quality_changed', diagnostics, {
+        stage: 'local_media_connection',
+        connectionQuality: String(quality),
+        effectiveType: network?.effectiveType,
+        online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        pageVisible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
       })
     })
   }

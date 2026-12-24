@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RoomEvent, type Room, type RemoteParticipant } from 'livekit-client'
+import { getTikoraLiveParticipantUserId } from './lib/livekit'
 
 type ModerationAction = 'remove-viewer' | 'ban-viewer'
 type ViewerEntry = { id: string; name: string }
@@ -12,7 +13,8 @@ type Props = {
 const userIdPattern = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i
 
 function asViewer(participant: RemoteParticipant): ViewerEntry | null {
-  if (!userIdPattern.test(participant.identity)) return null
+  const userId = getTikoraLiveParticipantUserId(participant)
+  if (!userIdPattern.test(userId)) return null
   try {
     const metadata = JSON.parse(participant.metadata || '{}') as { role?: string }
     if (metadata.role !== 'viewer') return null
@@ -20,7 +22,7 @@ function asViewer(participant: RemoteParticipant): ViewerEntry | null {
     return null
   }
   return {
-    id: participant.identity,
+    id: userId,
     name: participant.name?.trim() || 'LIVE viewer',
   }
 }
@@ -33,10 +35,12 @@ export default function LiveViewerModerationPanel({ room, onModerate }: Props) {
     let disposed = false
     const sync = () => {
       if (disposed) return
-      const next = [...room.remoteParticipants.values()]
-        .map(asViewer)
-        .filter((viewer): viewer is ViewerEntry => Boolean(viewer))
-        .sort((a, b) => a.name.localeCompare(b.name))
+      const viewersByUserId = new Map<string, ViewerEntry>()
+      for (const participant of room.remoteParticipants.values()) {
+        const viewer = asViewer(participant)
+        if (viewer && !viewersByUserId.has(viewer.id)) viewersByUserId.set(viewer.id, viewer)
+      }
+      const next = [...viewersByUserId.values()].sort((a, b) => a.name.localeCompare(b.name))
       setViewers(next)
     }
     room.on(RoomEvent.ParticipantConnected, sync)

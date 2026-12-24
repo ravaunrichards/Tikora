@@ -14,6 +14,18 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 }
+const userIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function participantUserId(participant: { identity: string; metadata?: string }): string {
+  try {
+    const metadata = JSON.parse(participant.metadata || '{}') as { userId?: unknown }
+    if (typeof metadata.userId === 'string' && userIdPattern.test(metadata.userId)) return metadata.userId
+  } catch {
+    // Tokens issued before session-scoped identities used the account UUID directly.
+  }
+  return participant.identity
+}
+
 function liveKitHttpUrl(value: string): string {
   let endpoint: URL
   try { endpoint = new URL(value.trim()) }
@@ -117,15 +129,15 @@ Deno.serve(async (request: Request) => {
     }
 
     const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
-    let viewerIsConnected = false
+    let viewerSessions: Array<{ identity: string; metadata?: string }> = []
     try {
       const connected = await roomService.listParticipants(roomName)
-      viewerIsConnected = connected.some((participant) => participant.identity === participantIdentity)
+      viewerSessions = connected.filter((participant) => participantUserId(participant) === participantIdentity)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'LiveKit participant lookup failed'
       return jsonResponse({ error: 'Unable to verify connected viewer: ' + message }, 502)
     }
-    if (!viewerIsConnected) {
+    if (viewerSessions.length === 0) {
       return jsonResponse({ error: 'Viewer is not currently connected to this LIVE room' }, 404)
     }
 
@@ -140,17 +152,19 @@ Deno.serve(async (request: Request) => {
       if (banError) return jsonResponse({ error: 'Viewer ban could not be saved: ' + banError.message }, 500)
     }
 
-    try {
-      await roomService.removeParticipant(roomName, participantIdentity, {
-        revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)),
-      })
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'LiveKit could not disconnect the viewer'
+    const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000))
+    const disconnectResults = await Promise.allSettled(viewerSessions.map((participant) =>
+      roomService.removeParticipant(roomName, participant.identity, { revokeTokenTs })
+    ))
+    const disconnectFailures = disconnectResults.filter((result) => result.status === 'rejected').length
+    if (disconnectFailures > 0) {
       return jsonResponse({
         error: isBan
-          ? 'Viewer ban is saved and database access is revoked, but LiveKit could not disconnect the active viewer: ' + message
-          : 'LiveKit could not disconnect the viewer: ' + message,
+          ? 'Viewer ban is saved and database access is revoked, but LiveKit could not disconnect every active session.'
+          : 'LiveKit could not disconnect every active session for this viewer.',
         accessRevoked: isBan,
+        disconnectedSessions: viewerSessions.length - disconnectFailures,
+        failedSessions: disconnectFailures,
       }, 502)
     }
 
@@ -158,6 +172,7 @@ Deno.serve(async (request: Request) => {
       removed: true,
       viewerBanned: isBan,
       participantIdentity,
+      disconnectedSessions: viewerSessions.length,
     })
   }
 
@@ -255,8 +270,13 @@ Deno.serve(async (request: Request) => {
   try {
     const roomService = new RoomServiceClient(livekitHttpEndpoint, livekitApiKey, livekitApiSecret)
     const connected = await roomService.listParticipants(roomName)
-    if (connected.some((participant) => participant.identity === participantIdentity)) {
-      await roomService.removeParticipant(roomName, participantIdentity, { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)) })
+    const participantSessions = connected.filter((participant) => participantUserId(participant) === participantIdentity)
+    const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000))
+    const disconnectResults = await Promise.allSettled(participantSessions.map((participant) =>
+      roomService.removeParticipant(roomName, participant.identity, { revokeTokenTs })
+    ))
+    if (disconnectResults.some((result) => result.status === 'rejected')) {
+      throw new Error('LiveKit could not disconnect every active session for this participant.')
     }
   } catch {
     // Database membership is already revoked. Report the media-provider failure so

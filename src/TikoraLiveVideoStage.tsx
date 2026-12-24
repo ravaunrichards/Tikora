@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { RoomEvent, Track, type Room } from 'livekit-client'
+import { findTikoraLiveRemoteParticipant } from './lib/livekit'
 
 type StageParticipant = {
   id: string
@@ -24,7 +25,7 @@ type Props = {
 }
 
 function findVideoTrack(room: Room, identity: string, local: boolean, mode: string): Track | null {
-  const participant = local ? room.localParticipant : room.remoteParticipants.get(identity)
+  const participant = local ? room.localParticipant : findTikoraLiveRemoteParticipant(room, identity)
   if (!participant) return null
   const publications = [...participant.videoTrackPublications.values()].filter((publication) => !publication.isMuted)
   const screenShare = publications.find((item) => item.source === Track.Source.ScreenShare && item.track?.kind === Track.Kind.Video)
@@ -43,16 +44,22 @@ function VideoTile({ room, participant, local, mode }: {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [track, setTrack] = useState<Track | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [isParticipantConnected, setIsParticipantConnected] = useState(() =>
+    Boolean(room && (local || findTikoraLiveRemoteParticipant(room, participant.id)))
+  )
 
   useEffect(() => {
     if (!room) {
       setTrack(null)
       setPlaying(false)
+      setIsParticipantConnected(false)
       return
     }
     let disposed = false
     const sync = () => {
       if (disposed) return
+      const participantConnected = Boolean(local || findTikoraLiveRemoteParticipant(room, participant.id))
+      setIsParticipantConnected(participantConnected)
       const next = findVideoTrack(room, participant.id, local, mode)
       setTrack((current) => current === next ? current : next)
       if (!next) setPlaying(false)
@@ -126,7 +133,11 @@ function VideoTile({ room, participant, local, mode }: {
             {participant.initials || participant.name.slice(0, 2).toUpperCase()}
           </span>
           <strong>{participant.name}</strong>
-          <small>{track ? 'Connecting video…' : mode === 'Audio only' ? 'Microphone participant' : 'Waiting for video'}</small>
+          <small>
+            {!local && !isParticipantConnected
+              ? participant.role === 'Guest' ? 'Guest reconnecting…' : 'Host reconnecting…'
+              : track ? 'Connecting video…' : mode === 'Audio only' ? 'Microphone participant' : 'Waiting for video'}
+          </small>
         </div>
       )}
       <div className="tikora-live-video-label">
@@ -158,7 +169,7 @@ export default function TikoraLiveVideoStage({
   // only authoritative for remote co-hosts and guests.
   const remoteHosts = participants.filter((participant) =>
     participant.role !== 'Guest'
-    && participant.id !== resolvedLocalIdentity
+    && participant.id !== localIdentity
     && !(isHost && participant.role === 'Host')
   )
   const hostParticipants = [
@@ -236,7 +247,7 @@ export default function TikoraLiveVideoStage({
                   key={participant.id}
                   room={room}
                   participant={participant}
-                  local={participant.id === localIdentity}
+                  local={participant.id === resolvedLocalIdentity}
                   mode={mode}
                 />
               )

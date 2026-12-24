@@ -14,6 +14,7 @@ const LIVE_EVENT_KEYS = new Set([
   'microphone_published', 'camera_capture_failed', 'microphone_capture_failed',
   'room_activated', 'room_activation_failed', 'client_disconnect_requested',
   'participant_disconnected', 'reconnecting', 'reconnected',
+  'signal_reconnecting', 'signal_connected', 'connection_quality_changed',
   'visibility_hidden', 'session_changed_during_live', 'go_live_failed',
 ])
 
@@ -49,11 +50,11 @@ function sanitizeEventDetails(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
   const raw = value as Record<string, unknown>
   const result: Record<string, unknown> = {}
-  for (const key of ['stage', 'errorName', 'errorCode', 'disconnectReason', 'platform', 'browser']) {
+  for (const key of ['stage', 'errorName', 'errorCode', 'disconnectReason', 'platform', 'browser', 'connectionQuality', 'effectiveType']) {
     const v = safeText(raw[key], 80)
     if (v) result[key] = v
   }
-  for (const key of ['cameraPublished', 'microphonePublished', 'userInitiated', 'pageVisible', 'audioOnly']) {
+  for (const key of ['cameraPublished', 'microphonePublished', 'userInitiated', 'pageVisible', 'audioOnly', 'online']) {
     if (typeof raw[key] === 'boolean') result[key] = raw[key]
   }
   if (typeof raw.durationMs === 'number' && Number.isFinite(raw.durationMs)) {
