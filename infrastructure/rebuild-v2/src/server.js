@@ -246,8 +246,8 @@ function makeServer(options={}){
     console.log(JSON.stringify({event:"livekit_webhook_received",requestId:id,livekitEvent:eventName,roomName:event.room?.name||null,webhookEventId:event.id||null}));
     return send(res,200,{received:true,event:eventName},id);
    }
-   if(req.method==="GET"&&url.pathname==="/health")return send(res,200,{status:"ok",service:name,role,uptimeSeconds:Math.floor((Date.now()-started)/1000)},id);
-   if(req.method==="GET"&&url.pathname==="/ready"){
+   if(req.method==="GET"&&["/","/health","/api/health"].includes(url.pathname))return send(res,200,{status:"ok",service:name,role,uptimeSeconds:Math.floor((Date.now()-started)/1000),healthPath:"/health",readinessPath:"/ready"},id);
+   if(req.method==="GET"&&["/ready","/api/ready"].includes(url.pathname)){
     if(role==="api-gateway"){const missing=ROLES.filter(r=>!registry[r]);return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missingServices:missing},id);}
     const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"SUPABASE_PUBLISHABLE_API_KEY (or SUPABASE_PUBLIC_ANON_API_KEY)"].filter(Boolean);
     return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missing},id);
