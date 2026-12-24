@@ -16,6 +16,7 @@ const LIVE_EVENT_KEYS = new Set([
   'participant_disconnected', 'reconnecting', 'reconnected',
   'signal_reconnecting', 'signal_connected', 'connection_quality_changed',
   'visibility_hidden', 'session_changed_during_live', 'go_live_failed',
+  'root_render_failed', 'live_screen_render_failed',
 ])
 
 type DiagnosticsSupabaseClient = SupabaseClient<any>
@@ -46,12 +47,32 @@ function safeText(value: unknown, max = 96): string | undefined {
   return text ? text.slice(0, max) : undefined
 }
 
+function safeDiagnosticText(value: unknown, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value
+    .replace(/[\r\n\t]/g, ' ')
+    .replace(/Bearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]{8,})?\b/g, '[REDACTED_JWT]')
+    .replace(/([?&](?:access_token|refresh_token|token|api[_-]?key|secret|password|code)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/\b(?:sb_secret|sk_live|sk_test|rk_live|rk_test)_[A-Za-z0-9_-]{8,}\b/gi, '[REDACTED_KEY]')
+    .trim()
+  return text ? text.slice(0, max) : undefined
+}
+
 function sanitizeEventDetails(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
   const raw = value as Record<string, unknown>
   const result: Record<string, unknown> = {}
   for (const key of ['stage', 'errorName', 'errorCode', 'disconnectReason', 'platform', 'browser', 'connectionQuality', 'effectiveType']) {
-    const v = safeText(raw[key], 80)
+    const v = safeDiagnosticText(raw[key], 80)
+    if (v) result[key] = v
+  }
+  for (const key of ['screen', 'pathname', 'message', 'appVersion']) {
+    const v = safeDiagnosticText(raw[key], key === 'message' ? 500 : 160)
+    if (v) result[key] = v
+  }
+  for (const key of ['stack', 'componentStack']) {
+    const v = safeDiagnosticText(raw[key], 4000)
     if (v) result[key] = v
   }
   for (const key of ['cameraPublished', 'microphonePublished', 'userInitiated', 'pageVisible', 'audioOnly', 'online']) {
@@ -516,6 +537,43 @@ Deno.serve(async (request: Request) => {
   let body: Record<string, unknown>
   try { body = await request.json() } catch { return json({ error: 'Invalid JSON body.' }, 400) }
   const action = body.action
+
+  if (action === 'render_error') {
+    if (!authenticatedUser) return json({ error: 'Authentication required for render-error telemetry.' }, 401)
+    const eventKey = typeof body.eventKey === 'string' ? body.eventKey : ''
+    const clientSessionId = typeof body.clientSessionId === 'string' ? body.clientSessionId : ''
+    const allowedRenderEvents = new Set(['root_render_failed', 'live_screen_render_failed'])
+    if (!allowedRenderEvents.has(eventKey)) return json({ error: 'Unsupported render-error event.' }, 400)
+    if (!uuidPattern.test(clientSessionId)) return json({ error: 'A valid client session ID is required.' }, 400)
+
+    // Keep this allowance independent from high-volume network-quality events.
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+    const [sessionLimit, actorLimit] = await Promise.all([
+      admin.from('tikora_live_diagnostic_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_session_id', clientSessionId)
+        .in('event_key', ['root_render_failed', 'live_screen_render_failed']),
+      admin.from('tikora_live_diagnostic_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('actor_id', authenticatedUser.user.id)
+        .gte('occurred_at', tenMinutesAgo)
+        .in('event_key', ['root_render_failed', 'live_screen_render_failed']),
+    ])
+    if (sessionLimit.error || actorLimit.error) return json({ error: 'Render diagnostic rate limit could not be checked.' }, 503)
+    if ((sessionLimit.count ?? 0) >= 3 || (actorLimit.count ?? 0) >= 5) {
+      return json({ error: 'Render diagnostic rate limit reached.' }, 429)
+    }
+
+    const { error } = await admin.from('tikora_live_diagnostic_events').insert({
+      actor_id: authenticatedUser.user.id,
+      client_session_id: clientSessionId,
+      room_id: null,
+      event_key: eventKey,
+      details: sanitizeEventDetails(body.details),
+    })
+    if (error) return json({ error: 'Could not store the render diagnostic event.' }, 503)
+    return json({ accepted: true })
+  }
 
   if (action === 'event') {
     if (!authenticatedUser) return json({ error: 'Authentication required for LIVE event telemetry.' }, 401)
