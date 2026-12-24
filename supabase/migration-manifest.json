@@ -1138,6 +1138,12 @@
       "version": "20261224220000",
       "file": "185_Direct_Message_Media_Type.sql",
       "gitBlobSha1": "9cab4ce7b3e92afdb29a9a958f51b97b6d194f90"
+    },
+    {
+      "sequence": 186,
+      "version": "20261224230000",
+      "file": "186_Enforce_Direct_Message_Media_Ownership.sql",
+      "gitBlobSha1": "d14c4e745e5d4c82559dad7c1522d73affd813e0"
     }
   ]
 }
