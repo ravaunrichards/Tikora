@@ -93,6 +93,24 @@ jobs:
         with:
           version: 3.6.0
 
+      - name: Materialize and deploy database migrations
+        id: db-migrations
+        if: steps.scope.outputs.deploy == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: wqakxkumflxptmhwktoz
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Configure SUPABASE_ACCESS_TOKEN in repository Actions secrets."; exit 1; }
+          node scripts/materialize-supabase-migrations.mjs --out "$RUNNER_TEMP/tikora-supabase-production"
+          echo "Reviewing pending production migrations for $SUPABASE_PROJECT_REF"
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-production" migration list --remote="$SUPABASE_PROJECT_REF"
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-production" db push --dry-run --remote="$SUPABASE_PROJECT_REF"
+          echo "Applying only manifest-versioned migrations not present in remote history."
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-production" db push --remote="$SUPABASE_PROJECT_REF" --yes
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-production" migration list --remote="$SUPABASE_PROJECT_REF"
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-production" db push --dry-run --remote="$SUPABASE_PROJECT_REF"
+
       - name: Deploy approved Tikora Edge Functions
         id: supabase-deploy
         if: steps.scope.outputs.deploy == 'true'

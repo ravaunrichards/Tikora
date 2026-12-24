@@ -1,5 +1,11 @@
 project_id = "tikora"
 
+# Supabase GitHub Branching does not consume Tikora's manifest-based filename-to-version map.
+# Its built-in migration step is disabled; CI materializes the same SQL into an isolated
+# temporary CLI workdir and applies it to preview branches and production after validation.
+[db.migrations]
+enabled = false
+
 [functions.livekit-token]
 # The function verifies the caller's Supabase user JWT with auth.getUser().
 # Keep the gateway check off to support the project's asymmetric signing keys.
@@ -77,7 +83,7 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.system-diagnostics]
-# The handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
+# Handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
 verify_jwt = false
 
 [functions.system-recovery]

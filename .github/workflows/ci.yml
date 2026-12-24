@@ -118,6 +118,8 @@ jobs:
 
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations
+      - name: Validate clean-filename Supabase migration deployment bridge
+        run: npm run check:supabase-migration-bridge
 
       - name: Validate Supabase security defaults and private-profile discovery
         run: npm run check:supabase-security
