@@ -277,16 +277,9 @@ test('public client roles cannot truncate, alter triggers, or maintain public ta
   assert.ok(migration.includes('raise exception'));
 });
 
-test('Render deployment preflights every service and deploys only main-aligned Tikora services', () => {
+test('Render services use provider-managed auto-deploy without duplicate GitHub API secrets', () => {
   const workflow = read('.github/workflows/deploy.yml');
-  const preflight = workflow.indexOf('const services = await Promise.all(unique.map(async id => {');
-  const deployRequest = workflow.indexOf("method: 'POST'");
-  const eligible = workflow.indexOf("service.branch === 'main' && service.repo === expectedRepo");
-  const skipped = workflow.indexOf('const skipped = services.filter');
-  assert.ok(preflight >= 0, 'Render deployment must preflight every configured service');
-  assert.ok(eligible > preflight, 'service eligibility must be determined after every service is inspected');
-  assert.ok(skipped > eligible, 'independently configured services must be explicitly tracked as skipped');
-  assert.ok(deployRequest > skipped, 'no deploy request may be sent before the complete inventory is classified');
-  assert.match(workflow, /No configured Render services track main[\s\S]*?refusing an empty production deployment/);
-  assert.match(workflow, /Skipping independently configured Render service/);
+  assert.doesNotMatch(workflow, /RENDER_API_KEY|RENDER_SERVICE_IDS_JSON|render-deploy|RENDER_OUTCOME/);
+  assert.match(workflow, /Render: managed by each service's configured auto-deploy\/checks policy/);
+  assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
 });

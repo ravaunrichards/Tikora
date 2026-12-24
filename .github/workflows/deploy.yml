@@ -81,82 +81,12 @@ jobs:
           while IFS= read -r path; do
             [ -n "$path" ] || continue
             case "$path" in
-              docs/*|*.md|scripts/check-*.mjs|.github/workflows/*|supabase/functions/deploy-manifest.json) continue ;;
+              docs/*|*.md|scripts/check-*.mjs|tests/*|.github/workflows/*|supabase/functions/deploy-manifest.json) continue ;;
               *) DEPLOY=true; break ;;
             esac
           done < <(git diff --name-only "$TARGET_SHA^" "$TARGET_SHA")
           echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
           echo "Production runtime changes detected: $DEPLOY"
-
-      - name: Deploy all configured Render services at the tested commit
-        id: render-deploy
-        if: steps.scope.outputs.deploy == 'true'
-        continue-on-error: true
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_IDS_JSON: ${{ secrets.RENDER_SERVICE_IDS_JSON }}
-          TARGET_SHA: ${{ steps.target.outputs.sha }}
-        run: |
-          set -euo pipefail
-          test -n "$RENDER_API_KEY" || { echo "::error::Configure RENDER_API_KEY in repository Actions secrets."; exit 1; }
-          test -n "$RENDER_SERVICE_IDS_JSON" || { echo "::error::Configure RENDER_SERVICE_IDS_JSON as a JSON array containing every Tikora Render service ID, including the website Static Site and all backend services."; exit 1; }
-          node --input-type=module <<'NODE'
-          const ids = JSON.parse(process.env.RENDER_SERVICE_IDS_JSON);
-          if (!Array.isArray(ids) || ids.length === 0 || ids.some(id => typeof id !== 'string' || !id.trim())) {
-            throw new Error('RENDER_SERVICE_IDS_JSON must be a non-empty JSON array of Render service IDs');
-          }
-          const unique = [...new Set(ids)];
-          const expectedRepo = `https://github.com/${process.env.GITHUB_REPOSITORY}`;
-
-          // Validate every service before sending any deployment request. Tikora's
-          // Render services must all point at the exact main commit tested by CI.
-          const services = await Promise.all(unique.map(async id => {
-            const response = await fetch(`https://api.render.com/v1/services/${encodeURIComponent(id)}`, {
-              headers: { authorization: `Bearer ${process.env.RENDER_API_KEY}` }
-            });
-            if (!response.ok) {
-              const body = (await response.text()).slice(0, 1000);
-              throw new Error(`Render service preflight failed for ${id} (HTTP ${response.status}): ${body}`);
-            }
-            const service = await response.json();
-            return { id, name: service.name, branch: service.branch, repo: service.repo };
-          }));
-
-          // Render services may intentionally track independent feature/release
-          // branches or a separate repository (for example, MeetWave). Never
-          // rewrite those deployments to main. Deploy only services explicitly
-          // aligned with this repository's validated main commit.
-          const eligible = services.filter(service =>
-            service.branch === 'main' && service.repo === expectedRepo
-          );
-          const skipped = services.filter(service =>
-            service.branch !== 'main' || service.repo !== expectedRepo
-          );
-          if (eligible.length === 0) {
-            throw new Error(`No configured Render services track main in ${expectedRepo}; refusing an empty production deployment.`);
-          }
-          for (const service of skipped) {
-            console.log(`Skipping independently configured Render service ${service.name ?? service.id} (branch=${service.branch ?? 'unknown'}, repo=${service.repo ?? 'unknown'}).`);
-          }
-
-          for (const service of eligible) {
-            const response = await fetch(`https://api.render.com/v1/services/${encodeURIComponent(service.id)}/deploys`, {
-              method: 'POST',
-              headers: {
-                authorization: `Bearer ${process.env.RENDER_API_KEY}`,
-                'content-type': 'application/json'
-              },
-              body: JSON.stringify({ commitId: process.env.TARGET_SHA })
-            });
-            if (!response.ok) {
-              const body = (await response.text()).slice(0, 1000);
-              throw new Error(`Render deployment request failed for service ${service.id} (HTTP ${response.status}): ${body}`);
-            }
-            const deploy = await response.json();
-            console.log(`Deployment requested for Render service ${service.id}; deploy ID: ${deploy.id ?? 'accepted'}`);
-          }
-          console.log(`Deployment requests accepted for ${eligible.length} main-branch Render services at ${process.env.TARGET_SHA}; skipped ${skipped.length} independently configured services.`);
-          NODE
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3.2.0
@@ -197,7 +127,6 @@ jobs:
         env:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
           SCOPE_DEPLOY: ${{ steps.scope.outputs.deploy }}
-          RENDER_OUTCOME: ${{ steps.render-deploy.outcome }}
           SUPABASE_OUTCOME: ${{ steps.supabase-deploy.outcome }}
         shell: bash
         run: |
@@ -205,22 +134,17 @@ jobs:
           {
             printf '%s\n' '## Tikora production deployment' ''
             printf '%s\n' "- Tested commit: ${TARGET_SHA}"
+            printf '%s\n' "- Render: managed by each service's configured auto-deploy/checks policy; verify per-service status in Render deploy history."
             if [ "${SCOPE_DEPLOY}" = "true" ]; then
-              if [ "${RENDER_OUTCOME}" = "success" ]; then
-                printf '%s\n' '- Render: deployment requests accepted for eligible main-branch services.'
-              else
-                printf '%s\n' '- Render: **not deployed** — configure `RENDER_API_KEY` and `RENDER_SERVICE_IDS_JSON`, or review the Render preflight failure.'
-              fi
               if [ "${SUPABASE_OUTCOME}" = "success" ]; then
                 printf '%s\n' '- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`.'
               else
                 printf '%s\n' '- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`.'
               fi
             else
-              printf '%s\n' '- Production deployment: not run because no production runtime changes were detected.'
+              printf '%s\n' '- Supabase: not run because no production runtime changes were detected.'
             fi
             printf '%s\n' '- Database migrations: intentionally not auto-applied; production migration reconciliation remains a separate reviewed release task.'
             printf '%s\n' '- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles.'
           } >> "$GITHUB_STEP_SUMMARY"
-
 # Branch-alignment preflight is intentionally required before production deploys.
