@@ -3,8 +3,8 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {makeServer}=require("./server");
 
-async function withServer(env,run){
- const server=makeServer({env:{...process.env,...env,PORT:"0"},role:"api-gateway",serviceName:"tikora-webhook-test"});
+async function withServer(env,run,role=env.SERVICE_ROLE||"api-gateway"){
+ const server=makeServer({env:{...process.env,...env,PORT:"0"},role,serviceName:env.SERVICE_NAME||"tikora-webhook-test"});
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  try{return await run("http://127.0.0.1:"+server.address().port);}
  finally{await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
@@ -24,4 +24,67 @@ test("LiveKit webhook route requires the signed Authorization header",async()=>{
   assert.equal(response.status,401);
   assert.equal((await response.json()).error,"livekit_webhook_authorization_required");
  });
+});
+
+test("root and API health aliases are public for protected domain services",async()=>{
+ await withServer({SERVICE_ROLE:"identity",SERVICE_NAME:"tikora-identity-test"},async base=>{
+  for(const route of ["/","/health","/api/health"]){
+   const response=await fetch(base+route);
+   assert.equal(response.status,200,route+" should be an unauthenticated liveness route");
+   const payload=await response.json();
+   assert.equal(payload.status,"ok");
+   assert.equal(payload.role,"identity");
+   assert.equal(payload.healthPath,"/health");
+  }
+ },"identity");
+});
+
+test("API readiness alias reports missing domain configuration without leaking secrets",async()=>{
+ await withServer({
+  SERVICE_ROLE:"identity",
+  TIKORA_SHARED_SERVICE_TOKEN:"",
+  TIKORA_SHARED_SUPABASE_URL:"",
+  SUPABASE_URL:"",
+  SUPABASE_PUBLISHABLE_API_KEY:""
+ },async base=>{
+  for(const route of ["/ready","/api/ready"]){
+   const response=await fetch(base+route);
+   assert.equal(response.status,503);
+   const payload=await response.json();
+   assert.equal(payload.status,"not_ready");
+   assert.ok(payload.missing.includes("TIKORA_SHARED_SERVICE_TOKEN"));
+   assert.ok(payload.missing.includes("TIKORA_SHARED_SUPABASE_URL"));
+  }
+ },"identity");
+});
+
+test("domain application routes still reject requests without the trusted gateway token",async()=>{
+ await withServer({
+  SERVICE_ROLE:"identity",
+  TIKORA_SERVICE_TOKEN:"test-internal-service-token"
+ },async base=>{
+  const response=await fetch(base+"/v1/me");
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).error,"trusted_gateway_required");
+ },"identity");
+});
+
+test("gateway readiness requires its internal token as well as every upstream URL",async()=>{
+ const env={
+  TIKORA_SHARED_SERVICE_TOKEN:"",
+  TIKORA_SERVICE_TOKEN:""
+ };
+ for(const role of ["identity","social","live","messaging","media","commerce","notifications","moderation","admin"]){
+  env[role.toUpperCase()+"_SERVICE_URL"]="https://"+role+".example.test";
+ }
+ await withServer(env,async base=>{
+  for(const route of ["/ready","/api/ready"]){
+   const response=await fetch(base+route);
+   assert.equal(response.status,503);
+   const payload=await response.json();
+   assert.equal(payload.status,"not_ready");
+   assert.deepEqual(payload.missingServices,[]);
+   assert.ok(payload.missingConfiguration.includes("TIKORA_SHARED_SERVICE_TOKEN or TIKORA_SERVICE_TOKEN"));
+  }
+ },"api-gateway");
 });
