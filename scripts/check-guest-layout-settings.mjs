@@ -30,7 +30,7 @@ assert.ok(!app.includes('circularAudioSeats=') && !app.includes('Round audio sea
 assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%'), 'Round Seat must retain its separate circular styling')
 assert.ok(entry.includes("import './audio-only-seat-layout.css'") && audioCss.includes('.tikora-live-guest-stage.is-audio-grid-seats .tikora-live-guest-grid'), 'Audio-only Grid Seat must load its own independent grid stylesheet')
 assert.ok(audioCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr))') && audioCss.includes('grid-template-columns: repeat(3, minmax(0, 1fr))') && audioCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), 'Audio-only Grid Seat must have deliberate desktop, tablet and mobile seat columns')
-assert.ok(audioCss.includes('grid-auto-rows: minmax(0, 1fr)') && audioCss.includes('grid-area: auto !important'), 'Audio-only seats must remain evenly sized and must not inherit video layout overlays')
+assert.ok(audioCss.includes('grid-auto-rows: minmax(0, 1fr)') && audioCss.includes('grid-template-rows: none') && audioCss.includes('grid-area: auto !important'), 'Audio-only seats must remain evenly sized and must not inherit video layout overlays')
 assert.ok(!audioCss.includes('.tikora-live-stage:not(.tikora-live-audio-stage)'), 'Audio-only layout overrides must not target Video + LIVE stages')
 
 for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
