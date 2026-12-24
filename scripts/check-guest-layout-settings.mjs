@@ -25,7 +25,7 @@ assert.ok(app.includes("audioOnlyGuestLayout === 'Round Seat'") && app.includes(
 assert.ok(stage.includes("audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : ''") && !stage.includes('is-audio-grid-seats'), 'Audio-only Grid Seat must reuse the selected Video + LIVE reference layout; only Round Seat gets a separate class')
 assert.ok(stage.includes('data-layout={layout}') && stage.includes('data-audio-layout'), 'Audio-only Grid Seat must retain the same selected reference layout metadata as Video + LIVE')
 assert.ok(!app.includes('circularAudioSeats=') && !app.includes('Round audio seats</strong>'), 'Audio-only layout choices must not be stored in per-video-layout settings')
-assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%') && css.includes('.tikora-live-guest-stage.is-audio-grid-seats'), 'Round and grid audio seats must have separate stage styling')
+assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%') && !css.includes('.tikora-live-guest-stage.is-audio-grid-seats'), 'Only Round Seat receives separate circular styling; Grid Seat reuses Video + LIVE reference styling')
 
 for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"' + layout + '\"] .tikora-live-guest-grid'), 'Missing new reference grid styling for ' + layout)
