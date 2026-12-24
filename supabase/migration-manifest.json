@@ -1120,6 +1120,12 @@
       "version": "20261223210000",
       "file": "182_Add_Application_Foreign_Key_Indexes.sql",
       "gitBlobSha1": "b2b0ec643e7b2a467c27db5d2fe238972fea41bd"
+    },
+    {
+      "sequence": 183,
+      "version": "20261224205009",
+      "file": "183_Tikora_Live_Room_Stale_Cleanup_Hardening.sql",
+      "gitBlobSha1": "58001d4a928499e7eea330bf42844b3d2a78a182"
     }
   ]
 }
