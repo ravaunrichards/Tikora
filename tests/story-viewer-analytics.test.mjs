@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const component = await readFile(new URL('../src/Stories.tsx', import.meta.url), 'utf8')
-const migration = await readFile(new URL('../supabase/migrations/009_Creator_Stories.sql', import.meta.url), 'utf8')
+const migration = await readFile(new URL('../supabase/migrations/20261216050821_009_Creator_Stories.sql', import.meta.url), 'utf8')
 
 test('Story viewer analytics are shown only to the owner of the active story', () => {
   assert.ok(component.includes("activeStory.creator_id !== userId) return"))
