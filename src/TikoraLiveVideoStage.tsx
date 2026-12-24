@@ -232,7 +232,7 @@ export default function TikoraLiveVideoStage({
       )}
       {multiGuestEnabled && (
         <section
-          className={'tikora-live-guest-stage layout-' + layoutClass + (guestStageExpanded ? ' is-expanded' : '') + (mode === 'Audio only' ? (audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : ' is-audio-grid-seats') : '')}
+          className={'tikora-live-guest-stage layout-' + layoutClass + (guestStageExpanded ? ' is-expanded' : '') + (mode === 'Audio only' && audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : '')}
           data-layout={layout}
           data-audio-layout={mode === 'Audio only' ? audioOnlyGuestLayout : undefined}
           aria-label={layout + ' Multi-Guest participant stage'}

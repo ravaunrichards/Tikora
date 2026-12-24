@@ -22,9 +22,10 @@ assert.ok(stage.includes('seatCapacity - (coHostSessionActive ? 1 : 0)'), 'The p
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
 assert.ok(app.includes("useSavedState<AudioOnlyGuestLayout>('tikora.live.audioOnlyGuestLayout', 'Grid Seat')"), 'Audio-only layout selection must persist independently')
 assert.ok(app.includes("audioOnlyGuestLayout === 'Round Seat'") && app.includes("audioOnlyGuestLayout === 'Grid Seat'"), 'Audio-only must offer both independent seat layouts')
-assert.ok(stage.includes('is-audio-round-seats') && stage.includes('is-audio-grid-seats') && stage.includes('data-audio-layout'), 'Audio-only stage must expose its own selected layout without replacing the video layout')
+assert.ok(stage.includes("audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-round-seats' : ''") && !stage.includes('is-audio-grid-seats'), 'Audio-only Grid Seat must reuse the selected Video + LIVE reference layout; only Round Seat gets a separate class')
+assert.ok(stage.includes('data-layout={layout}') && stage.includes('data-audio-layout'), 'Audio-only Grid Seat must retain the same selected reference layout metadata as Video + LIVE')
 assert.ok(!app.includes('circularAudioSeats=') && !app.includes('Round audio seats</strong>'), 'Audio-only layout choices must not be stored in per-video-layout settings')
-assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%') && css.includes('.tikora-live-guest-stage.is-audio-grid-seats'), 'Round and grid audio seats must have separate stage styling')
+assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%') && !css.includes('.tikora-live-guest-stage.is-audio-grid-seats'), 'Only Round Seat receives separate circular styling; Grid Seat reuses Video + LIVE reference styling')
 
 for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"' + layout + '\"] .tikora-live-guest-grid'), 'Missing new reference grid styling for ' + layout)
@@ -105,5 +106,6 @@ assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Spotli
 assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid > .guest-seat-empty:first-child'), 'Spotlight empty primary seat must keep its full-width reference placement')
 assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid { grid-template-columns: repeat(2'), 'Mobile breakpoints must never collapse Fixed Grid to two columns')
 assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }'), 'Mobile breakpoints must not replace the explicit Roundtable 1 reference rows')
+
 
 console.log('Independent Co-Host publishing and host-inclusive Multi-Guest seat limits, reference counts and responsive geometry passed.')
