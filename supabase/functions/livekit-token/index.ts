@@ -44,7 +44,7 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { roomName?: string; callId?: string; canPublish?: boolean }
+  let body: { roomName?: string; callId?: string; canPublish?: boolean; connectionId?: string }
   try {
     body = await request.json()
   } catch {
@@ -183,11 +183,16 @@ Deno.serve(async (request: Request) => {
   }
 
   const role = isHost ? 'host' : isCohost ? 'co_host' : isGuest ? 'guest' : 'viewer'
+  const connectionId = body.connectionId?.trim() || crypto.randomUUID()
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(connectionId)) {
+    return jsonResponse({ error: 'Invalid LIVE connection ID' }, 400)
+  }
+  const participantIdentity = authData.user.id + '-' + connectionId
 
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
-    identity: authData.user.id,
+    identity: participantIdentity,
     ttl: '45m',
-    metadata: JSON.stringify({ role }),
+    metadata: JSON.stringify({ role, userId: authData.user.id, connectionId }),
   })
 
   token.addGrant({
