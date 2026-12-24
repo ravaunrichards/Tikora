@@ -3907,16 +3907,6 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 
 
-/* Audio-Only has its own selectable seat layouts; video layouts remain untouched. */
-.tikora-live-guest-stage.is-audio-grid-seats .tikora-live-guest-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(28vw, 148px), 1fr));
-  align-content: center;
-  justify-items: stretch;
-  align-items: stretch;
-  gap: clamp(8px, 2vw, 16px);
-  padding: clamp(6px, 2vw, 16px);
-}
 .tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(28vw, 132px), 1fr));
