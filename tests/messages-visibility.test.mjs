@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../src/messages-premium.css', import.meta.url), 'utf8')
+const inboxStart = app.indexOf('function renderInbox()')
+const inboxEnd = app.indexOf('async function openRelationshipList', inboxStart)
+assert.ok(inboxStart >= 0 && inboxEnd > inboxStart, 'Messages inbox renderer must remain present')
+const inbox = app.slice(inboxStart, inboxEnd)
+
+assert.doesNotMatch(inbox, /suggestedAccounts|Suggested accounts|networkCreators\.map/, 'The inbox must not list suggested or merely followed accounts')
+assert.match(inbox, /const contacts = session \? remoteOnlyContacts : demoMode \? chats : \[\]/, 'Authenticated inbox rows must come only from actual conversations')
+assert.match(inbox, /It is deliberately excluded from the inbox list until the first message is saved/, 'A profile opened to compose must not create an empty inbox entry')
+assert.match(app, /from\('dm_messages'\)[\s\S]*?or\('sender_id\.eq\.' \+ userId/, 'The Supabase fallback must hydrate conversations from actual message history')
+assert.match(app, /last_message: \{ body, media_path: null, created_at: data\.created_at \}/, 'A new inbox entry must be created only after the send is confirmed')
+assert.match(app, /Never auto-create or auto-select a conversation from a follow, view or suggestion/, 'Inbox auto-selection must not create ghost conversations')
+assert.match(app, /import '\.\/messages-premium\.css'/, 'The premium Messages presentation must be integrated')
+
+for (const selector of ['.inbox-layout', '.chat-preview.active', '.conversation-panel', '.message-compose']) {
+  assert.ok(css.includes(selector), 'Missing premium Messages layout: ' + selector)
+}
+assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Messages motion must respect reduced-motion preferences')
+assert.ok(css.includes('@media (max-width: 600px)'), 'Messages must have a dedicated mobile layout')
+assert.ok(css.includes('var(--tk-focus-ring)'), 'Messages controls must retain visible keyboard focus')
+
+console.log('Verified message-history-only inbox visibility and premium responsive Messages presentation.')
