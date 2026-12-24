@@ -61,6 +61,7 @@ jobs:
         run: npm --prefix infrastructure/rebuild-v2 test
 
       - name: Set up Supabase CLI
+        id: supabase_cli
         uses: supabase/setup-cli@v3.2.0
         with:
           version: 3.6.0
@@ -113,7 +114,7 @@ jobs:
           supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" test db
 
       - name: Stop local Supabase stack
-        if: always()
+        if: always() && steps.supabase_cli.outcome == 'success'
         run: timeout 60s supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" stop --no-backup || true
 
       - name: Validate unique sequential Supabase migrations
