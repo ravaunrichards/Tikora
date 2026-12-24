@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import App from './App'
 import RootErrorRecovery from './RootErrorRecovery'
+import { reportTikoraRenderError } from './lib/render-diagnostics'
 import './styles.css'
 import './account-tools.css'
 import './design-system.css'
@@ -48,6 +49,12 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
     }
 
     console.error('[Tikora] Root render failure', report)
+    reportTikoraRenderError({
+      boundary: 'root',
+      screen: /live|viewer/i.test(info.componentStack || '') ? 'LIVE viewer' : 'App root',
+      error,
+      componentStack: info.componentStack,
+    })
   }
 
   retry = () => this.setState({ hasError: false })

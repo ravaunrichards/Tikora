@@ -1,3 +1,4 @@
+import { reportTikoraRenderError } from './lib/render-diagnostics'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 type Props = { screen: string; children: ReactNode; onExit?: () => void; exitLabel?: string; fallback?: ReactNode }
@@ -30,6 +31,12 @@ export default class ScreenRenderBoundary extends Component<Props, State> {
     }
 
     console.error('[Tikora] Page render failed:', report)
+    reportTikoraRenderError({
+      boundary: 'screen',
+      screen: this.props.screen,
+      error,
+      componentStack: info.componentStack,
+    })
   }
 
   render() {
