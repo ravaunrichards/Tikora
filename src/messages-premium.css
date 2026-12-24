@@ -148,7 +148,7 @@
   color: var(--tk-text-muted);
   font-size: 11px;
 }
-.app-frame .conversation-header .online-indicator {
+.app-frame .conversation-header .conversation-context {
   margin-left: auto;
   color: var(--tk-text-secondary);
   font-size: 10px;
