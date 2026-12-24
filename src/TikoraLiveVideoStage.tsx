@@ -237,7 +237,7 @@ export default function TikoraLiveVideoStage({
                   key={participant.id}
                   room={room}
                   participant={participant}
-                  local={participant.id === localIdentity}
+                  local={participant.id === resolvedLocalIdentity}
                   mode={mode}
                 />
               )
