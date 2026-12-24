@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const tools = readFileSync(new URL('../src/InboxTools.tsx', import.meta.url), 'utf8')
-const migration = readFileSync(new URL('../supabase/migrations/20261216051034_029_inbox_reports.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/029_Inbox_Reports.sql', import.meta.url), 'utf8')
 
 assert.ok(app.includes('InboxTools'))
 assert.ok(app.includes('submit_tikora_user_report'))
