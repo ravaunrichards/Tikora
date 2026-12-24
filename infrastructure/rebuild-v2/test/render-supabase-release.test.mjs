@@ -22,6 +22,7 @@ test('the release hook skips local installs, other services and pull-request pre
   const baseline = {
     RENDER: 'true',
     RENDER_SERVICE_ID: PRODUCTION_BACKEND_SERVICE_ID,
+    RENDER_SERVICE_TYPE: 'web',
     RENDER_GIT_BRANCH: 'main',
     IS_PULL_REQUEST: 'false',
   }
