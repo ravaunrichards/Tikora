@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: tikora-render-supabase-release-trigger
@@ -30,7 +31,7 @@ jobs:
         id: scope
         shell: bash
         env:
-          TARGET_SHA: \${{ github.event.workflow_run.head_sha }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           if ! [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -72,7 +73,8 @@ jobs:
         if: steps.scope.outputs.trigger == 'true'
         shell: bash
         env:
-          TARGET_SHA: \${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           MARKER="infrastructure/rebuild-v2/.supabase-release-trigger"
@@ -88,4 +90,5 @@ jobs:
           git add "$MARKER"
           git commit -m "chore(render): trigger backend for Supabase release"
           git push origin HEAD:main
-          echo "Render will auto-deploy this marker change under infrastructure/rebuild-v2."
+          gh workflow run "Tikora CI" --ref main
+          echo "A fresh CI run now validates the marker commit so Render checksPass can deploy it."
