@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const edge = readFileSync(new URL('../supabase/functions/system-diagnostics/index.ts', import.meta.url), 'utf8')
-const migration = readFileSync(new URL('../supabase/migrations/20261222110000_enterprise_autonomous_diagnostics.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261222110000_152_enterprise_autonomous_diagnostics.sql', import.meta.url), 'utf8')
 const workflow = readFileSync(new URL('../.github/workflows/system-diagnostics-schedule.yml', import.meta.url), 'utf8')
 
 test('system diagnostics restricts mutation authority to the service role', () => {
