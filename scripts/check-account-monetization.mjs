@@ -5,7 +5,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const app = read('src/App.tsx')
 const videoGift = read('src/VideoGiftTray.tsx')
 const accountCenter = read('src/AccountCenter.tsx')
-const coreMigration = read('supabase/migrations/20261216050804_001_tikora_core.sql')
+const coreMigration = read('supabase/migrations/20261216050804_001_Tikora_core.sql')
 const migration = read('supabase/migrations/20261216051025_025_video_gifts_verification_account_lifecycle.sql')
 const deleteFunction = read('supabase/functions/delete-tikora-account/index.ts')
 const accountStyles = read('src/account-center.css')
