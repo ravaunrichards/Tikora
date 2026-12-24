@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const migration = await readFile(new URL('../supabase/migrations/179_Public_Foreign_Key_Indexes.sql', import.meta.url), 'utf8')
+const migration = await readFile(new URL('../supabase/migrations/20261223180001_179_Public_Foreign_Key_Indexes.sql', import.meta.url), 'utf8')
 
 test('Phase 15 indexes every public foreign key reported by the live advisor', () => {
   const expected = [

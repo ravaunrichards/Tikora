@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises'
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const ui = await read('src/AdminPromotionalGifts.tsx')
-const campaign = await read('supabase/migrations/130_Admin_Promotional_Coins_To_All_Users.sql')
-const snapshot = await read('supabase/migrations/131_Admin_Promotional_Coin_Campaign_Recipient_Snapshot.sql')
+const campaign = await read('supabase/migrations/20261221100750_130_Admin_Promotional_Coins_To_All_Users.sql')
+const snapshot = await read('supabase/migrations/20261221100848_131_Admin_Promotional_Coin_Campaign_Recipient_Snapshot.sql')
 
 test('admin promotional gifting is gated to the official super-admin account', () => {
   for (const sql of [campaign, snapshot]) {

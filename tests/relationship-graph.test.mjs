@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const migration = await readFile(new URL('../supabase/migrations/174_Relationship_Graph_Requests_Privacy.sql', import.meta.url), 'utf8')
+const migration = await readFile(new URL('../supabase/migrations/20261223173400_174_Relationship_Graph_Requests_Privacy.sql', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const profileStyles = await readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8')
 

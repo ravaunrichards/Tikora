@@ -7,8 +7,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/WalletTopUp.tsx');
 const mainApp = read('src/App.tsx');
-const migration = read('supabase/migrations/021_Wallet_Topups.sql');
-const dualMigration = read('supabase/migrations/076_PayPal_Dual_Environment.sql');
+const migration = read('supabase/migrations/20261216051009_021_Wallet_Topups.sql');
+const dualMigration = read('supabase/migrations/20261219150100_076_PayPal_Dual_Environment.sql');
 const createOrder = read('supabase/functions/paypal-create-order/index.ts');
 const captureOrder = read('supabase/functions/paypal-capture-order/index.ts');
 const webhook = read('supabase/functions/paypal-webhook/index.ts');
@@ -16,7 +16,7 @@ const paypalShared = read('supabase/functions/_shared/paypal.ts');
 const packageJson = JSON.parse(read('package.json'));
 const apiClient = read('src/lib/api.ts');
 const adminPanel = read('src/WalletPackagesAdmin.tsx');
-const adminMigration = read('supabase/migrations/049_Wallet_Package_Management.sql');
+const adminMigration = read('supabase/migrations/20261218205921_049_Wallet_Package_Management.sql');
 const workflow = read('.github/workflows/ci.yml');
 const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql'));
 
@@ -57,7 +57,7 @@ const checks = [
 
   ['web card checkout creates orders in card mode and captures them through the verified server endpoint', /checkoutMode: 'card'/.test(app) && (/paypal-capture-order/.test(app) || /paypal-capture-order/.test(apiClient)) && /providerOrderId: data\.orderID/.test(app)],
   ['PayPal public client configuration is authenticated and never exposes merchant secrets', (/paypal-public-config/.test(app) || /paypal-public-config/.test(apiClient)) && /auth\.getUser\(\)/.test(read('supabase/functions/paypal-public-config/index.ts')) && /getPayPalConfig\(environment\)/.test(read('supabase/functions/paypal-public-config/index.ts')) && /clientToken/.test(read('supabase/functions/paypal-public-config/index.ts')) && !/PAYPAL_CLIENT_SECRET/.test(read('supabase/functions/paypal-public-config/index.ts'))],
-  ['wallet top-up orders persist a constrained LIVE or SANDBOX environment with legacy orders defaulting to LIVE', /payment_environment text not null default 'live'/i.test(read('supabase/migrations/076_PayPal_Dual_Environment.sql')) && /check \(payment_environment in \('live', 'sandbox'\)\)/i.test(read('supabase/migrations/076_PayPal_Dual_Environment.sql'))],
+  ['wallet top-up orders persist a constrained LIVE or SANDBOX environment with legacy orders defaulting to LIVE', /payment_environment text not null default 'live'/i.test(read('supabase/migrations/20261219150100_076_PayPal_Dual_Environment.sql')) && /check \(payment_environment in \('live', 'sandbox'\)\)/i.test(read('supabase/migrations/20261219150100_076_PayPal_Dual_Environment.sql'))],
   ['PayPal shared config isolates credentials and exact API hosts per environment', /environment === 'sandbox' \? 'PAYPAL_SANDBOX' : 'PAYPAL_LIVE'/.test(paypalShared) && /https:\/\/api-m\.sandbox\.paypal\.com/.test(paypalShared) && /https:\/\/api-m\.paypal\.com/.test(paypalShared)],
   ['omitted payment environment defaults to LIVE for order creation and card configuration', /body\.paymentEnvironment \?\? 'live'/.test(createOrder) && /body\?\.paymentEnvironment \?\? 'live'/.test(read('supabase/functions/paypal-public-config/index.ts'))],
   ['Sandbox order creation is authorized server-side through the Tikora admin RPC', /paymentEnvironment === 'sandbox'[\s\S]*?rpc\('is_tikora_admin'\)[\s\S]*?403/.test(createOrder) && /payment_environment: paymentEnvironment/.test(createOrder)],

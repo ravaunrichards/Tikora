@@ -5,9 +5,9 @@ import { readFile } from 'node:fs/promises'
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const catalog = await read('supabase/functions/audio-catalog-api/index.ts')
 const access = await read('supabase/functions/audio-asset-access/index.ts')
-const phase3 = await read('supabase/migrations/133_Unified_Real_Audio_Library.sql')
-const phase9 = await read('supabase/migrations/135_Audio_Asset_Storage_Integrity.sql')
-const migration = await read('supabase/migrations/138_Audio_Security_Performance.sql')
+const phase3 = await read('supabase/migrations/20261221130000_133_Unified_Real_Audio_Library.sql')
+const phase9 = await read('supabase/migrations/20261221145000_135_Audio_Asset_Storage_Integrity.sql')
+const migration = await read('supabase/migrations/20261221170000_138_Audio_Security_Performance.sql')
 const adminUi = await read('src/AudioAssetAdmin.tsx')
 
 test('audio API accepts bounded JSON only and limits request rates per authenticated user', () => {

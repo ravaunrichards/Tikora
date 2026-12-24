@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
 test('team gifting is a server-side atomic transaction with strict recipient bounds', () => {
-  const migration = read('supabase/migrations/175_Atomic_Team_Gifting.sql')
+  const migration = read('supabase/migrations/20261223173500_175_Atomic_Team_Gifting.sql')
   assert.match(migration, /create or replace function public\.send_team_gift\(/)
   assert.match(migration, /security definer[\s\S]*set search_path = ''[\s\S]*set row_security = 'off'/)
   assert.match(migration, /cardinality\(p_recipient_ids\) < 2 or cardinality\(p_recipient_ids\) > 10/)
@@ -15,7 +15,7 @@ test('team gifting is a server-side atomic transaction with strict recipient bou
 })
 
 test('team gifting validates each recipient and performs one aggregate wallet debit', () => {
-  const migration = read('supabase/migrations/175_Atomic_Team_Gifting.sql')
+  const migration = read('supabase/migrations/20261223173500_175_Atomic_Team_Gifting.sql')
   assert.match(migration, /for v_recipient_id in[\s\S]*public\.is_tikora_account_active\(v_recipient_id\)/)
   assert.match(migration, /public\.is_tikora_user_blocked\(v_recipient_id\)/)
   assert.match(migration, /public\.tikora_gifting_preferences/)
@@ -26,7 +26,7 @@ test('team gifting validates each recipient and performs one aggregate wallet de
 })
 
 test('team gifting serializes idempotency keys and returns the original result on retries', () => {
-  const migration = read('supabase/migrations/175_Atomic_Team_Gifting.sql')
+  const migration = read('supabase/migrations/20261223173500_175_Atomic_Team_Gifting.sql')
   assert.match(migration, /create table if not exists public\.team_gift_requests/)
   assert.match(migration, /on conflict \(idempotency_key\) do nothing/)
   assert.match(migration, /for update;/)

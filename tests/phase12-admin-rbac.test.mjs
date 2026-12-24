@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/165_Admin_RBAC_Foundation.sql')
-const accountReadMigration = read('supabase/migrations/166_Admin_Account_Profile_Read.sql')
-const assignmentWorkflow = read('supabase/migrations/167_Admin_Assignment_Workflow.sql')
-const legacy = read('supabase/migrations/044_Admin_Centre.sql')
+const migration = read('supabase/migrations/20261223150000_165_Admin_RBAC_Foundation.sql')
+const accountReadMigration = read('supabase/migrations/20261223160000_166_Admin_Account_Profile_Read.sql')
+const assignmentWorkflow = read('supabase/migrations/20261223170000_167_Admin_Assignment_Workflow.sql')
+const legacy = read('supabase/migrations/20261218071451_044_Admin_Centre.sql')
 const design = read('docs/PHASE_12B_RBAC_SECURITY_DESIGN.md')
 const adminUi = read('src/AdminCentre.tsx')
 const databaseTypes = read('src/types/database.types.ts')

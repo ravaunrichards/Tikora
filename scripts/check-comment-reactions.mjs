@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
-const migration = await readFile('supabase/migrations/077_Comment_Likes_Realtime.sql', 'utf8')
-const policy = await readFile('supabase/migrations/042_Comment_Reactions.sql', 'utf8')
+const migration = await readFile('supabase/migrations/20261219223639_077_Comment_Likes_Realtime.sql', 'utf8')
+const policy = await readFile('supabase/migrations/20261217231810_042_Comment_Reactions.sql', 'utf8')
 const packageJson = JSON.parse(await readFile('package.json', 'utf8'))
 const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
 

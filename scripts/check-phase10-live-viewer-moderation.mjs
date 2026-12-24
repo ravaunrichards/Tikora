@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const [migration, manager, token, roomPolicies, app, panel] = await Promise.all([
-  readFile(new URL('../supabase/migrations/181_Live_Viewer_Moderation.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261223180003_181_Live_Viewer_Moderation.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/079_Consolidate_Live_Room_Select_Policies.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261219225029_079_Consolidate_Live_Room_Select_Policies.sql', import.meta.url), 'utf8'),
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/LiveViewerModerationPanel.tsx', import.meta.url), 'utf8'),
 ])

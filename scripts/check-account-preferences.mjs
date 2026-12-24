@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises'
 
 const [app, migration, rlsMigration] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/046_Account_Preferences.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/047_Restore_Account_Status_RLS_Helper.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261218074125_046_Account_Preferences.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261218074420_047_Restore_Account_Status_RLS_Helper.sql', import.meta.url), 'utf8'),
 ])
 
 assert.match(app, /from\('account_preferences'\)\s*\.select\('profile_private, activity_status_visible, personalized_content, push_notifications_enabled, direct_message_policy'\)/, 'Signed-in users must load account preferences from Supabase')

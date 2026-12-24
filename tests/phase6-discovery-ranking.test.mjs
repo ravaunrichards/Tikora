@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const migration = await readFile(new URL('../supabase/migrations/092_Discovery_Ranking_Engine.sql', import.meta.url), 'utf8')
+const migration = await readFile(new URL('../supabase/migrations/20261220233057_092_Discovery_Ranking_Engine.sql', import.meta.url), 'utf8')
 const hub = await readFile(new URL('../src/DiscoveryHub.tsx', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
 
@@ -87,7 +87,7 @@ test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls 
 })
 
 test('ranking integrity down-ranks coordinated new-account engagement without banning users', async () => {
-  const integrity = await readFile(new URL('../supabase/migrations/094_Engagement_Integrity.sql', import.meta.url), 'utf8')
+  const integrity = await readFile(new URL('../supabase/migrations/20261220233300_094_Engagement_Integrity.sql', import.meta.url), 'utf8')
   assert.ok(integrity.includes('private.is_tikora_suspicious_post_engagement'))
   assert.ok(integrity.includes('new_actor_count'))
   assert.ok(integrity.includes('early_actor_count'))
@@ -97,7 +97,7 @@ test('ranking integrity down-ranks coordinated new-account engagement without ba
 })
 
 test('view events cannot be written directly and server bounds reported watch time', async () => {
-  const integrity = await readFile(new URL('../supabase/migrations/095_View_Signal_Integrity.sql', import.meta.url), 'utf8')
+  const integrity = await readFile(new URL('../supabase/migrations/20261220233400_095_View_Signal_Integrity.sql', import.meta.url), 'utf8')
   assert.ok(integrity.includes('revoke insert, update on table public.post_view_events'))
   assert.ok(integrity.includes('security definer'))
   assert.ok(integrity.includes('extract(epoch from(now()-public.post_view_events.last_viewed_at))'))

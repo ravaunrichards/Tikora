@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(path, 'utf8')
-const migration = read('supabase/migrations/081_Harden_Public_Function_Default_Privileges.sql')
-const privacyMigration = read('supabase/migrations/082_Respect_Private_Profiles_In_Discovery.sql')
+const migration = read('supabase/migrations/20261219231301_081_Harden_Public_Function_Default_Privileges.sql')
+const privacyMigration = read('supabase/migrations/20261219232312_082_Respect_Private_Profiles_In_Discovery.sql')
 const workflow = read('.github/workflows/ci.yml')
 const backend = read('supabase/functions/tikora-supabase-control/index.ts')
 const ui = read('src/SupabaseControlCentre.tsx')

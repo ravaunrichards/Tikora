@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/177_Verification_Live_Pro_Memberships.sql')
+const migration = read('supabase/migrations/20261223173700_177_Verification_Live_Pro_Memberships.sql')
 const centre = read('src/VerificationMembershipCenter.tsx')
 const app = read('src/App.tsx')
 const admin = read('src/AdminCentre.tsx')

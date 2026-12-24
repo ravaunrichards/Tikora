@@ -64,7 +64,7 @@ test('PayPal order creation validates identity, request idempotency and server-o
 });
 
 test('wallet credit requires a provider order and is protected against duplicate capture', () => {
-  const migration = read('supabase/migrations/021_Wallet_Topups.sql');
+  const migration = read('supabase/migrations/20261216051009_021_Wallet_Topups.sql');
   assert.match(migration, /where id = p_order_id\s+for update/i);
   assert.match(migration, /if v_order\.status = 'completed'/i);
   assert.match(migration, /v_order\.provider_capture_id <> p_capture_id/i);
@@ -74,7 +74,7 @@ test('wallet credit requires a provider order and is protected against duplicate
 });
 
 test('admin RPCs enforce administrator authorization and audit changes', () => {
-  const migration = read('supabase/migrations/044_Admin_Centre.sql');
+  const migration = read('supabase/migrations/20261218071451_044_Admin_Centre.sql');
   assert.match(migration, /create or replace function public\.require_tikora_admin\(\)/i);
   assert.match(migration, /a\.role in \('admin','super_admin'\)/i);
   assert.match(migration, /perform public\.require_tikora_admin\(\)/i);
@@ -83,8 +83,8 @@ test('admin RPCs enforce administrator authorization and audit changes', () => {
 });
 
 test('banned accounts are filtered from public surfaces', () => {
-  const moderation = read('supabase/migrations/031_Platform_Account_Moderation.sql');
-  const lifecycle = read('supabase/migrations/025_Video_Gifts_Verification_Account_Lifecycle.sql');
+  const moderation = read('supabase/migrations/20261216051037_031_Platform_Account_Moderation.sql');
+  const lifecycle = read('supabase/migrations/20261216051025_025_Video_Gifts_Verification_Account_Lifecycle.sql');
   assert.match(moderation, /public\.is_tikora_account_active\(e\.recipient_id\)/);
   assert.match(moderation, /public\.is_tikora_account_active\(s\.user_id\)/);
   assert.match(moderation, /public\.is_tikora_account_active\(r\.host_id\)/);
@@ -224,7 +224,7 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
 });
 
 test('LIVE and video gifts reject mutually blocked accounts before wallet debit', () => {
-  const migration = read('supabase/migrations/086_Enforce_Blocked_Account_Gifting.sql');
+  const migration = read('supabase/migrations/20261220195953_086_Enforce_Blocked_Account_Gifting.sql');
   const liveStart = migration.indexOf('create or replace function public.send_gift(');
   const videoStart = migration.indexOf('create or replace function public.send_video_gift(');
   assert.ok(liveStart >= 0, 'LIVE gift function replacement must exist');
@@ -247,7 +247,7 @@ test('LIVE and video gifts reject mutually blocked accounts before wallet debit'
 });
 
 test('LIVE room access rejects inactive hosts and mutually blocked viewers', () => {
-  const migration = read('supabase/migrations/087_Enforce_Live_Room_Account_Blocks.sql');
+  const migration = read('supabase/migrations/20261220195954_087_Enforce_Live_Room_Account_Blocks.sql');
   const start = migration.indexOf('create or replace function public.can_view_tikora_live_room(');
   const end = migration.indexOf('$$;', start) + 3;
   assert.ok(start >= 0 && end > start, 'LIVE room access function replacement must exist');
@@ -265,7 +265,7 @@ test('LIVE room access rejects inactive hosts and mutually blocked viewers', () 
 });
 
 test('public client roles cannot truncate, alter triggers, or maintain public tables', () => {
-  const migration = read('supabase/migrations/088_Revoke_Excess_Public_Table_Privileges.sql');
+  const migration = read('supabase/migrations/20261220195956_088_Revoke_Excess_Public_Table_Privileges.sql');
   assert.ok(migration.includes('revoke truncate, references, trigger, maintain'));
   assert.ok(migration.includes('on all tables in schema public'));
   assert.ok(migration.includes('alter default privileges for role postgres'));

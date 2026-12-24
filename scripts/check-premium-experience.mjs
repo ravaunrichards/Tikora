@@ -32,10 +32,10 @@ const protectedPaths = [
 // These exact Phase 9 files restore migrations already applied in production.
 // They are source-history recovery, not changes to the protected gift/gifter UI.
 const approvedMigrationRestores = new Set([
-  'supabase/migrations/110_Wallet_Gift_Financial_Integrity.sql',
-  'supabase/migrations/111_Wallet_Refund_Coin_Reversal.sql',
-  'supabase/migrations/112_Reversal_Idempotency_Hardening.sql',
-  'supabase/migrations/113_Sandbox_Reversal_Support.sql',
+  'supabase/migrations/20261221004819_110_Wallet_Gift_Financial_Integrity.sql',
+  'supabase/migrations/20261221005109_111_Wallet_Refund_Coin_Reversal.sql',
+  'supabase/migrations/20261221005245_112_Reversal_Idempotency_Hardening.sql',
+  'supabase/migrations/20261221005605_113_Sandbox_Reversal_Support.sql',
 ])
 const appBase = execFileSync('git', ['show', 'origin/main:src/App.tsx'], { encoding: 'utf8' })
 const appHead = readFileSync('src/App.tsx', 'utf8')

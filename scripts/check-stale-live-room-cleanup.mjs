@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts', 'utf8')
 const meetwaveEdge = readFileSync('supabase/functions/cleanup-stale-meetwave-rooms/index.ts', 'utf8')
 const tokenEdge = readFileSync('supabase/functions/livekit-token/index.ts', 'utf8')
-const migration = readFileSync('supabase/migrations/073_Live_Room_Automatic_Cleanup.sql', 'utf8')
-const schedulerMigration = readFileSync('supabase/migrations/084_Cleanup_Private_Header.sql', 'utf8')
-const heartbeatMigration = readFileSync('supabase/migrations/171_Live_Room_Host_Heartbeat_RPC.sql', 'utf8')
+const migration = readFileSync('supabase/migrations/20261219135912_073_Live_Room_Automatic_Cleanup.sql', 'utf8')
+const schedulerMigration = readFileSync('supabase/migrations/20261220081500_084_Cleanup_Private_Header.sql', 'utf8')
+const heartbeatMigration = readFileSync('supabase/migrations/20261223173100_171_Live_Room_Host_Heartbeat_RPC.sql', 'utf8')
 
 assert.match(edge, /HOST_ABSENCE_GRACE_MS = 10 \* 60 \* 1000/)
 assert.match(edge, /verify_tikora_live_room_cleanup_secret/)
