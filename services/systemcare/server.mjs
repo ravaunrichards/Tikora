@@ -28,9 +28,8 @@ function normalizeConfig(env) {
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean)
-  // The standalone SystemCare dashboard must be able to call its own API.
-  // Keep all operator-configured origins and always include this service's
-  // canonical Render origin; never broaden the allowlist to arbitrary origins.
+  // The standalone SystemCare page must be able to call its own API.
+  // Preserve operator-configured origins and add only this canonical service origin.
   const origins = [...new Set([...configuredOrigins, 'https://tikora-systemcare.onrender.com'])]
   return { supabaseUrl, origins }
 }
@@ -63,13 +62,18 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
         status: 200,
         headers: {
           'content-type': 'text/html; charset=utf-8',
-          'cache-control': 'no-cache',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+          'x-frame-options': 'DENY',
+          'referrer-policy': 'no-referrer',
+          'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+          'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
           ...cors,
         },
       })
     }
 
-    if (request.method === 'GET' && url.pathname === '/health') {
+    if (request.method === 'GET' && (url.pathname === '/health' || url.pathname === '/ready')) {
       const configured = Boolean(config.supabaseUrl)
       return json({
         service: SERVICE_NAME,
