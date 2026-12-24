@@ -4,6 +4,10 @@ import { readFile } from 'node:fs/promises'
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const app = await read('src/App.tsx')
 const rootRecovery = await read('src/RootErrorRecovery.tsx')
+const rootEntry = await read('src/main.tsx')
+const screenBoundary = await read('src/ScreenRenderBoundary.tsx')
+const renderDiagnostics = await read('src/lib/render-diagnostics.ts')
+const diagnosticsEdge = await read('supabase/functions/system-diagnostics/index.ts')
 const screenBoundary = await read('src/ScreenRenderBoundary.tsx')
 const styles = await read('src/styles.css')
 const packageJson = JSON.parse(await read('package.json'))
@@ -39,6 +43,15 @@ assert.ok(rootRecovery.includes('app-render-fallback-card'), 'Root recovery must
 assert.ok(rootRecovery.includes('Try to restore Tikora'), 'Root recovery must offer retry.')
 assert.ok(rootRecovery.includes('Reload Tikora'), 'Root recovery must offer a full reload path.')
 assert.ok(!/return\s+null\s*;?/.test(rootRecovery), 'Root recovery must never render null.')
+
+// Root and LIVE screen React errors must report their component stack to Supabase.
+assert.ok(rootEntry.includes("reportTikoraRenderError({"), 'The root error boundary must report render failures.')
+assert.ok(screenBoundary.includes("reportTikoraRenderError({"), 'The LIVE screen boundary must report render failures.')
+assert.ok(renderDiagnostics.includes("action: 'render_error'"), 'Render telemetry must use its dedicated endpoint action.')
+assert.ok(renderDiagnostics.includes("report.boundary === 'root' ? 'root_render_failed' : 'live_screen_render_failed'"), 'Root and screen failures must remain distinguishable.')
+assert.ok(diagnosticsEdge.includes("if (action === 'render_error')"), 'The Edge Function must accept render-error reports.')
+assert.ok(diagnosticsEdge.includes("room_id: null"), 'Viewer render telemetry must not require host room ownership.')
+assert.ok(diagnosticsEdge.includes('REDACTED_JWT'), 'Sensitive token-like strings must be redacted before storage.')
 
 // Clear dialogs that were already open when the new room takes over.
 const effectStart = app.indexOf('// A newly opened LIVE room takes ownership')
