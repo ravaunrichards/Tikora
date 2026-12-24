@@ -11,7 +11,7 @@ assert.equal(new Set(entries.map((entry) => entry.gitBlobSha1)).size, entries.le
 for (let index = 0; index < entries.length; index += 1) {
   const entry = entries[index]
   assert.equal(entry.sequence, index + 1, `Expected migration sequence ${String(index + 1).padStart(3, '0')}, received ${entry.file}`)
-  assert.match(entry.file, /^\\d{3}_[A-Z][A-Za-z0-9]*(?:_[A-Z][A-Za-z0-9]*)*\\.sql$/, `Invalid clean migration filename: ${entry.file}`)
+  assert.match(entry.file, /^\d{3}_[A-Z][A-Za-z0-9]*(?:_[A-Z][A-Za-z0-9]*)*\.sql$/, `Invalid clean migration filename: ${entry.file}`)
   if (index > 0) assert.ok(entry.version > entries[index - 1].version, `Supabase timestamp versions must increase at ${entry.file}`)
   if (entry.historicalDuplicateOfSequence !== undefined) {
     assert.ok(entry.historicalDuplicateOfSequence < entry.sequence, `Historical duplicate marker ${entry.file} must point backwards`)
