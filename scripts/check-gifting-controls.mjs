@@ -6,8 +6,8 @@ import { resolve } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const app = read('src/App.tsx');
-const migration = read('supabase/migrations/20261216051014_024_live_gifting_controls.sql');
-const accessMigration = read('supabase/migrations/20261216051030_027_live_gifting_access_hardening.sql');
+const migration = read('supabase/migrations/024_Live_Gifting_Controls.sql');
+const accessMigration = read('supabase/migrations/027_Live_Gifting_Access_Hardening.sql');
 const packageJson = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/ci.yml');
 
@@ -52,8 +52,8 @@ for (const [label, passed] of checks) {
 }
 
 const migrationFiles = readdirSync(resolve(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql'));
-assert(migrationFiles.includes('20261216051014_024_live_gifting_controls.sql'), 'migration 024 must be present');
-assert(migrationFiles.includes('20261216051030_027_live_gifting_access_hardening.sql'), 'migration 027 must be present');
+assert(migrationFiles.includes('024_Live_Gifting_Controls.sql'), 'migration 024 must be present');
+assert(migrationFiles.includes('027_Live_Gifting_Access_Hardening.sql'), 'migration 027 must be present');
 assert.equal(migrationFiles.filter((name) => /gifting_controls/i.test(name)).length, 1, 'gifting controls must have one dedicated migration');
 if (failed) process.exit(1);
 console.log('Verified ' + checks.length + ' gifting-control invariants and one dedicated migration.');
