@@ -8,15 +8,22 @@ const materializer = await readFile(join(root, 'scripts/materialize-supabase-mig
 const previewWorkflow = await readFile(join(root, '.github/workflows/supabase-preview-migrations.yml'), 'utf8')
 const deployWorkflow = await readFile(join(root, '.github/workflows/deploy.yml'), 'utf8')
 
-const migrationSection = config.match(/^\[db\.migrations\]\s*\n([\s\S]*?)(?=^\[|\s*$)/m)
-if (!migrationSection || !/^\s*enabled\s*=\s*false\s*$/m.test(migrationSection[1])) {
+const configLines = config.split(/\r?\n/)
+const migrationSectionStart = configLines.findIndex((line) => /^\s*\[db\.migrations\]\s*$/.test(line))
+const migrationSectionEnd = configLines.findIndex((line, index) =>
+  index > migrationSectionStart && /^\s*\[[^\]]+\]\s*$/.test(line)
+)
+const migrationSection = migrationSectionStart < 0
+  ? ''
+  : configLines.slice(migrationSectionStart + 1, migrationSectionEnd < 0 ? undefined : migrationSectionEnd).join('\n')
+if (migrationSectionStart < 0 || !/^\s*enabled\s*=\s*false\s*$/m.test(migrationSection)) {
   throw new Error('Supabase GitHub Branching migration processing must be disabled in the committed config.')
 }
 if (!materializer.includes('function enableStagedMigrations') || !materializer.includes('enabled = true')) {
   throw new Error('The temporary CLI materializer must explicitly re-enable migrations in its isolated config.')
 }
 if (!previewWorkflow.includes('api.supabase.com/v1/projects/') ||
-    !previewWorkflow.includes('supabase db push --remote=') ||
+    !previewWorkflow.includes('db push --remote=') ||
     !previewWorkflow.includes("preview_project_status === 'ACTIVE_HEALTHY'")) {
   throw new Error('Preview migration deployment must target only a healthy Supabase PR branch.')
 }

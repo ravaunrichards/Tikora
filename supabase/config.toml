@@ -83,7 +83,7 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.system-diagnostics]
-# Handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
+# The handler validates user JWTs itself; scheduled runs require the separate TIKORA_DIAGNOSTICS_CRON_TOKEN header.
 verify_jwt = false
 
 [functions.system-recovery]

@@ -154,15 +154,19 @@ jobs:
             printf '%s\n' "- Tested commit: ${TARGET_SHA}"
             printf '%s\n' "- Render: managed by each service's configured auto-deploy/checks policy; verify per-service status in Render deploy history."
             if [ "${SCOPE_DEPLOY}" = "true" ]; then
-              if [ "${SUPABASE_OUTCOME}" = "success" ]; then
-                printf '%s\n' '- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`.'
+              if [ "${DB_MIGRATIONS_OUTCOME}" = "success" ]; then
+                printf '%s\n' '- Supabase database: manifest-verified migrations applied through the isolated CLI workdir; post-push dry-run passed.'
               else
-                printf '%s\n' '- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`.'
+                printf '%s\n' '- Supabase database: **not deployed successfully** — inspect the migration release step and confirm SUPABASE_ACCESS_TOKEN is available.'
+              fi
+              if [ "${SUPABASE_OUTCOME}" = "success" ]; then
+                printf '%s\n' '- Supabase Edge Functions: deployed from `supabase/functions/deploy-manifest.json`.'
+              else
+                printf '%s\n' '- Supabase Edge Functions: **not deployed** — inspect the Supabase CLI/deploy step.'
               fi
             else
               printf '%s\n' '- Supabase: not run because no production runtime changes were detected.'
             fi
-            printf '%s\n' '- Database migrations: intentionally not auto-applied; production migration reconciliation remains a separate reviewed release task.'
             printf '%s\n' '- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles.'
           } >> "$GITHUB_STEP_SUMMARY"
 # Branch-alignment preflight is intentionally required before production deploys.

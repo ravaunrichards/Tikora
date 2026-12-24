@@ -98,9 +98,7 @@ jobs:
           }
 
           if (!branchSeen) {
-            fs.appendFileSync(output, 'available=false\n');
-            console.log('No Supabase preview branch was created for this pull request. The integration may be configured to create branches only when Supabase files change; no database target was modified.');
-            process.exit(0);
+            throw new Error('No Supabase preview branch was created for this pull request. Confirm Supabase GitHub Integration automatic branching is enabled and that SUPABASE_ACCESS_TOKEN is available to Actions.');
           }
 
           throw new Error('The Supabase preview branch was created but did not become ACTIVE_HEALTHY within 12 minutes.');
