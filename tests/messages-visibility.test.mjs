@@ -6,6 +6,7 @@ const css = readFileSync(new URL('../src/messages-premium.css', import.meta.url)
 const composer = readFileSync(new URL('../src/MessagesComposer.tsx', import.meta.url), 'utf8')
 const migration = readFileSync(new URL('../supabase/migrations/185_Direct_Message_Media_Type.sql', import.meta.url), 'utf8')
 const databaseTypes = readFileSync(new URL('../src/types/database.types.ts', import.meta.url), 'utf8')
+const apiServer = readFileSync(new URL('../infrastructure/rebuild-v2/src/server.js', import.meta.url), 'utf8')
 const inboxStart = app.indexOf('function renderInbox()')
 const inboxEnd = app.indexOf('async function openRelationshipList', inboxStart)
 assert.ok(inboxStart >= 0 && inboxEnd > inboxStart, 'Messages inbox renderer must remain present')
@@ -29,6 +30,8 @@ assert.match(composer, /MAX_ATTACHMENT_BYTES = 25 \* 1024 \* 1024/, 'Composer at
 assert.match(composer, /Shift \+ Enter/, 'Composer must expose the documented keyboard behavior')
 assert.match(migration, /add column if not exists media_type text/, 'The media MIME migration must be additive and forward-only')
 assert.match(databaseTypes, /media_type: string \| null/, 'Database types must include the persisted media MIME field')
+assert.match(apiServer, /media_path,media_type,created_at,read_at/, 'Messaging API must return persisted MIME metadata')
+assert.match(apiServer, /Unsupported message media type/, 'Messaging API must validate attachment MIME metadata')
 
 for (const selector of ['.inbox-layout', '.chat-preview.active', '.conversation-panel', '.messages-composer', '.message-media-preview']) {
   assert.ok(css.includes(selector), 'Missing premium Messages layout: ' + selector)
