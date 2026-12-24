@@ -3798,3 +3798,32 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .tikora-live-guest-expand { min-height: 32px; padding: 5px 8px; }
   .tikora-live-guest-stage.is-expanded { inset: 5px !important; padding: 8px; }
 }
+
+
+/* Fluid Panel: keep guest overlays in the upper-right and clear the host ribbon below. */
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid {
+  box-sizing: border-box;
+  padding: 10px 10px 16px;
+  gap: clamp(6px, .9vh, 10px);
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child,
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:first-child {
+  grid-area: 1 / 1 / 4 / 3;
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:nth-child(2),
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:nth-child(2) {
+  grid-area: 1 / 2 / 2 / 3;
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:nth-child(3),
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:nth-child(3) {
+  grid-area: 2 / 2 / 3 / 3;
+}
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > :nth-child(2),
+.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > :nth-child(3) {
+  z-index: 1;
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+}
