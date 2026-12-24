@@ -1615,14 +1615,19 @@ function App() {
       setOwnLikedPostsLoading(true)
       setOwnLikedPostsError('')
       try {
-        const { data, error } = await client.from('post_likes')
-          .select('created_at, posts!inner(id, author_id, body, topic, media_path, media_type, visibility, created_at, status)')
-          .eq('user_id', account.user.id)
-          .eq('posts.status', 'published')
-          .order('created_at', { ascending: false })
-          .limit(100)
-        if (error) throw error
-        const rows = (data ?? []) as unknown as Array<{ posts: { id: string; author_id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; visibility: 'public' | 'followers' | 'private'; created_at: string } | null }>
+        const rows: Array<{ posts: { id: string; author_id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; visibility: 'public' | 'followers' | 'private'; created_at: string } | null }> = []
+        for (let offset = 0; ; offset += 500) {
+          const page = await client.from('post_likes')
+            .select('created_at, posts!inner(id, author_id, body, topic, media_path, media_type, visibility, created_at, status)')
+            .eq('user_id', account.user.id)
+            .eq('posts.status', 'published')
+            .order('created_at', { ascending: false })
+            .range(offset, offset + 499)
+          if (page.error) throw page.error
+          const pageRows = (page.data ?? []) as unknown as typeof rows
+          rows.push(...pageRows)
+          if (pageRows.length < 500) break
+        }
         const liked = rows.map((row) => row.posts).filter((post): post is NonNullable<typeof post> => Boolean(post))
         if (!liked.length) {
           if (!cancelled) setOwnLikedPosts([])
@@ -7501,7 +7506,7 @@ function App() {
           {profileTab === 'Liked' && <div className="section-heading-row"><div><div className="eyebrow">YOUR ACTIVITY</div><h2>Liked moments</h2></div></div>}
           {profileTab === 'Liked' && ownLikedPostsLoading && <div className="studio-empty" role="status">Loading your liked posts…</div>}
           {profileTab === 'Liked' && ownLikedPostsError && <div className="studio-empty" role="alert">{ownLikedPostsError}</div>}
-          {visibleProfilePosts.length ? visibleProfilePosts.map(renderPost) : <div className="studio-empty">{profileTab === 'Private' ? 'Your private videos will appear here.' : profileTab === 'Reposts' ? 'Moments you repost will appear here.' : profileTab === 'Bookmarks' ? 'Your saved moments will appear here.' : profileTab === 'Liked' ? 'You have not liked any moments yet.' : 'You have not published any moments yet.'}</div>}
+          {visibleProfilePosts.length ? visibleProfilePosts.map(renderPost) : profileTab === 'Liked' && (ownLikedPostsLoading || ownLikedPostsError) ? null : <div className="studio-empty">{profileTab === 'Private' ? 'Your private videos will appear here.' : profileTab === 'Reposts' ? 'Moments you repost will appear here.' : profileTab === 'Bookmarks' ? 'Your saved moments will appear here.' : profileTab === 'Liked' ? 'You have not liked any moments yet.' : 'You have not published any moments yet.'}</div>}
         </section>
       </div>
     )
