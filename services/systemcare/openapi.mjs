@@ -21,6 +21,16 @@ export const openApiDocument = {
         },
       },
     },
+    '/ready': {
+      get: {
+        tags: ['Health'],
+        summary: 'Read SystemCare readiness (same configuration gate as /health)',
+        responses: {
+          '200': { description: 'Gateway is configured.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Health' } } } },
+          '503': { description: 'Required Supabase URL configuration is unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Health' } } } },
+        },
+      },
+    },
     '/api/diagnostics': {
       post: {
         tags: ['Diagnostics'],
