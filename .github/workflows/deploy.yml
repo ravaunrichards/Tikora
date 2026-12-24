@@ -125,21 +125,21 @@ jobs:
       - name: Deployment summary
         if: always()
         env:
-          TARGET_SHA: \${{ steps.target.outputs.sha }}
-          SCOPE_DEPLOY: \${{ steps.scope.outputs.deploy }}
-          SUPABASE_OUTCOME: \${{ steps.supabase-deploy.outcome }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+          SCOPE_DEPLOY: ${{ steps.scope.outputs.deploy }}
+          SUPABASE_OUTCOME: ${{ steps.supabase-deploy.outcome }}
         shell: bash
         run: |
           set -euo pipefail
           {
             printf '%s\n' '## Tikora production deployment' ''
-            printf '%s\n' "- Tested commit: \${TARGET_SHA}"
+            printf '%s\n' "- Tested commit: ${TARGET_SHA}"
             printf '%s\n' "- Render: managed by each service's configured auto-deploy/checks policy; verify per-service status in Render deploy history."
-            if [ "\${SCOPE_DEPLOY}" = "true" ]; then
-              if [ "\${SUPABASE_OUTCOME}" = "success" ]; then
-                printf '%s\n' '- Supabase: approved Edge Functions deployed from \`supabase/functions/deploy-manifest.json\`.'
+            if [ "${SCOPE_DEPLOY}" = "true" ]; then
+              if [ "${SUPABASE_OUTCOME}" = "success" ]; then
+                printf '%s\n' '- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`.'
               else
-                printf '%s\n' '- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure \`SUPABASE_ACCESS_TOKEN\`.'
+                printf '%s\n' '- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`.'
               fi
             else
               printf '%s\n' '- Supabase: not run because no production runtime changes were detected.'
