@@ -12,7 +12,17 @@ test('LIVE battles use a fixed five-minute duration without a host-facing durati
   assert.match(app, /p_duration_seconds:\s*300/)
   assert.doesNotMatch(app, /battleDurationSeconds|setBattleDurationSeconds/)
   assert.doesNotMatch(app, /aria-label="Battle duration"|<option value="180">3 min|<option value="600">10 min|<option value="900">15 min/)
-  assert.match(app, /aria-label="Battle type"/, 'Battle type remains independently selectable')
+  assert.match(app, /aria-label="Battle type"/, 'Battle type remains selectable in Co-Host setup')
+  const coHostModal = app.slice(app.indexOf('{coHostOpen &&'), app.indexOf('{commentsOpen &&'))
+  const roomControls = app.slice(app.indexOf('<div className="room-control-bar">'), app.indexOf('<aside className="room-chat">'))
+  assert.match(coHostModal, /LIVE battle match/)
+  assert.match(coHostModal, /Team Battle/)
+  assert.match(coHostModal, /Individual Battle/)
+  assert.match(coHostModal, /Start /)
+  assert.match(coHostModal, /battleType === 'team'/)
+  assert.match(coHostModal, /Match duration · 5 minutes/)
+  assert.doesNotMatch(roomControls, /room-battle-launch|Battle type|Start .* Battle/)
+  assert.match(app, /p_duration_seconds:\s*300/)
 })
 
 test('Multi-Guest stage exposes an accessible expand/collapse control', () => {
