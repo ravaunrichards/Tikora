@@ -52,6 +52,7 @@ import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
+import MessagesComposer from './MessagesComposer'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
@@ -170,7 +171,22 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
 }
 
 type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
-type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
+type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string; mediaUrl?: string; mediaType?: string }
+function getMessageMediaType(path: string | null | undefined): string | undefined {
+  const extension = path?.split('.').pop()?.toLowerCase()
+  if (!extension) return undefined
+  if (['jpg', 'jpeg'].includes(extension)) return 'image/jpeg'
+  if (extension === 'png') return 'image/png'
+  if (extension === 'webp') return 'image/webp'
+  if (extension === 'gif') return 'image/gif'
+  if (extension === 'mp4') return 'video/mp4'
+  if (extension === 'webm') return 'video/webm'
+  if (['mp3', 'mpeg'].includes(extension)) return 'audio/mpeg'
+  if (['m4a', 'aac'].includes(extension)) return 'audio/mp4'
+  if (extension === 'wav') return 'audio/wav'
+  if (extension === 'ogg') return 'audio/ogg'
+  return 'application/octet-stream'
+}
 type Participant = {
   id: string
   name: string
@@ -1353,15 +1369,23 @@ function App() {
     ).then((rows) => {
       if (cancelled) return
       const ordered = [...rows].reverse()
-      setChatThreads((current) => ({
-        ...current,
-        [activeChat]: ordered.map((message) => ({
+      const mapped = await Promise.all(ordered.map(async (message) => {
+        let mediaUrl: string | undefined
+        if (message.media_path && supabase) {
+          const signed = await supabase.storage.from('tikora-media').createSignedUrl(message.media_path, 3600)
+          if (!signed.error) mediaUrl = signed.data.signedUrl
+        }
+        return {
           id: message.id,
-          sender: message.sender_id === session.user.id ? 'you' : 'them',
-          text: message.body || (message.media_path ? '📎 Attachment' : ''),
+          sender: message.sender_id === session.user.id ? 'you' as const : 'them' as const,
+          text: message.body || '',
           time: new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-        })),
+          attachmentName: message.media_path ? message.media_path.split('/').pop() || 'Attachment' : undefined,
+          mediaUrl,
+          mediaType: getMessageMediaType(message.media_path),
+        }
       }))
+      if (!cancelled) setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
       const unread = rows.filter((message) => message.recipient_id === session.user.id && !message.read_at)
       void Promise.all(unread.map((message) => tikoraApi('/v1/messaging/messages/' + message.id + '/read', { method: 'PATCH' }))).catch(() => undefined)
     }).catch(() => undefined)
@@ -2969,9 +2993,9 @@ function App() {
     let cancelled = false
     async function loadDirectMessages() {
       const [sent, received] = await Promise.all([
-        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, created_at, read_at')
           .eq('sender_id', userSession.user.id).eq('recipient_id', activeChat).order('created_at', { ascending: true }).limit(200),
-        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, created_at, read_at')
           .eq('sender_id', activeChat).eq('recipient_id', userSession.user.id).order('created_at', { ascending: true }).limit(200),
       ])
       if (cancelled) return
@@ -2980,11 +3004,21 @@ function App() {
         return
       }
       const rows = [...(sent.data ?? []), ...(received.data ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
-      const mapped: ChatMessage[] = rows.map((row) => ({
-        id: row.id,
-        sender: row.sender_id === userSession.user.id ? 'you' : 'them',
-        text: row.body,
-        time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      const mapped: ChatMessage[] = await Promise.all(rows.map(async (row) => {
+        let mediaUrl: string | undefined
+        if (row.media_path) {
+          const signed = await apiClient.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
+          if (!signed.error) mediaUrl = signed.data.signedUrl
+        }
+        return {
+          id: row.id,
+          sender: row.sender_id === userSession.user.id ? 'you' as const : 'them' as const,
+          text: row.body || '',
+          time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          attachmentName: row.media_path ? row.media_path.split('/').pop() || 'Attachment' : undefined,
+          mediaUrl,
+          mediaType: getMessageMediaType(row.media_path),
+        }
       }))
       setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
       const unreadIds = rows.filter((row) => row.recipient_id === userSession.user.id && !row.read_at).map((row) => row.id)
@@ -5820,10 +5854,9 @@ function App() {
     notify('Report submitted. Tikora moderation can review it.')
   }
 
-  async function sendChatMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!chatDraft.trim()) return
-    const body = chatDraft.trim()
+  async function sendChatMessage(messageBody: string) {
+    if (!messageBody.trim()) return
+    const body = messageBody.trim()
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
       try {
         const data = import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL
@@ -5869,6 +5902,63 @@ function App() {
     }
     notify('Sign in and connect to Tikora messaging before sending a direct message.')
     return
+  }
+
+  async function sendChatAttachment(file: File) {
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
+      throw new Error('Sign in and open a registered Tikora conversation before sending media.')
+    }
+    if (!file.size || file.size > 25 * 1024 * 1024) throw new Error('Attachments must be between 1 byte and 25 MB.')
+    const allowedTypes = new Set([
+      'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+      'video/mp4', 'video/webm',
+      'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/m4a',
+      'audio/aac', 'audio/x-aac', 'audio/wav', 'audio/x-wav', 'audio/wave',
+      'audio/ogg', 'audio/webm',
+    ])
+    if (!allowedTypes.has(file.type)) throw new Error('Choose a supported image, video or audio file.')
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-90) || 'attachment'
+    const path = 'messages/' + session.user.id + '/' + crypto.randomUUID() + '-' + safeName
+    const storage = supabase.storage.from('tikora-media')
+    const upload = await storage.upload(path, file, { contentType: file.type, upsert: false })
+    if (upload.error) throw new Error('Attachment upload failed: ' + upload.error.message)
+    try {
+      const inserted = await supabase.from('dm_messages').insert({
+        sender_id: session.user.id,
+        recipient_id: activeChat,
+        body: '',
+        media_path: path,
+      }).select('id, created_at').single()
+      if (inserted.error) throw inserted.error
+      const signed = await storage.createSignedUrl(path, 3600)
+      const message: ChatMessage = {
+        id: inserted.data.id,
+        sender: 'you',
+        text: '',
+        time: new Date(inserted.data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        attachmentName: file.name,
+        mediaUrl: signed.error ? undefined : signed.data.signedUrl,
+        mediaType: file.type,
+      }
+      setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+      setRemoteConversations((current) => {
+        const existing = current.find((conversation) => conversation.peer_id === activeChat)
+        const peerProfile = existing?.peer_profile ?? (publicCreatorProfile?.id === activeChat
+          ? { username: publicCreatorProfile.username, display_name: publicCreatorProfile.displayName, avatar_url: publicCreatorProfile.avatarUrl || null }
+          : null)
+        const next = {
+          peer_id: activeChat,
+          peer_profile: peerProfile,
+          last_message: { body: '', media_path: path, created_at: inserted.data.created_at },
+          unread_count: 0,
+          updated_at: inserted.data.created_at,
+        }
+        return [next, ...current.filter((conversation) => conversation.peer_id !== activeChat)]
+      })
+    } catch (error) {
+      await storage.remove([path]).catch(() => undefined)
+      throw new Error('Attachment could not be saved as a message: ' + (error instanceof Error ? error.message : 'Please try again.'))
+    }
   }
 
   function openStudio() {
@@ -7244,13 +7334,23 @@ function App() {
             />
             <div className="conversation-body">
               <div className="conversation-date">CONVERSATION</div>
-              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received') + ' bubble-' + (chatPreferences[selected.id]?.bubbleStyle ?? 'classic')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
+              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received') + ' bubble-' + (chatPreferences[selected.id]?.bubbleStyle ?? 'classic')} key={message.id}>
+                {message.text && <div className="message-bubble-text">{message.text}</div>}
+                {message.mediaUrl && message.mediaType?.startsWith('image/') && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-media-preview" src={message.mediaUrl} alt={message.attachmentName || 'Message attachment'} loading="lazy" /></a>}
+                {message.mediaUrl && message.mediaType?.startsWith('video/') && <video className="message-media-preview" src={message.mediaUrl} controls preload="metadata" />}
+                {message.mediaUrl && message.mediaType?.startsWith('audio/') && <audio className="message-audio-preview" src={message.mediaUrl} controls preload="metadata" />}
+                {message.attachmentName && !message.mediaUrl && <span className="message-attachment-unavailable">{message.attachmentName}</span>}
+                <span>{message.time}</span>
+              </div>)}
               {!thread.length && <div className="studio-empty">Say hello and start a conversation.</div>}
             </div>
-            <form className="message-compose" onSubmit={sendChatMessage}>
-              <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} placeholder="Write a message..." />
-              <button type="submit" aria-label="Send message" disabled={!chatDraft.trim()}>➤</button>
-            </form>
+            <MessagesComposer
+              draft={chatDraft}
+              onDraftChange={setChatDraft}
+              onSendText={sendChatMessage}
+              onSendAttachment={sendChatAttachment}
+              disabled={!session || !supabase || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id)}
+            />
           </section>}
         </div>
       </div>
