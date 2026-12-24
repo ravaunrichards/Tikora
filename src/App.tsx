@@ -1402,6 +1402,9 @@ function App() {
   const [publicCreatorPosts, setPublicCreatorPosts] = useState<PublicProfilePost[]>([])
   const [publicCreatorReposts, setPublicCreatorReposts] = useState<PublicProfilePost[]>([])
   const [publicCreatorLikedPosts, setPublicCreatorLikedPosts] = useState<PublicProfilePost[]>([])
+  const [ownLikedPosts, setOwnLikedPosts] = useState<FeedPost[]>([])
+  const [ownLikedPostsLoading, setOwnLikedPostsLoading] = useState(false)
+  const [ownLikedPostsError, setOwnLikedPostsError] = useState('')
   const [publicCreatorSocialContentError, setPublicCreatorSocialContentError] = useState('')
   const [publicProfileTab, setPublicProfileTab] = useState<'Posts' | 'Videos' | 'Photos' | 'Reposts' | 'Likes'>('Posts')
   const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
@@ -1597,6 +1600,77 @@ function App() {
     setLiveMilestones([])
     setSentComments([])
   }, [session?.user.id, demoMode])
+
+  useEffect(() => {
+    const client = supabase
+    const account = session
+    if (!client || !account) {
+      setOwnLikedPosts([])
+      setOwnLikedPostsLoading(false)
+      setOwnLikedPostsError('')
+      return
+    }
+    let cancelled = false
+    async function loadOwnLikedPosts() {
+      setOwnLikedPostsLoading(true)
+      setOwnLikedPostsError('')
+      try {
+        const { data, error } = await client.from('post_likes')
+          .select('created_at, posts!inner(id, author_id, body, topic, media_path, media_type, visibility, created_at, status)')
+          .eq('user_id', account.user.id)
+          .eq('posts.status', 'published')
+          .order('created_at', { ascending: false })
+          .limit(100)
+        if (error) throw error
+        const rows = (data ?? []) as unknown as Array<{ posts: { id: string; author_id: string; body: string; topic: string | null; media_path: string | null; media_type: string | null; visibility: 'public' | 'followers' | 'private'; created_at: string } | null }>
+        const liked = rows.map((row) => row.posts).filter((post): post is NonNullable<typeof post> => Boolean(post))
+        if (!liked.length) {
+          if (!cancelled) setOwnLikedPosts([])
+          return
+        }
+        const postIds = liked.map((post) => post.id)
+        const [{ data: likeRows, error: likeError }, { data: commentRows, error: commentError }] = await Promise.all([
+          client.from('post_likes').select('post_id').in('post_id', postIds),
+          client.from('comments').select('post_id').in('post_id', postIds),
+        ])
+        if (likeError) throw likeError
+        if (commentError) throw commentError
+        const mediaUrls = await Promise.all(liked.map(async (post) => {
+          if (!post.media_path) return ''
+          try { return await getTikoraSignedMediaUrl(client, post.media_path) }
+          catch { return '' }
+        }))
+        const likeCounts = new Map<string, number>()
+        for (const row of likeRows ?? []) likeCounts.set(row.post_id, (likeCounts.get(row.post_id) ?? 0) + 1)
+        const commentCounts = new Map<string, number>()
+        for (const row of commentRows ?? []) commentCounts.set(row.post_id, (commentCounts.get(row.post_id) ?? 0) + 1)
+        const mapped: FeedPost[] = liked.map((post, index) => ({
+          id: post.id,
+          creatorId: post.author_id === account.user.id ? 'you' : post.author_id,
+          caption: post.body,
+          topic: post.topic || 'Community',
+          art: 'art-orbit',
+          likes: likeCounts.get(post.id) ?? 0,
+          comments: commentCounts.get(post.id) ?? 0,
+          time: new Date(post.created_at).toLocaleString(),
+          visibility: post.visibility,
+          ...(mediaUrls[index] ? { mediaUrl: mediaUrls[index], mediaType: post.media_type === 'video' ? 'video' as const : 'image' as const } : {}),
+          reposts: 0,
+          shares: 0,
+        }))
+        if (!cancelled) setOwnLikedPosts(mapped)
+      } catch (error) {
+        if (!cancelled) {
+          setOwnLikedPosts([])
+          setOwnLikedPostsError(error instanceof Error ? error.message : 'Your liked posts could not be loaded.')
+        }
+      } finally {
+        if (!cancelled) setOwnLikedPostsLoading(false)
+      }
+    }
+    void loadOwnLikedPosts()
+    return () => { cancelled = true }
+  }, [session?.user.id])
 
   useEffect(() => {
     const client = supabase
@@ -7338,7 +7412,7 @@ function App() {
       profileTab === 'Private' ? myPosts.filter((post) => post.visibility === 'private') :
       profileTab === 'Reposts' ? posts.filter((post) => repostedPosts.includes(post.id)) :
       profileTab === 'Bookmarks' ? posts.filter((post) => bookmarkedPosts.includes(post.id)) :
-      profileTab === 'Liked' ? posts.filter((post) => likedPosts.includes(post.id)) :
+      profileTab === 'Liked' ? ownLikedPosts :
       []
     return (
       <div className="page-stack">
@@ -7370,10 +7444,12 @@ function App() {
           <div className="profile-main">
             <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /></div>
             <div className="profile-name"><h2>{profileDisplayName} <VerifiedCreatorMark userId={session?.user.id ?? null} /></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
-            <div className="profile-stats profile-stats-five"><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Following', profileDisplayName)}><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></button><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Followers', profileDisplayName)}><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></button><div><strong>0</strong><span>Friends</span></div><button type="button" className="profile-stat-button" onClick={() => setRelationshipList({ title: 'Subscribers · ' + profileDisplayName, profiles: [], loading: false, error: '' })}><strong>0</strong><span>Subscribers</span></button><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
+            <div className="profile-stats profile-stats-five"><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Following', profileDisplayName)}><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></button><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Followers', profileDisplayName)}><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></button><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Friends', profileDisplayName)}><strong>{friendCreatorIds.length.toLocaleString()}</strong><span>Friends</span></button><button type="button" className="profile-stat-button" onClick={() => setRelationshipList({ title: 'Subscribers · ' + profileDisplayName, profiles: [], loading: false, error: '' })}><strong>0</strong><span>Subscribers</span></button><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
           </div>
         </section>
         {renderRelationshipListDialog()}
+        {profileTab === 'Liked' && ownLikedPostsLoading && <div className="studio-empty" role="status">Loading your liked posts…</div>}
+        {profileTab === 'Liked' && ownLikedPostsError && <div className="studio-empty" role="alert">{ownLikedPostsError}</div>}
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
             <div className="eyebrow">GIFTER PROGRESSION</div>
