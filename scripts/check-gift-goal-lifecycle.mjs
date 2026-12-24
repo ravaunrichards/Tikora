@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const migration = readFileSync(
-  new URL('../supabase/migrations/20261216051011_022_live_goal_lifecycle_realtime.sql', import.meta.url),
+  new URL('../supabase/migrations/022_Live_Goal_Lifecycle_Realtime.sql', import.meta.url),
   'utf8',
 );
 const activityMigration = readFileSync(
-  new URL('../supabase/migrations/20261216051013_023_live_viewer_like_goal_progress.sql', import.meta.url),
+  new URL('../supabase/migrations/023_Live_Viewer_Like_Goal_Progress.sql', import.meta.url),
   'utf8',
 );
 

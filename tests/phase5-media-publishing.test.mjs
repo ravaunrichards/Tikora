@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const component = await readFile('src/MediaPublishingStudio.tsx', 'utf8')
-const migration = await readFile('supabase/migrations/20261220231209_091_media_publishing.sql', 'utf8')
+const migration = await readFile('supabase/migrations/091_Media_Publishing.sql', 'utf8')
 const app = await readFile('src/App.tsx', 'utf8')
 
 for (const snippet of [

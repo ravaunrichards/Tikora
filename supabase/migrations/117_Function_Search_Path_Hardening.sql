@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 105_Function_Search_Path_Hardening.sql (Supabase version 20261221002524).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: 857de0b8f5fc7f05117096705ec60855920c5548.

@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 106_Private_Battle_Invitations.sql (Supabase version 20261221002623).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: d2b070d2416256425ec57bc8ac3d70b34b345efc.

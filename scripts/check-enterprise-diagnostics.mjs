@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const migration = readFileSync('supabase/migrations/20261222110000_152_enterprise_autonomous_diagnostics.sql', 'utf8')
+const migration = readFileSync('supabase/migrations/152_Enterprise_Autonomous_Diagnostics.sql', 'utf8')
 const edge = readFileSync('supabase/functions/system-diagnostics/index.ts', 'utf8')
 const client = readFileSync('src/lib/system-diagnostics.ts', 'utf8')
 const livekit = readFileSync('src/lib/livekit.ts', 'utf8')

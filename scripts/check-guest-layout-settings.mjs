@@ -5,11 +5,11 @@ const [app, stage, data, referenceCapacityMigration, correctionMigration, css, u
   readFile('src/App.tsx', 'utf8'),
   readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
-  readFile('supabase/migrations/20261219071347_057_multi_guest_reference_layout_capacities.sql', 'utf8'),
-  readFile('supabase/migrations/20261219093848_071_correct_roundtable_one_guest_seat_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/057_Multi_Guest_Reference_Layout_Capacities.sql', 'utf8'),
+  readFile('supabase/migrations/071_Correct_Roundtable_One_Guest_Seat_Capacity.sql', 'utf8'),
   readFile('src/styles.css', 'utf8'),
-  readFile('supabase/migrations/20261219080152_058_unify_guest_stage_host_seats.sql', 'utf8'),
-  readFile('supabase/migrations/20261220235900_098_independent_cohost_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/058_Unify_Guest_Stage_Host_Seats.sql', 'utf8'),
+  readFile('supabase/migrations/098_Independent_Cohost_Capacity.sql', 'utf8'),
 ])
 
 assert.ok(app.includes('multiGuestEnabled={multiGuestEnabled}'), 'The new stage must receive Multi-Guest enablement')

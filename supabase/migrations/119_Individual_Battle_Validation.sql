@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 107_Individual_Battle_Validation.sql (Supabase version 20261221002725).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: fe87784176ddbda426e2d6c59664df16845c8a3e.

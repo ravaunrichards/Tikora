@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
 const data = await readFile('src/data.ts', 'utf8')
-const migration = await readFile('supabase/migrations/20261216051028_026_post_audio_soundtracks.sql', 'utf8')
+const migration = await readFile('supabase/migrations/026_Post_Audio_Soundtracks.sql', 'utf8')
 const packageJson = JSON.parse(await readFile('package.json', 'utf8'))
 const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
 

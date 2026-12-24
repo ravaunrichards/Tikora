@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 141_Payment_Merchant_Admin_Settings.sql (Supabase version 20261221210309).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: 791c5667b1b4d45a04a8a5978dde59b3616f8521.

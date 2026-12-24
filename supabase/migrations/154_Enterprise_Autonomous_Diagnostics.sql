@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 152_Enterprise_Autonomous_Diagnostics.sql (Supabase version 20261222110000).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: 40325ce4e9f3d5c7ec6e897d57bb4fa78b2e7c2f.

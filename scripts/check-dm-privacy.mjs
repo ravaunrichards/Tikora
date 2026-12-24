@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const [privacyMigration, preferencesMigration, socialMigration] = await Promise.all([
-  readFile(new URL('../supabase/migrations/20261220083507_085_enforce_dm_message_privacy.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261218074125_046_account_preferences.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261218074029_045_social_graph_and_profile_appearance.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/085_Enforce_DM_Message_Privacy.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/046_Account_Preferences.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/045_Social_Graph_And_Profile_Appearance.sql', import.meta.url), 'utf8'),
 ])
 
 assert.match(preferencesMigration, /direct_message_policy text not null default 'Followers'/, 'Missing preferences must use the documented Followers default')

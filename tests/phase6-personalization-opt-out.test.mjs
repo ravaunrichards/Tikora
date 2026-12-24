@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const migrationPath = new URL('../supabase/migrations/20261223173300_173_respect_for_you_personalization_opt_out.sql', import.meta.url)
-const sourcePath = new URL('../supabase/migrations/20261220233300_094_engagement_integrity.sql', import.meta.url)
+const migrationPath = new URL('../supabase/migrations/173_Respect_For_You_Personalization_Opt_Out.sql', import.meta.url)
+const sourcePath = new URL('../supabase/migrations/094_Engagement_Integrity.sql', import.meta.url)
 
 const migration = await readFile(migrationPath, 'utf8')
 const previous = await readFile(sourcePath, 'utf8')

@@ -5,9 +5,9 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const admin = read('src/AdminCentre.tsx')
 const verification = read('src/VerificationAdmin.tsx')
 const css = read('src/verification-admin.css')
-const migration = read('supabase/migrations/20261219090347_064_restore_admin_search_verification_accounts.sql')
-const cleanupMigration = read('supabase/migrations/20261219091209_066_remove_obsolete_verification_search_rpc_overload.sql')
-const workflowMigration = read('supabase/migrations/20261219091159_065_repair_tikora_admin_verification_workflow_contracts.sql')
+const migration = read('supabase/migrations/064_Restore_Admin_Search_Verification_Accounts.sql')
+const cleanupMigration = read('supabase/migrations/066_Remove_Obsolete_Verification_Search_RPC_Overload.sql')
+const workflowMigration = read('supabase/migrations/065_Repair_Tikora_Admin_Verification_Workflow_Contracts.sql')
 
 assert.match(admin, /id: 'verification', label: 'Verification Accounts/)
 assert.match(admin, /tab === 'verification' && <VerificationAdmin/)

@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const root = process.cwd()
-const migration = await readFile(join(root, 'supabase/migrations/20261216051037_031_platform_account_moderation.sql'), 'utf8')
-const lifecycle = await readFile(join(root, 'supabase/migrations/20261216051025_025_video_gifts_verification_account_lifecycle.sql'), 'utf8')
-const rankings = await readFile(join(root, 'supabase/migrations/20261216051006_020_daily_creator_rankings_popular_live.sql'), 'utf8')
+const migration = await readFile(join(root, 'supabase/migrations/031_Platform_Account_Moderation.sql'), 'utf8')
+const lifecycle = await readFile(join(root, 'supabase/migrations/025_Video_Gifts_Verification_Account_Lifecycle.sql'), 'utf8')
+const rankings = await readFile(join(root, 'supabase/migrations/020_Daily_Creator_Rankings_Popular_Live.sql'), 'utf8')
 
 assert.match(migration, /status in \('active', 'deactivated', 'banned'\)/)
 assert.match(migration, /banned_at timestamptz/)

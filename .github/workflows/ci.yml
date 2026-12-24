@@ -107,13 +107,14 @@ jobs:
           config_path.write_text(config, encoding="utf-8")
           print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}")
           PY
-          supabase start
-          supabase db reset
-          supabase test db
+          node scripts/materialize-supabase-migrations.mjs --out "$RUNNER_TEMP/tikora-supabase-project"
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" start
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" db reset
+          supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" test db
 
       - name: Stop local Supabase stack
         if: always()
-        run: timeout 60s supabase stop --no-backup || true
+        run: timeout 60s supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" stop --no-backup || true
 
       - name: Validate unique sequential Supabase migrations
         run: npm run check:migrations

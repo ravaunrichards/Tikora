@@ -6,7 +6,7 @@ const centre = read('src/AccountCenter.tsx')
 const app = read('src/App.tsx')
 const styles = read('src/account-center.css')
 const payments = read('docs/PAYMENTS.md')
-const analyticsMigration = read('supabase/migrations/20261223173600_176_creator_analytics_reporting.sql')
+const analyticsMigration = read('supabase/migrations/176_Creator_Analytics_Reporting.sql')
 const analyticsSecurityTest = read('supabase/tests/phase_11_creator_analytics_security.sql')
 const databaseTypes = read('src/types/database.types.ts')
 

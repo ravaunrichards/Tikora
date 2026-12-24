@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 103_Battle_Write_Protection.sql (Supabase version 20261221002312).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: 34d882f1873ca28864856b4abe11a6f0ffe1ddcd.
