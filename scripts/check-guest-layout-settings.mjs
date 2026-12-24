@@ -110,4 +110,19 @@ assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fixed
 assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }'), 'Mobile breakpoints must not replace the explicit Roundtable 1 reference rows')
 
 
+assert.ok(app.includes("const [guestStageExpanded, setGuestStageExpanded] = useState(false)"), 'The expanded LIVE workspace state must be owned by the room UI')
+assert.ok(app.includes("guestStageExpanded ? ' is-guest-stage-expanded' : ''"), 'Expansion must resize the complete LIVE workspace')
+assert.ok(app.includes('guestStageExpanded={guestStageExpanded}') && app.includes('onToggleGuestStageExpanded='), 'The guest-stage expand control must toggle the room workspace')
+assert.ok(app.includes('<aside className="room-chat">') && app.includes('<div className="room-control-bar">'), 'Expanded workspace must retain the existing live chat and creator controls')
+assert.ok(stage.includes('guestStageExpanded: boolean') && stage.includes('onToggleGuestStageExpanded: () => void'), 'Guest stage expansion must be controlled by the room workspace')
+assert.ok(stage.includes('onClick={onToggleGuestStageExpanded}') && stage.includes('Collapse full LIVE workspace'), 'Expand/collapse must expose the full LIVE workspace')
+assert.ok(!stage.includes("guestStageExpanded ? ' is-expanded' : ''"), 'The guest-seat stage must not open a detached full-screen overlay')
+const premiumRoundSeatCss = css.slice(css.lastIndexOf('/* Premium Audio-Only Round Seat:'))
+assert.ok(premiumRoundSeatCss.includes('aspect-ratio: 1 / 1') && premiumRoundSeatCss.includes('max-width: 100%') && premiumRoundSeatCss.includes('max-height: 100%'), 'Round seats must size to their available reference cells without the former fixed 148px cap')
+assert.ok(premiumRoundSeatCss.includes('is-audio-round-seats[data-layout="Fluid Panel"]') && premiumRoundSeatCss.includes('grid-area: 1 / 1 / 3 / 2;') && premiumRoundSeatCss.includes('grid-area: 2 / 2 / 3 / 3;'), 'Round Seat Fluid Panel must use a non-overlapping circular composition')
+assert.ok(!premiumRoundSeatCss.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid {'), 'Round Seat must not globally replace the selected reference layout')
+assert.ok(premiumRoundSeatCss.includes('.room-workspace.is-guest-stage-expanded {') && premiumRoundSeatCss.includes('grid-template-columns: minmax(0, 1fr) minmax(280px'), 'Expanded desktop LIVE must dedicate space to the stage and a persistent chat panel')
+assert.ok(premiumRoundSeatCss.includes('.room-workspace.is-guest-stage-expanded .room-control-bar') && premiumRoundSeatCss.includes('.room-workspace.is-guest-stage-expanded > .room-chat'), 'Expanded LIVE must keep creator controls and chat inside the usable viewport')
+assert.ok(premiumRoundSeatCss.includes('grid-template-rows: minmax(0, 1fr) minmax(118px, 24dvh)') && premiumRoundSeatCss.includes('overflow-x: auto;'), 'Expanded mobile LIVE must retain a visible chat region and reachable compact controls')
+
 console.log('Independent Co-Host publishing and host-inclusive Multi-Guest seat limits, reference counts and responsive geometry passed.')
