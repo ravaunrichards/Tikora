@@ -20,7 +20,9 @@ assert.ok(stage.includes('guest-seat-empty') && stage.includes('onInviteGuest'),
 assert.ok(stage.includes("const guests = participants.filter((participant) => participant.role === 'Guest' && participant.initials !== '+')") && !stage.includes('...coHosts,'), 'The Multi-Guest grid must contain guests without placing Co-Hosts into guest seats')
 assert.ok(stage.includes('seatCapacity - (coHostSessionActive ? 1 : 0)'), 'The primary host seat must remain reserved when Co-Hosts occupy their own stage')
 assert.ok(app.includes('Total seats (host included)'), 'Per-layout settings must label the total seats, including the host')
-assert.ok(!app.includes('multi-guest-audio-stage'), 'Audio-only mode must not replace the reference grid with a separate circular stage')
+assert.ok(app.includes("circularAudioSeats={activeRoom.mode === 'Audio only' && guestLayoutSettings[layout].circularAudioSeats}"), 'Audio-only circular-seat preference must reach the live stage')
+assert.ok(stage.includes('is-audio-round-seats') && stage.includes('data-audio-round-seats'), 'Audio-only stage must expose the selected round-seat mode')
+assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%'), 'Audio-only round seats must render circular guest and invite seats while preserving the grid fallback')
 
 for (const layout of ['Side by Side','Fixed Grid','Fluid Grid','Fixed Panel','Fluid Panel','Full Screen','Roundtable 1','Roundtable 2','Spotlight']) {
   assert.ok(css.includes('.tikora-live-guest-stage[data-layout=\"' + layout + '\"] .tikora-live-guest-grid'), 'Missing new reference grid styling for ' + layout)
