@@ -1367,7 +1367,7 @@ function App() {
     }).catch(() => undefined)
     void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; media_type?: string | null; created_at: string; read_at: string | null }>>(
       '/v1/messaging/conversations/' + activeChat + '/messages?limit=50',
-    ).then((rows) => {
+    ).then(async (rows) => {
       if (cancelled) return
       const ordered = [...rows].reverse()
       const mapped = await Promise.all(ordered.map(async (message) => {
