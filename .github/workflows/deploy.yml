@@ -81,7 +81,7 @@ jobs:
           while IFS= read -r path; do
             [ -n "$path" ] || continue
             case "$path" in
-              docs/*|*.md|scripts/check-*.mjs|.github/workflows/*|supabase/functions/deploy-manifest.json) continue ;;
+              docs/*|*.md|scripts/check-*.mjs|tests/*|.github/workflows/*|supabase/functions/deploy-manifest.json) continue ;;
               *) DEPLOY=true; break ;;
             esac
           done < <(git diff --name-only "$TARGET_SHA^" "$TARGET_SHA")
