@@ -3609,6 +3609,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   overflow: hidden;
 }
 .tikora-live-stage .tikora-live-video-placeholder {
+  min-height: 0;
   gap: clamp(2px, .5vh, 6px);
   padding: 3px;
 }
