@@ -229,7 +229,7 @@ export default function TikoraLiveVideoStage({
             <button
               type="button"
               className="tikora-live-guest-expand"
-              aria-label={guestStageExpanded ? 'Collapse full LIVE workspace' : 'Expand full LIVE workspace'}
+              aria-label={guestStageExpanded ? 'Collapse guest layout and full LIVE workspace' : 'Expand guest layout and full LIVE workspace'}
               aria-expanded={guestStageExpanded}
               title={guestStageExpanded ? 'Collapse full LIVE workspace' : 'Expand full LIVE workspace'}
               onClick={onToggleGuestStageExpanded}
