@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs'
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const stage = readFileSync(new URL('../src/TikoraLiveVideoStage.tsx', import.meta.url), 'utf8')
+const livekit = readFileSync(new URL('../src/lib/livekit.ts', import.meta.url), 'utf8')
+const token = readFileSync(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8')
+const manager = readFileSync(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8')
+const cleanup = readFileSync(new URL('../supabase/functions/cleanup-stale-live-rooms/index.ts', import.meta.url), 'utf8')
+const moderationPanel = readFileSync(new URL('../src/LiveViewerModerationPanel.tsx', import.meta.url), 'utf8')
 
 test('unexpected terminal LiveKit disconnect starts bounded automatic recovery', () => {
   assert.match(app, /const onDisconnected = \(reason\?: unknown\) =>/)
@@ -61,4 +66,41 @@ test('host stage renders local LiveKit participant before backend roster hydrati
 test('LIVE video stage errors show a visible fallback instead of a blank screen', () => {
   assert.match(app, /LIVE video could not be displayed/)
   assert.doesNotMatch(app, /screen="LIVE video stage"[\s\S]{0,180}fallback=\{null\}/)
+})
+
+test('each LIVE client connection requests a fresh connection identifier', () => {
+  assert.match(livekit, /const connectionId = crypto\.randomUUID\(\)/)
+  assert.match(livekit, /body: \{ roomName, canPublish, connectionId \}/)
+})
+
+test('broadcast tokens use unique media identities but preserve stable account metadata', () => {
+  assert.match(token, /connectionId\?: string/)
+  assert.match(token, /const connectionId = body\.connectionId\?\.trim\(\) \|\| crypto\.randomUUID\(\)/)
+  assert.match(token, /const participantIdentity = authData\.user\.id \+ '-' \+ connectionId/)
+  assert.match(token, /identity: participantIdentity/)
+  assert.match(token, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId \}\)/)
+  const callToken = token.slice(token.indexOf('if (callId)'), token.indexOf('const roomName'))
+  assert.match(callToken, /identity: authData\.user\.id/, 'Direct-call identities must remain unchanged.')
+})
+
+test('LIVE stage and viewer moderation resolve stable account IDs from participant metadata', () => {
+  assert.match(livekit, /export function getTikoraLiveParticipantUserId/)
+  assert.match(livekit, /export function findTikoraLiveRemoteParticipant/)
+  assert.match(stage, /findTikoraLiveRemoteParticipant\(room, identity\)/)
+  assert.match(moderationPanel, /getTikoraLiveParticipantUserId\(participant\)/)
+  assert.match(moderationPanel, /viewersByUserId/)
+  assert.match(stage, /participant\.id !== localIdentity/)
+})
+
+test('viewer and co-host removal disconnect every media session for the stable account', () => {
+  assert.match(manager, /function participantUserId\(/)
+  assert.match(manager, /viewerSessions = connected\.filter\(\(participant\) => participantUserId\(participant\) === participantIdentity\)/)
+  assert.match(manager, /viewerSessions\.map\(\(participant\) =>/)
+  assert.match(manager, /participantSessions = connected\.filter\(\(participant\) => participantUserId\(participant\) === participantIdentity\)/)
+  assert.match(manager, /participantSessions\.map\(\(participant\) =>/)
+})
+
+test('stale LIVE-room cleanup recognizes host sessions through stable account metadata', () => {
+  assert.match(cleanup, /function participantUserId\(/)
+  assert.match(cleanup, /participantUserId\(participant\) === room\.host_id/)
 })
