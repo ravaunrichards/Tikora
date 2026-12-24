@@ -89,7 +89,7 @@
     "check:supabase-migration-bridge": "node scripts/check-supabase-migration-bridge.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.1",
+    "@supabase/supabase-js": "2.121.0",
     "livekit-client": "2.26.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
