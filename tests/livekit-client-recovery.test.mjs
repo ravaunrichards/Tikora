@@ -116,3 +116,8 @@ test('LiveKit signaling and network quality transitions are captured for timeout
   assert.match(livekit, /'signal_connected'/)
   assert.match(livekit, /'connection_quality_changed'/)
 })
+
+test('Multi-Guest stage uses the unique local media identity for the local tile', () => {
+  const guestTile = stage.slice(stage.indexOf('orderedGuestStage.map'), stage.indexOf('</div>', stage.indexOf('orderedGuestStage.map')))
+  assert.match(guestTile, /local=\{participant\.id === resolvedLocalIdentity\}/)
+})
