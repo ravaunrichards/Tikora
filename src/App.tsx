@@ -1269,6 +1269,7 @@ function App() {
   const [callRequest, setCallRequest] = useState<{ id: string; peerId: string; callType: 'audio' | 'video' } | null>(null)
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread'>('all')
   const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
   const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
@@ -7189,7 +7190,9 @@ function App() {
       : []
     const contacts = session ? remoteOnlyContacts : demoMode ? chats : []
     const selected = contacts.find((chat) => chat.id === activeChat) ?? selectedProfileContact[0] ?? contacts[0]
-    const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+    const visibleChats = contacts.filter((chat) =>
+      [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase())
+      && (inboxFilter === 'all' || chat.unread > 0))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
     if (!selected) return (
       <div className="page-stack">
@@ -7204,7 +7207,10 @@ function App() {
         <div className="inbox-layout">
           <section className="panel-card chat-list">
             <div className="chat-search"><TikoraIcon3D name="search" size={19} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
-            <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
+            <div className="inbox-filter-chips" aria-label="Filter conversations">
+              <button type="button" className={inboxFilter === 'all' ? 'active' : ''} aria-pressed={inboxFilter === 'all'} onClick={() => setInboxFilter('all')}>All</button>
+              <button type="button" className={inboxFilter === 'unread' ? 'active' : ''} aria-pressed={inboxFilter === 'unread'} onClick={() => setInboxFilter('unread')}>Unread</button>
+            </div>
             {visibleChats.map((chat) => {
               const messages = chatThreads[chat.id] ?? []
               const lastMessage = messages[messages.length - 1]
@@ -7220,7 +7226,7 @@ function App() {
             <div className="conversation-header">
               <Avatar initials={selected.initials} color={selected.color} userId={selected.id} />
               <div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div>
-              <span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span>
+              <span className="conversation-context">Direct message</span>
               {session && supabase && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id) && (
                 <div className="conversation-call-actions" aria-label={'Call ' + selected.name}>
                   <button type="button" className="icon-button" aria-label={'Start voice call with ' + selected.name} title="Voice call" disabled={Boolean(callRequest)} onClick={() => requestCreatorCall(selected.id, 'audio')}><TikoraIcon3D name="phone" size={19} /></button>
