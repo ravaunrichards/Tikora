@@ -105,7 +105,7 @@ function makeServer(options={}){
   if(role==="messaging"){
    if(req.method==="GET"&&url.pathname==="/v1/conversations"){
     const limit=Math.min(200,Math.max(1,Number(url.searchParams.get("limit")||100)));
-    result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,created_at,read_at&or=(sender_id.eq."+auth.user.id+",recipient_id.eq."+auth.user.id+")&order=created_at.desc&limit="+limit,auth.authorization);
+    result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,media_type,created_at,read_at&or=(sender_id.eq."+auth.user.id+",recipient_id.eq."+auth.user.id+")&order=created_at.desc&limit="+limit,auth.authorization);
     if(result.status>=400)return send(res,result.status,parse(result.body),id);
     const messages=Array.isArray(parse(result.body))?parse(result.body):[],byPeer=new Map();
     for(const message of messages){const peer=message.sender_id===auth.user.id?message.recipient_id:message.sender_id;let item=byPeer.get(peer);if(!item){item={peer_id:peer,last_message:message,unread_count:0,updated_at:message.created_at};byPeer.set(peer,item);}if(message.recipient_id===auth.user.id&&!message.read_at)item.unread_count++;}
@@ -125,16 +125,18 @@ function makeServer(options={}){
     const peer=conversation[1];if(peer===auth.user.id)return send(res,400,{error:"Cannot open a conversation with yourself"},id);
     const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit")||50)));
     const filter="or=(and(sender_id.eq."+auth.user.id+",recipient_id.eq."+peer+"),and(sender_id.eq."+peer+",recipient_id.eq."+auth.user.id+"))";
-    result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,created_at,read_at&"+filter+"&order=created_at.desc&limit="+limit,auth.authorization);
+    result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,media_type,created_at,read_at&"+filter+"&order=created_at.desc&limit="+limit,auth.authorization);
     return send(res,result.status,parse(result.body),id);
    }
    if(req.method==="POST"&&url.pathname==="/v1/messages"){
     const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
-    const recipient=String(payload.recipient_id||"");const body=typeof payload.body==="string"?payload.body.trim():"";const media=typeof payload.media_path==="string"?payload.media_path.trim():null;
+    const recipient=String(payload.recipient_id||"");const body=typeof payload.body==="string"?payload.body.trim():"";const media=typeof payload.media_path==="string"?payload.media_path.trim():null;const mediaType=typeof payload.media_type==="string"?payload.media_type.trim():null;
+    const allowedMediaTypes=new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/mp3","audio/mp4","audio/x-m4a","audio/m4a","audio/aac","audio/x-aac","audio/wav","audio/x-wav","audio/wave","audio/ogg","audio/webm"]);
     if(!uuidPattern.test(recipient)||recipient===auth.user.id)return send(res,400,{error:"A valid recipient_id is required"},id);
     if(!body&&!media)return send(res,400,{error:"A message or media attachment is required"},id);
     if(body.length>4000||media&&media.length>1000)return send(res,400,{error:"Message content exceeds the allowed length"},id);
-    result=await rest("dm_messages",auth.authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify({sender_id:auth.user.id,recipient_id:recipient,body,media_path:media})});
+    if(mediaType&&(!media||!allowedMediaTypes.has(mediaType)))return send(res,400,{error:"Unsupported message media type"},id);
+    result=await rest("dm_messages",auth.authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify({sender_id:auth.user.id,recipient_id:recipient,body,media_path:media,media_type:mediaType})});
     return send(res,result.status,parse(result.body),id);
    }
    const readMatch=url.pathname.match(/^\/v1\/messages\/([0-9a-f-]{36})\/read$/i);
