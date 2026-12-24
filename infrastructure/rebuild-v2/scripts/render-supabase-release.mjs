@@ -1,0 +1,134 @@
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { loadVerifiedMigrationSet } from '../../../scripts/migration-manifest.mjs'
+
+export const PRODUCTION_BACKEND_SERVICE_ID = 'srv-dckcf13l550s73958iu0'
+export const SUPABASE_CLI_VERSION = '3.6.0'
+export const PRODUCTION_SUPABASE_PROJECT_REF = 'wqakxkumflxptmhwktoz'
+
+const scriptDirectory = dirname(fileURLToPath(import.meta.url))
+const serviceRoot = resolve(scriptDirectory, '..')
+const repositoryRoot = resolve(serviceRoot, '../..')
+const migrationMaterializer = join(repositoryRoot, 'scripts', 'materialize-supabase-migrations.mjs')
+const functionRoot = join(repositoryRoot, 'supabase', 'functions')
+
+export function isProductionBackendRenderBuild(env = process.env) {
+  return env.RENDER === 'true' &&
+    env.RENDER_SERVICE_ID === PRODUCTION_BACKEND_SERVICE_ID &&
+    env.RENDER_SERVICE_TYPE === 'web' &&
+    env.RENDER_GIT_BRANCH === 'main' &&
+    env.IS_PULL_REQUEST !== 'true'
+}
+
+export function validateFunctionManifest(names, root = functionRoot) {
+  if (!Array.isArray(names) || names.length === 0 || new Set(names).size !== names.length) {
+    throw new Error('The Edge Function deploy manifest must be a non-empty array of unique function names.')
+  }
+
+  for (const name of names) {
+    if (typeof name !== 'string' || !/^[a-z0-9-]+$/.test(name) ||
+        !existsSync(join(root, name, 'index.ts'))) {
+      throw new Error('Invalid or missing Edge Function source: ' + String(name))
+    }
+  }
+  return names
+}
+
+function run(command, args, cwd, baseEnv = process.env) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      env: { ...baseEnv, CI: 'true' },
+      stdio: 'inherit',
+    })
+    child.once('error', reject)
+    child.once('exit', (code, signal) => {
+      if (code === 0) resolvePromise()
+      else reject(new Error(command + ' exited unsuccessfully (code=' + code + ', signal=' + (signal || 'none') + ').'))
+    })
+  })
+}
+
+async function main() {
+  if (!isProductionBackendRenderBuild()) {
+    console.log('Skipping Supabase release: this is not the production TIKORA Backend Render build for main.')
+    return
+  }
+
+  const accessToken = process.env.SUPABASE_ACCESS_TOKEN
+  if (typeof accessToken !== 'string' || accessToken.trim() === '') {
+    throw new Error('SUPABASE_ACCESS_TOKEN is missing from the TIKORA Backend Render service environment. No database or function deployment was attempted.')
+  }
+
+  const { entries } = await loadVerifiedMigrationSet()
+  const manifestPath = join(functionRoot, 'deploy-manifest.json')
+  const functionNames = validateFunctionManifest(JSON.parse(await readFile(manifestPath, 'utf8')))
+
+  const temporaryRoot = await mkdtemp(join(tmpdir(), 'tikora-supabase-release-'))
+  const cliRoot = join(temporaryRoot, 'cli')
+  const cliPath = join(cliRoot, 'node_modules', '.bin', process.platform === 'win32' ? 'supabase.cmd' : 'supabase')
+  const cliWorkdir = join(temporaryRoot, 'project')
+
+  try {
+    await mkdir(cliRoot, { recursive: true })
+    console.log('Installing pinned Supabase CLI into the temporary release workspace without exposing service secrets to npm scripts.')
+    const installEnv = { ...process.env }
+    for (const key of Object.keys(installEnv)) {
+      if (/(TOKEN|SECRET|PASSWORD|PRIVATE|CREDENTIAL|API_KEY|CLIENT_KEY|SERVICE_ROLE)/i.test(key)) delete installEnv[key]
+    }
+    await run('npm', ['install', '--prefix', cliRoot, '--no-save', '--no-package-lock', '--no-audit', '--no-fund', 'supabase@' + SUPABASE_CLI_VERSION], repositoryRoot, installEnv)
+    if (!existsSync(cliPath)) throw new Error('Pinned Supabase CLI binary was not installed into the temporary release workspace.')
+
+    console.log(JSON.stringify({
+      event: 'tikora_supabase_release_started',
+      service: 'tikora-backend-v2-tgs5',
+      gitCommit: process.env.RENDER_GIT_COMMIT || null,
+      projectRef: PRODUCTION_SUPABASE_PROJECT_REF,
+      migrationsVerified: entries.length,
+      edgeFunctionsApproved: functionNames.length,
+    }))
+
+    await run(process.execPath, [migrationMaterializer, '--out', cliWorkdir], repositoryRoot)
+    await run(cliPath, ['--version'], cliWorkdir)
+
+    console.log('Checking current production migration history before any database write.')
+    await run(cliPath, ['migration', 'list', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--dry-run', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+
+    console.log('Applying only the manifest-verified migrations missing from production history.')
+    await run(cliPath, ['db', 'push', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF, '--yes'], cliWorkdir)
+    await run(cliPath, ['migration', 'list', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--dry-run', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+
+    for (const functionName of functionNames) {
+      console.log('Deploying approved Supabase Edge Function: ' + functionName)
+      await run(cliPath, [
+        'functions', 'deploy', functionName,
+        '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF,
+        '--use-api',
+        '--yes',
+      ], repositoryRoot)
+    }
+
+    console.log(JSON.stringify({
+      event: 'tikora_supabase_release_completed',
+      projectRef: PRODUCTION_SUPABASE_PROJECT_REF,
+      migrationsVerified: entries.length,
+      edgeFunctionsDeployed: functionNames.length,
+    }))
+  } finally {
+    await rm(temporaryRoot, { recursive: true, force: true })
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error('TIKORA Supabase release failed: ' + (error?.message || 'unknown error'))
+    process.exitCode = 1
+  })
+}

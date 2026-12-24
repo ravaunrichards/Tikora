@@ -88,46 +88,11 @@ jobs:
           echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
           echo "Production runtime changes detected: $DEPLOY"
 
-      - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v3.2.0
-        with:
-          version: 3.6.0
-
-      - name: Deploy approved Tikora Edge Functions
-        id: supabase-deploy
-        if: steps.scope.outputs.deploy == 'true'
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: wqakxkumflxptmhwktoz
-        run: |
-          set -euo pipefail
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Configure SUPABASE_ACCESS_TOKEN in repository Actions secrets."; exit 1; }
-          node --input-type=module <<'NODE' > "$RUNNER_TEMP/tikora-edge-functions.txt"
-          import fs from 'node:fs';
-          const names = JSON.parse(fs.readFileSync('supabase/functions/deploy-manifest.json', 'utf8'));
-          if (!Array.isArray(names) || names.length === 0 || new Set(names).size !== names.length) {
-            throw new Error('The Tikora Edge Function deploy manifest must be a non-empty array of unique function names.');
-          }
-          for (const name of names) {
-            if (typeof name !== 'string' || !/^[a-z0-9-]+$/.test(name) || !fs.existsSync(`supabase/functions/${name}/index.ts`)) {
-              throw new Error(`Invalid or missing Tikora Edge Function source: ${name}`);
-            }
-            console.log(name);
-          }
-          NODE
-          while IFS= read -r function_name; do
-            [ -n "$function_name" ] || continue
-            echo "Deploying approved Tikora function: $function_name"
-            supabase functions deploy "$function_name" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
-          done < "$RUNNER_TEMP/tikora-edge-functions.txt"
-          supabase functions list --project-ref "$SUPABASE_PROJECT_REF"
-
       - name: Deployment summary
         if: always()
         env:
           TARGET_SHA: ${{ steps.target.outputs.sha }}
           SCOPE_DEPLOY: ${{ steps.scope.outputs.deploy }}
-          SUPABASE_OUTCOME: ${{ steps.supabase-deploy.outcome }}
         shell: bash
         run: |
           set -euo pipefail
@@ -136,15 +101,11 @@ jobs:
             printf '%s\n' "- Tested commit: ${TARGET_SHA}"
             printf '%s\n' "- Render: managed by each service's configured auto-deploy/checks policy; verify per-service status in Render deploy history."
             if [ "${SCOPE_DEPLOY}" = "true" ]; then
-              if [ "${SUPABASE_OUTCOME}" = "success" ]; then
-                printf '%s\n' '- Supabase: approved Edge Functions deployed from `supabase/functions/deploy-manifest.json`.'
-              else
-                printf '%s\n' '- Supabase: **not deployed** — inspect the Supabase CLI/deploy step and configure `SUPABASE_ACCESS_TOKEN`.'
-              fi
+              printf '%s\n' '- Supabase database migrations and approved Edge Functions are deployed during the TIKORA Backend Render build using the existing SUPABASE_ACCESS_TOKEN environment variable already configured on that Render service.'
+              printf '%s\n' '- Verify the database dry-run, migration push, and function deploy results in the Render backend deployment logs; GitHub Actions does not read a Supabase access token.'
             else
               printf '%s\n' '- Supabase: not run because no production runtime changes were detected.'
             fi
-            printf '%s\n' '- Database migrations: intentionally not auto-applied; production migration reconciliation remains a separate reviewed release task.'
             printf '%s\n' '- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles.'
           } >> "$GITHUB_STEP_SUMMARY"
 # Branch-alignment preflight is intentionally required before production deploys.
