@@ -7170,8 +7170,6 @@ function App() {
     const initials = profile.displayName.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR'
     const following = followedCreators.includes(profile.id)
     const followRequested = pendingFollowRequestCreatorIds.includes(profile.id)
-    const friendRequested = pendingFriendRequestCreatorIds.includes(profile.id)
-    const alreadyFriends = friendCreatorIds.includes(profile.id)
     const blocked = blockedCreatorIds.includes(profile.id)
     return (
       <div className="page-stack public-profile-page">
@@ -7207,23 +7205,26 @@ function App() {
           </div>
           <div className="public-profile-stats-wrap" aria-label="Profile statistics">
             <div className="public-profile-stats">
-              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Friends', profile.displayName)}><strong>{publicCreatorCounts.friends === null ? '—' : publicCreatorCounts.friends.toLocaleString()}</strong><span>Friends</span></button>
-              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Followers', profile.displayName)}><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></button>
               <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Following', profile.displayName)}><strong>{publicCreatorCounts.following === null ? '—' : publicCreatorCounts.following.toLocaleString()}</strong><span>Following</span></button>
-              <div title="Creator subscriptions are not yet available in the current data model"><strong>—</strong><span>Subscribers</span></div>
-              <div><strong>{publicCreatorCounts.likes === null ? '—' : publicCreatorCounts.likes.toLocaleString()}</strong><span>Likes</span></div>
+              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Followers', profile.displayName)}><strong>{publicCreatorCounts.followers === null ? '—' : publicCreatorCounts.followers.toLocaleString()}</strong><span>Followers</span></button>
+              <button type="button" className="profile-stat-button" onClick={() => void openRelationshipList(profile.id, 'Friends', profile.displayName)}><strong>{publicCreatorCounts.friends === null ? '—' : publicCreatorCounts.friends.toLocaleString()}</strong><span>Friends</span></button>
+              <button type="button" className="profile-stat-button" onClick={() => setRelationshipList({ title: 'Subscribers · ' + profile.displayName, profiles: [], loading: false, error: '' })}><strong>0</strong><span>Subscribers</span></button>
+              <button type="button" className="profile-stat-button" onClick={() => { setPublicProfileTab('Likes'); document.querySelector('.public-profile-content')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><strong>{publicCreatorCounts.likes === null ? '—' : publicCreatorCounts.likes.toLocaleString()}</strong><span>Likes</span></button>
             </div>
           </div>
-          <div className="public-profile-actions">
-            <button className={following || followRequested ? 'button button-outline' : 'button button-follow'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
+          <div className="public-profile-actions" aria-label="Profile actions">
+            <button className={following || followRequested ? 'button button-outline profile-follow-action' : 'button button-follow profile-follow-action'} onClick={() => void togglePublicCreatorFollow()} disabled={publicCreatorFollowBusy || blocked}>
               {publicCreatorFollowBusy ? 'Updating…' : following ? 'Following' : followRequested ? 'Requested · Cancel' : 'Follow'}
             </button>
-            <button className="button button-soft" onClick={() => alreadyFriends ? undefined : friendRequested ? void cancelFriendRequest(profile.id) : void sendFriendRequest(profile.id)} disabled={blocked || alreadyFriends || !session}>
-              {alreadyFriends ? 'Friends' : friendRequested ? 'Cancel friend request' : 'Add friend'}
+            <button type="button" className="profile-icon-action" aria-label="Message" title="Message" onClick={() => { setActiveChat(profile.id); setScreen('inbox') }} disabled={blocked}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
             </button>
-            <button className="button button-soft" onClick={() => { setActiveChat(profile.id); setScreen('inbox') }} disabled={blocked}>Message</button>
-            <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'audio')} disabled={blocked}>Voice call</button>
-            <button className="button button-soft" onClick={() => requestCreatorCall(profile.id, 'video')} disabled={blocked}>Video call</button>
+            <button type="button" className="profile-icon-action" aria-label="Voice call" title="Voice call" onClick={() => requestCreatorCall(profile.id, 'audio')} disabled={blocked}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z"/></svg>
+            </button>
+            <button type="button" className="profile-icon-action" aria-label="Video call" title="Video call" onClick={() => requestCreatorCall(profile.id, 'video')} disabled={blocked}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg>
+            </button>
           </div>
         </section>
         {renderRelationshipListDialog()}
@@ -7345,7 +7346,7 @@ function App() {
           <div className="profile-main">
             <div className="profile-avatar-shell"><img src={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} alt="Tikora creator profile avatar" /></div>
             <div className="profile-name"><h2>{profileDisplayName} <VerifiedCreatorMark userId={session?.user.id ?? null} /></h2><p>@{profileUsername} · Creator on Tikora</p><span>{profileBio}</span></div>
-            <div className="profile-stats"><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Followers', profileDisplayName)}><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></button><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Following', profileDisplayName)}><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></button><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
+            <div className="profile-stats profile-stats-five"><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Following', profileDisplayName)}><strong>{profileCounts.following === null ? '—' : profileCounts.following.toLocaleString()}</strong><span>Following</span></button><button type="button" className="profile-stat-button" disabled={!session} onClick={() => session && void openRelationshipList(session.user.id, 'Followers', profileDisplayName)}><strong>{profileCounts.followers === null ? '—' : profileCounts.followers.toLocaleString()}</strong><span>Followers</span></button><div><strong>0</strong><span>Friends</span></div><button type="button" className="profile-stat-button" onClick={() => setRelationshipList({ title: 'Subscribers · ' + profileDisplayName, profiles: [], loading: false, error: '' })}><strong>0</strong><span>Subscribers</span></button><div><strong>{(profileCounts.likes ?? 0).toLocaleString()}</strong><span>Likes</span></div></div>
           </div>
         </section>
         {renderRelationshipListDialog()}

@@ -110,11 +110,13 @@ test('public follower and following lists are served through privacy-aware RPCs'
   assert.match(app, /rpc\('get_tikora_public_profile_relationship_counts'/)
 })
 
-test('outgoing friend requests can be cancelled and accepted friends have a distinct profile state', () => {
+test('public profiles use the unified follow action while friend-request management remains available elsewhere', () => {
   assert.match(migration, /cancel_tikora_friend_request/)
   assert.match(app, /cancelFriendRequest/)
-  assert.match(app, /Cancel friend request/)
-  assert.match(app, /alreadyFriends \? 'Friends'/)
+  assert.doesNotMatch(app, /Cancel friend request/)
+  assert.doesNotMatch(app, /Add friend/)
+  assert.match(app, /publicCreatorCounts\.friends/)
+  assert.match(app, /openRelationshipList\(profile\.id, 'Friends'/)
 })
 
 test('privacy controls and creator lists are rendered in the Friends workspace', () => {
