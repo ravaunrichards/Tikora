@@ -74,7 +74,7 @@ test('wallet credit requires a provider order and is protected against duplicate
 });
 
 test('admin RPCs enforce administrator authorization and audit changes', () => {
-  const migration = read('supabase/migrations/20261218071451_tikora_admin_centre.sql');
+  const migration = read('supabase/migrations/20261218071451_044_admin_centre.sql');
   assert.match(migration, /create or replace function public\.require_tikora_admin\(\)/i);
   assert.match(migration, /a\.role in \('admin','super_admin'\)/i);
   assert.match(migration, /perform public\.require_tikora_admin\(\)/i);
@@ -223,7 +223,7 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
 });
 
 test('LIVE and video gifts reject mutually blocked accounts before wallet debit', () => {
-  const migration = read('supabase/migrations/20261220195953_enforce_blocked_account_gifting.sql');
+  const migration = read('supabase/migrations/20261220195953_086_enforce_blocked_account_gifting.sql');
   const liveStart = migration.indexOf('create or replace function public.send_gift(');
   const videoStart = migration.indexOf('create or replace function public.send_video_gift(');
   assert.ok(liveStart >= 0, 'LIVE gift function replacement must exist');
@@ -246,7 +246,7 @@ test('LIVE and video gifts reject mutually blocked accounts before wallet debit'
 });
 
 test('LIVE room access rejects inactive hosts and mutually blocked viewers', () => {
-  const migration = read('supabase/migrations/20261220195954_enforce_live_room_account_blocks.sql');
+  const migration = read('supabase/migrations/20261220195954_087_enforce_live_room_account_blocks.sql');
   const start = migration.indexOf('create or replace function public.can_view_tikora_live_room(');
   const end = migration.indexOf('$$;', start) + 3;
   assert.ok(start >= 0 && end > start, 'LIVE room access function replacement must exist');
@@ -264,7 +264,7 @@ test('LIVE room access rejects inactive hosts and mutually blocked viewers', () 
 });
 
 test('public client roles cannot truncate, alter triggers, or maintain public tables', () => {
-  const migration = read('supabase/migrations/20261220195956_revoke_excess_public_table_privileges.sql');
+  const migration = read('supabase/migrations/20261220195956_088_revoke_excess_public_table_privileges.sql');
   assert.ok(migration.includes('revoke truncate, references, trigger, maintain'));
   assert.ok(migration.includes('on all tables in schema public'));
   assert.ok(migration.includes('alter default privileges for role postgres'));

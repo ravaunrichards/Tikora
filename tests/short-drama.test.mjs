@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const component = readFileSync(new URL('../src/ShortDrama.tsx', import.meta.url), 'utf8')
-const migration = readFileSync(new URL('../supabase/migrations/20261221202721_short_drama.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261221202721_140_short_drama.sql', import.meta.url), 'utf8')
 
 test('Short Drama is registered and visible in Tikora navigation', () => {
   assert.match(app, /import ShortDrama from '\.\/ShortDrama'/)

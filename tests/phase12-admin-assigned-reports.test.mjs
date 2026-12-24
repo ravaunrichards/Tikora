@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const migration = readFileSync(new URL('../supabase/migrations/20261223180000_phase12_admin_assigned_reports.sql', import.meta.url), 'utf8')
-const legacy = readFileSync(new URL('../supabase/migrations/20261218071451_tikora_admin_centre.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../supabase/migrations/20261223180000_178_admin_assigned_reports.sql', import.meta.url), 'utf8')
+const legacy = readFileSync(new URL('../supabase/migrations/20261218071451_044_admin_centre.sql', import.meta.url), 'utf8')
 
 assert.match(migration, /create or replace function public\.admin_list_assigned_reports\(\)/)
 assert.match(migration, /security definer[\s\S]*set search_path = ''[\s\S]*set row_security = off/)

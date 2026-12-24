@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8')
-const migration=await read('supabase/migrations/20261221180000_audio_automated_verification.sql')
+const migration=await read('supabase/migrations/20261221180000_139_audio_automated_verification.sql')
 const worker=await read('scripts/verify-audio-assets.mjs')
 const workflow=await read('.github/workflows/audio-service-integration.yml')
 const pkg=JSON.parse(await read('package.json'))

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const api = await read('supabase/functions/audio-catalog-api/index.ts')
 const admin = await read('src/AudioAssetAdmin.tsx')
-const migration = await read('supabase/migrations/20261221160000_audio_asset_management.sql')
+const migration = await read('supabase/migrations/20261221160000_137_audio_asset_management.sql')
 const app = await read('src/App.tsx')
 
 test('all privileged management routes enforce database-backed admin authorization', () => {

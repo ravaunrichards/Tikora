@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const migration = await readFile(new URL('../supabase/migrations/20261222100000_activate_league_divisions_d5_default.sql', import.meta.url), 'utf8')
+const migration = await readFile(new URL('../supabase/migrations/20261222100000_150_activate_league_divisions_d5_default.sql', import.meta.url), 'utf8')
 const rankings = await readFile(new URL('../src/Rankings.tsx', import.meta.url), 'utf8')
 
 test('League membership defaults existing and newly created accounts to D5', () => {

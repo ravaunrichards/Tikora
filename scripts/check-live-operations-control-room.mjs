@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const files = await Promise.all([
-  readFile('supabase/migrations/20261223030000_phase3_advanced_live_streaming_operations.sql', 'utf8'),
+  readFile('supabase/migrations/20261223030000_164_advanced_live_streaming_operations.sql', 'utf8'),
   readFile('src/LiveOperationsCenter.tsx', 'utf8'),
   readFile('src/live-operations-center.css', 'utf8'),
   readFile('src/App.tsx', 'utf8'),
