@@ -1,4 +1,8 @@
 # Free preview blueprint only; not a production sizing recommendation.
+# Manual PR previews are opt-in so reviewers can validate staging credentials first.
+previews:
+  generation: manual
+  expireAfterDays: 7
 # The shared group is linked only to the ten backend services below.
 # Provider secrets remain in Supabase Edge Function Secrets, never in Render.
 envVarGroups:
