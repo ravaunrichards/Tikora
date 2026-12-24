@@ -35,7 +35,7 @@ export async function loadVerifiedMigrationSet() {
     const prefix = entry.version + '_' + sequencePrefix
 
     if (entry.sequence !== expectedSequence) {
-      throw new Error('Migration manifest sequence gap: expected ' + prefix.slice(0, 3) + ', received ' + entry.sequence)
+      throw new Error('Migration manifest sequence gap: expected ' + sequencePrefix.slice(0, 3) + ', received ' + entry.sequence)
     }
     if (typeof entry.version !== 'string' || !/^\d{14}$/.test(entry.version)) {
       throw new Error('Invalid 14-digit Supabase version for ' + entry.file)
