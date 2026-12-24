@@ -7,7 +7,7 @@ const [app, stage, livekit, token, manager, migration, referenceMap, broadcastFo
   readFile('src/lib/livekit.ts', 'utf8'),
   readFile('supabase/functions/livekit-token/index.ts', 'utf8'),
   readFile('supabase/functions/manage-live-participant/index.ts', 'utf8'),
-  readFile('supabase/migrations/20261220235900_098_independent_cohost_capacity.sql', 'utf8'),
+  readFile('supabase/migrations/098_Independent_Cohost_Capacity.sql', 'utf8'),
   readFile('docs/LIVE_PARTICIPATION_REFERENCE_MAP.md', 'utf8'),
   readFile('docs/LIVE_BROADCAST_FORMATS.md', 'utf8'),
 ])
