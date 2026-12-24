@@ -802,6 +802,7 @@ export type Database = {
           created_at: string
           id: string
           media_path: string | null
+          media_type: string | null
           read_at: string | null
           recipient_id: string
           sender_id: string
@@ -812,6 +813,7 @@ export type Database = {
           created_at?: string
           id?: string
           media_path?: string | null
+          media_type?: string | null
           read_at?: string | null
           recipient_id: string
           sender_id: string
