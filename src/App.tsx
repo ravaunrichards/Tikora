@@ -1292,6 +1292,7 @@ function App() {
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   useEffect(() => {
     if (!session) { setRemoteConversations([]); return }
+    const userId = session.user.id
     let cancelled = false
     async function loadInboxConversations() {
       if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
@@ -1304,7 +1305,6 @@ function App() {
         }
       }
       if (!supabase) { if (!cancelled) setRemoteConversations([]); return }
-      const userId = session.user.id
       const result = await supabase.from('dm_messages')
         .select('id,sender_id,recipient_id,body,media_path,created_at,read_at')
         .or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId)
@@ -1348,6 +1348,7 @@ function App() {
   }, [session?.user.id])
   useEffect(() => {
     if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    const userId = session.user.id
     let cancelled = false
     void tikoraApi<Array<{ peer_id: string; muted_messages: boolean; muted_calls: boolean; pinned: boolean; bubble_style: string; alert_tone: string }>>(
       '/v1/messaging/inbox/preferences?peer_id=' + encodeURIComponent(activeChat),
@@ -1378,7 +1379,7 @@ function App() {
         }
         return {
           id: message.id,
-          sender: message.sender_id === session.user.id ? 'you' as const : 'them' as const,
+          sender: message.sender_id === userId ? 'you' as const : 'them' as const,
           text: message.body || '',
           time: new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
           attachmentName: message.media_path ? message.media_path.split('/').pop() || 'Attachment' : undefined,
@@ -1387,7 +1388,7 @@ function App() {
         }
       }))
       if (!cancelled) setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
-      const unread = rows.filter((message) => message.recipient_id === session.user.id && !message.read_at)
+      const unread = rows.filter((message) => message.recipient_id === userId && !message.read_at)
       void Promise.all(unread.map((message) => tikoraApi('/v1/messaging/messages/' + message.id + '/read', { method: 'PATCH' }))).catch(() => undefined)
     }).catch(() => undefined)
     return () => { cancelled = true }
