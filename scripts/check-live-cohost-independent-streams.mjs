@@ -55,7 +55,14 @@ for (const event of ['RoomEvent.Reconnecting','RoomEvent.Reconnected','RoomEvent
 assert.ok(app.includes('void refreshLiveParticipants(activeRoom.id)'), 'Roster must refresh after media reconnects')
 assert.ok(app.includes('Connection interrupted · reconnecting your LIVE media'), 'The LIVE UI must expose reconnecting state')
 assert.ok(app.includes('LIVE media disconnected'), 'The LIVE UI must expose disconnected state')
-assert.ok(app.includes('Host reconnecting…') && app.includes('setIsConnected(false)'), 'Each remote host tile must expose participant-level connection loss and recovery')
+assert.ok(
+  stage.includes('setIsParticipantConnected(participantConnected)')
+    && stage.includes('findTikoraLiveRemoteParticipant(room, participant.id)')
+    && stage.includes("participant.role === 'Guest' ? 'Guest reconnecting…' : 'Host reconnecting…'")
+    && stage.includes('room.on(RoomEvent.ParticipantConnected, onTrackChanged)')
+    && stage.includes('room.on(RoomEvent.ParticipantDisconnected, onTrackChanged)'),
+  'Each active remote host tile must expose participant-level connection loss and recovery'
+)
 
 // Server token and removal paths enforce accepted host membership and revoke before disconnecting.
 for (const snippet of [
