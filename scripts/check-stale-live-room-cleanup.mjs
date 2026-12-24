@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const edge = readFileSync('supabase/functions/cleanup-stale-live-rooms/index.ts', 'utf8')
+const meetwaveEdge = readFileSync('supabase/functions/cleanup-stale-meetwave-rooms/index.ts', 'utf8')
 const tokenEdge = readFileSync('supabase/functions/livekit-token/index.ts', 'utf8')
 const migration = readFileSync('supabase/migrations/20261219135912_live_room_automatic_cleanup.sql', 'utf8')
 const schedulerMigration = readFileSync('supabase/migrations/20261220081500_tikora_cleanup_private_header.sql', 'utf8')
@@ -33,7 +34,7 @@ assert.match(edge, /request\.headers\.get\('x-tikora-cleanup-token'\)/)
 assert.doesNotMatch(edge, /request\.headers\.get\('Authorization'\)/)
 assert.match(schedulerMigration, /'x-tikora-cleanup-token'/)
 assert.doesNotMatch(schedulerMigration, /'Authorization'/)
-console.log('Automatic stale LIVE room cleanup and reconnect-grace checks passed.')
+
 
 assert.match(tokenEdge, /Refresh the host lease before contacting LiveKit/)
 assert.match(tokenEdge, /\.rpc\('touch_tikora_live_room_host', \{ p_room_id: room\.id \}\)/)
@@ -46,3 +47,17 @@ assert.match(edge, /\.eq\('last_host_seen_at', room\.last_host_seen_at\)/)
 assert.match(edge, /\.lt\('last_host_seen_at', staleBefore\)/)
 assert.match(edge, /if \(!endedRoom\)/)
 assert.ok(edge.indexOf(".update({ status: 'ended'") < edge.indexOf('await livekit.deleteRoom(room.room_name)'), 'Database row must be ended before provider room deletion.')
+
+// Privileged Supabase clients must prefer the injected modern secret-key map.
+// The legacy service-role environment variable remains a compatibility fallback only.
+for (const [name, source] of [['LIVE', edge], ['MeetWave', meetwaveEdge]]) {
+  assert.match(source, /function getSupabaseAdminKey\(\)/, `${name} cleanup must centralize admin-key resolution.`)
+  assert.match(source, /Deno\.env\.get\(['"]SUPABASE_SECRET_KEYS['"]\)/, `${name} cleanup must read the injected secret-key map.`)
+  assert.match(source, /keyMap\.default/, `${name} cleanup must prefer the default secret key.`)
+  assert.match(source, /Deno\.env\.get\(['"]SUPABASE_SERVICE_ROLE_KEY['"]\)/, `${name} cleanup must retain legacy compatibility.`)
+  assert.match(source, /verify_tikora_live_room_cleanup_secret/, `${name} cleanup must keep its database token verification.`)
+  const defaultKeyPosition = source.indexOf('keyMap.default')
+  const legacyKeyPosition = source.indexOf('SUPABASE_SERVICE_ROLE_KEY')
+  assert.ok(defaultKeyPosition >= 0 && legacyKeyPosition > defaultKeyPosition, `${name} cleanup must use the modern key before the legacy fallback.`)
+}
+console.log('LIVE and MeetWave cleanup authentication and reconnect-grace checks passed.')
