@@ -133,6 +133,7 @@ function makeServer(options={}){
     const recipient=String(payload.recipient_id||"");const body=typeof payload.body==="string"?payload.body.trim():"";const media=typeof payload.media_path==="string"?payload.media_path.trim():null;const mediaType=typeof payload.media_type==="string"?payload.media_type.trim():null;
     const allowedMediaTypes=new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/mp3","audio/mp4","audio/x-m4a","audio/m4a","audio/aac","audio/x-aac","audio/wav","audio/x-wav","audio/wave","audio/ogg","audio/webm"]);
     if(!uuidPattern.test(recipient)||recipient===auth.user.id)return send(res,400,{error:"A valid recipient_id is required"},id);
+    if(media&&!media.startsWith("messages/"+auth.user.id+"/"))return send(res,403,{error:"Message media must belong to the authenticated sender"},id);
     if(!body&&!media)return send(res,400,{error:"A message or media attachment is required"},id);
     if(body.length>4000||media&&media.length>1000)return send(res,400,{error:"Message content exceeds the allowed length"},id);
     if(mediaType&&(!media||!allowedMediaTypes.has(mediaType)))return send(res,400,{error:"Unsupported message media type"},id);
