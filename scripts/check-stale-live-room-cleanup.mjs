@@ -24,7 +24,7 @@ assert.match(edge, /if \(isLiveKitRoomMissing\(error\)\) \{[\s\S]*?providerRoomE
 assert.match(edge, /LiveKit can close the room between listRooms and listParticipants/)
 assert.match(edge, /const lastSeen = room\.last_host_seen_at \?\? room\.started_at \?\? room\.created_at/)
 assert.match(edge, /absentForMs < HOST_ABSENCE_GRACE_MS/)
-assert.match(edge, /livekit_room_missing_after_host_grace/)
+assert.match(edge, /livekit_room_missing_after_ten_minute_grace/)
 assert.doesNotMatch(edge, /let shouldEnd = !providerRoomNames\.has/,
   'A missing LiveKit room must not bypass the ten-minute reconnect grace period.')
 assert.match(migration, /last_host_seen_at/)

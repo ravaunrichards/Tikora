@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_Descriptive_Title.sql",
   "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 182 existing Supabase timestamp versions are preserved exactly. Historical identical SQL bodies after their first occurrence are no-op markers with original Git blob hashes recorded.",
+  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded.",
   "entries": [
     {
       "sequence": 1,
@@ -1120,6 +1120,18 @@
       "version": "20261223210000",
       "file": "182_Add_Application_Foreign_Key_Indexes.sql",
       "gitBlobSha1": "b2b0ec643e7b2a467c27db5d2fe238972fea41bd"
+    },
+    {
+      "sequence": 183,
+      "version": "20261224205009",
+      "file": "183_Tikora_Live_Room_Stale_Cleanup_Hardening.sql",
+      "gitBlobSha1": "58001d4a928499e7eea330bf42844b3d2a78a182"
+    },
+    {
+      "sequence": 184,
+      "version": "20261224210000",
+      "file": "184_Profile_Social_Relationship_List_Access.sql",
+      "gitBlobSha1": "a47be526307d7577933183791e0f47390df33caa"
     }
   ]
 }
