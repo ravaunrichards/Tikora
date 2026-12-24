@@ -2,7 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadVerifiedMigrationSet } from '../scripts/migration-manifest.mjs'
 
-const { manifest, entries, duplicateCount } = await loadVerifiedMigrationSet()
+let verifiedMigrationSet
+try {
+  verifiedMigrationSet = await loadVerifiedMigrationSet()
+} catch (error) {
+  console.error('[migration-manifest] verification failed:', error?.stack ?? error)
+  throw error
+}
+const { manifest, entries, duplicateCount } = verifiedMigrationSet
 
 test('Tikora migrations use clean continuous numbered filenames', () => {
   assert.equal(manifest.project, 'Tikora')
