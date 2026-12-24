@@ -62,13 +62,17 @@ export function reportTikoraRenderError(report: RenderErrorReport): void {
     appVersion: String(import.meta.env.VITE_APP_VERSION || 'unknown').slice(0, 80),
   }
 
-  void supabase.functions.invoke('system-diagnostics', {
-    body: { action: 'render_error', eventKey, clientSessionId, details },
-  }).then(({ error }) => {
-    if (error && import.meta.env.DEV) {
-      console.debug('[Tikora diagnostics] Render error was not recorded:', error.message)
-    }
-  }).catch((error) => {
-    if (import.meta.env.DEV) console.debug('[Tikora diagnostics] Render error transport failed:', error)
-  })
+  try {
+    void supabase.functions.invoke('system-diagnostics', {
+      body: { action: 'render_error', eventKey, clientSessionId, details },
+    }).then(({ error }) => {
+      if (error && import.meta.env.DEV) {
+        console.debug('[Tikora diagnostics] Render error was not recorded:', error.message)
+      }
+    }).catch((error) => {
+      if (import.meta.env.DEV) console.debug('[Tikora diagnostics] Render error transport failed:', error)
+    })
+  } catch (error) {
+    if (import.meta.env.DEV) console.debug('[Tikora diagnostics] Render error reporting was unavailable:', error)
+  }
 }
