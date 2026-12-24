@@ -67,6 +67,25 @@ test('health reports ready without exposing configuration values', async () => {
   assert.equal(body.status, 'ready')
 })
 
+test('ready is healthy when required provider configuration is present', async () => {
+  const response = await createSystemCareHandler({ env })(request('/ready'))
+  const body = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(body.service, 'tikora-systemcare')
+  assert.equal(body.status, 'ready')
+  assert.equal(body.checks.supabaseUrlConfigured, true)
+})
+
+test('ready fails closed when required provider configuration is absent', async () => {
+  const handler = createSystemCareHandler({ env: {} })
+  const response = await handler(new Request('https://systemcare.example/ready'))
+  const body = await response.json()
+  assert.equal(response.status, 503)
+  assert.equal(body.service, 'tikora-systemcare')
+  assert.equal(body.status, 'configuration_required')
+  assert.equal(body.checks.supabaseUrlConfigured, false)
+})
+
 test('health is not ready when required provider configuration is absent', async () => {
   const handler = createSystemCareHandler({ env: {} })
   const response = await handler(new Request('https://systemcare.example/health'))
