@@ -4,14 +4,19 @@ import { loadVerifiedMigrationSet } from '../scripts/migration-manifest.mjs'
 
 const { manifest, entries, duplicateCount } = await loadVerifiedMigrationSet()
 
-test('Tikora migrations use clean continuous numbered filenames', () => {
+test('Tikora migrations use native Supabase versions and preserve the continuous sequence', () => {
   assert.equal(manifest.project, 'Tikora')
   assert.ok(entries.length >= 182)
-  assert.equal(entries[0].file, '001_Tikora_Core.sql')
+  assert.equal(entries[0].file, entries[0].version + '_001_Tikora_Core.sql')
   assert.equal(entries.at(-1).sequence, entries.length)
   for (let index = 0; index < entries.length; index += 1) {
-    assert.equal(entries[index].sequence, index + 1)
-    assert.match(entries[index].file, /^\d{3}_[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\.sql$/)
+    const entry = entries[index]
+    const expectedSequence = String(index + 1).padStart(3, '0')
+    const match = /^(\d{14})_(\d{3})_[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\.sql$/.exec(entry.file)
+    assert.equal(entry.sequence, index + 1)
+    assert.ok(match, 'Invalid native Supabase migration filename: ' + entry.file)
+    assert.equal(match[1], entry.version)
+    assert.equal(match[2], expectedSequence)
   }
 })
 

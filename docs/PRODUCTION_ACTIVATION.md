@@ -5,7 +5,7 @@ This checklist records the live production state and the remaining provider-owne
 ## Verified production baseline
 
 - Supabase project: `wqakxkumflxptmhwktoz`.
-- The production database records 82 migrations. The repository contains 84 timestamped migration files in this branch: the 82 applied version/name pairs have been reconciled, with two intentionally pending migrations (the coin-package seed and the LIVE cleanup private-header follow-up). Do not run a blind hosted migration push; review and sequence both pending migrations through the normal release process.
+- The production database currently records 182 applied migration versions, all of which match the repository migration manifest. The repository keeps the three-digit sequence labels `001`–`182` in native Supabase filenames. No production migration history was rewritten as part of the filename compatibility repair.
 - The canonical application schema is `public`; 75 public tables were returned by the connected project inventory and all 75 have RLS enabled.
 - Storage currently contains two private buckets: `tikora-media` (25 MB per file) and `tikora-replays` (50 MB per file). The per-bucket limits are verified at 25 MB and 50 MB respectively. The current project plan and global upload limit were not returned by the connected project metadata; verify both in Supabase Billing/Storage before enabling full-length recordings.
 - All 17 deployed Edge Functions currently report `ACTIVE`. Their deployed `verify_jwt` settings match `supabase/config.toml`; the two LiveKit functions with gateway verification disabled perform caller-session validation with `auth.getUser()` inside their handlers. See [MAINTENANCE_STATUS.md](MAINTENANCE_STATUS.md) for the authentication boundary and function inventory.

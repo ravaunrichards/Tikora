@@ -1,5 +1,9 @@
 # Tikora maintenance and freshness audit
 
+## Migration status update — 2026-12-24
+
+The older migration counts and mismatch notes below are a historical snapshot and are superseded by this verification. The connected production project currently records 182 applied migration versions; all 182 versions match the repository manifest exactly. Migration files now use Supabase-native `YYYYMMDDHHMMSS_NNN_Descriptive_Title.sql` names while retaining the continuous sequence labels `001`–`182`. This filename compatibility update does not change SQL bodies, applied version IDs, or production migration history.
+
 **Audit date:** 2026-12-20  
 **Repository:** `ravaunrichards/Tikora`  
 **Default branch inspected:** `main`  

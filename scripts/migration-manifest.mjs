@@ -31,7 +31,8 @@ export async function loadVerifiedMigrationSet() {
   for (let index = 0; index < manifest.entries.length; index += 1) {
     const entry = manifest.entries[index]
     const expectedSequence = index + 1
-    const prefix = String(expectedSequence).padStart(3, '0') + '_'
+    const sequencePrefix = String(expectedSequence).padStart(3, '0') + '_'
+    const prefix = entry.version + '_' + sequencePrefix
 
     if (entry.sequence !== expectedSequence) {
       throw new Error('Migration manifest sequence gap: expected ' + prefix.slice(0, 3) + ', received ' + entry.sequence)
@@ -43,8 +44,8 @@ export async function loadVerifiedMigrationSet() {
       throw new Error('Supabase migration versions must be unique and increasing at ' + entry.file)
     }
     if (typeof entry.file !== 'string' || !entry.file.startsWith(prefix) ||
-        !/^\d{3}_[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\.sql$/.test(entry.file)) {
-      throw new Error('Migration filename must use the NNN_Descriptive_Title.sql format: ' + entry.file)
+        !/^\d{14}_\d{3}_[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\.sql$/.test(entry.file)) {
+      throw new Error('Migration filename must use YYYYMMDDHHMMSS_NNN_Descriptive_Title.sql: ' + entry.file)
     }
     if (seenVersions.has(entry.version) || seenFiles.has(entry.file)) {
       throw new Error('Duplicate migration version or filename: ' + entry.file)
@@ -73,7 +74,8 @@ export async function loadVerifiedMigrationSet() {
         throw new Error('Historical duplicate marker lost its original SQL blob provenance: ' + entry.file)
       }
       const marker = contents.toString('utf8')
-      if (!marker.startsWith('-- Historical no-op: duplicate of ' + canonical.file)) {
+      const canonicalSequenceFile = canonical.file.replace(/^\d{14}_/, '')
+      if (!marker.startsWith('-- Historical no-op: duplicate of ' + canonicalSequenceFile)) {
         throw new Error('Historical duplicate entry must be a documented no-op marker: ' + entry.file)
       }
     } else if (entry.originalSqlBlobSha1 !== undefined) {

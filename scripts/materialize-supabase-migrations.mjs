@@ -36,12 +36,12 @@ await mkdir(stagedMigrationDirectory, { recursive: true })
 
 for (const entry of entries) {
   const source = join(MIGRATION_DIRECTORY, entry.file)
-  const target = join(stagedMigrationDirectory, entry.version + '_' + entry.file)
+  const target = join(stagedMigrationDirectory, entry.file)
   const contents = await readFile(source)
   await writeFile(target, contents, { flag: 'wx' })
 }
 
-console.log('Materialized ' + entries.length + ' clean-numbered Tikora migrations into the Supabase CLI workdir.')
-console.log('Source folder: supabase/migrations/NNN_Name.sql')
+console.log('Materialized ' + entries.length + ' native-versioned Tikora migrations into the Supabase CLI workdir.')
+console.log('Source folder: supabase/migrations/YYYYMMDDHHMMSS_NNN_Name.sql')
 console.log('Generated CLI folder: ' + join(stagedMigrationDirectory, '<14-digit-version>_<NNN_Name>.sql'))
 console.log('This staging directory is temporary; do not commit it.')

@@ -10,14 +10,18 @@ assert.equal(new Set(entries.map((entry) => entry.gitBlobSha1)).size, entries.le
 
 for (let index = 0; index < entries.length; index += 1) {
   const entry = entries[index]
-  assert.equal(entry.sequence, index + 1, `Expected migration sequence ${String(index + 1).padStart(3, '0')}, received ${entry.file}`)
-  assert.match(entry.file, /^\d{3}_[A-Z][A-Za-z0-9]*(?:_[A-Z][A-Za-z0-9]*)*\.sql$/, `Invalid clean migration filename: ${entry.file}`)
-  if (index > 0) assert.ok(entry.version > entries[index - 1].version, `Supabase timestamp versions must increase at ${entry.file}`)
+  const expectedSequence = String(index + 1).padStart(3, '0')
+  const match = /^(\d{14})_(\d{3})_([A-Z][A-Za-z0-9]*(?:_[A-Z][A-Za-z0-9]*)*)\.sql$/.exec(entry.file)
+  assert.equal(entry.sequence, index + 1, 'Expected migration sequence ' + expectedSequence + ', received ' + entry.file)
+  assert.ok(match, 'Migration must use native timestamp + preserved sequence filename: ' + entry.file)
+  assert.equal(match[1], entry.version, 'Filename version must match the manifest for ' + entry.file)
+  assert.equal(match[2], expectedSequence, 'Filename must retain the continuous sequence number for ' + entry.file)
+  if (index > 0) assert.ok(entry.version > entries[index - 1].version, 'Supabase timestamp versions must increase at ' + entry.file)
   if (entry.historicalDuplicateOfSequence !== undefined) {
-    assert.ok(entry.historicalDuplicateOfSequence < entry.sequence, `Historical duplicate marker ${entry.file} must point backwards`)
-    assert.match(entry.originalSqlBlobSha1 ?? '', /^[a-f0-9]{40}$/, `Historical duplicate marker ${entry.file} must preserve its original source blob hash`)
+    assert.ok(entry.historicalDuplicateOfSequence < entry.sequence, 'Historical duplicate marker ' + entry.file + ' must point backwards')
+    assert.match(entry.originalSqlBlobSha1 ?? '', /^[a-f0-9]{40}$/, 'Historical duplicate marker ' + entry.file + ' must preserve its original source blob hash')
   }
 }
 
 const duplicates = entries.filter((entry) => entry.historicalDuplicateOfSequence !== undefined)
-console.log(`Verified ${entries.length} Tikora migrations: clean 001-${String(entries.length).padStart(3, '0')} filenames, unique SQL files, preserved Supabase timestamps, ${duplicates.length} documented historical no-op duplicates, and valid source hashes.`)
+console.log('Verified ' + entries.length + ' native Supabase migrations, retained sequence 001-' + String(entries.length).padStart(3, '0') + ', exact manifest versions, unique SQL files, ' + duplicates.length + ' documented historical no-op duplicates, and valid source hashes.')

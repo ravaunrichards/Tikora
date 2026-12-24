@@ -18,11 +18,6 @@ const title = tokens.map((word) => acronyms[word] ?? word[0].toUpperCase() + wor
 const { manifest, entries } = await loadVerifiedMigrationSet()
 const sequence = entries.length + 1
 if (sequence > 999) throw new Error('The three-digit migration sequence is exhausted.')
-const file = String(sequence).padStart(3, '0') + '_' + title + '.sql'
-if (entries.some((entry) => entry.file.toLowerCase() === file.toLowerCase())) {
-  throw new Error('A migration with this title already exists: ' + file)
-}
-
 function timestampToEpoch(version) {
   return Date.UTC(
     Number(version.slice(0, 4)),
@@ -45,6 +40,10 @@ function formatTimestamp(epoch) {
 
 const lastVersion = entries.at(-1)?.version ?? '19700101000000'
 const version = formatTimestamp(Math.max(Date.now(), timestampToEpoch(lastVersion) + 1000))
+const file = version + '_' + String(sequence).padStart(3, '0') + '_' + title + '.sql'
+if (entries.some((entry) => entry.file.toLowerCase() === file.toLowerCase())) {
+  throw new Error('A migration with this title already exists: ' + file)
+}
 const contents = '-- Tikora migration ' + String(sequence).padStart(3, '0') + ': ' + title.replaceAll('_', ' ') + '\n' +
   '-- Native Supabase version: ' + version + '\n' +
   '-- Add reviewed SQL statements below. Do not rewrite an applied migration.\n\n'
