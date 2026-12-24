@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
 const livekit = await readFile('src/lib/livekit.ts', 'utf8')
-const migration = await readFile('supabase/migrations/20261216051032_028_live_studio_room_preferences.sql', 'utf8')
+const migration = await readFile('supabase/migrations/028_Live_Studio_Room_Preferences.sql', 'utf8')
 const packageJson = JSON.parse(await readFile('package.json', 'utf8'))
 const workflow = await readFile('.github/workflows/ci.yml', 'utf8')
 const docs = await readFile('docs/LIVE_STUDIO.md', 'utf8')
