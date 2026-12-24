@@ -47,6 +47,18 @@ function liveKitHttpUrl(value: string): string {
 }
 
 
+function participantUserId(participant: { identity: string; metadata?: string }): string {
+  try {
+    const metadata = JSON.parse(participant.metadata || '{}') as { userId?: unknown }
+    if (typeof metadata.userId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(metadata.userId)) {
+      return metadata.userId
+    }
+  } catch {
+    // Legacy participant tokens used the account UUID as the LiveKit identity.
+  }
+  return participant.identity
+}
+
 function isLiveKitRoomMissing(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
   return /(?:requested\s+)?room\s+(?:does not exist|not found)|room_not_found/i.test(message)
@@ -130,7 +142,7 @@ Deno.serve(async (request: Request) => {
       }
 
       const connectedParticipants = participants ?? []
-      const hostConnected = connectedParticipants.some((participant) => participant.identity === room.host_id)
+      const hostConnected = connectedParticipants.some((participant) => participantUserId(participant) === room.host_id)
       if (hostConnected) {
         hostsSeen++
         const { error } = await admin.from('live_rooms')
