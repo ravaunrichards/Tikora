@@ -12,7 +12,7 @@ const server = spawn(process.execPath, [
   '--strictPort',
 ], {
   env: { ...process.env, VITE_TIKORA_DEMO_MODE: 'true' },
-  stdio: 'ignore',
+  stdio: ['ignore', 'pipe', 'pipe'],
 })
 
 let browser

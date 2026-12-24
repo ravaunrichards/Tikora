@@ -52,6 +52,7 @@ import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
+import MessagesComposer from './MessagesComposer'
 import CallCenter from './CallCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
@@ -60,6 +61,7 @@ import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
 import ShortDrama from './ShortDrama'
 import './public-profile.css'
+import './messages-premium.css'
 import './live-viewer-moderation.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
@@ -170,7 +172,23 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
 }
 
 type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
-type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string }
+type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string; mediaUrl?: string; mediaType?: string }
+function getMessageMediaType(mediaType: string | null | undefined, path: string | null | undefined): string | undefined {
+  if (mediaType) return mediaType
+  const extension = path?.split('.').pop()?.toLowerCase()
+  if (!extension) return undefined
+  if (['jpg', 'jpeg'].includes(extension)) return 'image/jpeg'
+  if (extension === 'png') return 'image/png'
+  if (extension === 'webp') return 'image/webp'
+  if (extension === 'gif') return 'image/gif'
+  if (extension === 'mp4') return 'video/mp4'
+  if (extension === 'webm') return 'video/webm'
+  if (['mp3', 'mpeg'].includes(extension)) return 'audio/mpeg'
+  if (['m4a', 'aac'].includes(extension)) return 'audio/mp4'
+  if (extension === 'wav') return 'audio/wav'
+  if (extension === 'ogg') return 'audio/ogg'
+  return 'application/octet-stream'
+}
 type Participant = {
   id: string
   name: string
@@ -1270,22 +1288,69 @@ function App() {
   const [callRequest, setCallRequest] = useState<{ id: string; peerId: string; callType: 'audio' | 'video' } | null>(null)
   const [chatDraft, setChatDraft] = useState('')
   const [chatSearch, setChatSearch] = useState('')
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread'>('all')
   const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>(demoMode ? Object.fromEntries(chats.map((chat) => [chat.id, [{ id: chat.id + '-seed', sender: 'them' as const, text: chat.message, time: chat.time }]])) : {})
   const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   useEffect(() => {
-    if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session) {
-      setRemoteConversations([])
-      return
-    }
+    if (!session) { setRemoteConversations([]); return }
+    const userId = session.user.id
     let cancelled = false
-    void tikoraApi<{ conversations: Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
-      .then((data) => { if (!cancelled) setRemoteConversations(data.conversations ?? []) })
-      .catch(() => undefined)
+    async function loadInboxConversations() {
+      if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
+        try {
+          const data = await tikoraApi<{ conversations: Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
+          if (!cancelled) setRemoteConversations(data.conversations ?? [])
+          return
+        } catch {
+          // Fall back to the same authenticated Supabase message rows if the optional API is unavailable.
+        }
+      }
+      if (!supabase) { if (!cancelled) setRemoteConversations([]); return }
+      const result = await supabase.from('dm_messages')
+        .select('id,sender_id,recipient_id,body,media_path,created_at,read_at')
+        .or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId)
+        .order('created_at', { ascending: false })
+        .limit(500)
+      if (result.error) throw result.error
+      type InboxRow = { id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }
+      const byPeer = new Map<string, { peer_id: string; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>()
+      for (const row of (result.data ?? []) as InboxRow[]) {
+        const peerId = row.sender_id === userId ? row.recipient_id : row.sender_id
+        if (!peerId || peerId === userId) continue
+        const existing = byPeer.get(peerId)
+        if (!existing) {
+          byPeer.set(peerId, {
+            peer_id: peerId,
+            last_message: { body: row.body, media_path: row.media_path, created_at: row.created_at },
+            unread_count: row.recipient_id === userId && !row.read_at ? 1 : 0,
+            updated_at: row.created_at,
+          })
+        } else if (row.recipient_id === userId && !row.read_at) {
+          existing.unread_count += 1
+        }
+      }
+      const peerIds = [...byPeer.keys()]
+      const profiles = peerIds.length
+        ? await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', peerIds)
+        : { data: [], error: null }
+      const profileById = new Map((profiles.data ?? []).map((profile) => [profile.id, {
+        username: profile.username,
+        display_name: profile.display_name,
+        avatar_url: profile.avatar_url,
+      }]))
+      const conversations = [...byPeer.values()].map((conversation) => ({
+        ...conversation,
+        peer_profile: profileById.get(conversation.peer_id) ?? null,
+      }))
+      if (!cancelled) setRemoteConversations(conversations)
+    }
+    void loadInboxConversations().catch(() => { if (!cancelled) setRemoteConversations([]) })
     return () => { cancelled = true }
   }, [session?.user.id])
   useEffect(() => {
     if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) return
+    const userId = session.user.id
     let cancelled = false
     void tikoraApi<Array<{ peer_id: string; muted_messages: boolean; muted_calls: boolean; pinned: boolean; bubble_style: string; alert_tone: string }>>(
       '/v1/messaging/inbox/preferences?peer_id=' + encodeURIComponent(activeChat),
@@ -1303,21 +1368,29 @@ function App() {
         },
       }))
     }).catch(() => undefined)
-    void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }>>(
+    void tikoraApi<Array<{ id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; media_type?: string | null; created_at: string; read_at: string | null }>>(
       '/v1/messaging/conversations/' + activeChat + '/messages?limit=50',
-    ).then((rows) => {
+    ).then(async (rows) => {
       if (cancelled) return
       const ordered = [...rows].reverse()
-      setChatThreads((current) => ({
-        ...current,
-        [activeChat]: ordered.map((message) => ({
+      const mapped = await Promise.all(ordered.map(async (message) => {
+        let mediaUrl: string | undefined
+        if (message.media_path && supabase) {
+          const signed = await supabase.storage.from('tikora-media').createSignedUrl(message.media_path, 3600)
+          if (!signed.error) mediaUrl = signed.data.signedUrl
+        }
+        return {
           id: message.id,
-          sender: message.sender_id === session.user.id ? 'you' : 'them',
-          text: message.body || (message.media_path ? '📎 Attachment' : ''),
+          sender: message.sender_id === userId ? 'you' as const : 'them' as const,
+          text: message.body || '',
           time: new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-        })),
+          attachmentName: message.media_path ? message.media_path.split('/').pop() || 'Attachment' : undefined,
+          mediaUrl,
+          mediaType: getMessageMediaType(message.media_type, message.media_path),
+        }
       }))
-      const unread = rows.filter((message) => message.recipient_id === session.user.id && !message.read_at)
+      if (!cancelled) setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
+      const unread = rows.filter((message) => message.recipient_id === userId && !message.read_at)
       void Promise.all(unread.map((message) => tikoraApi('/v1/messaging/messages/' + message.id + '/read', { method: 'PATCH' }))).catch(() => undefined)
     }).catch(() => undefined)
     return () => { cancelled = true }
@@ -1717,19 +1790,11 @@ function App() {
   }, [session?.user.id])
 
   useEffect(() => {
-    if (demoMode) return
-    // Keep a profile-selected UUID even when the recipient is not already in
-    // the loaded network/conversation list. renderInbox adds that profile as
-    // a one-off contact so Message works for a first-time conversation.
-    const selectedRegisteredProfile = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)
-    if (!networkCreators.length) {
-      if (!selectedRegisteredProfile) setActiveChat('')
-      return
-    }
-    if (!networkCreators.some((creator) => creator.id === activeChat) && !selectedRegisteredProfile) {
-      setActiveChat(networkCreators[0].id)
-    }
-  }, [demoMode, networkCreators, activeChat])
+    // Never auto-create or auto-select a conversation from a follow, view or suggestion.
+    // Only an actual message history can seed the inbox selection.
+    if (demoMode || activeChat || !remoteConversations.length) return
+    setActiveChat(remoteConversations[0].peer_id)
+  }, [demoMode, remoteConversations, activeChat])
 
   useEffect(() => {
     if (profileLinkHandled.current || !authReady) return
@@ -2932,9 +2997,9 @@ function App() {
     let cancelled = false
     async function loadDirectMessages() {
       const [sent, received] = await Promise.all([
-        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, media_type, created_at, read_at')
           .eq('sender_id', userSession.user.id).eq('recipient_id', activeChat).order('created_at', { ascending: true }).limit(200),
-        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+        apiClient.from('dm_messages').select('id, sender_id, recipient_id, body, media_path, media_type, created_at, read_at')
           .eq('sender_id', activeChat).eq('recipient_id', userSession.user.id).order('created_at', { ascending: true }).limit(200),
       ])
       if (cancelled) return
@@ -2943,11 +3008,21 @@ function App() {
         return
       }
       const rows = [...(sent.data ?? []), ...(received.data ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
-      const mapped: ChatMessage[] = rows.map((row) => ({
-        id: row.id,
-        sender: row.sender_id === userSession.user.id ? 'you' : 'them',
-        text: row.body,
-        time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      const mapped: ChatMessage[] = await Promise.all(rows.map(async (row) => {
+        let mediaUrl: string | undefined
+        if (row.media_path) {
+          const signed = await apiClient.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
+          if (!signed.error) mediaUrl = signed.data.signedUrl
+        }
+        return {
+          id: row.id,
+          sender: row.sender_id === userSession.user.id ? 'you' as const : 'them' as const,
+          text: row.body || '',
+          time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          attachmentName: row.media_path ? row.media_path.split('/').pop() || 'Attachment' : undefined,
+          mediaUrl,
+          mediaType: getMessageMediaType(row.media_type, row.media_path),
+        }
       }))
       setChatThreads((current) => ({ ...current, [activeChat]: mapped }))
       const unreadIds = rows.filter((row) => row.recipient_id === userSession.user.id && !row.read_at).map((row) => row.id)
@@ -2972,26 +3047,47 @@ function App() {
         table: 'dm_messages',
         filter: 'recipient_id=eq.' + userSession.user.id,
       }, (payload) => {
-        const row = payload.new as { id: string; sender_id: string; body: string; created_at: string }
+        const row = payload.new as { id: string; sender_id: string; body: string; media_path?: string | null; media_type?: string | null; created_at: string }
+        setRemoteConversations((current) => {
+          const existing = current.find((conversation) => conversation.peer_id === row.sender_id)
+          const next = {
+            peer_id: row.sender_id,
+            peer_profile: existing?.peer_profile ?? null,
+            last_message: { body: row.body, media_path: row.media_path ?? null, created_at: row.created_at },
+            unread_count: (existing?.unread_count ?? 0) + (activeChat === row.sender_id ? 0 : 1),
+            updated_at: row.created_at,
+          }
+          return [next, ...current.filter((conversation) => conversation.peer_id !== row.sender_id)]
+        })
         const preferences = { ...defaultInboxPreferences, ...chatPreferences[row.sender_id] }
         if (!preferences.mutedMessages && preferences.alertTone !== 'off') {
           playInboxAlertTone(preferences.alertTone)
         }
         if (activeChat === row.sender_id) {
-          const message: ChatMessage = {
-            id: row.id,
-            sender: 'them',
-            text: row.body,
-            time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-          }
-          setChatThreads((current) => {
-            const existing = current[row.sender_id] ?? []
-            return existing.some((item) => item.id === message.id)
-              ? current
-              : { ...current, [row.sender_id]: [...existing, message] }
-          })
-          void apiClient.from('dm_messages').update({ read_at: new Date().toISOString() })
-            .eq('id', row.id).eq('recipient_id', userSession.user.id)
+          void (async () => {
+            let mediaUrl: string | undefined
+            if (row.media_path) {
+              const signed = await apiClient.storage.from('tikora-media').createSignedUrl(row.media_path, 3600)
+              if (!signed.error) mediaUrl = signed.data.signedUrl
+            }
+            const message: ChatMessage = {
+              id: row.id,
+              sender: 'them',
+              text: row.body || '',
+              time: new Date(row.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+              attachmentName: row.media_path ? row.media_path.split('/').pop() || 'Attachment' : undefined,
+              mediaUrl,
+              mediaType: getMessageMediaType(row.media_type, row.media_path),
+            }
+            setChatThreads((current) => {
+              const existing = current[row.sender_id] ?? []
+              return existing.some((item) => item.id === message.id)
+                ? current
+                : { ...current, [row.sender_id]: [...existing, message] }
+            })
+            void apiClient.from('dm_messages').update({ read_at: new Date().toISOString() })
+              .eq('id', row.id).eq('recipient_id', userSession.user.id)
+          })()
         }
       })
       .subscribe()
@@ -5772,10 +5868,9 @@ function App() {
     notify('Report submitted. Tikora moderation can review it.')
   }
 
-  async function sendChatMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!chatDraft.trim()) return
-    const body = chatDraft.trim()
+  async function sendChatMessage(messageBody: string) {
+    if (!messageBody.trim()) return
+    const body = messageBody.trim()
     if (supabase && session && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
       try {
         const data = import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL
@@ -5799,6 +5894,20 @@ function App() {
           time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
         }
         setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+        setRemoteConversations((current) => {
+          const existing = current.find((conversation) => conversation.peer_id === activeChat)
+          const peerProfile = existing?.peer_profile ?? (publicCreatorProfile?.id === activeChat
+            ? { username: publicCreatorProfile.username, display_name: publicCreatorProfile.displayName, avatar_url: publicCreatorProfile.avatarUrl || null }
+            : null)
+          const next = {
+            peer_id: activeChat,
+            peer_profile: peerProfile,
+            last_message: { body, media_path: null, created_at: data.created_at },
+            unread_count: 0,
+            updated_at: data.created_at,
+          }
+          return [next, ...current.filter((conversation) => conversation.peer_id !== activeChat)]
+        })
         setChatDraft('')
       } catch (error) {
         notify('Message could not be sent: ' + (error instanceof Error ? error.message : 'Please try again.'))
@@ -5807,6 +5916,64 @@ function App() {
     }
     notify('Sign in and connect to Tikora messaging before sending a direct message.')
     return
+  }
+
+  async function sendChatAttachment(file: File) {
+    if (!supabase || !session || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)) {
+      throw new Error('Sign in and open a registered Tikora conversation before sending media.')
+    }
+    if (!file.size || file.size > 25 * 1024 * 1024) throw new Error('Attachments must be between 1 byte and 25 MB.')
+    const allowedTypes = new Set([
+      'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+      'video/mp4', 'video/webm',
+      'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/m4a',
+      'audio/aac', 'audio/x-aac', 'audio/wav', 'audio/x-wav', 'audio/wave',
+      'audio/ogg', 'audio/webm',
+    ])
+    if (!allowedTypes.has(file.type)) throw new Error('Choose a supported image, video or audio file.')
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-90) || 'attachment'
+    const path = 'messages/' + session.user.id + '/' + crypto.randomUUID() + '-' + safeName
+    const storage = supabase.storage.from('tikora-media')
+    const upload = await storage.upload(path, file, { contentType: file.type, upsert: false })
+    if (upload.error) throw new Error('Attachment upload failed: ' + upload.error.message)
+    try {
+      const inserted = await supabase.from('dm_messages').insert({
+        sender_id: session.user.id,
+        recipient_id: activeChat,
+        body: '',
+        media_path: path,
+        media_type: file.type,
+      }).select('id, created_at').single()
+      if (inserted.error) throw inserted.error
+      const signed = await storage.createSignedUrl(path, 3600)
+      const message: ChatMessage = {
+        id: inserted.data.id,
+        sender: 'you',
+        text: '',
+        time: new Date(inserted.data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        attachmentName: file.name,
+        mediaUrl: signed.error ? undefined : signed.data.signedUrl,
+        mediaType: file.type,
+      }
+      setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+      setRemoteConversations((current) => {
+        const existing = current.find((conversation) => conversation.peer_id === activeChat)
+        const peerProfile = existing?.peer_profile ?? (publicCreatorProfile?.id === activeChat
+          ? { username: publicCreatorProfile.username, display_name: publicCreatorProfile.displayName, avatar_url: publicCreatorProfile.avatarUrl || null }
+          : null)
+        const next = {
+          peer_id: activeChat,
+          peer_profile: peerProfile,
+          last_message: { body: '', media_path: path, created_at: inserted.data.created_at },
+          unread_count: 0,
+          updated_at: inserted.data.created_at,
+        }
+        return [next, ...current.filter((conversation) => conversation.peer_id !== activeChat)]
+      })
+    } catch (error) {
+      await storage.remove([path]).catch(() => undefined)
+      throw new Error('Attachment could not be saved as a message: ' + (error instanceof Error ? error.message : 'Please try again.'))
+    }
   }
 
   function openStudio() {
@@ -7099,22 +7266,8 @@ function App() {
   }
 
   function renderInbox() {
-    const networkContacts = session
-      ? networkCreators.map((creator) => {
-          const conversation = remoteConversations.find((item) => item.peer_id === creator.id)
-          return {
-            id: creator.id,
-            name: creator.name,
-            initials: creator.initials,
-            color: creator.color,
-            message: conversation?.last_message.body || (conversation?.last_message.media_path ? '📎 Attachment' : 'Start a conversation'),
-            time: conversation ? new Date(conversation.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'New',
-            unread: conversation?.unread_count ?? 0,
-          }
-        })
-      : []
-    const networkIds = new Set(networkContacts.map((contact) => contact.id))
-    const remoteOnlyContacts = session ? remoteConversations.filter((item) => !networkIds.has(item.peer_id)).map((conversation) => {
+    // The inbox is a history of real messages, never a directory of followed or suggested accounts.
+    const remoteOnlyContacts = session ? remoteConversations.map((conversation) => {
       const name = conversation.peer_profile?.display_name || conversation.peer_profile?.username || 'Tikora creator'
       const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T'
       return {
@@ -7127,23 +7280,25 @@ function App() {
         unread: conversation.unread_count,
       }
     }) : []
-    const selectedProfileContact = session && publicCreatorProfile?.id === activeChat && !networkIds.has(activeChat)
-      && !remoteOnlyContacts.some((contact) => contact.id === activeChat)
+    // A profile opened through an explicit Message action may be a temporary compose target.
+    // It is deliberately excluded from the inbox list until the first message is saved.
+    const selectedProfileContact = session && publicCreatorProfile?.id === activeChat && !remoteOnlyContacts.some((contact) => contact.id === activeChat)
       ? [{
           id: publicCreatorProfile.id,
           name: publicCreatorProfile.displayName || publicCreatorProfile.username,
           initials: (publicCreatorProfile.displayName || publicCreatorProfile.username).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T',
           color: '#5368B8',
-          message: 'Start a conversation',
-          time: 'New',
+          message: 'New message',
+          time: '',
           unread: 0,
         }]
       : []
-    const contacts = session ? [...networkContacts, ...remoteOnlyContacts, ...selectedProfileContact] : demoMode ? chats : []
-    const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
-    const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+    const contacts = session ? remoteOnlyContacts : demoMode ? chats : []
+    const selected = contacts.find((chat) => chat.id === activeChat) ?? selectedProfileContact[0] ?? contacts[0]
+    const visibleChats = contacts.filter((chat) =>
+      [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase())
+      && (inboxFilter === 'all' || chat.unread > 0))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
-    const suggestedAccounts = session ? networkCreators.filter((creator) => !followedCreators.includes(creator.id)).slice(0, 3) : []
     if (!selected) return (
       <div className="page-stack">
         <PageHeading eyebrow="STAY CONNECTED" title="Messages" subtitle="Your conversations, invitations and creator connections." />
@@ -7157,21 +7312,16 @@ function App() {
         <div className="inbox-layout">
           <section className="panel-card chat-list">
             <div className="chat-search"><TikoraIcon3D name="search" size={19} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
-            <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
-            {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
-              <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
-              {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
-                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" userId={creator.id} /></button>
-                <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><small>{creator.handle}</small></button>
-                <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
-              </div>)}
-            </div>}
+            <div className="inbox-filter-chips" aria-label="Filter conversations">
+              <button type="button" className={inboxFilter === 'all' ? 'active' : ''} aria-pressed={inboxFilter === 'all'} onClick={() => setInboxFilter('all')}>All</button>
+              <button type="button" className={inboxFilter === 'unread' ? 'active' : ''} aria-pressed={inboxFilter === 'unread'} onClick={() => setInboxFilter('unread')}>Unread</button>
+            </div>
             {visibleChats.map((chat) => {
               const messages = chatThreads[chat.id] ?? []
               const lastMessage = messages[messages.length - 1]
               return <button className={activeChat === chat.id ? 'chat-preview active' : 'chat-preview'} key={chat.id} onClick={() => setActiveChat(chat.id)}>
                 <Avatar initials={chat.initials} color={chat.color} size="large" userId={chat.id} />
-                <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text ?? chat.message}</span></span>
+                <span className="chat-preview-copy"><strong>{chat.name}</strong><span>{lastMessage?.text || (lastMessage?.attachmentName ? '📎 ' + lastMessage.attachmentName : chat.message)}</span></span>
                 <span className="chat-preview-time">{lastMessage?.time ?? chat.time}{chat.unread > 0 && <i>{chat.unread}</i>}</span>
               </button>
             })}
@@ -7181,7 +7331,7 @@ function App() {
             <div className="conversation-header">
               <Avatar initials={selected.initials} color={selected.color} userId={selected.id} />
               <div><strong>{selected.name}</strong><span>{supabase && session ? 'Tikora creator' : 'Local preview conversation'}</span></div>
-              <span className="online-indicator">● {supabase && session ? 'Connected' : 'Preview'}</span>
+              <span className="conversation-context">Direct message</span>
               {session && supabase && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id) && (
                 <div className="conversation-call-actions" aria-label={'Call ' + selected.name}>
                   <button type="button" className="icon-button" aria-label={'Start voice call with ' + selected.name} title="Voice call" disabled={Boolean(callRequest)} onClick={() => requestCreatorCall(selected.id, 'audio')}><TikoraIcon3D name="phone" size={19} /></button>
@@ -7199,13 +7349,23 @@ function App() {
             />
             <div className="conversation-body">
               <div className="conversation-date">CONVERSATION</div>
-              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received') + ' bubble-' + (chatPreferences[selected.id]?.bubbleStyle ?? 'classic')} key={message.id}>{message.text}<span>{message.time}</span></div>)}
+              {thread.map((message) => <div className={'message-bubble ' + (message.sender === 'you' ? 'sent' : 'received') + ' bubble-' + (chatPreferences[selected.id]?.bubbleStyle ?? 'classic')} key={message.id}>
+                {message.text && <div className="message-bubble-text">{message.text}</div>}
+                {message.mediaUrl && message.mediaType?.startsWith('image/') && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-media-preview" src={message.mediaUrl} alt={message.attachmentName || 'Message attachment'} loading="lazy" /></a>}
+                {message.mediaUrl && message.mediaType?.startsWith('video/') && <video className="message-media-preview" src={message.mediaUrl} controls preload="metadata" />}
+                {message.mediaUrl && message.mediaType?.startsWith('audio/') && <audio className="message-audio-preview" src={message.mediaUrl} controls preload="metadata" />}
+                {message.attachmentName && !message.mediaUrl && <span className="message-attachment-unavailable">{message.attachmentName}</span>}
+                <span>{message.time}</span>
+              </div>)}
               {!thread.length && <div className="studio-empty">Say hello and start a conversation.</div>}
             </div>
-            <form className="message-compose" onSubmit={sendChatMessage}>
-              <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} placeholder="Write a message..." />
-              <button type="submit" aria-label="Send message" disabled={!chatDraft.trim()}>➤</button>
-            </form>
+            <MessagesComposer
+              draft={chatDraft}
+              onDraftChange={setChatDraft}
+              onSendText={sendChatMessage}
+              onSendAttachment={sendChatAttachment}
+              disabled={!session || !supabase || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selected.id)}
+            />
           </section>}
         </div>
       </div>

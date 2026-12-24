@@ -34,7 +34,16 @@ test("messaging sends direct messages through caller JWT and RLS",async()=>{
   assert.match(seen.url,/\/rest\/v1\/dm_messages$/);
   assert.equal(seen.init.headers.authorization,"Bearer user-jwt");
   assert.equal(seen.init.headers.apikey,"sb_publishable_test-key");
-  assert.deepEqual(JSON.parse(seen.init.body),{sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Hello Tikora",media_path:null});
+  assert.deepEqual(JSON.parse(seen.init.body),{sender_id:TEST_USER,recipient_id:TEST_PEER,body:"Hello Tikora",media_path:null,media_type:null});
+ });
+});
+test("messaging rejects media paths outside the authenticated sender folder",async()=>{
+ let requests=0;
+ const fetchImpl=supabaseMock(()=>{requests++;return new Response("[]",{status:201});});
+ await withServer({role:"messaging",env:domainEnv,fetchImpl},async base=>{
+  const r=await fetch(base+"/v1/messages",{method:"POST",headers:domainHeaders,body:JSON.stringify({recipient_id:TEST_PEER,body:"",media_path:"messages/33333333-3333-4333-8333-333333333333/private.png",media_type:"image/png"})});
+  assert.equal(r.status,403);
+  assert.equal(requests,0);
  });
 });
 test("messaging builds conversation summaries from RLS-filtered messages",async()=>{
