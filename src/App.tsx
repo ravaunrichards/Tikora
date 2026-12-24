@@ -60,6 +60,7 @@ import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
 import ShortDrama from './ShortDrama'
 import './public-profile.css'
+import './messages-premium.css'
 import './live-viewer-moderation.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
@@ -1272,14 +1273,59 @@ function App() {
   const [remoteConversations, setRemoteConversations] = useState<Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>>([])
   const [chatPreferences, setChatPreferences] = useSavedState<Record<string, InboxPreferences>>('tikora.inboxPreferences', {})
   useEffect(() => {
-    if (!(import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) || !session) {
-      setRemoteConversations([])
-      return
-    }
+    if (!session) { setRemoteConversations([]); return }
     let cancelled = false
-    void tikoraApi<{ conversations: Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
-      .then((data) => { if (!cancelled) setRemoteConversations(data.conversations ?? []) })
-      .catch(() => undefined)
+    async function loadInboxConversations() {
+      if (import.meta.env.VITE_TIKORA_API_ENABLED === 'true' && import.meta.env.VITE_TIKORA_API_URL) {
+        try {
+          const data = await tikoraApi<{ conversations: Array<{ peer_id: string; peer_profile?: { username?: string; display_name?: string; avatar_url?: string | null } | null; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }> }>('/v1/messaging/conversations?limit=200')
+          if (!cancelled) setRemoteConversations(data.conversations ?? [])
+          return
+        } catch {
+          // Fall back to the same authenticated Supabase message rows if the optional API is unavailable.
+        }
+      }
+      if (!supabase) { if (!cancelled) setRemoteConversations([]); return }
+      const userId = session.user.id
+      const result = await supabase.from('dm_messages')
+        .select('id,sender_id,recipient_id,body,media_path,created_at,read_at')
+        .or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId)
+        .order('created_at', { ascending: false })
+        .limit(500)
+      if (result.error) throw result.error
+      type InboxRow = { id: string; sender_id: string; recipient_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null }
+      const byPeer = new Map<string, { peer_id: string; last_message: { body: string; media_path: string | null; created_at: string }; unread_count: number; updated_at: string }>()
+      for (const row of (result.data ?? []) as InboxRow[]) {
+        const peerId = row.sender_id === userId ? row.recipient_id : row.sender_id
+        if (!peerId || peerId === userId) continue
+        const existing = byPeer.get(peerId)
+        if (!existing) {
+          byPeer.set(peerId, {
+            peer_id: peerId,
+            last_message: { body: row.body, media_path: row.media_path, created_at: row.created_at },
+            unread_count: row.recipient_id === userId && !row.read_at ? 1 : 0,
+            updated_at: row.created_at,
+          })
+        } else if (row.recipient_id === userId && !row.read_at) {
+          existing.unread_count += 1
+        }
+      }
+      const peerIds = [...byPeer.keys()]
+      const profiles = peerIds.length
+        ? await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', peerIds)
+        : { data: [], error: null }
+      const profileById = new Map((profiles.data ?? []).map((profile) => [profile.id, {
+        username: profile.username,
+        display_name: profile.display_name,
+        avatar_url: profile.avatar_url,
+      }]))
+      const conversations = [...byPeer.values()].map((conversation) => ({
+        ...conversation,
+        peer_profile: profileById.get(conversation.peer_id) ?? null,
+      }))
+      if (!cancelled) setRemoteConversations(conversations)
+    }
+    void loadInboxConversations().catch(() => { if (!cancelled) setRemoteConversations([]) })
     return () => { cancelled = true }
   }, [session?.user.id])
   useEffect(() => {
@@ -1715,19 +1761,11 @@ function App() {
   }, [session?.user.id])
 
   useEffect(() => {
-    if (demoMode) return
-    // Keep a profile-selected UUID even when the recipient is not already in
-    // the loaded network/conversation list. renderInbox adds that profile as
-    // a one-off contact so Message works for a first-time conversation.
-    const selectedRegisteredProfile = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(activeChat)
-    if (!networkCreators.length) {
-      if (!selectedRegisteredProfile) setActiveChat('')
-      return
-    }
-    if (!networkCreators.some((creator) => creator.id === activeChat) && !selectedRegisteredProfile) {
-      setActiveChat(networkCreators[0].id)
-    }
-  }, [demoMode, networkCreators, activeChat])
+    // Never auto-create or auto-select a conversation from a follow, view or suggestion.
+    // Only an actual message history can seed the inbox selection.
+    if (demoMode || activeChat || !remoteConversations.length) return
+    setActiveChat(remoteConversations[0].peer_id)
+  }, [demoMode, remoteConversations, activeChat])
 
   useEffect(() => {
     if (profileLinkHandled.current || !authReady) return
@@ -2970,7 +3008,18 @@ function App() {
         table: 'dm_messages',
         filter: 'recipient_id=eq.' + userSession.user.id,
       }, (payload) => {
-        const row = payload.new as { id: string; sender_id: string; body: string; created_at: string }
+        const row = payload.new as { id: string; sender_id: string; body: string; media_path?: string | null; created_at: string }
+        setRemoteConversations((current) => {
+          const existing = current.find((conversation) => conversation.peer_id === row.sender_id)
+          const next = {
+            peer_id: row.sender_id,
+            peer_profile: existing?.peer_profile ?? null,
+            last_message: { body: row.body, media_path: row.media_path ?? null, created_at: row.created_at },
+            unread_count: (existing?.unread_count ?? 0) + (activeChat === row.sender_id ? 0 : 1),
+            updated_at: row.created_at,
+          }
+          return [next, ...current.filter((conversation) => conversation.peer_id !== row.sender_id)]
+        })
         const preferences = { ...defaultInboxPreferences, ...chatPreferences[row.sender_id] }
         if (!preferences.mutedMessages && preferences.alertTone !== 'off') {
           playInboxAlertTone(preferences.alertTone)
@@ -5797,6 +5846,20 @@ function App() {
           time: new Date(data.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
         }
         setChatThreads((current) => ({ ...current, [activeChat]: [...(current[activeChat] ?? []), message] }))
+        setRemoteConversations((current) => {
+          const existing = current.find((conversation) => conversation.peer_id === activeChat)
+          const peerProfile = existing?.peer_profile ?? (publicCreatorProfile?.id === activeChat
+            ? { username: publicCreatorProfile.username, display_name: publicCreatorProfile.displayName, avatar_url: publicCreatorProfile.avatarUrl || null }
+            : null)
+          const next = {
+            peer_id: activeChat,
+            peer_profile: peerProfile,
+            last_message: { body, media_path: null, created_at: data.created_at },
+            unread_count: 0,
+            updated_at: data.created_at,
+          }
+          return [next, ...current.filter((conversation) => conversation.peer_id !== activeChat)]
+        })
         setChatDraft('')
       } catch (error) {
         notify('Message could not be sent: ' + (error instanceof Error ? error.message : 'Please try again.'))
@@ -7097,22 +7160,8 @@ function App() {
   }
 
   function renderInbox() {
-    const networkContacts = session
-      ? networkCreators.map((creator) => {
-          const conversation = remoteConversations.find((item) => item.peer_id === creator.id)
-          return {
-            id: creator.id,
-            name: creator.name,
-            initials: creator.initials,
-            color: creator.color,
-            message: conversation?.last_message.body || (conversation?.last_message.media_path ? '📎 Attachment' : 'Start a conversation'),
-            time: conversation ? new Date(conversation.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'New',
-            unread: conversation?.unread_count ?? 0,
-          }
-        })
-      : []
-    const networkIds = new Set(networkContacts.map((contact) => contact.id))
-    const remoteOnlyContacts = session ? remoteConversations.filter((item) => !networkIds.has(item.peer_id)).map((conversation) => {
+    // The inbox is a history of real messages, never a directory of followed or suggested accounts.
+    const remoteOnlyContacts = session ? remoteConversations.map((conversation) => {
       const name = conversation.peer_profile?.display_name || conversation.peer_profile?.username || 'Tikora creator'
       const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T'
       return {
@@ -7125,23 +7174,23 @@ function App() {
         unread: conversation.unread_count,
       }
     }) : []
-    const selectedProfileContact = session && publicCreatorProfile?.id === activeChat && !networkIds.has(activeChat)
-      && !remoteOnlyContacts.some((contact) => contact.id === activeChat)
+    // A profile opened through an explicit Message action may be a temporary compose target.
+    // It is deliberately excluded from the inbox list until the first message is saved.
+    const selectedProfileContact = session && publicCreatorProfile?.id === activeChat && !remoteOnlyContacts.some((contact) => contact.id === activeChat)
       ? [{
           id: publicCreatorProfile.id,
           name: publicCreatorProfile.displayName || publicCreatorProfile.username,
           initials: (publicCreatorProfile.displayName || publicCreatorProfile.username).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T',
           color: '#5368B8',
-          message: 'Start a conversation',
-          time: 'New',
+          message: 'New message',
+          time: '',
           unread: 0,
         }]
       : []
-    const contacts = session ? [...networkContacts, ...remoteOnlyContacts, ...selectedProfileContact] : demoMode ? chats : []
-    const selected = contacts.find((chat) => chat.id === activeChat) ?? contacts[0]
+    const contacts = session ? remoteOnlyContacts : demoMode ? chats : []
+    const selected = contacts.find((chat) => chat.id === activeChat) ?? selectedProfileContact[0] ?? contacts[0]
     const visibleChats = contacts.filter((chat) => [chat.name, chat.message].join(' ').toLowerCase().includes(chatSearch.trim().toLowerCase()))
       .sort((a, b) => Number(Boolean(chatPreferences[b.id]?.pinned)) - Number(Boolean(chatPreferences[a.id]?.pinned)))
-    const suggestedAccounts = session ? networkCreators.filter((creator) => !followedCreators.includes(creator.id)).slice(0, 3) : []
     if (!selected) return (
       <div className="page-stack">
         <PageHeading eyebrow="STAY CONNECTED" title="Messages" subtitle="Your conversations, invitations and creator connections." />
@@ -7156,14 +7205,6 @@ function App() {
           <section className="panel-card chat-list">
             <div className="chat-search"><TikoraIcon3D name="search" size={19} /><input value={chatSearch} onChange={(event) => setChatSearch(event.target.value)} placeholder="Search messages" /></div>
             <div className="inbox-filter-chips"><button className="active">All</button><button onClick={() => notify('Unread conversations are marked when messages are loaded')}>Unread</button><button onClick={() => notify('Message requests will appear here when the request workflow is enabled')}>Requests</button></div>
-            {suggestedAccounts.length > 0 && <div className="inbox-suggested-accounts">
-              <div className="inbox-suggested-heading"><strong>Suggested accounts</strong><span>Creators to connect with</span></div>
-              {suggestedAccounts.map((creator) => <div className="inbox-suggested-row" key={creator.id}>
-                <button type="button" className="profile-entry-avatar" aria-label={'View ' + creator.name + ' profile'} onClick={() => void openCreatorProfile(creator.id)}><Avatar initials={creator.initials} color={creator.color} size="small" userId={creator.id} /></button>
-                <button type="button" className="profile-entry-name" onClick={() => void openCreatorProfile(creator.id)}><strong>{creator.name}</strong><small>{creator.handle}</small></button>
-                <button type="button" onClick={() => void toggleFollow(creator.id)}>Follow</button>
-              </div>)}
-            </div>}
             {visibleChats.map((chat) => {
               const messages = chatThreads[chat.id] ?? []
               const lastMessage = messages[messages.length - 1]
