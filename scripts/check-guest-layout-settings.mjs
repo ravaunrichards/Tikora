@@ -66,4 +66,40 @@ assert.ok(data.includes("name: 'Roundtable 1', detail: 'Eight balanced seats in 
 assert.ok(data.includes("name: 'Side by Side'") && data.includes('slots: 10'), 'Side by Side must expose ten total seats')
 assert.ok(referenceCapacityMigration.includes('p_limit > 10'), 'Room-wide seat limit must permit ten total seats')
 
+
+const referenceFitCss = css.slice(css.lastIndexOf('/* Reference-locked Multi-Guest viewport fit and seat geometry. */'))
+assert.ok(referenceFitCss.startsWith('/* Reference-locked Multi-Guest viewport fit and seat geometry. */'), 'Append the final reference-locked viewport rules after legacy responsive rules')
+const stageViewportRule = referenceFitCss.slice(referenceFitCss.indexOf('.tikora-live-stage {'), referenceFitCss.indexOf('\n}', referenceFitCss.indexOf('.tikora-live-stage {')) + 2)
+assert.ok(stageViewportRule.includes('min-height: 0') && stageViewportRule.includes('overflow: hidden'), 'The LIVE stage must fit the viewport without its own scrollbar')
+assert.ok(referenceFitCss.includes('.tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-grid') && referenceFitCss.includes('grid-auto-rows: minmax(0, 1fr)'), 'Guest seat rows must shrink into the available stage height')
+assert.ok(referenceFitCss.includes('.tikora-live-stage .tikora-live-video-tile') && referenceFitCss.includes('min-height: 0'), 'Guest and empty seats must not enforce oversized minimum heights')
+assert.ok(referenceFitCss.includes('.tikora-live-stage .tikora-live-video-placeholder {\n  min-height: 0;'), 'Audio-only placeholders must also fit the compact reference seats')
+const requiredReferenceGeometry = [
+  ['Side by Side', 'grid-template-columns: repeat(4, minmax(0, 1fr))', 'grid-template-rows: minmax(0, 2fr) repeat(2, minmax(0, 1fr))'],
+  ['Fixed Grid', 'grid-template-columns: repeat(3, minmax(0, 1fr))', 'grid-template-rows: repeat(3, minmax(0, 1fr))'],
+  ['Fluid Grid', 'grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr)', 'grid-row: 1 / span 2'],
+  ['Fixed Panel', 'grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr)', 'grid-row: 1 / span 3'],
+  ['Fluid Panel', 'grid-area: 1 / 1 / 4 / 3', 'grid-area: 2 / 2 / 3 / 3', 'grid-area: 3 / 2 / 4 / 3'],
+  ['Full Screen', 'grid-template-columns: minmax(0, 1fr)', 'grid-template-rows: minmax(0, 1fr)'],
+  ['Roundtable 1', 'grid-template-columns: repeat(2, minmax(0, 1fr))', 'grid-template-rows: repeat(4, minmax(0, 1fr))'],
+  ['Roundtable 2', 'grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr)', 'grid-row: 1 / span 4'],
+  ['Spotlight', 'grid-template-columns: repeat(4, minmax(0, 1fr))', 'grid-column: 1 / -1'],
+]
+for (const [layout, ...tokens] of requiredReferenceGeometry) {
+  assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="' + layout + '"] .tikora-live-guest-grid'), 'Missing final reference-fit layout selector: ' + layout)
+  for (const token of tokens) assert.ok(referenceFitCss.includes(token), 'Reference-fit layout ' + layout + ' is missing geometry: ' + token)
+}
+
+for (const layout of ['Fluid Grid', 'Fixed Panel', 'Fluid Panel', 'Roundtable 2', 'Spotlight']) {
+  assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="' + layout + '"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child'), 'Specificity must override legacy video-tile placement for ' + layout)
+  assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="' + layout + '"] .tikora-live-guest-grid > .guest-seat-empty:first-child'), 'Empty first seats must use the same reference placement for ' + layout)
+}
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .tikora-live-video-tile:nth-child(2)'), 'Fluid Panel occupied secondary seats must overlay the main tile')
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fluid Panel"] .tikora-live-guest-grid > .guest-seat-empty:nth-child(3)'), 'Fluid Panel empty secondary seats must retain the lower-right overlay')
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Side by Side"] .tikora-live-guest-grid > :nth-child(-n+2)'), 'Side by Side must keep its two wide top seats')
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid > .tikora-live-video-tile:first-child'), 'Spotlight occupied primary seat must keep its full-width reference placement')
+assert.ok(referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Spotlight"] .tikora-live-guest-grid > .guest-seat-empty:first-child'), 'Spotlight empty primary seat must keep its full-width reference placement')
+assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Fixed Grid"] .tikora-live-guest-grid { grid-template-columns: repeat(2'), 'Mobile breakpoints must never collapse Fixed Grid to two columns')
+assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Roundtable 1"] .tikora-live-guest-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }'), 'Mobile breakpoints must not replace the explicit Roundtable 1 reference rows')
+
 console.log('Independent Co-Host publishing and host-inclusive Multi-Guest seat limits, reference counts and responsive geometry passed.')
