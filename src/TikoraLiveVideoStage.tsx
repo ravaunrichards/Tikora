@@ -44,16 +44,22 @@ function VideoTile({ room, participant, local, mode }: {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [track, setTrack] = useState<Track | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [isParticipantConnected, setIsParticipantConnected] = useState(() =>
+    Boolean(room && (local || findTikoraLiveRemoteParticipant(room, participant.id)))
+  )
 
   useEffect(() => {
     if (!room) {
       setTrack(null)
       setPlaying(false)
+      setIsParticipantConnected(false)
       return
     }
     let disposed = false
     const sync = () => {
       if (disposed) return
+      const participantConnected = Boolean(local || findTikoraLiveRemoteParticipant(room, participant.id))
+      setIsParticipantConnected(participantConnected)
       const next = findVideoTrack(room, participant.id, local, mode)
       setTrack((current) => current === next ? current : next)
       if (!next) setPlaying(false)
@@ -127,7 +133,11 @@ function VideoTile({ room, participant, local, mode }: {
             {participant.initials || participant.name.slice(0, 2).toUpperCase()}
           </span>
           <strong>{participant.name}</strong>
-          <small>{track ? 'Connecting video…' : mode === 'Audio only' ? 'Microphone participant' : 'Waiting for video'}</small>
+          <small>
+            {!local && !isParticipantConnected
+              ? participant.role === 'Guest' ? 'Guest reconnecting…' : 'Host reconnecting…'
+              : track ? 'Connecting video…' : mode === 'Audio only' ? 'Microphone participant' : 'Waiting for video'}
+          </small>
         </div>
       )}
       <div className="tikora-live-video-label">
