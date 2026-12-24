@@ -5,8 +5,9 @@ import { loadVerifiedMigrationSet, MIGRATION_DIRECTORY, SUPABASE_ROOT } from './
 const root = resolve('.')
 const config = await readFile(join(SUPABASE_ROOT, 'config.toml'), 'utf8')
 const materializer = await readFile(join(root, 'scripts/materialize-supabase-migrations.mjs'), 'utf8')
-const previewWorkflow = await readFile(join(root, '.github/workflows/supabase-preview-migrations.yml'), 'utf8')
 const deployWorkflow = await readFile(join(root, '.github/workflows/deploy.yml'), 'utf8')
+const backendPackage = JSON.parse(await readFile(join(root, 'infrastructure/rebuild-v2/package.json'), 'utf8'))
+const renderRelease = await readFile(join(root, 'infrastructure/rebuild-v2/scripts/render-supabase-release.mjs'), 'utf8')
 
 const configLines = config.split(/\r?\n/)
 const migrationSectionStart = configLines.findIndex((line) => /^\s*\[db\.migrations\]\s*$/.test(line))
@@ -22,16 +23,22 @@ if (migrationSectionStart < 0 || !/^\s*enabled\s*=\s*false\s*$/m.test(migrationS
 if (!materializer.includes('function enableStagedMigrations') || !materializer.includes('enabled = true')) {
   throw new Error('The temporary CLI materializer must explicitly re-enable migrations in its isolated config.')
 }
-if (!previewWorkflow.includes('api.supabase.com/v1/projects/') ||
-    !previewWorkflow.includes('db push --remote=') ||
-    !previewWorkflow.includes("preview_project_status === 'ACTIVE_HEALTHY'")) {
-  throw new Error('Preview migration deployment must target only a healthy Supabase PR branch.')
+
+if (backendPackage.dependencies?.supabase !== '3.6.0' ||
+    backendPackage.scripts?.postinstall !== 'node scripts/render-supabase-release.mjs') {
+  throw new Error('The backend must pin Supabase CLI 3.6.0 as a production dependency and run the guarded Render release hook.')
 }
-if (!deployWorkflow.includes('Materialize and deploy database migrations') ||
-    !deployWorkflow.includes('db push --dry-run --remote=') ||
-    !deployWorkflow.includes('db push --remote=') ||
-    !deployWorkflow.includes('SUPABASE_PROJECT_REF')) {
-  throw new Error('Production migrations must be applied through the isolated, explicit remote CLI workdir.')
+if (!renderRelease.includes('srv-dckcf13l550s73958iu0') ||
+    !renderRelease.includes('SUPABASE_ACCESS_TOKEN') ||
+    !renderRelease.includes('RENDER_SERVICE_ID') ||
+    !renderRelease.includes('RENDER_GIT_BRANCH') ||
+    !renderRelease.includes('--dry-run') ||
+    !renderRelease.includes("'functions', 'deploy'")) {
+  throw new Error('The Render release hook must use the backend service token, validate the production service/branch, and verify migrations before applying them and deploying functions.')
+}
+if (deployWorkflow.includes('secrets.SUPABASE_ACCESS_TOKEN') ||
+    !deployWorkflow.includes('already configured on that Render service')) {
+  throw new Error('GitHub Actions must not require a duplicate Supabase secret; production Supabase release is owned by the backend Render build.')
 }
 
 const { entries } = await loadVerifiedMigrationSet()
@@ -46,5 +53,5 @@ if (sourceFiles.some((name) => !/^\d{3}_[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\.
 }
 
 console.log('Supabase migration bridge passed.')
-console.log('Canonical SQL files remain clean and sequential; native versions exist only in temporary CLI workdirs.')
-console.log('Verified ' + entries.length + ' version mappings with unchanged migration manifest provenance.')
+console.log('Canonical SQL filenames and manifest provenance remain unchanged.')
+console.log('Production migrations and Edge Functions run from the TIKORA Backend Render build, using its existing Supabase token.')

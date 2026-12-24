@@ -9,10 +9,12 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "media:worker": "node src/media-worker.js"
+    "media:worker": "node src/media-worker.js",
+    "postinstall": "node scripts/render-supabase-release.mjs"
   },
   "dependencies": {
     "ffmpeg-static": "5.3.0",
-    "livekit-server-sdk": "2.21.0"
+    "livekit-server-sdk": "2.21.0",
+    "supabase": "3.6.0"
   }
 }
