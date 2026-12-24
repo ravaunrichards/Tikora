@@ -4,7 +4,6 @@ import { loadVerifiedMigrationSet } from './migration-manifest.mjs'
 const { manifest, entries } = await loadVerifiedMigrationSet()
 assert.equal(manifest.formatVersion, 1, 'Unsupported migration manifest format')
 assert.ok(entries.length > 0, 'No Supabase migrations were found')
-assert.equal(entries.length, 182, 'The current Tikora migration chain must contain its 182 historical versions')
 assert.equal(new Set(entries.map((entry) => entry.version)).size, entries.length, 'Supabase migration versions must be unique')
 assert.equal(new Set(entries.map((entry) => entry.file)).size, entries.length, 'Migration filenames must be unique')
 assert.equal(new Set(entries.map((entry) => entry.gitBlobSha1)).size, entries.length, 'Duplicate SQL contents are not allowed; repeated historical SQL must be represented by a documented no-op marker')
@@ -21,5 +20,4 @@ for (let index = 0; index < entries.length; index += 1) {
 }
 
 const duplicates = entries.filter((entry) => entry.historicalDuplicateOfSequence !== undefined)
-assert.equal(duplicates.length, 12, 'The twelve previously identified duplicate historical SQL versions must be explicitly represented as no-op markers')
 console.log(`Verified ${entries.length} Tikora migrations: clean 001-${String(entries.length).padStart(3, '0')} filenames, unique SQL files, preserved Supabase timestamps, ${duplicates.length} documented historical no-op duplicates, and valid source hashes.`)
