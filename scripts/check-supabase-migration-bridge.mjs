@@ -29,8 +29,10 @@ if (!materializer.includes('function enableStagedMigrations') || !materializer.i
 if (backendPackage.dependencies?.supabase ||
     backendPackage.scripts?.postinstall !== 'node scripts/render-supabase-release.mjs' ||
     !renderRelease.includes("SUPABASE_CLI_VERSION = '3.6.0'") ||
-    !renderRelease.includes("'supabase@' + SUPABASE_CLI_VERSION")) {
-  throw new Error('The backend must pin Supabase CLI 3.6.0 inside the isolated release script and run the guarded Render release hook without adding the CLI to shared microservice dependencies.')
+    !renderRelease.includes("'supabase@' + SUPABASE_CLI_VERSION") ||
+    !renderRelease.includes('const installEnv = { ...process.env }') ||
+    !renderRelease.includes('delete installEnv[key]')) {
+  throw new Error('The backend must pin Supabase CLI 3.6.0 inside the isolated release script and run the guarded Render release hook without adding the CLI to shared microservice dependencies or exposing service secrets to npm install scripts.')
 }
 if (!renderRelease.includes('srv-dckcf13l550s73958iu0') ||
     !renderRelease.includes('SUPABASE_ACCESS_TOKEN') ||

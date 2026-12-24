@@ -39,11 +39,11 @@ export function validateFunctionManifest(names, root = functionRoot) {
   return names
 }
 
-function run(command, args, cwd) {
+function run(command, args, cwd, baseEnv = process.env) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, {
       cwd,
-      env: { ...process.env, CI: 'true' },
+      env: { ...baseEnv, CI: 'true' },
       stdio: 'inherit',
     })
     child.once('error', reject)
@@ -76,8 +76,12 @@ async function main() {
 
   try {
     await mkdir(cliRoot, { recursive: true })
-    console.log('Installing pinned Supabase CLI into the temporary release workspace.')
-    await run('npm', ['install', '--prefix', cliRoot, '--no-save', '--no-package-lock', '--no-audit', '--no-fund', 'supabase@' + SUPABASE_CLI_VERSION], repositoryRoot)
+    console.log('Installing pinned Supabase CLI into the temporary release workspace without exposing service secrets to npm scripts.')
+    const installEnv = { ...process.env }
+    for (const key of Object.keys(installEnv)) {
+      if (/(TOKEN|SECRET|PASSWORD|PRIVATE|CREDENTIAL|API_KEY|CLIENT_KEY|SERVICE_ROLE)/i.test(key)) delete installEnv[key]
+    }
+    await run('npm', ['install', '--prefix', cliRoot, '--no-save', '--no-package-lock', '--no-audit', '--no-fund', 'supabase@' + SUPABASE_CLI_VERSION], repositoryRoot, installEnv)
     if (!existsSync(cliPath)) throw new Error('Pinned Supabase CLI binary was not installed into the temporary release workspace.')
 
     console.log(JSON.stringify({
