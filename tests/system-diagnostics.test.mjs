@@ -56,3 +56,20 @@ test('repair audit events are append-only and cannot be updated or deleted', () 
   const broadGrant = migration.slice(grantStart, grantEnd)
   assert.equal(broadGrant.includes('tikora_system_repair_events'), false)
 })
+
+
+test('render failures use a separate authenticated and bounded telemetry path', () => {
+  assert.match(edge, /action === 'render_error'/)
+  assert.match(edge, /root_render_failed/)
+  assert.match(edge, /live_screen_render_failed/)
+  assert.match(edge, /sessionLimit\.count \?\? 0\) >= 3/)
+  assert.match(edge, /actorLimit\.count \?\? 0\) >= 5/)
+  assert.match(edge, /room_id: null/)
+  assert.match(edge, /safeDiagnosticText/)
+})
+
+test('render diagnostic sanitization removes tokens and caps captured stacks', () => {
+  assert.match(edge, /REDACTED_JWT/)
+  assert.match(edge, /REDACTED_KEY/)
+  assert.match(edge, /safeDiagnosticText\(raw\[key\], 4000\)/)
+})
