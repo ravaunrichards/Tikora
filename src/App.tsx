@@ -75,6 +75,7 @@ const registeredScreens: readonly Screen[] = [
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
+type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
 type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
 const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
   seatCapacity: item.slots, seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
@@ -1015,6 +1016,7 @@ function App() {
   const [liveCoHostsEnabled, setLiveCoHostsEnabled] = useSavedState<boolean>('tikora.live.cohostsEnabled', true)
   const [liveReplayEnabled, setLiveReplayEnabled] = useSavedState<boolean>('tikora.live.replayEnabled', true)
   const [layout, setLayout] = useState<RoomLayout>('Fluid Grid')
+  const [audioOnlyGuestLayout, setAudioOnlyGuestLayout] = useSavedState<AudioOnlyGuestLayout>('tikora.live.audioOnlyGuestLayout', 'Grid Seat')
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const [activeRoomCanModerate, setActiveRoomCanModerate] = useState(false)
@@ -8076,6 +8078,7 @@ function App() {
                 layout={layout}
                 multiGuestEnabled={multiGuestEnabled}
                 seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                audioOnlyGuestLayout={audioOnlyGuestLayout}
                 isHost={activeRoom.isMine}
                 isCoHost={activeRoom.participationRole === 'co_host'}
                 onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
@@ -8193,6 +8196,7 @@ function App() {
               <label className="guest-layout-setting-row"><span>Total seats (host included)</span><select value={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatCapacity: Number(event.target.value) })}>{Array.from({ length: Math.min(multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1, multiGuestLimit) }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} {count === 1 ? 'seat' : 'seats'}</option>)}</select></label>
               <label className="guest-layout-toggle"><span><strong>Lock this layout's seats</strong><small>Prevent new guest invitations and seat joins.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].seatsLocked} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], seatsLocked: event.target.checked })} /></label>
               <label className="guest-layout-toggle"><span><strong>Show participant names</strong><small>Display guest names on this layout's seats.</small></span><input type="checkbox" checked={guestLayoutSettings[layout].showParticipantNames} disabled={!activeRoom.isMine} onChange={(event) => void saveGuestLayoutSettings(layout, { ...guestLayoutSettings[layout], showParticipantNames: event.target.checked })} /></label>
+              {activeRoom.mode === 'Audio only' && <div className="audio-only-layout-picker"><strong>Audio-Only guest layout</strong><small>These layouts are separate from your Camera and Mobile Gaming layouts.</small><div role="group" aria-label="Audio-Only guest layout"><button type="button" className={audioOnlyGuestLayout === 'Round Seat' ? 'selected' : ''} aria-pressed={audioOnlyGuestLayout === 'Round Seat'} onClick={() => setAudioOnlyGuestLayout('Round Seat')}>◉ Round Seat</button><button type="button" className={audioOnlyGuestLayout === 'Grid Seat' ? 'selected' : ''} aria-pressed={audioOnlyGuestLayout === 'Grid Seat'} onClick={() => setAudioOnlyGuestLayout('Grid Seat')}>▦ Grid Seat</button></div></div>}
               {!activeRoom.isMine && <p className="demo-caption">Only the LIVE host can edit this layout's settings.</p>}
             </section>
             <div className="multi-guest-section"><div className="eyebrow">ON THE GUEST STAGE</div><span>{participants.filter((item) => item.initials !== '+').length} / {guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)} LIVE participants seated</span></div>
