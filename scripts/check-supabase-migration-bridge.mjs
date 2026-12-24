@@ -8,6 +8,7 @@ const materializer = await readFile(join(root, 'scripts/materialize-supabase-mig
 const deployWorkflow = await readFile(join(root, '.github/workflows/deploy.yml'), 'utf8')
 const backendPackage = JSON.parse(await readFile(join(root, 'infrastructure/rebuild-v2/package.json'), 'utf8'))
 const renderRelease = await readFile(join(root, 'infrastructure/rebuild-v2/scripts/render-supabase-release.mjs'), 'utf8')
+const renderTrigger = await readFile(join(root, '.github/workflows/supabase-render-release-trigger.yml'), 'utf8')
 
 const configLines = config.split(/\r?\n/)
 const migrationSectionStart = configLines.findIndex((line) => /^\s*\[db\.migrations\]\s*$/.test(line))
@@ -42,6 +43,16 @@ if (deployWorkflow.includes('secrets.SUPABASE_ACCESS_TOKEN') ||
   throw new Error('GitHub Actions must not require a duplicate Supabase secret; production Supabase release is owned by the backend Render build.')
 }
 
+if (!renderTrigger.includes('workflow_run:') ||
+    !renderTrigger.includes("conclusion == 'success'") ||
+    !renderTrigger.includes("head_branch == 'main'") ||
+    !renderTrigger.includes('contents: write') ||
+    !renderTrigger.includes('infrastructure/rebuild-v2/.supabase-release-trigger') ||
+    !renderTrigger.includes('supabase/*') ||
+    !renderTrigger.includes('infrastructure/rebuild-v2/*')) {
+  throw new Error('Supabase-only changes must trigger the Render backend after successful main-branch CI.')
+}
+
 const { entries } = await loadVerifiedMigrationSet()
 if (entries.length < 1) throw new Error('Migration manifest unexpectedly contains no entries.')
 const sourceFiles = (await readdir(MIGRATION_DIRECTORY)).filter((name) => name.endsWith('.sql'))
@@ -56,3 +67,4 @@ if (sourceFiles.some((name) => !/^\d{3}_[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\.
 console.log('Supabase migration bridge passed.')
 console.log('Canonical SQL filenames and manifest provenance remain unchanged.')
 console.log('Production migrations and Edge Functions run from the TIKORA Backend Render build, using its existing Supabase token.')
+console.log('A post-CI marker bridges Supabase-only changes into the backend rootDir so Render auto-deploy is triggered.')

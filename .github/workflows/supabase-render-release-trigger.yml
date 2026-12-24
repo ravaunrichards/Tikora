@@ -1,0 +1,91 @@
+name: Trigger Render backend for Supabase-only changes
+
+on:
+  workflow_run:
+    workflows: ["Tikora CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tikora-render-supabase-release-trigger
+  cancel-in-progress: false
+
+jobs:
+  trigger-backend:
+    name: Trigger backend build after successful Supabase changes
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact successful main commit
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 2
+          submodules: false
+
+      - name: Decide whether Render needs a root-directory trigger
+        id: scope
+        shell: bash
+        env:
+          TARGET_SHA: \${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Expected a full tested commit SHA."
+            exit 1
+          fi
+
+          git fetch origin main --depth=2
+          MAIN_SHA="$(git rev-parse origin/main)"
+          if [ "$MAIN_SHA" != "$TARGET_SHA" ]; then
+            echo "main advanced after this CI run; the newer commit has its own CI/release trigger."
+            echo "trigger=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SUPABASE_CHANGED=false
+          BACKEND_CHANGED=false
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            case "$path" in
+              supabase/*|scripts/migration-manifest.mjs|scripts/materialize-supabase-migrations.mjs)
+                SUPABASE_CHANGED=true
+                ;;
+              infrastructure/rebuild-v2/*)
+                BACKEND_CHANGED=true
+                ;;
+            esac
+          done < <(git diff --name-only "$TARGET_SHA^" "$TARGET_SHA")
+
+          if [ "$SUPABASE_CHANGED" = "true" ] && [ "$BACKEND_CHANGED" = "false" ]; then
+            echo "Supabase source changed outside the Render backend rootDir; a marker commit is required."
+            echo "trigger=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No marker needed: no Supabase source changes, or the backend itself already changed."
+            echo "trigger=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create the non-secret Render rebuild marker
+        if: steps.scope.outputs.trigger == 'true'
+        shell: bash
+        env:
+          TARGET_SHA: \${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          MARKER="infrastructure/rebuild-v2/.supabase-release-trigger"
+          CURRENT="$(cat "$MARKER" 2>/dev/null || true)"
+          if [ "$CURRENT" = "$TARGET_SHA" ]; then
+            echo "The Render marker already points to this tested commit."
+            exit 0
+          fi
+
+          printf '%s\n' "$TARGET_SHA" > "$MARKER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$MARKER"
+          git commit -m "chore(render): trigger backend for Supabase release"
+          git push origin HEAD:main
+          echo "Render will auto-deploy this marker change under infrastructure/rebuild-v2."
