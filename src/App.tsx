@@ -1712,6 +1712,29 @@ function App() {
   const [selectedCoverFrame, setSelectedCoverFrame] = useState('Auto')
   const [featureCountdowns, setFeatureCountdowns] = useState<FeatureCountdownSchedule[]>(defaultFeatureCountdowns)
 
+  // A newly opened LIVE room takes ownership of the full-screen surface.
+  // Close any app-level dialogs left mounted before Go Live completed. Intentional
+  // LIVE tools can be opened again after this one-time room transition.
+  useEffect(() => {
+    if (!activeRoom?.id) return
+    setStudioOpen(false)
+    setLiveOperationsOpen(false)
+    setCreateOpen(false)
+    setCreateMenuOpen(false)
+    setWalletOpen(false)
+    setGiftOpen(false)
+    setCoHostOpen(false)
+    setMultiGuestOpen(false)
+    setCommentsOpen(false)
+    setViewerRankingsOpen(false)
+    setLayoutOpen(false)
+    setAuthOpen(false)
+    setPasswordRecoveryOpen(false)
+    setProfileEditOpen(false)
+    setPublicProfileReportOpen(false)
+    setGiftGoalOpen(false)
+  }, [activeRoom?.id])
+
   useEffect(() => {
     const client = supabase
     if (!client) return
@@ -7928,23 +7951,6 @@ function App() {
             screen="LIVE room"
             onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}
             exitLabel={activeRoom.isMine ? 'End LIVE and close' : 'Leave LIVE'}
-            fallback={
-              <div className="live-room-render-fallback" role="status" aria-label="LIVE controls">
-                <div className="room-control-bar">
-                  <button type="button" className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}>
-                    <span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small>
-                  </button>
-                  {activeRoom.mode === 'Camera' && activeRoom.canPublish && (
-                    <button type="button" className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}>
-                      <span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small>
-                    </button>
-                  )}
-                  <button type="button" className="room-control room-control-end" onClick={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}>
-                    <span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small>
-                  </button>
-                </div>
-              </div>
-            }
           >
           <div className="room-topbar">
             <div className="room-host"><button type="button" className="profile-entry-avatar" aria-label={'View ' + activeRoom.name + ' profile'} onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><Avatar initials={activeRoom.isMine ? 'YO' : getCreator(creators.find((creator) => creator.name === activeRoom.name)?.id ?? 'nia').initials} color={activeRoom.isMine ? 'linear-gradient(135deg,#fe5b85,#8d5cf6)' : (creators.find((creator) => creator.name === activeRoom.name)?.color ?? creators[0].color)} userId={activeRoom.isMine ? session?.user.id : (creators.find((creator) => creator.name === activeRoom.name)?.id ?? null)} /></button><button type="button" className="profile-entry-name" onClick={() => activeRoom.isMine ? openOwnProfile() : void openCreatorProfile(creators.find((creator) => creator.name === activeRoom.name)?.id ?? activeRoom.handle)}><strong>{activeRoom.name}</strong><span>{activeRoom.handle}</span></button></div>

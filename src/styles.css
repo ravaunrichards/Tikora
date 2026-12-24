@@ -457,7 +457,32 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 
 .wallet-modal .button { min-height: 43px; }
 
-.live-room-overlay { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #080a15; }
+.live-room-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  background: #080a15;
+}
+
+/* The outer LIVE render boundary fills the room instead of collapsing to a control strip. */
+.live-room-overlay > .live-screen-fallback {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.live-screen-fallback > strong {
+  color: #fff;
+  font-size: clamp(19px, 3vw, 26px);
+}
+.live-screen-fallback > p {
+  max-width: 56ch;
+}
 .room-topbar { display: flex; align-items: center; gap: 18px; min-height: 62px; padding: 0 22px; border-bottom: 1px solid rgba(190,203,255,.10); background: #0d1020; }
 .room-host { display: flex; align-items: center; gap: 9px; min-width: 180px; }
 .room-host > div strong, .room-host > div span { display: block; }
