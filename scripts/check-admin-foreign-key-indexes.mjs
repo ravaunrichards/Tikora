@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const migration = [
-  readFileSync(new URL('../supabase/migrations/20261219093239_070_070_index_admin_foreign_key_columns.sql', import.meta.url), 'utf8'),
-  readFileSync(new URL('../supabase/migrations/20261219230122_080_080_index_wallet_sandbox_transactions_user_id.sql', import.meta.url), 'utf8'),
+  readFileSync(new URL('../supabase/migrations/20261219093239_070_index_admin_foreign_key_columns.sql', import.meta.url), 'utf8'),
+  readFileSync(new URL('../supabase/migrations/20261219230122_080_index_wallet_sandbox_transactions_user_id.sql', import.meta.url), 'utf8'),
 ].join('\n')
 const expected = [
   'idx_company_departments_created_by',
