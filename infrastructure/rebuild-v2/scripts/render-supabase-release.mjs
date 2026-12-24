@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { loadVerifiedMigrationSet } from '../../../scripts/migration-manifest.mjs'
 
 export const PRODUCTION_BACKEND_SERVICE_ID = 'srv-dckcf13l550s73958iu0'
+export const SUPABASE_CLI_VERSION = '3.6.0'
 export const PRODUCTION_SUPABASE_PROJECT_REF = 'wqakxkumflxptmhwktoz'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
@@ -67,13 +68,17 @@ async function main() {
   const { entries } = await loadVerifiedMigrationSet()
   const manifestPath = join(functionRoot, 'deploy-manifest.json')
   const functionNames = validateFunctionManifest(JSON.parse(await readFile(manifestPath, 'utf8')))
-  const cliPath = join(serviceRoot, 'node_modules', '.bin', process.platform === 'win32' ? 'supabase.cmd' : 'supabase')
-  if (!existsSync(cliPath)) throw new Error('Pinned Supabase CLI binary was not installed with the backend production dependencies.')
 
   const temporaryRoot = await mkdtemp(join(tmpdir(), 'tikora-supabase-release-'))
+  const cliRoot = join(temporaryRoot, 'cli')
+  const cliPath = join(cliRoot, 'node_modules', '.bin', process.platform === 'win32' ? 'supabase.cmd' : 'supabase')
   const cliWorkdir = join(temporaryRoot, 'project')
 
   try {
+    console.log('Installing pinned Supabase CLI into the temporary release workspace.')
+    await run('npm', ['install', '--prefix', cliRoot, '--no-save', '--no-package-lock', '--no-audit', '--no-fund', 'supabase@' + SUPABASE_CLI_VERSION], repositoryRoot)
+    if (!existsSync(cliPath)) throw new Error('Pinned Supabase CLI binary was not installed into the temporary release workspace.')
+
     console.log(JSON.stringify({
       event: 'tikora_supabase_release_started',
       service: 'tikora-backend-v2-tgs5',

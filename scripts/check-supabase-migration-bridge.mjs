@@ -26,9 +26,11 @@ if (!materializer.includes('function enableStagedMigrations') || !materializer.i
   throw new Error('The temporary CLI materializer must explicitly re-enable migrations in its isolated config.')
 }
 
-if (backendPackage.dependencies?.supabase !== '3.6.0' ||
-    backendPackage.scripts?.postinstall !== 'node scripts/render-supabase-release.mjs') {
-  throw new Error('The backend must pin Supabase CLI 3.6.0 as a production dependency and run the guarded Render release hook.')
+if (backendPackage.dependencies?.supabase ||
+    backendPackage.scripts?.postinstall !== 'node scripts/render-supabase-release.mjs' ||
+    !renderRelease.includes("SUPABASE_CLI_VERSION = '3.6.0'") ||
+    !renderRelease.includes("'supabase@' + SUPABASE_CLI_VERSION")) {
+  throw new Error('The backend must pin Supabase CLI 3.6.0 inside the isolated release script and run the guarded Render release hook without adding the CLI to shared microservice dependencies.')
 }
 if (!renderRelease.includes('srv-dckcf13l550s73958iu0') ||
     !renderRelease.includes('SUPABASE_ACCESS_TOKEN') ||

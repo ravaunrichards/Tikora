@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   isProductionBackendRenderBuild,
   PRODUCTION_BACKEND_SERVICE_ID,
+  SUPABASE_CLI_VERSION,
   validateFunctionManifest,
 } from '../scripts/render-supabase-release.mjs'
 
@@ -35,4 +36,8 @@ test('the Edge Function manifest rejects empty, duplicate and unsafe entries', (
   assert.throws(() => validateFunctionManifest([]), /non-empty array/)
   assert.throws(() => validateFunctionManifest(['livekit-token', 'livekit-token']), /unique/)
   assert.throws(() => validateFunctionManifest(['../unsafe']), /Invalid or missing/)
+})
+
+test('the Supabase CLI is pinned for the isolated backend release workspace', () => {
+  assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
 })
