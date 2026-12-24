@@ -101,10 +101,10 @@ jobs:
             printf '%s\n' "- Tested commit: ${TARGET_SHA}"
             printf '%s\n' "- Render: managed by each service's configured auto-deploy/checks policy; verify per-service status in Render deploy history."
             if [ "${SCOPE_DEPLOY}" = "true" ]; then
-              printf '%s\\n' '- Supabase database migrations and approved Edge Functions are deployed during the TIKORA Backend Render build using the token already configured on that Render service.'
-              printf '%s\\n' '- Verify the database dry-run, migration push, and function deploy results in the Render backend deployment logs; GitHub Actions does not read a Supabase access token.'
+              printf '%s\n' '- Supabase database migrations and approved Edge Functions are deployed during the TIKORA Backend Render build using the token already configured on that Render service.'
+              printf '%s\n' '- Verify the database dry-run, migration push, and function deploy results in the Render backend deployment logs; GitHub Actions does not read a Supabase access token.'
             else
-              printf '%s\\n' '- Supabase: not run because no production runtime changes were detected.'
+              printf '%s\n' '- Supabase: not run because no production runtime changes were detected.'
             fi
             printf '%s\n' '- Provider credentials: remain in provider secret stores and are never copied into source control or browser bundles.'
           } >> "$GITHUB_STEP_SUMMARY"
