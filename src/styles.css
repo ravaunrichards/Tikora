@@ -3829,7 +3829,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 
 
-/* Audio-only LIVE: TikTok-inspired circular guest seats with an explicit grid fallback. */
+/* Audio-only LIVE: circular seat styling layered onto the selected reference geometry. */
 .tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid > .tikora-live-video-tile,
 .tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid > .guest-seat-empty {
   position: relative;
@@ -3885,10 +3885,6 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 .tikora-live-guest-stage.is-audio-round-seats .guest-seat-empty strong { font-size: 10px; }
 .tikora-live-guest-stage.is-audio-round-seats .guest-seat-empty small { font-size: 8px; }
-@media (max-width: 560px) {
-  }
-
-
 .tikora-live-guest-stage.is-audio-round-seats .tikora-live-video-placeholder {
   border-radius: 50%;
   padding: 8px;
@@ -3935,5 +3931,3 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .audio-only-layout-picker > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .audio-only-layout-picker button { min-height: 42px; border: 1px solid var(--border, rgba(255,255,255,.18)); border-radius: 10px; background: transparent; color: inherit; font: inherit; }
 .audio-only-layout-picker button.selected { border-color: var(--accent, #9b7bff); background: rgba(145,110,255,.16); }
-@media (max-width: 560px) {
-  }
