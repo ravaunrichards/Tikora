@@ -6,6 +6,7 @@ const root = resolve('.')
 const config = await readFile(join(SUPABASE_ROOT, 'config.toml'), 'utf8')
 const materializer = await readFile(join(root, 'scripts/materialize-supabase-migrations.mjs'), 'utf8')
 const deployWorkflow = await readFile(join(root, '.github/workflows/deploy.yml'), 'utf8')
+const ciWorkflow = await readFile(join(root, '.github/workflows/ci.yml'), 'utf8')
 const backendPackage = JSON.parse(await readFile(join(root, 'infrastructure/rebuild-v2/package.json'), 'utf8'))
 const renderRelease = await readFile(join(root, 'infrastructure/rebuild-v2/scripts/render-supabase-release.mjs'), 'utf8')
 const renderTrigger = await readFile(join(root, '.github/workflows/supabase-render-release-trigger.yml'), 'utf8')
@@ -47,6 +48,9 @@ if (!renderTrigger.includes('workflow_run:') ||
     !renderTrigger.includes("conclusion == 'success'") ||
     !renderTrigger.includes("head_branch == 'main'") ||
     !renderTrigger.includes('contents: write') ||
+    !renderTrigger.includes('actions: write') ||
+    !renderTrigger.includes('gh workflow run') ||
+    !ciWorkflow.includes('workflow_dispatch:') ||
     !renderTrigger.includes('infrastructure/rebuild-v2/.supabase-release-trigger') ||
     !renderTrigger.includes('supabase/*') ||
     !renderTrigger.includes('infrastructure/rebuild-v2/*')) {
