@@ -4,6 +4,24 @@ import { RoomServiceClient } from "npm:livekit-server-sdk@2.21.0";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 const BATCH_SIZE = 500;
 
+function getSupabaseAdminKey(): string | undefined {
+  const configuredSecretKeys = Deno.env.get('SUPABASE_SECRET_KEYS');
+  if (configuredSecretKeys) {
+    try {
+      const keyMap = JSON.parse(configuredSecretKeys) as Record<string, unknown>;
+      const defaultSecret = keyMap.default;
+      if (typeof defaultSecret === 'string' && defaultSecret.trim()) return defaultSecret;
+      const availableSecret = Object.values(keyMap).find(
+        (value) => typeof value === 'string' && value.trim().length > 0,
+      );
+      if (typeof availableSecret === 'string') return availableSecret;
+    } catch {
+      // Retain compatibility with the legacy injected key during migration.
+    }
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? undefined;
+}
+
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -26,7 +44,7 @@ Deno.serve(async (request: Request) => {
 
   const secret = request.headers.get("x-tikora-cleanup-token") ?? "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceRoleKey = getSupabaseAdminKey();
   const livekitUrl = Deno.env.get("LIVEKIT_URL");
   const livekitApiKey = Deno.env.get("LIVEKIT_API_KEY");
   const livekitApiSecret = Deno.env.get("LIVEKIT_API_SECRET");
