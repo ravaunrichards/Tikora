@@ -12,7 +12,7 @@ services:
     buildCommand: npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /health
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
         value: production
@@ -59,7 +59,7 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: VITE_TIKORA_API_ENABLED
         value: "true"
@@ -83,7 +83,7 @@ services:
     healthCheckPath: /health
     plan: free
     region: ohio
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
         value: production
