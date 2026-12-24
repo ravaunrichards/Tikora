@@ -279,6 +279,6 @@ test('public client roles cannot truncate, alter triggers, or maintain public ta
 test('Render services use provider-managed auto-deploy without duplicate GitHub API secrets', () => {
   const workflow = read('.github/workflows/deploy.yml');
   assert.doesNotMatch(workflow, /RENDER_API_KEY|RENDER_SERVICE_IDS_JSON|render-deploy|RENDER_OUTCOME/);
-  assert.match(workflow, /Render: managed by each service's configured auto-deploy\\/checks policy/);
+  assert.match(workflow, /Render: managed by each service's configured auto-deploy\/checks policy/);
   assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
-});;
+});
