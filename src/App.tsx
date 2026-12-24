@@ -29,7 +29,7 @@ import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './l
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
 import { Stories } from './Stories'
 import CreationMenu from './CreationMenu'
 import AdminCentre from './AdminCentre'
@@ -648,7 +648,7 @@ function LiveKitLocalPreview({
 }
 
 function findRemoteVideoTrack(room: Room, identity: string): Track | null {
-  const participant = room.remoteParticipants.get(identity)
+  const participant = findTikoraLiveRemoteParticipant(room, identity)
   if (!participant) return null
   for (const publication of participant.trackPublications.values()) {
     if (publication.track?.kind === Track.Kind.Video) return publication.track
@@ -659,30 +659,27 @@ function findRemoteVideoTrack(room: Room, identity: string): Track | null {
 function LiveKitParticipantVideo({ room, identity }: { room: Room; identity: string }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState<Track | null>(null)
-  const [isConnected, setIsConnected] = useState(() => room.remoteParticipants.has(identity))
+  const [isConnected, setIsConnected] = useState(() => Boolean(findTikoraLiveRemoteParticipant(room, identity)))
 
   useEffect(() => {
     const syncTrack = () => {
-      setIsConnected(room.remoteParticipants.has(identity))
+      setIsConnected(Boolean(findTikoraLiveRemoteParticipant(room, identity)))
       setTrack(findRemoteVideoTrack(room, identity))
     }
-    const onSubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
-      if (participant.identity === identity) {
+    const onSubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string; metadata?: string }) => {
+      if (getTikoraLiveParticipantUserId(participant) === identity) {
         setIsConnected(true)
         if (nextTrack.kind === Track.Kind.Video) setTrack(nextTrack)
       }
     }
-    const onUnsubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string }) => {
-      if (participant.identity === identity && nextTrack.kind === Track.Kind.Video) syncTrack()
+    const onUnsubscribed = (nextTrack: Track, _publication: unknown, participant: { identity: string; metadata?: string }) => {
+      if (getTikoraLiveParticipantUserId(participant) === identity && nextTrack.kind === Track.Kind.Video) syncTrack()
     }
-    const onConnected = (participant: { identity: string }) => {
-      if (participant.identity === identity) syncTrack()
+    const onConnected = (participant: { identity: string; metadata?: string }) => {
+      if (getTikoraLiveParticipantUserId(participant) === identity) syncTrack()
     }
-    const onDisconnected = (participant: { identity: string }) => {
-      if (participant.identity === identity) {
-        setIsConnected(false)
-        setTrack(null)
-      }
+    const onDisconnected = (participant: { identity: string; metadata?: string }) => {
+      if (getTikoraLiveParticipantUserId(participant) === identity) syncTrack()
     }
 
     room.on(RoomEvent.TrackSubscribed, onSubscribed)
