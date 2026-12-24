@@ -1629,7 +1629,7 @@ function App() {
           return
         }
         const postIds = liked.map((post) => post.id)
-        const [{ data: likeRows, error: likeError }, { data: commentRows, error: commentError }] = await Promise.all([
+        const [{ data: likeRows, error: likeError }, { data: commentRows }] = await Promise.all([
           client.from('post_likes').select('post_id').in('post_id', postIds),
           client.from('comments').select('post_id').in('post_id', postIds),
         ])
