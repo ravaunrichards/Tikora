@@ -1634,7 +1634,6 @@ function App() {
           client.from('comments').select('post_id').in('post_id', postIds),
         ])
         if (likeError) throw likeError
-        if (commentError) throw commentError
         const mediaUrls = await Promise.all(liked.map(async (post) => {
           if (!post.media_path) return ''
           try { return await getTikoraSignedMediaUrl(client, post.media_path) }
@@ -7448,8 +7447,6 @@ function App() {
           </div>
         </section>
         {renderRelationshipListDialog()}
-        {profileTab === 'Liked' && ownLikedPostsLoading && <div className="studio-empty" role="status">Loading your liked posts…</div>}
-        {profileTab === 'Liked' && ownLikedPostsError && <div className="studio-empty" role="alert">{ownLikedPostsError}</div>}
         <div className="profile-grid">
           <section className="panel-card profile-level-card">
             <div className="eyebrow">GIFTER PROGRESSION</div>
@@ -7502,6 +7499,8 @@ function App() {
           <div className="profile-content-tabs">{(['Posts','Private','Reposts','Bookmarks','Liked'] as const).map((tab) => <button key={tab} className={profileTab === tab ? 'active' : ''} onClick={() => setProfileTab(tab)}>{tab}</button>)}</div>
           {profileTab === 'Posts' && <div className="section-heading-row"><div><div className="eyebrow">YOUR MOMENTS</div><h2>Recent posts</h2></div></div>}
           {profileTab === 'Liked' && <div className="section-heading-row"><div><div className="eyebrow">YOUR ACTIVITY</div><h2>Liked moments</h2></div></div>}
+          {profileTab === 'Liked' && ownLikedPostsLoading && <div className="studio-empty" role="status">Loading your liked posts…</div>}
+          {profileTab === 'Liked' && ownLikedPostsError && <div className="studio-empty" role="alert">{ownLikedPostsError}</div>}
           {visibleProfilePosts.length ? visibleProfilePosts.map(renderPost) : <div className="studio-empty">{profileTab === 'Private' ? 'Your private videos will appear here.' : profileTab === 'Reposts' ? 'Moments you repost will appear here.' : profileTab === 'Bookmarks' ? 'Your saved moments will appear here.' : profileTab === 'Liked' ? 'You have not liked any moments yet.' : 'You have not published any moments yet.'}</div>}
         </section>
       </div>
