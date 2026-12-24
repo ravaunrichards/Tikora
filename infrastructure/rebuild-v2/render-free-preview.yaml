@@ -1,8 +1,5 @@
 # Free preview blueprint only; not a production sizing recommendation.
-# Manual PR previews are opt-in so reviewers can validate staging credentials first.
-previews:
-  generation: manual
-  expireAfterDays: 7
+# Service-level manual PR previews are available on the Hobby workspace.
 # The shared group is linked only to the ten backend services below.
 # Provider secrets remain in Supabase Edge Function Secrets, never in Render.
 envVarGroups:
@@ -19,6 +16,8 @@ envVarGroups:
 services:
   - type: web
     name: tikora-api-gateway-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -35,6 +34,8 @@ services:
         value: tikora-api-gateway-v2
   - type: web
     name: tikora-identity-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -51,6 +52,8 @@ services:
         value: tikora-identity-v2
   - type: web
     name: tikora-social-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -67,6 +70,8 @@ services:
         value: tikora-social-v2
   - type: web
     name: tikora-live-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -83,6 +88,8 @@ services:
         value: tikora-live-v2
   - type: web
     name: tikora-messaging-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -99,6 +106,8 @@ services:
         value: tikora-messaging-v2
   - type: web
     name: tikora-media-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -115,6 +124,8 @@ services:
         value: tikora-media-v2
   - type: web
     name: tikora-commerce-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -131,6 +142,8 @@ services:
         value: tikora-commerce-v2
   - type: web
     name: tikora-notifications-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -147,6 +160,8 @@ services:
         value: tikora-notifications-v2
   - type: web
     name: tikora-moderation-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
@@ -163,6 +178,8 @@ services:
         value: tikora-moderation-v2
   - type: web
     name: tikora-admin-v2
+    previews:
+      generation: manual
     runtime: node
     rootDir: infrastructure/rebuild-v2
     plan: free
