@@ -1229,7 +1229,6 @@ function App() {
   const [battleTeam, setBattleTeam] = useState<Team>('a')
   const [battleWinner, setBattleWinner] = useState<string | null>(null)
   const [battleType, setBattleType] = useState<'individual' | 'team'>('team')
-  const [battleDurationSeconds, setBattleDurationSeconds] = useState(300)
   const [battlePowerupBusy, setBattlePowerupBusy] = useState(false)
   const [battleEndsAt, setBattleEndsAt] = useState<string | null>(null)
   const [battleClock, setBattleClock] = useState(Date.now())
@@ -5290,7 +5289,7 @@ function App() {
         notify('Only the LIVE host can start a battle')
         return
       }
-      const { data, error } = await supabase.rpc('create_tikora_live_match', { p_room_id: activeRoom.id, p_battle_type: battleType, p_duration_seconds: battleDurationSeconds, p_scheduled_at: null })
+      const { data, error } = await supabase.rpc('create_tikora_live_match', { p_room_id: activeRoom.id, p_battle_type: battleType, p_duration_seconds: 300, p_scheduled_at: null })
       if (error) {
         notify('Battle could not be started: ' + error.message)
         return
@@ -8101,7 +8100,7 @@ function App() {
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
                 <LiveRewardDrops roomId={activeRoom.id ?? ''} userId={session?.user.id ?? null} isHost={activeRoom.isMine} walletBalance={coinBalance} onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }} onOpenWallet={() => setWalletOpen(true)} onNotify={notify} />
                 <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
-                <div className="room-battle-launch">{!battle && <><select aria-label="Battle type" value={battleType} onChange={(event) => setBattleType(event.target.value as 'individual' | 'team')}><option value="team">Team battle</option><option value="individual">Individual battle</option></select><select aria-label="Battle duration" value={battleDurationSeconds} onChange={(event) => setBattleDurationSeconds(Number(event.target.value))}><option value={180}>3 min</option><option value={300}>5 min</option><option value={600}>10 min</option><option value={900}>15 min</option></select></>}<button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button></div>
+                <div className="room-battle-launch">{!battle && <><select aria-label="Battle type" value={battleType} onChange={(event) => setBattleType(event.target.value as 'individual' | 'team')}><option value="team">Team battle</option><option value="individual">Individual battle</option></select></>}<button className={battle ? 'room-control active' : 'room-control'} onClick={() => void toggleRoomBattle()}><span>⚔</span><small>{battle ? 'End battle' : 'Battle'}</small></button></div>
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>

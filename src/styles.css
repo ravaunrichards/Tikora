@@ -3756,3 +3756,45 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-grid { gap: 4px; }
   .tikora-live-stage .tikora-live-video-label { right: 2px; bottom: 2px; left: 2px; padding: 2px 3px; }
 }
+
+
+/* Visible guest-stage expand/collapse control; preserves all nine layout geometries. */
+.tikora-live-guest-expand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-left: auto;
+  padding: 5px 9px;
+  border: 1px solid rgba(190,203,255,.22);
+  border-radius: 8px;
+  color: #edf2ff;
+  background: rgba(255,255,255,.08);
+  cursor: pointer;
+}
+.tikora-live-guest-expand > span { color: #b9c8ff; font-size: 15px; line-height: 1; }
+.tikora-live-guest-expand > small { color: inherit; font-size: 9px; font-weight: 800; }
+.tikora-live-guest-expand:focus-visible { outline: 2px solid #9bb7ff; outline-offset: 2px; }
+.tikora-live-guest-stage.is-expanded {
+  position: fixed !important;
+  inset: 10px !important;
+  z-index: 10000 !important;
+  box-sizing: border-box;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  padding: 12px;
+  border: 1px solid rgba(190,203,255,.2);
+  border-radius: 16px;
+  background: #080a15;
+  box-shadow: 0 18px 70px rgba(0,0,0,.72);
+}
+.tikora-live-guest-stage.is-expanded > .tikora-live-guest-heading { min-height: 34px; }
+.tikora-live-guest-stage.is-expanded > .tikora-live-guest-grid { min-height: 0 !important; }
+@media (max-width: 640px) {
+  .tikora-live-guest-expand { min-height: 32px; padding: 5px 8px; }
+  .tikora-live-guest-stage.is-expanded { inset: 5px !important; padding: 8px; }
+}

@@ -153,6 +153,22 @@ export default function TikoraLiveVideoStage({
   room, participants, localIdentity, mode, arrangement, layout,
   multiGuestEnabled, seatCapacity, isHost, isCoHost, onInviteGuest,
 }: Props) {
+  const [guestStageExpanded, setGuestStageExpanded] = useState(false)
+
+  useEffect(() => {
+    if (!guestStageExpanded) return
+    const previousOverflow = document.body.style.overflow
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setGuestStageExpanded(false)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [guestStageExpanded])
+
   const resolvedLocalIdentity = room?.localParticipant.identity || localIdentity
   const localHostRole = isCoHost ? 'Co-host' : 'Host'
   const localHostParticipant: StageParticipant | null = (isHost || isCoHost) && resolvedLocalIdentity
@@ -215,13 +231,24 @@ export default function TikoraLiveVideoStage({
       )}
       {multiGuestEnabled && (
         <section
-          className={'tikora-live-guest-stage layout-' + layoutClass}
+          className={'tikora-live-guest-stage layout-' + layoutClass + (guestStageExpanded ? ' is-expanded' : '')}
           data-layout={layout}
           aria-label={layout + ' Multi-Guest participant stage'}
         >
           <div className="tikora-live-guest-heading">
             <strong>MULTI-GUEST · {layout.toUpperCase()}</strong>
             <span>{orderedGuestStage.length} / {guestSeatCapacity} seats</span>
+            <button
+              type="button"
+              className="tikora-live-guest-expand"
+              aria-label={guestStageExpanded ? 'Collapse guest layout' : 'Expand guest layout'}
+              aria-expanded={guestStageExpanded}
+              title={guestStageExpanded ? 'Collapse guest layout' : 'Expand guest layout'}
+              onClick={() => setGuestStageExpanded((expanded) => !expanded)}
+            >
+              <span aria-hidden="true">{guestStageExpanded ? '⤡' : '⤢'}</span>
+              <small>{guestStageExpanded ? 'Collapse' : 'Expand'}</small>
+            </button>
           </div>
           <div className="tikora-live-guest-grid">
             {Array.from({ length: guestSeatCapacity }, (_, index) => {
