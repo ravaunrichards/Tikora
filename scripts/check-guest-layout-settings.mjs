@@ -73,6 +73,7 @@ const stageViewportRule = referenceFitCss.slice(referenceFitCss.indexOf('.tikora
 assert.ok(stageViewportRule.includes('min-height: 0') && stageViewportRule.includes('overflow: hidden'), 'The LIVE stage must fit the viewport without its own scrollbar')
 assert.ok(referenceFitCss.includes('.tikora-live-stage > .tikora-live-guest-stage > .tikora-live-guest-grid') && referenceFitCss.includes('grid-auto-rows: minmax(0, 1fr)'), 'Guest seat rows must shrink into the available stage height')
 assert.ok(referenceFitCss.includes('.tikora-live-stage .tikora-live-video-tile') && referenceFitCss.includes('min-height: 0'), 'Guest and empty seats must not enforce oversized minimum heights')
+assert.ok(referenceFitCss.includes('.tikora-live-stage .tikora-live-video-placeholder {\n  min-height: 0;'), 'Audio-only placeholders must also fit the compact reference seats')
 const requiredReferenceGeometry = [
   ['Side by Side', 'grid-template-columns: repeat(4, minmax(0, 1fr))', 'grid-template-rows: minmax(0, 2fr) repeat(2, minmax(0, 1fr))'],
   ['Fixed Grid', 'grid-template-columns: repeat(3, minmax(0, 1fr))', 'grid-template-rows: repeat(3, minmax(0, 1fr))'],
