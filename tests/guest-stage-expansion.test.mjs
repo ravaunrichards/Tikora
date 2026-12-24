@@ -18,7 +18,7 @@ test('LIVE battles use a fixed five-minute duration without a host-facing durati
   assert.match(coHostModal, /LIVE battle match/)
   assert.match(coHostModal, /Team Battle/)
   assert.match(coHostModal, /Individual Battle/)
-  assert.match(coHostModal, /Start .* Battle/)
+  assert.match(coHostModal, /Start ' \\+ \\(battleType === 'team'/)
   assert.match(coHostModal, /Match duration · 5 minutes/)
   assert.doesNotMatch(roomControls, /room-battle-launch|Battle type|Start .* Battle/)
   assert.match(app, /p_duration_seconds:\s*300/)
