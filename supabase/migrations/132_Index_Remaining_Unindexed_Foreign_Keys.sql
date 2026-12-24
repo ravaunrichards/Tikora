@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 126_Index_Remaining_Unindexed_Foreign_Keys.sql (Supabase version 20261221062424).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: a30a766eaf847c66ce1aed850e4f4acfa678457c.

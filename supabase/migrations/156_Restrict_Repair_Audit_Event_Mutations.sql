@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 155_Restrict_Repair_Audit_Event_Mutations.sql (Supabase version 20261222204924).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: c42489b706676d1122602e9a1d47635621e5e314.

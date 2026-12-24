@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 108_Live_Cohost_Invitation_Validation.sql (Supabase version 20261221002804).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: fa4b3870c4f45f27f35cba3b739b2877db53724b.

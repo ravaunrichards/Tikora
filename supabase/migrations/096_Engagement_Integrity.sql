@@ -1,0 +1,5 @@
+-- Historical no-op: duplicate of 094_Engagement_Integrity.sql (Supabase version 20261220233300).
+-- The original SQL body for this version was byte-identical to that earlier migration.
+-- The canonical migration applies the schema change once during a fresh database reset.
+-- This marker retains the original Supabase timestamp/version and migration title without
+-- executing duplicate DDL a second time. Original Git blob SHA-1: 89a0acff8b8f2b70799b6cecc8eaee42efbe09c2.

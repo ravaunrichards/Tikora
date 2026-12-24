@@ -1,0 +1,1125 @@
+{
+  "formatVersion": 1,
+  "project": "Tikora",
+  "naming": "NNN_Descriptive_Title.sql",
+  "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
+  "historyPolicy": "The 182 existing Supabase timestamp versions are preserved exactly. Historical identical SQL bodies after their first occurrence are no-op markers with original Git blob hashes recorded.",
+  "entries": [
+    {
+      "sequence": 1,
+      "version": "20261216050804",
+      "file": "001_Tikora_Core.sql",
+      "gitBlobSha1": "d90beccaf2d3a86bc41e2eb91b674e3fedb7d8ac"
+    },
+    {
+      "sequence": 2,
+      "version": "20261216050807",
+      "file": "002_Live_Room_Access_Hardening.sql",
+      "gitBlobSha1": "c96b56449b3c4aa4ff9ee45522e9ed42be3e7bb9"
+    },
+    {
+      "sequence": 3,
+      "version": "20261216050809",
+      "file": "003_Creator_Studio_And_Community.sql",
+      "gitBlobSha1": "0901983a7ce9d6e72221739c6fba71e2a1d135d9"
+    },
+    {
+      "sequence": 4,
+      "version": "20261216050810",
+      "file": "004_Social_Interactions_And_Media.sql",
+      "gitBlobSha1": "c3c80c7e8b16ab8dbb56bf8f47ab327b601dfe47"
+    },
+    {
+      "sequence": 5,
+      "version": "20261216050812",
+      "file": "005_Activity_Notifications_And_Profile_Media.sql",
+      "gitBlobSha1": "cce1e43dcb4ccc76141bc9cc1fe053f4ea190e2d"
+    },
+    {
+      "sequence": 6,
+      "version": "20261216050815",
+      "file": "006_Live_Battles_And_Goals.sql",
+      "gitBlobSha1": "091ec001bde35ea9b92b24ad9bbd1896cdbd2983"
+    },
+    {
+      "sequence": 7,
+      "version": "20261216050817",
+      "file": "007_Live_Chat_And_Cohost_Formats.sql",
+      "gitBlobSha1": "04c4f7c80a69564bb20e17ca70ecbaa30c286e66"
+    },
+    {
+      "sequence": 8,
+      "version": "20261216050819",
+      "file": "008_Atomic_Cohost_Capacity.sql",
+      "gitBlobSha1": "a0e1885eb37c902b8fffbb954681939f63d49706"
+    },
+    {
+      "sequence": 9,
+      "version": "20261216050821",
+      "file": "009_Creator_Stories.sql",
+      "gitBlobSha1": "f527f71108eafb4c55e9a10fffc31dae12c2b97f"
+    },
+    {
+      "sequence": 10,
+      "version": "20261216050823",
+      "file": "010_Live_Multi_Guest.sql",
+      "gitBlobSha1": "e614a9bb89a798ec12fbd17b0ff70e9e145e026e"
+    },
+    {
+      "sequence": 11,
+      "version": "20261216050914",
+      "file": "011_Live_Gifting_Ledger.sql",
+      "gitBlobSha1": "75a9c7eb6cdf885a2de42c04f7029363088adab6"
+    },
+    {
+      "sequence": 12,
+      "version": "20261216050926",
+      "file": "012_Gifter_Level_Program.sql",
+      "gitBlobSha1": "12ec4b3d1d8273bca297e3cfe6379918ab33d753"
+    },
+    {
+      "sequence": 13,
+      "version": "20261216050931",
+      "file": "013_Live_Gift_Reference_Catalogue.sql",
+      "gitBlobSha1": "0e3c919eb46d1aaf0e301503eb0e5f52bb2ed329"
+    },
+    {
+      "sequence": 14,
+      "version": "20261216050933",
+      "file": "014_Feature_Countdowns.sql",
+      "gitBlobSha1": "1fbd9d36590a550efc93ddd45770c293cbfe57b1"
+    },
+    {
+      "sequence": 15,
+      "version": "20261216050939",
+      "file": "015_Help_Centre_Support_Requests.sql",
+      "gitBlobSha1": "6bbe2762ea67b8c0086333316bfd4bb0f52e32ef"
+    },
+    {
+      "sequence": 16,
+      "version": "20261216050942",
+      "file": "016_Live_Guardians_And_Viewer_Rankings.sql",
+      "gitBlobSha1": "5f3a858d823366ac4814b77c173373e671cc30c5"
+    },
+    {
+      "sequence": 17,
+      "version": "20261216050944",
+      "file": "017_Fan_Club_Persistent_Preferences.sql",
+      "gitBlobSha1": "2a85677162014247b995fafa40567a2bb2c22fa9"
+    },
+    {
+      "sequence": 18,
+      "version": "20261216050959",
+      "file": "018_Fan_Club_Community.sql",
+      "gitBlobSha1": "ac3ab903eb56f63b2692ed7366ffff5fc0db8dbe"
+    },
+    {
+      "sequence": 19,
+      "version": "20261216051003",
+      "file": "019_Live_Participation_Hardening.sql",
+      "gitBlobSha1": "8286c9556444cf95ee5e4f6cd60faa0660d7afbc"
+    },
+    {
+      "sequence": 20,
+      "version": "20261216051006",
+      "file": "020_Daily_Creator_Rankings_Popular_Live.sql",
+      "gitBlobSha1": "3662d109a0b2596c33f2a434ec135daf814db820"
+    },
+    {
+      "sequence": 21,
+      "version": "20261216051009",
+      "file": "021_Wallet_Topups.sql",
+      "gitBlobSha1": "55be6f01f0ce7532dc458934a829b52ed50d38b9"
+    },
+    {
+      "sequence": 22,
+      "version": "20261216051011",
+      "file": "022_Live_Goal_Lifecycle_Realtime.sql",
+      "gitBlobSha1": "288058663eea30e47634a35447f0de3af2819f4f"
+    },
+    {
+      "sequence": 23,
+      "version": "20261216051013",
+      "file": "023_Live_Viewer_Like_Goal_Progress.sql",
+      "gitBlobSha1": "2f25520d6062cdae66a7d9ab127ffa8af94de0ac"
+    },
+    {
+      "sequence": 24,
+      "version": "20261216051014",
+      "file": "024_Live_Gifting_Controls.sql",
+      "gitBlobSha1": "585b3a4aecf549088e305c0e80fa08365e91ef95"
+    },
+    {
+      "sequence": 25,
+      "version": "20261216051025",
+      "file": "025_Video_Gifts_Verification_Account_Lifecycle.sql",
+      "gitBlobSha1": "21129e9f0c1deb85d3157ee1b2a84b6b358ec2db"
+    },
+    {
+      "sequence": 26,
+      "version": "20261216051028",
+      "file": "026_Post_Audio_Soundtracks.sql",
+      "gitBlobSha1": "fe7b3b26bdc452c1e1e08c9fbfe9f5ee3f0fe031"
+    },
+    {
+      "sequence": 27,
+      "version": "20261216051030",
+      "file": "027_Live_Gifting_Access_Hardening.sql",
+      "gitBlobSha1": "424b70a44d69463796b0619709f6a6040b143353"
+    },
+    {
+      "sequence": 28,
+      "version": "20261216051032",
+      "file": "028_Live_Studio_Room_Preferences.sql",
+      "gitBlobSha1": "7a8e61c41c686b9fcd3daa94322096fa626fa0f3"
+    },
+    {
+      "sequence": 29,
+      "version": "20261216051034",
+      "file": "029_Inbox_Reports.sql",
+      "gitBlobSha1": "9f9de215f715121f4329008cb52b57e3afc6ef99"
+    },
+    {
+      "sequence": 30,
+      "version": "20261216051036",
+      "file": "030_Direct_Calls.sql",
+      "gitBlobSha1": "24b3416353fd53bd295dfedcc3609d7d5ea8199d"
+    },
+    {
+      "sequence": 31,
+      "version": "20261216051037",
+      "file": "031_Platform_Account_Moderation.sql",
+      "gitBlobSha1": "f76918bbca0b137861b5a14d1a3092f9c80451a8"
+    },
+    {
+      "sequence": 32,
+      "version": "20261216051132",
+      "file": "032_Production_Catalogue_And_RPC_Hardening.sql",
+      "gitBlobSha1": "c2ee6f2479a392266b927b68c16378ecc82aef8c"
+    },
+    {
+      "sequence": 33,
+      "version": "20261216051312",
+      "file": "033_RLS_Auth_Initplan_Optimization.sql",
+      "gitBlobSha1": "f419f97c96af8b054b0c1e642261faee7a4e3e19"
+    },
+    {
+      "sequence": 34,
+      "version": "20261216051353",
+      "file": "034_Normalize_RLS_Auth_Initplans.sql",
+      "gitBlobSha1": "e87f10d8e58b724804b767c6b7cb3edca8a8d3d7"
+    },
+    {
+      "sequence": 35,
+      "version": "20261216051453",
+      "file": "035_Consolidate_RLS_Policies.sql",
+      "gitBlobSha1": "fe89727e27b7c1b02268c6e7529f23eead3e9b43"
+    },
+    {
+      "sequence": 36,
+      "version": "20261216061726",
+      "file": "036_Enable_Story_Cleanup_Scheduler_Extensions.sql",
+      "gitBlobSha1": "9b5f337ba1eacbebbfc480e3a2d426fff9ba398b"
+    },
+    {
+      "sequence": 37,
+      "version": "20261216061746",
+      "file": "037_Schedule_Tikora_Expired_Story_Cleanup.sql",
+      "gitBlobSha1": "4d7373c61182ef5089741cf1ae6c99a223b58272"
+    },
+    {
+      "sequence": 38,
+      "version": "20261216062022",
+      "file": "038_Restrict_Internal_Account_Status_Helper.sql",
+      "gitBlobSha1": "48d09f6ee47ca1e7862d19b4f07f18164a6f431a"
+    },
+    {
+      "sequence": 39,
+      "version": "20261216062122",
+      "file": "039_Harden_PG_Net_Permissions.sql",
+      "gitBlobSha1": "7d4e69744ababe1fe188675b3651ca2858c97f9f"
+    },
+    {
+      "sequence": 40,
+      "version": "20261216062309",
+      "file": "040_Store_Tikora_Public_App_URL.sql",
+      "gitBlobSha1": "0a1a9d2e7712520d16f03163273ca1da56e18145"
+    },
+    {
+      "sequence": 41,
+      "version": "20261216063516",
+      "file": "041_Add_Missing_Foreign_Key_Indexes.sql",
+      "gitBlobSha1": "7e8fe02f80d264f74ecb3da5895f069af7d72360"
+    },
+    {
+      "sequence": 42,
+      "version": "20261217231810",
+      "file": "042_Comment_Reactions.sql",
+      "gitBlobSha1": "890f6c69c893cd5fc781804be1a9bade622188a5"
+    },
+    {
+      "sequence": 43,
+      "version": "20261218071207",
+      "file": "043_Super_Admin_Access.sql",
+      "gitBlobSha1": "b60f72193048c04bf2f84a81ed14a0d34839d704"
+    },
+    {
+      "sequence": 44,
+      "version": "20261218071451",
+      "file": "044_Admin_Centre.sql",
+      "gitBlobSha1": "840002200430f66f10b73020666798d4f2f75382"
+    },
+    {
+      "sequence": 45,
+      "version": "20261218074029",
+      "file": "045_Social_Graph_And_Profile_Appearance.sql",
+      "gitBlobSha1": "8a6d0d25faa2636c57fdc2fc3979cb06067af462"
+    },
+    {
+      "sequence": 46,
+      "version": "20261218074125",
+      "file": "046_Account_Preferences.sql",
+      "gitBlobSha1": "9a5d26f5b8ca4f8c0ae5807f5769ac6cfce10d8f"
+    },
+    {
+      "sequence": 47,
+      "version": "20261218074420",
+      "file": "047_Restore_Account_Status_RLS_Helper.sql",
+      "gitBlobSha1": "9dc27ec60ccf63d058be604d93d28565aebc070c"
+    },
+    {
+      "sequence": 48,
+      "version": "20261218193706",
+      "file": "048_LiveKit_Egress_Recordings.sql",
+      "gitBlobSha1": "a6d48ad9a350ec35e39132ffe896a7ad91ced266"
+    },
+    {
+      "sequence": 49,
+      "version": "20261218205921",
+      "file": "049_Wallet_Package_Management.sql",
+      "gitBlobSha1": "0971fab315ed0eef3de4741058e48707f41c9e85"
+    },
+    {
+      "sequence": 50,
+      "version": "20261219025437",
+      "file": "050_Restore_Internal_Account_Status_Helper_Permissions.sql",
+      "gitBlobSha1": "b088aefb5fec11ebf053bceb37a5fff0b994b617"
+    },
+    {
+      "sequence": 51,
+      "version": "20261219025511",
+      "file": "051_Drop_Duplicate_Live_Recordings_Host_Index.sql",
+      "gitBlobSha1": "e9e0cdd146b4887afb3241a0a45ccc7f4d614560"
+    },
+    {
+      "sequence": 52,
+      "version": "20261219025744",
+      "file": "052_Complete_Tikora_Storage_Buckets.sql",
+      "gitBlobSha1": "7af99953e4c540f71553ef29d19ae63d7f3eb70a"
+    },
+    {
+      "sequence": 53,
+      "version": "20261219032738",
+      "file": "053_Private_Account_Status_RLS_Helper.sql",
+      "gitBlobSha1": "0ca342d31ff6a463b961e189c568a8b3066965ff"
+    },
+    {
+      "sequence": 54,
+      "version": "20261219033020",
+      "file": "054_Live_Room_Host_Returning_Select_Policy.sql",
+      "gitBlobSha1": "94ffbe8aba2c23a2c2bf5507f2446d0ff0b09983"
+    },
+    {
+      "sequence": 55,
+      "version": "20261219034510",
+      "file": "055_Allow_Active_Users_To_Start_Live_Rooms.sql",
+      "gitBlobSha1": "5d870485410180029034e21bd5819602334a7486"
+    },
+    {
+      "sequence": 56,
+      "version": "20261219054018",
+      "file": "056_Independent_Multi_Guest_Layout_Seat_Settings.sql",
+      "gitBlobSha1": "38cd5f65d8aae1a0d9d95b7ff8ff56cf514ddfcc"
+    },
+    {
+      "sequence": 57,
+      "version": "20261219071347",
+      "file": "057_Multi_Guest_Reference_Layout_Capacities.sql",
+      "gitBlobSha1": "f2db6202f04815631883625a50f592e7e20b7647"
+    },
+    {
+      "sequence": 58,
+      "version": "20261219080152",
+      "file": "058_Unify_Guest_Stage_Host_Seats.sql",
+      "gitBlobSha1": "2b3076220f04f96a7022064b6fcc2357197f40cf"
+    },
+    {
+      "sequence": 59,
+      "version": "20261219081436",
+      "file": "059_Live_Pro_Badge_Admin_Controls.sql",
+      "gitBlobSha1": "b418f17afec71cdacf83117f89e915effba45a89"
+    },
+    {
+      "sequence": 60,
+      "version": "20261219082114",
+      "file": "060_Admin_Manage_Live_Pro_Badges.sql",
+      "gitBlobSha1": "fa48463f14c083ca4ffce2b75e817fd828f95141"
+    },
+    {
+      "sequence": 61,
+      "version": "20261219082140",
+      "file": "061_Secure_Live_Pro_Badge_Table_Grants.sql",
+      "gitBlobSha1": "986f6b1a8af3ac606c47ad4cc536d52f401841ce"
+    },
+    {
+      "sequence": 62,
+      "version": "20261219082440",
+      "file": "062_Retire_Legacy_Live_Pro_Badge_Storage.sql",
+      "gitBlobSha1": "83325647309060c74dd43f2fb97939909f021bae"
+    },
+    {
+      "sequence": 63,
+      "version": "20261219085830",
+      "file": "063_Company_Workforce_Management.sql",
+      "gitBlobSha1": "0bfb4b1893192c76716bf9ce6b38c4eeb9205494"
+    },
+    {
+      "sequence": 64,
+      "version": "20261219090347",
+      "file": "064_Restore_Admin_Search_Verification_Accounts.sql",
+      "gitBlobSha1": "a6e8b3b490bd6ba552b4486e901f416f2d8eef72"
+    },
+    {
+      "sequence": 65,
+      "version": "20261219091159",
+      "file": "065_Repair_Tikora_Admin_Verification_Workflow_Contracts.sql",
+      "gitBlobSha1": "bcceca279c2e94c1ca93354c80bb54092497965d"
+    },
+    {
+      "sequence": 66,
+      "version": "20261219091209",
+      "file": "066_Remove_Obsolete_Verification_Search_RPC_Overload.sql",
+      "gitBlobSha1": "64adea3a552c4835ff6977168fb22f0b57100aea"
+    },
+    {
+      "sequence": 67,
+      "version": "20261219093001",
+      "file": "067_Admin_Gifter_Badge_Management.sql",
+      "gitBlobSha1": "7197b5c6c6a2b0b9d9a1af8c7e0bca62c2a0a3e3"
+    },
+    {
+      "sequence": 68,
+      "version": "20261219093003",
+      "file": "068_Cohost_Invitation_Realtime_Publication.sql",
+      "gitBlobSha1": "f450a492ee9d74ff462b8e086b81dd903bf41d5f"
+    },
+    {
+      "sequence": 69,
+      "version": "20261219093056",
+      "file": "069_Drop_Redundant_Live_Rooms_Select_Policy.sql",
+      "gitBlobSha1": "7e589b48160363e36fb4066dece5654319c7cce8"
+    },
+    {
+      "sequence": 70,
+      "version": "20261219093239",
+      "file": "070_Index_Admin_Foreign_Key_Columns.sql",
+      "gitBlobSha1": "aae44b9fd8cb48cb14b937e3e0ea1648f9280e23"
+    },
+    {
+      "sequence": 71,
+      "version": "20261219093848",
+      "file": "071_Correct_Roundtable_One_Guest_Seat_Capacity.sql",
+      "gitBlobSha1": "74909c735cfa806c0eb41ee7771df6f4efac5be1"
+    },
+    {
+      "sequence": 72,
+      "version": "20261219105217",
+      "file": "072_Home_Screen_Preferences.sql",
+      "gitBlobSha1": "ac8c65019c52e99569a963320e376a323b62ad78"
+    },
+    {
+      "sequence": 73,
+      "version": "20261219135912",
+      "file": "073_Live_Room_Automatic_Cleanup.sql",
+      "gitBlobSha1": "67491f40bd0bcb5f8a6b7b4f11140c4902c11a56"
+    },
+    {
+      "sequence": 74,
+      "version": "20261219143000",
+      "file": "074_Restore_Live_Room_Host_Returning_Select_Policy.sql",
+      "gitBlobSha1": "2c16a524b1da6a0dd5013b763e9156fe8f5bdd9c"
+    },
+    {
+      "sequence": 75,
+      "version": "20261219150000",
+      "file": "075_Seed_TikTok_Style_Coin_Packages.sql",
+      "gitBlobSha1": "3b4ceb3e434d2233835ac602d49ec4ab4e424598"
+    },
+    {
+      "sequence": 76,
+      "version": "20261219150100",
+      "file": "076_PayPal_Dual_Environment.sql",
+      "gitBlobSha1": "aa2662f52c5acf6966c3e6b0ad9d84b96c48ef3d"
+    },
+    {
+      "sequence": 77,
+      "version": "20261219223639",
+      "file": "077_Comment_Likes_Realtime.sql",
+      "gitBlobSha1": "21af83047699aed580fe769316b4a45fa83f631e"
+    },
+    {
+      "sequence": 78,
+      "version": "20261219224159",
+      "file": "078_Restrict_Anonymous_Account_Status_RPC.sql",
+      "gitBlobSha1": "ffaa7fe0d0fc0aaebde5bdbafcdccad7c575515c"
+    },
+    {
+      "sequence": 79,
+      "version": "20261219225029",
+      "file": "079_Consolidate_Live_Room_Select_Policies.sql",
+      "gitBlobSha1": "b00047b3b840113bfe184af32776e132c130f24e"
+    },
+    {
+      "sequence": 80,
+      "version": "20261219230122",
+      "file": "080_Index_Wallet_Sandbox_Transactions_User_ID.sql",
+      "gitBlobSha1": "72f8a0c1cbd7358d5533838302c988166f6e9a22"
+    },
+    {
+      "sequence": 81,
+      "version": "20261219231301",
+      "file": "081_Harden_Public_Function_Default_Privileges.sql",
+      "gitBlobSha1": "7ef0027d473c9985b87d029979001b6b6d6c1258"
+    },
+    {
+      "sequence": 82,
+      "version": "20261219232312",
+      "file": "082_Respect_Private_Profiles_In_Discovery.sql",
+      "gitBlobSha1": "517a810e09349d4b7dc00d6ca37cd8ed666a3d04"
+    },
+    {
+      "sequence": 83,
+      "version": "20261219233326",
+      "file": "083_Harden_Security_Definer_Search_Paths.sql",
+      "gitBlobSha1": "d26807bf3bb1cc541698cd155d58a7fe7ccaabf0"
+    },
+    {
+      "sequence": 84,
+      "version": "20261220081500",
+      "file": "084_Cleanup_Private_Header.sql",
+      "gitBlobSha1": "91a55114cc2d2b3e06b275c4c700fafd52aca981"
+    },
+    {
+      "sequence": 85,
+      "version": "20261220083507",
+      "file": "085_Enforce_DM_Message_Privacy.sql",
+      "gitBlobSha1": "e27a722849eb9c6ac36292b9eb91d41d80447db6"
+    },
+    {
+      "sequence": 86,
+      "version": "20261220195953",
+      "file": "086_Enforce_Blocked_Account_Gifting.sql",
+      "gitBlobSha1": "c78c5a534e50938ff1dba745e52036b3c523e05d"
+    },
+    {
+      "sequence": 87,
+      "version": "20261220195954",
+      "file": "087_Enforce_Live_Room_Account_Blocks.sql",
+      "gitBlobSha1": "ea254d9795376c8f8098f922590593ea83cdcccb"
+    },
+    {
+      "sequence": 88,
+      "version": "20261220195956",
+      "file": "088_Revoke_Excess_Public_Table_Privileges.sql",
+      "gitBlobSha1": "dc88ba60849f02450d3357ab2dd74588643134f5"
+    },
+    {
+      "sequence": 89,
+      "version": "20261220230000",
+      "file": "089_Group_Messaging.sql",
+      "gitBlobSha1": "a4d47277ffe3d55e3af989d9cb34576db3cafaed"
+    },
+    {
+      "sequence": 90,
+      "version": "20261220231207",
+      "file": "090_Group_Messaging.sql",
+      "gitBlobSha1": "061243da96ccf4794aa0c605b3aafa29cc2e788b"
+    },
+    {
+      "sequence": 91,
+      "version": "20261220231209",
+      "file": "091_Media_Publishing.sql",
+      "gitBlobSha1": "37c99a9de77ec8ddcba86d77d6a972288f9709e4"
+    },
+    {
+      "sequence": 92,
+      "version": "20261220233057",
+      "file": "092_Discovery_Ranking_Engine.sql",
+      "gitBlobSha1": "d270894cd66657c3a29a628ec27e6b751e8fee3f"
+    },
+    {
+      "sequence": 93,
+      "version": "20261220233222",
+      "file": "093_Ranking_Integrity_Fixes.sql",
+      "gitBlobSha1": "a52cdcba2d32368709f000658de9d0912ded1d2f"
+    },
+    {
+      "sequence": 94,
+      "version": "20261220233300",
+      "file": "094_Engagement_Integrity.sql",
+      "gitBlobSha1": "89a0acff8b8f2b70799b6cecc8eaee42efbe09c2"
+    },
+    {
+      "sequence": 95,
+      "version": "20261220233400",
+      "file": "095_View_Signal_Integrity.sql",
+      "gitBlobSha1": "f95f75cd33c8da4f35f10101e60c8f242b85cb79"
+    },
+    {
+      "sequence": 96,
+      "version": "20261220234711",
+      "file": "096_Engagement_Integrity.sql",
+      "gitBlobSha1": "d1c48fc566414963048ad06a0bb40625bfb59f65",
+      "historicalDuplicateOfSequence": 94,
+      "originalSqlBlobSha1": "89a0acff8b8f2b70799b6cecc8eaee42efbe09c2"
+    },
+    {
+      "sequence": 97,
+      "version": "20261220234713",
+      "file": "097_View_Signal_Integrity.sql",
+      "gitBlobSha1": "89a56faaf6213a779de2d4e85e7abe013f083e32"
+    },
+    {
+      "sequence": 98,
+      "version": "20261220235900",
+      "file": "098_Independent_Cohost_Capacity.sql",
+      "gitBlobSha1": "6f0de15cc6701a01b30f4852439f4cafb0ef9175"
+    },
+    {
+      "sequence": 99,
+      "version": "20261221000030",
+      "file": "099_Independent_Cohost_Capacity.sql",
+      "gitBlobSha1": "e0a9e6927c8f99665a708c944ab3887ad7c18627"
+    },
+    {
+      "sequence": 100,
+      "version": "20261221000100",
+      "file": "100_Guest_Settings_Search_Path.sql",
+      "gitBlobSha1": "abbe2228e65faf56373a72281f84a151d9f4521e"
+    },
+    {
+      "sequence": 101,
+      "version": "20261221000431",
+      "file": "101_Guest_Settings_Search_Path.sql",
+      "gitBlobSha1": "7965ed995ccfd11cc3a3e9e631dd8239e62fa7e6",
+      "historicalDuplicateOfSequence": 100,
+      "originalSqlBlobSha1": "abbe2228e65faf56373a72281f84a151d9f4521e"
+    },
+    {
+      "sequence": 102,
+      "version": "20261221002140",
+      "file": "102_Live_Battles_Powerups.sql",
+      "gitBlobSha1": "634259f7e199f21a5a01ead140951a692eb7c1cd"
+    },
+    {
+      "sequence": 103,
+      "version": "20261221002312",
+      "file": "103_Battle_Write_Protection.sql",
+      "gitBlobSha1": "34d882f1873ca28864856b4abe11a6f0ffe1ddcd"
+    },
+    {
+      "sequence": 104,
+      "version": "20261221002446",
+      "file": "104_Battle_Runtime_Completion.sql",
+      "gitBlobSha1": "f4244504fcf7041404fb2ad53e8cf2680edcfa73"
+    },
+    {
+      "sequence": 105,
+      "version": "20261221002524",
+      "file": "105_Function_Search_Path_Hardening.sql",
+      "gitBlobSha1": "857de0b8f5fc7f05117096705ec60855920c5548"
+    },
+    {
+      "sequence": 106,
+      "version": "20261221002623",
+      "file": "106_Private_Battle_Invitations.sql",
+      "gitBlobSha1": "d2b070d2416256425ec57bc8ac3d70b34b345efc"
+    },
+    {
+      "sequence": 107,
+      "version": "20261221002725",
+      "file": "107_Individual_Battle_Validation.sql",
+      "gitBlobSha1": "fe87784176ddbda426e2d6c59664df16845c8a3e"
+    },
+    {
+      "sequence": 108,
+      "version": "20261221002804",
+      "file": "108_Live_Cohost_Invitation_Validation.sql",
+      "gitBlobSha1": "fa4b3870c4f45f27f35cba3b739b2877db53724b"
+    },
+    {
+      "sequence": 109,
+      "version": "20261221002825",
+      "file": "109_Battle_Realtime_Publication.sql",
+      "gitBlobSha1": "54e876b57c009112f6f6083152821b8bd9e5811c"
+    },
+    {
+      "sequence": 110,
+      "version": "20261221004819",
+      "file": "110_Wallet_Gift_Financial_Integrity.sql",
+      "gitBlobSha1": "7cf2e6ba41a9b4988f18d234334ab0dcd503bb02"
+    },
+    {
+      "sequence": 111,
+      "version": "20261221005109",
+      "file": "111_Wallet_Refund_Coin_Reversal.sql",
+      "gitBlobSha1": "aa41561baea4a2ba4248708d4c6c4a4a44385224"
+    },
+    {
+      "sequence": 112,
+      "version": "20261221005245",
+      "file": "112_Reversal_Idempotency_Hardening.sql",
+      "gitBlobSha1": "abd369d8bf121469762a73369eca908ea9a63bdb"
+    },
+    {
+      "sequence": 113,
+      "version": "20261221005605",
+      "file": "113_Sandbox_Reversal_Support.sql",
+      "gitBlobSha1": "b0e4e1485346d82595bbb16560b969e06e5ad361"
+    },
+    {
+      "sequence": 114,
+      "version": "20261221010000",
+      "file": "114_Live_Battles_Powerups.sql",
+      "gitBlobSha1": "3b4cb22386813d0e32c2f1b57eb41d91cfd25d9b"
+    },
+    {
+      "sequence": 115,
+      "version": "20261221013000",
+      "file": "115_Battle_Write_Protection.sql",
+      "gitBlobSha1": "0ae9275b4ceaa8fabeea04084c154e8a23c2af42",
+      "historicalDuplicateOfSequence": 103,
+      "originalSqlBlobSha1": "34d882f1873ca28864856b4abe11a6f0ffe1ddcd"
+    },
+    {
+      "sequence": 116,
+      "version": "20261221014000",
+      "file": "116_Battle_Runtime_Completion.sql",
+      "gitBlobSha1": "3dac606467c06dc9d72e6ca4fe56e327fba6fa02"
+    },
+    {
+      "sequence": 117,
+      "version": "20261221015000",
+      "file": "117_Function_Search_Path_Hardening.sql",
+      "gitBlobSha1": "5742d9a34b7dc24880f18889bc5744e008866d4f",
+      "historicalDuplicateOfSequence": 105,
+      "originalSqlBlobSha1": "857de0b8f5fc7f05117096705ec60855920c5548"
+    },
+    {
+      "sequence": 118,
+      "version": "20261221016000",
+      "file": "118_Private_Battle_Invitations.sql",
+      "gitBlobSha1": "7c826c0ccbbdb69d0893cf982102b494c3071c4d",
+      "historicalDuplicateOfSequence": 106,
+      "originalSqlBlobSha1": "d2b070d2416256425ec57bc8ac3d70b34b345efc"
+    },
+    {
+      "sequence": 119,
+      "version": "20261221017000",
+      "file": "119_Individual_Battle_Validation.sql",
+      "gitBlobSha1": "0de5b930710cd701853687ee9fdbac222d420a56",
+      "historicalDuplicateOfSequence": 107,
+      "originalSqlBlobSha1": "fe87784176ddbda426e2d6c59664df16845c8a3e"
+    },
+    {
+      "sequence": 120,
+      "version": "20261221018000",
+      "file": "120_Live_Cohost_Invitation_Validation.sql",
+      "gitBlobSha1": "8c0e44af0743146c11ac8725f240d00fa6033704",
+      "historicalDuplicateOfSequence": 108,
+      "originalSqlBlobSha1": "fa4b3870c4f45f27f35cba3b739b2877db53724b"
+    },
+    {
+      "sequence": 121,
+      "version": "20261221019000",
+      "file": "121_Battle_Realtime_Publication.sql",
+      "gitBlobSha1": "00bcf9dad6d9f67c32f5f69c1447d0d3017be987",
+      "historicalDuplicateOfSequence": 109,
+      "originalSqlBlobSha1": "54e876b57c009112f6f6083152821b8bd9e5811c"
+    },
+    {
+      "sequence": 122,
+      "version": "20261221020000",
+      "file": "122_Public_Profile_Social_Stats.sql",
+      "gitBlobSha1": "2eea6f09c246e068bdb7970525816b196d73b0f2"
+    },
+    {
+      "sequence": 123,
+      "version": "20261221033057",
+      "file": "123_Public_Profile_Social_Stats.sql",
+      "gitBlobSha1": "c6bef14294fdfc91f6c709963383917a025580be"
+    },
+    {
+      "sequence": 124,
+      "version": "20261221060338",
+      "file": "124_Revoke_Client_Execution_From_Internal_Trigger_Functions.sql",
+      "gitBlobSha1": "2fe4172eac8aaae3490acccedce3d4767cbd3d81"
+    },
+    {
+      "sequence": 125,
+      "version": "20261221061408",
+      "file": "125_Optimize_Live_Battle_And_Creator_Playlist_RLS_Policies.sql",
+      "gitBlobSha1": "d70fe254e158286d198a6f5e759abe3efc895321"
+    },
+    {
+      "sequence": 126,
+      "version": "20261221062424",
+      "file": "126_Index_Remaining_Unindexed_Foreign_Keys.sql",
+      "gitBlobSha1": "a30a766eaf847c66ce1aed850e4f4acfa678457c"
+    },
+    {
+      "sequence": 127,
+      "version": "20261221095857",
+      "file": "127_Live_Goody_Bag_Treasure_Box.sql",
+      "gitBlobSha1": "39079045bf721a74bacd26ba58c30e7c0bb6a38e"
+    },
+    {
+      "sequence": 128,
+      "version": "20261221095905",
+      "file": "128_Admin_Promotional_Coin_Gift_Management.sql",
+      "gitBlobSha1": "d350ee2bfac9ae86ff194bfa8e8032628505cc40"
+    },
+    {
+      "sequence": 129,
+      "version": "20261221100000",
+      "file": "129_Revoke_Client_Execution_From_Internal_Trigger_Functions.sql",
+      "gitBlobSha1": "cbde00e3cfb1e031108c884d7921d281e0c6bed6"
+    },
+    {
+      "sequence": 130,
+      "version": "20261221100750",
+      "file": "130_Admin_Promotional_Coins_To_All_Users.sql",
+      "gitBlobSha1": "afc799f1d86e70afa020d87a97ddf82085470ea9"
+    },
+    {
+      "sequence": 131,
+      "version": "20261221100848",
+      "file": "131_Admin_Promotional_Coin_Campaign_Recipient_Snapshot.sql",
+      "gitBlobSha1": "d1410685179e71250b82ed40d760904b82f9a377"
+    },
+    {
+      "sequence": 132,
+      "version": "20261221120000",
+      "file": "132_Index_Remaining_Unindexed_Foreign_Keys.sql",
+      "gitBlobSha1": "c50da95e3c95c5edf23d44413d13c1cd189a809e",
+      "historicalDuplicateOfSequence": 126,
+      "originalSqlBlobSha1": "a30a766eaf847c66ce1aed850e4f4acfa678457c"
+    },
+    {
+      "sequence": 133,
+      "version": "20261221130000",
+      "file": "133_Unified_Real_Audio_Library.sql",
+      "gitBlobSha1": "89b0dede01420ac7d5b9103a9a2d9ade2464f9be"
+    },
+    {
+      "sequence": 134,
+      "version": "20261221140000",
+      "file": "134_MeetWave_Core.sql",
+      "gitBlobSha1": "3070e92f856f95c7f18d6b1516798afe5379b8d5"
+    },
+    {
+      "sequence": 135,
+      "version": "20261221145000",
+      "file": "135_Audio_Asset_Storage_Integrity.sql",
+      "gitBlobSha1": "911ca8a4b04365382356b378e9b2b140509577dd"
+    },
+    {
+      "sequence": 136,
+      "version": "20261221150000",
+      "file": "136_Audio_Backend_Services.sql",
+      "gitBlobSha1": "a4fbc3522af8aa7f3a630d87ea9a041de50228a9"
+    },
+    {
+      "sequence": 137,
+      "version": "20261221160000",
+      "file": "137_Audio_Asset_Management.sql",
+      "gitBlobSha1": "7802fcf5a964b44926bbce0f5e86e598e3d313f5"
+    },
+    {
+      "sequence": 138,
+      "version": "20261221170000",
+      "file": "138_Audio_Security_Performance.sql",
+      "gitBlobSha1": "75c8887c5b3ce90e012149757e40676febbd000f"
+    },
+    {
+      "sequence": 139,
+      "version": "20261221180000",
+      "file": "139_Audio_Automated_Verification.sql",
+      "gitBlobSha1": "291602e1815e0ac327fada1a39dd92dc35bb7f16"
+    },
+    {
+      "sequence": 140,
+      "version": "20261221202721",
+      "file": "140_Short_Drama.sql",
+      "gitBlobSha1": "54c82ec6e26381ef131171f55ed2a772dec702ee"
+    },
+    {
+      "sequence": 141,
+      "version": "20261221210309",
+      "file": "141_Payment_Merchant_Admin_Settings.sql",
+      "gitBlobSha1": "791c5667b1b4d45a04a8a5978dde59b3616f8521"
+    },
+    {
+      "sequence": 142,
+      "version": "20261221220000",
+      "file": "142_Payment_Merchant_Admin_Settings.sql",
+      "gitBlobSha1": "66cde391d9a513ef4f0778057e005affab1c9c84",
+      "historicalDuplicateOfSequence": 141,
+      "originalSqlBlobSha1": "791c5667b1b4d45a04a8a5978dde59b3616f8521"
+    },
+    {
+      "sequence": 143,
+      "version": "20261221222629",
+      "file": "143_Optimize_RLS_Policy_Performance_And_Dedupe.sql",
+      "gitBlobSha1": "ef44eafa94b8d0eeb21fb4c66b7b94d1c249f129"
+    },
+    {
+      "sequence": 144,
+      "version": "20261221222645",
+      "file": "144_Restrict_Profile_Admin_Probe_To_Authenticated_Users.sql",
+      "gitBlobSha1": "f099e73606c92c014833ced8e51f481a38c1874a"
+    },
+    {
+      "sequence": 145,
+      "version": "20261221222709",
+      "file": "145_Limit_Profile_Admin_Probe_To_Service_Role.sql",
+      "gitBlobSha1": "4c02fdf5b5b09b17bb133acc5892001a5e5a29ac"
+    },
+    {
+      "sequence": 146,
+      "version": "20261221222752",
+      "file": "146_Restore_Authenticated_Profile_Admin_Probe_Access.sql",
+      "gitBlobSha1": "0006298319d657d2ac32acd14618ea5d1ea0bb74"
+    },
+    {
+      "sequence": 147,
+      "version": "20261222035603",
+      "file": "147_Consolidate_MeetWave_Schema_Into_Tikora.sql",
+      "gitBlobSha1": "2493ba440f8c2560bfad332feefdfce5cb094d63"
+    },
+    {
+      "sequence": 148,
+      "version": "20261222035623",
+      "file": "148_MeetWave_Audit_Sequence_Default.sql",
+      "gitBlobSha1": "2bd1f9f683cff18f8e566d0d729014eb45d8895f"
+    },
+    {
+      "sequence": 149,
+      "version": "20261222035659",
+      "file": "149_Restrict_MeetWave_Internal_RPC_Execution.sql",
+      "gitBlobSha1": "1833c076cd512666b8155927e4173245a4dc12ef"
+    },
+    {
+      "sequence": 150,
+      "version": "20261222100000",
+      "file": "150_Activate_League_Divisions_D5_Default.sql",
+      "gitBlobSha1": "bcc1ed834c827ffe8cc1a027eac09862c8e8fca6"
+    },
+    {
+      "sequence": 151,
+      "version": "20261222101840",
+      "file": "151_Activate_League_Divisions_D5_Default.sql",
+      "gitBlobSha1": "5c512c416326eddbf3ed0d0ce329c2eab4fef332"
+    },
+    {
+      "sequence": 152,
+      "version": "20261222110000",
+      "file": "152_Enterprise_Autonomous_Diagnostics.sql",
+      "gitBlobSha1": "40325ce4e9f3d5c7ec6e897d57bb4fa78b2e7c2f"
+    },
+    {
+      "sequence": 153,
+      "version": "20261222190000",
+      "file": "153_Enforce_One_Live_Room_Per_Host.sql",
+      "gitBlobSha1": "25d6fe57c6c9040fb3e3c65350f5aaeca9ffaa62"
+    },
+    {
+      "sequence": 154,
+      "version": "20261222204906",
+      "file": "154_Enterprise_Autonomous_Diagnostics.sql",
+      "gitBlobSha1": "8fa5b9caf9d133094279f50c8f036c46a79a0c9b",
+      "historicalDuplicateOfSequence": 152,
+      "originalSqlBlobSha1": "40325ce4e9f3d5c7ec6e897d57bb4fa78b2e7c2f"
+    },
+    {
+      "sequence": 155,
+      "version": "20261222204924",
+      "file": "155_Restrict_Repair_Audit_Event_Mutations.sql",
+      "gitBlobSha1": "c42489b706676d1122602e9a1d47635621e5e314"
+    },
+    {
+      "sequence": 156,
+      "version": "20261222210000",
+      "file": "156_Restrict_Repair_Audit_Event_Mutations.sql",
+      "gitBlobSha1": "51611b5edd890892231052a4753be90a8b7430b0",
+      "historicalDuplicateOfSequence": 155,
+      "originalSqlBlobSha1": "c42489b706676d1122602e9a1d47635621e5e314"
+    },
+    {
+      "sequence": 157,
+      "version": "20261222235244",
+      "file": "157_Enforce_One_Live_Room_Per_Host.sql",
+      "gitBlobSha1": "4b21b0858b40c42da51738e6c22ab750ee9c3689"
+    },
+    {
+      "sequence": 158,
+      "version": "20261223015413",
+      "file": "158_Unified_Real_Audio_Library.sql",
+      "gitBlobSha1": "32de22d3f79443e3859097dabdd6e6d7d50d30fa"
+    },
+    {
+      "sequence": 159,
+      "version": "20261223015415",
+      "file": "159_Audio_Asset_Storage_Integrity.sql",
+      "gitBlobSha1": "72670a89b7d0b782262684f441ab3818834134e4"
+    },
+    {
+      "sequence": 160,
+      "version": "20261223015418",
+      "file": "160_Audio_Backend_Services.sql",
+      "gitBlobSha1": "99268913b24bf1bf381f010df67068bf2ca83125"
+    },
+    {
+      "sequence": 161,
+      "version": "20261223015419",
+      "file": "161_Audio_Asset_Management.sql",
+      "gitBlobSha1": "43761c113178f958447efc5143bd8f89331c908b"
+    },
+    {
+      "sequence": 162,
+      "version": "20261223015421",
+      "file": "162_Audio_Security_Performance.sql",
+      "gitBlobSha1": "7d259fd75b476df6b642823ffef0d4d0b8072712"
+    },
+    {
+      "sequence": 163,
+      "version": "20261223015423",
+      "file": "163_Audio_Automated_Verification.sql",
+      "gitBlobSha1": "b466f0e0795c6f13452d6676e48801605d56abc1"
+    },
+    {
+      "sequence": 164,
+      "version": "20261223030000",
+      "file": "164_Advanced_Live_Streaming_Operations.sql",
+      "gitBlobSha1": "1c5af16516c8d2a9e36763cbbc173f129db13148"
+    },
+    {
+      "sequence": 165,
+      "version": "20261223150000",
+      "file": "165_Admin_RBAC_Foundation.sql",
+      "gitBlobSha1": "88f46159e7c93572b51a8311fe7152bd4e0c636d"
+    },
+    {
+      "sequence": 166,
+      "version": "20261223160000",
+      "file": "166_Admin_Account_Profile_Read.sql",
+      "gitBlobSha1": "7b39934d2190cb744420c65814b0ce2d3f16edab"
+    },
+    {
+      "sequence": 167,
+      "version": "20261223170000",
+      "file": "167_Admin_Assignment_Workflow.sql",
+      "gitBlobSha1": "6f3c316a3db0f3f8dd5eedc4e602a2f302f90de2"
+    },
+    {
+      "sequence": 168,
+      "version": "20261223170001",
+      "file": "168_Profile_RLS_Reliability.sql",
+      "gitBlobSha1": "beabd49161a8fd07d3760a31bdca1165e0d87078"
+    },
+    {
+      "sequence": 169,
+      "version": "20261223172908",
+      "file": "169_Filter_Private_Accounts_From_League_Division_Rankings.sql",
+      "gitBlobSha1": "ab1bef933cafb8ab2e3907aaa00283fabf5561e5"
+    },
+    {
+      "sequence": 170,
+      "version": "20261223173000",
+      "file": "170_Gift_Animation_Assets.sql",
+      "gitBlobSha1": "467a4e6419cd96f74040e2151586d8bfdfc521d3"
+    },
+    {
+      "sequence": 171,
+      "version": "20261223173100",
+      "file": "171_Live_Room_Host_Heartbeat_RPC.sql",
+      "gitBlobSha1": "6ea426deead91e296027f11bf8a5ef2320893174"
+    },
+    {
+      "sequence": 172,
+      "version": "20261223173200",
+      "file": "172_Gifter_Badge_Display_Preferences.sql",
+      "gitBlobSha1": "d9fa1633e7b85bd51736a9f7416634c82c379e57"
+    },
+    {
+      "sequence": 173,
+      "version": "20261223173300",
+      "file": "173_Respect_For_You_Personalization_Opt_Out.sql",
+      "gitBlobSha1": "4b235252cda502b92ba3fb0fd92df116f3a91ca9"
+    },
+    {
+      "sequence": 174,
+      "version": "20261223173400",
+      "file": "174_Relationship_Graph_Requests_Privacy.sql",
+      "gitBlobSha1": "c0fc1c90228a2c94a8c9184474cb54616696efc1"
+    },
+    {
+      "sequence": 175,
+      "version": "20261223173500",
+      "file": "175_Atomic_Team_Gifting.sql",
+      "gitBlobSha1": "ab2da6f9bd3a457cf57c5ec9131be6935271c05e"
+    },
+    {
+      "sequence": 176,
+      "version": "20261223173600",
+      "file": "176_Creator_Analytics_Reporting.sql",
+      "gitBlobSha1": "3f5a6fa63ab48d8568099746aa9119d7ebb3d68d"
+    },
+    {
+      "sequence": 177,
+      "version": "20261223173700",
+      "file": "177_Verification_Live_Pro_Memberships.sql",
+      "gitBlobSha1": "af51d16eea19f098ee775a2c36090acb822daad4"
+    },
+    {
+      "sequence": 178,
+      "version": "20261223180000",
+      "file": "178_Admin_Assigned_Reports.sql",
+      "gitBlobSha1": "01ae2245bc0d660a11def6bb477ff4f7636bb0c2"
+    },
+    {
+      "sequence": 179,
+      "version": "20261223180001",
+      "file": "179_Public_Foreign_Key_Indexes.sql",
+      "gitBlobSha1": "0e8ad09447c3aa09534e693d6c04fd285b5dcf5f"
+    },
+    {
+      "sequence": 180,
+      "version": "20261223180002",
+      "file": "180_Add_Ranking_Integrity_Evidence_Ledger.sql",
+      "gitBlobSha1": "7c5a27cb56f157c384e561d1e84bc5af5e93f592"
+    },
+    {
+      "sequence": 181,
+      "version": "20261223180003",
+      "file": "181_Live_Viewer_Moderation.sql",
+      "gitBlobSha1": "c54d88e2550b8291e5d9db5e09b3f906c75e1124"
+    },
+    {
+      "sequence": 182,
+      "version": "20261223210000",
+      "file": "182_Add_Application_Foreign_Key_Indexes.sql",
+      "gitBlobSha1": "b2b0ec643e7b2a467c27db5d2fe238972fea41bd"
+    }
+  ]
+}
