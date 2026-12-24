@@ -37,3 +37,10 @@ test('Multi-Guest stage exposes an accessible expand/collapse control', () => {
 })
 
 console.log('Fixed five-minute LIVE battles and guest-stage expand/collapse contract passed.')
+
+test('Fluid Panel guest seats stay above the lower host ribbon with clear spacing', () => {
+  assert.match(css, /Fluid Panel: keep guest overlays in the upper-right and clear the host ribbon below/)
+  assert.match(css, /data-layout="Fluid Panel"\] \.tikora-live-guest-grid\s*\{[^}]*padding:\s*10px 10px 16px/s)
+  assert.match(css, /data-layout="Fluid Panel"\] \.tikora-live-guest-grid > \.tikora-live-video-tile:nth-child\(2\)[\s\S]*?grid-area:\s*1 \/ 2 \/ 2 \/ 3/)
+  assert.match(css, /data-layout="Fluid Panel"\] \.tikora-live-guest-grid > \.tikora-live-video-tile:nth-child\(3\)[\s\S]*?grid-area:\s*2 \/ 2 \/ 3 \/ 3/)
+})
