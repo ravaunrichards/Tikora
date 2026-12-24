@@ -143,20 +143,23 @@ Deno.serve(async (request: Request) => {
 
       const connectedParticipants = participants ?? []
       const hostConnected = connectedParticipants.some((participant) => participantUserId(participant) === room.host_id)
-      if (hostConnected) {
-        hostsSeen++
+      if (hostConnected) hostsSeen++
+
+      // Keep the room's lease fresh whenever LiveKit confirms any participant
+      // is connected. This preserves a broadcast if the host temporarily
+      // disconnects while co-hosts or viewers remain, and starts the ten-minute
+      // reconnect grace period when the last participant leaves.
+      if (connectedParticipants.length > 0) {
         const { error } = await admin.from('live_rooms')
           .update({ last_host_seen_at: new Date(now).toISOString() })
           .eq('id', room.id)
           .eq('status', 'live')
-        if (error) failures.push(room.room_name)
-        continue
-      }
-      // A broadcast remains active while ANY participant is connected. Do not
-      // delete the room or end its database record merely because the host
-      // temporarily disconnected while co-hosts/viewers are still present.
-      if (connectedParticipants.length > 0) {
-        console.info('Preserving Tikora LIVE room while participants remain connected:', room.room_name, connectedParticipants.length)
+        if (error) {
+          console.error('Could not refresh active LIVE room lease:', room.room_name, error.message)
+          failures.push(room.room_name)
+        } else if (!hostConnected) {
+          console.info('Preserving Tikora LIVE room while participants remain connected:', room.room_name, connectedParticipants.length)
+        }
         continue
       }
     }
@@ -171,12 +174,10 @@ Deno.serve(async (request: Request) => {
       continue
     }
 
-    // A null activity marker cannot be safely compared. Preserve the row for
-    // another cleanup pass rather than risk ending a room during recovery.
-    if (!room.last_host_seen_at) {
-      hostGraceActive++
-      continue
-    }
+    // Older rooms may not have a host lease because the initial publisher token
+    // was issued while the database row was still scheduled. When no lease
+    // exists, started_at (or created_at) is the bounded fallback, but the room
+    // is ended only after LiveKit confirms that no participants remain.
 
     // Compare-and-set the exact activity timestamp read above. A host token
     // request refreshes last_host_seen_at before it can reconnect; if that
@@ -184,12 +185,26 @@ Deno.serve(async (request: Request) => {
     // End the DB row first so a token request cannot pass the live-status check
     // while cleanup is deleting the provider room.
     const staleBefore = new Date(now - HOST_ABSENCE_GRACE_MS).toISOString()
-    const { data: endedRoom, error: updateError } = await admin.from('live_rooms')
+    let endQuery = admin.from('live_rooms')
       .update({ status: 'ended', ended_at: new Date(now).toISOString() })
       .eq('id', room.id)
       .eq('status', 'live')
-      .eq('last_host_seen_at', room.last_host_seen_at)
-      .lt('last_host_seen_at', staleBefore)
+
+    if (room.last_host_seen_at) {
+      endQuery = endQuery
+        .eq('last_host_seen_at', room.last_host_seen_at)
+        .lt('last_host_seen_at', staleBefore)
+    } else if (room.started_at) {
+      endQuery = endQuery
+        .is('last_host_seen_at', null)
+        .lt('started_at', staleBefore)
+    } else {
+      endQuery = endQuery
+        .is('last_host_seen_at', null)
+        .lt('created_at', staleBefore)
+    }
+
+    const { data: endedRoom, error: updateError } = await endQuery
       .select('id')
       .maybeSingle()
 
@@ -218,7 +233,7 @@ Deno.serve(async (request: Request) => {
     console.info(
       'Automatically ended stale Tikora LIVE room:',
       room.room_name,
-      providerRoomExists ? 'host_absent_for_five_minutes' : 'livekit_room_missing_after_host_grace',
+      providerRoomExists ? 'no_livekit_participants_after_ten_minute_grace' : 'livekit_room_missing_after_ten_minute_grace',
     )
   }
 
