@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, stage, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration, audioCss] = await Promise.all([
+const [app, stage, data, referenceCapacityMigration, correctionMigration, css, unifiedStageMigration, phase7Migration, audioCss, entry] = await Promise.all([
   readFile('src/App.tsx', 'utf8'),
   readFile('src/TikoraLiveVideoStage.tsx', 'utf8'),
   readFile('src/data.ts', 'utf8'),
@@ -11,6 +11,7 @@ const [app, stage, data, referenceCapacityMigration, correctionMigration, css, u
   readFile('supabase/migrations/058_Unify_Guest_Stage_Host_Seats.sql', 'utf8'),
   readFile('supabase/migrations/098_Independent_Cohost_Capacity.sql', 'utf8'),
   readFile('src/audio-only-seat-layout.css', 'utf8'),
+  readFile('src/main.tsx', 'utf8'),
 ])
 
 assert.ok(app.includes('multiGuestEnabled={multiGuestEnabled}'), 'The new stage must receive Multi-Guest enablement')
@@ -27,7 +28,7 @@ assert.ok(stage.includes("audioOnlyGuestLayout === 'Round Seat' ? ' is-audio-rou
 assert.ok(stage.includes('data-layout={layout}') && stage.includes('data-audio-layout'), 'Audio-only Grid Seat must retain the same selected reference layout metadata as Video + LIVE')
 assert.ok(!app.includes('circularAudioSeats=') && !app.includes('Round audio seats</strong>'), 'Audio-only layout choices must not be stored in per-video-layout settings')
 assert.ok(css.includes('.tikora-live-guest-stage.is-audio-round-seats .tikora-live-guest-grid') && css.includes('border-radius: 50%'), 'Round Seat must retain its separate circular styling')
-assert.ok(main.includes("import './audio-only-seat-layout.css'") && audioCss.includes('.tikora-live-guest-stage.is-audio-grid-seats .tikora-live-guest-grid'), 'Audio-only Grid Seat must load its own independent grid stylesheet')
+assert.ok(entry.includes("import './audio-only-seat-layout.css'") && audioCss.includes('.tikora-live-guest-stage.is-audio-grid-seats .tikora-live-guest-grid'), 'Audio-only Grid Seat must load its own independent grid stylesheet')
 assert.ok(audioCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr))') && audioCss.includes('grid-template-columns: repeat(3, minmax(0, 1fr))') && audioCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), 'Audio-only Grid Seat must have deliberate desktop, tablet and mobile seat columns')
 assert.ok(audioCss.includes('grid-auto-rows: minmax(0, 1fr)') && audioCss.includes('grid-area: auto !important'), 'Audio-only seats must remain evenly sized and must not inherit video layout overlays')
 assert.ok(!audioCss.includes('.tikora-live-stage:not(.tikora-live-audio-stage)'), 'Audio-only layout overrides must not target Video + LIVE stages')
