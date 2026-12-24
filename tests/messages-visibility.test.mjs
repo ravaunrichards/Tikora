@@ -5,6 +5,7 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const css = readFileSync(new URL('../src/messages-premium.css', import.meta.url), 'utf8')
 const composer = readFileSync(new URL('../src/MessagesComposer.tsx', import.meta.url), 'utf8')
 const migration = readFileSync(new URL('../supabase/migrations/185_Direct_Message_Media_Type.sql', import.meta.url), 'utf8')
+const ownershipMigration = readFileSync(new URL('../supabase/migrations/186_Enforce_Direct_Message_Media_Ownership.sql', import.meta.url), 'utf8')
 const databaseTypes = readFileSync(new URL('../src/types/database.types.ts', import.meta.url), 'utf8')
 const apiServer = readFileSync(new URL('../infrastructure/rebuild-v2/src/server.js', import.meta.url), 'utf8')
 const inboxStart = app.indexOf('function renderInbox()')
@@ -32,6 +33,9 @@ assert.match(migration, /add column if not exists media_type text/, 'The media M
 assert.match(databaseTypes, /media_type: string \| null/, 'Database types must include the persisted media MIME field')
 assert.match(apiServer, /media_path,media_type,created_at,read_at/, 'Messaging API must return persisted MIME metadata')
 assert.match(apiServer, /Unsupported message media type/, 'Messaging API must validate attachment MIME metadata')
+assert.match(apiServer, /Message media must belong to the authenticated sender/, 'Messaging API must reject cross-account storage paths')
+assert.match(ownershipMigration, /storage\.foldername\(media_path\).*messages/s, 'Database RLS must bind media paths to the sender folder')
+assert.match(ownershipMigration, /private\.can_send_tikora_direct_message/, 'Media ownership must preserve recipient privacy enforcement')
 
 for (const selector of ['.inbox-layout', '.chat-preview.active', '.conversation-panel', '.messages-composer', '.message-media-preview']) {
   assert.ok(css.includes(selector), 'Missing premium Messages layout: ' + selector)
