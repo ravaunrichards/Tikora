@@ -1326,6 +1326,16 @@
       "version": "20261225053100",
       "file": "205_Tikora_GameWave_Admin_Controls.sql",
       "gitBlobSha1": "3bc4c43e7de11241cc07e78e67478924aec22b98"
+    },
+    {
+      "sequence": 206,
+      "version": "20261225055448",
+      "file": "206_GameWave_Realtime_Room_Events.sql",
+      "gitBlobSha1": "8ad55386f2e44e92a332c1e75c0a705b50655513",
+      "sourceRepository": "ravaunrichards/GameWave",
+      "sourceCommit": "c6bc4746e0af201e650692f5145b464cdbb465bf",
+      "sourceSequence": 18,
+      "sourceFile": "018_gamewave_realtime_room_events.sql"
     }
   ]
 }
