@@ -16,6 +16,7 @@ import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
 import GiftAnimationStudio from './GiftAnimationStudio'
+import GameWaveAdminControls from './GameWaveAdminControls'
 
 import { Phase8VerificationAdmin } from './VerificationMembershipCenter'
 type AdminRole = 'super_admin' | 'admin'
@@ -61,7 +62,7 @@ type DepartmentRoleKey = 'platform_administrator' | 'moderator' | 'finance_staff
 type DepartmentAssignmentRequest = { request_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; requested_by: string; requested_at: string; expires_at: string; status: string }
 type DepartmentAssignment = { assignment_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; granted_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'phase8'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'phase8' | 'gamewave'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -308,6 +309,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       { id: 'administrators' as const, label: 'Admin access' },
       { id: 'supabase' as const, label: 'Supabase Control' },
       { id: 'livekit' as const, label: 'LiveKit Control' },
+      { id: 'gamewave' as const, label: 'GameWave Controls' },
       { id: 'render' as const, label: 'Render Control' },
       { id: 'payments' as const, label: 'Payment Merchants' },
     ] : []),
@@ -454,6 +456,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     </div>}
     {tab === 'supabase' && role === 'super_admin' && <SupabaseControlCentre />}
     {tab === 'livekit' && role === 'super_admin' && <LiveKitControlCentre />}
+    {tab === 'gamewave' && <GameWaveAdminControls />}
     {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
     {tab === 'wallet' && <WalletPackagesAdmin />}
     {tab === 'payments' && role === 'super_admin' && <PaymentMerchantAdmin />}
