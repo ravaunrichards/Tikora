@@ -113,18 +113,78 @@ Deno.serve(async (request: Request) => {
     const { data: memberships, error: membershipError } = await admin.from('mw_participants').select('meeting_id').eq('user_subject',userId).neq('status','removed')
     if (membershipError) return json({ error:'Could not load your meeting memberships.' },500)
     const ids = (memberships ?? []).map(x=>x.meeting_id)
-    let query = admin.from('mw_meetings').select(meetingFields).eq('host_subject',userId).order('scheduled_at',{ascending:true,nullsFirst:false}).limit(100)
-    const { data: owned, error } = await query
+    const { data: owned, error } = await admin.from('mw_meetings').select(meetingFields)
+      .eq('host_subject',userId).order('scheduled_at',{ascending:true,nullsFirst:false}).limit(100)
     if (error) return json({ error:'Could not load your meetings.' },500)
     let joined: Record<string,unknown>[] = []
     if (ids.length) {
-      const r = await admin.from('mw_meetings').select(meetingFields).in('id',ids).order('scheduled_at',{ascending:true,nullsFirst:false}).limit(100)
+      const r = await admin.from('mw_meetings').select(meetingFields).in('id',ids)
+        .order('scheduled_at',{ascending:true,nullsFirst:false}).limit(100)
       if (r.error) return json({ error:'Could not load joined meetings.' },500)
       joined = r.data ?? []
     }
+    const { data: hiddenRows, error: hiddenError } = await admin.from('mw_meeting_list_state')
+      .select('meeting_id').eq('user_subject',userId)
+    if (hiddenError) return json({ error:'Could not load your meeting-list preferences. Please try again.' },500)
+    const hiddenIds = new Set((hiddenRows ?? []).map(row => String(row.meeting_id)))
     const map = new Map<string,Record<string,unknown>>()
     for (const m of [...(owned ?? []),...joined]) map.set(String(m.id),m as Record<string,unknown>)
-    return json({ meetings:[...map.values()] })
+    const showHidden = body.showHidden === true
+    const meetings = [...map.values()]
+      .filter(meeting => hiddenIds.has(String(meeting.id)) === showHidden)
+      .map(meeting => ({ ...meeting, is_hidden: hiddenIds.has(String(meeting.id)) }))
+      .slice(0,100)
+    return json({ meetings, hiddenCount: hiddenIds.size })
+  }
+
+  if (action === 'hide_meetings' || action === 'restore_meetings') {
+    const supplied = Array.isArray(body.meetingIds) ? body.meetingIds : []
+    const meetingIds = [...new Set(supplied.filter((id): id is string => typeof id === 'string'))]
+    if (!meetingIds.length || meetingIds.length > 100 || meetingIds.length !== supplied.length ||
+        meetingIds.some(id => !validId(id))) {
+      return json({ error:'Select between 1 and 100 valid meetings.' },400)
+    }
+    if (action === 'hide_meetings') {
+      const { data: accessible, error: accessError } = await admin.from('mw_meeting_access')
+        .select('meeting_id').eq('user_subject',userId).in('meeting_id',meetingIds)
+      if (accessError) return json({ error:'Could not verify your meeting access.' },500)
+      const accessibleIds = new Set((accessible ?? []).map(row => String(row.meeting_id)))
+      if (meetingIds.some(id => !accessibleIds.has(id))) return json({ error:'You can only clear meetings from your own meeting list.' },403)
+      const { error } = await admin.from('mw_meeting_list_state').upsert(
+        meetingIds.map(meeting_id => ({ user_subject:userId, meeting_id, hidden_at:new Date().toISOString() })),
+        { onConflict:'user_subject,meeting_id' },
+      )
+      if (error) return json({ error:'Could not clear the selected meetings from your list.' },500)
+      return json({ success:true, hiddenCount:meetingIds.length })
+    }
+    const { data, error } = await admin.from('mw_meeting_list_state').delete()
+      .eq('user_subject',userId).in('meeting_id',meetingIds).select('meeting_id')
+    if (error) return json({ error:'Could not restore the selected meetings.' },500)
+    return json({ success:true, restoredCount:data?.length ?? 0 })
+  }
+
+  if (action === 'hide_all_meetings' || action === 'restore_all_meetings') {
+    if (action === 'hide_all_meetings') {
+      let hiddenCount = 0
+      for (let offset = 0; ; offset += 1000) {
+        const { data: accessible, error: accessError } = await admin.from('mw_meeting_access')
+          .select('meeting_id').eq('user_subject',userId).order('meeting_id').range(offset,offset + 999)
+        if (accessError) return json({ error:'Could not load your meeting memberships.' },500)
+        if (!accessible?.length) break
+        const { error } = await admin.from('mw_meeting_list_state').upsert(
+          accessible.map(row => ({ user_subject:userId, meeting_id:String(row.meeting_id), hidden_at:new Date().toISOString() })),
+          { onConflict:'user_subject,meeting_id' },
+        )
+        if (error) return json({ error:'Could not clear your meeting list.' },500)
+        hiddenCount += accessible.length
+        if (accessible.length < 1000) break
+      }
+      return json({ success:true, hiddenCount })
+    }
+    const { data, error } = await admin.from('mw_meeting_list_state').delete()
+      .eq('user_subject',userId).select('meeting_id')
+    if (error) return json({ error:'Could not restore your hidden meetings.' },500)
+    return json({ success:true, restoredCount:data?.length ?? 0 })
   }
 
   if (action === 'create') {
