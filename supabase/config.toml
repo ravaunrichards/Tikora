@@ -101,3 +101,7 @@ verify_jwt = false
 [functions.academy-classroom]
 # Handler validates the authenticated TIKORA user and enforces Academy enrolment and privacy rules.
 verify_jwt = false
+
+[functions.academy-learning]
+# Server verifies the TIKORA access token; the function also checks auth.getUser().
+verify_jwt = true

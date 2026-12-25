@@ -25,5 +25,6 @@
   "system-diagnostics",
   "system-recovery",
   "tikora-provider-health",
-  "tikora-supabase-control"
+  "tikora-supabase-control",
+  "academy-learning"
 ]
