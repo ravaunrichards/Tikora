@@ -94,7 +94,7 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 - [x] Confirm Android generated-project build path, package IDs, Gradle/Kotlin versions and Capacitor plugin compatibility from the generated CI artifact.
 - [x] Add dedicated Capacitor plugin with typed start/stop methods and a native `screenShareStopped` event.
 - [x] Add official LiveKit Android SDK dependency pinned to 2.32.0 (Apache-2.0).
-- [x] Configure Gradle settings-level JitPack resolution for LiveKit's transitive `audioswitch` dependency; the first build exposed that settings-level repositories were required.
+- [x] Configure settings-level JitPack resolution required by the LiveKit Android SDK's dependency setup; verified against the official SDK README.
 - [x] Implement Android MediaProjection consent flow; no capture starts before OS approval.
 - [x] Implement foreground media-projection service declaration and required manifest permissions.
 - [x] Implement native publisher connection to the existing LIVE room using a distinct short-lived connection identity; native connection auto-subscription is disabled.
@@ -152,7 +152,7 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 
 ## Current next-action queue (ordered; do not skip)
 
-1. [ ] Verify CI and PR checks on the latest native implementation SHA; the `f88fc98` run set is in progress. Earlier failures were isolated to stale source assertions and missing settings-level JitPack resolution; fixes are committed.
+1. [ ] Verify CI and PR checks on the latest native implementation SHA; the `f88fc98` run set is in progress. Earlier failures were isolated to stale source assertions, a typed LiveKit grant mismatch, and Android callback/event API mismatches; fixes are committed. JitPack is included per the official SDK setup requirements.
 2. [x] Inspect the actual generated Android source artifact and confirm Java 21, Gradle 9.8.2, AGP 9.4.1, Capacitor 9.2.0, compile/target SDK 37, min SDK 26, and Java MainActivity; use AGP 9 built-in Kotlin and the generated Capacitor registration hook.
 3. [ ] Implement Phase 3 native Android MediaProjection plugin and secure native publisher path.
 4. [ ] Implement and test canonical roster/guest-seat collapsing for the native companion session.
