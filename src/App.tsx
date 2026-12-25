@@ -7978,25 +7978,33 @@ function App() {
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
-        <nav className="sidebar-nav">
-          {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
-            <Fragment key={item.id}>
-              {item.id === 'more' && (
-                <>
-                  <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
-                    <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {isAdmin && <button className={`nav-item admin-nav-item${screen === 'admin' ? ' active' : ''}`} onClick={() => setScreen('admin')}><span className="nav-icon"><TikoraIcon3D name="admin" size={25} /></span><span>Admin Centre</span></button>}
+          {[
+            { title: 'Home & Discovery', ids: ['home', 'for-you', 'discover', 'league'] },
+            { title: 'Live & Communication', ids: ['inbox', 'meetwave', 'activity-center'] },
+            { title: 'Creator & Entertainment', ids: ['gifts', 'short-drama'] },
+            { title: 'Learning', ids: ['academy'] },
+            { title: 'Your Account', ids: ['profile', 'more'] },
+          ].map((group) => {
+            const items = navigation.filter((item) => group.ids.includes(item.id));
+            const groupActive = items.some((item) => screen === item.id || (item.id === 'more' && ['settings', 'more', 'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business', 'business-suite', 'promote'].includes(screen)));
+            return <details className="sidebar-nav-group" key={group.title} open={groupActive}>
+              <summary>{group.title}</summary>
+              {items.map((item) => (
+                <Fragment key={item.id}>
+                  {item.id === 'more' && <>
+                    <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins"><span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span></button>
+                    <button type="button" className={`nav-item${screen === 'settings' ? ' active' : ''}`} onClick={() => setScreen('settings')} aria-current={screen === 'settings' ? 'page' : undefined}><span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span>Settings &amp; Privacy</span></button>
+                  </>}
+                  <button className={`nav-item${screen === item.id || (item.id === 'more' && groupActive) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
+                    {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
+                    {item.id === 'inbox' && <i className="nav-unread" />}
                   </button>
-                  <button type="button" className={`nav-item${screen === 'settings' ? ' active' : ''}`} onClick={() => setScreen('settings')} aria-current={screen === 'settings' ? 'page' : undefined}>
-                    <span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span>Settings &amp; Privacy</span>
-                  </button>
-                </>
-              )}
-              <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-                {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
-                {item.id === 'inbox' && <i className="nav-unread" />}
-              </button>
-            </Fragment>
-          ))}
+                </Fragment>
+              ))}
+            </details>;
+          })}
         </nav>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
