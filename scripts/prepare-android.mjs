@@ -71,6 +71,15 @@ try {
   throw new Error('Android app Gradle configuration is missing.')
 }
 let appGradleChanged = false
+const rootGradlePath = path.join(androidRoot, 'build.gradle')
+let rootGradle = await readFile(rootGradlePath, 'utf8')
+if (!rootGradle.includes('https://jitpack.io')) {
+  const repositoriesBlock = /allprojects\\s*\\{\\s*repositories\\s*\\{/
+  if (!repositoriesBlock.test(rootGradle)) throw new Error('Generated root Gradle allprojects repositories block was not found.')
+  rootGradle = rootGradle.replace(repositoriesBlock, (block) => `${block}\\n        maven { url 'https://jitpack.io' }`)
+  await writeFile(rootGradlePath, rootGradle, 'utf8')
+}
+
 const livekitDependency = '    implementation "io.livekit:livekit-android:2.32.0"'
 if (!appGradle.includes('io.livekit:livekit-android:')) {
   if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found.')
