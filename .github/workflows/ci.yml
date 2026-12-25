@@ -115,7 +115,6 @@ jobs:
           set_value("db", "port", db_port)
           set_value("db", "shadow_port", shadow_port)
           set_value("local_smtp", "port", smtp_port)
-          set_value("inbucket", "port", inbucket_port)
           config_path.write_text(config, encoding="utf-8")
           print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}, inbucket={inbucket_port}")
           PY
