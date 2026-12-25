@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import './academy-admin.css'
 
 type Settings = { academy_enabled: boolean; maintenance_mode: boolean; enrollment_open: boolean; live_classes_enabled: boolean }
 type Course = { course_id: string; title: string; is_published: boolean; enrollment_open: boolean }
