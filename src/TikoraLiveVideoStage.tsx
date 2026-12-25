@@ -25,6 +25,8 @@ type Props = {
   onToggleGuestStageExpanded: () => void
   isHost: boolean
   isCoHost: boolean
+  battleActive?: boolean
+  battleType?: 'individual' | 'team'
   onInviteGuest: () => void
 }
 
@@ -222,7 +224,7 @@ function VideoTile({ room, participant, local, mode, gameWaveLayoutPreset }: {
 
 export default function TikoraLiveVideoStage({
   room, participants, localIdentity, mode, gameWaveLayoutPreset = 'Immersive', arrangement, layout,
-  multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, guestStageExpanded, onToggleGuestStageExpanded, isHost, isCoHost, onInviteGuest,
+  multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, guestStageExpanded, onToggleGuestStageExpanded, isHost, isCoHost, battleActive = false, battleType = 'individual', onInviteGuest,
 }: Props) {
   const resolvedLocalIdentity = room?.localParticipant.identity || localIdentity
   const localHostRole = isCoHost ? 'Co-host' : 'Host'
@@ -260,14 +262,18 @@ export default function TikoraLiveVideoStage({
     ...guests,
   ].slice(0, guestSeatCapacity)
   const layoutClass = layout.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  const arrangementClass = arrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const resolvedArrangement = hostParticipants.length === 0 ? arrangement
+    : battleActive && battleType === 'team' && hostParticipants.length === 4 ? 'Team 2v2'
+      : hostParticipants.length >= 4 ? 'Squad'
+        : hostParticipants.length === 3 ? 'Trio' : 'Duo'
+  const arrangementClass = resolvedArrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
   return (
     <div className={"tikora-live-stage" + (mode === 'Audio only' ? " tikora-live-audio-stage" : "")} data-mode={mode}>
       {showHostStage && (
         <section
           className={'tikora-live-host-stage arrangement-' + arrangementClass}
-          data-arrangement={arrangement}
+          data-arrangement={resolvedArrangement}
           aria-label="Host and co-host video stage"
         >
           {hostParticipants.map((participant) => (
