@@ -30,7 +30,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 
 ## Phase 0 — Repository, behavior, and platform audit
 
-**Status: PARTIAL**
+**Status: PASS — source, platform, preference, token and roster architecture audit is complete. Runtime/device validation remains in Phases 1 and 3.**
 
 - [x] Trace existing Mobile gaming LIVE entry point in `src/App.tsx`.
 - [x] Identify existing LiveKit room lifecycle and screen-share functions.
@@ -41,10 +41,10 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Inspect generated Capacitor Android project and exact versions from the Android delivery artifact: Capacitor 9.2.0, Java 21, Gradle 9.8.2, AGP 9.4.1, compile/target SDK 37, min SDK 26; AGP 9 built-in Kotlin support avoids adding a separate Kotlin Android plugin.
 - [x] Trace and extend the server token endpoint for a second native media connection. It now validates `mediaSource`, includes trusted `userId` / `connectionId` / `mediaSource` metadata, and restricts Android tokens to screen-share video only while preserving existing LIVE role checks.
 - [x] Audit roster, guest-seat counting, participant resolution, reconnect and moderation behavior for native companion sessions. Supabase `live_participants` and `live_guest_participants` remain the canonical roster/seat source; LiveKit connections alone do not add seats. The media resolver prefers a matching account's active screen-share session. Native stop/OS-stop cleanup is implemented in the plugin; runtime duplicate-roster and reconnect tests remain outstanding.
-- [ ] Audit existing preferences API/RLS patterns before adding persistence.
-- [ ] Produce and verify a platform capability matrix for Android WebView/native, desktop browsers, iOS, and external consoles.
+- [x] Audit existing preferences API/RLS patterns before adding persistence. Existing `account_preferences` has owner-scoped RLS; current GameWave dock/controller preferences are device-local and should remain local until account sync is explicitly required. No new table is justified.
+- [x] Produce and verify a platform capability matrix for Android WebView/native, desktop browsers, iOS, and external consoles in `docs/GAMEWAVE_PLATFORM_AND_PREFERENCES_AUDIT.md`.
 
-**Phase 0 exit gate:** all listed audits complete; architecture and permission model reviewed; no unresolved identity/roster/security ambiguity. Until then Phase 0 remains PARTIAL.
+**Phase 0 exit gate: PASS.** All source/platform/preference audits are documented; server token, canonical identity, roster and seat-count boundaries are explicit. Runtime multi-account and physical-device checks remain required under Phase 1/3.
 
 ## Phase 1 — Web GameWave control surface
 
@@ -94,6 +94,7 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 - [x] Confirm Android generated-project build path, package IDs, Gradle/Kotlin versions and Capacitor plugin compatibility from the generated CI artifact.
 - [x] Add dedicated Capacitor plugin with typed start/stop methods and a native `screenShareStopped` event.
 - [x] Add official LiveKit Android SDK dependency pinned to 2.32.0 (Apache-2.0).
+- [x] Configure Gradle settings-level JitPack resolution for LiveKit's transitive `audioswitch` dependency; the first build exposed that settings-level repositories were required.
 - [x] Implement Android MediaProjection consent flow; no capture starts before OS approval.
 - [x] Implement foreground media-projection service declaration and required manifest permissions.
 - [x] Implement native publisher connection to the existing LIVE room using a distinct short-lived connection identity; native connection auto-subscription is disabled.
@@ -151,8 +152,8 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 
 ## Current next-action queue (ordered; do not skip)
 
-1. [x] Verify CI and PR checks for branch head `a7bbb663`; record the responsive-browser smoke failure and isolate its external reference-image cause. Re-run all checks on the new native-token groundwork commit.
-2. [x] Inspect the actual generated Android source artifact and confirm Java 21, Gradle 9.8.2, AGP 9.4.1, Capacitor 9.2.0, compile/target SDK 37, min SDK 26, and Java MainActivity. Kotlin plugin compatibility and native plugin wiring still need a targeted design check.
+1. [ ] Verify CI and PR checks on the latest native implementation SHA; the `f88fc98` run set is in progress. Earlier failures were isolated to stale source assertions and missing settings-level JitPack resolution; fixes are committed.
+2. [x] Inspect the actual generated Android source artifact and confirm Java 21, Gradle 9.8.2, AGP 9.4.1, Capacitor 9.2.0, compile/target SDK 37, min SDK 26, and Java MainActivity; use AGP 9 built-in Kotlin and the generated Capacitor registration hook.
 3. [ ] Implement Phase 3 native Android MediaProjection plugin and secure native publisher path.
 4. [ ] Implement and test canonical roster/guest-seat collapsing for the native companion session.
 5. [ ] Complete Phase 2 persistence and role authorization work before exposing advanced controls.
@@ -184,3 +185,5 @@ After every meaningful implementation step:
 7. Re-read this checklist before starting the next phase.
 
 | 2026-12-25 | `789a8af`–`069c471` | Native Android implementation | Added typed Capacitor bridge, Kotlin MediaProjection/LiveKit plugin, generated Android Gradle/manifest/MainActivity wiring, pinned LiveKit Android 2.32.0, route Android share/stop through the plugin, include native source in delivery artifact, and update the ADR. Latest exact-head CI and physical-device tests remain pending. |
+| 2026-12-25 | `62f45b0` | Phase 0 PASS | Completed platform capability and preference/RLS audit. Confirmed GameWave device-local preferences use existing localStorage; existing account_preferences and live_rooms settings patterns are documented; no new migration/table is needed for current controls. |
+
