@@ -11,6 +11,15 @@ const styles = readFileSync('src/styles.css', 'utf8')
 const navigationBlock = app.match(/const navigation:\s*\{[\s\S]*?\}\[\]\s*=\s*\[([\s\S]*?)\n\]/)
 if (!navigationBlock) fail('The primary navigation registry could not be found.')
 
+const gameWavePosition = navigationBlock[1].indexOf("id: 'gamewave'")
+const meetWavePosition = navigationBlock[1].indexOf("id: 'meetwave'")
+if (gameWavePosition < 0 || meetWavePosition < 0 || gameWavePosition > meetWavePosition) {
+  fail('GameWave must be a visible primary navigation destination immediately above MeetWave.')
+}
+if (!/type Screen = [^\n]*'gamewave'/.test(app) || !/registeredScreens: readonly Screen\[\] = \[([\s\S]*?)\]/.test(app)) {
+  fail('GameWave must be registered as a routable TIKORA screen.')
+}
+
 for (const id of ['home', 'discover', 'league', 'gifts', 'inbox', 'profile', 'more']) {
   if (!navigationBlock[1].includes(`id: '${id}'`)) {
     fail(`Existing primary destination "${id}" was removed from the menu registry.`)
