@@ -1144,6 +1144,12 @@
       "version": "20261224230000",
       "file": "186_Enforce_Direct_Message_Media_Ownership.sql",
       "gitBlobSha1": "d14c4e745e5d4c82559dad7c1522d73affd813e0"
+    },
+    {
+      "sequence": 187,
+      "version": "20261224235959",
+      "file": "187_Academy_Admin_And_Classrooms.sql",
+      "gitBlobSha1": "c488b349013e99463ab8f7e2a94a1e077322da90"
     }
   ]
 }
