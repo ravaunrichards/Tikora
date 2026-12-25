@@ -52,6 +52,7 @@ assert.match(nativePlugin, /RoomEvent\.Disconnected/, 'Native capture must stop 
 assert.doesNotMatch(nativePlugin, /LIVEKIT_API_SECRET|LIVEKIT_API_KEY/, 'No LiveKit server secret may be embedded in the Android client')
 assert.match(androidPreparation, /io\.livekit:livekit-android:2\.32\.0/, 'Android build must pin the verified LiveKit SDK version')
 assert.match(androidPreparation, /https:\/\/jitpack\.io/, 'Android build must include the LiveKit SDK JitPack dependency repository')
+assert.match(androidPreparation, /dependencyResolutionManagement/, 'Android dependency resolution must include JitPack at settings scope for the LiveKit transitive audio-switch dependency')
 assert.match(androidPreparation, /ScreenCaptureService/, 'Android build must declare the MediaProjection foreground service')
 assert.match(androidPreparation, /registerPlugin\(GameWaveCapturePlugin\.class\)/, 'Generated Capacitor MainActivity must register GameWave capture')
 assert.match(androidWorkflow, /src public scripts android-native docs\/ANDROID_RELEASE\.md/, 'Android source artifact must include the native GameWave plugin source')
