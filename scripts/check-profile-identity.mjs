@@ -96,7 +96,7 @@ assert.match(app, /handle: '@' \+ \(profileUsername \|\| liveUser\.user_metadata
 assert.match(meetWave, /<ProfileAvatar name=\{label\} userId=\{participant\.identity\}/, 'MeetWave participant tiles must resolve the same canonical avatar by user ID')
 assert.match(meetWave, /canonicalProfile\.displayName \|\| user\?\.user_metadata/, 'MeetWave must prefer canonical TIKORA profile names over auth metadata')
 
-assert.match(app, /setLiveRoomPreview\(item\)/, 'Public LIVE cards must open an outside-room preview instead of immediately joining')
+assert.ok(app.includes('onClick={() => setLiveRoomPreview(item)}'), 'Public LIVE cards must open an outside-room preview instead of immediately joining')
 assert.ok(app.includes('Preview only. You have not entered this room'), 'Outside-room preview must clearly preserve non-participant state')
 assert.ok(app.includes('liveRoomPreview.host.coverUrl'), 'LIVE preview must use the canonical creator cover image when available')
 assert.ok(appStyles.includes('.live-preview-backdrop'), 'Outside-room preview must have a responsive overlay presentation')
