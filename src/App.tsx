@@ -1040,6 +1040,20 @@ function App() {
   const [guestStageExpanded, setGuestStageExpanded] = useState(false)
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
+  const [gameWaveControl, setGameWaveControl] = useState({ is_enabled: true, maintenance_mode: false });
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    void supabase.from('tikora_feature_controls').select('is_enabled,maintenance_mode').eq('feature_key', 'gamewave').maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled || error || !data) return;
+        setGameWaveControl({ is_enabled: data.is_enabled !== false, maintenance_mode: data.maintenance_mode === true });
+      });
+    return () => { cancelled = true; };
+  }, []);
+  useEffect(() => {
+    if (screen === 'gamewave' && !gameWaveControl.is_enabled) setScreen('home');
+  }, [screen, gameWaveControl.is_enabled]);
   const [activeRoomCanModerate, setActiveRoomCanModerate] = useState(false)
   useEffect(() => {
     setGuestStageExpanded(false)
@@ -4455,7 +4469,7 @@ function App() {
       void refreshLiveParticipants(roomRecord.id)
       // Enter the LIVE destination as soon as the room and publisher media are ready.
       // This keeps the navigation state in sync with the active broadcast overlay.
-      setScreen(roomMode === 'mobile_gaming' ? 'gamewave' : 'live')
+      setScreen(roomMode === 'mobile_gaming' && gameWaveControl.is_enabled && !gameWaveControl.maintenance_mode ? 'gamewave' : 'live')
       if (roomAudience === 'public') {
         const directoryRoom: BackendLiveRoom = {
           id: roomRecord.id,
@@ -7955,7 +7969,7 @@ function App() {
         <Brand />
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav">
-          {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
+          {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].filter((item) => item.id !== 'gamewave' || gameWaveControl.is_enabled).map((item) => (
             <Fragment key={item.id}>
               {item.id === 'more' && (
                 <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
@@ -7996,7 +8010,7 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
-          {screen === 'gamewave' && <GameWaveFeature
+          {screen === 'gamewave' && (gameWaveControl.maintenance_mode ? <section className="panel-card"><div className="eyebrow">GAMEWAVE MAINTENANCE</div><h2>GameWave is temporarily unavailable</h2><p>The TIKORA administrators have placed GameWave in maintenance mode. Your TIKORA account and LIVE session remain available.</p><button className="button button-primary" onClick={() => setScreen(activeRoom ? 'live' : 'home')}>Return to TIKORA</button></section> : <GameWaveFeature
             onExit={() => setScreen(activeRoom ? 'live' : 'home')}
             liveSession={activeRoom?.mode === 'Mobile gaming' && activeRoom.id ? {
               id: activeRoom.id,
@@ -8008,7 +8022,7 @@ function App() {
               canPublish: Boolean(activeRoom.canPublish),
               room: liveKitRoom,
             } : null}
-          />}
+          />)}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
