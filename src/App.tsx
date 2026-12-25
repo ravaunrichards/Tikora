@@ -4277,8 +4277,8 @@ function App() {
       recordTikoraLiveDiagnostic('auth_verified', diagnosticContext, { stage: diagnosticStage })
       const me: Creator = {
         id: liveUser.id,
-        name: liveUser.user_metadata?.display_name ?? profileDisplayName,
-        handle: '@' + (liveUser.user_metadata?.username ?? profileUsername),
+        name: profileDisplayName || liveUser.user_metadata?.display_name || liveUser.user_metadata?.full_name || 'Tikora user',
+        handle: '@' + (profileUsername || liveUser.user_metadata?.username || ''),
         initials: (liveUser.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
         followers: '—',
@@ -8002,7 +8002,7 @@ function App() {
         </nav>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
-          <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
+          <div><strong>{profileDisplayName || session?.user.user_metadata?.display_name || session?.user.user_metadata?.full_name || 'Tikora user'}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
           <button className="icon-button ghost-button" aria-label="Account options" onClick={openOwnProfile}><TikoraIcon3D name="more" size={19} /></button>
         </div>
       </aside>
