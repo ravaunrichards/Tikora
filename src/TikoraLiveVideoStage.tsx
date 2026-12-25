@@ -236,7 +236,7 @@ export default function TikoraLiveVideoStage({
         initials: 'YO',
         role: localHostRole,
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
-        team: 'a',
+        team: participants.find((participant) => participant.id === resolvedLocalIdentity)?.team ?? 'a',
       }
     : null
   // The host's own tile must not depend on the backend roster arriving first.
