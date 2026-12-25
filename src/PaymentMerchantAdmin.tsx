@@ -3,12 +3,9 @@ import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-type Merchant = string
 type Settings = { primary_merchant: string; backup_merchant: string; custom_merchant_name?: string | null; checkout_behavior: 'customer' | 'default_with_alternatives' }
 type Provider = { provider_id: string; enabled: boolean; activation_status: string; credentials_configured: boolean; last_test_status: string; last_test_at: string | null; verified_at: string | null }
 type DirectoryMerchant = { id: string; name: string; category: string; region: string; note: string }
-
-const labels: Record<string, string> = { paypal: 'PayPal', wipay: 'WiPay Jamaica' }
 
 // Directory entries are discovery/catalog records only. They do not create provider
 // integrations, credentials, activation records, or checkout methods.
