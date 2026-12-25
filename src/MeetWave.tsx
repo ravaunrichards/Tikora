@@ -64,6 +64,11 @@ function ParticipantTile({ participant, local }: { participant: Participant; loc
 
 export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [meetings, setMeetings] = useState<Meeting[]>([])
+  const [meetingSearch, setMeetingSearch] = useState('')
+  const [meetingStatus, setMeetingStatus] = useState<'all' | 'scheduled' | 'active' | 'ended' | 'cancelled'>('all')
+  const [meetingSort, setMeetingSort] = useState<'newest' | 'oldest'>('newest')
+  const [selectedMeetingIds, setSelectedMeetingIds] = useState<string[]>([])
+  const [showHiddenMeetings, setShowHiddenMeetings] = useState(false)
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [role, setRole] = useState('')
   const [displayName, setDisplayName] = useState('Tikora user')
@@ -98,11 +103,83 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const isHost = role === 'host'
   const canModerate = role === 'host' || role === 'co_host'
   const tiles = useMemo(() => room ? [room.localParticipant, ...Array.from(room.remoteParticipants.values())] : [], [room, roomVersion])
+  const visibleMeetings = useMemo(() => {
+    const query = meetingSearch.trim().toLowerCase()
+    return [...meetings]
+      .filter(item => meetingStatus === 'all' || item.status === meetingStatus)
+      .filter(item => !query || [item.title, item.meeting_code, item.id, item.status].some(value => value.toLowerCase().includes(query)))
+      .sort((a, b) => {
+        const aDate = new Date(a.scheduled_at || a.created_at).getTime()
+        const bDate = new Date(b.scheduled_at || b.created_at).getTime()
+        return meetingSort === 'newest' ? bDate - aDate : aDate - bDate
+      })
+  }, [meetings, meetingSearch, meetingStatus, meetingSort])
+  const allVisibleMeetingsSelected = visibleMeetings.length > 0 && visibleMeetings.every(item => selectedMeetingIds.includes(item.id))
 
-  const loadMeetings = useCallback(async () => {
-    const result = await meetwave<{ meetings: Meeting[] }>('list_meetings')
+  const loadMeetings = useCallback(async (showHidden = false) => {
+    const result = await meetwave<{ meetings: Meeting[] }>('list_meetings', { showHidden })
     setMeetings(result.meetings || [])
+    setSelectedMeetingIds([])
   }, [])
+
+  const hideSelectedMeetings = async () => {
+    if (!selectedMeetingIds.length) return
+    if (!window.confirm('Remove ' + selectedMeetingIds.length + ' meeting(s) from your personal list? This will not delete or cancel shared meetings.')) return
+    setBusy(true); setError('')
+    try {
+      await meetwave('hide_meetings', { meetingIds:selectedMeetingIds })
+      await loadMeetings(showHiddenMeetings)
+      setNotice('Selected meetings were removed from your list. You can restore them from Hidden meetings.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not clear the selected meetings.') }
+    finally { setBusy(false) }
+  }
+
+  const hideAllMeetings = async () => {
+    if (!meetings.length) return
+    if (!window.confirm('Clear your entire personal meeting list? Meetings will not be deleted or cancelled, and you can restore them later.')) return
+    setBusy(true); setError('')
+    try {
+      const result = await meetwave<{ hiddenCount:number }>('hide_all_meetings')
+      await loadMeetings(false)
+      setShowHiddenMeetings(false)
+      setNotice((result.hiddenCount ?? 0) + ' meeting(s) cleared from your personal list.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not clear your meeting list.') }
+    finally { setBusy(false) }
+  }
+
+  const restoreSelectedMeetings = async () => {
+    if (!selectedMeetingIds.length) return
+    setBusy(true); setError('')
+    try {
+      const result = await meetwave<{ restoredCount:number }>('restore_meetings', { meetingIds:selectedMeetingIds })
+      await loadMeetings(true)
+      setNotice((result.restoredCount ?? 0) + ' meeting(s) restored to your list.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not restore the selected meetings.') }
+    finally { setBusy(false) }
+  }
+
+  const toggleHiddenMeetings = async () => {
+    const next = !showHiddenMeetings
+    setShowHiddenMeetings(next)
+    setSelectedMeetingIds([])
+    setMeetingSearch('')
+    setMeetingStatus('all')
+    setBusy(true); setError('')
+    try { await loadMeetings(next) }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not load hidden meetings.') }
+    finally { setBusy(false) }
+  }
+
+  const restoreAllMeetings = async () => {
+    if (!meetings.length) return
+    setBusy(true); setError('')
+    try {
+      const result = await meetwave<{ restoredCount:number }>('restore_all_meetings')
+      await loadMeetings(true)
+      setNotice((result.restoredCount ?? 0) + ' meeting(s) restored.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not restore hidden meetings.') }
+    finally { setBusy(false) }
+  }
 
   const refreshRoom = useCallback(async (id: string) => {
     const [people, chat, pollResult, questionResult, waitingResult] = await Promise.all([
@@ -349,9 +426,42 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
           <div className="meetwave-divider"><span>OR JOIN WITH A CODE</span></div>
           <div className="meetwave-join-row"><input value={joinCode} onChange={event => setJoinCode(event.target.value.toUpperCase())} placeholder="Meeting code" maxLength={12} /><button disabled={busy || !joinCode.trim()} onClick={() => void joinByCode()}>Join</button></div>
         </section>
-        <section className="meetwave-panel">
-          <div className="meetwave-section-heading"><h2>Your meetings</h2><button className="meetwave-refresh" onClick={() => void loadMeetings()}>Refresh</button></div>
-          <div className="meetwave-meeting-list">{meetings.length ? meetings.map(item => <article className="meetwave-meeting-row" key={item.id}><div><strong>{item.title}</strong><span>{item.status} · Code {item.meeting_code}</span><span>{item.scheduled_at ? new Date(item.scheduled_at).toLocaleString() : new Date(item.created_at).toLocaleString()}</span></div><button disabled={busy} onClick={() => void openMeeting(item)}>Open</button></article>) : <p className="meetwave-empty">No current or upcoming meetings.</p>}</div>
+        <section className="meetwave-panel meetwave-meetings-panel">
+          <div className="meetwave-section-heading">
+            <div><span className="meetwave-kicker">YOUR WORKSPACE</span><h2>{showHiddenMeetings ? 'Hidden meetings' : 'Your meetings'}</h2></div>
+            <div className="meetwave-heading-actions">
+              <span className="meetwave-meeting-count">{meetings.length} {meetings.length === 1 ? 'meeting' : 'meetings'}</span>
+              <button className="meetwave-refresh" disabled={busy} onClick={() => void loadMeetings(showHiddenMeetings)}>Refresh</button>
+            </div>
+          </div>
+          <div className="meetwave-meeting-tools">
+            <input aria-label="Search meetings" value={meetingSearch} onChange={event => setMeetingSearch(event.target.value)} placeholder="Search title, code or meeting ID" />
+            <select aria-label="Filter meetings by status" value={meetingStatus} onChange={event => setMeetingStatus(event.target.value as typeof meetingStatus)}>
+              <option value="all">All statuses</option><option value="scheduled">Upcoming</option><option value="active">Ongoing</option><option value="ended">Completed</option><option value="cancelled">Cancelled</option>
+            </select>
+            <select aria-label="Sort meetings" value={meetingSort} onChange={event => setMeetingSort(event.target.value as typeof meetingSort)}>
+              <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+            </select>
+          </div>
+          <div className="meetwave-list-actions">
+            <label className="meetwave-select-all"><input type="checkbox" checked={allVisibleMeetingsSelected} disabled={!visibleMeetings.length || busy} onChange={event => setSelectedMeetingIds(event.target.checked ? [...new Set([...selectedMeetingIds, ...visibleMeetings.map(item => item.id)])] : selectedMeetingIds.filter(id => !visibleMeetings.some(item => item.id === id)))} /> Select all shown</label>
+            {showHiddenMeetings ? <>
+              <button disabled={busy || !selectedMeetingIds.length} onClick={() => void restoreSelectedMeetings()}>Restore selected</button>
+              <button disabled={busy || !meetings.length} onClick={() => void restoreAllMeetings()}>Restore all</button>
+            </> : <>
+              <button disabled={busy || !selectedMeetingIds.length} onClick={() => void hideSelectedMeetings()}>Clear selected</button>
+              <button className="meetwave-list-danger" disabled={busy || !meetings.length} onClick={() => void hideAllMeetings()}>Clear entire list</button>
+            </>}
+            <button className="meetwave-secondary-action" disabled={busy} onClick={() => void toggleHiddenMeetings()}>{showHiddenMeetings ? 'Back to meetings' : 'Hidden meetings'}</button>
+          </div>
+          <div className="meetwave-list-summary">{visibleMeetings.length} shown · {selectedMeetingIds.length} selected</div>
+          <div className="meetwave-meeting-list" aria-label="Scrollable meeting list">
+            {visibleMeetings.length ? visibleMeetings.map(item => <article className="meetwave-meeting-row" key={item.id}>
+              <label className="meetwave-meeting-select"><input type="checkbox" aria-label={'Select ' + item.title} checked={selectedMeetingIds.includes(item.id)} disabled={busy} onChange={event => setSelectedMeetingIds(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} /></label>
+              <div><strong>{item.title}</strong><span>{item.status} · Code {item.meeting_code}</span><span>{item.scheduled_at ? new Date(item.scheduled_at).toLocaleString() : new Date(item.created_at).toLocaleString()}</span></div>
+              {showHiddenMeetings ? <button disabled={busy} onClick={() => { setSelectedMeetingIds([item.id]); void meetwave('restore_meetings', { meetingIds:[item.id] }).then(() => loadMeetings(true)).catch(err => setError(err instanceof Error ? err.message : 'Could not restore this meeting.')) }}>Restore</button> : <button disabled={busy} onClick={() => void openMeeting(item)}>Open</button>}
+            </article>) : <p className="meetwave-empty">{showHiddenMeetings ? 'No hidden meetings. Your list is clear.' : 'No meetings match these filters.'}</p>}
+          </div>
         </section>
       </div> : waitingForAdmission ? <section className="meetwave-panel meetwave-waiting-card"><span className="meetwave-kicker">WAITING ROOM</span><h2>Waiting for the host</h2><p>Your request has been sent. When the host admits you, check again to enter the meeting.</p><button className="meetwave-primary" disabled={busy} onClick={() => void openMeeting(meeting)}>{busy ? 'Checking…' : 'Check admission status'}</button><button className="meetwave-refresh" onClick={() => void leaveMeeting(false)}>Back to meetings</button></section> : <div className="meetwave-live-layout">
         <section className="meetwave-stage">
