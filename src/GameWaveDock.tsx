@@ -95,7 +95,7 @@ export default function GameWaveDock(props: GameWaveDockProps) {
           <div className="gamewave-layout-options" role="group" aria-label="GameWave layout preset">
             {layoutOptions.map((option) => <button type="button" key={option} className={layout === option ? 'selected' : ''} onClick={() => props.onLayoutPresetChange(option)} aria-pressed={layout === option}>{option}</button>)}
           </div>
-          <p className="gamewave-layout-note">This preference is saved on this device. Use Stage layout to apply the supported LIVE guest-stage arrangements.</p>
+          <p className="gamewave-layout-note">This preference is saved on this device and changes your local gameplay stage. Use Stage layout to edit the room's supported guest arrangement.</p>
         </div>
         <div className="gamewave-controller">
           <div><strong>Device controller</strong><small>{controllerLabel}</small></div>
