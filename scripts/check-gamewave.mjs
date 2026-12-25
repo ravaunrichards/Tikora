@@ -21,9 +21,9 @@ for (const script of gameLibraryScripts) {
   assert.ok(fs.existsSync(`public/gamewave/legacy/${script}`), `GameWave library asset ${script} must exist`)
   assert.ok(fs.statSync(`public/gamewave/legacy/${script}`).size > 0, `GameWave library asset ${script} must not be empty`)
 }
-assert.match(dock, /href=\"\\/gamewave\\/legacy\\/\"/, 'GameWave dock must open the canonical game library')
-assert.match(app, /id: 'gamewave-library'[\s\S]*label: 'GameWave'/, 'GameWave must be discoverable in the TIKORA navigation')
-assert.match(app, /src=\"\\/gamewave\\/legacy\\/\"/, 'GameWave library must render inside the TIKORA app shell')
+assert.ok(dock.includes('href="/gamewave/legacy/"'), 'GameWave dock must open the canonical game library')
+assert.ok(app.includes("id: 'gamewave-library'") && app.includes("label: 'GameWave'"), 'GameWave must be discoverable in the TIKORA navigation')
+assert.ok(app.includes('src="/gamewave/legacy/"'), 'GameWave library must render inside the TIKORA app shell')
 
 assert.match(app, /import GameWaveDock from '\.\/GameWaveDock'/, 'GameWave dock must be imported by the existing app')
 assert.match(app, /activeRoom\.mode === 'Mobile gaming' && activeRoom\.canPublish/, 'GameWave must be scoped to authorized gaming publishers')
