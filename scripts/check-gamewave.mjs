@@ -22,7 +22,7 @@ for (const script of gameLibraryScripts) {
   assert.ok(fs.statSync(`public/gamewave/legacy/${script}`).size > 0, `GameWave library asset ${script} must not be empty`)
 }
 assert.match(dock, /href=\"\\/gamewave\\/legacy\\/\"/, 'GameWave dock must open the canonical game library')
-assert.match(app, /id: 'gamewave-library'[\\s\\S]*label: 'GameWave'/, 'GameWave must be discoverable in the TIKORA navigation')
+assert.match(app, /id: 'gamewave-library'[\s\S]*label: 'GameWave'/, 'GameWave must be discoverable in the TIKORA navigation')
 assert.match(app, /src=\"\\/gamewave\\/legacy\\/\"/, 'GameWave library must render inside the TIKORA app shell')
 
 assert.match(app, /import GameWaveDock from '\.\/GameWaveDock'/, 'GameWave dock must be imported by the existing app')
