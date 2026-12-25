@@ -147,11 +147,15 @@ Deno.serve(async (request: Request) => {
       return fail('The live classroom provider could not initialize this session.', 503)
     }
     const role = instructor || isAdmin ? 'instructor' : 'learner'
+    const { data: privacy } = await admin.from('academy_user_preferences').select('show_name_in_class').eq('user_id', userId).maybeSingle()
+    const displayName = privacy?.show_name_in_class === false
+      ? 'Learner'
+      : String(auth.user.user_metadata?.display_name ?? auth.user.user_metadata?.full_name ?? auth.user.email?.split('@')[0] ?? 'Learner').slice(0, 80)
     await admin.from('academy_class_enrollments').upsert({
       session_id: session.id, user_id: userId, role, joined_at: new Date().toISOString(), left_at: null,
     }, { onConflict: 'session_id,user_id' })
     const token = new AccessToken(liveKit.apiKey, liveKit.apiSecret, {
-      identity: userId, ttl: '90m',
+      identity: userId, name: displayName, ttl: '90m',
       metadata: JSON.stringify({ feature: 'tikora-academy', sessionId: session.id, courseId: session.course_id, role }),
     })
     token.addGrant({ roomJoin: true, room: session.room_name, canPublish: true, canSubscribe: true })
