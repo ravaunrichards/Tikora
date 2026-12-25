@@ -9,7 +9,7 @@ type Props = {
   coverUrl: string | null;
 };
 
-type ProfileSyncAck = { type: 'GAMEWAVE_PROFILE_SYNC_ACK_V1'; version: 1; userId: string | null };
+type ProfileSyncAck = { type: 'GAMEWAVE_PROFILE_SYNC_ACK_V1'; version: 1; userId: string | null; profileRevision: string | null };
 
 const GAMEWAVE_ORIGIN = 'https://gamewave-web.onrender.com';
 
@@ -20,23 +20,25 @@ export default function TikoraGameWaveFeature({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [profileSynced, setProfileSynced] = useState(false);
+  const profileRevision = [userId, displayName, username, avatarUrl, coverUrl].join('|');
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== GAMEWAVE_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
       const message = event.data as Partial<ProfileSyncAck> | null;
       if (!message || message.type !== 'GAMEWAVE_PROFILE_SYNC_ACK_V1' || message.version !== 1) return;
-      if ((message.userId ?? null) === userId) setProfileSynced(Boolean(userId));
+      if ((message.userId ?? null) === userId && message.profileRevision === profileRevision) setProfileSynced(Boolean(userId));
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [userId]);
+  }, [userId, profileRevision]);
 
   useEffect(() => {
     if (!loaded || !frameRef.current?.contentWindow) return;
     frameRef.current.contentWindow.postMessage({
       type: 'TIKORA_PROFILE_SYNC_V1',
       version: 1,
+      profileRevision,
       profile: userId ? {
         userId,
         displayName: displayName.trim().slice(0, 80),
@@ -46,7 +48,7 @@ export default function TikoraGameWaveFeature({
       } : null,
     }, GAMEWAVE_ORIGIN);
     setProfileSynced(false);
-  }, [loaded, userId, displayName, username, avatarUrl, coverUrl]);
+  }, [loaded, userId, displayName, username, avatarUrl, coverUrl, profileRevision]);
 
   return (
     <section className="tikora-gamewave-feature" aria-label="GameWave gaming workspace">
