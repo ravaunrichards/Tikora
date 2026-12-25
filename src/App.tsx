@@ -73,7 +73,7 @@ const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'short-drama',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'short-drama',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -4455,7 +4455,7 @@ function App() {
       void refreshLiveParticipants(roomRecord.id)
       // Enter the LIVE destination as soon as the room and publisher media are ready.
       // This keeps the navigation state in sync with the active broadcast overlay.
-      setScreen('live')
+      setScreen(roomMode === 'mobile_gaming' ? 'gamewave' : 'live')
       if (roomAudience === 'public') {
         const directoryRoom: BackendLiveRoom = {
           id: roomRecord.id,
@@ -7947,7 +7947,7 @@ function App() {
 
 
 
-  if (failed === "gamewave") return <GameWaveFeature onExit={() => setFailed("home")} />;
+  
 
   return (
     <div className="app-frame">
@@ -7996,6 +7996,7 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'gamewave' && <GameWaveFeature onExit={() => setScreen(activeRoom ? 'live' : 'home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
