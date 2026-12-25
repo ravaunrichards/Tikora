@@ -11,6 +11,7 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import io.livekit.android.ConnectOptions
 import io.livekit.android.LiveKit
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.screencapture.ScreenCaptureParams
@@ -103,7 +104,7 @@ class GameWaveCapturePlugin : Plugin() {
 
                 val connectedRoom = LiveKit.create(getContext().applicationContext)
                 newRoom = connectedRoom
-                connectedRoom.connect(credentials.first, credentials.second)
+                connectedRoom.connect(credentials.first, credentials.second, ConnectOptions(autoSubscribe = false))
                 captureRoom = connectedRoom
                 captureStarting = false
 
