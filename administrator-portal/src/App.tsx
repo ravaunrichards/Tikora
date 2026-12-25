@@ -39,7 +39,7 @@ export default function App(){
  const [grants,setGrants]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const owner=Boolean(session&&session.user.id===OWNER_ID&&session.user.email?.toLowerCase()===OWNER_EMAIL)
  const chosen=orgs.find(o=>o.id===selected)
- const groups=useMemo(()=>permissions.reduce<Record<string,typeof permissions[number][]>>((a,p)=>{(a[p[1]]??=[]).push(p);return a},{}),[])
+ const groups=useMemo(()=>permissions.reduce<Record<string,(typeof permissions)[number][]>>((a,p)=>{(a[p[1]]??=[]).push(p);return a},{}),[])
  useEffect(()=>{if(!db)return;void db.auth.getSession().then(({data})=>setSession(data.session));const {data}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>data.subscription.unsubscribe()},[])
  async function refresh(){
   if(!db||!session)return
