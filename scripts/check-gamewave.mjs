@@ -44,7 +44,7 @@ assert.match(nativePlugin, /mediaSource", "android_screen"/, 'Android publisher 
 assert.match(nativePlugin, /LiveKit\.create\(/, 'Android capture must use the official LiveKit Android SDK')
 assert.match(nativePlugin, /ConnectOptions\(autoSubscribe = false\)/, 'Native companion must not subscribe to other LIVE tracks')
 assert.match(nativePlugin, /setScreenShareEnabled\(true, params\)/, 'Android capture must publish through the existing LiveKit room name')
-assert.match(nativePlugin, /RoomEvent\\.Disconnected/, 'Native capture must stop when the existing LIVE room disconnects')
+assert.match(nativePlugin, /RoomEvent\.Disconnected/, 'Native capture must stop when the existing LIVE room disconnects')
 assert.doesNotMatch(nativePlugin, /LIVEKIT_API_SECRET|LIVEKIT_API_KEY/, 'No LiveKit server secret may be embedded in the Android client')
 assert.match(androidPreparation, /io\.livekit:livekit-android:2\.32\.0/, 'Android build must pin the verified LiveKit SDK version')
 assert.match(androidPreparation, /https:\/\/jitpack\.io/, 'Android build must include the LiveKit SDK JitPack dependency repository')
