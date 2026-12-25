@@ -3,3 +3,16 @@
 @media(max-width:680px){.room-workspace.is-gamewave-chat-hidden{display:flex;flex-direction:column}.room-workspace.is-gamewave-chat-hidden .room-stage-area{flex:1 1 0;min-height:0}}
 
 .gamewave-game-library{display:grid;gap:6px;margin:0 0 12px;padding:10px;border:1px solid rgba(148,163,184,.24);border-radius:12px;background:rgba(15,23,42,.42)}.gamewave-game-library .gamewave-library-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.gamewave-game-library>small{color:#aab7d0;font-size:11px;line-height:1.4}
+
+.tikora-gamewave-feature{position:relative;display:flex;flex-direction:column;width:100%;min-height:100dvh;height:100dvh;overflow:hidden;background:#080b13;color:#f7f7fc}
+.tikora-gamewave-header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;flex:0 0 auto;min-height:64px;padding:10px 18px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(8,11,24,.96)}
+.tikora-gamewave-heading-copy{display:grid;gap:3px;min-width:0}
+.tikora-gamewave-heading-copy strong{font-size:12px;letter-spacing:.16em;color:#f6d58e}
+.tikora-gamewave-heading-copy span{font-size:10px;color:#aab3ca;line-height:1.35}
+.tikora-gamewave-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tikora-gamewave-header-actions button,.tikora-gamewave-error button{border:1px solid rgba(246,200,106,.35);border-radius:9px;padding:8px 11px;background:rgba(246,200,106,.1);color:#ffe1a6;font:inherit;font-size:11px}
+.tikora-gamewave-feature iframe{display:block;flex:1 1 auto;width:100%;height:calc(100dvh - 64px);min-height:0;border:0;background:#080b13}
+.tikora-gamewave-loading{position:absolute;inset:64px 0 0;display:grid;place-items:center;padding:24px;color:#cbd5e1;background:rgba(8,11,19,.96);font-size:12px}
+.tikora-gamewave-error{display:grid;align-content:center;justify-items:center;gap:9px;flex:1;padding:28px;color:#fff;text-align:center}
+.tikora-gamewave-error p{max-width:420px;color:#aab3ca;font-size:12px;line-height:1.6}
+@media(max-width:640px){.tikora-gamewave-header{align-items:flex-start;padding:10px 12px}.tikora-gamewave-heading-copy span:nth-child(2){display:none}.tikora-gamewave-header-actions{justify-content:flex-end}.tikora-gamewave-header-actions button{padding:7px 8px;font-size:10px}}
