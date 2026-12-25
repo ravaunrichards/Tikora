@@ -11,7 +11,7 @@ test("GameWave is a permanent registered TIKORA destination", () => {
   assert.match(host, /type Screen\s*=.*'gamewave'/);
   assert.match(host, /registeredScreens: readonly Screen\[\]/);
   assert.match(host, /\{ id: 'gamewave', icon: 'gamewave', label: 'GameWave' \}/);
-  assert.match(host, /screen === 'gamewave' && <GameWaveFeature/);
+  assert.match(host, /screen === 'gamewave' && \\(gameWaveControl\\.maintenance_mode/);
 });
 
 test("starting a Mobile gaming LIVE automatically opens GameWave", () => {
