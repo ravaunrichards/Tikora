@@ -106,3 +106,20 @@ Useful dashboard destinations:
 - Render services: https://dashboard.render.com/
 - GitHub Actions secrets: https://github.com/ravaunrichards/Tikora/settings/secrets/actions
 - GitHub Environments: https://github.com/ravaunrichards/Tikora/settings/environments
+
+## GameWave — inherit TIKORA configuration (integrated mode)
+
+GameWave is an embedded TIKORA feature, not a separately configured production service. When `VITE_GAMEWAVE_MODE=tikora`, it must use the host application's already initialized Supabase singleton and active LiveKit room. Do not copy secrets into GameWave-specific variables, create a second Auth client, provision a second LiveKit project, or maintain a second integrated migration ledger.
+
+| Existing TIKORA key(s) | GameWave use in integrated mode | Handling |
+|---|---|---|
+| `VITE_GAMEWAVE_MODE` | Must be `tikora` in TIKORA's build | Public build selector |
+| `VITE_SUPABASE_URL` | Same TIKORA Supabase project URL | Public/browser-safe |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` (fallback: `VITE_SUPABASE_ANON_KEY`) | Host-created Supabase singleton; GameWave binds to that exact client | Public/browser-safe; no second client |
+| `VITE_LIVEKIT_URL` | Host LiveKit client configuration where required; GameWave receives the existing connected `Room` instance | Public endpoint only; never use as a reason to create a second room |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Existing TIKORA LiveKit server and token/egress services own these values; GameWave uses the host's already-authorized session | Server-side secret stores only; never Vite/browser variables |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Existing TIKORA Edge Functions and backend services | Server-side; service-role key is never exposed to GameWave client code |
+| `LIVEKIT_EGRESS_*`, `LIVEKIT_RECORDING_WEBHOOK_URL` | Existing TIKORA recording/egress pipeline | Preserve existing service ownership and secret-store placement |
+| `IDENTITY_SERVICE_URL`, `SOCIAL_SERVICE_URL`, `LIVE_SERVICE_URL`, `MESSAGING_SERVICE_URL`, `MEDIA_SERVICE_URL`, `COMMERCE_SERVICE_URL`, `NOTIFICATIONS_SERVICE_URL`, `MODERATION_SERVICE_URL`, `ADMIN_SERVICE_URL`, `API_BASE_URL`, `CORS_ORIGINS`, `TIKORA_SHARED_SERVICE_TOKEN` | Remain available to their existing TIKORA service owners; GameWave must call the existing host/service integration rather than creating duplicate endpoints or tokens | Server/runtime only where applicable; do not expose internal tokens to the browser |
+
+The complete TIKORA environment inventory remains authoritative. GameWave must not duplicate every TIKORA variable into a new `VITE_GAMEWAVE_*` namespace: doing so would leak server-only values or create divergent credentials. Only public values are compiled into the browser; all private keys remain in the existing Render, Supabase Edge Function, Vault, or GitHub Actions secret stores according to the service ownership table above. The standalone GameWave development mode may retain its own non-production public Supabase placeholders, but those are ignored in integrated TIKORA mode.
