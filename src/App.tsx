@@ -1085,7 +1085,7 @@ function App() {
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
   const [gameWaveChatVisible, setGameWaveChatVisible] = useSavedState('tikora.gamewave.chat-visible.v1', true)
-  const [gameWaveLayoutPreset, setGameWaveLayoutPreset] = useSavedState('tikora.gamewave.layout.v1', 'Immersive')
+  const [gameWaveLayoutPreset, setGameWaveLayoutPreset] = useSavedState<string>('tikora.gamewave.layout.v1', 'Immersive')
   const gameWaveStageLayout: RoomLayout = gameWaveLayoutPreset === 'Immersive' ? 'Full Screen'
     : gameWaveLayoutPreset === 'Picture-in-picture' ? 'Fluid Panel'
       : gameWaveLayoutPreset === 'Broadcast' ? 'Spotlight'
