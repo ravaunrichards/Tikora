@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
 const app = fs.readFileSync('src/App.tsx', 'utf8')
+const gameWaveFeature = fs.readFileSync('src/TikoraGameWaveFeature.tsx', 'utf8')
 const stage = fs.readFileSync('src/TikoraLiveVideoStage.tsx', 'utf8')
 const dock = fs.readFileSync('src/GameWaveDock.tsx', 'utf8')
 const styles = fs.readFileSync('src/gamewave.css', 'utf8')
@@ -12,6 +13,16 @@ const nativeBridge = fs.readFileSync('src/lib/gamewave-native.ts', 'utf8')
 const nativePlugin = fs.readFileSync('android-native/GameWaveCapturePlugin.kt', 'utf8')
 const androidPreparation = fs.readFileSync('scripts/prepare-android.mjs', 'utf8')
 const androidWorkflow = fs.readFileSync('.github/workflows/android.yml', 'utf8')
+
+assert.match(gameWaveFeature, /TIKORA_PROFILE_SYNC_V1/);
+assert.match(gameWaveFeature, /GAMEWAVE_PROFILE_SYNC_ACK_V1/);
+assert.match(gameWaveFeature, /event\.origin !== GAMEWAVE_ORIGIN/);
+assert.match(gameWaveFeature, /event\.source !== frameRef\.current\?\.contentWindow/);
+assert.match(gameWaveFeature, /postMessage\([\s\S]*GAMEWAVE_ORIGIN/);
+assert.match(app, /userId=\{session\?\.user\.id \?\? null\}/);
+assert.match(app, /avatarUrl=\{profileAvatarUrl \|\| null\}/);
+assert.match(app, /coverUrl=\{profileCoverUrl \|\| null\}/);
+assert.doesNotMatch(gameWaveFeature, /access_token|refresh_token|service_role/i, 'Profile bridge must not send authentication or privileged tokens');
 
 assert.match(app, /import GameWaveDock from '\.\/GameWaveDock'/, 'GameWave dock must be imported by the existing app')
 assert.match(app, /activeRoom\.mode === 'Mobile gaming' && activeRoom\.canPublish/, 'GameWave must be scoped to authorized gaming publishers')
