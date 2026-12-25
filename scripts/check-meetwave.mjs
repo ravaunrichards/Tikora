@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const ui = read('src/MeetWave.tsx')
+const css = read('src/meetwave.css')
 const app = read('src/App.tsx')
 const client = read('src/lib/api.ts')
 const api = read('supabase/functions/meetwave-api/index.ts')
