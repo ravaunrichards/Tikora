@@ -82,7 +82,7 @@ assert.match(stories, /<ProfileAvatar name=\{group\.name\} userId=\{group\.creat
 assert.match(stories, /avatar_url, avatar_path[\s\S]*avatarUrl: avatar\.data\?\.signedUrl \?\? profile\?\.avatarUrl/, 'Stories must use the signed profile image path first and the stored avatar URL as fallback')
 assert.match(app, /<ProfileAvatar name=\{profile\.displayName\} userId=\{profile\.id\} url=\{profile\.avatarUrl\}/, 'Public creator profile photos must resolve canonical avatars by profile ID')
 
-assert.match(profileRevision, /Math\\.imul\\(hash, 0x01000193\\)/, 'Cross-feature profile revisions must be deterministic and bounded')
+assert.ok(profileRevision.includes('Math.imul(hash, 0x01000193)'), 'Cross-feature profile revisions must be deterministic and bounded')
 assert.match(academyHost, /createTikoraProfileRevision/, 'Academy profile acknowledgements must use bounded profile revisions')
 assert.match(academyHost, /canonicalProfile\.displayName/, 'Academy must receive the canonical TIKORA display name rather than use auth metadata as its source of truth')
 assert.match(academyHost, /canonicalProfile\.avatarUrl/, 'Academy identity bridge must receive the canonical TIKORA profile photo')
@@ -97,9 +97,9 @@ assert.match(meetWave, /<ProfileAvatar name=\{label\} userId=\{participant\.iden
 assert.match(meetWave, /canonicalProfile\.displayName \|\| user\?\.user_metadata/, 'MeetWave must prefer canonical TIKORA profile names over auth metadata')
 
 assert.match(app, /setLiveRoomPreview\(item\)/, 'Public LIVE cards must open an outside-room preview instead of immediately joining')
-assert.match(app, /Preview only\\. You have not entered this room/, 'Outside-room preview must clearly preserve non-participant state')
-assert.match(app, /liveRoomPreview\\.host\\.coverUrl/, 'LIVE preview must use the canonical creator cover image when available')
-assert.match(appStyles, /\\.live-preview-backdrop/, 'Outside-room preview must have a responsive overlay presentation')
+assert.ok(app.includes('Preview only. You have not entered this room'), 'Outside-room preview must clearly preserve non-participant state')
+assert.ok(app.includes('liveRoomPreview.host.coverUrl'), 'LIVE preview must use the canonical creator cover image when available')
+assert.ok(appStyles.includes('.live-preview-backdrop'), 'Outside-room preview must have a responsive overlay presentation')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
 
