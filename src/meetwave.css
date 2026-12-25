@@ -101,3 +101,23 @@
 .meetwave-notice { color: var(--tk-state-success); border-color: color-mix(in srgb,var(--tk-state-success) 35%,transparent); background: color-mix(in srgb,var(--tk-state-success) 8%,var(--tk-surface-raised)); }
 .meetwave-controls button.is-active { border-color: var(--tk-brand-cyan); color: var(--tk-brand-cyan); }
 @media(prefers-reduced-motion:reduce) { .meetwave-shell * { scroll-behavior: auto; } }
+
+
+/* Meeting history is a fixed-height panel; only its contents scroll. */
+.meetwave-meetings-panel{display:flex;flex-direction:column;min-height:0;max-height:clamp(430px,68vh,760px)}
+.meetwave-heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.meetwave-meeting-count,.meetwave-list-summary{color:var(--muted);font-size:11px}
+.meetwave-meeting-tools{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(115px,.7fr));gap:8px;margin-top:16px}
+.meetwave-meeting-tools input,.meetwave-meeting-tools select{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid var(--panel-border);border-radius:10px;background:var(--panel-soft);color:var(--white)}
+.meetwave-list-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.meetwave-list-actions button{min-height:38px;padding:8px 11px;border:1px solid var(--panel-border);border-radius:10px;background:var(--panel-soft);color:var(--white);font-size:11px;font-weight:750}
+.meetwave-list-actions button:disabled{opacity:.45;cursor:not-allowed}
+.meetwave-list-actions .meetwave-list-danger{border-color:rgba(255,90,110,.4);background:rgba(255,70,90,.12);color:#ffb7c0}
+.meetwave-select-all,.meetwave-meeting-select{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+.meetwave-select-all input,.meetwave-meeting-select input{width:16px;height:16px;accent-color:var(--cyan)}
+.meetwave-list-summary{margin:10px 0 0}
+.meetwave-meeting-list{flex:1;min-height:0;max-height:clamp(180px,38vh,430px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 4px 2px 0;align-content:start}
+.meetwave-meeting-row{min-width:0}
+.meetwave-meeting-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){.meetwave-meetings-panel{max-height:none}.meetwave-meeting-list{max-height:clamp(190px,42vh,430px)}}
+@media(max-width:560px){.meetwave-meeting-tools{grid-template-columns:1fr 1fr}.meetwave-meeting-tools input{grid-column:1/-1}.meetwave-list-actions{align-items:stretch}.meetwave-list-actions button{flex:1}.meetwave-meeting-row{align-items:flex-start}.meetwave-meeting-row button{flex:none}}
