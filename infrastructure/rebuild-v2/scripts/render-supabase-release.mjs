@@ -98,12 +98,12 @@ async function main() {
 
     console.log('Checking current production migration history before any database write.')
     await run(cliPath, ['migration', 'list', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
-    await run(cliPath, ['db', 'push', '--dry-run', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--dry-run', '--include-all', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
 
     console.log('Applying only the manifest-verified migrations missing from production history.')
-    await run(cliPath, ['db', 'push', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF, '--yes'], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--include-all', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF, '--yes'], cliWorkdir)
     await run(cliPath, ['migration', 'list', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
-    await run(cliPath, ['db', 'push', '--dry-run', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--dry-run', '--include-all', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
 
     for (const functionName of functionNames) {
       console.log('Deploying approved Supabase Edge Function: ' + functionName)
