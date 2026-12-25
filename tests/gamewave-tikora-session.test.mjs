@@ -47,15 +47,15 @@ test("ending or leaving the TIKORA LIVE session remains host-owned", () => {
 test("GameWave availability is controlled by audited TIKORA Admin Centre settings", () => {
   const admin = read("../src/AdminCentre.tsx");
   const controls = read("../src/GameWaveAdminControls.tsx");
-  const migration = read("../supabase/migrations/204_Tikora_GameWave_Admin_Controls.sql");
+  const migration = read("../supabase/migrations/205_Tikora_GameWave_Admin_Controls.sql");
   const manifest = JSON.parse(read("../supabase/migration-manifest.json"));
   assert.match(admin, /GameWaveAdminControls/);
   assert.match(controls, /admin_get_feature_controls/);
   assert.match(controls, /admin_set_feature_control/);
   assert.match(migration, /perform public\.require_tikora_admin\(\)/);
   assert.match(migration, /tikora_admin_audit_log/);
-  assert.equal(manifest.entries.at(-1).sequence, 204);
-  assert.equal(manifest.entries.at(-1).file, "204_Tikora_GameWave_Admin_Controls.sql");
+  assert.equal(manifest.entries.at(-1).sequence, 205);
+  assert.equal(manifest.entries.at(-1).file, "205_Tikora_GameWave_Admin_Controls.sql");
   assert.match(host, /gameWaveControl\.is_enabled/);
   assert.match(host, /gameWaveControl\.maintenance_mode/);
 });
@@ -71,4 +71,13 @@ test("integrated GameWave inherits TIKORA public configuration and never ships s
   assert.match(adapter, /VITE_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(adapter, /bindTikoraSupabaseClient/);
   assert.doesNotMatch(adapter, /LIVEKIT_API_SECRET|SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+
+test("GameWave integration preserves the current TIKORA Academy and Settings destinations", () => {
+  assert.match(host, /import TikoraAcademyFeature from '\.\/TikoraAcademyFeature'/);
+  assert.match(host, /screen === 'academy' && <TikoraAcademyFeature/);
+  assert.match(host, /\{ id: 'academy', icon: 'academy', label: 'Academy' \}/);
+  assert.match(host, /\{ id: 'settings', icon: 'settings', label: 'Settings & Privacy' \}/);
+  assert.match(iconLibrary, /name: 'academy', label: 'Tikora Academy'/);
 });

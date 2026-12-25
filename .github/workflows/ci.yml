@@ -335,6 +335,7 @@ jobs:
           supabase/functions/provider-diagnostics/index.ts
           supabase/functions/system-diagnostics/index.ts
           supabase/functions/system-recovery/index.ts
+          supabase/functions/academy-classroom/index.ts
           supabase/functions/audio-asset-access/index.ts
           supabase/functions/audio-catalog-api/index.ts
           supabase/functions/phase8-evidence-review/index.ts

@@ -103,3 +103,8 @@ verify_jwt = true
 
 [functions.gamewave-broadcast]
 verify_jwt = true
+
+
+[functions.academy-classroom]
+# The handler authenticates TIKORA users and enforces Academy membership/privacy.
+verify_jwt = false

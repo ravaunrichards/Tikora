@@ -1147,8 +1147,14 @@
     },
     {
       "sequence": 187,
-      "version": "20261225025537",
-      "file": "187_GameWave_Standalone_Core.sql",
+      "version": "20261225051318",
+      "file": "187_Academy_Admin_And_Classrooms.sql",
+      "gitBlobSha1": "cb89bc8ebe3da262c8e694ca022994360d152f12"
+    },
+    {
+      "sequence": 188,
+      "version": "20261225051400",
+      "file": "188_GameWave_Standalone_Core.sql",
       "gitBlobSha1": "c9b00ff40a3641a8a2d669f1c984f387b3fa32cf",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1156,9 +1162,9 @@
       "sourceFile": "001_gamewave_standalone_core.sql"
     },
     {
-      "sequence": 188,
-      "version": "20261225025539",
-      "file": "188_GameWave_Room_Operations.sql",
+      "sequence": 189,
+      "version": "20261225051500",
+      "file": "189_GameWave_Room_Operations.sql",
       "gitBlobSha1": "4d7f1aa5f46b9fbe82dfa1f6d87e5aca989e3a39",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1166,9 +1172,9 @@
       "sourceFile": "002_gamewave_room_operations.sql"
     },
     {
-      "sequence": 189,
-      "version": "20261225025541",
-      "file": "189_GameWave_Session_Lifecycle.sql",
+      "sequence": 190,
+      "version": "20261225051600",
+      "file": "190_GameWave_Session_Lifecycle.sql",
       "gitBlobSha1": "1aef397d9b7ca787661392751a811ae1ac1786b5",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1176,9 +1182,9 @@
       "sourceFile": "003_gamewave_session_lifecycle.sql"
     },
     {
-      "sequence": 190,
-      "version": "20261225025543",
-      "file": "190_GameWave_Atomic_State_Writes.sql",
+      "sequence": 191,
+      "version": "20261225051700",
+      "file": "191_GameWave_Atomic_State_Writes.sql",
       "gitBlobSha1": "e0a4cda1600dfad0b49dec3c7917567b6dfbcc8d",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1186,9 +1192,9 @@
       "sourceFile": "004_gamewave_atomic_state_writes.sql"
     },
     {
-      "sequence": 191,
-      "version": "20261225025544",
-      "file": "191_GameWave_Room_Recovery.sql",
+      "sequence": 192,
+      "version": "20261225051800",
+      "file": "192_GameWave_Room_Recovery.sql",
       "gitBlobSha1": "4800c27178bdb054f8c3975317e7487bbdbc8f61",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1196,9 +1202,9 @@
       "sourceFile": "005_gamewave_room_recovery.sql"
     },
     {
-      "sequence": 192,
-      "version": "20261225025546",
-      "file": "192_GameWave_Leave_Membership_Guard.sql",
+      "sequence": 193,
+      "version": "20261225051900",
+      "file": "193_GameWave_Leave_Membership_Guard.sql",
       "gitBlobSha1": "0b54f608ba7c1c4a9779aa5ba39570e8797a0662",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1206,9 +1212,9 @@
       "sourceFile": "006_gamewave_leave_membership_guard.sql"
     },
     {
-      "sequence": 193,
-      "version": "20261225025547",
-      "file": "193_GameWave_Stale_Presence_Expiry.sql",
+      "sequence": 194,
+      "version": "20261225052000",
+      "file": "194_GameWave_Stale_Presence_Expiry.sql",
       "gitBlobSha1": "a4403f1feb55e8fadb94fee7b3f37aa930d27eff",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1216,9 +1222,9 @@
       "sourceFile": "007_gamewave_stale_presence_expiry.sql"
     },
     {
-      "sequence": 194,
-      "version": "20261225025549",
-      "file": "194_GameWave_Room_Scoped_Presence_Cleanup.sql",
+      "sequence": 195,
+      "version": "20261225052100",
+      "file": "195_GameWave_Room_Scoped_Presence_Cleanup.sql",
       "gitBlobSha1": "fae2c54bef6703b9bf95638f6c18664830cf8753",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1226,9 +1232,9 @@
       "sourceFile": "008_gamewave_room_scoped_presence_cleanup.sql"
     },
     {
-      "sequence": 195,
-      "version": "20261225025555",
-      "file": "195_GameWave_Authenticated_Read_Grants.sql",
+      "sequence": 196,
+      "version": "20261225052200",
+      "file": "196_GameWave_Authenticated_Read_Grants.sql",
       "gitBlobSha1": "33f5f8a5a93d35d61f498ea0b788d0e3fd3d96ff",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1236,9 +1242,9 @@
       "sourceFile": "009_gamewave_authenticated_read_grants.sql"
     },
     {
-      "sequence": 196,
-      "version": "20261225025628",
-      "file": "196_GameWave_RPC_Permissions_And_RLS_Hardening.sql",
+      "sequence": 197,
+      "version": "20261225052300",
+      "file": "197_GameWave_RPC_Permissions_And_RLS_Hardening.sql",
       "gitBlobSha1": "fa9d90b38a7edfceb92926a170c1e35fe887e409",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1246,9 +1252,9 @@
       "sourceFile": "010_gamewave_rpc_permissions_and_rls_hardening.sql"
     },
     {
-      "sequence": 197,
-      "version": "20261225025704",
-      "file": "197_GameWave_Table_Grants_Hardening.sql",
+      "sequence": 198,
+      "version": "20261225052400",
+      "file": "198_GameWave_Table_Grants_Hardening.sql",
       "gitBlobSha1": "4ef23f6abc97d7c5ed8e487ebefb3ae738ad1170",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1256,9 +1262,9 @@
       "sourceFile": "011_gamewave_table_grants_hardening.sql"
     },
     {
-      "sequence": 198,
-      "version": "20261225025808",
-      "file": "198_GameWave_Private_RPC_Implementations.sql",
+      "sequence": 199,
+      "version": "20261225052500",
+      "file": "199_GameWave_Private_RPC_Implementations.sql",
       "gitBlobSha1": "3da9bbd67d4ed7477cad8fccec3a8585d441f120",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1266,9 +1272,9 @@
       "sourceFile": "012_gamewave_private_rpc_implementations.sql"
     },
     {
-      "sequence": 199,
-      "version": "20261225030012",
-      "file": "199_GameWave_Authoritative_Simulation.sql",
+      "sequence": 200,
+      "version": "20261225052600",
+      "file": "200_GameWave_Authoritative_Simulation.sql",
       "gitBlobSha1": "c244430caa451f4dae289ebc18027299e1b5701d",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1276,9 +1282,9 @@
       "sourceFile": "013_gamewave_authoritative_simulation.sql"
     },
     {
-      "sequence": 200,
-      "version": "20261225030150",
-      "file": "200_GameWave_Input_Rate_Limits.sql",
+      "sequence": 201,
+      "version": "20261225052700",
+      "file": "201_GameWave_Input_Rate_Limits.sql",
       "gitBlobSha1": "8628839323dd33968d16046ae01e679ee1d41295",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1286,9 +1292,9 @@
       "sourceFile": "014_gamewave_input_rate_limits.sql"
     },
     {
-      "sequence": 201,
-      "version": "20261225040248",
-      "file": "201_GameWave_Broadcast_Sessions.sql",
+      "sequence": 202,
+      "version": "20261225052800",
+      "file": "202_GameWave_Broadcast_Sessions.sql",
       "gitBlobSha1": "dfa2da17a85727f25e45d84e567537e4b6bcbdbb",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
@@ -1296,9 +1302,9 @@
       "sourceFile": "015_gamewave_broadcast_sessions.sql"
     },
     {
-      "sequence": 202,
-      "version": "20261225043329",
-      "file": "202_GameWave_Room_Moderation.sql",
+      "sequence": 203,
+      "version": "20261225052900",
+      "file": "203_GameWave_Room_Moderation.sql",
       "gitBlobSha1": "9ffd732a3c1b1e9eccd6d2a384a1736e7b09eb2d",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "4eef1b5b008652f7744c7b27ae0c3697ad9674df",
@@ -1306,9 +1312,9 @@
       "sourceFile": "016_gamewave_room_moderation.sql"
     },
     {
-      "sequence": 203,
-      "version": "20261225044242",
-      "file": "203_GameWave_Ban_Management.sql",
+      "sequence": 204,
+      "version": "20261225053000",
+      "file": "204_GameWave_Ban_Management.sql",
       "gitBlobSha1": "196d2d25932d5fdf2f5b1cf717a3212cf651e51b",
       "sourceRepository": "ravaunrichards/GameWave",
       "sourceCommit": "8049d97ca698c364a4defb1367dcd26eb855863c",
@@ -1316,9 +1322,9 @@
       "sourceFile": "017_gamewave_ban_management.sql"
     },
     {
-      "sequence": 204,
-      "version": "20261225060000",
-      "file": "204_Tikora_GameWave_Admin_Controls.sql",
+      "sequence": 205,
+      "version": "20261225053100",
+      "file": "205_Tikora_GameWave_Admin_Controls.sql",
       "gitBlobSha1": "0e21b1a53b20e64d03ca8380c53ffa114d108d75"
     }
   ]

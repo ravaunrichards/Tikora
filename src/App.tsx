@@ -61,6 +61,7 @@ import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
 import GameWaveFeature from "./GameWaveFeature";
 import ShortDrama from './ShortDrama'
+import TikoraAcademyFeature from './TikoraAcademyFeature'
 import './public-profile.css'
 import './messages-premium.css'
 import './live-viewer-moderation.css'
@@ -68,12 +69,12 @@ import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'short-drama'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'academy' | 'gamewave' | 'short-drama'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'short-drama',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'academy', 'gamewave', 'short-drama',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -229,8 +230,10 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
-    { id: 'gamewave', icon: 'gamewave', label: 'GameWave' },
+  { id: 'academy', icon: 'academy', label: 'Academy' },
+  { id: 'gamewave', icon: 'gamewave', label: 'GameWave' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
+  { id: 'settings', icon: 'settings', label: 'Settings & Privacy' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -8029,6 +8032,7 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} />}
           {screen === 'gamewave' && (gameWaveControl.maintenance_mode ? <section className="panel-card"><div className="eyebrow">GAMEWAVE MAINTENANCE</div><h2>GameWave is temporarily unavailable</h2><p>The TIKORA administrators have placed GameWave in maintenance mode. Your TIKORA account and LIVE session remain available.</p><button className="button button-primary" onClick={() => setScreen(activeRoom ? 'live' : 'home')}>Return to TIKORA</button></section> : <GameWaveFeature
             onExit={() => setScreen(activeRoom ? 'live' : 'home')}
             liveSession={activeRoom?.mode === 'Mobile gaming' && activeRoom.id ? {
