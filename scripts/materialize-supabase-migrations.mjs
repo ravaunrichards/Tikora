@@ -91,7 +91,7 @@ for (const marker of historyOnlyMarkers) {
     '-- Original SQL is not present in the canonical repository; do not bootstrap from this marker.',
     'select 1;',
     '',
-  ].join('\\n')
+  ].join('\n')
   await writeFile(target, contents, { flag: 'wx' })
 }
 
