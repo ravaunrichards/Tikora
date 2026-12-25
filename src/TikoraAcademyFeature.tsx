@@ -17,6 +17,7 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
   const ready = useRef(false);
   const currentSession = useRef<Session | null>(session);
   const [availability, setAvailability] = useState<'checking' | 'ready' | 'maintenance' | 'unavailable' | 'signed-out'>('checking');
+  const [profileSynced, setProfileSynced] = useState(false);
   currentSession.current = session;
 
   function sendSession() {
@@ -27,6 +28,7 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
       target.postMessage({ type: 'TIKORA_ACADEMY_LOGOUT' }, ACADEMY_ORIGIN);
       return;
     }
+    setProfileSynced(false);
     target.postMessage({
       type: 'TIKORA_ACADEMY_SESSION',
       protocolVersion: 1,
@@ -44,6 +46,10 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
       if (event.data?.type === 'TIKORA_ACADEMY_READY' && event.data?.protocolVersion === 1) {
         ready.current = true;
         sendSession();
+      }
+      if (event.data?.type === 'TIKORA_ACADEMY_PROFILE_SYNC_ACK' && event.data?.protocolVersion === 1) {
+        const expectedRevision = [canonicalProfile.userId, canonicalProfile.displayName, canonicalProfile.username, canonicalProfile.avatarUrl, canonicalProfile.coverUrl, canonicalProfile.bio].join('|');
+        if (event.data.userId === canonicalProfile.userId && event.data.profileRevision === expectedRevision) setProfileSynced(true);
       }
     }
     window.addEventListener('message', receive);
@@ -82,7 +88,7 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
 
   return (
     <section className="tikora-academy-feature" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', width: '100%', gap: 0 }}>
-      <header className="tikora-academy-fullscreen-header"><div><strong>TIKORA ACADEMY</strong><span>Learning, courses and classrooms</span></div><button type="button" onClick={onClose}>Back to Tikora</button></header>
+      <header className="tikora-academy-fullscreen-header"><div><strong>TIKORA ACADEMY</strong><span>Learning, courses and classrooms</span><span role="status" aria-live="polite">{session ? (profileSynced ? 'TIKORA profile synchronized' : 'Synchronizing TIKORA profile…') : 'Sign in to synchronize your TIKORA profile'}</span></div><button type="button" onClick={onClose}>Back to Tikora</button></header>
       {availability === 'checking' && session && <div role="status" style={{ padding: 10, color: 'var(--muted, #6b7280)', fontSize: 13 }}>Checking Academy availability…</div>}
       {availability === 'maintenance' && <div role="alert" style={{ padding: 18, borderRadius: 14, background: 'var(--surface-secondary, #f3f4f6)' }}><strong>Tikora Academy is temporarily unavailable.</strong><p>Academy administrators have paused access for maintenance. Your TIKORA account and other features remain available.</p></div>}
       {availability === 'unavailable' && session && <div role="status" style={{ padding: 10, color: 'var(--muted, #6b7280)', fontSize: 13 }}>Academy service status could not be verified. Course browsing may still be available; live classrooms require the shared provider to be online.</div>}
