@@ -121,3 +121,6 @@
 .meetwave-meeting-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 @media(max-width:900px){.meetwave-meetings-panel{max-height:none}.meetwave-meeting-list{max-height:clamp(190px,42vh,430px)}}
 @media(max-width:560px){.meetwave-meeting-tools{grid-template-columns:1fr 1fr}.meetwave-meeting-tools input{grid-column:1/-1}.meetwave-list-actions{align-items:stretch}.meetwave-list-actions button{flex:1}.meetwave-meeting-row{align-items:flex-start}.meetwave-meeting-row button{flex:none}}
+
+.meetwave-avatar-image{display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.meetwave-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;font-size:clamp(28px,5vw,52px);font-weight:800;color:#fff;background:linear-gradient(135deg,#27365f,#6b4e9b)}
