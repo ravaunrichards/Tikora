@@ -303,13 +303,12 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'phase8', label: 'Verification & LIVE PRO' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
+    { id: 'overview', label: 'Overview' }, { id: 'gamewave', label: 'GameWave Controls' }, { id: 'phase8', label: 'Verification & LIVE PRO' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
       { id: 'supabase' as const, label: 'Supabase Control' },
       { id: 'livekit' as const, label: 'LiveKit Control' },
-      { id: 'gamewave' as const, label: 'GameWave Controls' },
       { id: 'render' as const, label: 'Render Control' },
       { id: 'payments' as const, label: 'Payment Merchants' },
     ] : []),
