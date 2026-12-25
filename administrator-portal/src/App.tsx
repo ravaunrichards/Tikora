@@ -57,7 +57,7 @@ export default function App(){
  }
  useEffect(()=>{if(!session){setAccess(null);return}void loadAll();const timer=window.setInterval(()=>void loadAll(),30000);return()=>window.clearInterval(timer)},[session?.user.id,owner,search,accountsPage])
  useEffect(()=>{if(!db||!session||!owner)return;const channel=db.channel('tikora-admin-live')
-  ;['live_rooms','profiles','gift_events','tikora_user_reports','account_verification_applications','live_pro_memberships','user_notifications','tikora_admin_portal_action_requests','tikora_admin_portal_audit'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table},()=>{void loadAll()}))
+  ;['live_rooms','gift_events','gifter_progress','wallets','video_gift_events','user_gifter_level_badges','creator_gift_earnings','user_notifications','tikora_admin_portal_action_requests','tikora_admin_portal_audit'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table},()=>{void loadAll()}))
   channel.subscribe();return()=>{void db.removeChannel(channel)}
  },[session?.user.id,owner,search])
  useEffect(()=>{if(!db||!owner||!selectedOrg)return;void rpc('admin_portal_list_members',{p_organization_id:selectedOrg}).then(x=>setMembers(x as Row[])).catch(e=>setError(errText(e)))},[selectedOrg,orgs.length,owner])
