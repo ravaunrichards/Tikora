@@ -6,7 +6,8 @@ import './academy-admin.css'
 type Settings = { academy_enabled: boolean; maintenance_mode: boolean; enrollment_open: boolean; live_classes_enabled: boolean }
 type Course = { course_id: string; title: string; is_published: boolean; enrollment_open: boolean }
 type ClassSession = { id: string; course_id: string; course_title: string; title: string; starts_at: string; ends_at: string; status: string }
-type State = { settings: Settings; courses: Course[]; sessions: ClassSession[] }
+type Instructor = { course_id: string; course_title: string; user_id: string; email: string; username: string | null; display_name: string | null }
+type State = { settings: Settings; courses: Course[]; sessions: ClassSession[]; instructors: Instructor[] }
 
 const defaults: Settings = { academy_enabled: true, maintenance_mode: false, enrollment_open: true, live_classes_enabled: true }
 
@@ -26,6 +27,8 @@ export default function AcademyAdmin() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [courseId, setCourseId] = useState('')
+  const [instructorEmail, setInstructorEmail] = useState('')
+  const [classInstructorId, setClassInstructorId] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [startsAt, setStartsAt] = useState(() => localDateTime(Date.now() + 60 * 60 * 1000))
@@ -40,7 +43,7 @@ export default function AcademyAdmin() {
       setState(null)
     } else {
       const value = data as State
-      setState({ settings: value.settings ?? defaults, courses: value.courses ?? [], sessions: value.sessions ?? [] })
+      setState({ settings: value.settings ?? defaults, courses: value.courses ?? [], sessions: value.sessions ?? [], instructors: value.instructors ?? [] })
       if (!courseId && value.courses?.length) setCourseId(value.courses[0].course_id)
     }
     setLoading(false)
@@ -76,6 +79,22 @@ export default function AcademyAdmin() {
     }), 'Course controls saved.')
   }
 
+  async function assignInstructor(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || !courseId || !instructorEmail.trim()) return
+    await run(() => (supabase as any).rpc('admin_assign_academy_instructor_by_email', {
+      p_course_id: courseId, p_email: instructorEmail.trim(), p_active: true,
+    }), 'Instructor assigned to the selected course.')
+    setInstructorEmail('')
+  }
+
+  async function removeInstructor(item: Instructor) {
+    if (!supabase || !window.confirm('Remove this instructor from the course?')) return
+    await run(() => (supabase as any).rpc('admin_assign_academy_instructor_by_email', {
+      p_course_id: item.course_id, p_email: item.email, p_active: false,
+    }), 'Instructor assignment removed.')
+  }
+
   async function createClass(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !courseId || !title.trim()) return
@@ -85,7 +104,7 @@ export default function AcademyAdmin() {
     }
     await run(() => (supabase as any).rpc('admin_create_academy_class_session', {
       p_course_id: courseId, p_title: title.trim(), p_description: description.trim(),
-      p_starts_at: start.toISOString(), p_ends_at: end.toISOString(),
+      p_starts_at: start.toISOString(), p_ends_at: end.toISOString(), p_instructor_id: classInstructorId || null,
     }), 'Live class scheduled. The instructor can open its classroom 15 minutes before start.')
     setTitle(''); setDescription('')
   }
@@ -121,9 +140,23 @@ export default function AcademyAdmin() {
       </article>)}</div>
     </section>
     <section className="academy-admin-panel">
+      <div className="academy-admin-heading"><div><h3>Instructor access</h3><p>Assign trusted TIKORA accounts to teach individual Academy courses.</p></div><span className="admin-status">{state?.instructors.length ?? 0} assignments</span></div>
+      <form className="academy-admin-class-form" onSubmit={assignInstructor}>
+        <label>Course<select value={courseId} onChange={event => setCourseId(event.target.value)} required>{state?.courses.filter(course => course.is_published).map(course => <option key={course.course_id} value={course.course_id}>{course.title}</option>)}</select></label>
+        <label>Instructor TIKORA email<input type="email" value={instructorEmail} onChange={event => setInstructorEmail(event.target.value)} required placeholder="teacher@example.com" /></label>
+        <button type="submit" disabled={busy || !courseId}>Assign instructor</button>
+      </form>
+      <div className="academy-admin-sessions">{state?.instructors.map(item => <article className="academy-admin-session" key={item.course_id + item.user_id}>
+        <div><strong>{item.display_name || item.username || item.email}</strong><small>{item.course_title} · {item.email}</small></div>
+        <span className="admin-status active">Instructor</span>
+        <button type="button" className="admin-row-action" disabled={busy} onClick={() => void removeInstructor(item)}>Remove</button>
+      </article>)}</div>
+    </section>
+    <section className="academy-admin-panel">
       <div className="academy-admin-heading"><div><h3>Schedule an online class</h3><p>Create a real instructor-led classroom. A secure LiveKit room is provisioned when the instructor opens it.</p></div><TikoraIcon3D name="classroom" size={28} /></div>
       <form className="academy-admin-class-form" onSubmit={createClass}>
         <label>Course<select value={courseId} onChange={event => setCourseId(event.target.value)} required>{state?.courses.filter(course => course.is_published).map(course => <option key={course.course_id} value={course.course_id}>{course.title}</option>)}</select></label>
+        <label>Instructor<select value={classInstructorId} onChange={event => setClassInstructorId(event.target.value)}><option value="">Current administrator</option>{state?.instructors.filter(item => item.course_id === courseId).map(item => <option key={item.user_id} value={item.user_id}>{item.display_name || item.username || item.email} · {item.email}</option>)}</select></label>
         <label>Class title<input value={title} onChange={event => setTitle(event.target.value)} minLength={3} maxLength={180} required placeholder="e.g. Introduction and live instructor Q&A" /></label>
         <label>Lesson notes<textarea value={description} onChange={event => setDescription(event.target.value)} maxLength={2000} rows={3} placeholder="Learning objectives, preparation and materials." /></label>
         <div className="academy-admin-datetime"><label>Starts<input type="datetime-local" value={startsAt} onChange={event => setStartsAt(event.target.value)} required /></label><label>Ends<input type="datetime-local" value={endsAt} onChange={event => setEndsAt(event.target.value)} required /></label></div>
