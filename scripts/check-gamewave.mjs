@@ -42,6 +42,7 @@ assert.match(nativePlugin, /MediaProjectionManager/, 'Android capture must reque
 assert.match(nativePlugin, /ScreenCaptureParams/, 'Android capture must use LiveKit ScreenCaptureParams')
 assert.match(nativePlugin, /mediaSource", "android_screen"/, 'Android publisher must request the server-restricted screen media source')
 assert.match(nativePlugin, /LiveKit\.create\(/, 'Android capture must use the official LiveKit Android SDK')
+assert.match(nativePlugin, /ConnectOptions\(autoSubscribe = false\)/, 'Native companion must not subscribe to other LIVE tracks')
 assert.match(nativePlugin, /setScreenShareEnabled\(true, params\)/, 'Android capture must publish through the existing LiveKit room name')
 assert.doesNotMatch(nativePlugin, /LIVEKIT_API_SECRET|LIVEKIT_API_KEY/, 'No LiveKit server secret may be embedded in the Android client')
 assert.match(androidPreparation, /io\.livekit:livekit-android:2\.32\.0/, 'Android build must pin the verified LiveKit SDK version')
