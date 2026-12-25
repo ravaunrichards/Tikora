@@ -97,3 +97,9 @@ verify_jwt = false
 [functions.phase8-evidence-review]
 # Handler verifies the caller session and database-backed admin permission.
 verify_jwt = false
+
+[functions.gamewave-state]
+verify_jwt = true
+
+[functions.gamewave-broadcast]
+verify_jwt = true
