@@ -103,17 +103,21 @@ jobs:
               else:
                   config = config.rstrip() + f"\n\n[{section}]\n{line}\n"
 
-          def free_port():
-              with socket.socket() as sock:
-                  sock.bind(("127.0.0.1", 0))
-                  return sock.getsockname()[1]
+          def free_ports(count):
+              ports = set()
+              while len(ports) < count:
+                  with socket.socket() as sock:
+                      sock.bind(("127.0.0.1", 0))
+                      ports.add(sock.getsockname()[1])
+              return sorted(ports)
 
-          db_port, shadow_port, smtp_port = (free_port() for _ in range(3))
+          db_port, shadow_port, smtp_port, inbucket_port = free_ports(4)
           set_value("db", "port", db_port)
           set_value("db", "shadow_port", shadow_port)
           set_value("local_smtp", "port", smtp_port)
+          set_value("inbucket", "port", inbucket_port)
           config_path.write_text(config, encoding="utf-8")
-          print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}")
+          print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}, inbucket={inbucket_port}")
           PY
           node scripts/materialize-supabase-migrations.mjs --out "$RUNNER_TEMP/tikora-supabase-project"
           supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" start
