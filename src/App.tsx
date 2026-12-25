@@ -7988,7 +7988,7 @@ function App() {
             { title: 'Your Account', ids: ['profile', 'more'] },
           ].map((group) => {
             const items = navigation.filter((item) => group.ids.includes(item.id));
-            const groupActive = items.some((item) => screen === item.id || (item.id === 'more' && ['settings', 'more', 'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business', 'business-suite', 'promote'].includes(screen)));
+            const groupActive = items.some((item) => screen === item.id || (item.id === 'more' && ['settings', 'more', 'screen-time', 'offline-videos', 'qr-code', 'business', 'business-suite', 'promote'].includes(screen)));
             return <details className="sidebar-nav-group" key={group.title} open={groupActive}>
               <summary>{group.title}</summary>
               {items.map((item) => (
