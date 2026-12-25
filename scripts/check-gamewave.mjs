@@ -33,6 +33,8 @@ assert.match(livekit, /Supabase roster remains the/, 'Companion media sessions m
 assert.match(livekit, /isNativeGameWaveCaptureAvailable\(\)/, 'Android gameplay capture must be routed through the native platform adapter')
 assert.match(livekitToken, /mediaSource\?: 'web' \| 'android_screen'/, 'LIVE token endpoint must explicitly type the native media source')
 assert.match(livekitToken, /mediaSource === 'android_screen' && body\.canPublish !== true/, 'Native capture tokens must require a publisher request')
+assert.match(livekitToken, /const publishAuthorized = isHost \|\| isCohost \|\| isGuest/, 'Native capture must use the existing host/co-host/guest authorization source')
+assert.match(livekitToken, /if \(body\.canPublish === true && !publishAuthorized\)/, 'Viewers and unauthorized participants must not receive native publisher tokens')
 assert.match(livekitToken, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId, mediaSource \}\)/, 'Native media sessions must carry server-trusted canonical account metadata')
 assert.match(livekitToken, /canPublishSources: \['screen_share'\]/, 'Native capture tokens must be restricted to screen-share video')
 assert.match(livekitToken, /canPublishData: false,\s+canSubscribe: false/, 'Native capture tokens must not publish data or subscribe to room media')
