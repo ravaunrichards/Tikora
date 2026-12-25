@@ -1044,7 +1044,8 @@ function App() {
   useEffect(() => {
     if (!supabase) return;
     let cancelled = false;
-    const channel = supabase.channel('tikora-gamewave-feature-control')
+    const client = supabase;
+    const channel = client.channel('tikora-gamewave-feature-control')
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -1056,14 +1057,14 @@ function App() {
         setGameWaveControl({ is_enabled: record.is_enabled !== false, maintenance_mode: record.maintenance_mode === true });
       })
       .subscribe();
-    void supabase.from('tikora_feature_controls').select('is_enabled,maintenance_mode').eq('feature_key', 'gamewave').maybeSingle()
+    void client.from('tikora_feature_controls').select('is_enabled,maintenance_mode').eq('feature_key', 'gamewave').maybeSingle()
       .then(({ data, error }) => {
         if (cancelled || error || !data) return;
         setGameWaveControl({ is_enabled: data.is_enabled !== false, maintenance_mode: data.maintenance_mode === true });
       });
     return () => {
       cancelled = true;
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, []);
   useEffect(() => {
