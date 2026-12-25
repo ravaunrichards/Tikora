@@ -1192,6 +1192,30 @@
       "version": "20261225071854",
       "file": "194_Administrator_Centre_Account_Directory_Pagination.sql",
       "gitBlobSha1": "e2c836455c7030f4138c32d6b991cb398255feea"
+    },
+    {
+      "sequence": 195,
+      "version": "20261225071945",
+      "file": "195_Administrator_Centre_Worker_Approval_Notifications.sql",
+      "gitBlobSha1": "cfdb6ccb5ad890ba3e61fee16488310e903979bf"
+    },
+    {
+      "sequence": 196,
+      "version": "20261225072052",
+      "file": "196_Administrator_Centre_Action_Request_Audit_Events.sql",
+      "gitBlobSha1": "74ef6e5ddc92e77570f4af506d2f9992bab22407"
+    },
+    {
+      "sequence": 197,
+      "version": "20261225072211",
+      "file": "197_Administrator_Centre_Badge_Metrics_Reconciliation.sql",
+      "gitBlobSha1": "600be1341dab81823aa7874bf6f123efb19d1e7b"
+    },
+    {
+      "sequence": 198,
+      "version": "20261225072736",
+      "file": "198_Administrator_Centre_Realtime_Approval_Notifications.sql",
+      "gitBlobSha1": "23ff8e7941e3fe1ba1fb5a36a75d4b1432afd4e8"
     }
   ]
 }
