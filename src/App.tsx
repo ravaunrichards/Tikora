@@ -1085,6 +1085,11 @@ function App() {
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
   const [gameWaveChatVisible, setGameWaveChatVisible] = useSavedState('tikora.gamewave.chat-visible.v1', true)
+  const [gameWaveLayoutPreset, setGameWaveLayoutPreset] = useSavedState('tikora.gamewave.layout.v1', 'Immersive')
+  const gameWaveStageLayout: RoomLayout = gameWaveLayoutPreset === 'Immersive' ? 'Full Screen'
+    : gameWaveLayoutPreset === 'Picture-in-picture' ? 'Fluid Panel'
+      : gameWaveLayoutPreset === 'Broadcast' ? 'Spotlight'
+        : gameWaveLayoutPreset === 'Multiplayer' ? 'Fixed Grid' : layout
   const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
@@ -8263,9 +8268,10 @@ function App() {
                 localIdentity={session?.user.id ?? ''}
                 mode={activeRoom.mode}
                 arrangement={arrangement}
-                layout={layout}
+                layout={activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout}
+                gameWaveLayoutPreset={gameWaveLayoutPreset}
                 multiGuestEnabled={multiGuestEnabled}
-                seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                seatCapacity={guestSeatCapacityForLayout(activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout, guestLayoutSettings, multiGuestLimit)}
                 audioOnlyGuestLayout={audioOnlyGuestLayout}
                 guestStageExpanded={guestStageExpanded}
                 onToggleGuestStageExpanded={() => setGuestStageExpanded((value) => !value)}
@@ -8284,11 +8290,13 @@ function App() {
                         publication.source === Track.Source.Camera && publication.track?.mediaStreamTrack.readyState === 'live')
                     : cameraOff}
                   chatVisible={gameWaveChatVisible}
+                  layoutPreset={gameWaveLayoutPreset}
+                  onLayoutPresetChange={setGameWaveLayoutPreset}
                   onToggleShare={() => void toggleLiveScreenShare()}
                   onToggleMicrophone={() => void toggleLiveMicrophone()}
                   onToggleCamera={() => void toggleLiveCamera()}
                   onToggleChat={() => setGameWaveChatVisible((value) => !value)}
-                  onOpenGuestLayout={() => setLayoutOpen((value) => !value)}
+                  onOpenGuestLayout={() => { setGameWaveLayoutPreset('Custom'); setLayoutOpen((value) => !value) }}
                   onOpenGuests={() => void openMultiGuestPanel()}
                 />
               )}
