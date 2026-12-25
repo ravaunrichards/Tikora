@@ -2,7 +2,7 @@
 
 **Tracking branch:** `feat/gamewave-premium-live-gaming-foundation`  
 **PR:** [#533](https://github.com/ravaunrichards/Tikora/pull/533)  
-**Latest fully verified CI SHA:** `e887fb21276f80caf04427924e9acdf0e3a560c1` — Tikora CI (including responsive UI browser smoke and GameWave contract checks), Android/website delivery, Audio Service Integration, and dependency freshness all completed successfully. Run IDs: `51697628857`, `51697628786`, `51697628809`, `51697628760`. Subsequent microphone-state fix is committed through `dc1d7911fad19e6849fd7359902ebf6194e47fa2`; no workflow run is currently returned for that newer SHA, so it is NOT CI-verified yet.  
+**Latest exact-head verified CI SHA:** `f37f8773a44f150e47c34dd5045cddae18e41747`. Tikora CI run `51702080364`, Android/website delivery `51702080329`, Audio Service Integration `51702080372`, and dependency freshness `51702080347` all completed successfully on this SHA. Tikora CI included the GameWave contract check, full automated diagnostics/platform regression scripts, disposable Supabase migration checks, TypeScript check, production bundle build, and responsive UI browser smoke. Android APK/release-variant and APK/AAB/source packaging also passed. Supabase Preview was skipped because no preview migration was needed. Physical-device and real multi-account runtime tests remain outstanding.  
 **Latest architecture documentation commit before this checklist:** `d920a61f4bedd1a2149548e8609c689a2398f2bd`
 
 ## Status rules
@@ -48,7 +48,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 
 ## Phase 1 — Web GameWave control surface
 
-**Status: PARTIAL — dock, provider-state handling, native companion preview, camera PIP and local stage presets are implemented; all four workflows pass on exact code SHA `57f453d31e99ac1f0b5decda0c6231e21ddc6c5b`. Real browser/live-room behavior, accessibility/touch checks, physical-device validation and final LIVE/MeetWave runtime regression remain outstanding.**
+**Status: PARTIAL — implementation and automated CI acceptance are green on exact code SHA `f37f8773a44f150e47c34dd5045cddae18e41747`; real browser media-share lifecycle, accessibility/touch checks, physical-device validation and final LIVE/MeetWave runtime regression remain outstanding.**
 
 - [x] Add compact-by-default GameWave dock.
 - [x] Wire microphone, camera and browser screen-share actions to existing LIVE controls.
@@ -58,8 +58,8 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Add GameWave contract check to CI.
 - [x] Repair stale guest-stage and guest-layout test assumptions.
 - [x] Verify prior CI run on `57e0a6f`: Tikora CI, Android/website delivery, Audio Service Integration, and dependency freshness passed.
-- [x] Verify all four CI workflows on exact code SHA `57f453d31e99ac1f0b5decda0c6231e21ddc6c5b`; all completed successfully, including responsive UI browser smoke and Android APK/AAB/source packaging. Run IDs are recorded below.
-- [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers.
+- [x] Verify all four CI workflows on exact code SHA `f37f8773a44f150e47c34dd5045cddae18e41747`; all completed successfully. Tikora CI `51702080364`, Android/website delivery `51702080329`, Audio Service Integration `51702080372`, dependency freshness `51702080347`.
+- [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers using a real browser session.
 - [x] Update remote media-session resolution to prefer an active screen-share track for the matching account when multiple LiveKit connections exist; static GameWave contract assertion added. Runtime multi-session test remains outstanding.
 - [x] Make microphone, camera and screen-share UI state follow provider-confirmed operations; a failed screen-share stop preserves the last confirmed state. Runtime error/disconnect reconciliation remains to be verified on real sessions.
 - [ ] Verify dock accessibility, keyboard/touch use, narrow viewport behavior, and no gameplay obstruction on physical devices.
@@ -195,3 +195,6 @@ After every meaningful implementation step:
 
 
 | 2026-12-25 | `57f453d31e99ac1f0b5decda0c6231e21ddc6c5b` | Exact-head CI PASS | Tikora CI + responsive browser smoke (51699657781), Android/website delivery (51699657800), Audio Service Integration (51699657766), and dependency freshness (51699657718) all passed. Android APK/AAB/source packaging succeeded; stable-release publishing was skipped. Artifact: `Tikora-Android-and-Website` (ID `17815050404`, SHA-256 `1ef71f3651bad47aae41f66b5f716a255e5b955670e6b998ca255499da578118`). Added same-account camera PIP, local stage preset mapping, guest-seat-capacity isolation and provider-confirmed screen-share error handling. Physical-device tests remain pending. |
+
+
+| 2026-12-25 | `f37f8773a44f150e47c34dd5045cddae18e41747` | Exact-head automated CI PASS; Phase 1 remains PARTIAL | Corrected the GameWave contract assertion to require guest-seat capacity to use the same active stage layout rendered by the room. Tikora CI `51702080364`: GameWave contract, automated diagnostics/platform regression, disposable Supabase migration validation, TypeScript, production build and responsive UI browser smoke all passed. Android/website delivery `51702080329`, Audio Service Integration `51702080372`, and dependency freshness `51702080347` passed. The browser smoke validates responsive navigation/appearance, not live `getDisplayMedia` lifecycle. Physical-device, live-room, accessibility/touch and multi-account tests remain outstanding. No phase advance, merge or deployment.
