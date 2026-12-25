@@ -82,6 +82,10 @@ begin
     return old;
   end if;
 
+  if new.role = 'admin' then
+    raise exception 'Legacy administrator grants are disabled; use an approved organization membership' using errcode = '42501';
+  end if;
+
   if new.role = 'super_admin' and new.user_id <> '607d1647-5198-4bd9-ad88-d4d7be021dd6'::uuid then
     raise exception 'Only the immutable TIKORA owner may hold Super Admin' using errcode = '42501';
   end if;
@@ -158,6 +162,7 @@ as $$
           join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
           join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
           where a.user_id = auth.uid()
+            and exists (select 1 from public.tikora_admin_portal_memberships m where m.user_id = auth.uid() and m.is_active)
             and a.revoked_at is null
             and (a.expires_at is null or a.expires_at > now())
             and rp.permission_key = p_permission_key
@@ -175,6 +180,7 @@ as $$
           join public.tikora_admin_role_permissions rp on rp.role_key = a.role_key
           join public.tikora_admin_permission_catalog pc on pc.permission_key = rp.permission_key
           where a.user_id = auth.uid()
+            and exists (select 1 from public.tikora_admin_portal_memberships m where m.user_id = auth.uid() and m.is_active)
             and a.revoked_at is null
             and (a.expires_at is null or a.expires_at > now())
             and rp.permission_key = p_permission_key
