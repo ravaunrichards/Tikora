@@ -339,6 +339,11 @@ jobs:
           supabase/functions/audio-catalog-api/index.ts
           supabase/functions/phase8-evidence-review/index.ts
           supabase/functions/meetwave-api/index.ts
+          supabase/functions/gamewave-state/index.ts
+          supabase/functions/gamewave-broadcast/index.ts
+
+      - name: Test GameWave authoritative simulation and broadcast authorization
+        run: deno test supabase/functions/gamewave-state/simulation.test.ts supabase/functions/gamewave-broadcast/validation.test.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
