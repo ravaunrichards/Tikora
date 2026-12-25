@@ -20,3 +20,8 @@
 .room-ban-card{}.tikora-gamewave-root border-color:#ef6a8055;background:linear-gradient(120deg, .tikora-gamewave-root #3a1522aa, .tikora-gamewave-root #0d1422)
 
 .room-ban-card{}border-color:#ef6a8055;background:linear-gradient(120deg,#3a1522aa,#0d1422)
+
+.tikora-gamewave-root .gamewave-hostbar{position:sticky;top:0;z-index:10000;display:flex;align-items:center;gap:14px;padding:9px 16px;background:#0b1020;border-bottom:1px solid rgba(255,255,255,.12);color:#f5f2ff;font:600 12px/1.4 system-ui,sans-serif}
+.tikora-gamewave-root .gamewave-hostbar button{border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;background:#171d30;color:#f5f2ff;cursor:pointer;font:inherit}
+.tikora-gamewave-root .gamewave-hostbar strong{letter-spacing:.14em;font-size:10px;color:#c9b3ff}
+.tikora-gamewave-root .app-shell{min-height:calc(100vh - 44px)}
