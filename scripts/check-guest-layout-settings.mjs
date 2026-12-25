@@ -13,7 +13,7 @@ const [app, stage, data, referenceCapacityMigration, correctionMigration, css, u
 ])
 
 assert.ok(app.includes('multiGuestEnabled={multiGuestEnabled}'), 'The new stage must receive Multi-Guest enablement')
-assert.ok(app.includes('seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}'), 'Stage, selector and invite controls must use the same reference capacity')
+assert.ok(app.includes('seatCapacity={guestSeatCapacityForLayout(activeRoom.mode === \'Mobile gaming\' ? gameWaveStageLayout : layout, guestLayoutSettings, multiGuestLimit)}'), 'Stage capacity must follow the actual local GameWave stage layout while other rooms use their selected room layout')
 assert.ok(stage.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
 assert.ok(stage.includes('Array.from({ length: guestSeatCapacity }'), 'Render exactly the configured number of total seat positions')
 assert.ok(stage.includes('guest-seat-empty') && stage.includes('onInviteGuest'), 'Unoccupied positions must remain visible as inviteable seats')
