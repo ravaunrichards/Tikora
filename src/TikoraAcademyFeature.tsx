@@ -16,13 +16,16 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const currentSession = useRef<Session | null>(session);
+  const currentProfile = useRef<CanonicalProfile>(canonicalProfile);
   const [availability, setAvailability] = useState<'checking' | 'ready' | 'maintenance' | 'unavailable' | 'signed-out'>('checking');
   const [profileSynced, setProfileSynced] = useState(false);
   currentSession.current = session;
+  currentProfile.current = canonicalProfile;
 
   function sendSession() {
     const active = currentSession.current;
     const target = frame.current?.contentWindow;
+    const profile = currentProfile.current;
     if (!target) return;
     if (!active?.access_token || !active.expires_at || active.expires_at * 1000 <= Date.now()) {
       target.postMessage({ type: 'TIKORA_ACADEMY_LOGOUT' }, ACADEMY_ORIGIN);
@@ -36,7 +39,7 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
       expiresAt: active.expires_at * 1000,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
       supabaseAnonKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
-      user: { id: active.user.id, email: active.user.email || '', name: String(canonicalProfile.displayName || active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner'), username: canonicalProfile.username, avatarUrl: canonicalProfile.avatarUrl || '', coverUrl: canonicalProfile.coverUrl || '', bio: canonicalProfile.bio || '', profileRevision: [canonicalProfile.userId, canonicalProfile.displayName, canonicalProfile.username, canonicalProfile.avatarUrl, canonicalProfile.coverUrl, canonicalProfile.bio].join('|') },
+      user: { id: active.user.id, email: active.user.email || '', name: String(profile.displayName || active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner'), username: profile.username, avatarUrl: profile.avatarUrl || '', coverUrl: profile.coverUrl || '', bio: profile.bio || '', profileRevision: [profile.userId, profile.displayName, profile.username, profile.avatarUrl, profile.coverUrl, profile.bio].join('|') },
     }, ACADEMY_ORIGIN);
   }
 
@@ -48,8 +51,9 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
         sendSession();
       }
       if (event.data?.type === 'TIKORA_ACADEMY_PROFILE_SYNC_ACK' && event.data?.protocolVersion === 1) {
-        const expectedRevision = [canonicalProfile.userId, canonicalProfile.displayName, canonicalProfile.username, canonicalProfile.avatarUrl, canonicalProfile.coverUrl, canonicalProfile.bio].join('|');
-        if (event.data.userId === canonicalProfile.userId && event.data.profileRevision === expectedRevision) setProfileSynced(true);
+        const profile = currentProfile.current;
+        const expectedRevision = [profile.userId, profile.displayName, profile.username, profile.avatarUrl, profile.coverUrl, profile.bio].join('|');
+        if (event.data.userId === profile.userId && event.data.profileRevision === expectedRevision) setProfileSynced(true);
       }
     }
     window.addEventListener('message', receive);
