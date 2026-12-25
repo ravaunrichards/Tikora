@@ -12,7 +12,7 @@ if (nameIndex < 0 || !args[nameIndex + 1]) {
 const inputName = args[nameIndex + 1]
 const tokens = inputName.toLowerCase().match(/[a-z0-9]+/g) ?? []
 if (tokens.length === 0) throw new Error('Migration name must contain letters or numbers.')
-const acronyms = { api: 'API', rbac: 'RBAC', rls: 'RLS', rpc: 'RPC', url: 'URL', id: 'ID', dm: 'DM', pg: 'PG', ui: 'UI', ux: 'UX', livekit: 'LiveKit', paypal: 'PayPal', tikora: 'Tikora', meetwave: 'MeetWave', sql: 'SQL', jwt: 'JWT', fk: 'FK', xp: 'XP' }
+const acronyms = { api: 'API', rbac: 'RBAC', rls: 'RLS', rpc: 'RPC', url: 'URL', id: 'ID', dm: 'DM', pg: 'PG', ui: 'UI', ux: 'UX', livekit: 'LiveKit', paypal: 'PayPal', tikora: 'Tikora', meetwave: 'MeetWave', gamewave: 'GameWave', sql: 'SQL', jwt: 'JWT', fk: 'FK', xp: 'XP' }
 const title = tokens.map((word) => acronyms[word] ?? word[0].toUpperCase() + word.slice(1)).join('_')
 
 const { manifest, entries } = await loadVerifiedMigrationSet()
