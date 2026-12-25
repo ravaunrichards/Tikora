@@ -3455,6 +3455,8 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   height: 100%;
   object-fit: cover;
 }
+.tikora-live-camera-pip.is-broadcast { width: clamp(100px, 28%, 180px); }
+.tikora-live-camera-pip.is-multiplayer { width: clamp(82px, 20%, 132px); }
 .tikora-live-camera-pip span {
   position: absolute;
   left: 5px;
