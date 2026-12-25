@@ -4677,7 +4677,8 @@ function App() {
           : 'Gameplay is live. System audio is shared when your browser and selected screen source support it; your microphone remains on.')
       }
     } catch (error) {
-      setScreenShareActive(false)
+      // Preserve the last confirmed provider state; an error while stopping
+      // does not prove the screen-share publisher actually stopped.
       notify(error instanceof Error ? error.message : 'Unable to change gameplay sharing.')
     } finally {
       setScreenShareBusy(false)
