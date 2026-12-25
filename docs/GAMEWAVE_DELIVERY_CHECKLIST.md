@@ -1,0 +1,180 @@
+# TIKORA GameWave — Phase-Gated Delivery Checklist
+
+**Tracking branch:** `feat/gamewave-premium-live-gaming-foundation`  
+**PR:** [#533](https://github.com/ravaunrichards/Tikora/pull/533)  
+**Last verified CI baseline:** commit `57e0a6f724adbcaf8cb82071fa422ace0aac0678`  
+**Latest architecture documentation commit before this checklist:** `d920a61f4bedd1a2149548e8609c689a2398f2bd`
+
+## Status rules
+
+- `NOT STARTED`: no implementation/evidence yet.
+- `IN PROGRESS`: work has started but acceptance criteria are incomplete.
+- `PARTIAL`: some criteria pass; at least one required criterion is outstanding.
+- `BLOCKED`: cannot safely proceed until a named dependency is resolved.
+- `PASS`: every criterion for the phase has implementation evidence and required tests.
+- `NOT TESTED`: implementation may exist, but the required runtime/device/account verification has not been performed.
+
+A commit, green CI run, screenshot, or static source assertion alone does not make a phase PASS. Each phase must have a recorded commit SHA, CI run(s), test evidence, outstanding defects, and explicit acceptance result.
+
+## Non-negotiable project boundaries
+
+- [x] GameWave remains part of TIKORA Mobile gaming LIVE.
+- [x] Reuse the existing LIVE lifecycle and existing LiveKit room; do not create a parallel room for one broadcast.
+- [x] MeetWave remains separate and unchanged.
+- [x] Existing chat, gifts, moderation, guest layout, and LIVE authorization remain authoritative.
+- [x] Never put LiveKit secrets or service-role credentials in client code.
+- [x] Never run destructive migration-history reconciliation or reset hosted data.
+- [ ] Native screen capture must be explicitly permissioned and must clean up on stop/revocation.
+- [ ] Native capture media session must be collapsed into the canonical account roster entry and must not consume a second guest seat.
+- [ ] Never claim device capture, game audio, controller injection, or production readiness without real verification.
+
+## Phase 0 — Repository, behavior, and platform audit
+
+**Status: PARTIAL**
+
+- [x] Trace existing Mobile gaming LIVE entry point in `src/App.tsx`.
+- [x] Identify existing LiveKit room lifecycle and screen-share functions.
+- [x] Identify existing LIVE video stage and guest-layout integration.
+- [x] Identify current GameWave dock integration and browser Gamepad API detection.
+- [x] Record architecture boundaries and release gates in `docs/GAMEWAVE_ARCHITECTURE.md`.
+- [x] Record Android MediaProjection/LiveKit native-capture design in `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
+- [ ] Inspect generated Capacitor Android project and exact Capacitor/Android SDK versions in a reproducible Android build environment.
+- [ ] Trace server token endpoint and participant metadata/identity behavior end-to-end for a second native media connection.
+- [ ] Audit roster, guest-seat counting, participant resolution, reconnect and moderation behavior for native companion sessions.
+- [ ] Audit existing preferences API/RLS patterns before adding persistence.
+- [ ] Produce and verify a platform capability matrix for Android WebView/native, desktop browsers, iOS, and external consoles.
+
+**Phase 0 exit gate:** all listed audits complete; architecture and permission model reviewed; no unresolved identity/roster/security ambiguity. Until then Phase 0 remains PARTIAL.
+
+## Phase 1 — Web GameWave control surface
+
+**Status: PARTIAL — automated baseline passed on commit `57e0a6f724adbcaf8cb82071fa422ace0aac0678`; later documentation commits require fresh CI verification.**
+
+- [x] Add compact-by-default GameWave dock.
+- [x] Wire microphone, camera and browser screen-share actions to existing LIVE controls.
+- [x] Add chat visibility toggle and reclaim stage space when chat is hidden.
+- [x] Add saved local dock/layout preference state.
+- [x] Add Gamepad API connection/disconnection monitoring.
+- [x] Add GameWave contract check to CI.
+- [x] Repair stale guest-stage and guest-layout test assumptions.
+- [x] Verify prior CI run on `57e0a6f`: Tikora CI, Android/website delivery, Audio Service Integration, and dependency freshness passed.
+- [ ] Verify fresh CI for latest branch head after architecture/checklist documentation commits.
+- [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers.
+- [ ] Verify mic/camera/share state reflects provider state after errors and disconnects.
+- [ ] Verify dock accessibility, keyboard/touch use, narrow viewport behavior, and no gameplay obstruction on physical devices.
+- [ ] Verify existing LIVE, chat, guest layouts, gifts, moderation and MeetWave regression suite against final feature branch.
+- [ ] Verify layout choices actually alter stage composition before describing them as implemented layouts (saved preference alone is not a compositor).
+
+**Phase 1 exit gate:** all web control behaviors verified in runtime, all regression/CI checks green on the same final SHA, no UI-only fake states, no unresolved critical defects.
+
+## Phase 2 — Preferences, roles, and permissions
+
+**Status: NOT STARTED / PARTIAL DISCOVERY ONLY**
+
+- [ ] Inspect existing authenticated preference service and database schema.
+- [ ] Decide which preferences are local-only vs account-synced vs room-scoped.
+- [ ] Implement validated, versioned persistence using existing TIKORA conventions.
+- [ ] Add RLS/least-privilege policies only if new tables are necessary; do not duplicate existing tables.
+- [ ] Validate and clamp layout values and controller mappings server-side where persisted.
+- [ ] Keep temporary OS permission grants out of durable preference records.
+- [ ] Enforce host/co-host/accepted-guest/viewer capabilities on server-side endpoints.
+- [ ] Add negative tests proving viewers/unauthorized guests cannot obtain publisher or game-control permissions.
+- [ ] Test settings across reload, account switch, device change, revoked permission, and stale schema versions.
+- [ ] Verify no existing LIVE role, guest seat, moderation or room behavior is weakened.
+
+**Phase 2 exit gate:** persistence and authorization are implemented, migration safety/RLS tests pass if applicable, and role-denial cases are verified.
+
+## Phase 3 — Native Android capture and device adapters
+
+**Status: ARCHITECTURE DOCUMENTED; IMPLEMENTATION NOT STARTED**
+
+Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
+
+- [ ] Confirm Android generated-project build path, package IDs, Gradle/Kotlin versions and Capacitor plugin compatibility.
+- [ ] Add dedicated Capacitor plugin with typed start/stop/status events.
+- [ ] Add official LiveKit Android SDK dependency using a compatible pinned version.
+- [ ] Implement Android MediaProjection consent flow; no capture before OS approval.
+- [ ] Implement foreground media-projection service and required manifest declarations/notification.
+- [ ] Implement native publisher connection to the existing LIVE room using a distinct short-lived connection identity.
+- [ ] Extend the existing token endpoint with validated media-source metadata without weakening membership/publisher checks.
+- [ ] Bind native media session to canonical authenticated user identity in trusted token metadata.
+- [ ] Collapse companion media session into canonical roster participant; do not create duplicate person/guest-seat usage.
+- [ ] Publish screen track through the official LiveKit Android SDK; preserve existing web session for camera/mic/chat.
+- [ ] Implement stop/release on user stop, OS projection stop, permission revocation, app teardown, room disconnect and errors.
+- [ ] Keep browser capture path on supported browsers; route Android to native adapter only when plugin is available.
+- [ ] Handle permission denial/cancel, token failure, network loss, reconnect, rotation, app background/foreground and stream end.
+- [ ] Treat game/system audio as a separate capability; do not claim it until independently implemented and tested.
+- [ ] Add native unit/instrumentation tests and CI Android build checks.
+- [ ] Verify on physical Android devices, including Samsung SM-A145P class hardware.
+- [ ] Verify host, co-host, accepted guest and viewer authorization with multiple accounts.
+- [ ] Verify screen track appears exactly once, under the correct account, without guest-seat inflation.
+
+**Phase 3 exit gate:** native capture, secure token issuance, lifecycle cleanup, canonical roster handling, Android build, permission tests and multi-account physical-device tests all pass. Video-only capture is acceptable for initial release; system/game audio remains explicitly unsupported until separately proven.
+
+## Phase 4 — Integrated TIKORA games
+
+**Status: NOT STARTED**
+
+- [ ] Define versioned first-party game runtime interface.
+- [ ] Select one small first-party game as a vertical slice.
+- [ ] Implement game surface and normalized touch/keyboard/gamepad input.
+- [ ] Implement authoritative server-side multiplayer state and validation.
+- [ ] Implement player slots, controller ownership, spectators and reconnect behavior.
+- [ ] Implement host pause/end controls and moderation hooks.
+- [ ] Prevent clients from forging scores, turns, rewards or competitive outcomes.
+- [ ] Review any third-party game licensing, sandboxing and security before embedding.
+- [ ] Test multiple players, spectators, reconnect, stale clients and adversarial input.
+
+**Phase 4 exit gate:** one complete playable first-party game is synchronized, server-authoritative, permission-safe and tested with multiple accounts. Gamepad detection alone is not completion.
+
+## Phase 5 — Production verification and release
+
+**Status: NOT STARTED**
+
+- [ ] Run typecheck, lint, production web build, Android build and all project regression scripts.
+- [ ] Run all GameWave-specific unit, contract, integration and browser tests.
+- [ ] Run Android native permission/lifecycle instrumentation tests.
+- [ ] Test real host + multiple guest accounts on physical Android and desktop browsers.
+- [ ] Verify LIVE start, share, stop, reconnect, camera, microphone, chat, gifts, audio, guest layouts and moderation.
+- [ ] Verify MeetWave and messaging remain unchanged.
+- [ ] Verify security scan, dependency/license review, secret scan and migration/RLS safety.
+- [ ] Review full diff and ensure no unrelated changes or generated secrets.
+- [ ] Resolve all PR review threads and require all mandatory CI checks on the exact merge candidate SHA.
+- [ ] Record known limitations and release notes.
+- [ ] Obtain explicit user approval before merge/deployment.
+- [ ] Merge only after every required phase is PASS and branch protection requirements are satisfied.
+- [ ] Deploy only after merge approval; verify deployment health and production smoke tests.
+- [ ] Report final PASS/FAIL/PARTIAL/NOT TESTED by capability.
+
+**Phase 5 exit gate:** all mandatory checks and real-device/multi-account tests pass on the merge candidate; no unresolved critical/high defects; user explicitly authorizes release.
+
+## Current next-action queue (ordered; do not skip)
+
+1. [ ] Verify CI and PR checks for current branch head after the new documentation commits.
+2. [ ] Complete Phase 0 Android project/toolchain and LiveKit token/participant/roster audit.
+3. [ ] Implement Phase 3 native Android MediaProjection plugin and secure native publisher path.
+4. [ ] Implement and test canonical roster/guest-seat collapsing for the native companion session.
+5. [ ] Complete Phase 2 persistence and role authorization work before exposing advanced controls.
+6. [ ] Close Phase 1 browser runtime/accessibility/regression gaps.
+7. [ ] Complete Phase 4 integrated-game vertical slice.
+8. [ ] Run Phase 5 release gates; do not merge/deploy before explicit approval.
+
+## Progress log
+
+| Date (UTC) | Commit / CI | Result | Notes |
+|---|---|---|---|
+| 2026-12-24 | `57e0a6f724adbcaf8cb82071fa422ace0aac0678` | CI PASS | Tikora CI, Android/website delivery, Audio Service Integration, dependency freshness all passed on this baseline. |
+| 2026-12-24 | `61759fc11263d4c440945aa3a9969494dd463d14` | Documentation commit | Added Android native capture ADR. |
+| 2026-12-24 | `d920a61f4bedd1a2149548e8609c689a2398f2bd` | Documentation commit | Linked ADR from architecture document. |
+| 2026-12-24 | checklist commit pending | Pending | This checklist establishes phase exit gates and next-action queue. |
+
+## Update protocol
+
+After every meaningful implementation step:
+1. Update the relevant checkbox(es) and phase status.
+2. Record commit SHA and exact CI run(s).
+3. Record tests run and results; separate automated tests from physical-device/account tests.
+4. Record defects, blockers, and deferred scope.
+5. Re-evaluate the phase exit gate.
+6. Do not mark a phase PASS until every required item has evidence.
+7. Re-read this checklist before starting the next phase.
