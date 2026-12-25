@@ -76,7 +76,15 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const label of ['Home', 'For You', 'Friends', 'Rankings', 'Send gifts', 'Messages', 'Activity', 'Profile', 'More']) {
-    const item = page.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
+    const category = label === 'Send gifts' ? 'Creator & Entertainment'
+      : ['Messages', 'Activity'].includes(label) ? 'Live & Communication'
+      : ['Profile', 'More'].includes(label) ? 'Your Account'
+      : 'Home & Discovery'
+    const group = page.locator('.sidebar-nav-group').filter({ has: page.locator('summary', { hasText: category }) }).first()
+    if (!(await group.evaluate((element) => element.hasAttribute('open')))) {
+      await group.locator('summary').click()
+    }
+    const item = group.locator('.nav-item').filter({ hasText: label }).first()
     await item.waitFor({ state: 'visible' })
     await item.click()
     assert.ok((await item.getAttribute('class'))?.includes('active'), `Desktop navigation did not activate "${label}".`)
