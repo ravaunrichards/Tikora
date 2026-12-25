@@ -43,6 +43,13 @@ Deno.serve(async (request: Request) => {
   const { data: adminGrant } = await admin.from('tikora_admins').select('role').eq('user_id', userId).maybeSingle()
   const isAdmin = Boolean(adminGrant && ['admin', 'super_admin'].includes(adminGrant.role))
 
+  if (action === 'catalog-controls') {
+    const { data: courses, error } = await admin.from('academy_course_controls')
+      .select('course_id,title,is_published,enrollment_open').order('title', { ascending: true })
+    if (error) return fail('Could not load Academy course availability.', 503)
+    return json({ courses: courses ?? [], enrollmentOpen: platform.enrollment_open })
+  }
+
   if (action === 'preferences-get') {
     let { data: prefs, error } = await admin.from('academy_user_preferences').select('*').eq('user_id', userId).maybeSingle()
     if (error) return fail('Could not load Academy privacy preferences.', 503)
