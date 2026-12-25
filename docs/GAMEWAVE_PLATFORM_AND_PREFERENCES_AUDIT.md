@@ -50,3 +50,8 @@
 **Phase 0 audit items completed:** current platform paths and unsupported capabilities are explicit; existing local/account/room preference boundaries are identified; the existing account-preference RLS pattern is documented; no new table or migration is justified for the present GameWave controls.
 
 **Not a release approval:** Android CI, browser behavior, physical-device capture, permission revocation, OS stop, room disconnect, multi-account roster collapse, and production readiness remain separate test gates.
+
+
+## Current stage-composition limitation
+
+The existing `TikoraLiveVideoStage` resolves one preferred video track per roster participant. In Mobile gaming mode it prefers the screen-share track; it does not yet compose the same account's camera and gameplay screen as separate simultaneous tiles or a camera picture-in-picture overlay. GameWave's saved layout labels are preferences only until a real stage compositor applies them. This is a Phase 1 acceptance gap, not a capability to advertise as complete.
