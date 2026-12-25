@@ -7976,7 +7976,7 @@ function App() {
 
 
   return (
-    <div className={`app-frame${screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' ? ' tikora-feature-fullscreen' + (screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : '') : ''}`}>
+    <div className={`app-frame${screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' ? ' tikora-feature-fullscreen' + (screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : '') : ''}`}>
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
@@ -8320,6 +8320,7 @@ function App() {
                   onToggleChat={() => setGameWaveChatVisible((value) => !value)}
                   onOpenGuestLayout={() => { setGameWaveLayoutPreset('Custom'); setLayoutOpen((value) => !value) }}
                   onOpenGuests={() => void openMultiGuestPanel()}
+                  onOpenGameWave={() => setScreen('gamewave')}
                 />
               )}
               <div className="room-control-bar">
