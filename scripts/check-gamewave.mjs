@@ -21,6 +21,8 @@ assert.match(dock, /does not take over controls in other apps or games/, 'Contro
 assert.match(styles, /\.gamewave-dock\{position:relative/, 'The control dock must stay in document flow instead of overlaying gameplay')
 assert.match(styles, /\.room-workspace\.is-gamewave-chat-hidden\{grid-template-columns:minmax\(0,1fr\)\}/, 'Hidden chat must release the chat column')
 assert.match(livekit, /getDisplayMedia/, 'Screen capture support must be feature-detected')
+assert.match(livekit, /Track\.Source\.ScreenShare/, 'Account media-session resolution must prefer an active gameplay screen-share session')
+assert.match(livekit, /Supabase roster remains the/, 'Companion media sessions must not replace the canonical Supabase participant roster')
 assert.match(livekit, /Native Android gameplay capture is not enabled/, 'Unsupported native Android capture must not be reported as available')
 
 console.log('GameWave contract checks passed.')
