@@ -132,7 +132,7 @@ export default function AcademyAdmin() {
       </>}
     </section>
     <section className="academy-admin-panel">
-      <div className="academy-admin-heading"><div><h3>Course publishing & enrolment</h3><p>Manage all 35 Academy catalogue courses without editing their folders.</p></div><span className="admin-status">{state?.courses.length ?? 0} courses</span></div>
+      <div className="academy-admin-heading"><div><h3>Course publishing & enrolment</h3><p>Manage {state?.courses.length ?? 0} catalogue courses without editing their individual folders.</p></div><span className="admin-status">{state?.courses.length ?? 0} courses</span></div>
       <div className="academy-admin-course-list">{state?.courses.map(course => <article className="academy-admin-course" key={course.course_id}>
         <div><strong>{course.title}</strong><small><code>{course.course_id}</code></small></div>
         <Toggle label="Published" detail="Visible in the learner catalogue." checked={course.is_published} disabled={busy} onChange={v => void saveCourse(course,'is_published',v)} />
