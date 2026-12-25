@@ -7996,7 +7996,19 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
-          {screen === 'gamewave' && <GameWaveFeature onExit={() => setScreen(activeRoom ? 'live' : 'home')} />}
+          {screen === 'gamewave' && <GameWaveFeature
+            onExit={() => setScreen(activeRoom ? 'live' : 'home')}
+            liveSession={activeRoom?.mode === 'Mobile gaming' && activeRoom.id ? {
+              id: activeRoom.id,
+              roomName: activeRoom.roomName ?? '',
+              title: activeRoom.title,
+              hostName: activeRoom.name,
+              hostUserId: activeRoom.isMine ? session?.user.id ?? '' : '',
+              role: activeRoom.participationRole ?? (activeRoom.isMine ? 'host' : 'viewer'),
+              canPublish: Boolean(activeRoom.canPublish),
+              room: liveKitRoom,
+            } : null}
+          />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
