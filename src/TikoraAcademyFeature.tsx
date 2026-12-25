@@ -28,7 +28,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
       accessToken: active.access_token,
       expiresAt: active.expires_at * 1000,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
-      supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+      supabaseAnonKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
       user: { id: active.user.id },
     }, ACADEMY_ORIGIN);
   }
