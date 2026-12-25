@@ -1,0 +1,30 @@
+# GameWave integration into TIKORA
+
+GameWave is developed in `ravaunrichards/GameWave` as a standalone module repository. TIKORA consumes the feature under `src/gamewave/` and exposes it through `src/GameWaveFeature.tsx` and the main app navigation.
+
+## Shared runtime dependencies
+
+- The host TIKORA application supplies its existing `supabase` singleton to `bindTikoraSupabaseClient()` before the GameWave React tree renders.
+- This shares TIKORA authentication, refresh, storage and project context. Integrated mode does not create a second Supabase client.
+- Browser GameWave code never receives a service-role key or LiveKit API secret.
+- The broadcast Edge Function reads the existing TIKORA `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` from server-side secrets.
+- `VITE_GAMEWAVE_MODE=tikora` is set in TIKORA's environment template; GameWave standalone development can use `VITE_GAMEWAVE_MODE=standalone`.
+
+## Database deployment modes
+
+- Standalone GameWave uses its 17 numbered source modules `001_gamewave_*.sql` through `017_gamewave_*.sql`, mapped by GameWave's source manifest to the exact applied standalone Supabase version IDs.
+- Integrated TIKORA uses one global migration manifest. TIKORA's original 001–186 remain intact; GameWave SQL is imported byte-for-byte as global migrations 187–203. Do not create a second GameWave ledger or reuse 001–017 at TIKORA root.
+- Future GameWave schema changes are authored once as a new numbered GameWave source file and imported at the next free TIKORA global migration sequence.
+
+## Current integration surfaces
+
+- Navigation and route: `GameWave` app screen entry in `src/App.tsx`.
+- Host boundary: `src/GameWaveFeature.tsx`.
+- Feature source: `src/gamewave/`.
+- Scoped styles: `src/gamewave/styles.css`.
+- SQL map/provenance: `docs/GAMEWAVE_MIGRATION_INTEGRATION.md`.
+- Integrated Edge Functions: `supabase/functions/gamewave-state/` and `supabase/functions/gamewave-broadcast/`.
+
+## External verification still required
+
+Placeholder environment values remain until the TIKORA deployment uses its existing secrets and public Supabase configuration. Real two-client multiplayer and LiveKit publication/subscription, physical controller/browser matrix, native Android/iOS hardware, accessibility/performance, production smoke tests and rollback rehearsal are required before production sign-off.
