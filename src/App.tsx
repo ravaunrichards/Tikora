@@ -8228,7 +8228,7 @@ function App() {
         onPaymentReturn={() => setWalletOpen(true)}
       />
 
-      {activeRoom && (
+      {activeRoom && screen !== 'gamewave' && (
         <div className="live-room-overlay">
           <ScreenRenderBoundary
             key={activeRoom.id ?? 'active-live-room'}
