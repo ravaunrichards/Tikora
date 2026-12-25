@@ -3,3 +3,8 @@
 @media(max-width:680px){.room-workspace.is-gamewave-chat-hidden{display:flex;flex-direction:column}.room-workspace.is-gamewave-chat-hidden .room-stage-area{flex:1 1 0;min-height:0}}
 
 .gamewave-game-library{display:grid;gap:6px;margin:0 0 12px;padding:10px;border:1px solid rgba(148,163,184,.24);border-radius:12px;background:rgba(15,23,42,.42)}.gamewave-game-library .gamewave-library-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.gamewave-game-library>small{color:#aab7d0;font-size:11px;line-height:1.4}
+
+
+/* Full-page GameWave library inside the TIKORA app shell. */
+.gamewave-library-page{display:block;width:100%;height:calc(100dvh - 150px);min-height:620px;border:0;border-radius:16px;background:#101326;}
+@media(max-width:680px){.gamewave-library-page{height:calc(100dvh - 116px);min-height:560px;border-radius:12px;}}
