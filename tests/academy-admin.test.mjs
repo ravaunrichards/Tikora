@@ -56,7 +56,7 @@ test('Academy feature has a registered premium icon and a first-class Settings d
   const academyHost = read('src/TikoraAcademyFeature.tsx')
   assert.match(icons, /name: 'academy', label: 'Tikora Academy'/)
   assert.match(icons, /academy: </)
-  assert.match(app, /id: 'settings', icon: 'settings', label: 'Settings & Privacy'/)
+  assert.match(app, /item\.id === 'more'[\s\S]*wallet-recharge-nav[\s\S]*setScreen\('settings'\)[\s\S]*Settings &amp; Privacy/)
   assert.match(app, /id: 'academy', icon: 'academy', label: 'Academy'/)
   assert.match(academyHost, /supabaseAnonKey:/)
   assert.match(academyHost, /maintenance/)
