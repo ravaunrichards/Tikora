@@ -4283,3 +4283,14 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 @media (max-width: 640px) {
   .cohost-host-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Team 2v2 presents the four independent host publishers in two opposing columns. */
+.tikora-live-host-stage[data-arrangement="Team 2v2"] { display: block; }
+.tikora-live-team-composition { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.tikora-live-team-composition .team-stage-column { display: grid; grid-template-rows: auto minmax(0,1fr); min-width: 0; min-height: 0; }
+.tikora-live-team-composition .team-stage-hosts { display: grid; grid-template-rows: repeat(2,minmax(0,1fr)); min-height: 0; gap: 6px; }
+.tikora-live-team-composition .tikora-live-video-tile { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+@media (max-width: 640px) {
+  .tikora-live-team-composition { gap: 5px; }
+  .tikora-live-team-composition .team-stage-column { padding: 5px; }
+}
