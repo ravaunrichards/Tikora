@@ -71,6 +71,22 @@ try {
   throw new Error('Android app Gradle configuration is missing.')
 }
 let appGradleChanged = false
+const settingsGradlePath = path.join(androidRoot, 'settings.gradle')
+let settingsGradle = await readFile(settingsGradlePath, 'utf8')
+if (!settingsGradle.includes('https://jitpack.io')) {
+  const dependencyRepositories = `dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+    }
+}
+
+`
+  settingsGradle = dependencyRepositories + settingsGradle
+  await writeFile(settingsGradlePath, settingsGradle, 'utf8')
+}
+
 const rootGradlePath = path.join(androidRoot, 'build.gradle')
 let rootGradle = await readFile(rootGradlePath, 'utf8')
 if (!rootGradle.includes('https://jitpack.io')) {
