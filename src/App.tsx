@@ -8311,7 +8311,7 @@ function App() {
                       <button className={landscapeModeActive ? 'room-control active' : 'room-control'} aria-pressed={landscapeModeActive} onClick={() => void toggleLiveLandscapeMode()}><span>▱</span><small>{landscapeModeActive ? 'Portrait' : 'Landscape'}</small></button>
                     </>
                     : null}
-                <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Guest layout</small></button>
+                <button className="room-control" onClick={() => { if (activeRoom.mode === 'Mobile gaming') setGameWaveLayoutPreset('Custom'); setLayoutOpen((value) => !value) }}><span>▦</span><small>Guest layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
                 {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
