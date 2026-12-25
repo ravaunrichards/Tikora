@@ -227,7 +227,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $academy$
 declare target_id uuid; result jsonb;
 begin
   perform public.require_tikora_admin();
@@ -248,7 +248,7 @@ begin
   values(auth.uid(),'academy.instructor.assignment.updated',target_id,result);
   return result;
 end;
-$;
+$academy$;
 
 create or replace function public.admin_create_academy_class_session(
   p_course_id text,
