@@ -96,7 +96,8 @@
     "@capacitor/app": "9.0.2",
     "@capacitor/core": "9.2.0",
     "@capacitor/status-bar": "9.0.2",
-    "qrcode": "1.5.4"
+    "qrcode": "1.5.4",
+    "lucide-react": "0.468.0"
   },
   "devDependencies": {
     "@types/react": "19.3.4",
