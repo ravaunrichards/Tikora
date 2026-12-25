@@ -59,6 +59,7 @@ import MediaPublishingStudio from './MediaPublishingStudio'
 import AudioLibrary from './AudioLibrary'
 import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
+import GameWaveFeature from "./GameWaveFeature";
 import ShortDrama from './ShortDrama'
 import './public-profile.css'
 import './messages-premium.css'
@@ -78,7 +79,7 @@ type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
-type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
+type GuestLayoutSettings = { seatCapacity: number | "gamewave"; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
 const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
   seatCapacity: item.slots, seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
 }])) as Record<RoomLayout, GuestLayoutSettings>
@@ -228,6 +229,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
+    { id: 'gamewave', icon: 'gamewave', label: 'GameWave' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
@@ -7944,6 +7946,8 @@ function App() {
   }
 
 
+
+  if (failed === "gamewave") return <GameWaveFeature onExit={() => setFailed("home")} />;
 
   return (
     <div className="app-frame">
