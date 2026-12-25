@@ -16,6 +16,7 @@ type GameWaveDockProps = {
   onOpenGuestLayout: () => void
   onLayoutPresetChange: (layout: string) => void
   onOpenGuests: () => void
+  onOpenGameWave: () => void
 }
 
 type GamepadSnapshot = { index: number; id: string; buttons: number; axes: number }
@@ -149,9 +150,9 @@ export default function GameWaveDock(props: GameWaveDockProps) {
       </div>
       {expanded && <>
         <div className="gamewave-game-library">
-          <a className="gamewave-control gamewave-library-link" href="https://gamewave-web.onrender.com/legacy/" target="_blank" rel="noopener noreferrer">
-            <span>🎮</span><strong>Open Game Library</strong>
-          </a>
+          <button type="button" className="gamewave-control gamewave-library-link" onClick={props.onOpenGameWave}>
+            <span>🎮</span><strong>Open GameWave</strong>
+          </button>
           <small>The classic arcade and puzzle collection is hosted in the GameWave Game Library.</small>
         </div>
         <div className="gamewave-control-grid">
