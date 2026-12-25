@@ -91,11 +91,11 @@ export default function GameWaveDock(props: GameWaveDockProps) {
           <button type="button" className="gamewave-control" onClick={props.onOpenGuests}><span>♙＋</span><strong>Manage guests</strong></button>
         </div>
         <div className="gamewave-dock-section">
-          <div className="gamewave-section-heading"><strong>Gameplay layout</strong><small>Saved on this device</small></div>
+          <div className="gamewave-section-heading"><strong>Preferred layout preset</strong><small>Saved on this device</small></div>
           <div className="gamewave-layout-options" role="group" aria-label="GameWave layout preset">
             {layoutOptions.map((option) => <button type="button" key={option} className={layout === option ? 'selected' : ''} onClick={() => setLayout(option)} aria-pressed={layout === option}>{option}</button>)}
           </div>
-          <p className="gamewave-layout-note">Layout presets are saved as preferences. Stage composition remains controlled by the available LIVE guest layout tools.</p>
+          <p className="gamewave-layout-note">This preference is saved on this device. Use Stage layout to apply the supported LIVE guest-stage arrangements.</p>
         </div>
         <div className="gamewave-controller">
           <div><strong>Device controller</strong><small>{controllerLabel}</small></div>
