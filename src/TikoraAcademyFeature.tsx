@@ -7,9 +7,10 @@ const ACADEMY_URL = ACADEMY_ORIGIN + '/';
 type Props = {
   session: Session | null;
   onAuthRequired: () => void;
+  onClose: () => void;
 };
 
-export default function TikoraAcademyFeature({ session, onAuthRequired }: Props) {
+export default function TikoraAcademyFeature({ session, onAuthRequired, onClose }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const currentSession = useRef<Session | null>(session);
@@ -78,7 +79,8 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
   }, [session]);
 
   return (
-    <section className="tikora-academy-feature" style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 150px)', width: '100%', gap: 12 }}>
+    <section className="tikora-academy-feature" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', width: '100%', gap: 0 }}>
+      <header className="tikora-academy-fullscreen-header"><div><strong>TIKORA ACADEMY</strong><span>Learning, courses and classrooms</span></div><button type="button" onClick={onClose}>Back to Tikora</button></header>
       {availability === 'checking' && session && <div role="status" style={{ padding: 10, color: 'var(--muted, #6b7280)', fontSize: 13 }}>Checking Academy availability…</div>}
       {availability === 'maintenance' && <div role="alert" style={{ padding: 18, borderRadius: 14, background: 'var(--surface-secondary, #f3f4f6)' }}><strong>Tikora Academy is temporarily unavailable.</strong><p>Academy administrators have paused access for maintenance. Your TIKORA account and other features remain available.</p></div>}
       {availability === 'unavailable' && session && <div role="status" style={{ padding: 10, color: 'var(--muted, #6b7280)', fontSize: 13 }}>Academy service status could not be verified. Course browsing may still be available; live classrooms require the shared provider to be online.</div>}
@@ -96,7 +98,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
         onLoad={() => { ready.current = false; }}
         allow="camera; microphone; fullscreen; display-capture"
         referrerPolicy="strict-origin"
-        style={{ border: 0, borderRadius: 12, width: '100%', flex: 1, minHeight: 680, background: 'transparent' }}
+        style={{ border: 0, borderRadius: 0, width: '100%', flex: 1, minHeight: 'calc(100dvh - 72px)', background: 'transparent' }}
       />}
     </section>
   );

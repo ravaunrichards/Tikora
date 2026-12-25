@@ -62,11 +62,13 @@ import MeetWave from './MeetWave'
 import ShortDrama from './ShortDrama'
 import TikoraAcademyFeature from './TikoraAcademyFeature'
 import './public-profile.css'
+import './feature-fullscreen.css'
 import './messages-premium.css'
 import './live-viewer-moderation.css'
 import './create-control.css'
 import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
+import './feature-fullscreen.css'
 
 type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'academy' | 'short-drama'
 const registeredScreens: readonly Screen[] = [
@@ -7949,7 +7951,7 @@ function App() {
 
 
   return (
-    <div className="app-frame">
+    <div className={`app-frame${screen === 'academy' || screen === 'meetwave' ? ' tikora-feature-fullscreen' : ''}`}>
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
@@ -7995,7 +7997,7 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
-          {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} />}
+          {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}

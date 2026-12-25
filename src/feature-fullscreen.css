@@ -1,0 +1,69 @@
+/* Full-page feature mode keeps Academy and MeetWave inside the TIKORA app
+   while giving each workspace the entire available viewport. */
+.app-frame.tikora-feature-fullscreen {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+.app-frame.tikora-feature-fullscreen > .sidebar,
+.app-frame.tikora-feature-fullscreen > .app-main > .topbar,
+.app-frame.tikora-feature-fullscreen > .mobile-nav {
+  display: none !important;
+}
+.app-frame.tikora-feature-fullscreen > .app-main {
+  width: 100%;
+  min-width: 0;
+  height: 100dvh;
+  min-height: 0;
+}
+.app-frame.tikora-feature-fullscreen .main-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
+}
+.app-frame.tikora-feature-fullscreen .meetwave-shell {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: clamp(14px, 2.5vw, 32px);
+}
+.app-frame.tikora-feature-fullscreen .tikora-academy-feature {
+  min-height: 100dvh;
+}
+.tikora-academy-fullscreen-header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px clamp(16px, 3vw, 32px);
+  border-bottom: 1px solid var(--tk-border-subtle, rgba(255,255,255,.12));
+  background: var(--tk-surface-raised, #111827);
+  color: var(--tk-text-primary, #fff);
+}
+.tikora-academy-fullscreen-header > div { display: grid; gap: 3px; }
+.tikora-academy-fullscreen-header strong { letter-spacing: .08em; font-size: 12px; }
+.tikora-academy-fullscreen-header span { color: var(--tk-text-muted, #9ca3af); font-size: 12px; }
+.tikora-academy-fullscreen-header button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--tk-border-subtle, rgba(255,255,255,.2));
+  border-radius: 10px;
+  background: var(--tk-surface-elevated, #1f2937);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .app-frame.tikora-feature-fullscreen .meetwave-shell { padding: 12px; }
+  .tikora-academy-fullscreen-header { min-height: 64px; }
+}
