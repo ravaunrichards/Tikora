@@ -1314,16 +1314,6 @@
       "sourceCommit": "8049d97ca698c364a4defb1367dcd26eb855863c",
       "sourceSequence": 17,
       "sourceFile": "017_gamewave_ban_management.sql"
-    },
-    {
-      "sequence": 203,
-      "version": "20261225044242",
-      "file": "203_GameWave_Ban_Management.sql",
-      "gitBlobSha1": "196d2d25932d5fdf2f5b1cf717a3212cf651e51b",
-      "sourceRepository": "ravaunrichards/GameWave",
-      "sourceCommit": "8049d97ca698c364a4defb1367dcd26eb855863c",
-      "sourceSequence": 17,
-      "sourceFile": "017_gamewave_ban_management.sql"
     }
   ]
 }
