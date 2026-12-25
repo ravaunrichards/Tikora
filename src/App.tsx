@@ -71,12 +71,12 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'academy' | 'short-drama'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'academy' | 'short-drama' | 'gamewave-library'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'academy', 'short-drama',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'academy', 'short-drama', 'gamewave-library',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -234,6 +234,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
+  { id: 'gamewave-library', icon: 'gamewave', label: 'GameWave' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -7983,7 +7984,7 @@ function App() {
           {[
             { title: 'Home & Discovery', ids: ['home', 'for-you', 'discover', 'league'] },
             { title: 'Live & Communication', ids: ['inbox', 'meetwave', 'activity-center'] },
-            { title: 'Creator & Entertainment', ids: ['gifts', 'short-drama'] },
+            { title: 'Creator & Entertainment', ids: ['gifts', 'short-drama', 'gamewave-library'] },
             { title: 'Learning', ids: ['academy'] },
             { title: 'Your Account', ids: ['profile', 'more'] },
           ].map((group) => {
@@ -8035,6 +8036,7 @@ function App() {
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
           {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
+          {screen === 'gamewave-library' && <iframe title="GameWave Game Library" src="/gamewave/legacy/" className="gamewave-library-page" />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
