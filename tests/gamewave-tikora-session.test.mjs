@@ -41,7 +41,7 @@ test("embedded broadcast uses the host-provided TIKORA room and never mounts a s
 
 test("ending or leaving the TIKORA LIVE session remains host-owned", () => {
   assert.match(host, /onExit=\{\(\) => setScreen\(activeRoom \? 'live' : 'home'\)\}/);
-  assert.match(workspace, /TIKORA remains the owner of media, permissions, reconnects and ending the broadcast/);
+  assert.match(workspace, /TIKORA remains responsible for media, permissions, reconnects and ending the broadcast/);
 });
 
 test("GameWave availability is controlled by audited TIKORA Admin Centre settings", () => {
