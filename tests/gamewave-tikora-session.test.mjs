@@ -40,3 +40,19 @@ test("ending or leaving the TIKORA LIVE session remains host-owned", () => {
   assert.match(host, /onExit=\{\(\) => setScreen\(activeRoom \? 'live' : 'home'\)\}/);
   assert.match(workspace, /TIKORA remains the owner of media, permissions, reconnects and ending the broadcast/);
 });
+
+test("GameWave availability is controlled by audited TIKORA Admin Centre settings", () => {
+  const admin = read("../src/AdminCentre.tsx");
+  const controls = read("../src/GameWaveAdminControls.tsx");
+  const migration = read("../supabase/migrations/204_Tikora_GameWave_Admin_Controls.sql");
+  const manifest = JSON.parse(read("../supabase/migration-manifest.json"));
+  assert.match(admin, /GameWaveAdminControls/);
+  assert.match(controls, /admin_get_feature_controls/);
+  assert.match(controls, /admin_set_feature_control/);
+  assert.match(migration, /perform public\.require_tikora_admin\(\)/);
+  assert.match(migration, /tikora_admin_audit_log/);
+  assert.equal(manifest.entries.at(-1).sequence, 204);
+  assert.equal(manifest.entries.at(-1).file, "204_Tikora_GameWave_Admin_Controls.sql");
+  assert.match(host, /gameWaveControl\.is_enabled/);
+  assert.match(host, /gameWaveControl\.maintenance_mode/);
+});
