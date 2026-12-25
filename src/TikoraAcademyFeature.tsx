@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import type { Session } from '@supabase/supabase-js';
+import { createTikoraProfileRevision } from './lib/profile-revision';
 
 const ACADEMY_ORIGIN = window.location.origin;
 const ACADEMY_URL = '/academy/';
@@ -39,7 +40,7 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
       expiresAt: active.expires_at * 1000,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
       supabaseAnonKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
-      user: { id: active.user.id, email: active.user.email || '', name: String(profile.displayName || active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner'), username: profile.username, avatarUrl: profile.avatarUrl || '', coverUrl: profile.coverUrl || '', bio: profile.bio || '', profileRevision: [profile.userId, profile.displayName, profile.username, profile.avatarUrl, profile.coverUrl, profile.bio].join('|') },
+      user: { id: active.user.id, email: active.user.email || '', name: String(profile.displayName || active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner'), username: profile.username, avatarUrl: profile.avatarUrl || '', coverUrl: profile.coverUrl || '', bio: profile.bio || '', profileRevision: createTikoraProfileRevision([profile.userId, profile.displayName, profile.username, profile.avatarUrl, profile.coverUrl, profile.bio]) },
     }, ACADEMY_ORIGIN);
   }
 
@@ -52,7 +53,7 @@ export default function TikoraAcademyFeature({ session, canonicalProfile, onAuth
       }
       if (event.data?.type === 'TIKORA_ACADEMY_PROFILE_SYNC_ACK' && event.data?.protocolVersion === 1) {
         const profile = currentProfile.current;
-        const expectedRevision = [profile.userId, profile.displayName, profile.username, profile.avatarUrl, profile.coverUrl, profile.bio].join('|');
+        const expectedRevision = createTikoraProfileRevision([profile.userId, profile.displayName, profile.username, profile.avatarUrl, profile.coverUrl, profile.bio]);
         if (event.data.userId === profile.userId && event.data.profileRevision === expectedRevision) setProfileSynced(true);
       }
     }
