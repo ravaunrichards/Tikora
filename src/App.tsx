@@ -4659,7 +4659,9 @@ function App() {
       } else {
         await startTikoraScreenShare(liveKitRoom, () => setScreenShareActive(false), activeRoom.roomName)
         setScreenShareActive(true)
-        notify('Gameplay video is live. Your microphone remains on; game/system audio is available only where the selected platform and capture source support it.')
+        notify(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+          ? 'Gameplay video is live. Your microphone remains on; Android game/system audio capture is not included yet.'
+          : 'Gameplay is live. System audio is shared when your browser and selected screen source support it; your microphone remains on.')
       }
     } catch (error) {
       setScreenShareActive(false)
