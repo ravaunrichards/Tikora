@@ -95,8 +95,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired, onClose 
         ref={frame}
         title="Tikora Academy"
         src={ACADEMY_URL}
-        /* The child bridge announces readiness itself. Do not reset it on load: that can race the READY postMessage and discard the first session handoff. */
-        allow="camera; microphone; fullscreen; display-capture"
+                allow="camera; microphone; fullscreen; display-capture"
         referrerPolicy="strict-origin"
         style={{ border: 0, borderRadius: 0, width: '100%', flex: 1, minHeight: 'calc(100dvh - 72px)', background: 'transparent' }}
       />}
