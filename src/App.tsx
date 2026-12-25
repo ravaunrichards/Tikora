@@ -1097,6 +1097,7 @@ function App() {
       : gameWaveLayoutPreset === 'Broadcast' ? 'Spotlight'
         : gameWaveLayoutPreset === 'Multiplayer' ? 'Fixed Grid' : layout
   const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
+  const [liveRoomPreview, setLiveRoomPreview] = useState<BackendLiveRoom | null>(null)
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
   const [muted, setMuted] = useState(false)
@@ -2593,7 +2594,7 @@ function App() {
         }
         const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
         const { data: profiles, error: profileError } = await apiClient.from('profiles')
-          .select('id, username, display_name, avatar_url')
+          .select('id, username, display_name, avatar_url, cover_url, cover_path')
           .in('id', hostIds)
         if (cancelled) return
         if (profileError) {
@@ -2606,14 +2607,22 @@ function App() {
           'linear-gradient(135deg,#2dd4bf,#2563eb)',
           'linear-gradient(135deg,#fbbf24,#fb7185)',
         ]
-        const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
-          id: profile.id,
-          name: profile.display_name || profile.username || 'Tikora creator',
-          handle: '@' + (profile.username || 'creator'),
-          initials: (profile.display_name || profile.username || 'CR').split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
-          followers: 'Tikora creator',
-          category: 'Creator',
+        const mappedHosts = await Promise.all((profiles ?? []).map(async (profile: { id: string; username: string; display_name: string; avatar_url?: string | null; cover_url?: string | null; cover_path?: string | null }, index: number) => {
+          let coverUrl = profile.cover_url ?? ''
+          if (profile.cover_path) {
+            try { coverUrl = await getTikoraSignedMediaUrl(apiClient, profile.cover_path) }
+            catch { /* Keep the public profile cover URL or the avatar fallback. */ }
+          }
+          return {
+            id: profile.id,
+            name: profile.display_name || profile.username || 'Tikora creator',
+            handle: '@' + (profile.username || 'creator'),
+            initials: (profile.display_name || profile.username || 'CR').split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
+            coverUrl,
+            followers: 'Tikora creator',
+            category: 'Creator',
+          }
         }))
         const liveRoomItems: BackendLiveRoom[] = []
         for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean; gifts_enabled: boolean; comments_enabled: boolean; video_quality: string; replay_enabled: boolean }[]) {
@@ -4277,8 +4286,8 @@ function App() {
       recordTikoraLiveDiagnostic('auth_verified', diagnosticContext, { stage: diagnosticStage })
       const me: Creator = {
         id: liveUser.id,
-        name: liveUser.user_metadata?.display_name ?? profileDisplayName,
-        handle: '@' + (liveUser.user_metadata?.username ?? profileUsername),
+        name: profileDisplayName || liveUser.user_metadata?.display_name || liveUser.user_metadata?.full_name || 'Tikora user',
+        handle: '@' + (profileUsername || liveUser.user_metadata?.username || ''),
         initials: (liveUser.user_metadata?.display_name ?? profileDisplayName).split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0,2).toUpperCase() || 'YO',
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
         followers: '—',
@@ -7103,8 +7112,8 @@ function App() {
           {backendLiveRooms.length ? (
             <div className="live-grid">
               {backendLiveRooms.map((item, index) => (
-                <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
-                  <div className={'live-directory-art live-art-' + (index % 4)}>
+                <button className="live-directory-card" key={item.id} onClick={() => setLiveRoomPreview(item)} aria-label={'Preview LIVE room: ' + item.title + ' hosted by ' + item.host.name}>
+                  <div className={'live-directory-art live-art-' + (index % 4)} style={item.host.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(5,8,18,.08),rgba(5,8,18,.82)),url(' + item.host.coverUrl + ')', backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
                     <Avatar initials={item.host.initials} color={item.host.color} size="xl" live userId={item.host.id} />
                     <span className="live-tag"><i /> LIVE</span>
                     <span className="live-art-title">{item.title}</span>
@@ -7121,6 +7130,25 @@ function App() {
             </div>
           )}
         </section>
+        {liveRoomPreview && (
+          <div className="live-preview-backdrop" role="dialog" aria-modal="true" aria-labelledby="live-preview-title" onClick={(event) => { if (event.target === event.currentTarget) setLiveRoomPreview(null) }}>
+            <section className="live-preview-panel">
+              <div className="live-preview-art" style={liveRoomPreview.host.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(5,8,18,.08),rgba(5,8,18,.86)),url("' + liveRoomPreview.host.coverUrl.replace(/"/g, '%22') + '")' } : undefined}>
+                <span className="live-tag"><i /> LIVE NOW</span>
+                <span className="live-preview-room-title">{liveRoomPreview.title}</span>
+              </div>
+              <div className="live-preview-details">
+                <Avatar initials={liveRoomPreview.host.initials} color={liveRoomPreview.host.color} size="large" userId={liveRoomPreview.host.id} />
+                <div><strong id="live-preview-title">{liveRoomPreview.host.name}</strong><span>{liveRoomPreview.host.handle} · {liveRoomPreview.mode}</span></div>
+              </div>
+              <p className="live-preview-note">Preview only. You have not entered this room, joined its participant list, or activated your microphone or camera.</p>
+              <div className="live-preview-actions">
+                <button className="button button-secondary" type="button" onClick={() => setLiveRoomPreview(null)}>Stay outside</button>
+                <button className="button button-primary" type="button" onClick={() => { const room = liveRoomPreview; if (!room) return; setLiveRoomPreview(null); void joinBackendLiveRoom(room) }}>Enter LIVE room</button>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
     )
   }
@@ -8002,7 +8030,7 @@ function App() {
         </nav>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
-          <div><strong>{session?.user.user_metadata?.display_name ?? profileDisplayName}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
+          <div><strong>{profileDisplayName || session?.user.user_metadata?.display_name || session?.user.user_metadata?.full_name || 'Tikora user'}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
           <button className="icon-button ghost-button" aria-label="Account options" onClick={openOwnProfile}><TikoraIcon3D name="more" size={19} /></button>
         </div>
       </aside>
@@ -8026,7 +8054,7 @@ function App() {
             <>
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
-          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />}
           {screen === 'gamewave' && <TikoraGameWaveFeature
             onClose={() => setScreen('home')}
             userId={session?.user.id ?? null}
@@ -8035,7 +8063,7 @@ function App() {
             avatarUrl={profileAvatarUrl || null}
             coverUrl={profileCoverUrl || null}
           />}
-          {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
+          {screen === 'academy' && <TikoraAcademyFeature session={session} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}

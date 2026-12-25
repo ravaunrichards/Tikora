@@ -4250,3 +4250,16 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     min-height: 39px;
   }
 }
+
+
+/* Public LIVE room preview: browsing never joins the room or activates devices. */
+.live-preview-backdrop{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:18px;background:rgba(2,5,14,.78);backdrop-filter:blur(10px)}
+.live-preview-panel{width:min(560px,100%);overflow:hidden;border:1px solid var(--panel-border);border-radius:24px;background:var(--panel);color:var(--white);box-shadow:0 28px 90px rgba(0,0,0,.48)}
+.live-preview-art{min-height:250px;display:flex;flex-direction:column;justify-content:space-between;padding:18px;background:linear-gradient(135deg,#1e3355,#6a3d78)}
+.live-preview-room-title{max-width:90%;font-size:clamp(22px,4vw,32px);font-weight:850;line-height:1.1;text-shadow:0 3px 18px rgba(0,0,0,.5)}
+.live-preview-details{display:flex;align-items:center;gap:12px;padding:18px 20px 8px}
+.live-preview-details>div{display:grid;gap:4px;min-width:0}
+.live-preview-details span{color:var(--muted);font-size:13px}
+.live-preview-note{margin:8px 20px 18px;color:var(--muted);font-size:13px;line-height:1.5}
+.live-preview-actions{display:flex;justify-content:flex-end;gap:10px;padding:0 20px 20px}
+@media(max-width:560px){.live-preview-actions{display:grid;grid-template-columns:1fr}.live-preview-actions button{width:100%}.live-preview-art{min-height:210px}}

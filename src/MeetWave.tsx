@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Room, RoomEvent, Track, type Participant } from 'livekit-client'
 import { supabase } from './lib/supabase'
 import { tikoraApi } from './lib/api'
+import { ProfileAvatar } from './ProfileAvatar'
 import './meetwave.css'
 
 type Meeting = {
@@ -56,13 +57,15 @@ function ParticipantTile({ participant, local }: { participant: Participant; loc
     <article className="meetwave-participant-tile">
       {video && <video ref={videoRef} autoPlay playsInline muted={local} className="meetwave-video" />}
       <audio ref={audioRef} autoPlay />
-      {!video && <div className="meetwave-avatar">{label.slice(0, 1).toUpperCase()}</div>}
+      {!video && <div className="meetwave-avatar"><ProfileAvatar name={label} userId={participant.identity} className="meetwave-avatar-image" fallbackClassName="meetwave-avatar-fallback" /></div>}
       <span className="meetwave-participant-name">{label}{local ? ' · You' : ''}</span>
     </article>
   )
 }
 
-export default function MeetWave({ onClose }: { onClose: () => void }) {
+type CanonicalProfile = { userId: string | null; displayName: string; username: string; avatarUrl: string; coverUrl: string; bio: string };
+
+export default function MeetWave({ onClose, canonicalProfile }: { onClose: () => void; canonicalProfile: CanonicalProfile }) {
   const [meetings, setMeetings] = useState<Meeting[]>([])
   const [meetingSearch, setMeetingSearch] = useState('')
   const [meetingStatus, setMeetingStatus] = useState<'all' | 'scheduled' | 'active' | 'ended' | 'cancelled'>('all')
@@ -71,7 +74,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
   const [showHiddenMeetings, setShowHiddenMeetings] = useState(false)
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [role, setRole] = useState('')
-  const [displayName, setDisplayName] = useState('Tikora user')
+  const [displayName, setDisplayName] = useState(canonicalProfile.displayName || 'Tikora user')
   const [title, setTitle] = useState('Quick meeting')
   const [visibility, setVisibility] = useState<'private' | 'unlisted'>('unlisted')
   const [scheduleAt, setScheduleAt] = useState('')
@@ -204,7 +207,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
         const { data, error: authError } = await supabase.auth.getUser()
         if (authError) throw authError
         const user = data.user
-        const name = user?.user_metadata?.display_name || user?.user_metadata?.full_name || user?.user_metadata?.username || 'Tikora user'
+        const name = canonicalProfile.displayName || user?.user_metadata?.display_name || user?.user_metadata?.full_name || user?.user_metadata?.username || 'Tikora user'
         if (active) setDisplayName(String(name).slice(0, 120))
         await loadMeetings()
       } catch (err) {
@@ -212,7 +215,7 @@ export default function MeetWave({ onClose }: { onClose: () => void }) {
       }
     })()
     return () => { active = false }
-  }, [loadMeetings])
+  }, [loadMeetings, canonicalProfile.displayName])
 
   useEffect(() => {
     if (!meeting || waitingForAdmission) return
