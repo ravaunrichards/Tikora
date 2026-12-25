@@ -175,6 +175,15 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
+  if not (
+    exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin')
+    or exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'admin')
+    or exists (select 1 from public.tikora_admin_portal_memberships m where m.user_id = auth.uid() and m.is_active)
+    or exists (select 1 from public.tikora_admin_role_assignments a where a.user_id = auth.uid() and a.revoked_at is null and (a.expires_at is null or a.expires_at > now()))
+  ) then
+    raise exception 'Administrator or approved organization membership required' using errcode = '42501';
+  end if;
+
   if public.tikora_admin_portal_is_owner() then
     return jsonb_build_object(
       'user_id',v_user,
@@ -224,7 +233,7 @@ declare
   v_id uuid;
   v_name text := trim(coalesce(p_name,''));
 begin
-  if not public.tikora_admin_portal_is_owner() then
+  if not public.tikora_admin_portal_is_owner() or not exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin') then
     raise exception 'Owner authorization required' using errcode = '42501';
   end if;
   if char_length(v_name) < 2 or char_length(v_name) > 100 then
@@ -247,7 +256,7 @@ set search_path = ''
 set row_security = off
 as $$
 begin
-  if not public.tikora_admin_portal_is_owner() then
+  if not public.tikora_admin_portal_is_owner() or not exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin') then
     raise exception 'Owner authorization required' using errcode = '42501';
   end if;
   return coalesce((
@@ -269,7 +278,7 @@ set search_path = ''
 set row_security = off
 as $$
 begin
-  if not public.tikora_admin_portal_is_owner() then
+  if not public.tikora_admin_portal_is_owner() or not exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin') then
     raise exception 'Owner authorization required' using errcode = '42501';
   end if;
   return coalesce((
@@ -301,7 +310,7 @@ declare
   v_permissions text[] := coalesce(p_permissions,'{}'::text[]);
   v_action text;
 begin
-  if not public.tikora_admin_portal_is_owner() then
+  if not public.tikora_admin_portal_is_owner() or not exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin') then
     raise exception 'Owner authorization required' using errcode = '42501';
   end if;
   if not exists(select 1 from public.tikora_admin_portal_organizations o where o.id=p_organization_id) then
