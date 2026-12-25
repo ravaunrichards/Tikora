@@ -13,6 +13,7 @@ import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import io.livekit.android.ConnectOptions
 import io.livekit.android.LiveKit
+import io.livekit.android.events.RoomEvent
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collect
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -107,6 +109,13 @@ class GameWaveCapturePlugin : Plugin() {
                 connectedRoom.connect(credentials.first, credentials.second, ConnectOptions(autoSubscribe = false))
                 captureRoom = connectedRoom
                 captureStarting = false
+                scope.launch {
+                    connectedRoom.events.collect { event ->
+                        if (event is RoomEvent.Disconnected && captureRoom === connectedRoom && !stopping) {
+                            stopCaptureSession(notifyListeners = true)
+                        }
+                    }
+                }
 
                 val params = ScreenCaptureParams(
                     mediaProjectionPermissionResultData = permissionData,
