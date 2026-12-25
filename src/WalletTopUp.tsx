@@ -608,20 +608,15 @@ export default function WalletTopUp({
                 </section>}
                 {!nativeStoreBillingRequired && effectivePaymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
-                  {cardFieldsError ? (
-                    <p className="wallet-payment-error" role="status">{cardFieldsError}</p>
-                  ) : (
-                    <>
-                      <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
-                      <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
-                      <div className="wallet-card-field-row">
-                        <div><label htmlFor="tikora-card-expiry">Expiry date</label><div id="tikora-card-expiry" className="wallet-hosted-field" /></div>
-                        <div><label htmlFor="tikora-card-cvv">Security code</label><div id="tikora-card-cvv" className="wallet-hosted-field" /></div>
-                      </div>
-                      {!cardFieldsReady && <p className="wallet-payment-status" role="status">Loading secure card form…</p>}
-                      <p className="wallet-card-privacy">By paying with your card, you acknowledge that your payment data will be processed by PayPal under the <a href="https://www.paypal.com/us/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">PayPal Privacy Statement</a>.</p>
-                    </>
-                  )}
+                  <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
+                  <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
+                  <div className="wallet-card-field-row">
+                    <div><label htmlFor="tikora-card-expiry">Expiry date</label><div id="tikora-card-expiry" className="wallet-hosted-field" /></div>
+                    <div><label htmlFor="tikora-card-cvv">Security code</label><div id="tikora-card-cvv" className="wallet-hosted-field" /></div>
+                  </div>
+                  {!cardFieldsReady && !cardFieldsError && <p className="wallet-payment-status" role="status">Loading secure card form…</p>}
+                  {cardFieldsError && <p className="wallet-payment-error" role="status">{cardFieldsError} The card form remains visible; use PayPal checkout above if direct card processing is temporarily unavailable.</p>}
+                  <p className="wallet-card-privacy">By paying with your card, you acknowledge that your payment data will be processed by PayPal under the <a href="https://www.paypal.com/us/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">PayPal Privacy Statement</a>.</p>
                   <button className="button button-primary full-button wallet-pay-button" type="button" onClick={async () => {
                     if (!cardFieldsRef.current || !cardFieldsReady || checkoutBusy) return;
                     setCheckoutBusy(true); setCheckoutMessage('Preparing secure card payment…'); setCheckoutError(false);
