@@ -52,6 +52,15 @@ export function findTikoraLiveRemoteParticipant(room: Room, userId: string) {
     ?? null
 }
 
+export function findTikoraLiveRemoteParticipantBySource(room: Room, userId: string, source: Track.Source) {
+  return [...room.remoteParticipants.values()].find((participant) =>
+    getTikoraLiveParticipantUserId(participant) === userId &&
+    [...participant.videoTrackPublications.values()].some((publication) =>
+      !publication.isMuted && publication.source === source && publication.track?.kind === Track.Kind.Video
+    )
+  ) ?? null
+}
+
 export function normalizeTikoraLiveKitUrl(value: string): string {
   let endpoint: URL
   try {
