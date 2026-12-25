@@ -6,11 +6,14 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const host = read("../src/App.tsx");
 const feature = read("../src/GameWaveFeature.tsx");
 const workspace = read("../src/gamewave/App.tsx");
+const iconLibrary = read("../src/TikoraIcon3D.tsx");
 
 test("GameWave is a permanent registered TIKORA destination", () => {
   assert.match(host, /type Screen\s*=.*'gamewave'/);
   assert.match(host, /registeredScreens: readonly Screen\[\]/);
   assert.match(host, /\{ id: 'gamewave', icon: 'gamewave', label: 'GameWave' \}/);
+  assert.match(iconLibrary, /name: 'gamewave', label: 'GameWave', category: 'Gaming'/);
+  assert.match(iconLibrary, /gamewave: <><path/);
   assert.match(host, /screen === 'gamewave' && \\(gameWaveControl\\.maintenance_mode/);
 });
 
