@@ -1097,6 +1097,7 @@ function App() {
       : gameWaveLayoutPreset === 'Broadcast' ? 'Spotlight'
         : gameWaveLayoutPreset === 'Multiplayer' ? 'Fixed Grid' : layout
   const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
+  const [liveRoomPreview, setLiveRoomPreview] = useState<BackendLiveRoom | null>(null)
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
   const [muted, setMuted] = useState(false)
@@ -2593,7 +2594,7 @@ function App() {
         }
         const hostIds = [...new Set(rooms.map((room: { host_id: string }) => room.host_id))]
         const { data: profiles, error: profileError } = await apiClient.from('profiles')
-          .select('id, username, display_name, avatar_url')
+          .select('id, username, display_name, avatar_url, cover_url, cover_path')
           .in('id', hostIds)
         if (cancelled) return
         if (profileError) {
@@ -7103,8 +7104,8 @@ function App() {
           {backendLiveRooms.length ? (
             <div className="live-grid">
               {backendLiveRooms.map((item, index) => (
-                <button className="live-directory-card" key={item.id} onClick={() => void joinBackendLiveRoom(item)}>
-                  <div className={'live-directory-art live-art-' + (index % 4)}>
+                <button className="live-directory-card" key={item.id} onClick={() => setLiveRoomPreview(item)} aria-label={'Preview LIVE room: ' + item.title + ' hosted by ' + item.host.name}>
+                  <div className={'live-directory-art live-art-' + (index % 4)} style={item.host.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(5,8,18,.08),rgba(5,8,18,.82)),url(\"' + item.host.coverUrl.replace(/\"/g, '%22') + '\")', backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
                     <Avatar initials={item.host.initials} color={item.host.color} size="xl" live userId={item.host.id} />
                     <span className="live-tag"><i /> LIVE</span>
                     <span className="live-art-title">{item.title}</span>
@@ -7121,6 +7122,25 @@ function App() {
             </div>
           )}
         </section>
+        {liveRoomPreview && (
+          <div className="live-preview-backdrop" role="dialog" aria-modal="true" aria-labelledby="live-preview-title" onClick={(event) => { if (event.target === event.currentTarget) setLiveRoomPreview(null) }}>
+            <section className="live-preview-panel">
+              <div className="live-preview-art" style={liveRoomPreview.host.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(5,8,18,.08),rgba(5,8,18,.86)),url("' + liveRoomPreview.host.coverUrl.replace(/"/g, '%22') + '")' } : undefined}>
+                <span className="live-tag"><i /> LIVE NOW</span>
+                <span className="live-preview-room-title">{liveRoomPreview.title}</span>
+              </div>
+              <div className="live-preview-details">
+                <Avatar initials={liveRoomPreview.host.initials} color={liveRoomPreview.host.color} size="lg" userId={liveRoomPreview.host.id} />
+                <div><strong id="live-preview-title">{liveRoomPreview.host.name}</strong><span>{liveRoomPreview.host.handle} · {liveRoomPreview.mode}</span></div>
+              </div>
+              <p className="live-preview-note">Preview only. You have not entered this room, joined its participant list, or activated your microphone or camera.</p>
+              <div className="live-preview-actions">
+                <button className="button button-secondary" type="button" onClick={() => setLiveRoomPreview(null)}>Stay outside</button>
+                <button className="button button-primary" type="button" onClick={() => { const room = liveRoomPreview; setLiveRoomPreview(null); void joinBackendLiveRoom(room) }}>Enter LIVE room</button>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
     )
   }
