@@ -103,7 +103,9 @@ Deno.serve(async (request: Request) => {
         course_title: course?.title ?? item.course_id,
         instructor_name: 'Academy instructor',
         is_enrolled: isAdmin || instructor || enrolled.has(item.course_id),
-        can_join: isAdmin || instructor || (enrolled.has(item.course_id) && item.status === 'live'),
+        can_join: platform.live_classes_enabled && (isAdmin || instructor || (enrolled.has(item.course_id) && item.status === 'live')),
+        live_classes_enabled: platform.live_classes_enabled,
+        enrollment_open: platform.enrollment_open && course?.enrollment_open === true,
         can_enroll: !enrolled.has(item.course_id) && platform.enrollment_open && course?.is_published === true && course?.enrollment_open === true,
         show_name_in_class: prefs?.show_name_in_class !== false,
       }
