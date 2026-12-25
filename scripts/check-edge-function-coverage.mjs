@@ -25,6 +25,8 @@ assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
 const expectedJwt = {
   'audio-asset-access': true,
   'audio-catalog-api': true,
+  'gamewave-state': true,
+  'gamewave-broadcast': true,
   'phase8-evidence-review': false,
   'cleanup-expired-stories': false,
   'cleanup-stale-live-rooms': false,
