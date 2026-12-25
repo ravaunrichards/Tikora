@@ -3,8 +3,8 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {makeServer}=require("./server");
 
-async function withServer(env,run,role=env.SERVICE_ROLE||"api-gateway"){
- const server=makeServer({env:{...process.env,...env,PORT:"0"},role,serviceName:env.SERVICE_NAME||"tikora-webhook-test"});
+async function withServer(env,run,role=env.SERVICE_ROLE||"api-gateway",fetchImpl=fetch){
+ const server=makeServer({env:{...process.env,...env,PORT:"0"},role,serviceName:env.SERVICE_NAME||"tikora-webhook-test",fetchImpl});
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  try{return await run("http://127.0.0.1:"+server.address().port);}
  finally{await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
@@ -87,4 +87,39 @@ test("gateway readiness requires its internal token as well as every upstream UR
    assert.ok(payload.missingConfiguration.includes("TIKORA_SHARED_SERVICE_TOKEN or TIKORA_SERVICE_TOKEN"));
   }
  },"api-gateway");
+});
+
+
+test("gateway platform status retries transient cold-start health failures",async()=>{
+ const env={TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token"};
+ for(const role of ["identity","social","live","messaging","media","commerce","notifications","moderation","admin"]){env[role.toUpperCase()+"_SERVICE_URL"]="https://"+role+".example.test";}
+ const calls=new Map();
+ const fetchImpl=async url=>{const key=String(url),count=(calls.get(key)||0)+1;calls.set(key,count);return new Response(JSON.stringify({status:count===1?"starting":"ok"}),{status:count===1?503:200});};
+ await withServer(env,async base=>{
+  const response=await fetch(base+"/v1/platform/status");
+  assert.equal(response.status,200);
+  const payload=await response.json();
+  assert.equal(payload.status,"healthy");
+  assert.equal(payload.healthyServices,9);
+  assert.equal(calls.size,9);
+  assert.ok([...calls.values()].every(count=>count===2));
+ },"api-gateway",fetchImpl);
+});
+
+test("gateway retries cold-start GETs but never retries non-idempotent writes",async()=>{
+ const env={TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",IDENTITY_SERVICE_URL:"https://identity.example.test"};
+ let getCalls=0,postCalls=0;
+ const fetchImpl=async(_url,init={})=>{
+  if(init.method==="POST"){postCalls++;return new Response(JSON.stringify({error:"warming"}),{status:503,headers:{"content-type":"application/json"}});}
+  getCalls++;return getCalls===1?new Response(JSON.stringify({error:"warming"}),{status:503}):new Response(JSON.stringify({ok:true}),{status:200,headers:{"content-type":"application/json"}});
+ };
+ await withServer(env,async base=>{
+  const read=await fetch(base+"/v1/identity/me");
+  assert.equal(read.status,200);
+  assert.deepEqual(await read.json(),{ok:true});
+  assert.equal(getCalls,2);
+  const write=await fetch(base+"/v1/identity/me",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+  assert.equal(write.status,503);
+  assert.equal(postCalls,1);
+ },"api-gateway",fetchImpl);
 });
