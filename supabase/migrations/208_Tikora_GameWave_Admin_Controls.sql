@@ -1,4 +1,4 @@
--- TIKORA global migration 205: GameWave Admin Centre controls
+-- TIKORA global migration 208: GameWave Admin Centre controls
 -- Native Supabase version: 20261225053100
 -- Persisted, administrator-managed availability and maintenance controls for GameWave.
 
