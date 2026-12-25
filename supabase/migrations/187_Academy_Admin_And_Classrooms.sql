@@ -61,6 +61,16 @@ values
   ('nc-forklifting-operations-level-2', 'Forklifting Operations — Level 2')
 on conflict (course_id) do update set title = excluded.title;
 
+create table if not exists public.academy_course_staff (
+  course_id text not null references public.academy_course_controls(course_id) on update cascade on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null default 'instructor' check (role in ('instructor')),
+  assigned_by uuid references auth.users(id) on delete set null,
+  assigned_at timestamptz not null default now(),
+  primary key(course_id,user_id)
+);
+create index if not exists academy_course_staff_user_idx on public.academy_course_staff(user_id,course_id);
+
 create table if not exists public.academy_class_sessions (
   id uuid primary key default gen_random_uuid(),
   course_id text not null references public.academy_course_controls(course_id) on update cascade,
@@ -114,11 +124,12 @@ create table if not exists public.academy_user_preferences (
 alter table public.academy_platform_settings enable row level security;
 alter table public.academy_course_controls enable row level security;
 alter table public.academy_class_sessions enable row level security;
+alter table public.academy_course_staff enable row level security;
 alter table public.academy_course_enrollments enable row level security;
 alter table public.academy_class_enrollments enable row level security;
 alter table public.academy_user_preferences enable row level security;
 revoke all on public.academy_platform_settings, public.academy_course_controls,
-  public.academy_class_sessions, public.academy_course_enrollments,
+  public.academy_class_sessions, public.academy_course_staff, public.academy_course_enrollments,
   public.academy_class_enrollments, public.academy_user_preferences from anon, authenticated;
 
 create or replace function public.admin_get_academy_control_state()
@@ -134,6 +145,7 @@ begin
   return jsonb_build_object(
     'settings', (select to_jsonb(s) - 'singleton' from public.academy_platform_settings s where s.singleton = true),
     'courses', coalesce((select jsonb_agg(to_jsonb(c) order by c.title) from public.academy_course_controls c), '[]'::jsonb),
+    'instructors', coalesce((select jsonb_agg(jsonb_build_object('course_id',st.course_id,'course_title',c.title,'user_id',st.user_id,'email',u.email,'username',p.username,'display_name',p.display_name) order by c.title,coalesce(p.display_name,p.username,u.email)) from public.academy_course_staff st join public.academy_course_controls c on c.course_id=st.course_id join auth.users u on u.id=st.user_id left join public.profiles p on p.id=st.user_id), '[]'::jsonb),
     'sessions', coalesce((select jsonb_agg(to_jsonb(v) order by v.starts_at desc) from (
       select s.id,s.course_id,c.title as course_title,s.title,s.description,s.instructor_id,
              s.starts_at,s.ends_at,s.room_name,s.status,s.created_at
@@ -203,12 +215,46 @@ begin
 end;
 $$;
 
+create or replace function public.admin_assign_academy_instructor_by_email(
+  p_course_id text,
+  p_email text,
+  p_active boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $
+declare target_id uuid; result jsonb;
+begin
+  perform public.require_tikora_admin();
+  select id into target_id from auth.users where lower(email)=lower(btrim(p_email)) limit 1;
+  if target_id is null then raise exception 'No TIKORA account matches that email address' using errcode='P0002'; end if;
+  if not exists(select 1 from public.academy_course_controls where course_id=p_course_id and is_published=true) then
+    raise exception 'Published Academy course not found' using errcode='22023';
+  end if;
+  if p_active then
+    insert into public.academy_course_staff(course_id,user_id,role,assigned_by)
+    values(p_course_id,target_id,'instructor',auth.uid())
+    on conflict(course_id,user_id) do update set assigned_by=auth.uid(),assigned_at=now();
+  else
+    delete from public.academy_course_staff where course_id=p_course_id and user_id=target_id;
+  end if;
+  result := jsonb_build_object('course_id',p_course_id,'user_id',target_id,'active',p_active);
+  insert into public.tikora_admin_audit_log(actor_user_id,action,target_user_id,details)
+  values(auth.uid(),'academy.instructor.assignment.updated',target_id,result);
+  return result;
+end;
+$;
+
 create or replace function public.admin_create_academy_class_session(
   p_course_id text,
   p_title text,
   p_description text,
   p_starts_at timestamptz,
-  p_ends_at timestamptz
+  p_ends_at timestamptz,
+  p_instructor_id uuid default null
 )
 returns jsonb
 language plpgsql
@@ -216,7 +262,7 @@ security definer
 set search_path = ''
 set row_security = off
 as $$
-declare new_id uuid; result jsonb;
+declare new_id uuid; result jsonb; chosen_instructor uuid;
 begin
   perform public.require_tikora_admin();
   if p_starts_at <= now() - interval '5 minutes' or p_ends_at <= p_starts_at
@@ -230,11 +276,15 @@ begin
   if not exists(select 1 from public.academy_course_controls where course_id=p_course_id and is_published=true) then
     raise exception 'Course is not published or does not exist' using errcode='22023';
   end if;
+  chosen_instructor := coalesce(p_instructor_id,auth.uid());
+  if chosen_instructor <> auth.uid() and not exists(select 1 from public.academy_course_staff where course_id=p_course_id and user_id=chosen_instructor and role='instructor') then
+    raise exception 'Selected instructor is not assigned to this course' using errcode='42501';
+  end if;
   new_id := gen_random_uuid();
   insert into public.academy_class_sessions(id,course_id,title,description,instructor_id,starts_at,ends_at,room_name)
-  values(new_id,p_course_id,btrim(p_title),coalesce(p_description,''),auth.uid(),p_starts_at,p_ends_at,'academy-'||replace(new_id::text,'-',''));
+  values(new_id,p_course_id,btrim(p_title),coalesce(p_description,''),chosen_instructor,p_starts_at,p_ends_at,'academy-'||replace(new_id::text,'-',''));
   insert into public.academy_class_enrollments(session_id,user_id,role)
-  values(new_id,auth.uid(),'instructor');
+  values(new_id,chosen_instructor,'instructor');
   select to_jsonb(s) into result from public.academy_class_sessions s where s.id=new_id;
   insert into public.tikora_admin_audit_log(actor_user_id, action, target_record_id, details)
   values(auth.uid(),'academy.class.session.created',new_id,result);
@@ -263,12 +313,14 @@ $$;
 revoke all on function public.admin_get_academy_control_state() from public,anon;
 revoke all on function public.admin_update_academy_controls(boolean,boolean,boolean,boolean) from public,anon;
 revoke all on function public.admin_upsert_academy_course_control(text,text,boolean,boolean) from public,anon;
-revoke all on function public.admin_create_academy_class_session(text,text,text,timestamptz,timestamptz) from public,anon;
+revoke all on function public.admin_assign_academy_instructor_by_email(text,text,boolean) from public,anon;
+revoke all on function public.admin_create_academy_class_session(text,text,text,timestamptz,timestamptz,uuid) from public,anon;
 revoke all on function public.admin_cancel_academy_class_session(uuid) from public,anon;
 grant execute on function public.admin_get_academy_control_state() to authenticated;
 grant execute on function public.admin_update_academy_controls(boolean,boolean,boolean,boolean) to authenticated;
 grant execute on function public.admin_upsert_academy_course_control(text,text,boolean,boolean) to authenticated;
-grant execute on function public.admin_create_academy_class_session(text,text,text,timestamptz,timestamptz) to authenticated;
+grant execute on function public.admin_assign_academy_instructor_by_email(text,text,boolean) to authenticated;
+grant execute on function public.admin_create_academy_class_session(text,text,text,timestamptz,timestamptz,uuid) to authenticated;
 grant execute on function public.admin_cancel_academy_class_session(uuid) to authenticated;
 
 comment on table public.academy_platform_settings is 'TIKORA Admin Centre controls for the independently deployed Tikora Academy feature.';
