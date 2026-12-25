@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver, profileRevision, academyHost, meetWave] = await Promise.all([
+const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver, profileRevision, academyHost, meetWave, appStyles] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/data.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8'),
@@ -13,6 +13,7 @@ const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stori
   readFile(new URL('../src/lib/profile-revision.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/TikoraAcademyFeature.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/MeetWave.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles.css', import.meta.url), 'utf8'),
 ])
 
 // Reference screenshots guide the profile presentation; they must never become live account identities.
@@ -94,6 +95,11 @@ assert.match(app, /name: profileDisplayName \|\| liveUser\.user_metadata\?\.disp
 assert.match(app, /handle: '@' \+ \(profileUsername \|\| liveUser\.user_metadata\?\.username/, 'LIVE creator identity must prefer the canonical profile username')
 assert.match(meetWave, /<ProfileAvatar name=\{label\} userId=\{participant\.identity\}/, 'MeetWave participant tiles must resolve the same canonical avatar by user ID')
 assert.match(meetWave, /canonicalProfile\.displayName \|\| user\?\.user_metadata/, 'MeetWave must prefer canonical TIKORA profile names over auth metadata')
+
+assert.match(app, /setLiveRoomPreview\(item\)/, 'Public LIVE cards must open an outside-room preview instead of immediately joining')
+assert.match(app, /Preview only\\. You have not entered this room/, 'Outside-room preview must clearly preserve non-participant state')
+assert.match(app, /liveRoomPreview\\.host\\.coverUrl/, 'LIVE preview must use the canonical creator cover image when available')
+assert.match(appStyles, /\\.live-preview-backdrop/, 'Outside-room preview must have a responsive overlay presentation')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
 
