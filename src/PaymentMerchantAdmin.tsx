@@ -74,7 +74,6 @@ const merchantDirectory: DirectoryMerchant[] = [
   { id: 'razorpay', name: 'Razorpay', category: 'India-focused payment platform', region: 'Selected markets', note: 'India merchant eligibility generally required.' },
   { id: 'cashfree', name: 'Cashfree Payments', category: 'India-focused payment platform', region: 'Selected markets', note: 'India merchant eligibility generally required.' },
   { id: 'xendit', name: 'Xendit', category: 'Southeast Asia payments', region: 'Selected markets', note: 'Regional seller-country eligibility applies.' },
-  { id: '2c2p', name: '2C2P', category: 'APAC payment platform', region: 'Asia-Pacific focus', note: 'Country and merchant approval required.' },
   { id: 'payfast', name: 'Payfast by Network', category: 'South African payment platform', region: 'South Africa', note: 'South African merchant eligibility applies.' },
   { id: 'iyzico', name: 'iyzico', category: 'Turkey payment platform', region: 'Turkey and supported markets', note: 'Country eligibility applies.' },
   { id: 'paytrail', name: 'Paytrail', category: 'Nordic payment platform', region: 'Finland / Nordics', note: 'Country eligibility applies.' },
