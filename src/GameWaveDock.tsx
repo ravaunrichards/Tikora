@@ -21,7 +21,7 @@ type GamepadSnapshot = { index: number; id: string; buttons: number; axes: numbe
 const DEFAULT_LAYOUT = 'Immersive'
 
 export default function GameWaveDock(props: GameWaveDockProps) {
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
   const [controllerMonitoring, setControllerMonitoring] = useSavedState('tikora.gamewave.controller-monitoring.v1', true)
   const [layout, setLayout] = useSavedState('tikora.gamewave.layout.v1', DEFAULT_LAYOUT)
   const [dockPosition, setDockPosition] = useSavedState<'bottom' | 'left' | 'right'>('tikora.gamewave.dock-position.v1', 'bottom')
