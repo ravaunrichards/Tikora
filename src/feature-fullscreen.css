@@ -1,10 +1,20 @@
-/* Full-page feature mode keeps Academy and MeetWave inside the TIKORA app
-   while giving each workspace the entire available viewport. */
+/* Academy and MeetWave behave as first-class, full-viewport pages inside TIKORA.
+   The feature view replaces the app chrome instead of being squeezed into the
+   normal dashboard content column. */
 .app-frame.tikora-feature-fullscreen {
-  width: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: block;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
   height: 100dvh;
-  min-height: 100dvh;
+  min-height: 0;
   overflow: hidden;
+  isolation: isolate;
+  background: var(--tk-app-background, #090b18);
 }
 .app-frame.tikora-feature-fullscreen > .sidebar,
 .app-frame.tikora-feature-fullscreen > .app-main > .topbar,
@@ -12,39 +22,64 @@
   display: none !important;
 }
 .app-frame.tikora-feature-fullscreen > .app-main {
+  display: block;
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 100dvh;
+  height: 100%;
   min-height: 0;
+  margin: 0;
+  padding: 0;
 }
 .app-frame.tikora-feature-fullscreen .main-content {
+  display: block;
   box-sizing: border-box;
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: 100%;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
 }
 .app-frame.tikora-feature-fullscreen .meetwave-shell {
   box-sizing: border-box;
   width: 100%;
   max-width: none;
-  min-height: 100dvh;
+  min-height: 100%;
   margin: 0;
   padding: clamp(14px, 2.5vw, 32px);
 }
 .app-frame.tikora-feature-fullscreen .tikora-academy-feature {
-  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+}
+.app-frame.tikora-feature-fullscreen .tikora-academy-feature iframe {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: calc(100% - 72px);
+  min-height: 0;
+  border: 0;
 }
 .tikora-academy-fullscreen-header {
   box-sizing: border-box;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   min-height: 72px;
-  padding: 12px clamp(16px, 3vw, 32px);
+  padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--tk-border-subtle, rgba(255,255,255,.12));
   background: var(--tk-surface-raised, #111827);
   color: var(--tk-text-primary, #fff);
@@ -65,5 +100,11 @@
 }
 @media (max-width: 560px) {
   .app-frame.tikora-feature-fullscreen .meetwave-shell { padding: 12px; }
-  .tikora-academy-fullscreen-header { min-height: 64px; }
+  .tikora-academy-fullscreen-header {
+    min-height: 64px;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .app-frame.tikora-feature-fullscreen .tikora-academy-feature iframe {
+    height: calc(100% - 64px);
+  }
 }
