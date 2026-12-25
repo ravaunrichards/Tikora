@@ -165,17 +165,21 @@ Deno.serve(async (request: Request) => {
 
   if (action === 'hide_all_meetings' || action === 'restore_all_meetings') {
     if (action === 'hide_all_meetings') {
-      const { data: accessible, error: accessError } = await admin.from('mw_meeting_access')
-        .select('meeting_id').eq('user_subject',userId).limit(1000)
-      if (accessError) return json({ error:'Could not load your meeting memberships.' },500)
-      const ids = [...new Set((accessible ?? []).map(row => String(row.meeting_id)))]
-      if (!ids.length) return json({ success:true, hiddenCount:0 })
-      const { error } = await admin.from('mw_meeting_list_state').upsert(
-        ids.map(meeting_id => ({ user_subject:userId, meeting_id, hidden_at:new Date().toISOString() })),
-        { onConflict:'user_subject,meeting_id' },
-      )
-      if (error) return json({ error:'Could not clear your meeting list.' },500)
-      return json({ success:true, hiddenCount:ids.length })
+      let hiddenCount = 0
+      for (let offset = 0; ; offset += 1000) {
+        const { data: accessible, error: accessError } = await admin.from('mw_meeting_access')
+          .select('meeting_id').eq('user_subject',userId).order('meeting_id').range(offset,offset + 999)
+        if (accessError) return json({ error:'Could not load your meeting memberships.' },500)
+        if (!accessible?.length) break
+        const { error } = await admin.from('mw_meeting_list_state').upsert(
+          accessible.map(row => ({ user_subject:userId, meeting_id:String(row.meeting_id), hidden_at:new Date().toISOString() })),
+          { onConflict:'user_subject,meeting_id' },
+        )
+        if (error) return json({ error:'Could not clear your meeting list.' },500)
+        hiddenCount += accessible.length
+        if (accessible.length < 1000) break
+      }
+      return json({ success:true, hiddenCount })
     }
     const { data, error } = await admin.from('mw_meeting_list_state').delete()
       .eq('user_subject',userId).select('meeting_id')
