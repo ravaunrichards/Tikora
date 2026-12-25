@@ -8,22 +8,22 @@ type GameWaveDockProps = {
   microphoneMuted: boolean
   cameraOff: boolean
   chatVisible: boolean
+  layoutPreset: string
   onToggleShare: () => void
   onToggleMicrophone: () => void
   onToggleCamera: () => void
   onToggleChat: () => void
   onOpenGuestLayout: () => void
+  onLayoutPresetChange: (layout: string) => void
   onOpenGuests: () => void
 }
 
 type GamepadSnapshot = { index: number; id: string; buttons: number; axes: number }
 
-const DEFAULT_LAYOUT = 'Immersive'
-
 export default function GameWaveDock(props: GameWaveDockProps) {
   const [expanded, setExpanded] = useState(false)
   const [controllerMonitoring, setControllerMonitoring] = useSavedState('tikora.gamewave.controller-monitoring.v1', true)
-  const [layout, setLayout] = useSavedState('tikora.gamewave.layout.v1', DEFAULT_LAYOUT)
+  const layout = props.layoutPreset
   const [dockPosition, setDockPosition] = useSavedState<'bottom' | 'left' | 'right'>('tikora.gamewave.dock-position.v1', 'bottom')
   const [gamepads, setGamepads] = useState<GamepadSnapshot[]>([])
   const [controllerError, setControllerError] = useState('')
@@ -93,7 +93,7 @@ export default function GameWaveDock(props: GameWaveDockProps) {
         <div className="gamewave-dock-section">
           <div className="gamewave-section-heading"><strong>Preferred layout preset</strong><small>Saved on this device</small></div>
           <div className="gamewave-layout-options" role="group" aria-label="GameWave layout preset">
-            {layoutOptions.map((option) => <button type="button" key={option} className={layout === option ? 'selected' : ''} onClick={() => setLayout(option)} aria-pressed={layout === option}>{option}</button>)}
+            {layoutOptions.map((option) => <button type="button" key={option} className={layout === option ? 'selected' : ''} onClick={() => props.onLayoutPresetChange(option)} aria-pressed={layout === option}>{option}</button>)}
           </div>
           <p className="gamewave-layout-note">This preference is saved on this device. Use Stage layout to apply the supported LIVE guest-stage arrangements.</p>
         </div>
