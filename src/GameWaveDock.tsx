@@ -108,8 +108,11 @@ export default function GameWaveDock(props: GameWaveDockProps) {
     const origin = dragOrigin.current
     if (!origin || origin.pointerId !== event.pointerId) return
     const dock = event.currentTarget.closest<HTMLElement>('.gamewave-dock')
-    const rect = dock?.getBoundingClientRect()
-    if (rect) setSavedDockCoordinates({ left: rect.left, top: rect.top })
+    if (dock) {
+      const left = Math.max(8, Math.min(window.innerWidth - dock.offsetWidth - 8, origin.left + event.clientX - origin.startX))
+      const top = Math.max(8, Math.min(window.innerHeight - dock.offsetHeight - 8, origin.top + event.clientY - origin.startY))
+      setSavedDockCoordinates({ left, top })
+    }
     dragOrigin.current = null
     setDragCoordinates(null)
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
@@ -119,6 +122,7 @@ export default function GameWaveDock(props: GameWaveDockProps) {
     setDragCoordinates(null)
   }
   const handleDockKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return
     const deltas: Record<string, [number, number]> = {
       ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
     }
