@@ -75,6 +75,7 @@ const settingsGradlePath = path.join(androidRoot, 'settings.gradle')
 let settingsGradle = await readFile(settingsGradlePath, 'utf8')
 if (!settingsGradle.includes('https://jitpack.io')) {
   const dependencyRepositories = `dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
