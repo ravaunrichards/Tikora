@@ -1162,6 +1162,12 @@
       "version": "20261225053356",
       "file": "189_Academy_Assessment_Challenges.sql",
       "gitBlobSha1": "745a325db712472b26dd555bea382bd1f6de8310"
+    },
+    {
+      "sequence": 190,
+      "version": "20261225070000",
+      "file": "190_MeetWave_Meeting_List_Management.sql",
+      "gitBlobSha1": "650d681a9419794a402642a1509240a5091836b7"
     }
   ]
 }
