@@ -13,6 +13,18 @@ const nativePlugin = fs.readFileSync('android-native/GameWaveCapturePlugin.kt', 
 const androidPreparation = fs.readFileSync('scripts/prepare-android.mjs', 'utf8')
 const androidWorkflow = fs.readFileSync('.github/workflows/android.yml', 'utf8')
 
+
+const gameLibraryPage = fs.readFileSync('public/gamewave/legacy/index.html', 'utf8')
+const gameLibraryScripts = ['game-center.js', 'game-center-plus.js', 'game-center-expansion.js', 'chcn-game-upgrade.js']
+for (const script of gameLibraryScripts) {
+  assert.match(gameLibraryPage, new RegExp(`<script src=\"${script}\"><\\/script>`), `GameWave library must load ${script}`)
+  assert.ok(fs.existsSync(`public/gamewave/legacy/${script}`), `GameWave library asset ${script} must exist`)
+  assert.ok(fs.statSync(`public/gamewave/legacy/${script}`).size > 0, `GameWave library asset ${script} must not be empty`)
+}
+assert.match(dock, /href=\"\\/gamewave\\/legacy\\/\"/, 'GameWave dock must open the canonical game library')
+assert.match(app, /id: 'gamewave-library'[\\s\\S]*label: 'GameWave'/, 'GameWave must be discoverable in the TIKORA navigation')
+assert.match(app, /src=\"\\/gamewave\\/legacy\\/\"/, 'GameWave library must render inside the TIKORA app shell')
+
 assert.match(app, /import GameWaveDock from '\.\/GameWaveDock'/, 'GameWave dock must be imported by the existing app')
 assert.match(app, /activeRoom\.mode === 'Mobile gaming' && activeRoom\.canPublish/, 'GameWave must be scoped to authorized gaming publishers')
 assert.match(app, /onToggleShare=\{\(\) => void toggleLiveScreenShare\(\)\}/, 'GameWave screen sharing must use the existing LiveKit screen-share path')
