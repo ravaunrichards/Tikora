@@ -1287,7 +1287,7 @@
     },
     {
       "sequence": 201,
-      "version": "20261225030200",
+      "version": "20261225040248",
       "file": "201_GameWave_Broadcast_Sessions.sql",
       "gitBlobSha1": "dfa2da17a85727f25e45d84e567537e4b6bcbdbb",
       "sourceRepository": "ravaunrichards/GameWave",
