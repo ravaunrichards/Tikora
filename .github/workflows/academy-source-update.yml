@@ -1,0 +1,37 @@
+name: Verify Academy source update
+
+on:
+  repository_dispatch:
+    types: [academy-source-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: academy-source-verification
+  cancel-in-progress: true
+
+jobs:
+  verify-academy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out TIKORA
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify latest standalone Academy is bundled and integrated
+        run: |
+          node scripts/bundle-academy.mjs
+          node scripts/check-academy-integration.mjs
+          npm run build
