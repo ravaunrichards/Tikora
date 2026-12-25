@@ -7138,7 +7138,7 @@ function App() {
                 <span className="live-preview-room-title">{liveRoomPreview.title}</span>
               </div>
               <div className="live-preview-details">
-                <Avatar initials={liveRoomPreview.host.initials} color={liveRoomPreview.host.color} size="lg" userId={liveRoomPreview.host.id} />
+                <Avatar initials={liveRoomPreview.host.initials} color={liveRoomPreview.host.color} size="large" userId={liveRoomPreview.host.id} />
                 <div><strong id="live-preview-title">{liveRoomPreview.host.name}</strong><span>{liveRoomPreview.host.handle} · {liveRoomPreview.mode}</span></div>
               </div>
               <p className="live-preview-note">Preview only. You have not entered this room, joined its participant list, or activated your microphone or camera.</p>
