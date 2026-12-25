@@ -28,7 +28,24 @@ type Props = {
 }
 
 function findVideoTrack(room: Room, identity: string, local: boolean, mode: string): Track | null {
-  const participant = local ? room.localParticipant : findTikoraLiveRemoteParticipant(room, identity)
+  const localScreenShare = local && mode === 'Mobile gaming'
+    ? [...room.localParticipant.videoTrackPublications.values()].find((publication) =>
+        !publication.isMuted && publication.source === Track.Source.ScreenShare && publication.track?.kind === Track.Kind.Video,
+      )
+    : null
+  const companion = local && mode === 'Mobile gaming' && !localScreenShare
+    ? findTikoraLiveRemoteParticipant(room, identity)
+    : null
+  const companionScreenShare = companion
+    ? [...companion.videoTrackPublications.values()].find((publication) =>
+        !publication.isMuted && publication.source === Track.Source.ScreenShare && publication.track?.kind === Track.Kind.Video,
+      )
+    : null
+  // Native Android publishes gameplay from a second LiveKit connection. The
+  // host's local stage must resolve that companion screen track as well.
+  const participant = local
+    ? (companionScreenShare?.track ? companion : room.localParticipant)
+    : findTikoraLiveRemoteParticipant(room, identity)
   if (!participant) return null
   const publications = [...participant.videoTrackPublications.values()].filter((publication) => !publication.isMuted)
   const screenShare = publications.find((item) => item.source === Track.Source.ScreenShare && item.track?.kind === Track.Kind.Video)
