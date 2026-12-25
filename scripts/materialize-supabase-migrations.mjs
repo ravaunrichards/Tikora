@@ -2,6 +2,18 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { relative, resolve, sep, join } from 'node:path'
 import { loadVerifiedMigrationSet, MIGRATION_DIRECTORY, REPOSITORY_ROOT, SUPABASE_ROOT } from './migration-manifest.mjs'
 
+// These versions are already recorded in the production Supabase migration
+// history but their original SQL files are absent from the canonical repository.
+// They are history-only sentinels: Supabase skips them because their versions
+// are already applied. Never use these entries for a fresh database bootstrap.
+export const REMOTE_APPLIED_MIGRATION_MARKERS = [
+  { version: '20261225071352', name: 'administrator_centre_premium_console' },
+  { version: '20261225071820', name: 'administrator_centre_admin_rpc_guard_alignment' },
+  { version: '20261225071854', name: 'administrator_centre_account_directory_pagination' },
+  { version: '20261225071945', name: 'administrator_centre_worker_approval_notifications' },
+  { version: '20261225072052', name: 'administrator_centre_action_request_audit_events' },
+]
+
 function readOutputArgument(args) {
   const index = args.indexOf('--out')
   if (index < 0 || !args[index + 1]) {
@@ -65,8 +77,26 @@ for (const entry of entries) {
   await writeFile(target, contents, { flag: 'wx' })
 }
 
-console.log('Materialized ' + entries.length + ' clean-numbered Tikora migrations into the Supabase CLI workdir.')
-console.log('Source folder: supabase/migrations/NNN_Name.sql')
-console.log('Generated CLI folder: ' + join(stagedMigrationDirectory, '<14-digit-version>_<NNN_Name>.sql'))
-console.log('The isolated CLI config enables migrations; the committed config leaves GitHub Branching migration processing disabled.')
+// Preserve already-applied production-only history entries so the Supabase CLI
+// can compare local and remote histories. These no-op sentinels are never
+// executed against production because their versions are already in history.
+// The pending canonical migration 190 remains a real SQL migration and is
+// applied by the release's --include-all push.
+let sentinelCount = 0
+for (const marker of REMOTE_APPLIED_MIGRATION_MARKERS) {
+  if (entries.some((entry) => entry.version === marker.version)) continue
+  const target = join(stagedMigrationDirectory, marker.version + '_' + marker.name + '.sql')
+  const contents = [
+    '-- History-only sentinel for a migration already recorded in production.',
+    '-- Original SQL is not present in the canonical repository; do not bootstrap from this marker.',
+    'select 1;',
+    '',
+  ].join('\n')
+  await writeFile(target, contents, { flag: 'wx' })
+  sentinelCount += 1
+}
+
+console.log('Materialized ' + entries.length + ' verified canonical Tikora migrations and ' + sentinelCount + ' production-history sentinels.')
+console.log('History-only sentinels are skipped by Supabase because their versions are already applied; they do not replace canonical SQL.')
+console.log('The pending out-of-order canonical migration 190 remains included for --include-all production application.')
 console.log('This staging directory is temporary; do not commit it.')
