@@ -28,7 +28,7 @@ assert.match(styles, /\.room-workspace\.is-gamewave-chat-hidden\{grid-template-c
 assert.match(livekit, /getDisplayMedia/, 'Screen capture support must be feature-detected')
 assert.match(livekit, /Track\.Source\.ScreenShare/, 'Account media-session resolution must prefer an active gameplay screen-share session')
 assert.match(livekit, /Supabase roster remains the/, 'Companion media sessions must not replace the canonical Supabase participant roster')
-assert.match(livekit, /Native Android gameplay capture is not enabled/, 'Unsupported native Android capture must not be reported as available')
+assert.match(livekit, /isNativeGameWaveCaptureAvailable\(\)/, 'Android gameplay capture must be routed through the native platform adapter')
 assert.match(livekitToken, /mediaSource\?: 'web' \| 'android_screen'/, 'LIVE token endpoint must explicitly type the native media source')
 assert.match(livekitToken, /mediaSource === 'android_screen' && body\.canPublish !== true/, 'Native capture tokens must require a publisher request')
 assert.match(livekitToken, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId, mediaSource \}\)/, 'Native media sessions must carry server-trusted canonical account metadata')
