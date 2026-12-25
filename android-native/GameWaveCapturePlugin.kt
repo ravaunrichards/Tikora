@@ -101,16 +101,17 @@ class GameWaveCapturePlugin : Plugin() {
                     )
                 }
 
-                newRoom = LiveKit.create(getContext().applicationContext)
-                newRoom.connect(credentials.first, credentials.second)
-                captureRoom = newRoom
+                val connectedRoom = LiveKit.create(getContext().applicationContext)
+                newRoom = connectedRoom
+                connectedRoom.connect(credentials.first, credentials.second)
+                captureRoom = connectedRoom
                 captureStarting = false
 
                 val params = ScreenCaptureParams(
                     mediaProjectionPermissionResultData = permissionData,
                     onStop = { handleProjectionStopped() },
                 )
-                val published = newRoom.localParticipant.setScreenShareEnabled(true, params)
+                val published = connectedRoom.localParticipant.setScreenShareEnabled(true, params)
                 if (!published) {
                     throw IOException("LiveKit did not publish the Android screen-share track.")
                 }
@@ -121,9 +122,9 @@ class GameWaveCapturePlugin : Plugin() {
             } catch (error: Exception) {
                 captureStarting = false
                 if (captureRoom === newRoom) captureRoom = null
-                if (newRoom != null) {
-                    runCatching { newRoom.localParticipant.setScreenShareEnabled(false) }
-                    newRoom.release()
+                newRoom?.let { failedRoom ->
+                    runCatching { failedRoom.localParticipant.setScreenShareEnabled(false) }
+                    failedRoom.release()
                 }
                 call.reject(error.message ?: "Unable to start native gameplay capture.", null, error)
             }
