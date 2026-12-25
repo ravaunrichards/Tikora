@@ -64,7 +64,7 @@ set row_security = off
 as $$
 begin
   perform public.require_tikora_admin();
-  if p_feature_key <> 'gamewave' or p_is_enabled is null or p_maintenance_mode is null then
+  if p_feature_key is distinct from 'gamewave' or p_is_enabled is null or p_maintenance_mode is null then
     raise exception 'Invalid feature control request' using errcode = '22023';
   end if;
 
