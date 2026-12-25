@@ -52,6 +52,10 @@
 **Not a release approval:** Android CI, browser behavior, physical-device capture, permission revocation, OS stop, room disconnect, multi-account roster collapse, and production readiness remain separate test gates.
 
 
-## Current stage-composition limitation
+## Current stage-composition behavior
 
-The existing `TikoraLiveVideoStage` resolves one preferred video track per roster participant. In Mobile gaming mode it prefers the screen-share track; it does not yet compose the same account's camera and gameplay screen as separate simultaneous tiles or a camera picture-in-picture overlay. GameWave's saved layout labels are preferences only until a real stage compositor applies them. This is a Phase 1 acceptance gap, not a capability to advertise as complete.
+- In Mobile gaming mode, the stage resolves gameplay screen-share and the same account's camera independently. The gameplay track is the main stage video; when the selected GameWave preset permits it and the camera is active, the camera appears as a picture-in-picture overlay.
+- The host's local preview resolves a native Android companion screen-share connection while retaining the camera from the existing web LIVE session.
+- Device-local GameWave presets now map to local stage presentation: Immersive → Full Screen, Picture-in-picture → Fluid Panel, Broadcast → Spotlight, Multiplayer → Fixed Grid, and Custom → the current room layout.
+- These presets alter the local stage presentation only; they do not write a new room layout or change other viewers' preferences. The existing Stage layout control switches to Custom and continues to use TIKORA's supported room guest-layout controls.
+- PIP remains conditional on an active camera track and gameplay screen-share track. It is not a server-side composited video feed.
