@@ -8,6 +8,7 @@ type StageParticipant = {
   initials: string
   role: string
   color: string
+  team?: 'a' | 'b'
 }
 
 type Props = {
@@ -235,6 +236,7 @@ export default function TikoraLiveVideoStage({
         initials: 'YO',
         role: localHostRole,
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
+        team: 'a',
       }
     : null
   // The host's own tile must not depend on the backend roster arriving first.
@@ -276,7 +278,30 @@ export default function TikoraLiveVideoStage({
           data-arrangement={resolvedArrangement}
           aria-label="Host and co-host video stage"
         >
-          {hostParticipants.map((participant) => (
+          {resolvedArrangement === 'Team 2v2' && hostParticipants.length === 4 ? (
+            <div className="tikora-live-team-composition">
+              {(['a','b'] as const).map((team) => {
+                const teamHosts = hostParticipants.filter((participant) => participant.team === team)
+                return (
+                  <div className={'team-stage-column team-stage-' + team} key={team}>
+                    <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamHosts.length} / 2 HOSTS</span></div>
+                    <div className="team-stage-hosts">
+                      {teamHosts.map((participant) => (
+                        <VideoTile
+                          key={participant.id}
+                          room={room}
+                          participant={participant}
+                          local={participant.id === resolvedLocalIdentity}
+                          mode={mode}
+                          gameWaveLayoutPreset={gameWaveLayoutPreset}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : hostParticipants.map((participant) => (
             <VideoTile
               key={participant.id}
               room={room}
