@@ -2,7 +2,7 @@
 
 **Tracking branch:** `feat/gamewave-premium-live-gaming-foundation`  
 **PR:** [#533](https://github.com/ravaunrichards/Tikora/pull/533)  
-**Latest completed CI:** `a7bbb663a36f4b96ed60589667870a0f9d9c265e` — build and Android delivery passed; responsive-browser smoke failed on three external reference-image requests (`net::ERR_BLOCKED_BY_ORB`). Later token-contract CI exposed one stale metadata assertion, fixed in `892e4ad`; CI for the native Android implementation is pending on the current branch head.  
+**Latest exact-head CI:** `e887fb21276f80caf04427924e9acdf0e3a560c1` — Tikora CI (including responsive UI browser smoke and GameWave contract checks), Android/website delivery, Audio Service Integration, and dependency freshness all completed successfully. Run IDs: `51697628857`, `51697628786`, `51697628809`, `51697628760`. This confirms automated CI only; browser/device runtime acceptance remains open.  
 **Latest architecture documentation commit before this checklist:** `d920a61f4bedd1a2149548e8609c689a2398f2bd`
 
 ## Status rules
@@ -48,7 +48,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 
 ## Phase 1 — Web GameWave control surface
 
-**Status: PARTIAL — browser dock and regression checks are implemented; current branch CI is pending after native Android integration. The earlier `a7bbb663` responsive-browser smoke failed on external reference-image ORB errors.**
+**Status: PARTIAL — browser dock and automated regression checks are implemented; exact-head CI now passes, including responsive UI browser smoke. Real browser behavior, accessibility/touch checks, state reconciliation after provider errors, layout compositor behavior, and LIVE/MeetWave regression verification remain outstanding.**
 
 - [x] Add compact-by-default GameWave dock.
 - [x] Wire microphone, camera and browser screen-share actions to existing LIVE controls.
@@ -58,7 +58,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Add GameWave contract check to CI.
 - [x] Repair stale guest-stage and guest-layout test assumptions.
 - [x] Verify prior CI run on `57e0a6f`: Tikora CI, Android/website delivery, Audio Service Integration, and dependency freshness passed.
-- [ ] Verify all CI workflows on the exact latest native implementation SHA; an earlier current-feature run failed on a stale token metadata assertion, corrected in `892e4ad`. The external reference-image browser smoke failure at `a7bbb663` also needs a fresh result.
+- [x] Verify all four CI workflows on exact latest implementation SHA `e887fb21276f80caf04427924e9acdf0e3a560c1`; all completed successfully, including responsive UI browser smoke. Run IDs are recorded above.
 - [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers.
 - [x] Update remote media-session resolution to prefer an active screen-share track for the matching account when multiple LiveKit connections exist; static GameWave contract assertion added. Runtime multi-session test remains outstanding.
 - [ ] Verify mic/camera/share state reflects provider state after errors and disconnects.
@@ -184,6 +184,7 @@ After every meaningful implementation step:
 6. Do not mark a phase PASS until every required item has evidence.
 7. Re-read this checklist before starting the next phase.
 
-| 2026-12-25 | `789a8af`–`069c471` | Native Android implementation | Added typed Capacitor bridge, Kotlin MediaProjection/LiveKit plugin, generated Android Gradle/manifest/MainActivity wiring, pinned LiveKit Android 2.32.0, route Android share/stop through the plugin, include native source in delivery artifact, and update the ADR. Latest exact-head CI and physical-device tests remain pending. |
+| 2026-12-25 | `789a8af`–`069c471` | Native Android implementation | Added typed Capacitor bridge, Kotlin MediaProjection/LiveKit plugin, generated Android Gradle/manifest/MainActivity wiring, pinned LiveKit Android 2.32.0, route Android share/stop through the plugin, include native source in delivery artifact, and update the ADR. Physical-device tests remain pending. |
+| 2026-12-25 | `e887fb21276f80caf04427924e9acdf0e3a560c1` | Exact-head CI PASS | Tikora CI incl. responsive browser smoke + GameWave contract checks (51697628857), Android/website delivery (51697628786), Audio Service Integration (51697628809), and dependency freshness (51697628760) all passed. Phase 1 remains PARTIAL because real browser/runtime, accessibility, provider-state, layout-composition, and full LIVE/MeetWave regression acceptance are not yet evidenced. |
 | 2026-12-25 | `62f45b0` | Phase 0 PASS | Completed platform capability and preference/RLS audit. Confirmed GameWave device-local preferences use existing localStorage; existing account_preferences and live_rooms settings patterns are documented; no new migration/table is needed for current controls. |
 
