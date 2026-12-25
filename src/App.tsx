@@ -234,7 +234,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
-  { id: 'gamewave-library', icon: 'gamewave', label: 'GameWave' },
+  { id: 'gamewave-library', icon: 'gaming', label: 'GameWave' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
