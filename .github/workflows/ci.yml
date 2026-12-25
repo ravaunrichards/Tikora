@@ -310,7 +310,7 @@ jobs:
 
       - name: Type-check all Supabase Edge Functions
         run: >-
-          deno check
+          deno check supabase/functions/academy-learning/index.ts
           supabase/functions/_shared/paypal.ts
           supabase/functions/_shared/livekit.ts
           supabase/functions/cleanup-expired-stories/index.ts

@@ -1150,6 +1150,18 @@
       "version": "20261224235959",
       "file": "187_Academy_Admin_And_Classrooms.sql",
       "gitBlobSha1": "cb89bc8ebe3da262c8e694ca022994360d152f12"
+    },
+    {
+      "sequence": 188,
+      "version": "20261225053256",
+      "file": "188_Academy_Learning_Management.sql",
+      "gitBlobSha1": "52a49cd030ca44a5c2cceff017eddddfe573ac84"
+    },
+    {
+      "sequence": 189,
+      "version": "20261225053356",
+      "file": "189_Academy_Assessment_Challenges.sql",
+      "gitBlobSha1": "745a325db712472b26dd555bea382bd1f6de8310"
     }
   ]
 }
