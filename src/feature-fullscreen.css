@@ -169,3 +169,5 @@
   overflow: hidden;
   background: #080b13;
 }
+
+.app-frame.tikora-feature-fullscreen-academy > .app-main > .main-content { overflow: hidden; }
