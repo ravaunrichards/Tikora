@@ -69,7 +69,7 @@ export default function AcademyAdmin() {
 
   async function saveCourse(course: Course, key: 'is_published' | 'enrollment_open', value: boolean) {
     if (!supabase) return
-    await run(() => supabase!.rpc('admin_upsert_academy_course_control', {
+    await run(() => (supabase as any).rpc('admin_upsert_academy_course_control', {
       p_course_id: course.course_id, p_title: course.title,
       p_is_published: key === 'is_published' ? value : course.is_published,
       p_enrollment_open: key === 'enrollment_open' ? value : course.enrollment_open,
@@ -83,7 +83,7 @@ export default function AcademyAdmin() {
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
       setError('Choose a valid class start and end time.'); return
     }
-    await run(() => supabase!.rpc('admin_create_academy_class_session', {
+    await run(() => (supabase as any).rpc('admin_create_academy_class_session', {
       p_course_id: courseId, p_title: title.trim(), p_description: description.trim(),
       p_starts_at: start.toISOString(), p_ends_at: end.toISOString(),
     }), 'Live class scheduled. The instructor can open its classroom 15 minutes before start.')
@@ -92,7 +92,7 @@ export default function AcademyAdmin() {
 
   async function cancelClass(id: string) {
     if (!supabase || !window.confirm('Cancel this Academy class session? Learners will no longer be able to join.')) return
-    await run(() => supabase!.rpc('admin_cancel_academy_class_session', { p_session_id: id }), 'Class session cancelled.')
+    await run(() => (supabase as any).rpc('admin_cancel_academy_class_session', { p_session_id: id }), 'Class session cancelled.')
   }
 
   if (loading && !state) return <section className="academy-admin"><div className="admin-loading">Loading Academy control centre…</div></section>
