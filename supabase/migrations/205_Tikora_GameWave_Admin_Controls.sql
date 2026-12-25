@@ -26,7 +26,7 @@ create policy "feature controls are publicly readable"
 revoke all on table public.tikora_feature_controls from public, anon, authenticated;
 grant select on table public.tikora_feature_controls to anon, authenticated;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -37,7 +37,7 @@ begin
     alter publication supabase_realtime add table public.tikora_feature_controls;
   end if;
 end;
-$;
+$$;
 
 create or replace function public.admin_get_feature_controls()
 returns table (
