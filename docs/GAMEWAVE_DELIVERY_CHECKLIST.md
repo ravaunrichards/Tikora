@@ -2,7 +2,7 @@
 
 **Tracking branch:** `feat/gamewave-premium-live-gaming-foundation`  
 **PR:** [#533](https://github.com/ravaunrichards/Tikora/pull/533)  
-**Latest exact-head CI:** `e887fb21276f80caf04427924e9acdf0e3a560c1` — Tikora CI (including responsive UI browser smoke and GameWave contract checks), Android/website delivery, Audio Service Integration, and dependency freshness all completed successfully. Run IDs: `51697628857`, `51697628786`, `51697628809`, `51697628760`. This confirms automated CI only; browser/device runtime acceptance remains open.  
+**Latest fully verified CI SHA:** `e887fb21276f80caf04427924e9acdf0e3a560c1` — Tikora CI (including responsive UI browser smoke and GameWave contract checks), Android/website delivery, Audio Service Integration, and dependency freshness all completed successfully. Run IDs: `51697628857`, `51697628786`, `51697628809`, `51697628760`. Subsequent microphone-state fix is committed through `dc1d7911fad19e6849fd7359902ebf6194e47fa2`; no workflow run is currently returned for that newer SHA, so it is NOT CI-verified yet.  
 **Latest architecture documentation commit before this checklist:** `d920a61f4bedd1a2149548e8609c689a2398f2bd`
 
 ## Status rules
@@ -62,6 +62,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers.
 - [x] Update remote media-session resolution to prefer an active screen-share track for the matching account when multiple LiveKit connections exist; static GameWave contract assertion added. Runtime multi-session test remains outstanding.
 - [ ] Verify mic/camera/share state reflects provider state after errors and disconnects.
+- [x] Fix optimistic microphone UI state: GameWave now updates the mute state only after LiveKit confirms the microphone operation; failure preserves the previous displayed state. Added a GameWave contract assertion. Commits: `3e5cd5b9ba6e590de4344701f7da79dc56ced560`, `a71f120f9a0699baa35506e789ea67581203fc8c`, `dc1d7911fad19e6849fd7359902ebf6194e47fa2`. Latest fix awaits CI verification.
 - [ ] Verify dock accessibility, keyboard/touch use, narrow viewport behavior, and no gameplay obstruction on physical devices.
 - [ ] Verify existing LIVE, chat, guest layouts, gifts, moderation and MeetWave regression suite against final feature branch.
 - [ ] Verify layout choices actually alter stage composition before describing them as implemented layouts (saved preference alone is not a compositor).
@@ -186,5 +187,6 @@ After every meaningful implementation step:
 
 | 2026-12-25 | `789a8af`–`069c471` | Native Android implementation | Added typed Capacitor bridge, Kotlin MediaProjection/LiveKit plugin, generated Android Gradle/manifest/MainActivity wiring, pinned LiveKit Android 2.32.0, route Android share/stop through the plugin, include native source in delivery artifact, and update the ADR. Physical-device tests remain pending. |
 | 2026-12-25 | `e887fb21276f80caf04427924e9acdf0e3a560c1` | Exact-head CI PASS | Tikora CI incl. responsive browser smoke + GameWave contract checks (51697628857), Android/website delivery (51697628786), Audio Service Integration (51697628809), and dependency freshness (51697628760) all passed. Phase 1 remains PARTIAL because real browser/runtime, accessibility, provider-state, layout-composition, and full LIVE/MeetWave regression acceptance are not yet evidenced. |
+| 2026-12-25 | `3e5cd5b`–`dc1d791` | Phase 1 defect repair | Fixed microphone dock state to update only after LiveKit confirms success; added a regression assertion and corrected its regex. No CI workflow run is currently returned for the final fix SHA; do not treat this repair as CI-passed yet. |
 | 2026-12-25 | `62f45b0` | Phase 0 PASS | Completed platform capability and preference/RLS audit. Confirmed GameWave device-local preferences use existing localStorage; existing account_preferences and live_rooms settings patterns are documented; no new migration/table is needed for current controls. |
 
