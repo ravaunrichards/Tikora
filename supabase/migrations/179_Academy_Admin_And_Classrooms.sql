@@ -168,8 +168,8 @@ begin
       updated_at=now(), updated_by=auth.uid()
   where singleton=true
   returning to_jsonb(academy_platform_settings) - 'singleton' into result;
-  insert into public.tikora_admin_audit_log(actor_email, action, details)
-  select auth.jwt()->>'email','academy.settings.updated',result;
+  insert into public.tikora_admin_audit_log(actor_user_id, action, details)
+  values(auth.uid(),'academy.settings.updated',result);
   return result;
 end;
 $$;
@@ -197,8 +197,8 @@ begin
   on conflict(course_id) do update set title=excluded.title,is_published=excluded.is_published,
     enrollment_open=excluded.enrollment_open,updated_at=now(),updated_by=auth.uid()
   returning to_jsonb(academy_course_controls) into result;
-  insert into public.tikora_admin_audit_log(actor_email, action, details)
-  select auth.jwt()->>'email','academy.course.control.updated',result;
+  insert into public.tikora_admin_audit_log(actor_user_id, action, details)
+  values(auth.uid(),'academy.course.control.updated',result);
   return result;
 end;
 $$;
@@ -236,8 +236,8 @@ begin
   insert into public.academy_class_enrollments(session_id,user_id,role)
   values(new_id,auth.uid(),'instructor');
   select to_jsonb(s) into result from public.academy_class_sessions s where s.id=new_id;
-  insert into public.tikora_admin_audit_log(actor_email, action, details)
-  select auth.jwt()->>'email','academy.class.session.created',result;
+  insert into public.tikora_admin_audit_log(actor_user_id, action, target_record_id, details)
+  values(auth.uid(),'academy.class.session.created',new_id,result);
   return result;
 end;
 $$;
@@ -254,8 +254,8 @@ begin
   update public.academy_class_sessions set status='cancelled',updated_at=now()
   where id=p_session_id and status in ('scheduled','live');
   if not found then return false; end if;
-  insert into public.tikora_admin_audit_log(actor_email, action, target_user_id, details)
-  select auth.jwt()->>'email','academy.class.session.cancelled',null,jsonb_build_object('session_id',p_session_id);
+  insert into public.tikora_admin_audit_log(actor_user_id, action, target_record_id, details)
+  values(auth.uid(),'academy.class.session.cancelled',p_session_id,jsonb_build_object('session_id',p_session_id));
   return true;
 end;
 $$;
