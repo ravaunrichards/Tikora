@@ -77,7 +77,7 @@ Deno.serve(async (request: Request) => {
     const since = new Date(Date.now() - 7 * 86400000).toISOString()
     const { data: sessions, error } = await admin.from('academy_class_sessions')
       .select('id,course_id,title,description,instructor_id,starts_at,ends_at,status')
-      .gte('starts_at', since).in('status', ['scheduled', 'live']).order('starts_at', { ascending: true }).limit(100)
+      .gte('starts_at', since).gt('ends_at', new Date().toISOString()).in('status', ['scheduled', 'live']).order('starts_at', { ascending: true }).limit(100)
     if (error) return fail('Could not load Academy class timetable.', 503)
     const courseIds = [...new Set((sessions ?? []).map(item => item.course_id))]
     const [{ data: enrolments }, { data: controls }, { data: prefs }] = await Promise.all([
@@ -94,6 +94,7 @@ Deno.serve(async (request: Request) => {
         ...item,
         course_title: course?.title ?? item.course_id,
         instructor_name: 'Academy instructor',
+        is_enrolled: isAdmin || instructor || enrolled.has(item.course_id),
         can_join: isAdmin || instructor || (enrolled.has(item.course_id) && item.status === 'live'),
         can_enroll: !enrolled.has(item.course_id) && platform.enrollment_open && course?.is_published === true && course?.enrollment_open === true,
         show_name_in_class: prefs?.show_name_in_class !== false,
