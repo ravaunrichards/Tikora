@@ -202,6 +202,7 @@ type Participant = {
   role: 'Host' | 'Co-host' | 'Guest'
   team: Team
 }
+type BattleParticipantScore = { userId: string; team: Team; score: number }
 type BackendLiveRoom = { id: string; roomName: string; title: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; host: Creator; startedAt: string; multiGuestLayout: RoomLayout; cohostFormat: CoHostArrangement; cohostEnabled: boolean; giftsEnabled: boolean; commentsEnabled: boolean; videoQuality: LiveVideoQuality; replayEnabled: boolean }
 type RemoteVideoTrack = { identity: string; track: Track }
 type TikoraLiveRecording = { id: string; title: string; storage_path: string; duration_seconds: number | null; status: 'processing' | 'ready' | 'failed' | 'deleted'; created_at: string; file_size_bytes?: number | null }
@@ -242,17 +243,6 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 ]
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
-
-const coHostArrangements: { id: CoHostArrangement; label: string; description: string }[] = [
-  { id: 'Duo', label: '2 hosts', description: 'Host A vs Host B' },
-  { id: 'Trio', label: '3 hosts', description: 'Host A, B and C' },
-  { id: 'Squad', label: '4 hosts', description: 'Host A, B, C and D' },
-  { id: 'Team 2v2', label: '2 vs 2', description: 'Hosts A & B vs C & D' },
-]
-
-function maxHostsForArrangement(value: CoHostArrangement): number {
-  return value === 'Duo' ? 2 : value === 'Trio' ? 3 : 4
-}
 
 function arrangementFromDatabase(value: string | null | undefined): CoHostArrangement {
   return value === 'Trio' || value === 'Squad' || value === 'Team 2v2' ? value : 'Duo'
@@ -1280,7 +1270,8 @@ function App() {
   const [battleScore, setBattleScore] = useState(demoMode ? { a: 529, b: 218 } : { a: 0, b: 0 })
   const [battleTeam, setBattleTeam] = useState<Team>('a')
   const [battleWinner, setBattleWinner] = useState<string | null>(null)
-  const [battleType, setBattleType] = useState<'individual' | 'team'>('team')
+  const [battleType, setBattleType] = useState<'individual' | 'team'>('individual')
+  const [battleParticipantScores, setBattleParticipantScores] = useState<BattleParticipantScore[]>([])
   const [battlePowerupBusy, setBattlePowerupBusy] = useState(false)
   const [battleEndsAt, setBattleEndsAt] = useState<string | null>(null)
   const [battleClock, setBattleClock] = useState(Date.now())
@@ -1673,6 +1664,8 @@ function App() {
     setBattle(false)
     setBackendBattleId(null)
     setBattleScore({ a: 0, b: 0 })
+    setBattleParticipantScores([])
+    setBattleType('individual')
     setBattleWinner(null)
     setGuestInvites([])
     setCohostInvites([])
@@ -3225,7 +3218,7 @@ function App() {
       const [{ data: goal, error: goalError }, { data: liveBattle, error: battleError }, { data: roomConfig, error: roomConfigError }] = await Promise.all([
         apiClient.from('live_goals').select('id, title, goal_type, target_value, current_value')
           .eq('room_id', liveRoomId).in('status', ['active', 'completed']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-        apiClient.from('live_battles').select('id, team_a_score, team_b_score, ends_at')
+        apiClient.from('live_battles').select('id, team_a_score, team_b_score, ends_at, battle_type, winner_user_id')
           .eq('room_id', liveRoomId).eq('status', 'active').maybeSingle(),
         apiClient.from('live_rooms').select('multi_guest_enabled, multi_guest_limit, cohost_enabled, cohost_format, multi_guest_layout, multi_guest_layout_settings, gifts_enabled, comments_enabled, video_quality, replay_enabled').eq('id', liveRoomId).maybeSingle(),
       ])
@@ -3271,12 +3264,16 @@ function App() {
         setBackendBattleId(liveBattle.id)
         setBattleScore({ a: liveBattle.team_a_score, b: liveBattle.team_b_score })
         setBattleEndsAt(liveBattle.ends_at ?? null)
+        setBattleType(liveBattle.battle_type === 'team' ? 'team' : 'individual')
+        void refreshBattleParticipantScores(liveBattle.id)
         setBattle(true)
       } else {
         setBackendBattleId(null)
         setBattleEndsAt(null)
         setBattle(false)
         setBattleScore({ a: 0, b: 0 })
+        setBattleParticipantScores([])
+        setBattleType('individual')
       }
     }
     void loadLiveRoomState()
@@ -3375,17 +3372,24 @@ function App() {
         table: 'live_battles',
         filter: 'id=eq.' + backendBattleId,
       }, (payload) => {
-        const row = payload.new as { team_a_score?: number; team_b_score?: number; status?: string; winner_team?: string | null; ends_at?: string | null }
+        const row = payload.new as { team_a_score?: number; team_b_score?: number; status?: string; winner_team?: string | null; winner_user_id?: string | null; ends_at?: string | null }
         if (typeof row.team_a_score === 'number' && typeof row.team_b_score === 'number') {
           setBattleScore({ a: row.team_a_score, b: row.team_b_score })
           if (row.ends_at !== undefined) setBattleEndsAt(row.ends_at)
-          if (row.winner_team) setBattleWinner(row.winner_team === 'a' ? 'Team A' : row.winner_team === 'b' ? 'Team B' : 'Tie')
+          if (row.winner_user_id) setBattleWinner((participants.find((participant) => participant.id === row.winner_user_id)?.name ?? 'Individual creator') + ' wins')
+          else if (row.winner_team) setBattleWinner(row.winner_team === 'a' ? 'Team A' : row.winner_team === 'b' ? 'Team B' : 'Tie')
           if (row.status === 'completed') setBattle(false)
         }
       })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'live_battle_participants',
+        filter: 'battle_id=eq.' + backendBattleId,
+      }, () => { void refreshBattleParticipantScores(backendBattleId) })
       .subscribe()
     return () => { void client.removeChannel(channel) }
-  }, [backendBattleId])
+  }, [backendBattleId, participants, battleType])
 
   useEffect(() => {
     const client = supabase
@@ -3587,6 +3591,16 @@ function App() {
 
   const pendingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending' && invite.direction !== 'incoming')
   const incomingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending' && invite.direction === 'incoming')
+
+  const activeCohostRoster = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
+  const hostRoster: Participant[] = [
+    ...(activeRoom?.isMine && session && !activeCohostRoster.some((participant) => participant.id === session.user.id)
+      ? [{ id: session.user.id, name: 'You', initials: 'YO', color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Host' as const, team: 'a' as const }]
+      : []),
+    ...activeCohostRoster,
+  ]
+  const activeCohostHostCount = hostRoster.length
+  const pendingCurrentRoomCohostInvites = pendingCohostInvites.filter((invite) => !invite.roomId || invite.roomId === activeRoom?.id)
 
   const matchingCreators = useMemo(() => {
     const sourceCreators = demoMode ? creators : networkCreators
@@ -4709,7 +4723,11 @@ function App() {
       notify('Co-Host invitations are disabled for this LIVE.')
       return
     }
-    const currentHosts = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
+    if (battle) {
+      notify('A match has started. New Co-Hosts can join again after the match ends.')
+      return
+    }
+    const currentHosts = hostRoster
     if (participants.some((participant) => participant.id === creator.id || participant.id === 'host-' + creator.id)) {
       notify('That creator is already on this LIVE stage')
       return
@@ -4719,9 +4737,9 @@ function App() {
       return
     }
     const pendingForRoom = pendingCohostInvites.filter((invite) => !invite.roomId || invite.roomId === activeRoom.id)
-    const maxHosts = maxHostsForArrangement(arrangement)
+    const maxHosts = 4
     if (currentHosts.length + pendingForRoom.length >= maxHosts) {
-      notify(arrangement + ' supports a maximum of ' + maxHosts + ' live hosts, including you.')
+      notify('This LIVE supports a maximum of four hosts, including you. Resolve a pending invitation or remove a host to open a slot.')
       return
     }
     const teamACount = currentHosts.filter((participant) => participant.team === 'a').length
@@ -4746,6 +4764,10 @@ function App() {
   }
 
   async function respondToCohostInvite(creatorId: string, accept: boolean, invitationId?: string) {
+    if (accept && battle) {
+      notify('A match has started. This Co-Host invitation can no longer be accepted.')
+      return
+    }
     const invite = cohostInvites.find((item) => (invitationId ? item.invitationId === invitationId : item.creator.id === creatorId) && item.status === 'pending')
     if (!invite) return
     if (invite.invitationId && supabase && session) {
@@ -5102,44 +5124,6 @@ function App() {
     setLayoutOpen(false)
   }
 
-  async function chooseArrangement(nextArrangement: CoHostArrangement) {
-    if (!activeRoom?.isMine) {
-      notify('Only the LIVE host can change the Co-Host composition.')
-      return
-    }
-    const currentHostCount = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest').length
-    const pendingForRoom = pendingCohostInvites.filter((invite) => !invite.roomId || invite.roomId === activeRoom.id)
-    const maximumHosts = maxHostsForArrangement(nextArrangement)
-    if (currentHostCount + pendingForRoom.length > maximumHosts) {
-      notify('Resolve pending invitations or remove extra co-hosts before selecting this composition.')
-      return
-    }
-    if (supabase && session && activeRoom?.id && activeRoom.isMine) {
-      const { error } = await supabase.rpc('set_tikora_cohost_format', {
-        p_room_id: activeRoom.id,
-        p_cohost_format: nextArrangement,
-      })
-      if (error) {
-        notify('Co-host arrangement could not be saved: ' + error.message)
-        return
-      }
-    }
-    setArrangement(nextArrangement)
-    if (nextArrangement === 'Team 2v2') {
-      setParticipants((current) => {
-        let hostIndex = 0
-        return current
-          .filter((participant) => participant.initials !== '+')
-          .map((participant) => {
-            if (participant.role === 'Guest') return participant
-            const team: Team = hostIndex % 2 === 0 ? 'a' : 'b'
-            hostIndex += 1
-            return { ...participant, team }
-          })
-      })
-    }
-  }
-
   async function sendGift(gift: Gift, quantity = giftQuantity) {
     if (!activeRoom || giftSending) return
     if (activeRoom.giftsEnabled === false) {
@@ -5421,6 +5405,22 @@ function App() {
     notify('LIVE goal removed')
   }
 
+  async function refreshBattleParticipantScores(battleId: string) {
+    if (!supabase) return
+    const { data, error } = await supabase.from('live_battle_participants')
+      .select('user_id, team, individual_score')
+      .eq('battle_id', battleId)
+    if (error) {
+      notify('Individual match scores could not be refreshed: ' + error.message)
+      return
+    }
+    setBattleParticipantScores((data ?? []).map((row: { user_id: string; team: string; individual_score: number }) => ({
+      userId: row.user_id,
+      team: row.team === 'b' ? 'b' : 'a',
+      score: Number(row.individual_score ?? 0),
+    })))
+  }
+
   async function toggleRoomBattle() {
     if (!activeRoom) return
     if (battle) {
@@ -5430,8 +5430,12 @@ function App() {
           notify('Battle could not be ended: ' + error.message)
           return
         }
-        const result = data as { winner_team: string; team_a_score: number; team_b_score: number }
-        setBattleWinner(result.winner_team === 'a' ? 'Team A' : result.winner_team === 'b' ? 'Team B' : 'Tie')
+        const result = data as { winner_team: string | null; winner_user_id?: string | null; team_a_score: number; team_b_score: number }
+        if (result.winner_user_id) {
+          setBattleWinner((hostRoster.find((participant) => participant.id === result.winner_user_id)?.name ?? 'Individual creator') + ' wins')
+        } else {
+          setBattleWinner(result.winner_team === 'a' ? 'Team A' : result.winner_team === 'b' ? 'Team B' : 'Tie')
+        }
       }
       setBattle(false)
       setBackendBattleId(null)
@@ -5439,19 +5443,37 @@ function App() {
       notify('LIVE battle ended')
       return
     }
+    if (activeCohostHostCount < 2 || activeCohostHostCount > 4) {
+      notify('Invite between one and three additional Co-Hosts before starting a match.')
+      return
+    }
+    if (pendingCurrentRoomCohostInvites.length > 0) {
+      notify('Resolve or cancel pending Co-Host invitations before starting the match.')
+      return
+    }
+    const selectedBattleType: 'individual' | 'team' = activeCohostHostCount === 4 ? battleType : 'individual'
+    if (selectedBattleType === 'team' && activeCohostHostCount !== 4) {
+      notify('Team 2v2 requires all four host positions.')
+      return
+    }
     if (supabase && session && activeRoom.id) {
       if (!activeRoom.isMine) {
         notify('Only the LIVE host can start a battle')
         return
       }
-      const { data, error } = await supabase.rpc('create_tikora_live_match', { p_room_id: activeRoom.id, p_battle_type: battleType, p_duration_seconds: 300, p_scheduled_at: null })
+      const { data, error } = await supabase.rpc('create_tikora_live_match', {
+        p_room_id: activeRoom.id,
+        p_battle_type: selectedBattleType,
+        p_duration_seconds: 300,
+        p_scheduled_at: null,
+      })
       if (error) {
         notify('Battle could not be started: ' + error.message)
         return
       }
       const battleId = String(data)
       const { data: battleRecord, error: battleError } = await supabase.from('live_battles')
-        .select('team_a_score, team_b_score, ends_at')
+        .select('team_a_score, team_b_score, ends_at, battle_type')
         .eq('id', battleId)
         .single()
       if (battleError) {
@@ -5459,15 +5481,19 @@ function App() {
       } else {
         setBattleScore({ a: battleRecord.team_a_score, b: battleRecord.team_b_score })
         setBattleEndsAt(battleRecord.ends_at ?? null)
+        setBattleType(battleRecord.battle_type === 'team' ? 'team' : 'individual')
       }
       setBackendBattleId(battleId)
+      await refreshBattleParticipantScores(battleId)
     } else {
       setBattleScore({ a: 0, b: 0 })
+      setBattleParticipantScores([])
       setBackendBattleId(null)
+      setBattleType(selectedBattleType)
     }
     setBattle(true)
     setBattleWinner(null)
-    notify('LIVE battle started')
+    notify(selectedBattleType === 'team' ? 'LIVE Team 2v2 match started' : 'LIVE individual match started')
   }
 
   async function selectBattleTeam(team: Team) {
@@ -8282,12 +8308,21 @@ function App() {
           {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
           {battle && (
             <div className="battle-panel">
-              <div className="battle-scoreline"><strong>{battleScore.a.toLocaleString()}</strong><span>LIVE BATTLE</span><strong>{battleScore.b.toLocaleString()}</strong></div>
+              {battleType === 'individual' ? <div className="battle-individual-scores" aria-label="Individual match leaderboard">
+                {battleParticipantScores.length > 0
+                  ? battleParticipantScores.slice().sort((left, right) => right.score - left.score).map((entry, index) => {
+                    const creator = participants.find((participant) => participant.id === entry.userId)
+                    return <div className="battle-individual-score-row" key={entry.userId}><span><b>{index + 1}</b>{creator?.name ?? (entry.userId === session?.user.id ? 'You' : 'Host')}</span><strong>{entry.score.toLocaleString()}</strong></div>
+                  })
+                  : <div className="battle-score-sync">Syncing individual host scores…</div>}
+              </div> : <>
+                <div className="battle-scoreline"><strong>{battleScore.a.toLocaleString()}</strong><span>TEAM BATTLE</span><strong>{battleScore.b.toLocaleString()}</strong></div>
+                <div className="battle-progress"><span style={{ width: (battleScore.a / Math.max(battleScore.a + battleScore.b, 1) * 100) + '%' }} /></div>
+                <div className="battle-teams"><button className={battleTeam === 'a' ? 'active' : ''} onClick={() => void selectBattleTeam('a')}>TEAM A · BOOST</button><button className={battleTeam === 'b' ? 'active' : ''} onClick={() => void selectBattleTeam('b')}>TEAM B · BOOST</button></div>
+                {backendBattleId && (activeRoom.isMine || activeRoom.participationRole === 'co_host') && <div className="battle-powerups" aria-label="Match Power-Ups"><span>POWER-UPS</span><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('momentum_boost')}>⚡ Momentum +100</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('comeback_surge')}>🔥 Comeback +150</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('streak_shield')}>🛡 Streak +50</button></div>}
+              </>}
               {battleEndsAt && <div className="battle-countdown">MATCH ENDS IN {Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/60000).toString().padStart(2,'0')}:{Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/1000%60).toString().padStart(2,'0')}</div>}
-              <div className="battle-progress"><span style={{ width: (battleScore.a / Math.max(battleScore.a + battleScore.b, 1) * 100) + '%' }} /></div>
-              <div className="battle-teams"><button className={battleTeam === 'a' ? 'active' : ''} onClick={() => void selectBattleTeam('a')}>TEAM A · BOOST</button><button className={battleTeam === 'b' ? 'active' : ''} onClick={() => void selectBattleTeam('b')}>TEAM B · BOOST</button></div>
-              {backendBattleId && (activeRoom.isMine || activeRoom.participationRole === 'co_host') && <div className="battle-powerups" aria-label="Match Power-Ups"><span>POWER-UPS</span><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('momentum_boost')}>⚡ Momentum +100</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('comeback_surge')}>🔥 Comeback +150</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('streak_shield')}>🛡 Streak +50</button></div>}
-              {battleWinner && <div className="victory-lap">🏆 {battleWinner} takes the lead · Victory lap!</div>}
+              {battleWinner && <div className="victory-lap">🏆 {battleWinner} wins · Victory lap!</div>}
             </div>
           )}
           <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '') + (!gameWaveChatVisible && activeRoom.mode === 'Mobile gaming' ? ' is-gamewave-chat-hidden' : '')}>
@@ -8325,6 +8360,8 @@ function App() {
                 localIdentity={session?.user.id ?? ''}
                 mode={activeRoom.mode}
                 arrangement={arrangement}
+                battleActive={battle}
+                battleType={battleType}
                 layout={activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout}
                 gameWaveLayoutPreset={gameWaveLayoutPreset}
                 multiGuestEnabled={multiGuestEnabled}
@@ -8491,19 +8528,34 @@ function App() {
           </div></div>}
           {coHostOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCoHostOpen(false) }}><div className="modal-card cohost-modal">
             <div className="modal-heading"><div><div className="eyebrow">CO-HOST CONNECTIONS</div><h2>Find your co-hosts.</h2><p>Invite creators who are live now, friends you follow, or suggested connections.</p></div><button className="modal-close" onClick={() => setCoHostOpen(false)}>×</button></div>
-            {activeRoom.isMine && <section className="cohost-arrangement-bar cohost-battle-setup" aria-label="LIVE battle match setup">
-              <div className="cohost-arrangement-copy"><strong>LIVE battle match</strong><span>Choose the match format here before starting. Active Co-Hosts and their assigned teams are shown below.</span></div>
-              <div className="cohost-arrangement-options" role="group" aria-label="Battle type">
-                <button type="button" className={battleType === 'team' ? 'arrangement-option selected' : 'arrangement-option'} aria-pressed={battleType === 'team'} disabled={battle} onClick={() => setBattleType('team')}><strong>Team Battle</strong><small>Team A vs Team B · Co-Host team assignments</small></button>
-                <button type="button" className={battleType === 'individual' ? 'arrangement-option selected' : 'arrangement-option'} aria-pressed={battleType === 'individual'} disabled={battle} onClick={() => setBattleType('individual')}><strong>Individual Battle</strong><small>One creator vs one creator</small></button>
+            {activeRoom.isMine && <section className="cohost-arrangement-bar cohost-battle-setup" aria-label="LIVE match setup">
+              <div className="cohost-arrangement-copy">
+                <strong>LIVE match · {activeCohostHostCount} / 4 hosts</strong>
+                <span>Invite Co-Hosts first. Invitations do not start a match. The lineup locks only when you start it.</span>
+              </div>
+              <div className="cohost-arrangement-options" role="group" aria-label="Match format">
+                {activeCohostHostCount === 4 ? <>
+                  <button type="button" className={battleType === 'individual' ? 'arrangement-option selected' : 'arrangement-option'} aria-pressed={battleType === 'individual'} disabled={battle} onClick={() => setBattleType('individual')}><strong>Individual</strong><small>A vs B vs C vs D · four-way scoring</small></button>
+                  <button type="button" className={battleType === 'team' ? 'arrangement-option selected' : 'arrangement-option'} aria-pressed={battleType === 'team'} disabled={battle} onClick={() => setBattleType('team')}><strong>Team 2v2</strong><small>Hosts A & B vs C & D</small></button>
+                </> : <div className="arrangement-option selected" aria-live="polite"><strong>Individual · Default</strong><small>{activeCohostHostCount === 3 ? 'A vs B vs C · every host competes individually' : activeCohostHostCount === 2 ? 'A vs B · head-to-head individual match' : 'Invite at least one more host to unlock matches'}</small></div>}
               </div>
               <div className="cohost-arrangement-copy"><strong>Match duration · 5 minutes</strong><span>Fixed at 300 seconds. Duration cannot be changed.</span></div>
-              <button type="button" className={battle ? 'button button-soft full-button' : 'button button-primary full-button'} onClick={() => void toggleRoomBattle()}><span>{battle ? 'End current battle' : 'Start ' + (battleType === 'team' ? 'Team' : 'Individual') + ' Battle'}</span></button>
+              <button type="button" className={battle ? 'button button-soft full-button' : 'button button-primary full-button'} disabled={!battle && (activeCohostHostCount < 2 || activeCohostHostCount > 4 || pendingCurrentRoomCohostInvites.length > 0)} onClick={() => void toggleRoomBattle()}><span>{battle ? 'End current match' : 'Start ' + (activeCohostHostCount === 4 && battleType === 'team' ? 'Team 2v2' : 'Individual') + ' Match'}</span></button>
             </section>}
-            <div className="cohost-arrangement-bar">
-              <div className="cohost-arrangement-copy"><strong>Co-host composition</strong><span>Choose the independent-host layout for this Co-host session.</span></div>
-              <div className="cohost-arrangement-options">
-                {coHostArrangements.map((option) => <button type="button" key={option.id} title={option.description} className={arrangement === option.id ? 'arrangement-option selected' : 'arrangement-option'} disabled={!activeRoom.isMine} onClick={() => void chooseArrangement(option.id)}><strong>{option.label}</strong><small>{option.description}</small></button>)}
+            <div className="cohost-arrangement-bar cohost-host-slot-panel">
+              <div className="cohost-arrangement-copy"><strong>LIVE host stage · {activeCohostHostCount} / 4</strong><span>Host tiles adapt automatically to the number of Co-Hosts. Pending invitations reserve an open slot; Multi-Guest seats remain separate.</span></div>
+              <div className="cohost-host-slots">
+                {Array.from({ length: 4 }, (_, index) => {
+                  const host = hostRoster[index]
+                  const pendingInvite = !host ? pendingCurrentRoomCohostInvites[index - hostRoster.length] : undefined
+                  const letter = ['A', 'B', 'C', 'D'][index]
+                  return <div className={'cohost-host-slot' + (host ? ' is-active' : pendingInvite ? ' is-pending' : ' is-open')} key={letter}>
+                    <strong>HOST {letter}</strong>
+                    <span>{host ? host.name : pendingInvite ? 'Invitation pending' : 'Open host request slot'}</span>
+                    {host && <small>Team {host.team.toUpperCase()}</small>}
+                    {pendingInvite && <small>Awaiting acceptance</small>}
+                  </div>
+                })}
               </div>
             </div>
             <div className="cohost-filter-tabs">{(['Friends','Quick invites','People you may know','Suggested'] as const).map((tab) => <button key={tab} className={cohostTab === tab ? 'cohost-filter-tab active' : 'cohost-filter-tab'} onClick={() => setCohostTab(tab)}>{tab}</button>)}</div>
@@ -8520,10 +8572,10 @@ function App() {
             {incomingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">INCOMING CO-HOST INVITATIONS</div>{incomingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Invitation received</span></div><button className="button button-follow" onClick={() => void respondToCohostInvite(invite.creator.id, true, invite.invitationId)}>Accept</button><button className="pending-decline" onClick={() => void respondToCohostInvite(invite.creator.id, false, invite.invitationId)}>Decline</button></div>)}</div>}
             {pendingCohostInvites.length > 0 && <div className="pending-invites-panel"><div className="eyebrow">OUTGOING INVITATIONS</div>{pendingCohostInvites.map((invite) => <div className="pending-cohost-row" key={invite.invitationId ?? invite.creator.id}><Avatar initials={invite.creator.initials} color={invite.creator.color} size="small" userId={invite.creator.id} /><div><strong>{invite.creator.name}</strong><span>Team {invite.team.toUpperCase()} · Awaiting response</span></div><span className="status-pill">Pending</span></div>)}</div>}
             <div className="cohost-creator-list">
-              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} userId={creator.id} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
+              {filteredCohostCreators.map((creator) => <div className="cohost-creator" key={creator.id}><Avatar initials={creator.initials} color={creator.color} live={Boolean(creator.live)} userId={creator.id} /><div><strong>{creator.name}</strong><span>{creator.handle} · {creator.category} · {creator.region ?? 'Community'}</span></div><button className="button button-follow" disabled={!activeRoom.isMine || !liveCoHostsEnabled || battle || activeCohostHostCount + pendingCurrentRoomCohostInvites.length >= 4 || participants.some((participant) => participant.id === creator.id)} onClick={() => void inviteCreator(creator)}>＋ Invite</button></div>)}
               {!filteredCohostCreators.length && <div className="studio-empty">No creators match these filters. Try another creator type, region or tab.</div>}
             </div>
-            <p className="demo-caption">Co-Hosts keep their independent Duo, Trio, Squad or Team 2v2 host role. When Multi-Guest is enabled, every active host and guest occupies a seat in the same selected LIVE grid.</p>
+            <p className="demo-caption">Up to four independent hosts can join before a match starts. Two and three hosts default to Individual; four hosts can choose Individual or Team 2v2. Multi-Guest remains a separate participation feature.</p>
           </div></div>}
           </ScreenRenderBoundary>
         </div>
