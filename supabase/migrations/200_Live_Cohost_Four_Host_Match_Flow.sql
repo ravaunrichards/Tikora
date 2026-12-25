@@ -873,7 +873,7 @@ returns jsonb
 language plpgsql security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare
   v_b public.live_battles%rowtype;
   v_p public.live_battle_powerups%rowtype;
@@ -946,7 +946,7 @@ begin
 
   return jsonb_build_object('use_id',v_use,'points_awarded',v_p.points_bonus,'team',v_team);
 end;
-$;
+$$;
 
 revoke all on function public.use_tikora_live_battle_powerup(uuid,text) from public, anon;
 grant execute on function public.use_tikora_live_battle_powerup(uuid,text) to authenticated;
