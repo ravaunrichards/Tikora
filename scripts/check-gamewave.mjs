@@ -46,6 +46,7 @@ assert.match(livekit, /Track\.Source\.ScreenShare/, 'Account media-session resol
 assert.match(stage, /findTikoraLiveRemoteParticipant\(room, identity\)/, 'The local host stage must resolve a same-account native screen-share companion')
 assert.match(stage, /companionScreenShare\?\.track \? companion : room\.localParticipant/, 'The host stage must prefer the native companion screen track when it is active')
 assert.match(livekit, /findTikoraLiveRemoteParticipantBySource/, 'GameWave must resolve the camera track from the canonical account session')
+assert.match(livekit, /!publication\.isMuted && publication\.source === source/, 'Media resolution must ignore muted companion video publications')
 assert.match(stage, /findCameraTrack\(room, participant\.id, local\)/, 'GameWave stage must resolve the camera independently from the gameplay track')
 assert.match(stage, /tikora-live-camera-pip/, 'GameWave stage must render a camera picture-in-picture when gameplay is shared')
 assert.match(appStyles, /\.tikora-live-camera-pip/, 'GameWave camera picture-in-picture must have responsive stage styling')
