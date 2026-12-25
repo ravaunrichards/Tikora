@@ -148,6 +148,12 @@ export default function GameWaveDock(props: GameWaveDockProps) {
         </div>
       </div>
       {expanded && <>
+        <div className="gamewave-game-library">
+          <a className="gamewave-control gamewave-library-link" href="/gamewave/legacy/" target="_blank" rel="noopener noreferrer">
+            <span>🎮</span><strong>Open Game Library</strong>
+          </a>
+          <small>All games moved from Tikora Academy are available in GameWave.</small>
+        </div>
         <div className="gamewave-control-grid">
           <button type="button" className={props.microphoneMuted ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleMicrophone}><span>♫</span><strong>{props.microphoneMuted ? 'Mic off' : 'Mic on'}</strong></button>
           <button type="button" className={props.cameraOff ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleCamera}><span>◉</span><strong>{props.cameraOff ? 'Camera off' : 'Camera on'}</strong></button>
