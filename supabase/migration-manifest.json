@@ -1165,13 +1165,13 @@
     },
     {
       "sequence": 190,
-      "version": "20261225070000",
+      "version": "20261225065954",
       "file": "190_MeetWave_Meeting_List_Management.sql",
       "gitBlobSha1": "650d681a9419794a402642a1509240a5091836b7"
     },
     {
       "sequence": 191,
-      "version": "20261225071000",
+      "version": "20261225065955",
       "file": "191_Tikora_Administrator_Portal.sql",
       "gitBlobSha1": "30a48652186bb9b85dc554765f5d75dbac44248a"
     }
