@@ -4657,9 +4657,9 @@ function App() {
         setScreenShareActive(false)
         notify('Gameplay sharing stopped.')
       } else {
-        await startTikoraScreenShare(liveKitRoom, () => setScreenShareActive(false))
+        await startTikoraScreenShare(liveKitRoom, () => setScreenShareActive(false), activeRoom.roomName)
         setScreenShareActive(true)
-        notify('Gameplay is live. System audio is shared when your browser and selected screen source support it; your microphone remains on.')
+        notify('Gameplay video is live. Your microphone remains on; game/system audio is available only where the selected platform and capture source support it.')
       }
     } catch (error) {
       setScreenShareActive(false)
