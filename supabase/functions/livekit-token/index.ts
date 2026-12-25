@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
-import { AccessToken } from 'npm:livekit-server-sdk@2.21.0'
+import { AccessToken, TrackSource } from 'npm:livekit-server-sdk@2.21.0'
 import { createLiveKitRoomService, getLiveKitProviderConfig } from '../_shared/livekit.ts'
 
 const corsHeaders = {
@@ -211,7 +211,7 @@ Deno.serve(async (request: Request) => {
       roomJoin: true,
       room: roomName,
       canPublish: true,
-      canPublishSources: ['screen_share'],
+      canPublishSources: [TrackSource.SCREEN_SHARE],
       canPublishData: false,
       canSubscribe: false,
     })
