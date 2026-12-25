@@ -29,15 +29,27 @@ export function getTikoraLiveParticipantUserId(participant: { identity: string; 
   return participant.identity
 }
 
-/** Resolve a roster account UUID to one of its active LiveKit media sessions. */
+/** Resolve a roster account UUID to its best active LiveKit media session.
+ * A user may have a web camera/microphone connection and a separate native
+ * Android screen-share connection in the same room. Prefer the active screen
+ * share so Mobile gaming stages render gameplay instead of selecting the
+ * account's camera-only companion session. The Supabase roster remains the
+ * source of participant identity and guest-seat counts.
+ */
 export function findTikoraLiveRemoteParticipant(room: Room, userId: string) {
-  const legacyParticipant = room.remoteParticipants.get(userId)
-  if (legacyParticipant) return legacyParticipant
   const matches = [...room.remoteParticipants.values()]
     .filter((participant) => getTikoraLiveParticipantUserId(participant) === userId)
-  return matches.find((participant) =>
-    [...participant.videoTrackPublications.values()].some((publication) => Boolean(publication.track))
-  ) ?? matches[0] ?? null
+  const hasActiveVideoSource = (participant: typeof matches[number], source: Track.Source) =>
+    [...participant.videoTrackPublications.values()].some((publication) =>
+      publication.source === source && Boolean(publication.track)
+    )
+  return matches.find((participant) => hasActiveVideoSource(participant, Track.Source.ScreenShare))
+    ?? matches.find((participant) =>
+      [...participant.videoTrackPublications.values()].some((publication) => Boolean(publication.track))
+    )
+    ?? room.remoteParticipants.get(userId)
+    ?? matches[0]
+    ?? null
 }
 
 export function normalizeTikoraLiveKitUrl(value: string): string {
