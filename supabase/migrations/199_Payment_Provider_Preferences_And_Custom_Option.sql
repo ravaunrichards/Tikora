@@ -10,6 +10,15 @@ alter table public.payment_merchant_settings
   add column if not exists custom_merchant_name text;
 
 alter table public.payment_merchant_settings
+  alter column primary_merchant set default 'unselected',
+  alter column backup_merchant set default 'none';
+
+-- No provider is silently chosen on the owner's behalf.
+update public.payment_merchant_settings
+set primary_merchant = 'unselected', backup_merchant = 'none', updated_at = now()
+where id = true;
+
+alter table public.payment_merchant_settings
   add constraint payment_merchant_settings_primary_merchant_nonempty
     check (length(btrim(primary_merchant)) between 1 and 120),
   add constraint payment_merchant_settings_backup_merchant_nonempty
