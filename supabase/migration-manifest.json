@@ -1314,6 +1314,12 @@
       "sourceCommit": "8049d97ca698c364a4defb1367dcd26eb855863c",
       "sourceSequence": 17,
       "sourceFile": "017_gamewave_ban_management.sql"
+    },
+    {
+      "sequence": 204,
+      "version": "20261225060000",
+      "file": "204_Tikora_GameWave_Admin_Controls.sql",
+      "gitBlobSha1": "eb88445f04db8768c8b7f062202042471dac8535"
     }
   ]
 }
