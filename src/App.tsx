@@ -60,6 +60,7 @@ import MediaPublishingStudio from './MediaPublishingStudio'
 import AudioLibrary from './AudioLibrary'
 import AudioAssetAdmin from './AudioAssetAdmin'
 import MeetWave from './MeetWave'
+import TikoraGameWaveFeature from './TikoraGameWaveFeature'
 import ShortDrama from './ShortDrama'
 import TikoraAcademyFeature from './TikoraAcademyFeature'
 import './public-profile.css'
@@ -71,12 +72,12 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'academy' | 'short-drama'
+type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama'
 const registeredScreens: readonly Screen[] = [
   'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'academy', 'short-drama',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -232,6 +233,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
+  { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
@@ -7974,7 +7976,7 @@ function App() {
 
 
   return (
-    <div className={`app-frame${screen === 'academy' || screen === 'meetwave' ? ' tikora-feature-fullscreen' : ''}`}>
+    <div className={`app-frame${screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' ? ' tikora-feature-fullscreen' + (screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : '') : ''}`}>
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
@@ -8025,6 +8027,7 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'gamewave' && <TikoraGameWaveFeature onClose={() => setScreen('home')} />}
           {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
@@ -8225,7 +8228,7 @@ function App() {
         onPaymentReturn={() => setWalletOpen(true)}
       />
 
-      {activeRoom && (
+      {activeRoom && screen !== 'gamewave' && (
         <div className="live-room-overlay">
           <ScreenRenderBoundary
             key={activeRoom.id ?? 'active-live-room'}
@@ -8317,6 +8320,7 @@ function App() {
                   onToggleChat={() => setGameWaveChatVisible((value) => !value)}
                   onOpenGuestLayout={() => { setGameWaveLayoutPreset('Custom'); setLayoutOpen((value) => !value) }}
                   onOpenGuests={() => void openMultiGuestPanel()}
+                  onOpenGameWave={() => setScreen('gamewave')}
                 />
               )}
               <div className="room-control-bar">
