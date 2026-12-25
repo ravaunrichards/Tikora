@@ -1,6 +1,6 @@
 # GameWave integration into TIKORA
 
-GameWave is developed in `ravaunrichards/GameWave` as a standalone module repository. TIKORA consumes the feature under `src/gamewave/` and exposes it through `src/GameWaveFeature.tsx` and the main app navigation.
+GameWave is a first-party feature inside TIKORA, not a separate user-facing app. Its source is maintained in `ravaunrichards/GameWave` and embedded by TIKORA under `src/gamewave/`, exposed through `src/GameWaveFeature.tsx` and the main app navigation. The standalone repository/site is a development and verification surface only; TIKORA is the product entry point.
 
 ## Shared runtime dependencies
 
@@ -19,6 +19,7 @@ GameWave is developed in `ravaunrichards/GameWave` as a standalone module reposi
 ## Current integration surfaces
 
 - Navigation and route: `GameWave` app screen entry in `src/App.tsx`.
+- Go LIVE: the former `Game livestream` format is renamed **GameWave LIVE** and launches the embedded GameWave feature for gameplay streaming.
 - Host boundary: `src/GameWaveFeature.tsx`.
 - Feature source: `src/gamewave/`.
 - Scoped styles: `src/gamewave/styles.css`.
