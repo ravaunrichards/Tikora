@@ -4603,7 +4603,11 @@ function App() {
   }
 
   async function toggleLiveCamera() {
-    const nextCameraOff = !cameraOff
+    const cameraCurrentlyOff = activeRoom?.mode === 'Mobile gaming' && liveKitRoom
+      ? ![...liveKitRoom.localParticipant.videoTrackPublications.values()].some((publication) =>
+          publication.source === Track.Source.Camera && publication.track?.mediaStreamTrack.readyState === 'live')
+      : cameraOff
+    const nextCameraOff = !cameraCurrentlyOff
     if (liveKitRoom && activeRoom?.canPublish && (activeRoom.mode === 'Camera' || activeRoom.mode === 'Mobile gaming')) {
       try {
         if (nextCameraOff) {
@@ -8273,7 +8277,10 @@ function App() {
                   shareActive={screenShareActive}
                   shareBusy={screenShareBusy}
                   microphoneMuted={muted}
-                  cameraOff={cameraOff}
+                  cameraOff={activeRoom.mode === 'Mobile gaming' && liveKitRoom
+                    ? ![...liveKitRoom.localParticipant.videoTrackPublications.values()].some((publication) =>
+                        publication.source === Track.Source.Camera && publication.track?.mediaStreamTrack.readyState === 'live')
+                    : cameraOff}
                   chatVisible={gameWaveChatVisible}
                   onToggleShare={() => void toggleLiveScreenShare()}
                   onToggleMicrophone={() => void toggleLiveMicrophone()}
