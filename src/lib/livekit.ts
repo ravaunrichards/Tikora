@@ -41,11 +41,11 @@ export function findTikoraLiveRemoteParticipant(room: Room, userId: string) {
     .filter((participant) => getTikoraLiveParticipantUserId(participant) === userId)
   const hasActiveVideoSource = (participant: typeof matches[number], source: Track.Source) =>
     [...participant.videoTrackPublications.values()].some((publication) =>
-      publication.source === source && Boolean(publication.track)
+      !publication.isMuted && publication.source === source && Boolean(publication.track)
     )
   return matches.find((participant) => hasActiveVideoSource(participant, Track.Source.ScreenShare))
     ?? matches.find((participant) =>
-      [...participant.videoTrackPublications.values()].some((publication) => Boolean(publication.track))
+      [...participant.videoTrackPublications.values()].some((publication) => !publication.isMuted && Boolean(publication.track))
     )
     ?? room.remoteParticipants.get(userId)
     ?? matches[0]
