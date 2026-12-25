@@ -8280,7 +8280,7 @@ function App() {
                 layout={activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout}
                 gameWaveLayoutPreset={gameWaveLayoutPreset}
                 multiGuestEnabled={multiGuestEnabled}
-                seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                seatCapacity={guestSeatCapacityForLayout(activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout, guestLayoutSettings, multiGuestLimit)}
                 audioOnlyGuestLayout={audioOnlyGuestLayout}
                 guestStageExpanded={guestStageExpanded}
                 onToggleGuestStageExpanded={() => setGuestStageExpanded((value) => !value)}
