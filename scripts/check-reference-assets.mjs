@@ -25,12 +25,11 @@ assert.ok(!app.includes('gifterBadgeSpritePosition'))
 assert.ok(styles.includes('object-fit: contain'))
 const rankings = await readFile(join(root, 'src/Rankings.tsx'), 'utf8')
 assert.ok(rankings.includes("src={'/assets/ranking-badges/' + name}"), 'Daily ranking badges must use the bundled production assets')
-const rankingBadgeNames = [...rankings.matchAll(/'((?:Screenshot_20261112_02[0-9]+_TikTok\\([12]\\)\\.png))'/g)].map((match) => match[1])
+const rankingBadgeNames = rankings.match(/Screenshot_20261112_02[0-9]+_TikTok\\([12]\\)\\.png/g) ?? []
 assert.equal(rankingBadgeNames.length, 8, 'All eight daily ranking badge references must remain wired.')
 for (const name of rankingBadgeNames) await access(join(root, 'public/assets/ranking-badges', name))
 assert.ok(!rankings.includes('Temporary-Reference/main/Crop%20References/Daily%20Ranking%20Badge'))
 assert.ok(!rankings.includes('Badge artwork from the Temporary-Reference collection.'))
-assert.equal((rankings.match(/Screenshot_20261112_02[0-9]+_TikTok\([12]\)\.png/g) ?? []).length >= 8, true, 'All eight daily ranking badge references must remain wired.')
 
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 assert.equal(pkg.scripts.prebuild, 'node scripts/extract-required-reference-assets.mjs')
