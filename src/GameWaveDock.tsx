@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSavedState } from './lib/storage'
+import './gamewave.css'
+
+type GameWaveDockProps = {
+  shareActive: boolean
+  shareBusy: boolean
+  microphoneMuted: boolean
+  cameraOff: boolean
+  chatVisible: boolean
+  onToggleShare: () => void
+  onToggleMicrophone: () => void
+  onToggleCamera: () => void
+  onToggleChat: () => void
+  onOpenGuestLayout: () => void
+  onOpenGuests: () => void
+}
+
+type GamepadSnapshot = { index: number; id: string; buttons: number; axes: number }
+
+const DEFAULT_LAYOUT = 'Immersive'
+
+export default function GameWaveDock(props: GameWaveDockProps) {
+  const [expanded, setExpanded] = useState(true)
+  const [controllerMonitoring, setControllerMonitoring] = useSavedState('tikora.gamewave.controller-monitoring.v1', true)
+  const [layout, setLayout] = useSavedState('tikora.gamewave.layout.v1', DEFAULT_LAYOUT)
+  const [dockPosition, setDockPosition] = useSavedState<'bottom' | 'left' | 'right'>('tikora.gamewave.dock-position.v1', 'bottom')
+  const [gamepads, setGamepads] = useState<GamepadSnapshot[]>([])
+  const [controllerError, setControllerError] = useState('')
+
+  useEffect(() => {
+    if (!controllerMonitoring || typeof navigator === 'undefined' || !('getGamepads' in navigator)) {
+      setGamepads([])
+      return
+    }
+    let frame = 0
+    let active = true
+    const scan = () => {
+      if (!active) return
+      try {
+        const detected = Array.from(navigator.getGamepads?.() ?? [])
+          .filter((gamepad): gamepad is Gamepad => Boolean(gamepad && gamepad.connected))
+          .map((gamepad) => ({
+            index: gamepad.index,
+            id: gamepad.id || 'Standard gamepad',
+            buttons: gamepad.buttons.length,
+            axes: gamepad.axes.length,
+          }))
+        setGamepads(detected)
+        setControllerError('')
+      } catch {
+        setControllerError('Controller status is unavailable in this browser.')
+      }
+      frame = window.setTimeout(scan, 500)
+    }
+    scan()
+    const onChange = () => scan()
+    window.addEventListener('gamepadconnected', onChange)
+    window.addEventListener('gamepaddisconnected', onChange)
+    return () => {
+      active = false
+      window.clearTimeout(frame)
+      window.removeEventListener('gamepadconnected', onChange)
+      window.removeEventListener('gamepaddisconnected', onChange)
+    }
+  }, [controllerMonitoring])
+
+  const layoutOptions = useMemo(() => ['Immersive', 'Picture-in-picture', 'Broadcast', 'Multiplayer', 'Custom'], [])
+  const controllerLabel = !controllerMonitoring
+    ? 'Monitoring off'
+    : gamepads.length
+      ? gamepads.length + ' connected'
+      : 'No controller detected'
+
+  return (
+    <section className={'gamewave-dock gamewave-dock-' + dockPosition + (expanded ? ' is-expanded' : ' is-collapsed')} aria-label="GameWave live gaming controls">
+      <div className="gamewave-dock-head">
+        <div className="gamewave-brand"><span className="gamewave-brand-mark">G</span><span><strong>GAMEWAVE</strong><small>LIVE GAMING CONTROL</small></span></div>
+        <div className="gamewave-head-actions">
+          <button type="button" className="gamewave-icon-control" onClick={() => setDockPosition((value) => value === 'bottom' ? 'right' : value === 'right' ? 'left' : 'bottom')} title="Move control dock" aria-label="Move control dock">⇄</button>
+          <button type="button" className="gamewave-icon-control" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse GameWave controls' : 'Expand GameWave controls'}>{expanded ? '−' : '＋'}</button>
+        </div>
+      </div>
+      {expanded && <>
+        <div className="gamewave-control-grid">
+          <button type="button" className={props.microphoneMuted ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleMicrophone}><span>♫</span><strong>{props.microphoneMuted ? 'Mic off' : 'Mic on'}</strong></button>
+          <button type="button" className={props.cameraOff ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleCamera}><span>◉</span><strong>{props.cameraOff ? 'Camera off' : 'Camera on'}</strong></button>
+          <button type="button" className={props.shareActive ? 'gamewave-control is-on' : 'gamewave-control'} onClick={props.onToggleShare} disabled={props.shareBusy}><span>{props.shareActive ? '■' : '▣'}</span><strong>{props.shareBusy ? 'Connecting…' : props.shareActive ? 'Stop share' : 'Share screen'}</strong></button>
+          <button type="button" className={props.chatVisible ? 'gamewave-control is-on' : 'gamewave-control is-off'} onClick={props.onToggleChat}><span>▤</span><strong>{props.chatVisible ? 'Hide chat' : 'Show chat'}</strong></button>
+          <button type="button" className="gamewave-control" onClick={props.onOpenGuestLayout}><span>▦</span><strong>Stage layout</strong></button>
+          <button type="button" className="gamewave-control" onClick={props.onOpenGuests}><span>♙＋</span><strong>Manage guests</strong></button>
+        </div>
+        <div className="gamewave-dock-section">
+          <div className="gamewave-section-heading"><strong>Gameplay layout</strong><small>Saved on this device</small></div>
+          <div className="gamewave-layout-options" role="group" aria-label="GameWave layout preset">
+            {layoutOptions.map((option) => <button type="button" key={option} className={layout === option ? 'selected' : ''} onClick={() => setLayout(option)} aria-pressed={layout === option}>{option}</button>)}
+          </div>
+          <p className="gamewave-layout-note">Layout presets are saved as preferences. Stage composition remains controlled by the available LIVE guest layout tools.</p>
+        </div>
+        <div className="gamewave-controller">
+          <div><strong>Device controller</strong><small>{controllerLabel}</small></div>
+          <button type="button" className={controllerMonitoring ? 'gamewave-switch on' : 'gamewave-switch'} role="switch" aria-checked={controllerMonitoring} onClick={() => setControllerMonitoring((value) => !value)}><span /></button>
+        </div>
+        {controllerMonitoring && gamepads.length > 0 && <div className="gamewave-controller-list">{gamepads.map((pad) => <div key={pad.index}><span className="gamewave-controller-dot" /><span><strong>{pad.id}</strong><small>Controller {pad.index + 1} · {pad.buttons} buttons · {pad.axes} axes</small></span></div>)}</div>}
+        {controllerError && <p className="gamewave-layout-note" role="status">{controllerError}</p>}
+        <p className="gamewave-permission-note">Camera, microphone and screen capture use device permissions. Controller detection reports connected gamepads; it does not take over controls in other apps or games.</p>
+      </>}
+    </section>
+  )
+}
