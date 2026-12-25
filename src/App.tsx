@@ -8222,7 +8222,7 @@ function App() {
               {battleWinner && <div className="victory-lap">🏆 {battleWinner} takes the lead · Victory lap!</div>}
             </div>
           )}
-          <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '')}>
+          <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '') + (!gameWaveChatVisible && activeRoom.mode === 'Mobile gaming' ? ' is-gamewave-chat-hidden' : '')}>
             <div className="room-stage-area">
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
