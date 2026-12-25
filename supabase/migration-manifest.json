@@ -1174,6 +1174,12 @@
       "version": "20261225065955",
       "file": "191_Tikora_Administrator_Portal.sql",
       "gitBlobSha1": "30a48652186bb9b85dc554765f5d75dbac44248a"
+    },
+    {
+      "sequence": 192,
+      "version": "20261225071352",
+      "file": "192_Administrator_Centre_Premium_Console.sql",
+      "gitBlobSha1": "443b5f9a624bb380bd018278d918549e572838e2"
     }
   ]
 }
