@@ -21,7 +21,7 @@ export default function TikoraGameWaveFeature({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [profileSynced, setProfileSynced] = useState(false);
-  const profileRevision = createTikoraProfileRevision([userId, displayName, username, avatarUrl, coverUrl]);
+  const profileRevision = createTikoraProfileRevision([userId, displayName.trim().slice(0, 80), username.trim().replace(/^@/, '').slice(0, 40), avatarUrl, coverUrl]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
