@@ -4,3 +4,5 @@
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:15px;color:#91a0bd;font-size:11px}.pager button{font-size:11px;padding:8px 12px}@media(max-width:480px){.pager{flex-wrap:wrap}.pager span{order:3;width:100%;text-align:center}}
 
 .staff-request{display:grid;gap:13px;max-width:760px}.staff-request label{display:grid;gap:7px;color:#b9c7e0;font-size:12px}.staff-request textarea{resize:vertical;min-height:100px}
+
+.preview-media img,.preview-media video{display:block;max-width:min(240px,100%);max-height:160px;object-fit:contain;border-radius:12px;background:#070d19;border:1px solid #344361}.preview-media{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.staff-request{display:grid;gap:13px;max-width:760px}.staff-request label{display:grid;gap:7px;color:#b9c7e0;font-size:12px}.staff-request textarea{resize:vertical;min-height:100px}
