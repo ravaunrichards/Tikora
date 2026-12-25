@@ -3,8 +3,6 @@ import type { Session } from '@supabase/supabase-js';
 
 const ACADEMY_ORIGIN = 'https://tikora-academy.onrender.com';
 const ACADEMY_URL = ACADEMY_ORIGIN + '/';
-const API_BASE_URL = 'https://tikora-api-gateway-v2-qec5.onrender.com';
-
 type Props = {
   session: Session | null;
   onAuthRequired: () => void;
