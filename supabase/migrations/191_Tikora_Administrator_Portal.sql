@@ -73,7 +73,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   if tg_op = 'DELETE' then
     if old.user_id = '607d1647-5198-4bd9-ad88-d4d7be021dd6'::uuid and old.role = 'super_admin' then
@@ -98,7 +98,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists tikora_admins_single_super_admin_guard on public.tikora_admins;
 create trigger tikora_admins_single_super_admin_guard
