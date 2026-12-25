@@ -14,11 +14,11 @@ test("GameWave is a permanent registered TIKORA destination", () => {
   assert.match(host, /\{ id: 'gamewave', icon: 'gamewave', label: 'GameWave' \}/);
   assert.match(iconLibrary, /name: 'gamewave', label: 'GameWave', category: 'Gaming'/);
   assert.match(iconLibrary, /gamewave: <><path/);
-  assert.match(host, /screen === 'gamewave' && \\(gameWaveControl\\.maintenance_mode/);
+  assert.match(host, /screen === 'gamewave' && \(gameWaveControl\.maintenance_mode/);
 });
 
 test("starting a Mobile gaming LIVE automatically opens GameWave", () => {
-  assert.match(host, /roomMode === 'mobile_gaming' && gameWaveControl\\.is_enabled && !gameWaveControl\\.maintenance_mode \? 'gamewave' : 'live'/);
+  assert.match(host, /roomMode === 'mobile_gaming' && gameWaveControl\.is_enabled && !gameWaveControl\.maintenance_mode \? 'gamewave' : 'live'/);
   assert.match(host, /liveSession=\{activeRoom\?\.mode === 'Mobile gaming'/);
   assert.match(host, /room: liveKitRoom/);
 });
