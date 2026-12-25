@@ -270,6 +270,7 @@ function makeServer(options={}){
     console.log(JSON.stringify({event:"livekit_webhook_received",requestId:id,livekitEvent:eventName,roomName:event.room?.name||null,webhookEventId:event.id||null}));
     return send(res,200,{received:true,event:eventName},id);
    }
+   if(req.method==="GET"&&["/api","/api/"].includes(url.pathname))return send(res,200,{name:"Tikora API",service:name,role,version:env.RELEASE_VERSION||"2.0.0",status:"available",health:"/api/health",readiness:"/api/ready",capabilities:"/v1/capabilities",platformStatus:role==="api-gateway"?"/v1/platform/status":null,routes:role==="api-gateway"?ROLES.map(service=>"/v1/"+service+"/*"):undefined},id);
    if(req.method==="GET"&&["/","/health","/api/health"].includes(url.pathname))return send(res,200,{status:"ok",service:name,role,uptimeSeconds:Math.floor((Date.now()-started)/1000),healthPath:"/health",readinessPath:"/ready"},id);
    if(req.method==="GET"&&["/ready","/api/ready"].includes(url.pathname)){
     if(role==="api-gateway"){

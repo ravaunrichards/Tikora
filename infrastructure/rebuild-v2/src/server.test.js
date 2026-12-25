@@ -10,6 +10,25 @@ async function withServer(env,run,role=env.SERVICE_ROLE||"api-gateway",fetchImpl
  finally{await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
 }
 
+
+test("API root returns public service discovery metadata instead of 404",async()=>{
+ const env={TIKORA_SHARED_SERVICE_TOKEN:"test-internal-token"};
+ for(const role of ["identity","social","live","messaging","media","commerce","notifications","moderation","admin"]){env[role.toUpperCase()+"_SERVICE_URL"]="https://"+role+".example.test";}
+ await withServer(env,async base=>{
+  for(const route of ["/api","/api/"]){
+   const response=await fetch(base+route);
+   assert.equal(response.status,200);
+   const payload=await response.json();
+   assert.equal(payload.name,"Tikora API");
+   assert.equal(payload.status,"available");
+   assert.equal(payload.health,"/api/health");
+   assert.equal(payload.readiness,"/api/ready");
+   assert.equal(payload.platformStatus,"/v1/platform/status");
+   assert.ok(payload.routes.includes("/v1/identity/*"));
+  }
+ },"api-gateway");
+});
+
 test("LiveKit webhook route fails closed when signing credentials are missing",async()=>{
  await withServer({LIVEKIT_API_KEY:"",LIVEKIT_API_SECRET:""},async base=>{
   const response=await fetch(base+"/livekit/webhook",{method:"POST",headers:{"content-type":"application/webhook+json"},body:"{}"});

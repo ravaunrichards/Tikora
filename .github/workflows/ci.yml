@@ -103,12 +103,15 @@ jobs:
               else:
                   config = config.rstrip() + f"\n\n[{section}]\n{line}\n"
 
-          def free_port():
-              with socket.socket() as sock:
-                  sock.bind(("127.0.0.1", 0))
-                  return sock.getsockname()[1]
+          def free_ports(count):
+              ports = set()
+              while len(ports) < count:
+                  with socket.socket() as sock:
+                      sock.bind(("127.0.0.1", 0))
+                      ports.add(sock.getsockname()[1])
+              return sorted(ports)
 
-          db_port, shadow_port, smtp_port = (free_port() for _ in range(3))
+          db_port, shadow_port, smtp_port = free_ports(3)
           set_value("db", "port", db_port)
           set_value("db", "shadow_port", shadow_port)
           set_value("local_smtp", "port", smtp_port)
