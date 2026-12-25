@@ -16,7 +16,7 @@ const meetWavePosition = navigationBlock[1].indexOf("id: 'meetwave'")
 if (gameWavePosition < 0 || meetWavePosition < 0 || gameWavePosition > meetWavePosition) {
   fail('GameWave must be a visible primary navigation destination immediately above MeetWave.')
 }
-if (!/type Screen = [^\\n]*'gamewave'/.test(app) || !/registeredScreens: readonly Screen\\[\\] = \\[([\\s\\S]*?)\\]/.test(app)) {
+if (!/type Screen = [^\n]*'gamewave'/.test(app) || !/registeredScreens: readonly Screen\[\] = \[([\s\S]*?)\]/.test(app)) {
   fail('GameWave must be registered as a routable TIKORA screen.')
 }
 
