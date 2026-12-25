@@ -14,4 +14,5 @@ assert.ok(config.includes('platformOrigin: window.location.origin'), 'Academy br
 const auth = readFileSync(academyRoot + '/academy-auth.js', 'utf8');
 assert.ok(auth.includes('if (!bridge.isEmbedded())'), 'Academy must reject standalone operation');
 assert.ok(auth.includes('Separate Academy sign-in and standalone access are disabled.'), 'Standalone Academy must direct users back to TIKORA');
+assert.ok(!auth.includes('window.open(config.platformOrigin'), 'Academy account actions must not open a separate TIKORA tab');
 console.log('Academy integration checks passed: same-origin bundle, shared host session, no standalone mode.');
