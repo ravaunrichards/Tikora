@@ -127,7 +127,7 @@ class GameWaveCapturePlugin : Plugin() {
                     runCatching { failedRoom.localParticipant.setScreenShareEnabled(false) }
                     failedRoom.release()
                 }
-                call.reject(error.message ?: "Unable to start native gameplay capture.", null, error)
+                call.reject(error.message ?: "Unable to start native gameplay capture.")
             }
         }
     }
