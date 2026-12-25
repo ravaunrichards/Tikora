@@ -35,7 +35,7 @@ export default function App(){
     const tasks=await Promise.allSettled([
      rpc('admin_portal_console_snapshot'),rpc('admin_list_accounts',{p_search:search}),rpc('admin_list_phase8_applications'),rpc('admin_list_live_pro_accounts',{p_search:search}),rpc('admin_portal_list_appeals'),rpc('admin_list_gifter_accounts',{p_search:search}),rpc('admin_list_role_assignment_requests',{p_status:'pending'}),rpc('admin_portal_list_merchants'),rpc('admin_portal_list_gift_drafts'),rpc('admin_list_audit_log'),rpc('admin_portal_list_organizations')
     ])
-    const value=(i:number)=>tasks[i].status==='fulfilled'?tasks[i].value:null
+    const value=(i:number)=>{const task=tasks[i];return task.status==='fulfilled'?task.value:null}
     if(value(0))setSnapshot(value(0))
     if(value(1))setAccounts(value(1) as Row[])
     if(value(2)){const x=value(2);setVerify([...(x.verification||[]).map((r:Row)=>({...r,kind:'verification_application'})),...(x.live_pro||[]).map((r:Row)=>({...r,kind:'live_pro_application'}))])}
