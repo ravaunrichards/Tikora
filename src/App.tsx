@@ -4600,11 +4600,19 @@ function App() {
 
   async function toggleLiveMicrophone() {
     const nextMuted = !muted
-    setMuted(nextMuted)
     if (liveKitRoom && activeRoom?.canPublish) {
-      try { await liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted) }
-      catch (error) { notify(error instanceof Error ? error.message : 'Could not change microphone state') }
+      try {
+        await liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted)
+        // Reflect the provider-confirmed state only after LiveKit accepts the
+        // operation. Keeping the previous state on failure prevents the dock
+        // from displaying a mute state that the media publisher never reached.
+        setMuted(nextMuted)
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Could not change microphone state')
+      }
+      return
     }
+    setMuted(nextMuted)
   }
 
   async function toggleLiveCamera() {
