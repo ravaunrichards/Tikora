@@ -40,3 +40,8 @@ GameWave is developed standalone with its own numbered module SQL sources, but i
 ## Maintenance rule
 
 Add future GameWave schema changes as the next numbered GameWave module migration, then append the same SQL to the next unique TIKORA global migration number. Never insert GameWave 001–017 into TIKORA's root numbered sequence or rewrite an applied migration.
+
+
+## TIKORA-owned feature governance (migration 204)
+
+Migration `204_Tikora_GameWave_Admin_Controls.sql` is a TIKORA host-platform migration, not a GameWave standalone module migration. It stores GameWave's enabled and maintenance-mode state in TIKORA's global database history and exposes administrator-only RPCs guarded by TIKORA's existing `require_tikora_admin()` function. Changes are recorded in TIKORA's existing admin audit log. The TIKORA client reads only the safe availability fields to gate the permanent navigation entry and Go LIVE format. This does not create a separate GameWave migration ledger, Supabase project, or LiveKit project.
