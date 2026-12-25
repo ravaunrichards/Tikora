@@ -5,7 +5,7 @@ import './academy-admin.css'
 
 type Settings = { academy_enabled: boolean; maintenance_mode: boolean; enrollment_open: boolean; live_classes_enabled: boolean }
 type Course = { course_id: string; title: string; is_published: boolean; enrollment_open: boolean }
-type ClassSession = { id: string; course_id: string; course_title: string; title: string; starts_at: string; ends_at: string; status: string }
+type ClassSession = { id: string; course_id: string; course_title: string; title: string; starts_at: string; ends_at: string; status: string; attended_participants?: number; attendance_seconds?: number }
 type Instructor = { course_id: string; course_title: string; user_id: string; email: string; username: string | null; display_name: string | null }
 type State = { settings: Settings; courses: Course[]; sessions: ClassSession[]; instructors: Instructor[] }
 
@@ -166,7 +166,7 @@ export default function AcademyAdmin() {
     <section className="academy-admin-panel">
       <div className="academy-admin-heading"><div><h3>Class timetable & attendance sessions</h3><p>Review upcoming and previous sessions. Cancellation is audited.</p></div></div>
       <div className="academy-admin-sessions">{state?.sessions.map(item => <article className="academy-admin-session" key={item.id}>
-        <div><strong>{item.title}</strong><small>{item.course_title || item.course_id} · {new Date(item.starts_at).toLocaleString()}</small><small><code>{item.id}</code></small></div>
+        <div><strong>{item.title}</strong><small>{item.course_title || item.course_id} · {new Date(item.starts_at).toLocaleString()}</small><small>{item.attended_participants ?? 0} attended · {Math.round((item.attendance_seconds ?? 0) / 60)} min recorded</small><small><code>{item.id}</code></small></div>
         <span className={'admin-status ' + item.status}>{item.status}</span>
         {['scheduled','live'].includes(item.status) && <button type="button" className="admin-row-action" disabled={busy} onClick={() => void cancelClass(item.id)}>Cancel</button>}
       </article>)}</div>
