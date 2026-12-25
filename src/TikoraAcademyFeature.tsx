@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from './lib/supabase';
 import type { Session } from '@supabase/supabase-js';
 
 const ACADEMY_ORIGIN = 'https://tikora-academy.onrender.com';
@@ -12,6 +13,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const currentSession = useRef<Session | null>(session);
+  const [availability, setAvailability] = useState<'checking' | 'ready' | 'maintenance' | 'unavailable' | 'signed-out'>('checking');
   currentSession.current = session;
 
   function sendSession() {
@@ -49,11 +51,37 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
   }, []);
 
   useEffect(() => {
+    let active = true;
+    if (!session?.access_token) {
+      setAvailability('signed-out');
+      return () => { active = false; };
+    }
+    if (!supabase) {
+      setAvailability('unavailable');
+      return () => { active = false; };
+    }
+    setAvailability('checking');
+    supabase.functions.invoke('academy-classroom', {
+      body: { action: 'status' },
+      headers: { Authorization: 'Bearer ' + session.access_token },
+    }).then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data) setAvailability('unavailable');
+      else if (!data.enabled || data.maintenanceMode) setAvailability('maintenance');
+      else setAvailability('ready');
+    }).catch(() => { if (active) setAvailability('unavailable'); });
+    return () => { active = false; };
+  }, [session?.access_token]);
+
+  useEffect(() => {
     if (ready.current) sendSession();
   }, [session]);
 
   return (
     <section className="tikora-academy-feature" style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 150px)', width: '100%', gap: 12 }}>
+      {availability === 'checking' && session && <div role="status" style={{ padding: 10, color: 'var(--muted, #6b7280)', fontSize: 13 }}>Checking Academy availability…</div>}
+      {availability === 'maintenance' && <div role="alert" style={{ padding: 18, borderRadius: 14, background: 'var(--surface-secondary, #f3f4f6)' }}><strong>Tikora Academy is temporarily unavailable.</strong><p>Academy administrators have paused access for maintenance. Your TIKORA account and other features remain available.</p></div>}
+      {availability === 'unavailable' && session && <div role="status" style={{ padding: 10, color: 'var(--muted, #6b7280)', fontSize: 13 }}>Academy service status could not be verified. Course browsing may still be available; live classrooms require the shared provider to be online.</div>}
       {!session && (
         <div role="status" style={{ padding: 16, borderRadius: 12, background: 'var(--surface-secondary, #f3f4f6)' }}>
           <strong>Sign in to Tikora to use Tikora Academy.</strong>
@@ -61,7 +89,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
           <button type="button" onClick={onAuthRequired}>Sign in</button>
         </div>
       )}
-      <iframe
+      {availability !== 'maintenance' && <iframe
         ref={frame}
         title="Tikora Academy"
         src={ACADEMY_URL}
@@ -69,7 +97,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
         allow="camera; microphone; fullscreen; display-capture"
         referrerPolicy="strict-origin"
         style={{ border: 0, borderRadius: 12, width: '100%', flex: 1, minHeight: 680, background: 'transparent' }}
-      />
+      />}
     </section>
   );
 }
