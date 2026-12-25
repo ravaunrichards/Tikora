@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 const app = await readFile('src/App.tsx', 'utf8')
 const livekit = await readFile('src/lib/livekit.ts', 'utf8')
+const gamewaveNative = await readFile('src/lib/gamewave-native.ts', 'utf8')
 const tokenFunction = await readFile('supabase/functions/livekit-token/index.ts', 'utf8')
 const livekitShared = await readFile('supabase/functions/_shared/livekit.ts', 'utf8')
 const meetwave = await readFile('supabase/functions/meetwave-api/index.ts', 'utf8')
@@ -49,13 +50,14 @@ const requiredMediaSnippets = [
   'audio: true',
   "systemAudio: 'include'",
   'getDisplayMedia',
-  "import { Capacitor } from '@capacitor/core'",
-  "Capacitor.getPlatform() === 'android'",
-  'Native Android gameplay capture is not enabled in this Tikora build',
+  'startNativeGameWaveCapture',
+  'stopNativeGameWaveCapture',
 ]
 for (const snippet of requiredMediaSnippets) {
   assert.ok(livekit.includes(snippet), `LiveKit publisher setup is missing: ${snippet}`)
 }
+assert.ok(gamewaveNative.includes("Capacitor.getPlatform() === 'android'"), 'Native gameplay capture must be scoped to Android')
+assert.ok(gamewaveNative.includes("registerPlugin<GameWaveCapturePlugin>('GameWaveCapture')"), 'Native gameplay capture must use the registered Capacitor plugin')
 
 assert.ok(api.includes('isRetryableLiveKitTokenError'), 'LiveKit token requests must classify transient transport and edge propagation failures')
 assert.ok(api.includes("functionName === 'livekit-token'"), 'Automatic retries must be restricted to safe LiveKit token issuance')

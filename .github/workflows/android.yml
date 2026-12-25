@@ -141,7 +141,7 @@ jobs:
           zip -qr delivery/Tikora-Android-Source.zip \
             android capacitor.config.ts package.json package-lock.json \
             index.html Tikora.html vite.config.ts tsconfig.json \
-            src public scripts docs/ANDROID_RELEASE.md \
+            src public scripts android-native docs/ANDROID_RELEASE.md \
             -x 'android/.gradle/*' 'android/**/build/*' 'android/app/tikora-release.jks'
           ls -lh delivery
 

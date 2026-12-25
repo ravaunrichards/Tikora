@@ -13,7 +13,7 @@ const [app, stage, data, referenceCapacityMigration, correctionMigration, css, u
 ])
 
 assert.ok(app.includes('multiGuestEnabled={multiGuestEnabled}'), 'The new stage must receive Multi-Guest enablement')
-assert.ok(app.includes('seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}'), 'Stage, selector and invite controls must use the same reference capacity')
+assert.ok(app.includes('seatCapacity={guestSeatCapacityForLayout(activeRoom.mode === \'Mobile gaming\' ? gameWaveStageLayout : layout, guestLayoutSettings, multiGuestLimit)}'), 'Stage capacity must follow the actual local GameWave stage layout while other rooms use their selected room layout')
 assert.ok(stage.includes('multiGuestEnabled && ('), 'The unified Multi-Guest stage must remain visible before the first guest joins')
 assert.ok(stage.includes('Array.from({ length: guestSeatCapacity }'), 'Render exactly the configured number of total seat positions')
 assert.ok(stage.includes('guest-seat-empty') && stage.includes('onInviteGuest'), 'Unoccupied positions must remain visible as inviteable seats')
@@ -113,7 +113,7 @@ assert.ok(!referenceFitCss.includes('.tikora-live-guest-stage[data-layout="Round
 assert.ok(app.includes("const [guestStageExpanded, setGuestStageExpanded] = useState(false)"), 'The expanded LIVE workspace state must be owned by the room UI')
 assert.ok(app.includes("guestStageExpanded ? ' is-guest-stage-expanded' : ''"), 'Expansion must resize the complete LIVE workspace')
 assert.ok(app.includes('guestStageExpanded={guestStageExpanded}') && app.includes('onToggleGuestStageExpanded='), 'The guest-stage expand control must toggle the room workspace')
-assert.ok(app.includes('<aside className="room-chat">') && app.includes('<div className="room-control-bar">'), 'Expanded workspace must retain the existing live chat and creator controls')
+assert.ok(app.includes('<aside className={gameWaveChatVisible ? "room-chat" : "room-chat gamewave-chat-hidden"}>') && app.includes('<div className="room-control-bar">'), 'Expanded workspace must retain the existing live chat and creator controls while allowing GameWave chat visibility')
 assert.ok(stage.includes('guestStageExpanded: boolean') && stage.includes('onToggleGuestStageExpanded: () => void'), 'Guest stage expansion must be controlled by the room workspace')
 assert.ok(stage.includes('onClick={onToggleGuestStageExpanded}') && stage.includes('Collapse full LIVE workspace'), 'Expand/collapse must expose the full LIVE workspace')
 assert.ok(!stage.includes("guestStageExpanded ? ' is-expanded' : ''"), 'The guest-seat stage must not open a detached full-screen overlay')

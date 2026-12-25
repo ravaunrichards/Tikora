@@ -75,10 +75,12 @@ test('each LIVE client connection requests a fresh connection identifier', () =>
 
 test('broadcast tokens use unique media identities but preserve stable account metadata', () => {
   assert.match(token, /connectionId\?: string/)
+  assert.match(token, /mediaSource\?: 'web' \| 'android_screen'/)
   assert.match(token, /const connectionId = body\.connectionId\?\.trim\(\) \|\| crypto\.randomUUID\(\)/)
   assert.match(token, /const participantIdentity = authData\.user\.id \+ '-' \+ connectionId/)
   assert.match(token, /identity: participantIdentity/)
-  assert.match(token, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId \}\)/)
+  assert.match(token, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId, mediaSource \}\)/)
+  assert.match(token, /canPublishSources: \[TrackSource\.SCREEN_SHARE\]/, 'Native companion tokens must publish screen-share video only.')
   const callToken = token.slice(token.indexOf('if (callId)'), token.indexOf('const roomName'))
   assert.match(callToken, /identity: authData\.user\.id/, 'Direct-call identities must remain unchanged.')
 })

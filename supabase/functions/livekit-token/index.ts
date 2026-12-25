@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
-import { AccessToken } from 'npm:livekit-server-sdk@2.21.0'
+import { AccessToken, TrackSource } from 'npm:livekit-server-sdk@2.21.0'
 import { createLiveKitRoomService, getLiveKitProviderConfig } from '../_shared/livekit.ts'
 
 const corsHeaders = {
@@ -44,15 +44,24 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { roomName?: string; callId?: string; canPublish?: boolean; connectionId?: string }
+  let body: { roomName?: string; callId?: string; canPublish?: boolean; connectionId?: string; mediaSource?: 'web' | 'android_screen' }
   try {
     body = await request.json()
   } catch {
     return jsonResponse({ error: 'Invalid JSON body' }, 400)
   }
 
+  const mediaSource = body.mediaSource ?? 'web'
+  if (mediaSource !== 'web' && mediaSource !== 'android_screen') {
+    return jsonResponse({ error: 'Invalid LIVE media source' }, 400)
+  }
+  if (mediaSource === 'android_screen' && body.canPublish !== true) {
+    return jsonResponse({ error: 'Android screen capture requires an authorized publisher session' }, 403)
+  }
+
   const callId = body.callId?.trim() ?? ''
   if (callId) {
+    if (mediaSource !== 'web') return jsonResponse({ error: 'Native screen capture is only available for LIVE rooms' }, 400)
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(callId)) {
       return jsonResponse({ error: 'Invalid call ID' }, 400)
     }
@@ -192,15 +201,28 @@ Deno.serve(async (request: Request) => {
   const token = new AccessToken(livekitApiKey, livekitApiSecret, {
     identity: participantIdentity,
     ttl: '45m',
-    metadata: JSON.stringify({ role, userId: authData.user.id, connectionId }),
+    metadata: JSON.stringify({ role, userId: authData.user.id, connectionId, mediaSource }),
   })
 
-  token.addGrant({
-    roomJoin: true,
-    room: roomName,
-    canPublish: body.canPublish === true && publishAuthorized,
-    canSubscribe: true,
-  })
+  if (mediaSource === 'android_screen') {
+    // A companion Android capture connection may publish only screen video.
+    // It cannot publish microphone/camera/data or subscribe to room media.
+    token.addGrant({
+      roomJoin: true,
+      room: roomName,
+      canPublish: true,
+      canPublishSources: [TrackSource.SCREEN_SHARE],
+      canPublishData: false,
+      canSubscribe: false,
+    })
+  } else {
+    token.addGrant({
+      roomJoin: true,
+      room: roomName,
+      canPublish: body.canPublish === true && publishAuthorized,
+      canSubscribe: true,
+    })
+  }
 
   return jsonResponse({ url: livekitUrl, token: await token.toJwt() })
 })

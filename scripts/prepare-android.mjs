@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const androidRoot = path.resolve('android')
@@ -18,6 +18,8 @@ const permissions = [
   'android.permission.RECORD_AUDIO',
   'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.POST_NOTIFICATIONS',
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
 ]
 const applicationIndex = manifest.indexOf('<application')
 if (applicationIndex < 0) {
@@ -33,7 +35,27 @@ const optionalFeatures = [
 const manifestInsert = [...permissionLines, ...optionalFeatures].join('\n')
 if (manifestInsert) {
   manifest = manifest.slice(0, applicationIndex) + manifestInsert + '\n\n' + manifest.slice(applicationIndex)
-  await writeFile(manifestPath, manifest, 'utf8')
+}
+
+const screenCaptureService = `        <service\n            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"\n            android:enabled="true"\n            android:exported="false"\n            android:foregroundServiceType="mediaProjection" />`
+if (!manifest.includes('android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"')) {
+  manifest = manifest.replace(/(<application\b[^>]*>)/, `$1\n${screenCaptureService}`)
+}
+await writeFile(manifestPath, manifest, 'utf8')
+
+const nativePluginSource = path.resolve('android-native', 'GameWaveCapturePlugin.kt')
+const nativePluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'GameWaveCapturePlugin.kt')
+await mkdir(path.dirname(nativePluginTarget), { recursive: true })
+await copyFile(nativePluginSource, nativePluginTarget)
+
+const mainActivityPath = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'MainActivity.java')
+let mainActivity = await readFile(mainActivityPath, 'utf8')
+const pluginRegistration = '        registerPlugin(GameWaveCapturePlugin.class);'
+if (!mainActivity.includes('registerPlugin(GameWaveCapturePlugin.class)')) {
+  const activityOnCreate = '        super.onCreate(savedInstanceState);'
+  if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found.')
+  mainActivity = mainActivity.replace(activityOnCreate, `${pluginRegistration}\n${activityOnCreate}`)
+  await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
 const keystoreBase64 = process.env.TIKORA_ANDROID_KEYSTORE_BASE64
@@ -48,6 +70,31 @@ try {
 } catch {
   throw new Error('Android app Gradle configuration is missing.')
 }
+let appGradleChanged = false
+const settingsGradlePath = path.join(androidRoot, 'settings.gradle')
+let settingsGradle = await readFile(settingsGradlePath, 'utf8')
+if (!settingsGradle.includes('https://jitpack.io')) {
+  const dependencyRepositories = `dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+    }
+}
+
+`
+  settingsGradle = dependencyRepositories + settingsGradle
+  await writeFile(settingsGradlePath, settingsGradle, 'utf8')
+}
+
+const livekitDependency = '    implementation "io.livekit:livekit-android:2.32.0"'
+if (!appGradle.includes('io.livekit:livekit-android:')) {
+  if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found.')
+  appGradle = appGradle.replace(/dependencies\s*\{/, (block) => `${block}\n${livekitDependency}`)
+  appGradleChanged = true
+}
+
 const signingMarker = '// TIKORA_OPTIONAL_RELEASE_SIGNING'
 if (!appGradle.includes(signingMarker)) {
   appGradle += `
@@ -73,7 +120,8 @@ android {
     }
 }
 `
-  await writeFile(appGradlePath, appGradle, 'utf8')
+  appGradleChanged = true
 }
+if (appGradleChanged) await writeFile(appGradlePath, appGradle, 'utf8')
 
-console.log('Tikora Android permissions and optional release signing configuration are ready.')
+console.log('Tikora Android permissions and GameWave native capture wiring are ready.')

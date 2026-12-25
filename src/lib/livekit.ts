@@ -1,9 +1,9 @@
 import { Room, RoomEvent, VideoPresets, type LocalTrackPublication } from 'livekit-client'
 import { Track } from 'livekit-client'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './system-diagnostics'
-import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 import { tikoraApi } from './api'
+import { isNativeGameWaveCaptureAvailable, startNativeGameWaveCapture, stopNativeGameWaveCapture } from './gamewave-native'
 
 export type LiveJoinOptions = {
   roomName: string
@@ -29,15 +29,36 @@ export function getTikoraLiveParticipantUserId(participant: { identity: string; 
   return participant.identity
 }
 
-/** Resolve a roster account UUID to one of its active LiveKit media sessions. */
+/** Resolve a roster account UUID to its best active LiveKit media session.
+ * A user may have a web camera/microphone connection and a separate native
+ * Android screen-share connection in the same room. Prefer the active screen
+ * share so Mobile gaming stages render gameplay instead of selecting the
+ * account's camera-only companion session. The Supabase roster remains the
+ * source of participant identity and guest-seat counts.
+ */
 export function findTikoraLiveRemoteParticipant(room: Room, userId: string) {
-  const legacyParticipant = room.remoteParticipants.get(userId)
-  if (legacyParticipant) return legacyParticipant
   const matches = [...room.remoteParticipants.values()]
     .filter((participant) => getTikoraLiveParticipantUserId(participant) === userId)
-  return matches.find((participant) =>
-    [...participant.videoTrackPublications.values()].some((publication) => Boolean(publication.track))
-  ) ?? matches[0] ?? null
+  const hasActiveVideoSource = (participant: typeof matches[number], source: Track.Source) =>
+    [...participant.videoTrackPublications.values()].some((publication) =>
+      !publication.isMuted && publication.source === source && Boolean(publication.track)
+    )
+  return matches.find((participant) => hasActiveVideoSource(participant, Track.Source.ScreenShare))
+    ?? matches.find((participant) =>
+      [...participant.videoTrackPublications.values()].some((publication) => !publication.isMuted && Boolean(publication.track))
+    )
+    ?? room.remoteParticipants.get(userId)
+    ?? matches[0]
+    ?? null
+}
+
+export function findTikoraLiveRemoteParticipantBySource(room: Room, userId: string, source: Track.Source) {
+  return [...room.remoteParticipants.values()].find((participant) =>
+    getTikoraLiveParticipantUserId(participant) === userId &&
+    [...participant.videoTrackPublications.values()].some((publication) =>
+      !publication.isMuted && publication.source === source && publication.track?.kind === Track.Kind.Video
+    )
+  ) ?? null
 }
 
 export function normalizeTikoraLiveKitUrl(value: string): string {
@@ -301,11 +322,22 @@ export async function enableTikoraPublisherMedia(
 export async function startTikoraScreenShare(
   room: Room,
   onStopped?: () => void,
+  roomName?: string,
 ): Promise<LocalTrackPublication | undefined> {
+  if (isNativeGameWaveCaptureAvailable()) {
+    if (!roomName) throw new Error('The active Tikora LIVE room could not be identified for native gameplay capture.')
+    if (!supabase) throw new Error('Tikora authentication is unavailable. Reconnect your account and try again.')
+    const { data, error } = await supabase.auth.getSession()
+    const accessToken = data.session?.access_token
+    if (error || !accessToken) throw new Error('Your Tikora session expired. Sign in again before sharing gameplay.')
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? ''
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+    if (!supabaseUrl || !supabaseAnonKey) throw new Error('Tikora is missing its public Supabase connection settings.')
+    await startNativeGameWaveCapture({ roomName, supabaseUrl, supabaseAnonKey, accessToken }, onStopped)
+    return undefined
+  }
+
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getDisplayMedia) {
-    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
-      throw new Error('Native Android gameplay capture is not enabled in this Tikora build. Android MediaProjection-to-LiveKit support is required; use Tikora in a supported desktop browser for gameplay streaming meanwhile.')
-    }
     throw new Error('Screen sharing is not supported in this browser. Open Tikora over HTTPS in a browser that supports screen capture.')
   }
 
@@ -325,6 +357,10 @@ export async function startTikoraScreenShare(
 
 /** Stop the current screen and optional system-audio capture tracks. */
 export async function stopTikoraScreenShare(room: Room): Promise<void> {
+  if (isNativeGameWaveCaptureAvailable()) {
+    await stopNativeGameWaveCapture()
+    return
+  }
   await room.localParticipant.setScreenShareEnabled(false)
 }
 

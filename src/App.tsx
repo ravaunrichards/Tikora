@@ -1,5 +1,6 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
 import TikoraLiveVideoStage from './TikoraLiveVideoStage'
+import GameWaveDock from './GameWaveDock'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -1088,6 +1089,12 @@ function App() {
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
+  const [gameWaveChatVisible, setGameWaveChatVisible] = useSavedState('tikora.gamewave.chat-visible.v1', true)
+  const [gameWaveLayoutPreset, setGameWaveLayoutPreset] = useSavedState<string>('tikora.gamewave.layout.v1', 'Immersive')
+  const gameWaveStageLayout: RoomLayout = gameWaveLayoutPreset === 'Immersive' ? 'Full Screen'
+    : gameWaveLayoutPreset === 'Picture-in-picture' ? 'Fluid Panel'
+      : gameWaveLayoutPreset === 'Broadcast' ? 'Spotlight'
+        : gameWaveLayoutPreset === 'Multiplayer' ? 'Fixed Grid' : layout
   const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
@@ -4598,20 +4605,34 @@ function App() {
 
   async function toggleLiveMicrophone() {
     const nextMuted = !muted
-    setMuted(nextMuted)
     if (liveKitRoom && activeRoom?.canPublish) {
-      try { await liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted) }
-      catch (error) { notify(error instanceof Error ? error.message : 'Could not change microphone state') }
+      try {
+        await liveKitRoom.localParticipant.setMicrophoneEnabled(!nextMuted)
+        // Reflect the provider-confirmed state only after LiveKit accepts the
+        // operation. Keeping the previous state on failure prevents the dock
+        // from displaying a mute state that the media publisher never reached.
+        setMuted(nextMuted)
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Could not change microphone state')
+      }
+      return
     }
+    setMuted(nextMuted)
   }
 
   async function toggleLiveCamera() {
-    const nextCameraOff = !cameraOff
-    if (liveKitRoom && activeRoom?.canPublish && activeRoom.mode === 'Camera') {
+    const cameraCurrentlyOff = activeRoom?.mode === 'Mobile gaming' && liveKitRoom
+      ? ![...liveKitRoom.localParticipant.videoTrackPublications.values()].some((publication) =>
+          publication.source === Track.Source.Camera && publication.track?.mediaStreamTrack.readyState === 'live')
+      : cameraOff
+    const nextCameraOff = !cameraCurrentlyOff
+    if (liveKitRoom && activeRoom?.canPublish && (activeRoom.mode === 'Camera' || activeRoom.mode === 'Mobile gaming')) {
       try {
         if (nextCameraOff) {
-          await liveVideoEffectsRef.current?.stop()
-          liveVideoEffectsRef.current = null
+          if (activeRoom.mode === 'Camera') {
+            await liveVideoEffectsRef.current?.stop()
+            liveVideoEffectsRef.current = null
+          }
           await liveKitRoom.localParticipant.setCameraEnabled(false)
         } else {
           await liveKitRoom.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
@@ -4654,12 +4675,15 @@ function App() {
         setScreenShareActive(false)
         notify('Gameplay sharing stopped.')
       } else {
-        await startTikoraScreenShare(liveKitRoom, () => setScreenShareActive(false))
+        await startTikoraScreenShare(liveKitRoom, () => setScreenShareActive(false), activeRoom.roomName)
         setScreenShareActive(true)
-        notify('Gameplay is live. System audio is shared when your browser and selected screen source support it; your microphone remains on.')
+        notify(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+          ? 'Gameplay video is live. Your microphone remains on; Android game/system audio capture is not included yet.'
+          : 'Gameplay is live. System audio is shared when your browser and selected screen source support it; your microphone remains on.')
       }
     } catch (error) {
-      setScreenShareActive(false)
+      // Preserve the last confirmed provider state; an error while stopping
+      // does not prove the screen-share publisher actually stopped.
       notify(error instanceof Error ? error.message : 'Unable to change gameplay sharing.')
     } finally {
       setScreenShareBusy(false)
@@ -8224,7 +8248,7 @@ function App() {
               {battleWinner && <div className="victory-lap">🏆 {battleWinner} takes the lead · Victory lap!</div>}
             </div>
           )}
-          <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '')}>
+          <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '') + (!gameWaveChatVisible && activeRoom.mode === 'Mobile gaming' ? ' is-gamewave-chat-hidden' : '')}>
             <div className="room-stage-area">
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
@@ -8259,9 +8283,10 @@ function App() {
                 localIdentity={session?.user.id ?? ''}
                 mode={activeRoom.mode}
                 arrangement={arrangement}
-                layout={layout}
+                layout={activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout}
+                gameWaveLayoutPreset={gameWaveLayoutPreset}
                 multiGuestEnabled={multiGuestEnabled}
-                seatCapacity={guestSeatCapacityForLayout(layout, guestLayoutSettings, multiGuestLimit)}
+                seatCapacity={guestSeatCapacityForLayout(activeRoom.mode === 'Mobile gaming' ? gameWaveStageLayout : layout, guestLayoutSettings, multiGuestLimit)}
                 audioOnlyGuestLayout={audioOnlyGuestLayout}
                 guestStageExpanded={guestStageExpanded}
                 onToggleGuestStageExpanded={() => setGuestStageExpanded((value) => !value)}
@@ -8270,6 +8295,26 @@ function App() {
                 onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
               />
               </ScreenRenderBoundary>
+              {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish && (
+                <GameWaveDock
+                  shareActive={screenShareActive}
+                  shareBusy={screenShareBusy}
+                  microphoneMuted={muted}
+                  cameraOff={activeRoom.mode === 'Mobile gaming' && liveKitRoom
+                    ? ![...liveKitRoom.localParticipant.videoTrackPublications.values()].some((publication) =>
+                        publication.source === Track.Source.Camera && publication.track?.mediaStreamTrack.readyState === 'live')
+                    : cameraOff}
+                  chatVisible={gameWaveChatVisible}
+                  layoutPreset={gameWaveLayoutPreset}
+                  onLayoutPresetChange={setGameWaveLayoutPreset}
+                  onToggleShare={() => void toggleLiveScreenShare()}
+                  onToggleMicrophone={() => void toggleLiveMicrophone()}
+                  onToggleCamera={() => void toggleLiveCamera()}
+                  onToggleChat={() => setGameWaveChatVisible((value) => !value)}
+                  onOpenGuestLayout={() => { setGameWaveLayoutPreset('Custom'); setLayoutOpen((value) => !value) }}
+                  onOpenGuests={() => void openMultiGuestPanel()}
+                />
+              )}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
@@ -8281,7 +8326,7 @@ function App() {
                       <button className={landscapeModeActive ? 'room-control active' : 'room-control'} aria-pressed={landscapeModeActive} onClick={() => void toggleLiveLandscapeMode()}><span>▱</span><small>{landscapeModeActive ? 'Portrait' : 'Landscape'}</small></button>
                     </>
                     : null}
-                <button className="room-control" onClick={() => setLayoutOpen((value) => !value)}><span>▦</span><small>Guest layout</small></button>
+                <button className="room-control" onClick={() => { if (activeRoom.mode === 'Mobile gaming') setGameWaveLayoutPreset('Custom'); setLayoutOpen((value) => !value) }}><span>▦</span><small>Guest layout</small></button>
                 <button className="room-control" onClick={() => setCoHostOpen(true)}><span>＋</span><small>Co-host</small></button>
                 <button className="room-control" onClick={() => void openMultiGuestPanel()} disabled={!activeRoom.isMine}><span>♙＋</span><small>Multi-Guest</small></button>
                 {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
@@ -8293,7 +8338,7 @@ function App() {
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>
-            <aside className="room-chat">
+            <aside className={gameWaveChatVisible ? "room-chat" : "room-chat gamewave-chat-hidden"}>
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
               {activeRoom.isMine && liveKitRoom && <LiveViewerModerationPanel room={liveKitRoom} onModerate={moderateLiveViewer} />}
               <div className="room-chat-messages">
