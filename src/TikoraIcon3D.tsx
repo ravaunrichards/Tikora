@@ -8,7 +8,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'inbox', label: 'Inbox', category: 'Communication' }, { name: 'profile', label: 'Profile', category: 'Account' },
   { name: 'more', label: 'More', category: 'Navigation' }, { name: 'admin', label: 'Admin Centre', category: 'Administration' },
   { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
-  { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'search', label: 'Search', category: 'Navigation' },
+  { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'gamewave', label: 'GameWave', category: 'Gaming' }, { name: 'search', label: 'Search', category: 'Navigation' },
   { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
   { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' },
   { name: 'short-drama', label: 'Short Drama', category: 'Entertainment' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
@@ -28,7 +28,7 @@ export const TIKORA_ICON_LIBRARY = [
 export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
-  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'short-drama' | 'sparkles'
+  | 'gaming' | 'gamewave' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'short-drama' | 'sparkles'
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
   | 'wallet' | 'payment-gateway' | 'studio' | 'create' | 'business' | 'star'
@@ -50,6 +50,7 @@ const paths: Record<string, ReactNode> = {
   camera: <><rect x="5" y="11" width="30" height="21" rx="5" fill="var(--icon-front)"/><path d="m13 11 2-4h10l2 4" fill="var(--icon-shine)"/><circle cx="20" cy="21.5" r="7" fill="#111111" stroke="#fff0c2" strokeWidth="2"/><circle cx="20" cy="21.5" r="3.5" fill="var(--icon-shine)"/></>,
   microphone: <><rect x="15" y="5" width="10" height="20" rx="5" fill="var(--icon-front)"/><path d="M9 18v2a11 11 0 0 0 22 0v-2" fill="none" stroke="#e9c46a" strokeWidth="3" strokeLinecap="round"/><path d="M20 31v4m-6 0h12" stroke="#b58a35" strokeWidth="3" strokeLinecap="round"/><path d="M18 9v9" stroke="#fff" strokeOpacity=".8" strokeWidth="1.5" strokeLinecap="round"/></>,
   gaming: <><path d="M10 13h20c4 0 6 3 7 8l1 7c.5 4-3 6-6 3l-5-5H13l-5 5c-3 3-6.5 1-6-3l1-7c1-5 3-8 7-8Z" fill="var(--icon-front)"/><path d="M10 19v7m-3.5-3.5h7" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/><circle cx="28" cy="21" r="1.8" fill="#fff"/><circle cx="32" cy="25" r="1.8" fill="#fff"/></>,
+  gamewave: <><path d="M9 13h22c4 0 6 3 7 8l1 7c.5 4-3 6-6 3l-5-5H12l-5 5c-3 3-6.5 1-6-3l1-7c1-5 3-8 7-8Z" fill="var(--icon-front)"/><path d="M9 19v7m-3.5-3.5h7" stroke="#fff4cf" strokeWidth="2.5" strokeLinecap="round"/><circle cx="29" cy="20" r="2" fill="var(--icon-gold)"/><circle cx="33" cy="24" r="2" fill="var(--icon-shine)"/><path d="M20 4c-4 2-6 5-6 8m12-8c4 2 6 5 6 8" fill="none" stroke="var(--icon-gold)" strokeWidth="2.2" strokeLinecap="round"/><path d="m20 14 3 5h-3l1 6-5-7h3z" fill="#fff2c7"/></>,
   search: <><circle cx="17" cy="17" r="10" fill="var(--icon-front)"/><path d="m24 24 10 10" stroke="var(--icon-gold)" strokeWidth="6" strokeLinecap="round"/><path d="M12 14c1.5-3 4-4 7-3" stroke="#fff" strokeOpacity=".8" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
   settings: <><path d="m17 4 6 0 1.2 4.2 3 1.7 4.1-1.2 3 5.2-3 3 .1 3.5 3 3-3 5.2-4.1-1.2-3 1.7L23 34h-6l-1.2-4.2-3-1.7-4.1 1.2-3-5.2 3-3-.1-3.5-3-3 3-5.2 4.1 1.2 3-1.7z" fill="var(--icon-front)"/><circle cx="20" cy="20" r="6" fill="#101010" stroke="#f5df9b" strokeWidth="2"/></>,
   shield: <><path d="m20 4 14 7v10c0 8-5.7 13-14 15C11.7 34 6 29 6 21V11z" fill="var(--icon-front)"/><path d="m13 20 5 5 10-11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></>,
