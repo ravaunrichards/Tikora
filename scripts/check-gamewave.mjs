@@ -23,6 +23,8 @@ assert.match(app, /gameWaveLayoutPreset === 'Picture-in-picture' \? 'Fluid Panel
 assert.match(app, /gameWaveLayoutPreset === 'Broadcast' \? 'Spotlight'/, 'Broadcast preset must apply the spotlight stage')
 assert.match(app, /gameWaveLayoutPreset === 'Multiplayer' \? 'Fixed Grid'/, 'Multiplayer preset must apply the fixed-grid stage')
 assert.match(app, /onLayoutPresetChange=\{setGameWaveLayoutPreset\}/, 'GameWave layout selection must be wired into the stage state')
+assert.match(app, /if \(activeRoom\.mode === 'Mobile gaming'\) setGameWaveLayoutPreset\('Custom'\)/, 'Opening the guest layout editor must switch GameWave to Custom')
+assert.match(dock, /layoutPreset: string/, 'GameWave dock must receive the persisted layout preset from the app')
 assert.match(dock, /props\.onLayoutPresetChange\(option\)/, 'GameWave preset buttons must apply the selected preset')
 assert.match(stage, /gameWaveLayoutPreset !== 'Immersive'/, 'Immersive mode must suppress the camera PIP overlay')
 assert.match(app, /onToggleMicrophone=\{\(\) => void toggleLiveMicrophone\(\)\}/, 'GameWave microphone must use the existing LIVE microphone path')
