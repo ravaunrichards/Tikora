@@ -16,6 +16,10 @@ function randomMeetingCode(): string {
   return Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('')
 }
 function errorMessage(error: unknown): string { return error instanceof Error ? error.message : 'Unexpected MeetWave service error.' }
+function isMissingLiveKitRoomError(error: unknown): boolean {
+  const message = errorMessage(error).toLowerCase()
+  return message.includes('requested room does not exist') || message.includes('room does not exist') || message.includes('room not found')
+}
 const meetingFields = 'id,host_subject,title,meeting_code,visibility,status,scheduled_at,started_at,ended_at,max_participants,created_at'
 const allowedReactions = ['👍','👏','❤️','😂','😮','🎉','👎']
 
@@ -275,7 +279,7 @@ Deno.serve(async (request: Request) => {
       if(error) return json({error:'Could not end meeting.'},500)
       await admin.from('mw_participants').update({status:'left',updated_at:now}).eq('meeting_id',meetingId).eq('status','joined')
       await audit(meetingId,'meeting.ended')
-      try { const c=getLiveKitProviderConfig(); await createLiveKitRoomService(c).deleteRoom('meetwave-'+meetingId.replaceAll('-','')) } catch(e){console.error('[meetwave-api] room cleanup failed',errorMessage(e))}
+      try { const c=getLiveKitProviderConfig(); await createLiveKitRoomService(c).deleteRoom('meetwave-'+meetingId.replaceAll('-','')) } catch(e){if(!isMissingLiveKitRoomError(e)) console.error('[meetwave-api] room cleanup failed',errorMessage(e))}
       return json({ended:true})
     }
     await admin.from('mw_participants').update({status:'left',updated_at:new Date().toISOString()}).eq('meeting_id',meetingId).eq('user_subject',userId)
@@ -458,7 +462,7 @@ Deno.serve(async (request: Request) => {
     const {error}=await admin.from('mw_participants').update({status:'removed',updated_at:new Date().toISOString()}).eq('meeting_id',meetingId).eq('user_subject',subject)
     if(error) return json({error:'Could not remove participant.'},500)
     await admin.from('mw_meeting_access').delete().eq('meeting_id',meetingId).eq('user_subject',subject)
-    try { const c=getLiveKitProviderConfig(); await createLiveKitRoomService(c).removeParticipant('meetwave-'+meetingId.replaceAll('-',''),subject) } catch(e){console.error('[meetwave-api] participant removal media cleanup failed',errorMessage(e))}
+    try { const c=getLiveKitProviderConfig(); await createLiveKitRoomService(c).removeParticipant('meetwave-'+meetingId.replaceAll('-',''),subject) } catch(e){if(!isMissingLiveKitRoomError(e)) console.error('[meetwave-api] participant removal media cleanup failed',errorMessage(e))}
     return json({success:true})
   }
 
