@@ -8026,7 +8026,7 @@ function App() {
             <>
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
-          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
+          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />}
           {screen === 'gamewave' && <TikoraGameWaveFeature
             onClose={() => setScreen('home')}
             userId={session?.user.id ?? null}
@@ -8035,7 +8035,7 @@ function App() {
             avatarUrl={profileAvatarUrl || null}
             coverUrl={profileCoverUrl || null}
           />}
-          {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
+          {screen === 'academy' && <TikoraAcademyFeature session={session} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
