@@ -10,7 +10,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
   { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'gamewave', label: 'GameWave', category: 'Gaming' }, { name: 'search', label: 'Search', category: 'Navigation' },
   { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
-  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' }, { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' }, { name: 'academy', label: 'Tikora Academy', category: 'Education' },
+  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' }, { name: 'academy', label: 'Tikora Academy', category: 'Education' },
   { name: 'short-drama', label: 'Short Drama', category: 'Entertainment' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
   { name: 'phone', label: 'Phone', category: 'Communication' }, { name: 'chat', label: 'Chat', category: 'Communication' },
   { name: 'share', label: 'Share', category: 'Engagement' }, { name: 'repost', label: 'Repost', category: 'Engagement' },
