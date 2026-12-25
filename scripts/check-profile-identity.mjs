@@ -86,6 +86,9 @@ assert.match(academyHost, /canonicalProfile\.coverUrl/, 'Academy identity bridge
 assert.match(academyHost, /canonicalProfile\.username/, 'Academy identity bridge must receive the canonical TIKORA username')
 assert.match(app, /<TikoraAcademyFeature session=\{session\} canonicalProfile=/, 'The main app must pass the shared profile into Academy')
 assert.match(app, /<MeetWave onClose=\{\(\) => setScreen\('home'\)\} canonicalProfile=/, 'The main app must pass the shared profile into MeetWave')
+assert.match(app, /<div><strong>\{profileDisplayName \|\| session\?\.user\.user_metadata\?\.display_name/, 'The main account menu must prefer the canonical profile display name over auth metadata')
+assert.match(app, /name: profileDisplayName \|\| liveUser\.user_metadata\?\.display_name/, 'LIVE creator identity must prefer the canonical profile display name')
+assert.match(app, /handle: '@' \+ \(profileUsername \|\| liveUser\.user_metadata\?\.username/, 'LIVE creator identity must prefer the canonical profile username')
 assert.match(meetWave, /<ProfileAvatar name=\{label\} userId=\{participant\.identity\}/, 'MeetWave participant tiles must resolve the same canonical avatar by user ID')
 assert.match(meetWave, /canonicalProfile\.displayName \|\| user\?\.user_metadata/, 'MeetWave must prefer canonical TIKORA profile names over auth metadata')
 
