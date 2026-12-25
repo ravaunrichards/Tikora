@@ -70,10 +70,12 @@ try {
 } catch {
   throw new Error('Android app Gradle configuration is missing.')
 }
+let appGradleChanged = false
 const livekitDependency = '    implementation "io.livekit:livekit-android:2.32.0"'
 if (!appGradle.includes('io.livekit:livekit-android:')) {
   if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found.')
   appGradle = appGradle.replace(/dependencies\s*\{/, (block) => `${block}\n${livekitDependency}`)
+  appGradleChanged = true
 }
 
 const signingMarker = '// TIKORA_OPTIONAL_RELEASE_SIGNING'
@@ -101,7 +103,8 @@ android {
     }
 }
 `
-  await writeFile(appGradlePath, appGradle, 'utf8')
+  appGradleChanged = true
 }
+if (appGradleChanged) await writeFile(appGradlePath, appGradle, 'utf8')
 
-console.log('Tikora Android permissions and optional release signing configuration are ready.')
+console.log('Tikora Android permissions and GameWave native capture wiring are ready.')
