@@ -1,5 +1,6 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
 import TikoraLiveVideoStage from './TikoraLiveVideoStage'
+import GameWaveDock from './GameWaveDock'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -1083,6 +1084,7 @@ function App() {
   const [liveConnectBusy, setLiveConnectBusy] = useState(false)
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [screenShareBusy, setScreenShareBusy] = useState(false)
+  const [gameWaveChatVisible, setGameWaveChatVisible] = useSavedState('tikora.gamewave.chat-visible.v1', true)
   const [backendLiveRooms, setBackendLiveRooms] = useState<BackendLiveRoom[]>([])
   const [participants, setParticipants] = useState<Participant[]>([])
   const [arrangement, setArrangement] = useState<CoHostArrangement>('Duo')
@@ -4602,11 +4604,13 @@ function App() {
 
   async function toggleLiveCamera() {
     const nextCameraOff = !cameraOff
-    if (liveKitRoom && activeRoom?.canPublish && activeRoom.mode === 'Camera') {
+    if (liveKitRoom && activeRoom?.canPublish && (activeRoom.mode === 'Camera' || activeRoom.mode === 'Mobile gaming')) {
       try {
         if (nextCameraOff) {
-          await liveVideoEffectsRef.current?.stop()
-          liveVideoEffectsRef.current = null
+          if (activeRoom.mode === 'Camera') {
+            await liveVideoEffectsRef.current?.stop()
+            liveVideoEffectsRef.current = null
+          }
           await liveKitRoom.localParticipant.setCameraEnabled(false)
         } else {
           await liveKitRoom.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
@@ -8264,6 +8268,21 @@ function App() {
                 onInviteGuest={() => { if (activeRoom.isMine) void openMultiGuestPanel() }}
               />
               </ScreenRenderBoundary>
+              {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish && (
+                <GameWaveDock
+                  shareActive={screenShareActive}
+                  shareBusy={screenShareBusy}
+                  microphoneMuted={muted}
+                  cameraOff={cameraOff}
+                  chatVisible={gameWaveChatVisible}
+                  onToggleShare={() => void toggleLiveScreenShare()}
+                  onToggleMicrophone={() => void toggleLiveMicrophone()}
+                  onToggleCamera={() => void toggleLiveCamera()}
+                  onToggleChat={() => setGameWaveChatVisible((value) => !value)}
+                  onOpenGuestLayout={() => setLayoutOpen((value) => !value)}
+                  onOpenGuests={() => void openMultiGuestPanel()}
+                />
+              )}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
@@ -8287,7 +8306,7 @@ function App() {
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
               </div>
             </div>
-            <aside className="room-chat">
+            <aside className={gameWaveChatVisible ? "room-chat" : "room-chat gamewave-chat-hidden"}>
               <div className="room-chat-heading"><strong>Live chat</strong><span>Community guidelines</span></div>
               {activeRoom.isMine && liveKitRoom && <LiveViewerModerationPanel room={liveKitRoom} onModerate={moderateLiveViewer} />}
               <div className="room-chat-messages">
