@@ -40,7 +40,7 @@
     "check:edge-functions": "node scripts/check-edge-function-coverage.mjs",
     "check:supabase-control-centre": "node scripts/check-supabase-control-centre.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
-    "prebuild": "node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs",
+    "prebuild": "node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs",
     "check:academy-integration": "node scripts/check-academy-integration.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
     "check:reference-assets": "node scripts/check-reference-assets.mjs",
