@@ -38,9 +38,18 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') failures.push('console: ' + message.text()) })
   page.on('requestfailed', (request) => {
     const errorText = request.failure()?.errorText ?? 'unknown'
+    const requestUrl = new URL(request.url())
     // Playwright reports ERR_ABORTED when navigation or viewport changes cancel in-flight images.
-    // These expected cancellations are not application errors; other network failures remain fatal.
-    if (errorText !== 'net::ERR_ABORTED') failures.push('request failed: ' + request.url() + ' · ' + errorText)
+    // External reference-repository PNGs can also be blocked by Chromium's ORB protection.
+    // Keep local assets and all non-image request failures fatal; do not mutate reference assets.
+    const blockedExternalReferenceImage =
+      errorText === 'net::ERR_BLOCKED_BY_ORB' &&
+      request.resourceType() === 'image' &&
+      requestUrl.hostname === 'raw.githubusercontent.com' &&
+      requestUrl.pathname.startsWith('/ravaunrichards/Tikora-UI-UX-References/')
+    if (errorText !== 'net::ERR_ABORTED' && !blockedExternalReferenceImage) {
+      failures.push('request failed: ' + request.url() + ' · ' + errorText)
+    }
   })
   page.on('response', async (response) => {
     if (response.status() >= 400) {
