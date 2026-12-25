@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSavedState } from './lib/storage'
 import './gamewave.css'
 
@@ -25,6 +25,9 @@ export default function GameWaveDock(props: GameWaveDockProps) {
   const [controllerMonitoring, setControllerMonitoring] = useSavedState('tikora.gamewave.controller-monitoring.v1', true)
   const layout = props.layoutPreset
   const [dockPosition, setDockPosition] = useSavedState<'bottom' | 'left' | 'right'>('tikora.gamewave.dock-position.v1', 'bottom')
+  const [savedDockCoordinates, setSavedDockCoordinates] = useSavedState<{ left: number; top: number } | null>('tikora.gamewave.dock-coordinates.v1', null)
+  const [dragCoordinates, setDragCoordinates] = useState<{ left: number; top: number } | null>(null)
+  const dragOrigin = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null)
   const [gamepads, setGamepads] = useState<GamepadSnapshot[]>([])
   const [controllerError, setControllerError] = useState('')
 
@@ -66,6 +69,21 @@ export default function GameWaveDock(props: GameWaveDockProps) {
   }, [controllerMonitoring])
 
   const layoutOptions = useMemo(() => ['Immersive', 'Picture-in-picture', 'Broadcast', 'Multiplayer', 'Custom'], [])
+  const activeDockCoordinates = dragCoordinates ?? savedDockCoordinates
+  const dockStyle = activeDockCoordinates
+    ? { left: activeDockCoordinates.left + 'px', top: activeDockCoordinates.top + 'px', right: 'auto', bottom: 'auto', transform: 'none' as const }
+    : undefined
+  const moveDockByKeyboard = (deltaX: number, deltaY: number) => {
+    const current = activeDockCoordinates ?? { left: Math.max(12, window.innerWidth - 360), top: Math.max(12, window.innerHeight - 180) }
+    const element = document.querySelector<HTMLElement>('.gamewave-dock')
+    const width = element?.offsetWidth ?? 320
+    const height = element?.offsetHeight ?? 120
+    setSavedDockCoordinates({
+      left: Math.max(8, Math.min(window.innerWidth - width - 8, current.left + deltaX)),
+      top: Math.max(8, Math.min(window.innerHeight - height - 8, current.top + deltaY)),
+    })
+    setDragCoordinates(null)
+  }
   const controllerLabel = !controllerMonitoring
     ? 'Monitoring off'
     : gamepads.length
@@ -77,7 +95,7 @@ export default function GameWaveDock(props: GameWaveDockProps) {
       <div className="gamewave-dock-head">
         <div className="gamewave-brand"><span className="gamewave-brand-mark">G</span><span><strong>GAMEWAVE</strong><small>LIVE GAMING CONTROL</small></span></div>
         <div className="gamewave-head-actions">
-          <button type="button" className="gamewave-icon-control" onClick={() => setDockPosition((value) => value === 'bottom' ? 'right' : value === 'right' ? 'left' : 'bottom')} title="Move control dock" aria-label="Move control dock">⇄</button>
+          <button type="button" className="gamewave-icon-control" onClick={() => { setSavedDockCoordinates(null); setDragCoordinates(null); setDockPosition((value) => value === 'bottom' ? 'right' : value === 'right' ? 'left' : 'bottom') }} title="Move control dock to next edge" aria-label="Move control dock to next edge">⇄</button>
           <button type="button" className="gamewave-icon-control" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse GameWave controls' : 'Expand GameWave controls'}>{expanded ? '−' : '＋'}</button>
         </div>
       </div>
