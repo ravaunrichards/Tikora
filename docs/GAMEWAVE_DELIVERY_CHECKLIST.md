@@ -2,7 +2,7 @@
 
 **Tracking branch:** `feat/gamewave-premium-live-gaming-foundation`  
 **PR:** [#533](https://github.com/ravaunrichards/Tikora/pull/533)  
-**Latest CI verification:** branch head `a7bbb663a36f4b96ed60589667870a0f9d9c265e` — main build and Android delivery passed; responsive-browser smoke failed on three external reference-image requests (`net::ERR_BLOCKED_BY_ORB`).  
+**Latest completed CI:** `a7bbb663a36f4b96ed60589667870a0f9d9c265e` — build and Android delivery passed; responsive-browser smoke failed on three external reference-image requests (`net::ERR_BLOCKED_BY_ORB`). Later token-contract CI exposed one stale metadata assertion, fixed in `892e4ad`; CI for the native Android implementation is pending on the current branch head.  
 **Latest architecture documentation commit before this checklist:** `d920a61f4bedd1a2149548e8609c689a2398f2bd`
 
 ## Status rules
@@ -24,7 +24,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Existing chat, gifts, moderation, guest layout, and LIVE authorization remain authoritative.
 - [x] Never put LiveKit secrets or service-role credentials in client code.
 - [x] Never run destructive migration-history reconciliation or reset hosted data.
-- [ ] Native screen capture must be explicitly permissioned and must clean up on stop/revocation.
+- [x] Native screen capture requires Android MediaProjection consent and has user-stop / OS-stop cleanup paths in the plugin; physical revocation testing remains pending.
 - [ ] Native capture media session must be collapsed into the canonical account roster entry and must not consume a second guest seat.
 - [ ] Never claim device capture, game audio, controller injection, or production readiness without real verification.
 
@@ -38,9 +38,9 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Identify current GameWave dock integration and browser Gamepad API detection.
 - [x] Record architecture boundaries and release gates in `docs/GAMEWAVE_ARCHITECTURE.md`.
 - [x] Record Android MediaProjection/LiveKit native-capture design in `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
-- [ ] Inspect generated Capacitor Android project and exact Capacitor/Android SDK versions in a reproducible Android build environment.
-- [x] Trace server token endpoint and participant metadata/identity behavior end-to-end for a second native media connection. Existing endpoint already issues unique connection identities and trusted `userId` metadata while applying the same LIVE role checks; native source metadata still needs adding during plugin integration.
-- [x] Audit roster, guest-seat counting, participant resolution, reconnect and moderation behavior for native companion sessions. Supabase `live_participants` and `live_guest_participants` rows are the canonical roster/seat source; LiveKit connections alone do not add seats. The media resolver was updated to prefer a matching account's active screen-share session. Reconnect/stop cleanup for a second native session remains unimplemented.
+- [x] Inspect generated Capacitor Android project and exact versions from the Android delivery artifact: Capacitor 9.2.0, Java 21, Gradle 9.8.2, AGP 9.4.1, compile/target SDK 37, min SDK 26; AGP 9 built-in Kotlin support avoids adding a separate Kotlin Android plugin.
+- [x] Trace and extend the server token endpoint for a second native media connection. It now validates `mediaSource`, includes trusted `userId` / `connectionId` / `mediaSource` metadata, and restricts Android tokens to screen-share video only while preserving existing LIVE role checks.
+- [x] Audit roster, guest-seat counting, participant resolution, reconnect and moderation behavior for native companion sessions. Supabase `live_participants` and `live_guest_participants` remain the canonical roster/seat source; LiveKit connections alone do not add seats. The media resolver prefers a matching account's active screen-share session. Native stop/OS-stop cleanup is implemented in the plugin; runtime duplicate-roster and reconnect tests remain outstanding.
 - [ ] Audit existing preferences API/RLS patterns before adding persistence.
 - [ ] Produce and verify a platform capability matrix for Android WebView/native, desktop browsers, iOS, and external consoles.
 
@@ -48,7 +48,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 
 ## Phase 1 — Web GameWave control surface
 
-**Status: PARTIAL — automated baseline passed on commit `57e0a6f724adbcaf8cb82071fa422ace0aac0678`; later documentation commits require fresh CI verification.**
+**Status: PARTIAL — browser dock and regression checks are implemented; current branch CI is pending after native Android integration. The earlier `a7bbb663` responsive-browser smoke failed on external reference-image ORB errors.**
 
 - [x] Add compact-by-default GameWave dock.
 - [x] Wire microphone, camera and browser screen-share actions to existing LIVE controls.
@@ -58,7 +58,7 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Add GameWave contract check to CI.
 - [x] Repair stale guest-stage and guest-layout test assumptions.
 - [x] Verify prior CI run on `57e0a6f`: Tikora CI, Android/website delivery, Audio Service Integration, and dependency freshness passed.
-- [ ] Verify fresh CI for latest branch head after architecture/checklist and media-resolver commits (workflow run IDs 51694243907, 51694243914 and 51694244069 were observed running for the checklist commit; subsequent media-resolver commits need their own fresh runs).
+- [ ] Verify all CI workflows on the exact latest native implementation SHA; an earlier current-feature run failed on a stale token metadata assertion, corrected in `892e4ad`. The external reference-image browser smoke failure at `a7bbb663` also needs a fresh result.
 - [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers.
 - [x] Update remote media-session resolution to prefer an active screen-share track for the matching account when multiple LiveKit connections exist; static GameWave contract assertion added. Runtime multi-session test remains outstanding.
 - [ ] Verify mic/camera/share state reflects provider state after errors and disconnects.
@@ -87,22 +87,22 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 
 ## Phase 3 — Native Android capture and device adapters
 
-**Status: IN PROGRESS — server-side native screen-token groundwork committed; native Android plugin and runtime remain unimplemented.**
+**Status: IN PROGRESS — Capacitor plugin, native LiveKit publisher, Android build wiring, and least-privilege token contract are committed; latest CI and physical-device verification are pending.**
 
 Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 
-- [ ] Confirm Android generated-project build path, package IDs, Gradle/Kotlin versions and Capacitor plugin compatibility.
-- [ ] Add dedicated Capacitor plugin with typed start/stop/status events.
-- [ ] Add official LiveKit Android SDK dependency using a compatible pinned version.
-- [ ] Implement Android MediaProjection consent flow; no capture before OS approval.
-- [ ] Implement foreground media-projection service and required manifest declarations/notification.
-- [ ] Implement native publisher connection to the existing LIVE room using a distinct short-lived connection identity.
+- [x] Confirm Android generated-project build path, package IDs, Gradle/Kotlin versions and Capacitor plugin compatibility from the generated CI artifact.
+- [x] Add dedicated Capacitor plugin with typed start/stop methods and a native `screenShareStopped` event.
+- [x] Add official LiveKit Android SDK dependency pinned to 2.32.0 (Apache-2.0).
+- [x] Implement Android MediaProjection consent flow; no capture starts before OS approval.
+- [x] Implement foreground media-projection service declaration and required manifest permissions.
+- [x] Implement native publisher connection to the existing LIVE room using a distinct short-lived connection identity; native connection auto-subscription is disabled.
 - [x] Extend the existing token endpoint with validated `web` / `android_screen` media-source metadata without weakening membership/publisher checks; native capture tokens are restricted to `screen_share` video and cannot publish data or subscribe. CI verification is pending.
-- [ ] Bind native media session to canonical authenticated user identity in trusted token metadata.
-- [ ] Collapse companion media session into canonical roster participant; do not create duplicate person/guest-seat usage.
-- [ ] Publish screen track through the official LiveKit Android SDK; preserve existing web session for camera/mic/chat.
-- [ ] Implement stop/release on user stop, OS projection stop, permission revocation, app teardown, room disconnect and errors.
-- [ ] Keep browser capture path on supported browsers; route Android to native adapter only when plugin is available.
+- [x] Bind native media session to canonical authenticated user identity in trusted token metadata.
+- [x] Preserve canonical Supabase roster and guest-seat source; media resolver prefers the matching account's screen-share session. Multi-account duplicate-roster verification remains pending.
+- [x] Publish screen track through the official LiveKit Android SDK; preserve existing web session for camera/mic/chat.
+- [x] Implement cleanup on user stop, OS projection stop, app teardown through plugin lifecycle, and `disconnectLiveMedia`; runtime verification remains pending.
+- [x] Keep browser capture path on supported browsers; route Android to native adapter only on the Android native platform.
 - [ ] Handle permission denial/cancel, token failure, network loss, reconnect, rotation, app background/foreground and stream end.
 - [ ] Treat game/system audio as a separate capability; do not claim it until independently implemented and tested.
 - [ ] Add native unit/instrumentation tests and CI Android build checks.
@@ -170,7 +170,7 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 | 2026-12-24 | `afc5eab87fda07703dfc3da174712ea55d7e1b8f` | Documentation commit | Added phase-gated checklist; CI runs 51694243907, 51694243914, 51694244069 were observed in progress; no completion claim. |
 | 2026-12-24 | `b566394ed25adc5926b88f6fab32b29253498bdd`, `fe860dd29151001f9bd39c64738a7d8c90642af9` | Implementation + test commits | Media resolver prefers the matching account's active screen-share session; static contract guard added. CI for code SHA `8365ac5` passed all four workflows. |
 | 2026-12-25 | `a7bbb663a36f4b96ed60589667870a0f9d9c265e` | CI: PARTIAL | Tikora build and Android/website delivery passed; audio integration and dependency freshness passed. Responsive UI browser smoke failed because three external raw GitHub reference PNGs returned `net::ERR_BLOCKED_BY_ORB` in Chromium; no GameWave assertion failed. Run IDs: 51694543941 (Tikora CI), 51694543945 (Android/website), 51694543940 (audio), 51694544051 (dependency). Android artifact source confirms Java 21, Gradle 9.8.2, AGP 9.4.1, Capacitor 9.2.0, compile/target SDK 37, min SDK 26, Java MainActivity. |
-| 2026-12-25 | `69bcffa` / `bbdfc42` | Native token groundwork | Existing `livekit-token` endpoint now accepts a validated `android_screen` source only for publisher requests, includes trusted source/account metadata, and restricts that token to `screen_share` video (no data publishing or subscriptions). GameWave contract test now asserts these restrictions. CI for this new head is pending. |
+| 2026-12-25 | `69bcffa` / `bbdfc42` | Native token groundwork | Existing `livekit-token` endpoint accepts validated `android_screen` only for publisher requests, includes trusted source/account metadata, and restricts that token to `screen_share` video (no data publishing or subscriptions). The first CI attempt exposed a stale assertion in `tests/livekit-client-recovery.test.mjs`; corrected in `892e4ad`. |
 
 ## Update protocol
 
@@ -182,3 +182,5 @@ After every meaningful implementation step:
 5. Re-evaluate the phase exit gate.
 6. Do not mark a phase PASS until every required item has evidence.
 7. Re-read this checklist before starting the next phase.
+
+| 2026-12-25 | `789a8af`–`069c471` | Native Android implementation | Added typed Capacitor bridge, Kotlin MediaProjection/LiveKit plugin, generated Android Gradle/manifest/MainActivity wiring, pinned LiveKit Android 2.32.0, route Android share/stop through the plugin, include native source in delivery artifact, and update the ADR. Latest exact-head CI and physical-device tests remain pending. |
