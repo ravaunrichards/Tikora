@@ -7113,7 +7113,7 @@ function App() {
             <div className="live-grid">
               {backendLiveRooms.map((item, index) => (
                 <button className="live-directory-card" key={item.id} onClick={() => setLiveRoomPreview(item)} aria-label={'Preview LIVE room: ' + item.title + ' hosted by ' + item.host.name}>
-                  <div className={'live-directory-art live-art-' + (index % 4)} style={item.host.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(5,8,18,.08),rgba(5,8,18,.82)),url(\"' + item.host.coverUrl.replace(/\"/g, '%22') + '\")', backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+                  <div className={'live-directory-art live-art-' + (index % 4)} style={item.host.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(5,8,18,.08),rgba(5,8,18,.82)),url(' + item.host.coverUrl + ')', backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
                     <Avatar initials={item.host.initials} color={item.host.color} size="xl" live userId={item.host.id} />
                     <span className="live-tag"><i /> LIVE</span>
                     <span className="live-art-title">{item.title}</span>
