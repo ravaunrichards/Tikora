@@ -23,12 +23,13 @@ GameWave is developed standalone with its own numbered module SQL sources, but i
 | 015_gamewave_broadcast_sessions.sql | 204_GameWave_Broadcast_Sessions.sql |
 | 016_gamewave_room_moderation.sql | 204_GameWave_Room_Moderation.sql |
 | 017_gamewave_ban_management.sql | 204_GameWave_Ban_Management.sql |
+| 018_gamewave_realtime_room_events.sql | 206_GameWave_Realtime_Room_Events.sql |
 
 ## Safety and migration history
 
-- TIKORA retains global migrations 001–187, including Academy at 187, appends GameWave module migrations 188–204, and adds GameWave Admin Centre controls at 205: exactly 205 unique manifest entries.
-- GameWave's standalone manifest contains 17 numbered module files and preserves the 17 exact versions already applied to the standalone GameWave Supabase project.
-- The last two standalone versions are 20261225043329 (room moderation) and 20261225044242 (active-ban listing). TIKORA's sequence 187 is Academy, whose deployed native version is `20261225051318`.
+- TIKORA retains global migrations 001–187, including Academy at 187, appends GameWave module migrations 188–204, adds GameWave Admin Centre controls at 205, and enables GameWave Realtime room events at 206: exactly 206 unique manifest entries.
+- GameWave's standalone manifest contains 18 numbered module files and preserves the 17 exact versions already applied to the standalone GameWave Supabase project.
+- The latest standalone versions are 20261225044242 (active-ban listing) and 20261225055448 (Realtime room event publication). TIKORA's sequence 187 is Academy, whose deployed native version is `20261225051318`.
 - Imported SQL files are byte-for-byte identical to GameWave source files; TIKORA's manifest stores source repository, commit, module sequence, file path and blob SHA-1.
 - TIKORA's updated pgTAP moderation test validates kick, ban, blocked rejoin, active-ban listing, unban, reports, host review, non-host denial and table privileges.
 - No TIKORA production migration was applied by these feature-branch changes. The disposable TIKORA Supabase CI stack must apply migrations 001–205 and pass `supabase test db` before release.
@@ -39,7 +40,7 @@ GameWave is developed standalone with its own numbered module SQL sources, but i
 
 ## Maintenance rule
 
-Add future GameWave schema changes as the next numbered GameWave module migration, then append the same SQL to the next unique TIKORA global migration number. Never insert GameWave 001–017 into TIKORA's root numbered sequence or rewrite an applied migration.
+Add future GameWave schema changes as the next numbered GameWave module migration, then append the same SQL to the next unique TIKORA global migration number. GameWave Realtime publication is recorded at global migration 206. Never insert GameWave 001–017 into TIKORA's root numbered sequence or rewrite an applied migration.
 
 
 ## TIKORA-owned feature governance (migration 205)
