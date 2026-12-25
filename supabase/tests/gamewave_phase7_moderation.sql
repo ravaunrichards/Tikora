@@ -29,6 +29,7 @@ declare
   v_room uuid;
   v_report uuid;
   v_reports jsonb;
+  v_bans jsonb;
   v_failed boolean;
 begin
   perform set_config('request.jwt.claim.sub',v_host::text,true);
@@ -65,6 +66,9 @@ begin
   if not v_failed then raise exception 'active_ban_join_guard_failed'; end if;
 
   perform set_config('request.jwt.claim.sub',v_host::text,true);
+  v_bans := public.gamewave_list_room_bans(v_room);
+  if jsonb_array_length(v_bans) <> 1 then raise exception 'moderation_active_ban_list_failed'; end if;
+  if v_bans->0->>'user_id' <> v_player::text then raise exception 'moderation_active_ban_user_mismatch'; end if;
   perform public.gamewave_moderate_room_member(v_room,v_player,'unban','Testing unban',null);
   perform set_config('request.jwt.claim.sub',v_player::text,true);
   perform public.gamewave_join_public_room(v_room,'player');
