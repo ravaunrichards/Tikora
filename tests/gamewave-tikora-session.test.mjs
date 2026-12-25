@@ -59,3 +59,16 @@ test("GameWave availability is controlled by audited TIKORA Admin Centre setting
   assert.match(host, /gameWaveControl\.is_enabled/);
   assert.match(host, /gameWaveControl\.maintenance_mode/);
 });
+
+test("integrated GameWave inherits TIKORA public configuration and never ships server secrets", () => {
+  const envExample = read("../.env.example");
+  const adapter = read("../src/gamewave/lib/supabase.ts");
+  assert.match(envExample, /^VITE_GAMEWAVE_MODE=tikora$/m);
+  assert.match(envExample, /^VITE_SUPABASE_URL=/m);
+  assert.match(envExample, /^VITE_SUPABASE_PUBLISHABLE_KEY=/m);
+  assert.match(envExample, /^VITE_LIVEKIT_URL=/m);
+  assert.match(adapter, /import\.meta\.env\.VITE_SUPABASE_URL/);
+  assert.match(adapter, /VITE_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(adapter, /bindTikoraSupabaseClient/);
+  assert.doesNotMatch(adapter, /LIVEKIT_API_SECRET|SUPABASE_SERVICE_ROLE_KEY/);
+});
