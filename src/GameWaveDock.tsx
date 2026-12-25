@@ -85,6 +85,49 @@ export default function GameWaveDock(props: GameWaveDockProps) {
     })
     setDragCoordinates(null)
   }
+
+  const handleDockPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('button')) return
+    const dock = event.currentTarget.closest<HTMLElement>('.gamewave-dock')
+    if (!dock) return
+    const rect = dock.getBoundingClientRect()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragOrigin.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top }
+  }
+  const handleDockPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const origin = dragOrigin.current
+    if (!origin || origin.pointerId !== event.pointerId) return
+    const dock = event.currentTarget.closest<HTMLElement>('.gamewave-dock')
+    if (!dock) return
+    setDragCoordinates({
+      left: Math.max(8, Math.min(window.innerWidth - dock.offsetWidth - 8, origin.left + event.clientX - origin.startX)),
+      top: Math.max(8, Math.min(window.innerHeight - dock.offsetHeight - 8, origin.top + event.clientY - origin.startY)),
+    })
+  }
+  const handleDockPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const origin = dragOrigin.current
+    if (!origin || origin.pointerId !== event.pointerId) return
+    const dock = event.currentTarget.closest<HTMLElement>('.gamewave-dock')
+    const rect = dock?.getBoundingClientRect()
+    if (rect) setSavedDockCoordinates({ left: rect.left, top: rect.top })
+    dragOrigin.current = null
+    setDragCoordinates(null)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  const handleDockPointerCancel = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragOrigin.current?.pointerId === event.pointerId) dragOrigin.current = null
+    setDragCoordinates(null)
+  }
+  const handleDockKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const deltas: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+    }
+    const delta = deltas[event.key]
+    if (!delta) return
+    event.preventDefault()
+    const step = event.shiftKey ? 32 : 12
+    moveDockByKeyboard(delta[0] * step, delta[1] * step)
+  }
   const controllerLabel = !controllerMonitoring
     ? 'Monitoring off'
     : gamepads.length
@@ -92,8 +135,8 @@ export default function GameWaveDock(props: GameWaveDockProps) {
       : 'No controller detected'
 
   return (
-    <section className={'gamewave-dock gamewave-dock-' + dockPosition + (expanded ? ' is-expanded' : ' is-collapsed')} aria-label="GameWave live gaming controls">
-      <div className="gamewave-dock-head">
+    <section className={'gamewave-dock gamewave-dock-' + dockPosition + (expanded ? ' is-expanded' : ' is-collapsed') + (savedDockCoordinates ? ' is-custom-position' : '')} style={dockStyle} aria-label="GameWave live gaming controls">
+      <div className="gamewave-dock-head" role="toolbar" aria-label="Move GameWave control dock" tabIndex={0} onKeyDown={handleDockKeyDown} onPointerDown={handleDockPointerDown} onPointerMove={handleDockPointerMove} onPointerUp={handleDockPointerUp} onPointerCancel={handleDockPointerCancel}>
         <div className="gamewave-brand"><span className="gamewave-brand-mark">G</span><span><strong>GAMEWAVE</strong><small>LIVE GAMING CONTROL</small></span></div>
         <div className="gamewave-head-actions">
           <button type="button" className="gamewave-icon-control" onClick={() => { setSavedDockCoordinates(null); setDragCoordinates(null); setDockPosition((value) => value === 'bottom' ? 'right' : value === 'right' ? 'left' : 'bottom') }} title="Move control dock to next edge" aria-label="Move control dock to next edge">⇄</button>
