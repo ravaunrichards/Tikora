@@ -2607,14 +2607,22 @@ function App() {
           'linear-gradient(135deg,#2dd4bf,#2563eb)',
           'linear-gradient(135deg,#fbbf24,#fb7185)',
         ]
-        const mappedHosts = (profiles ?? []).map((profile: { id: string; username: string; display_name: string; avatar_url?: string | null }, index: number) => ({
-          id: profile.id,
-          name: profile.display_name || profile.username || 'Tikora creator',
-          handle: '@' + (profile.username || 'creator'),
-          initials: (profile.display_name || profile.username || 'CR').split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
-          color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
-          followers: 'Tikora creator',
-          category: 'Creator',
+        const mappedHosts = await Promise.all((profiles ?? []).map(async (profile: { id: string; username: string; display_name: string; avatar_url?: string | null; cover_url?: string | null; cover_path?: string | null }, index: number) => {
+          let coverUrl = profile.cover_url ?? ''
+          if (profile.cover_path) {
+            try { coverUrl = await getTikoraSignedMediaUrl(apiClient, profile.cover_path) }
+            catch { /* Keep the public profile cover URL or the avatar fallback. */ }
+          }
+          return {
+            id: profile.id,
+            name: profile.display_name || profile.username || 'Tikora creator',
+            handle: '@' + (profile.username || 'creator'),
+            initials: (profile.display_name || profile.username || 'CR').split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
+            coverUrl,
+            followers: 'Tikora creator',
+            category: 'Creator',
+          }
         }))
         const liveRoomItems: BackendLiveRoom[] = []
         for (const room of rooms as { id: string; room_name: string; title: string; mode: string; audience: 'public' | 'followers' | 'private'; host_id: string; started_at: string; multi_guest_layout: string; cohost_format: string; cohost_enabled: boolean; gifts_enabled: boolean; comments_enabled: boolean; video_quality: string; replay_enabled: boolean }[]) {
