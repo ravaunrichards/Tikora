@@ -79,7 +79,7 @@ type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
 type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
-type GuestLayoutSettings = { seatCapacity: number | "gamewave"; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
+type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
 const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
   seatCapacity: item.slots, seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
 }])) as Record<RoomLayout, GuestLayoutSettings>
