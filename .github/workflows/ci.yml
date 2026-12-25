@@ -212,6 +212,9 @@ jobs:
       - name: Validate LIVE broadcast formats and gameplay sharing
         run: npm run check:live-broadcasts
 
+      - name: Validate GameWave live gaming controls, controller detection and non-overlap behavior
+        run: npm run check:gamewave
+
       - name: Validate LIVE camera flip and landscape controls
         run: npm run check:live-camera-controls
 
