@@ -15,6 +15,8 @@ test('Tikora Academy migration is sequential, manifested and non-destructive', (
   assert.match(sql, /academy_course_controls/)
   assert.match(sql, /academy_class_sessions/)
   assert.match(sql, /academy_user_preferences/)
+  assert.match(sql, /academy_course_staff/)
+  assert.match(sql, /admin_assign_academy_instructor_by_email/)
   assert.match(sql, /enable row level security/i)
   assert.match(sql, /public\.require_tikora_admin\(\)/)
   assert.doesNotMatch(sql, /\b(drop table|truncate table|delete from public\.(tikora_admins|profiles|live_rooms))\b/i)
@@ -30,6 +32,7 @@ test('Academy Admin Centre controls are registered and use protected RPCs', () =
   assert.match(component, /admin_upsert_academy_course_control/)
   assert.match(component, /admin_create_academy_class_session/)
   assert.match(component, /admin_cancel_academy_class_session/)
+  assert.match(component, /admin_assign_academy_instructor_by_email/)
 })
 
 test('Academy classroom service validates TIKORA identity and enrolment before issuing LiveKit tokens', () => {
