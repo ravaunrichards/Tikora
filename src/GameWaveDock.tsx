@@ -74,8 +74,9 @@ export default function GameWaveDock(props: GameWaveDockProps) {
     ? { left: activeDockCoordinates.left + 'px', top: activeDockCoordinates.top + 'px', right: 'auto', bottom: 'auto', transform: 'none' as const }
     : undefined
   const moveDockByKeyboard = (deltaX: number, deltaY: number) => {
-    const current = activeDockCoordinates ?? { left: Math.max(12, window.innerWidth - 360), top: Math.max(12, window.innerHeight - 180) }
     const element = document.querySelector<HTMLElement>('.gamewave-dock')
+    const rect = element?.getBoundingClientRect()
+    const current = activeDockCoordinates ?? { left: rect?.left ?? Math.max(12, window.innerWidth - 360), top: rect?.top ?? Math.max(12, window.innerHeight - 180) }
     const width = element?.offsetWidth ?? 320
     const height = element?.offsetHeight ?? 120
     setSavedDockCoordinates({
