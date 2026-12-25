@@ -25,9 +25,20 @@ assert.ok(!app.includes('gifterBadgeSpritePosition'))
 assert.ok(styles.includes('object-fit: contain'))
 const rankings = await readFile(join(root, 'src/Rankings.tsx'), 'utf8')
 assert.ok(rankings.includes("src={'/assets/ranking-badges/' + name}"), 'Daily ranking badges must use the bundled production assets')
-const rankingBadgeNames = rankings.match(/Screenshot_20261112_02[0-9]+_TikTok\\([12]\\)\\.png/g) ?? []
-assert.equal(rankingBadgeNames.length, 8, 'All eight daily ranking badge references must remain wired.')
-for (const name of rankingBadgeNames) await access(join(root, 'public/assets/ranking-badges', name))
+const rankingBadgeNames = [
+  'Screenshot_20261112_021224_TikTok(1).png',
+  'Screenshot_20261112_021224_TikTok(2).png',
+  'Screenshot_20261112_021309_TikTok(1).png',
+  'Screenshot_20261112_021309_TikTok(2).png',
+  'Screenshot_20261112_021333_TikTok(1).png',
+  'Screenshot_20261112_021343_TikTok(1).png',
+  'Screenshot_20261112_021355_TikTok(1).png',
+  'Screenshot_20261112_021407_TikTok(1).png',
+]
+for (const name of rankingBadgeNames) {
+  assert.ok(rankings.includes("'" + name + "'"), 'Ranking badge must remain wired: ' + name)
+  await access(join(root, 'public/assets/ranking-badges', name))
+}
 assert.ok(!rankings.includes('Temporary-Reference/main/Crop%20References/Daily%20Ranking%20Badge'))
 assert.ok(!rankings.includes('Badge artwork from the Temporary-Reference collection.'))
 
