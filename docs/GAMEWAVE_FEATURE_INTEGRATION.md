@@ -13,7 +13,7 @@ GameWave is developed in `ravaunrichards/GameWave` as a standalone module reposi
 ## Database deployment modes
 
 - Standalone GameWave uses its 17 numbered source modules `001_gamewave_*.sql` through `017_gamewave_*.sql`, mapped by GameWave's source manifest to the exact applied standalone Supabase version IDs.
-- Integrated TIKORA uses one global migration manifest. TIKORA's original 001–186 remain intact; GameWave SQL is imported byte-for-byte as global migrations 187–203. Do not create a second GameWave ledger or reuse 001–017 at TIKORA root.
+- Integrated TIKORA uses one global migration manifest. TIKORA's existing global migration 187 is already occupied by Academy (native version `20261225051318`). GameWave SQL is imported byte-for-byte as global migrations 188–204, and TIKORA GameWave Admin Centre controls use global migration 205. Do not create a second GameWave ledger or reuse 001–017 at TIKORA root. Standalone GameWave native migration versions remain unchanged.
 - Future GameWave schema changes are authored once as a new numbered GameWave source file and imported at the next free TIKORA global migration sequence.
 
 ## Current integration surfaces
