@@ -8159,7 +8159,7 @@ function App() {
               {([
                 { name: 'Camera', label: 'Video + Audio', icon: 'camera', detail: 'Your camera and microphone' },
                 { name: 'Audio only', label: 'Audio only', icon: 'microphone', detail: 'Voice-first room with no camera' },
-                { name: 'Mobile gaming', label: 'Game livestream', icon: 'gaming', detail: 'Share gameplay and microphone; game audio where supported' },
+                { name: 'Mobile gaming', label: 'GameWave LIVE', icon: 'gamewave', detail: 'Open GameWave to play, host multiplayer rooms and livestream gameplay' },
               ] as const).map((mode) => (
                 <button type="button" key={mode.name} disabled={mode.name === 'Mobile gaming' && (!gameWaveControl.is_enabled || gameWaveControl.maintenance_mode)} className={liveMode === mode.name ? 'mode-option selected' : 'mode-option'} onClick={() => setLiveMode(mode.name)}>
                   <span className="mode-icon"><TikoraIcon3D name={mode.icon} size={32} /></span><strong>{mode.label}</strong><small>{mode.name === 'Mobile gaming' && !gameWaveControl.is_enabled ? 'Disabled by TIKORA Admin Centre' : mode.name === 'Mobile gaming' && gameWaveControl.maintenance_mode ? 'Temporarily unavailable · maintenance' : mode.detail}</small><i>{liveMode === mode.name ? '●' : '○'}</i>
