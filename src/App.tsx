@@ -2617,7 +2617,7 @@ function App() {
             id: profile.id,
             name: profile.display_name || profile.username || 'Tikora creator',
             handle: '@' + (profile.username || 'creator'),
-            initials: (profile.display_name || profile.username || 'CR').split(/\\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
+            initials: (profile.display_name || profile.username || 'CR').split(/\s+/).map((part: string) => part[0] ?? '').join('').slice(0, 2).toUpperCase() || 'CR',
             color: profile.avatar_url ? 'url(' + profile.avatar_url + ')' : colors[index % colors.length],
             coverUrl,
             followers: 'Tikora creator',
