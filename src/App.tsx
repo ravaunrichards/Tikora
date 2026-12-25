@@ -7144,7 +7144,7 @@ function App() {
               <p className="live-preview-note">Preview only. You have not entered this room, joined its participant list, or activated your microphone or camera.</p>
               <div className="live-preview-actions">
                 <button className="button button-secondary" type="button" onClick={() => setLiveRoomPreview(null)}>Stay outside</button>
-                <button className="button button-primary" type="button" onClick={() => { const room = liveRoomPreview; setLiveRoomPreview(null); void joinBackendLiveRoom(room) }}>Enter LIVE room</button>
+                <button className="button button-primary" type="button" onClick={() => { const room = liveRoomPreview; if (!room) return; setLiveRoomPreview(null); void joinBackendLiveRoom(room) }}>Enter LIVE room</button>
               </div>
             </section>
           </div>
