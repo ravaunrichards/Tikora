@@ -4294,3 +4294,5 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .tikora-live-team-composition { gap: 5px; }
   .tikora-live-team-composition .team-stage-column { padding: 5px; }
 }
+
+.battle-teams span { padding: 4px 9px; border: 1px solid rgba(255,255,255,.10); border-radius: 6px; color: #dce4f8; background: rgba(255,255,255,.05); font-size: 8px; font-weight: 850; }
