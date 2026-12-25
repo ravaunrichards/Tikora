@@ -81,6 +81,8 @@ assert.match(stories, /<ProfileAvatar name=\{group\.name\} userId=\{group\.creat
 assert.match(stories, /avatar_url, avatar_path[\s\S]*avatarUrl: avatar\.data\?\.signedUrl \?\? profile\?\.avatarUrl/, 'Stories must use the signed profile image path first and the stored avatar URL as fallback')
 assert.match(app, /<ProfileAvatar name=\{profile\.displayName\} userId=\{profile\.id\} url=\{profile\.avatarUrl\}/, 'Public creator profile photos must resolve canonical avatars by profile ID')
 
+assert.match(profileRevision, /Math\\.imul\\(hash, 0x01000193\\)/, 'Cross-feature profile revisions must be deterministic and bounded')
+assert.match(academyHost, /createTikoraProfileRevision/, 'Academy profile acknowledgements must use bounded profile revisions')
 assert.match(academyHost, /canonicalProfile\.displayName/, 'Academy must receive the canonical TIKORA display name rather than use auth metadata as its source of truth')
 assert.match(academyHost, /canonicalProfile\.avatarUrl/, 'Academy identity bridge must receive the canonical TIKORA profile photo')
 assert.match(academyHost, /canonicalProfile\.coverUrl/, 'Academy identity bridge must receive the canonical TIKORA cover image')
