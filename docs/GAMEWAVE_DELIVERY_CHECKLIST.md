@@ -168,7 +168,7 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 | 2026-12-24 | `61759fc11263d4c440945aa3a9969494dd463d14` | Documentation commit | Added Android native capture ADR. |
 | 2026-12-24 | `d920a61f4bedd1a2149548e8609c689a2398f2bd` | Documentation commit | Linked ADR from architecture document. |
 | 2026-12-24 | `afc5eab87fda07703dfc3da174712ea55d7e1b8f` | Documentation commit | Added phase-gated checklist; CI runs 51694243907, 51694243914, 51694244069 were observed in progress; no completion claim. |
-| 2026-12-24 | `b566394ed25adc5926b88f6fab32b29253498bdd`, `fe860dd29151001f9bd39c64738a7d8c90642af9` | Implementation + test commits | Media resolver now prefers the matching account's active screen-share session; static contract guard added. Fresh CI pending. |
+| 2026-12-24 | `b566394ed25adc5926b88f6fab32b29253498bdd`, `fe860dd29151001f9bd39c64738a7d8c90642af9` | Implementation + test commits | Media resolver now prefers the matching account's active screen-share session; static contract guard added. Fresh CI run set 51694410936 (Tikora CI), 51694410981 (Android/website), 51694410972 (Audio Service Integration), 51694411020 (dependency freshness) started for branch head `8365ac5`; dependency audit and audio contract have passed; Tikora CI, Android build and browser smoke were still running at last poll. |
 
 ## Update protocol
 
