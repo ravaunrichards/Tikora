@@ -123,7 +123,6 @@ class GameWaveCapturePlugin : Plugin() {
                 if (captureRoom === newRoom) captureRoom = null
                 if (newRoom != null) {
                     runCatching { newRoom.localParticipant.setScreenShareEnabled(false) }
-                    runCatching { newRoom.disconnect() }
                     newRoom.release()
                 }
                 call.reject(error.message ?: "Unable to start native gameplay capture.", null, error)
@@ -157,7 +156,6 @@ class GameWaveCapturePlugin : Plugin() {
         stopping = true
         try {
             runCatching { currentRoom.localParticipant.setScreenShareEnabled(false) }
-            runCatching { currentRoom.disconnect() }
             currentRoom.release()
         } finally {
             stopping = false
@@ -230,8 +228,8 @@ class GameWaveCapturePlugin : Plugin() {
     override fun handleOnDestroy() {
         scope.launch {
             stopCaptureSession(notifyListeners = false)
+            scope.cancel()
         }
-        scope.cancel()
         super.handleOnDestroy()
     }
 }
