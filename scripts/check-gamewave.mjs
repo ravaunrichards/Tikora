@@ -37,7 +37,7 @@ assert.match(app, /gamewave-chat-hidden/, 'Gaming chat visibility must be wired 
 assert.match(dock, /navigator\.getGamepads/, 'Controller monitoring must use the Gamepad API')
 assert.match(dock, /gamepadconnected/, 'Controller connection events must be handled')
 assert.match(dock, /tikora\.gamewave\.controller-monitoring\.v1/, 'Controller monitoring preference must persist')
-assert.match(dock, /tikora\.gamewave\.layout\.v1/, 'Layout preference must persist')
+assert.match(app, /useSavedState\('tikora\.gamewave\.layout\.v1'/, 'Layout preference must persist in the app state that drives the stage')
 assert.match(dock, /does not take over controls in other apps or games/, 'Controller capability limits must be explicit')
 assert.match(styles, /\.gamewave-dock\{position:relative/, 'The control dock must stay in document flow instead of overlaying gameplay')
 assert.match(styles, /\.room-workspace\.is-gamewave-chat-hidden\{grid-template-columns:minmax\(0,1fr\)\}/, 'Hidden chat must release the chat column')
