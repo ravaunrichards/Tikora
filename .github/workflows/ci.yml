@@ -116,7 +116,7 @@ jobs:
           set_value("db", "shadow_port", shadow_port)
           set_value("local_smtp", "port", smtp_port)
           config_path.write_text(config, encoding="utf-8")
-          print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}, inbucket={inbucket_port}")
+          print(f"Using disposable Supabase ports: db={db_port}, shadow={shadow_port}, smtp={smtp_port}")
           PY
           node scripts/materialize-supabase-migrations.mjs --out "$RUNNER_TEMP/tikora-supabase-project"
           supabase --workdir "$RUNNER_TEMP/tikora-supabase-project" start
