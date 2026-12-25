@@ -40,6 +40,7 @@ if (!renderRelease.includes('srv-dckcf13l550s73958iu0') ||
     !renderRelease.includes('RENDER_SERVICE_TYPE') ||
     !renderRelease.includes('RENDER_GIT_BRANCH') ||
     !renderRelease.includes('--dry-run') ||
+    (renderRelease.match(/'--include-all'/g) || []).length !== 3 ||
     !renderRelease.includes("'functions', 'deploy'")) {
   throw new Error('The Render release hook must use the backend service token, validate the production service/branch, and verify migrations before applying them and deploying functions.')
 }
