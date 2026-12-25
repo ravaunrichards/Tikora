@@ -15,7 +15,7 @@ comment on column public.live_battle_results.winner_user_id is
 
 -- Individual scores change on each qualifying gift. Publish the participant table
 -- so each LIVE client can refresh its per-host leaderboard without polling.
-do $
+do $$
 declare
   v_table text;
 begin
@@ -31,7 +31,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$$;
 
 -- Four active/pending Co-Host places, including the primary LIVE owner.
 create or replace function public.send_tikora_cohost_invitation(
