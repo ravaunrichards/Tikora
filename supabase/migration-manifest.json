@@ -1294,6 +1294,16 @@
       "sourceCommit": "422e92af3ff758d26e3ea3c58937bff6bce6e694",
       "sourceSequence": 15,
       "sourceFile": "015_gamewave_broadcast_sessions.sql"
+    },
+    {
+      "sequence": 202,
+      "version": "20261225043329",
+      "file": "202_GameWave_Room_Moderation.sql",
+      "gitBlobSha1": "9ffd732a3c1b1e9eccd6d2a384a1736e7b09eb2d",
+      "sourceRepository": "ravaunrichards/GameWave",
+      "sourceCommit": "84ee82052ad4340da5e59c7c5a48279d125c4c03",
+      "sourceSequence": 16,
+      "sourceFile": "016_gamewave_room_moderation.sql"
     }
   ]
 }
