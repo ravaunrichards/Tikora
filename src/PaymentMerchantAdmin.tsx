@@ -39,7 +39,7 @@ const merchantDirectory: DirectoryMerchant[] = [
   { id: 'dodo', name: 'Dodo Payments', category: 'Merchant of record & global checkout', region: 'Country and product eligibility applies', note: 'Confirm Jamaica seller onboarding and virtual-coin/stored-value policy.' },
   { id: 'paddle', name: 'Paddle', category: 'Merchant of record & global checkout', region: 'Country and product eligibility applies', note: 'Product approval required; stored value and wallet top-ups may be restricted.' },
   { id: 'fastspring', name: 'FastSpring', category: 'Merchant of record & global checkout', region: 'Country and product eligibility applies', note: 'Confirm Jamaica onboarding and product-category approval.' },
-  { id: 'gumroad', name: 'Gumroad', category: 'Merchant of record & global checkout', region: 'Country and product eligibility applies', note: 'Confirm payout eligibility and whether Tikora coin top-ups are permitted.' },,
+  { id: 'gumroad', name: 'Gumroad', category: 'Merchant of record & global checkout', region: 'Country and product eligibility applies', note: 'Confirm payout eligibility and whether Tikora coin top-ups are permitted.' },
   { id: 'ncb', name: 'NCB Merchant Services / Powertranz', category: 'Jamaican acquiring & gateway', region: 'Jamaica', note: 'Merchant onboarding and Powertranz/API approval required.' },
   { id: 'jmmbecom', name: 'JMMB Bank e-Commerce', category: 'Jamaican bank acquiring', region: 'Jamaica', note: 'Merchant agreement and gateway/API access required.' },
   { id: 'firstglobal', name: 'First Global Bank / Powertranz', category: 'Jamaican acquiring & gateway', region: 'Jamaica', note: 'Bank merchant account and gateway onboarding required.' },
@@ -89,7 +89,7 @@ const merchantDirectory: DirectoryMerchant[] = [
 ]
 
 export default function PaymentMerchantAdmin() {
-  const [settings, setSettings] = useState<Settings>({ primary_merchant: 'paypal', backup_merchant: 'wipay', custom_merchant_name: '', checkout_behavior: 'customer' })
+  const [settings, setSettings] = useState<Settings>({ primary_merchant: 'unselected', backup_merchant: 'none', custom_merchant_name: '', checkout_behavior: 'customer' })
   const [providers, setProviders] = useState<Provider[]>([])
   const [directorySearch, setDirectorySearch] = useState('')
   const [directoryCategory, setDirectoryCategory] = useState('all')
@@ -141,7 +141,7 @@ export default function PaymentMerchantAdmin() {
   }
 
   const categories = [...new Set(merchantDirectory.map(merchant => merchant.category))]
-  const merchantLabel = (id: string) => id === 'none' ? 'No secondary provider' : id === 'custom' ? (settings.custom_merchant_name?.trim() || 'Custom provider') : merchantDirectory.find(m => m.id === id)?.name || id
+  const merchantLabel = (id: string) => id === 'unselected' ? 'Not selected' : id === 'none' ? 'No secondary provider' : id === 'custom' ? (settings.custom_merchant_name?.trim() || 'Custom provider') : merchantDirectory.find(m => m.id === id)?.name || id
   const visibleMerchants = merchantDirectory.filter(merchant => {
     const query = directorySearch.trim().toLowerCase()
     const matchesQuery = !query || [merchant.name, merchant.region, merchant.category, merchant.note].some(value => value.toLowerCase().includes(query))
@@ -157,7 +157,7 @@ export default function PaymentMerchantAdmin() {
         <h3>Default merchant preferences</h3>
         <p>You control the primary and secondary preference. A customer-choice option and a custom provider entry are also available. Selecting a provider here does not integrate, activate or route payments until its adapter, credentials, compliance approval and end-to-end tests are complete.</p>
         <div className="wallet-admin-form">
-          <label>Primary merchant<select value={settings.primary_merchant} onChange={e => setSettings(s => ({ ...s, primary_merchant: e.target.value }))}>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Custom provider…</option></select></label>
+          <label>Primary merchant<select value={settings.primary_merchant} onChange={e => setSettings(s => ({ ...s, primary_merchant: e.target.value }))}><option value="unselected">Choose primary provider…</option>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Custom provider…</option></select></label>
           <label>Secondary merchant<select value={settings.backup_merchant} onChange={e => setSettings(s => ({ ...s, backup_merchant: e.target.value }))}><option value="none">No secondary provider</option>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Custom provider…</option></select></label>
           {(settings.primary_merchant === 'custom' || settings.backup_merchant === 'custom') && <label>Custom provider name<input maxLength={120} value={settings.custom_merchant_name || ''} onChange={e => setSettings(s => ({ ...s, custom_merchant_name: e.target.value }))} placeholder="Enter the provider name" required /></label>}
           <label>Checkout behaviour<select value={settings.checkout_behavior} onChange={e => setSettings(s => ({ ...s, checkout_behavior: e.target.value as Settings['checkout_behavior'] }))}><option value="customer">Customer chooses merchant</option><option value="default_with_alternatives">Default merchant with alternatives</option></select></label>
