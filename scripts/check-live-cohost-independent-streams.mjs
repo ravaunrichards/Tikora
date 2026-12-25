@@ -25,7 +25,7 @@ assert.ok(app.includes('pendingCurrentRoomCohostInvites.length > 0'), 'A match c
 assert.ok(app.includes("useState<'individual' | 'team'>('individual')"), 'Individual must be the default match format')
 assert.ok(app.includes('A vs B vs C · every host competes individually'), 'Three active hosts must default to an individual match')
 assert.ok(app.includes('A vs B vs C vs D · four-way scoring'), 'Four-host individual format must be available')
-assert.ok(app.includes('Hosts A & B vs C & D'), 'Four-host Team 2v2 must be represented in match UI')
+assert.ok(app.includes('Hosts A &amp; B vs C &amp; D'), 'Four-host Team 2v2 must be represented in match UI')
 assert.ok(app.includes('battle-individual-scores'), 'Individual matches must display a per-host scoreboard')
 assert.ok(app.includes('disabled={!activeRoom.isMine || !liveCoHostsEnabled || battle || activeCohostHostCount + pendingCurrentRoomCohostInvites.length >= 4'), 'Invites must be disabled when a match is active or all slots are used')
 assert.ok(app.includes('async function removeCoHost(') && app.includes("functions.invoke('manage-live-participant'"), 'The owner must be able to remove a Co-Host through the authenticated server endpoint')
