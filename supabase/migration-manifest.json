@@ -1174,6 +1174,24 @@
       "version": "20261225065955",
       "file": "191_Tikora_Administrator_Portal.sql",
       "gitBlobSha1": "30a48652186bb9b85dc554765f5d75dbac44248a"
+    },
+    {
+      "sequence": 192,
+      "version": "20261225071352",
+      "file": "192_Administrator_Centre_Premium_Console.sql",
+      "gitBlobSha1": "443b5f9a624bb380bd018278d918549e572838e2"
+    },
+    {
+      "sequence": 193,
+      "version": "20261225071820",
+      "file": "193_Administrator_Centre_Admin_RPC_Guard_Alignment.sql",
+      "gitBlobSha1": "9accf2346e555586c41adae79a13b14d72761069"
+    },
+    {
+      "sequence": 194,
+      "version": "20261225071854",
+      "file": "194_Administrator_Centre_Account_Directory_Pagination.sql",
+      "gitBlobSha1": "e2c836455c7030f4138c32d6b991cb398255feea"
     }
   ]
 }
