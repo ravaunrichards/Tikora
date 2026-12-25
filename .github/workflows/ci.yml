@@ -31,6 +31,8 @@ jobs:
 
       - name: Install dependencies from committed lockfile
         run: npm ci
+      - name: Build the standalone TIKORA Administrator portal
+        run: npm --prefix administrator-portal install --no-package-lock --no-audit --no-fund && npm --prefix administrator-portal run build
       - name: Report dependency audit details (non-blocking)
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit-all.json" || true
