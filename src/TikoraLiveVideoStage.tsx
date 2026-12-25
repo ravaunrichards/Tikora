@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { RoomEvent, Track, type Room } from 'livekit-client'
-import { findTikoraLiveRemoteParticipant } from './lib/livekit'
+import { findTikoraLiveRemoteParticipant, findTikoraLiveRemoteParticipantBySource } from './lib/livekit'
 
 type StageParticipant = {
   id: string
@@ -55,6 +55,17 @@ function findVideoTrack(room: Room, identity: string, local: boolean, mode: stri
   return (screenShare?.track ?? preferred?.track ?? fallback?.track ?? null) as Track | null
 }
 
+function findCameraTrack(room: Room, identity: string, local: boolean): Track | null {
+  const participant = local
+    ? room.localParticipant
+    : findTikoraLiveRemoteParticipantBySource(room, identity, Track.Source.Camera)
+  if (!participant) return null
+  const publication = [...participant.videoTrackPublications.values()].find((item) =>
+    !item.isMuted && item.source === Track.Source.Camera && item.track?.kind === Track.Kind.Video,
+  )
+  return (publication?.track ?? null) as Track | null
+}
+
 function VideoTile({ room, participant, local, mode }: {
   room: Room | null
   participant: StageParticipant
@@ -62,7 +73,9 @@ function VideoTile({ room, participant, local, mode }: {
   mode: string
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const cameraVideoRef = useRef<HTMLVideoElement>(null)
   const [track, setTrack] = useState<Track | null>(null)
+  const [cameraTrack, setCameraTrack] = useState<Track | null>(null)
   const [playing, setPlaying] = useState(false)
   const [isParticipantConnected, setIsParticipantConnected] = useState(() =>
     Boolean(room && (local || findTikoraLiveRemoteParticipant(room, participant.id)))
@@ -71,6 +84,7 @@ function VideoTile({ room, participant, local, mode }: {
   useEffect(() => {
     if (!room) {
       setTrack(null)
+      setCameraTrack(null)
       setPlaying(false)
       setIsParticipantConnected(false)
       return
@@ -81,7 +95,12 @@ function VideoTile({ room, participant, local, mode }: {
       const participantConnected = Boolean(local || findTikoraLiveRemoteParticipant(room, participant.id))
       setIsParticipantConnected(participantConnected)
       const next = findVideoTrack(room, participant.id, local, mode)
+      const nextCamera = mode === 'Mobile gaming' ? findCameraTrack(room, participant.id, local) : null
       setTrack((current) => current === next ? current : next)
+      setCameraTrack((current) => {
+        const candidate = nextCamera && nextCamera !== next ? nextCamera : null
+        return current === candidate ? current : candidate
+      })
       if (!next) setPlaying(false)
     }
     const onTrackChanged = () => sync()
@@ -144,9 +163,37 @@ function VideoTile({ room, participant, local, mode }: {
     }
   }, [track, local])
 
+  useEffect(() => {
+    const video = cameraVideoRef.current
+    if (!video || !cameraTrack) return
+    video.autoplay = true
+    video.playsInline = true
+    video.muted = true
+    video.setAttribute('playsinline', '')
+    const attached = cameraTrack.attach(video)
+    const play = () => { void video.play().catch(() => undefined) }
+    const mediaTrack = cameraTrack.mediaStreamTrack
+    video.addEventListener('loadedmetadata', play)
+    video.addEventListener('canplay', play)
+    mediaTrack.addEventListener('unmute', play)
+    play()
+    return () => {
+      video.removeEventListener('loadedmetadata', play)
+      video.removeEventListener('canplay', play)
+      mediaTrack.removeEventListener('unmute', play)
+      cameraTrack.detach(attached)
+    }
+  }, [cameraTrack])
+
   return (
     <article className={'tikora-live-video-tile' + (local ? ' is-local' : '')}>
       {track && <video ref={videoRef} className="tikora-live-video" autoPlay playsInline muted={local} />}
+      {cameraTrack && (
+        <div className="tikora-live-camera-pip">
+          <video ref={cameraVideoRef} autoPlay playsInline muted aria-label={`${participant.name} camera picture-in-picture`} />
+          <span>CAMERA</span>
+        </div>
+      )}
       {(!track || !playing) && (
         <div className="tikora-live-video-placeholder" aria-live="polite">
           <span className="tikora-live-avatar" style={{ background: participant.color || 'linear-gradient(135deg,#4d5f93,#7b4d83)' }}>
