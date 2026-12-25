@@ -15,7 +15,7 @@ test("GameWave is a permanent registered TIKORA destination", () => {
 });
 
 test("starting a Mobile gaming LIVE automatically opens GameWave", () => {
-  assert.match(host, /setScreen\(roomMode === 'mobile_gaming' \? 'gamewave' : 'live'\)/);
+  assert.match(host, /roomMode === 'mobile_gaming' && gameWaveControl\\.is_enabled && !gameWaveControl\\.maintenance_mode \? 'gamewave' : 'live'/);
   assert.match(host, /liveSession=\{activeRoom\?\.mode === 'Mobile gaming'/);
   assert.match(host, /room: liveKitRoom/);
 });
