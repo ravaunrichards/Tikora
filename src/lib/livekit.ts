@@ -1,7 +1,6 @@
 import { Room, RoomEvent, VideoPresets, type LocalTrackPublication } from 'livekit-client'
 import { Track } from 'livekit-client'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './system-diagnostics'
-import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 import { tikoraApi } from './api'
 import { isNativeGameWaveCaptureAvailable, startNativeGameWaveCapture, stopNativeGameWaveCapture } from './gamewave-native'
