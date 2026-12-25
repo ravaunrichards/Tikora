@@ -37,6 +37,7 @@ Deno.serve(async (request: Request) => {
   const { data: platform, error: platformError } = await admin.from('academy_platform_settings')
     .select('academy_enabled,maintenance_mode,enrollment_open,live_classes_enabled').eq('singleton', true).single()
   if (platformError || !platform) return fail('Academy platform settings are unavailable.', 503)
+  if (action === 'status') return json({ enabled: platform.academy_enabled, maintenanceMode: platform.maintenance_mode, enrollmentOpen: platform.enrollment_open, liveClassesEnabled: platform.live_classes_enabled })
   if (!platform.academy_enabled || platform.maintenance_mode) return fail('Tikora Academy is temporarily unavailable.', 503)
 
   const { data: adminGrant } = await admin.from('tikora_admins').select('role').eq('user_id', userId).maybeSingle()
