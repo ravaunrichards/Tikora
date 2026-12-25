@@ -237,8 +237,13 @@ class GameWaveCapturePlugin : Plugin() {
     }
 
     override fun handleOnDestroy() {
-        scope.launch {
+        // Do not cancel the coroutine scope before the asynchronous LiveKit
+        // unpublish/release cleanup has completed. Cancelling from inside the
+        // cleanup coroutine can interrupt the suspend cleanup operations.
+        val cleanup = scope.launch {
             stopCaptureSession(notifyListeners = false)
+        }
+        cleanup.invokeOnCompletion {
             scope.cancel()
         }
         super.handleOnDestroy()
