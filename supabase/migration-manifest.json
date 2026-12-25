@@ -1210,6 +1210,12 @@
       "version": "20261225072211",
       "file": "197_Administrator_Centre_Badge_Metrics_Reconciliation.sql",
       "gitBlobSha1": "600be1341dab81823aa7874bf6f123efb19d1e7b"
+    },
+    {
+      "sequence": 198,
+      "version": "20261225072736",
+      "file": "198_Administrator_Centre_Realtime_Approval_Notifications.sql",
+      "gitBlobSha1": "23ff8e7941e3fe1ba1fb5a36a75d4b1432afd4e8"
     }
   ]
 }
