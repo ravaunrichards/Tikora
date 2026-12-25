@@ -39,7 +39,7 @@ if (manifestInsert) {
 
 const screenCaptureService = `        <service\n            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"\n            android:enabled="true"\n            android:exported="false"\n            android:foregroundServiceType="mediaProjection" />`
 if (!manifest.includes('android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"')) {
-  manifest = manifest.replace(/(<application\\b[^>]*>)/, `$1\\n${screenCaptureService}`)
+  manifest = manifest.replace(/(<application\b[^>]*>)/, `$1\n${screenCaptureService}`)
 }
 await writeFile(manifestPath, manifest, 'utf8')
 
@@ -54,7 +54,7 @@ const pluginRegistration = '        registerPlugin(GameWaveCapturePlugin.class);
 if (!mainActivity.includes('registerPlugin(GameWaveCapturePlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found.')
-  mainActivity = mainActivity.replace(activityOnCreate, `${pluginRegistration}\\n${activityOnCreate}`)
+  mainActivity = mainActivity.replace(activityOnCreate, `${pluginRegistration}\n${activityOnCreate}`)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
@@ -72,8 +72,8 @@ try {
 }
 const livekitDependency = '    implementation "io.livekit:livekit-android:2.32.0"'
 if (!appGradle.includes('io.livekit:livekit-android:')) {
-  if (!/dependencies\\s*\\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found.')
-  appGradle = appGradle.replace(/dependencies\\s*\\{/, (block) => `${block}\\n${livekitDependency}`)
+  if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found.')
+  appGradle = appGradle.replace(/dependencies\s*\{/, (block) => `${block}\n${livekitDependency}`)
 }
 
 const signingMarker = '// TIKORA_OPTIONAL_RELEASE_SIGNING'
