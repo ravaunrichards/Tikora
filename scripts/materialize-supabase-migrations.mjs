@@ -78,22 +78,24 @@ for (const entry of entries) {
 }
 
 // Preserve already-applied production-only history entries so the Supabase CLI
-// can compare local and remote histories. These no-op sentinels are never
-// executed against production because their versions are already in history.
-// The pending canonical migration 190 remains a real SQL migration and is
-// applied by the release's --include-all push.
-for (const marker of REMOTE_APPLIED_MIGRATION_MARKERS) {
+// can compare local and remote histories. Do not add a sentinel when a canonical
+// migration already owns the same version: Supabase keys migration history by
+// version, so both files would collide in a clean local bootstrap.
+const canonicalVersions = new Set(entries.map((entry) => entry.version))
+const historyOnlyMarkers = REMOTE_APPLIED_MIGRATION_MARKERS.filter((marker) => !canonicalVersions.has(marker.version))
+
+for (const marker of historyOnlyMarkers) {
   const target = join(stagedMigrationDirectory, marker.version + '_' + marker.name + '.sql')
   const contents = [
     '-- History-only sentinel for a migration already recorded in production.',
     '-- Original SQL is not present in the canonical repository; do not bootstrap from this marker.',
     'select 1;',
     '',
-  ].join('\n')
+  ].join('\\n')
   await writeFile(target, contents, { flag: 'wx' })
 }
 
-console.log('Materialized ' + entries.length + ' verified canonical Tikora migrations and ' + REMOTE_APPLIED_MIGRATION_MARKERS.length + ' production-history sentinels.')
+console.log('Materialized ' + entries.length + ' verified canonical Tikora migrations and ' + historyOnlyMarkers.length + ' production-history sentinels.')
 console.log('History-only sentinels are skipped by Supabase because their versions are already applied; they do not replace canonical SQL.')
 console.log('The pending out-of-order canonical migration 190 remains included for --include-all production application.')
 console.log('This staging directory is temporary; do not commit it.')
