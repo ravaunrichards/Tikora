@@ -13,7 +13,7 @@ const api = await readFile('src/lib/api.ts', 'utf8')
 const requiredAppSnippets = [
   "label: 'Video + Audio'",
   "label: 'Audio only'",
-  "label: 'Game livestream'",
+  "label: 'GameWave LIVE'",
   'enableTikoraPublisherMedia(room, roomMode, roomQuality, {}, diagnosticContext)',
   'enableTikoraPublisherMedia(recoveredRoom, roomMode, roomQuality, {}, diagnosticContext)',
   'const invitedMode = liveModeFromDatabase(roomRecord.mode)',
