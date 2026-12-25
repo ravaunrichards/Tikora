@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
 const app = fs.readFileSync('src/App.tsx', 'utf8')
+const stage = fs.readFileSync('src/TikoraLiveVideoStage.tsx', 'utf8')
 const dock = fs.readFileSync('src/GameWaveDock.tsx', 'utf8')
 const styles = fs.readFileSync('src/gamewave.css', 'utf8')
 const livekit = fs.readFileSync('src/lib/livekit.ts', 'utf8')
@@ -29,6 +30,8 @@ assert.match(styles, /\.gamewave-dock\{position:relative/, 'The control dock mus
 assert.match(styles, /\.room-workspace\.is-gamewave-chat-hidden\{grid-template-columns:minmax\(0,1fr\)\}/, 'Hidden chat must release the chat column')
 assert.match(livekit, /getDisplayMedia/, 'Screen capture support must be feature-detected')
 assert.match(livekit, /Track\.Source\.ScreenShare/, 'Account media-session resolution must prefer an active gameplay screen-share session')
+assert.match(stage, /findTikoraLiveRemoteParticipant\(room, identity\)/, 'The local host stage must resolve a same-account native screen-share companion')
+assert.match(stage, /companionScreenShare\?\.track \? companion : room\.localParticipant/, 'The host stage must prefer the native companion screen track when it is active')
 assert.match(livekit, /Supabase roster remains the/, 'Companion media sessions must not replace the canonical Supabase participant roster')
 assert.match(livekit, /isNativeGameWaveCaptureAvailable\(\)/, 'Android gameplay capture must be routed through the native platform adapter')
 assert.match(livekitToken, /mediaSource\?: 'web' \| 'android_screen'/, 'LIVE token endpoint must explicitly type the native media source')
