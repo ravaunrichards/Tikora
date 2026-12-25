@@ -13,6 +13,26 @@ comment on column public.live_battles.winner_user_id is
 comment on column public.live_battle_results.winner_user_id is
   'Winning creator UUID for an individual LIVE match; null for team matches or a tied individual match.';
 
+-- Individual scores change on each qualifying gift. Publish the participant table
+-- so each LIVE client can refresh its per-host leaderboard without polling.
+do $
+declare
+  v_table text;
+begin
+  foreach v_table in array array['live_battles','live_battle_participants'] loop
+    if not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = v_table
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I',v_table);
+    end if;
+  end loop;
+end;
+$;
+
 -- Four active/pending Co-Host places, including the primary LIVE owner.
 create or replace function public.send_tikora_cohost_invitation(
   p_room_id uuid,
