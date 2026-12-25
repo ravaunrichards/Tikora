@@ -4,13 +4,15 @@ import type { Session } from '@supabase/supabase-js';
 
 const ACADEMY_ORIGIN = window.location.origin;
 const ACADEMY_URL = '/academy/';
+type CanonicalProfile = { userId: string | null; displayName: string; username: string; avatarUrl: string; coverUrl: string; bio: string };
 type Props = {
   session: Session | null;
+  canonicalProfile: CanonicalProfile;
   onAuthRequired: () => void;
   onClose: () => void;
 };
 
-export default function TikoraAcademyFeature({ session, onAuthRequired, onClose }: Props) {
+export default function TikoraAcademyFeature({ session, canonicalProfile, onAuthRequired, onClose }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const currentSession = useRef<Session | null>(session);
@@ -32,7 +34,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired, onClose 
       expiresAt: active.expires_at * 1000,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
       supabaseAnonKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
-      user: { id: active.user.id, email: active.user.email || '', name: String(active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner') },
+      user: { id: active.user.id, email: active.user.email || '', name: String(canonicalProfile.displayName || active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner'), username: canonicalProfile.username, avatarUrl: canonicalProfile.avatarUrl || '', coverUrl: canonicalProfile.coverUrl || '', bio: canonicalProfile.bio || '', profileRevision: [canonicalProfile.userId, canonicalProfile.displayName, canonicalProfile.username, canonicalProfile.avatarUrl, canonicalProfile.coverUrl, canonicalProfile.bio].join('|') },
     }, ACADEMY_ORIGIN);
   }
 
@@ -76,7 +78,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired, onClose 
 
   useEffect(() => {
     if (ready.current) sendSession();
-  }, [session]);
+  }, [session, canonicalProfile.userId, canonicalProfile.displayName, canonicalProfile.username, canonicalProfile.avatarUrl, canonicalProfile.coverUrl, canonicalProfile.bio]);
 
   return (
     <section className="tikora-academy-feature" style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', width: '100%', gap: 0 }}>
