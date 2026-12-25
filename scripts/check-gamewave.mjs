@@ -36,7 +36,7 @@ assert.match(livekitToken, /mediaSource === 'android_screen' && body\.canPublish
 assert.match(livekitToken, /const publishAuthorized = isHost \|\| isCohost \|\| isGuest/, 'Native capture must use the existing host/co-host/guest authorization source')
 assert.match(livekitToken, /if \(body\.canPublish === true && !publishAuthorized\)/, 'Viewers and unauthorized participants must not receive native publisher tokens')
 assert.match(livekitToken, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId, mediaSource \}\)/, 'Native media sessions must carry server-trusted canonical account metadata')
-assert.match(livekitToken, /canPublishSources: \['screen_share'\]/, 'Native capture tokens must be restricted to screen-share video')
+assert.match(livekitToken, /canPublishSources: \[TrackSource\.SCREEN_SHARE\]/, 'Native capture tokens must be restricted to screen-share video')
 assert.match(livekitToken, /canPublishData: false,\s+canSubscribe: false/, 'Native capture tokens must not publish data or subscribe to room media')
 assert.match(nativeBridge, /registerPlugin<GameWaveCapturePlugin>\('GameWaveCapture'\)/, 'Android native capture must use a typed Capacitor plugin bridge')
 assert.match(nativeBridge, /Capacitor\.getPlatform\(\) === 'android'/, 'Native capture must be restricted to Android')
