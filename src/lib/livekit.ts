@@ -4,6 +4,7 @@ import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './
 import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 import { tikoraApi } from './api'
+import { isNativeGameWaveCaptureAvailable, startNativeGameWaveCapture, stopNativeGameWaveCapture } from './gamewave-native'
 
 export type LiveJoinOptions = {
   roomName: string
@@ -313,11 +314,22 @@ export async function enableTikoraPublisherMedia(
 export async function startTikoraScreenShare(
   room: Room,
   onStopped?: () => void,
+  roomName?: string,
 ): Promise<LocalTrackPublication | undefined> {
+  if (isNativeGameWaveCaptureAvailable()) {
+    if (!roomName) throw new Error('The active Tikora LIVE room could not be identified for native gameplay capture.')
+    if (!supabase) throw new Error('Tikora authentication is unavailable. Reconnect your account and try again.')
+    const { data, error } = await supabase.auth.getSession()
+    const accessToken = data.session?.access_token
+    if (error || !accessToken) throw new Error('Your Tikora session expired. Sign in again before sharing gameplay.')
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? ''
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+    if (!supabaseUrl || !supabaseAnonKey) throw new Error('Tikora is missing its public Supabase connection settings.')
+    await startNativeGameWaveCapture({ roomName, supabaseUrl, supabaseAnonKey, accessToken }, onStopped)
+    return undefined
+  }
+
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getDisplayMedia) {
-    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
-      throw new Error('Native Android gameplay capture is not enabled in this Tikora build. Android MediaProjection-to-LiveKit support is required; use Tikora in a supported desktop browser for gameplay streaming meanwhile.')
-    }
     throw new Error('Screen sharing is not supported in this browser. Open Tikora over HTTPS in a browser that supports screen capture.')
   }
 
@@ -337,6 +349,10 @@ export async function startTikoraScreenShare(
 
 /** Stop the current screen and optional system-audio capture tracks. */
 export async function stopTikoraScreenShare(room: Room): Promise<void> {
+  if (isNativeGameWaveCaptureAvailable()) {
+    await stopNativeGameWaveCapture()
+    return
+  }
   await room.localParticipant.setScreenShareEnabled(false)
 }
 
