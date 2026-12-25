@@ -1,17 +1,6 @@
 # GameWave database migration integration
 
-## Decision
-
-GameWave has one SQL module source set and two deployment modes:
-
-- Standalone development uses the dedicated GameWave Supabase project and its numbered module files 001_gamewave_*.sql through 016_gamewave_*.sql.
-- Integrated production uses TIKORA's existing Supabase project and TIKORA's one global migration manifest. The GameWave SQL bodies are appended as TIKORA migrations 187_GameWave_*.sql through 202_GameWave_*.sql.
-
-There is no second GameWave migration ledger inside TIKORA. The integrated application uses TIKORA's Auth/database project and the existing TIKORA LiveKit project and credentials.
-
-## Why the two numbering spaces are different
-
-TIKORA already owns global migrations 001–186. Reusing GameWave's 001–016 names as top-level TIKORA migrations would collide with those names and with the sequential manifest. The imported SQL therefore receives globally unique TIKORA numbers 187–202. The same SQL is preserved byte-for-byte; the migration manifest records source provenance.
+GameWave is developed standalone with its own numbered module SQL sources, but integrated production uses TIKORA's single global migration history and database. There is no separate GameWave migration ledger in TIKORA. GameWave and TIKORA share the existing TIKORA LiveKit project and credentials.
 
 ## Source-to-TIKORA mapping
 
@@ -33,16 +22,21 @@ TIKORA already owns global migrations 001–186. Reusing GameWave's 001–016 na
 | 014_gamewave_input_rate_limits.sql | 200_GameWave_Input_Rate_Limits.sql |
 | 015_gamewave_broadcast_sessions.sql | 201_GameWave_Broadcast_Sessions.sql |
 | 016_gamewave_room_moderation.sql | 202_GameWave_Room_Moderation.sql |
+| 017_gamewave_ban_management.sql | 203_GameWave_Ban_Management.sql |
 
-## Migration history safety
+## Safety and migration history
 
-- The 16 standalone remote Supabase version identifiers are preserved in GameWave's supabase/migration-manifest.json; only source filenames are normalized.
-- The TIKORA manifest retains its original first 186 entries and appends 16 new entries, making 202 total.
-- TIKORA's imported entries use the same native 14-digit version IDs and SQL Git blob SHA-1 values as their standalone counterparts.
-- Standalone GameWave moderation migration version 20261225043329 is applied and its SQL integration test passed in a rollback transaction.
-- No migration has been applied to the TIKORA production database by this change. The TIKORA CI disposable Supabase stack is the validation target before production release.
-- Production application occurs only through the established TIKORA backend release path.
+- TIKORA retains its original global migrations 001–186 and appends GameWave as 187–203: exactly 203 unique manifest entries.
+- GameWave's standalone manifest contains 17 numbered module files and preserves the 17 exact versions already applied to the standalone GameWave Supabase project.
+- The last two standalone versions are 20261225043329 (room moderation) and 20261225044242 (active-ban listing).
+- Imported SQL files are byte-for-byte identical to GameWave source files; TIKORA's manifest stores source repository, commit, module sequence, file path and blob SHA-1.
+- TIKORA's updated pgTAP moderation test validates kick, ban, blocked rejoin, active-ban listing, unban, reports, host review, non-host denial and table privileges.
+- No TIKORA production migration was applied by these feature-branch changes. The disposable TIKORA Supabase CI stack must apply migrations 001–203 and pass `supabase test db` before release.
 
-## Ongoing maintenance
+## Shared Edge Functions
 
-For any later GameWave schema change, add a new numbered GameWave module source migration, update its manifest, and import that SQL into the next unused TIKORA global migration sequence. Never edit a migration already applied to either database; use a new forward-only migration.
+`gamewave-state` and `gamewave-broadcast` are included in TIKORA's function source tree, deploy manifest, JWT configuration and CI Deno checks/tests. They use TIKORA's existing Supabase project and existing server-only LiveKit credentials; no separate LiveKit project or provider secret is introduced.
+
+## Maintenance rule
+
+Add future GameWave schema changes as the next numbered GameWave module migration, then append the same SQL to the next unique TIKORA global migration number. Never insert GameWave 001–017 into TIKORA's root numbered sequence or rewrite an applied migration.
