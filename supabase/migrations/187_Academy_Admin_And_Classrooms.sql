@@ -148,7 +148,9 @@ begin
     'instructors', coalesce((select jsonb_agg(jsonb_build_object('course_id',st.course_id,'course_title',c.title,'user_id',st.user_id,'email',u.email,'username',p.username,'display_name',p.display_name) order by c.title,coalesce(p.display_name,p.username,u.email)) from public.academy_course_staff st join public.academy_course_controls c on c.course_id=st.course_id join auth.users u on u.id=st.user_id left join public.profiles p on p.id=st.user_id), '[]'::jsonb),
     'sessions', coalesce((select jsonb_agg(to_jsonb(v) order by v.starts_at desc) from (
       select s.id,s.course_id,c.title as course_title,s.title,s.description,s.instructor_id,
-             s.starts_at,s.ends_at,s.room_name,s.status,s.created_at
+             s.starts_at,s.ends_at,s.room_name,s.status,s.created_at,
+             (select count(*) from public.academy_class_enrollments e where e.session_id=s.id and e.joined_at is not null) as attended_participants,
+             (select coalesce(sum(e.attendance_seconds),0) from public.academy_class_enrollments e where e.session_id=s.id) as attendance_seconds
       from public.academy_class_sessions s
       join public.academy_course_controls c on c.course_id=s.course_id
       order by s.starts_at desc limit 100
