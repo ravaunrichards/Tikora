@@ -231,7 +231,6 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
-  { id: 'settings', icon: 'settings', label: 'Settings & Privacy' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
@@ -7957,9 +7956,14 @@ function App() {
           {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
             <Fragment key={item.id}>
               {item.id === 'more' && (
-                <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
-                  <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
-                </button>
+                <>
+                  <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
+                    <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
+                  </button>
+                  <button type="button" className={`nav-item${screen === 'settings' ? ' active' : ''}`} onClick={() => setScreen('settings')} aria-current={screen === 'settings' ? 'page' : undefined}>
+                    <span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span>Settings &amp; Privacy</span>
+                  </button>
+                </>
               )}
               <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
                 {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
