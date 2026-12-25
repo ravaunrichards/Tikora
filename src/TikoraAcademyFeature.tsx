@@ -95,8 +95,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired, onClose 
         ref={frame}
         title="Tikora Academy"
         src={ACADEMY_URL}
-        onLoad={() => { ready.current = false; }}
-        allow="camera; microphone; fullscreen; display-capture"
+                allow="camera; microphone; fullscreen; display-capture"
         referrerPolicy="strict-origin"
         style={{ border: 0, borderRadius: 0, width: '100%', flex: 1, minHeight: 'calc(100dvh - 72px)', background: 'transparent' }}
       />}

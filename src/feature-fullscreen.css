@@ -108,3 +108,12 @@
     height: calc(100% - 64px);
   }
 }
+
+/* Academy is a single route transition. Prevent a second entrance animation on
+   the iframe wrapper while leaving Academy's own in-page motion preferences intact. */
+.app-frame.tikora-feature-fullscreen .tikora-academy-feature,
+.app-frame.tikora-feature-fullscreen .tikora-academy-feature > iframe,
+.app-frame.tikora-feature-fullscreen .tikora-academy-fullscreen-header {
+  animation: none !important;
+  transition: none !important;
+}
