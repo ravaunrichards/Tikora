@@ -8027,7 +8027,14 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} />}
-          {screen === 'gamewave' && <TikoraGameWaveFeature onClose={() => setScreen('home')} />}
+          {screen === 'gamewave' && <TikoraGameWaveFeature
+            onClose={() => setScreen('home')}
+            userId={session?.user.id ?? null}
+            displayName={profileDisplayName || String(session?.user.user_metadata?.display_name ?? session?.user.user_metadata?.full_name ?? 'Tikora player')}
+            username={profileUsername || String(session?.user.user_metadata?.username ?? '')}
+            avatarUrl={profileAvatarUrl || null}
+            coverUrl={profileCoverUrl || null}
+          />}
           {screen === 'academy' && <TikoraAcademyFeature session={session} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
