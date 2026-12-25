@@ -26,6 +26,13 @@ assert.match(app, /seatCapacity=\{guestSeatCapacityForLayout\(activeRoom\.mode =
 assert.match(app, /onLayoutPresetChange=\{setGameWaveLayoutPreset\}/, 'GameWave layout selection must be wired into the stage state')
 assert.match(app, /if \(activeRoom\.mode === 'Mobile gaming'\) setGameWaveLayoutPreset\('Custom'\)/, 'Opening the guest layout editor must switch GameWave to Custom')
 assert.match(dock, /layoutPreset: string/, 'GameWave dock must receive the persisted layout preset from the app')
+assert.match(dock, /onPointerDown/, 'GameWave dock must support pointer-based repositioning')
+assert.match(dock, /setPointerCapture/, 'GameWave dock drag must retain pointer input during movement')
+assert.match(dock, /tikora\.gamewave\.dock-coordinates\.v1/, 'Custom dock coordinates must persist on this device')
+assert.match(dock, /onKeyDown/, 'GameWave dock must support keyboard repositioning')
+assert.match(dock, /ArrowLeft.*ArrowRight.*ArrowUp.*ArrowDown/, 'Keyboard repositioning must support all four directions')
+assert.match(styles, /\.gamewave-dock-head\{cursor:grab;touch-action:none;user-select:none\}/, 'Dock header must expose a touch-safe drag handle')
+
 assert.match(dock, /props\.onLayoutPresetChange\(option\)/, 'GameWave preset buttons must apply the selected preset')
 assert.match(stage, /gameWaveLayoutPreset !== 'Immersive'/, 'Immersive mode must suppress the camera PIP overlay')
 assert.match(app, /onToggleMicrophone=\{\(\) => void toggleLiveMicrophone\(\)\}/, 'GameWave microphone must use the existing LIVE microphone path')
