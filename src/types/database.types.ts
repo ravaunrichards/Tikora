@@ -3982,6 +3982,30 @@ export type Database = {
           }
         ]
       }
+      tikora_feature_controls: {
+        Row: {
+          feature_key: string
+          is_enabled: boolean
+          maintenance_mode: boolean
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          feature_key: string
+          is_enabled?: boolean
+          maintenance_mode?: boolean
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          feature_key?: string
+          is_enabled?: boolean
+          maintenance_mode?: boolean
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -4960,6 +4984,8 @@ export type Database = {
       get_tikora_gifter_badge_preferences: { Args: Record<PropertyKey, never>; Returns: Json }
       get_tikora_public_gifter_badges: { Args: { p_surface: string; p_user_ids: string[] }; Returns: { level: number; user_id: string }[] }
       set_tikora_gifter_badge_preferences: { Args: { p_selected_badge_level?: number | null; p_show_in_comments: boolean; p_show_in_live: boolean; p_show_on_profile: boolean }; Returns: Json }
+      admin_get_feature_controls: { Args: Record<PropertyKey, never>; Returns: { feature_key: string; is_enabled: boolean; maintenance_mode: boolean; updated_at: string }[] }
+      admin_set_feature_control: { Args: { p_feature_key: string; p_is_enabled: boolean; p_maintenance_mode: boolean }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
