@@ -15,6 +15,7 @@ type Props = {
   participants: StageParticipant[]
   localIdentity: string
   mode: string
+  gameWaveLayoutPreset?: string
   arrangement: string
   layout: string
   multiGuestEnabled: boolean
@@ -66,11 +67,12 @@ function findCameraTrack(room: Room, identity: string, local: boolean): Track | 
   return (publication?.track ?? null) as Track | null
 }
 
-function VideoTile({ room, participant, local, mode }: {
+function VideoTile({ room, participant, local, mode, gameWaveLayoutPreset }: {
   room: Room | null
   participant: StageParticipant
   local: boolean
   mode: string
+  gameWaveLayoutPreset: string
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const cameraVideoRef = useRef<HTMLVideoElement>(null)
@@ -95,7 +97,9 @@ function VideoTile({ room, participant, local, mode }: {
       const participantConnected = Boolean(local || findTikoraLiveRemoteParticipant(room, participant.id))
       setIsParticipantConnected(participantConnected)
       const next = findVideoTrack(room, participant.id, local, mode)
-      const nextCamera = mode === 'Mobile gaming' ? findCameraTrack(room, participant.id, local) : null
+      const nextCamera = mode === 'Mobile gaming' && gameWaveLayoutPreset !== 'Immersive'
+        ? findCameraTrack(room, participant.id, local)
+        : null
       setTrack((current) => current === next ? current : next)
       setCameraTrack((current) => {
         const candidate = nextCamera && nextCamera !== next ? nextCamera : null
@@ -124,7 +128,7 @@ function VideoTile({ room, participant, local, mode }: {
       room.off(RoomEvent.ParticipantConnected, onTrackChanged)
       room.off(RoomEvent.ParticipantDisconnected, onTrackChanged)
     }
-  }, [room, participant.id, local, mode])
+  }, [room, participant.id, local, mode, gameWaveLayoutPreset])
 
   useEffect(() => {
     const video = videoRef.current
@@ -189,7 +193,7 @@ function VideoTile({ room, participant, local, mode }: {
     <article className={'tikora-live-video-tile' + (local ? ' is-local' : '')}>
       {track && <video ref={videoRef} className="tikora-live-video" autoPlay playsInline muted={local} />}
       {cameraTrack && (
-        <div className="tikora-live-camera-pip">
+        <div className={"tikora-live-camera-pip" + (gameWaveLayoutPreset === 'Broadcast' ? ' is-broadcast' : '') + (gameWaveLayoutPreset === 'Multiplayer' ? ' is-multiplayer' : '')}>
           <video ref={cameraVideoRef} autoPlay playsInline muted aria-label={`${participant.name} camera picture-in-picture`} />
           <span>CAMERA</span>
         </div>
@@ -217,7 +221,7 @@ function VideoTile({ room, participant, local, mode }: {
 }
 
 export default function TikoraLiveVideoStage({
-  room, participants, localIdentity, mode, arrangement, layout,
+  room, participants, localIdentity, mode, gameWaveLayoutPreset = 'Immersive', arrangement, layout,
   multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, guestStageExpanded, onToggleGuestStageExpanded, isHost, isCoHost, onInviteGuest,
 }: Props) {
   const resolvedLocalIdentity = room?.localParticipant.identity || localIdentity
@@ -273,6 +277,7 @@ export default function TikoraLiveVideoStage({
               participant={participant}
               local={participant.id === resolvedLocalIdentity}
               mode={mode}
+              gameWaveLayoutPreset={gameWaveLayoutPreset}
             />
           ))}
           {hostParticipants.length === 0 && (
@@ -328,6 +333,7 @@ export default function TikoraLiveVideoStage({
                   participant={participant}
                   local={participant.id === resolvedLocalIdentity}
                   mode={mode}
+                  gameWaveLayoutPreset={gameWaveLayoutPreset}
                 />
               )
             })}
