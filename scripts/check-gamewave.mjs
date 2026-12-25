@@ -23,6 +23,14 @@ assert.match(app, /userId=\{session\?\.user\.id \?\? null\}/);
 assert.match(app, /avatarUrl=\{profileAvatarUrl \|\| null\}/);
 assert.match(app, /coverUrl=\{profileCoverUrl \|\| null\}/);
 assert.doesNotMatch(gameWaveFeature, /access_token|refresh_token|service_role/i, 'Profile bridge must not send authentication or privileged tokens');
+assert.match(gameWaveFeature, /resolveGameWaveOrigin/, 'Integrated GameWave must support an environment-configured standalone origin');
+assert.match(gameWaveFeature, /VITE_GAMEWAVE_URL/, 'GameWave iframe origin must be configurable at build time');
+assert.match(gameWaveFeature, /GAMEWAVE_LOAD_TIMEOUT_MS/, 'The integrated iframe must not remain on an infinite loading screen');
+assert.match(gameWaveFeature, /PROFILE_SYNC_TIMEOUT_MS/, 'Profile acknowledgement must have a bounded timeout');
+assert.match(gameWaveFeature, /Retry profile sync/, 'The TIKORA profile bridge must support a manual retry');
+assert.match(styles, /\.tikora-gamewave-feature\{position:relative;display:flex/);
+assert.match(styles, /\.tikora-gamewave-feature iframe\{display:block;flex:1 1 auto;width:100%/);
+
 
 assert.match(app, /import GameWaveDock from '\.\/GameWaveDock'/, 'GameWave dock must be imported by the existing app')
 assert.match(app, /activeRoom\.mode === 'Mobile gaming' && activeRoom\.canPublish/, 'GameWave must be scoped to authorized gaming publishers')
