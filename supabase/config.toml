@@ -97,3 +97,7 @@ verify_jwt = false
 [functions.phase8-evidence-review]
 # Handler verifies the caller session and database-backed admin permission.
 verify_jwt = false
+
+[functions.academy-classroom]
+# Handler validates the authenticated TIKORA user and enforces Academy enrolment and privacy rules.
+verify_jwt = false

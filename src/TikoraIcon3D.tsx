@@ -10,7 +10,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'camera', label: 'Camera', category: 'Creation' }, { name: 'microphone', label: 'Microphone', category: 'Creation' },
   { name: 'gaming', label: 'Gaming', category: 'Live' }, { name: 'search', label: 'Search', category: 'Navigation' },
   { name: 'settings', label: 'Settings', category: 'Account' }, { name: 'shield', label: 'Security', category: 'Security' },
-  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' },
+  { name: 'video', label: 'Video', category: 'Creation' }, { name: 'meetwave', label: 'MeetWave', category: 'Communication' }, { name: 'academy', label: 'Tikora Academy', category: 'Education' },
   { name: 'short-drama', label: 'Short Drama', category: 'Entertainment' }, { name: 'sparkles', label: 'Effects', category: 'Creation' },
   { name: 'phone', label: 'Phone', category: 'Communication' }, { name: 'chat', label: 'Chat', category: 'Communication' },
   { name: 'share', label: 'Share', category: 'Engagement' }, { name: 'repost', label: 'Repost', category: 'Engagement' },
@@ -28,7 +28,7 @@ export const TIKORA_ICON_LIBRARY = [
 export type TikoraIconName =
   | 'home' | 'friends' | 'live' | 'rankings' | 'gift' | 'fan-club'
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
-  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'short-drama' | 'sparkles'
+  | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'academy' | 'short-drama' | 'sparkles'
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
   | 'wallet' | 'payment-gateway' | 'studio' | 'create' | 'business' | 'star'
@@ -52,6 +52,7 @@ const paths: Record<string, ReactNode> = {
   gaming: <><path d="M10 13h20c4 0 6 3 7 8l1 7c.5 4-3 6-6 3l-5-5H13l-5 5c-3 3-6.5 1-6-3l1-7c1-5 3-8 7-8Z" fill="var(--icon-front)"/><path d="M10 19v7m-3.5-3.5h7" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/><circle cx="28" cy="21" r="1.8" fill="#fff"/><circle cx="32" cy="25" r="1.8" fill="#fff"/></>,
   search: <><circle cx="17" cy="17" r="10" fill="var(--icon-front)"/><path d="m24 24 10 10" stroke="var(--icon-gold)" strokeWidth="6" strokeLinecap="round"/><path d="M12 14c1.5-3 4-4 7-3" stroke="#fff" strokeOpacity=".8" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
   settings: <><path d="m17 4 6 0 1.2 4.2 3 1.7 4.1-1.2 3 5.2-3 3 .1 3.5 3 3-3 5.2-4.1-1.2-3 1.7L23 34h-6l-1.2-4.2-3-1.7-4.1 1.2-3-5.2 3-3-.1-3.5-3-3 3-5.2 4.1 1.2 3-1.7z" fill="var(--icon-front)"/><circle cx="20" cy="20" r="6" fill="#101010" stroke="#f5df9b" strokeWidth="2"/></>,
+  academy: <><path d="m3 15 17-10 17 10-17 10z" fill="var(--icon-gold)"/><path d="M8 19v9l12 7 12-7v-9l-12 7z" fill="var(--icon-front)"/><path d="M8 19 20 26l12-7" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.8"/><path d="M36 16v13" stroke="#f5d98c" strokeWidth="2.5" strokeLinecap="round"/><circle cx="36" cy="32" r="2.5" fill="var(--icon-gold)"/></>,
   shield: <><path d="m20 4 14 7v10c0 8-5.7 13-14 15C11.7 34 6 29 6 21V11z" fill="var(--icon-front)"/><path d="m13 20 5 5 10-11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></>,
   video: <><rect x="4" y="9" width="25" height="23" rx="5" fill="var(--icon-front)"/><path d="m29 16 8-5v19l-8-5z" fill="var(--icon-shine)"/><path d="m14 15 8 5.5-8 5.5z" fill="#fff"/></>,
   meetwave: <><rect x="3.5" y="8" width="27" height="22" rx="6" fill="var(--icon-front)"/><path d="m30.5 14 7-4v18l-7-4z" fill="var(--icon-shine)"/><path d="M10 18c2-3 4 3 6 0s4 3 6 0" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/><path d="M8 34h24" stroke="var(--icon-gold)" strokeWidth="3" strokeLinecap="round"/><circle cx="33" cy="7" r="4" fill="var(--icon-gold)"/></>,
