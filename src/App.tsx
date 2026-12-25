@@ -3593,11 +3593,12 @@ function App() {
   const incomingCohostInvites = cohostInvites.filter((invite) => invite.status === 'pending' && invite.direction === 'incoming')
 
   const activeCohostRoster = participants.filter((participant) => participant.initials !== '+' && participant.role !== 'Guest')
+  const primaryHostInRoster = activeCohostRoster.find((participant) => participant.id === session?.user.id)
   const hostRoster: Participant[] = [
-    ...(activeRoom?.isMine && session && !activeCohostRoster.some((participant) => participant.id === session.user.id)
-      ? [{ id: session.user.id, name: 'You', initials: 'YO', color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Host' as const, team: 'a' as const }]
+    ...(activeRoom?.isMine && session
+      ? [primaryHostInRoster ?? { id: session.user.id, name: 'You', initials: 'YO', color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)', role: 'Host' as const, team: 'a' as const }]
       : []),
-    ...activeCohostRoster,
+    ...activeCohostRoster.filter((participant) => participant.id !== session?.user.id),
   ]
   const activeCohostHostCount = hostRoster.length
   const pendingCurrentRoomCohostInvites = pendingCohostInvites.filter((invite) => !invite.roomId || invite.roomId === activeRoom?.id)
@@ -4742,9 +4743,7 @@ function App() {
       notify('This LIVE supports a maximum of four hosts, including you. Resolve a pending invitation or remove a host to open a slot.')
       return
     }
-    const teamACount = currentHosts.filter((participant) => participant.team === 'a').length
-    const teamBCount = currentHosts.filter((participant) => participant.team === 'b').length
-    const nextTeam: Team = teamACount <= teamBCount ? 'a' : 'b'
+    const nextTeam: Team = currentHosts.length + pendingForRoom.length < 2 ? 'a' : 'b'
     if (supabase && session && activeRoom?.id && creator.id.includes('-')) {
       const { data, error } = await supabase.rpc('send_tikora_cohost_invitation', {
         p_room_id: activeRoom.id,
@@ -8318,7 +8317,7 @@ function App() {
               </div> : <>
                 <div className="battle-scoreline"><strong>{battleScore.a.toLocaleString()}</strong><span>TEAM BATTLE</span><strong>{battleScore.b.toLocaleString()}</strong></div>
                 <div className="battle-progress"><span style={{ width: (battleScore.a / Math.max(battleScore.a + battleScore.b, 1) * 100) + '%' }} /></div>
-                <div className="battle-teams"><button className={battleTeam === 'a' ? 'active' : ''} onClick={() => void selectBattleTeam('a')}>TEAM A · BOOST</button><button className={battleTeam === 'b' ? 'active' : ''} onClick={() => void selectBattleTeam('b')}>TEAM B · BOOST</button></div>
+                <div className="battle-teams"><span>TEAM A · HOSTS A &amp; B</span><span>TEAM B · HOSTS C &amp; D</span></div>
                 {backendBattleId && (activeRoom.isMine || activeRoom.participationRole === 'co_host') && <div className="battle-powerups" aria-label="Match Power-Ups"><span>POWER-UPS</span><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('momentum_boost')}>⚡ Momentum +100</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('comeback_surge')}>🔥 Comeback +150</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('streak_shield')}>🛡 Streak +50</button></div>}
               </>}
               {battleEndsAt && <div className="battle-countdown">MATCH ENDS IN {Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/60000).toString().padStart(2,'0')}:{Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/1000%60).toString().padStart(2,'0')}</div>}
