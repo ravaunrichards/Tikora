@@ -9,6 +9,27 @@ function bodyOf(req){return new Promise((resolve,reject)=>{const chunks=[];let s
 function equalSecret(a,b){if(!a||!b)return false;const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
 function serviceRegistry(env){return Object.fromEntries(ROLES.map(r=>[r,env[ENV[r]]?String(env[ENV[r]]).replace(/\/+$/,""):null]));}
 function parse(body){try{return JSON.parse(body);}catch{return {error:"invalid_upstream_response"};}}
+function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function fetchWithRetry(fetcher,url,init={},options={}){
+ const timeoutMs=options.timeoutMs||20000,retries=Number.isInteger(options.retries)?options.retries:1,retryStatuses=options.retryStatuses||[502,503,504],retryDelayMs=options.retryDelayMs??750;
+ let lastError;
+ for(let attempt=0;attempt<=retries;attempt++){
+  try{
+   const response=await fetcher(url,{...init,signal:AbortSignal.timeout(timeoutMs)});
+   if(attempt<retries&&retryStatuses.includes(response.status)){
+    try{await response.body?.cancel();}catch{}
+    await delay(retryDelayMs);
+    continue;
+   }
+   return response;
+  }catch(error){
+   lastError=error;
+   if(attempt>=retries)throw error;
+   await delay(retryDelayMs);
+  }
+ }
+ throw lastError||new Error("upstream_request_failed");
+}
 function isPublicSupabaseApiKey(value){const key=typeof value==="string"?value.trim():"";if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))return true;const parts=key.split(".");if(parts.length!==3)return false;try{return JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"))?.role==="anon";}catch{return false;}}
 function resolvePublicSupabaseApiKey(env){const candidates=[env.SUPABASE_PUBLISHABLE_API_KEY,env.SUPABASE_PUBLIC_ANON_API_KEY,env.TIKORA_SHARED_SUPABASE_CLIENT_KEY,env.SUPABASE_PUBLISHABLE_KEY,env.SUPABASE_ANON_KEY];return candidates.map(value=>typeof value==="string"?value.trim():"").find(isPublicSupabaseApiKey)||"";}
 function makeServer(options={}){
@@ -205,7 +226,7 @@ function makeServer(options={}){
  }
  async function gateway(req,res,url,id){
   if(req.method==="GET"&&url.pathname==="/v1/platform/status"){
-   const checks=await Promise.all(ROLES.map(async r=>{if(!registry[r])return {service:r,status:"not_configured"};try{const h=await fetcher(registry[r]+"/health",{signal:AbortSignal.timeout(5000)});return {service:r,status:h.ok?"healthy":"unhealthy",httpStatus:h.status};}catch{return {service:r,status:"unreachable"};}}));
+   const checks=await Promise.all(ROLES.map(async r=>{if(!registry[r])return {service:r,status:"not_configured"};try{const h=await fetchWithRetry(fetcher,registry[r]+"/health",{}, {timeoutMs:15000,retries:1});return {service:r,status:h.ok?"healthy":"unhealthy",httpStatus:h.status};}catch{return {service:r,status:"unreachable"};}}));
    const healthy=checks.filter(x=>x.status==="healthy").length, configured=checks.every(x=>x.status!=="not_configured");
    return send(res,configured&&healthy===ROLES.length?200:503,{platform:"Tikora",architecture:"unified-api-gateway",services:checks,healthyServices:healthy,totalServices:ROLES.length,status:configured&&healthy===ROLES.length?"healthy":"degraded"},id);
   }
@@ -217,7 +238,7 @@ function makeServer(options={}){
   if(req.headers.authorization)headers.authorization=req.headers.authorization;
   if(req.headers["content-type"])headers["content-type"]=req.headers["content-type"];
   const body=["GET","HEAD"].includes(req.method)?undefined:await bodyOf(req);
-  const upstream=await fetcher(target+"/v1"+(match[2]||"/")+url.search,{method:req.method,headers,...(body&&body.length?{body}:{}),signal:AbortSignal.timeout(20000)});
+  const upstream=await fetchWithRetry(fetcher,target+"/v1"+(match[2]||"/")+url.search,{method:req.method,headers,...(body&&body.length?{body}:{}),},{timeoutMs:20000,retries:req.method==="GET"?1:0});
    const upstreamBytes=Buffer.from(await upstream.arrayBuffer());
    const responseHeaders={"content-type":upstream.headers.get("content-type")||"application/json","cache-control":"no-store","x-request-id":id};
    res.writeHead(upstream.status,responseHeaders);res.end(upstreamBytes);
