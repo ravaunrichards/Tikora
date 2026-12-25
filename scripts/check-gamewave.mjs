@@ -11,7 +11,7 @@ assert.match(app, /activeRoom\.mode === 'Mobile gaming' && activeRoom\.canPublis
 assert.match(app, /onToggleShare=\{\(\) => void toggleLiveScreenShare\(\)\}/, 'GameWave screen sharing must use the existing LiveKit screen-share path')
 assert.match(app, /onToggleMicrophone=\{\(\) => void toggleLiveMicrophone\(\)\}/, 'GameWave microphone must use the existing LIVE microphone path')
 assert.match(app, /onToggleCamera=\{\(\) => void toggleLiveCamera\(\)\}/, 'GameWave camera must use the existing LIVE camera path')
-assert.match(app, /!gameWaveChatVisible && activeRoom\\.mode === 'Mobile gaming'/, 'Hiding gaming chat must expand the stage workspace')
+assert.match(app, /!gameWaveChatVisible && activeRoom\.mode === 'Mobile gaming'/, 'Hiding gaming chat must expand the stage workspace')
 assert.match(app, /gamewave-chat-hidden/, 'Gaming chat visibility must be wired to the chat panel')
 assert.match(dock, /navigator\.getGamepads/, 'Controller monitoring must use the Gamepad API')
 assert.match(dock, /gamepadconnected/, 'Controller connection events must be handled')
