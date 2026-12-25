@@ -66,6 +66,43 @@ revoke all on table public.tikora_admin_portal_organizations from public, anon, 
 revoke all on table public.tikora_admin_portal_memberships from public, anon, authenticated;
 revoke all on table public.tikora_admin_portal_audit from public, anon, authenticated;
 
+-- Keep the owner account immutable and prevent any second Super Admin.
+create or replace function public.tikora_admin_portal_protect_single_super_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $
+begin
+  if tg_op = 'DELETE' then
+    if old.user_id = '607d1647-5198-4bd9-ad88-d4d7be021dd6'::uuid and old.role = 'super_admin' then
+      raise exception 'The immutable TIKORA owner Super Admin cannot be removed' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+
+  if new.role = 'super_admin' and new.user_id <> '607d1647-5198-4bd9-ad88-d4d7be021dd6'::uuid then
+    raise exception 'Only the immutable TIKORA owner may hold Super Admin' using errcode = '42501';
+  end if;
+
+  if tg_op = 'UPDATE'
+    and old.user_id = '607d1647-5198-4bd9-ad88-d4d7be021dd6'::uuid
+    and old.role = 'super_admin'
+    and (new.user_id <> old.user_id or new.role <> 'super_admin') then
+    raise exception 'The immutable TIKORA owner Super Admin cannot be changed or demoted' using errcode = '42501';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists tikora_admins_single_super_admin_guard on public.tikora_admins;
+create trigger tikora_admins_single_super_admin_guard
+before insert or update or delete on public.tikora_admins
+for each row execute function public.tikora_admin_portal_protect_single_super_admin();
+
+revoke all on function public.tikora_admin_portal_protect_single_super_admin() from public,anon,authenticated;
+
 create or replace function public.tikora_admin_portal_is_owner()
 returns boolean
 language sql
@@ -177,9 +214,7 @@ begin
 
   if not (
     exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin')
-    or exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'admin')
     or exists (select 1 from public.tikora_admin_portal_memberships m where m.user_id = auth.uid() and m.is_active)
-    or exists (select 1 from public.tikora_admin_role_assignments a where a.user_id = auth.uid() and a.revoked_at is null and (a.expires_at is null or a.expires_at > now()))
   ) then
     raise exception 'Administrator or approved organization membership required' using errcode = '42501';
   end if;
