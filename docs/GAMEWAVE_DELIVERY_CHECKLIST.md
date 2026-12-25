@@ -39,8 +39,8 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Record architecture boundaries and release gates in `docs/GAMEWAVE_ARCHITECTURE.md`.
 - [x] Record Android MediaProjection/LiveKit native-capture design in `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 - [ ] Inspect generated Capacitor Android project and exact Capacitor/Android SDK versions in a reproducible Android build environment.
-- [ ] Trace server token endpoint and participant metadata/identity behavior end-to-end for a second native media connection.
-- [ ] Audit roster, guest-seat counting, participant resolution, reconnect and moderation behavior for native companion sessions.
+- [x] Trace server token endpoint and participant metadata/identity behavior end-to-end for a second native media connection. Existing endpoint already issues unique connection identities and trusted `userId` metadata while applying the same LIVE role checks; native source metadata still needs adding during plugin integration.
+- [x] Audit roster, guest-seat counting, participant resolution, reconnect and moderation behavior for native companion sessions. Supabase `live_participants` and `live_guest_participants` rows are the canonical roster/seat source; LiveKit connections alone do not add seats. The media resolver was updated to prefer a matching account's active screen-share session. Reconnect/stop cleanup for a second native session remains unimplemented.
 - [ ] Audit existing preferences API/RLS patterns before adding persistence.
 - [ ] Produce and verify a platform capability matrix for Android WebView/native, desktop browsers, iOS, and external consoles.
 
@@ -58,8 +58,9 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 - [x] Add GameWave contract check to CI.
 - [x] Repair stale guest-stage and guest-layout test assumptions.
 - [x] Verify prior CI run on `57e0a6f`: Tikora CI, Android/website delivery, Audio Service Integration, and dependency freshness passed.
-- [ ] Verify fresh CI for latest branch head after architecture/checklist documentation commits.
+- [ ] Verify fresh CI for latest branch head after architecture/checklist and media-resolver commits (workflow run IDs 51694243907, 51694243914 and 51694244069 were observed running for the checklist commit; subsequent media-resolver commits need their own fresh runs).
 - [ ] Verify browser share start/stop, cancellation, permission denial, track-ended callback, and reconnect behavior in supported browsers.
+- [x] Update remote media-session resolution to prefer an active screen-share track for the matching account when multiple LiveKit connections exist; static GameWave contract assertion added. Runtime multi-session test remains outstanding.
 - [ ] Verify mic/camera/share state reflects provider state after errors and disconnects.
 - [ ] Verify dock accessibility, keyboard/touch use, narrow viewport behavior, and no gameplay obstruction on physical devices.
 - [ ] Verify existing LIVE, chat, guest layouts, gifts, moderation and MeetWave regression suite against final feature branch.
@@ -166,7 +167,8 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 | 2026-12-24 | `57e0a6f724adbcaf8cb82071fa422ace0aac0678` | CI PASS | Tikora CI, Android/website delivery, Audio Service Integration, dependency freshness all passed on this baseline. |
 | 2026-12-24 | `61759fc11263d4c440945aa3a9969494dd463d14` | Documentation commit | Added Android native capture ADR. |
 | 2026-12-24 | `d920a61f4bedd1a2149548e8609c689a2398f2bd` | Documentation commit | Linked ADR from architecture document. |
-| 2026-12-24 | checklist commit pending | Pending | This checklist establishes phase exit gates and next-action queue. |
+| 2026-12-24 | `afc5eab87fda07703dfc3da174712ea55d7e1b8f` | Documentation commit | Added phase-gated checklist; CI runs 51694243907, 51694243914, 51694244069 were observed in progress; no completion claim. |
+| 2026-12-24 | `b566394ed25adc5926b88f6fab32b29253498bdd`, `fe860dd29151001f9bd39c64738a7d8c90642af9` | Implementation + test commits | Media resolver now prefers the matching account's active screen-share session; static contract guard added. Fresh CI pending. |
 
 ## Update protocol
 
