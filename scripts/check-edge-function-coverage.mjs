@@ -24,6 +24,7 @@ assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
 
 const expectedJwt = {
   'academy-classroom': false,
+  'academy-learning': true,
   'audio-asset-access': true,
   'audio-catalog-api': true,
   'phase8-evidence-review': false,
