@@ -38,6 +38,8 @@ assert.match(dock, /navigator\.getGamepads/, 'Controller monitoring must use the
 assert.match(dock, /gamepadconnected/, 'Controller connection events must be handled')
 assert.match(dock, /tikora\.gamewave\.controller-monitoring\.v1/, 'Controller monitoring preference must persist')
 assert.match(app, /useSavedState<string>\('tikora\.gamewave\.layout\.v1'/, 'Layout preference must persist in the app state that drives the stage')
+assert.match(dock, /const layout = props\.layoutPreset/, 'GameWave dock must render the single persisted layout state owned by the room app')
+assert.doesNotMatch(dock, /useSavedState[^\n]*tikora\.gamewave\.layout\.v1/, 'GameWave dock must not create a second conflicting layout preference')
 assert.match(dock, /does not take over controls in other apps or games/, 'Controller capability limits must be explicit')
 assert.match(styles, /\.gamewave-dock\{position:relative/, 'The control dock must stay in document flow instead of overlaying gameplay')
 assert.match(styles, /\.room-workspace\.is-gamewave-chat-hidden\{grid-template-columns:minmax\(0,1fr\)\}/, 'Hidden chat must release the chat column')
