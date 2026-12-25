@@ -1,6 +1,6 @@
 # GameWave Android Native Capture — Architecture Decision
 
-**Status:** Accepted design; implementation pending Android integration and device verification.  
+**Status:** Native plugin, Android build wiring and least-privilege token groundwork are implemented on the GameWave feature branch; fresh CI and physical-device verification are pending.  
 **Scope:** External gameplay capture for the existing TIKORA Mobile gaming LIVE mode. This does not create or modify MeetWave.
 
 ## Decision
@@ -14,10 +14,10 @@ The TIKORA roster and guest-seat UI must collapse the native media session into 
 ## Native capture flow
 
 1. The signed-in host/co-host/accepted guest explicitly taps Share gameplay in the Android app.
-2. The web layer requests a short-lived publisher token from the existing `/v1/live/token` endpoint. The request includes the current room name, a fresh UUID connection ID, and `mediaSource=android_screen`. The endpoint must apply the same existing room membership and publisher authorization checks; clients cannot grant themselves this role.
+2. The native plugin requests a short-lived publisher token from the existing Supabase `livekit-token` Edge Function after consent. The request includes the current room name, a fresh UUID connection ID, `canPublish=true`, and `mediaSource=android_screen`. The endpoint applies the existing room membership and publisher authorization checks; clients cannot grant themselves this role.
 3. The Capacitor plugin launches Android's `MediaProjectionManager.createScreenCaptureIntent()`. No capture begins before the user approves the OS dialog.
-4. After approval, the plugin starts a foreground service declared with `foregroundServiceType="mediaProjection"` and the required Android foreground-service permissions/notification.
-5. The plugin creates a LiveKit Android SDK room connection using the short-lived token, joins the existing room, and publishes a screen-share track using `LocalParticipant.setScreenShareEnabled(true, ScreenCaptureParams(permissionResultIntent))`.
+4. After approval, the LiveKit SDK's `ScreenCaptureService` runs as a foreground service declared with `foregroundServiceType="mediaProjection"` and the required Android foreground-service permissions/notification.
+5. The plugin creates a LiveKit Android SDK 2.32.0 room connection using the short-lived token with auto-subscription disabled, joins the existing room, and publishes only a screen-share video track using `LocalParticipant.setScreenShareEnabled(true, ScreenCaptureParams(permissionResultIntent))`.
 6. The web layer receives explicit native state events and reflects the actual publishing state. Permission denial, token failure, room failure or publish failure must leave the existing web LIVE session intact.
 7. On user stop, OS projection stop, room disconnect, app teardown or error, stop capture, unpublish the screen track, disconnect/release the native SDK session, stop the foreground service and clear UI state.
 
@@ -35,10 +35,10 @@ The TIKORA roster and guest-seat UI must collapse the native media session into 
 
 ## Required integration work
 
-- Add a dedicated Capacitor plugin for start/stop and native capture-state events.
-- Add the official LiveKit Android SDK dependency to the generated Capacitor Android project.
-- Extend the existing token endpoint with a validated media-source field while preserving all current authorization checks.
-- Extend participant/session resolution so `mediaSource=android_screen` is attached to the canonical account and hidden from guest roster/seat counts.
+- [x] Add a dedicated Capacitor Android plugin for start/stop and native capture-stop events. CI compilation and device behavior remain pending.
+- [x] Add the official LiveKit Android SDK 2.32.0 dependency to the generated Capacitor Android project. The SDK is Apache-2.0 licensed.
+- [x] Extend the existing token endpoint with a validated media-source field while preserving all current authorization checks; Android companion tokens are restricted to `screen_share` and cannot publish data or subscribe.
+- [x] Carry trusted `userId`, `connectionId`, and `mediaSource` metadata; keep Supabase `live_participants` / `live_guest_participants` as the canonical roster and seat-count source. End-to-end duplicate-roster verification remains pending.
 - Make GameWave's Share/Stop control use the native adapter only on Android; keep the existing browser capture path on supported browsers.
 - Keep the existing web room connected for camera, microphone, chat and guest media. The native session publishes only the screen-share track.
 
@@ -55,4 +55,4 @@ The TIKORA roster and guest-seat UI must collapse the native media session into 
 
 ## Current delivery classification
 
-**NOT IMPLEMENTED / NOT TESTED.** This ADR records the safe implementation design. It is not evidence that Android native screen capture is already available. The current Android GameWave share action must continue to report the limitation until the plugin, token metadata, participant collapsing and device tests are complete.
+**IMPLEMENTATION IN PROGRESS / DEVICE NOT TESTED.** The Capacitor bridge, generated Android plugin wiring, SDK dependency, MediaProjection permission flow, same-room publisher connection and least-privilege token contract are committed on the feature branch. CI has not yet verified the latest native implementation, and no physical Android permission, capture, OS-stop, audio, multi-account or roster/guest-seat test has been performed. Do not call this production-ready until those gates pass.
