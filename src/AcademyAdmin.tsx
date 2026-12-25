@@ -142,7 +142,7 @@ export default function AcademyAdmin() {
     <section className="academy-admin-panel">
       <div className="academy-admin-heading"><div><h3>Instructor access</h3><p>Assign trusted TIKORA accounts to teach individual Academy courses.</p></div><span className="admin-status">{state?.instructors.length ?? 0} assignments</span></div>
       <form className="academy-admin-class-form" onSubmit={assignInstructor}>
-        <label>Course<select value={courseId} onChange={event => setCourseId(event.target.value)} required>{state?.courses.filter(course => course.is_published).map(course => <option key={course.course_id} value={course.course_id}>{course.title}</option>)}</select></label>
+        <label>Course<select value={courseId} onChange={event => { setCourseId(event.target.value); setClassInstructorId('') }} required>{state?.courses.filter(course => course.is_published).map(course => <option key={course.course_id} value={course.course_id}>{course.title}</option>)}</select></label>
         <label>Instructor TIKORA email<input type="email" value={instructorEmail} onChange={event => setInstructorEmail(event.target.value)} required placeholder="teacher@example.com" /></label>
         <button type="submit" disabled={busy || !courseId}>Assign instructor</button>
       </form>
