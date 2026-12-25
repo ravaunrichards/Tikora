@@ -30,5 +30,7 @@ assert.ok(!rankings.includes('Badge artwork from the Temporary-Reference collect
 assert.equal((rankings.match(/Screenshot_20261112_02[0-9]+_TikTok\([12]\)\.png/g) ?? []).length >= 8, true, 'All eight daily ranking badge references must remain wired.')
 
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-assert.equal(pkg.scripts.prebuild, 'node scripts/extract-required-reference-assets.mjs')
+assert.ok(pkg.scripts.prebuild.includes('node scripts/extract-required-reference-assets.mjs'), 'Prebuild must continue extracting permanent reference assets.')
+assert.ok(pkg.scripts.prebuild.includes('node scripts/bundle-academy.mjs'), 'Prebuild must bundle Academy into TIKORA.')
+assert.ok(pkg.scripts.prebuild.includes('node scripts/check-academy-integration.mjs'), 'Prebuild must verify the integrated Academy bundle.')
 console.log('Verified 51 selected production assets extracted directly from the permanent UI/UX reference repository.')

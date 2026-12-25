@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import type { Session } from '@supabase/supabase-js';
 
-const ACADEMY_ORIGIN = 'https://tikora-academy.onrender.com';
-const ACADEMY_URL = ACADEMY_ORIGIN + '/';
+const ACADEMY_ORIGIN = window.location.origin;
+const ACADEMY_URL = '/academy/';
 type Props = {
   session: Session | null;
   onAuthRequired: () => void;
