@@ -1216,6 +1216,12 @@
       "version": "20261225072736",
       "file": "198_Administrator_Centre_Realtime_Approval_Notifications.sql",
       "gitBlobSha1": "23ff8e7941e3fe1ba1fb5a36a75d4b1432afd4e8"
+    },
+    {
+      "sequence": 199,
+      "version": "20261225080000",
+      "file": "199_Payment_Provider_Preferences_And_Custom_Option.sql",
+      "gitBlobSha1": "07fb87c31e7116ee26ee6dc85f348d9b2cfc9b54"
     }
   ]
 }
