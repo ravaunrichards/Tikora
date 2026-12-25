@@ -29,7 +29,7 @@ export default function TikoraAcademyFeature({ session, onAuthRequired }: Props)
       expiresAt: active.expires_at * 1000,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
       supabaseAnonKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
-      user: { id: active.user.id },
+      user: { id: active.user.id, email: active.user.email || '', name: String(active.user.user_metadata?.display_name || active.user.user_metadata?.full_name || active.user.email || 'Tikora learner') },
     }, ACADEMY_ORIGIN);
   }
 
