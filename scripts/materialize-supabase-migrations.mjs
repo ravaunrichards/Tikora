@@ -24,22 +24,22 @@ function readOutputArgument(args) {
 
 function enableStagedMigrations(config) {
   const lines = config.split(/\r?\n/)
-  const sectionIndex = lines.findIndex((line) => /^\\s*\\[db\\.migrations\\]\\s*(?:#.*)?$/.test(line))
+  const sectionIndex = lines.findIndex((line) => /^\s*\[db\.migrations\]\s*(?:#.*)?$/.test(line))
   if (sectionIndex < 0) {
     while (lines.length && lines.at(-1) === '') lines.pop()
     lines.push('', '[db.migrations]', 'enabled = true')
-    return lines.join('\\n') + '\\n'
+    return lines.join('\n') + '\n'
   }
 
-  let sectionEnd = lines.findIndex((line, index) => index > sectionIndex && /^\\s*\\[[^\\]]+\\]\\s*(?:#.*)?$/.test(line))
+  let sectionEnd = lines.findIndex((line, index) => index > sectionIndex && /^\s*\[[^\]]+\]\s*(?:#.*)?$/.test(line))
   if (sectionEnd < 0) sectionEnd = lines.length
-  const enabledIndex = lines.findIndex((line, index) => index > sectionIndex && index < sectionEnd && /^\\s*enabled\\s*=/.test(line))
+  const enabledIndex = lines.findIndex((line, index) => index > sectionIndex && index < sectionEnd && /^\s*enabled\s*=/.test(line))
   if (enabledIndex >= 0) {
     lines[enabledIndex] = 'enabled = true'
   } else {
     lines.splice(sectionIndex + 1, 0, 'enabled = true')
   }
-  return lines.join('\\n')
+  return lines.join('\n')
 }
 
 const outputRoot = readOutputArgument(process.argv.slice(2))
@@ -89,7 +89,7 @@ for (const marker of REMOTE_APPLIED_MIGRATION_MARKERS) {
     '-- Original SQL is not present in the canonical repository; do not bootstrap from this marker.',
     'select 1;',
     '',
-  ].join('\\n')
+  ].join('\n')
   await writeFile(target, contents, { flag: 'wx' })
 }
 
