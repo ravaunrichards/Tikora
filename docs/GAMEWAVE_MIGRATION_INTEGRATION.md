@@ -26,7 +26,7 @@ GameWave is developed standalone with its own numbered module SQL sources, but i
 | 018_gamewave_realtime_room_events.sql | 207_GameWave_Realtime_Room_Events.sql |
 ## Safety and migration history
 
-- TIKORA retains global migrations 001–189, including Academy at 187–189, appends GameWave module migrations 190–207, adds GameWave Admin Centre controls at 205, and enables GameWave Realtime room events at 206: exactly 206 unique manifest entries.
+- TIKORA retains global migrations 001–189, including Academy at 187–189, appends GameWave module migrations 190–207, adds GameWave Admin Centre controls at 208, and records GameWave Realtime room events at 207: exactly 208 unique manifest entries.
 - GameWave's standalone manifest contains 18 numbered module files and preserves the 18 exact versions already applied to the standalone GameWave Supabase project.
 - The latest standalone versions are 20261225044242 (active-ban listing) and 20261225055448 (Realtime room event publication). TIKORA's sequence 187 is Academy, whose deployed native version is `20261225053356`.
 - Imported SQL files are byte-for-byte identical to GameWave source files; TIKORA's manifest stores source repository, commit, module sequence, file path and blob SHA-1.
@@ -39,7 +39,7 @@ GameWave is developed standalone with its own numbered module SQL sources, but i
 
 ## Maintenance rule
 
-Add future GameWave schema changes as the next numbered GameWave module migration, then append the same SQL to the next unique TIKORA global migration number. GameWave Realtime publication is recorded at global migration 206. Never insert GameWave 001–017 into TIKORA's root numbered sequence or rewrite an applied migration.
+Add future GameWave schema changes as the next numbered GameWave module migration, then append the same SQL to the next unique TIKORA global migration number. GameWave Realtime publication is recorded at global migration 207. Never insert GameWave 001–018 into TIKORA's root numbered sequence or rewrite an applied migration.
 
 
 ## TIKORA-owned feature governance (migration 208)
