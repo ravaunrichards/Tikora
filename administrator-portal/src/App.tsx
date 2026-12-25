@@ -33,7 +33,7 @@ export default function App(){
    const a=await rpc('admin_portal_access_context');setAccess(a as Access);if(!staffOrgId&&a?.organizations?.[0])setStaffOrgId(a.organizations[0].organization_id)
    if(owner){
     const tasks=await Promise.allSettled([
-     rpc('admin_portal_console_snapshot'),rpc('admin_portal_list_accounts',{p_search:search,p_limit:100,p_offset:accountsPage*100}),rpc('admin_list_phase8_applications'),rpc('admin_list_live_pro_accounts',{p_search:search}),rpc('admin_portal_list_appeals'),rpc('admin_list_gifter_accounts',{p_search:search}),rpc('admin_list_role_assignment_requests',{p_status:'pending'}),rpc('admin_portal_list_merchants'),rpc('admin_portal_list_gift_drafts'),rpc('admin_list_audit_log'),rpc('admin_portal_list_organizations')
+     rpc('admin_portal_console_snapshot'),rpc('admin_portal_list_accounts',{p_search:search,p_limit:100,p_offset:accountsPage*100}),rpc('admin_list_phase8_applications'),rpc('admin_list_live_pro_accounts',{p_search:search}),rpc('admin_portal_list_appeals'),rpc('admin_list_gifter_accounts',{p_search:search}),rpc('admin_list_role_assignment_requests',{p_status:'pending'}),rpc('admin_portal_list_merchants'),rpc('admin_portal_list_gift_drafts'),rpc('admin_list_audit_log'),rpc('admin_portal_list_organizations'),rpc('admin_portal_list_action_requests',{p_status:'pending'})
     ])
     const value=(i:number)=>{const task=tasks[i];return task.status==='fulfilled'?task.value:null}
     if(value(0))setSnapshot(value(0))
@@ -46,7 +46,8 @@ export default function App(){
     if(value(7))setMerchants(value(7) as Row)
     if(value(8))setDrafts(value(8) as Row[])
     if(value(9))setAudit(value(9) as Row[])
-    if(value(10)){const list=value(10) as Row[];setOrgs(list);if(!selectedOrg&&list[0])setSelectedOrg(list[0].id)}\n    if(value(11))setActionRequests(value(11) as Row[])
+    if(value(10)){const list=value(10) as Row[];setOrgs(list);if(!selectedOrg&&list[0])setSelectedOrg(list[0].id)}
+    if(value(11))setActionRequests(value(11) as Row[])
     const failures=tasks.filter(t=>t.status==='rejected')
     if(failures.length)setError('Some panels could not refresh: '+failures.length+' request(s). Check the panel and retry.')
    }
