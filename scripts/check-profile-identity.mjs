@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver] = await Promise.all([
+const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver, academyHost, meetWave] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/data.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8'),
@@ -10,6 +10,8 @@ const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stori
   readFile(new URL('../src/DiscoveryHub.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/Stories.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/lib/profile-avatar.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/TikoraAcademyFeature.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/MeetWave.tsx', import.meta.url), 'utf8'),
 ])
 
 // Reference screenshots guide the profile presentation; they must never become live account identities.
@@ -77,6 +79,15 @@ assert.match(discovery, /<ProfileAvatar name=\{creator\.display_name\} userId=\{
 assert.match(stories, /<ProfileAvatar name=\{group\.name\} userId=\{group\.creatorId\} url=\{group\.avatarUrl\}/, 'Story rail and viewer identities must resolve canonical avatars by creator ID')
 assert.match(stories, /avatar_url, avatar_path[\s\S]*avatarUrl: avatar\.data\?\.signedUrl \?\? profile\?\.avatarUrl/, 'Stories must use the signed profile image path first and the stored avatar URL as fallback')
 assert.match(app, /<ProfileAvatar name=\{profile\.displayName\} userId=\{profile\.id\} url=\{profile\.avatarUrl\}/, 'Public creator profile photos must resolve canonical avatars by profile ID')
+
+assert.match(academyHost, /canonicalProfile\.displayName/, 'Academy must receive the canonical TIKORA display name rather than use auth metadata as its source of truth')
+assert.match(academyHost, /canonicalProfile\.avatarUrl/, 'Academy identity bridge must receive the canonical TIKORA profile photo')
+assert.match(academyHost, /canonicalProfile\.coverUrl/, 'Academy identity bridge must receive the canonical TIKORA cover image')
+assert.match(academyHost, /canonicalProfile\.username/, 'Academy identity bridge must receive the canonical TIKORA username')
+assert.match(app, /<TikoraAcademyFeature session=\{session\} canonicalProfile=/, 'The main app must pass the shared profile into Academy')
+assert.match(app, /<MeetWave onClose=\{\(\) => setScreen\('home'\)\} canonicalProfile=/, 'The main app must pass the shared profile into MeetWave')
+assert.match(meetWave, /<ProfileAvatar name=\{label\} userId=\{participant\.identity\}/, 'MeetWave participant tiles must resolve the same canonical avatar by user ID')
+assert.match(meetWave, /canonicalProfile\.displayName \|\| user\?\.user_metadata/, 'MeetWave must prefer canonical TIKORA profile names over auth metadata')
 
 console.log('Verified reference-matched profile presentation uses the signed-in Tikora user’s own display name, username, bio and avatar; demo identities remain demo-only.')
 
