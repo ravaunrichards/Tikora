@@ -299,6 +299,22 @@ begin
     else 'active'
   end;
 
+  -- Keep the live Co-Host roster's visible A/B labels aligned with the 2v2
+  -- stage: the primary host plus the second host are Team A; hosts C and D
+  -- are Team B. This also normalizes older pre-existing room assignments.
+  if p_battle_type = 'team' then
+    with ordered_cohosts as (
+      select lp.user_id,
+        row_number() over(order by lp.joined_at,lp.user_id) + 1 as host_position
+      from public.live_participants lp
+      where lp.room_id = p_room_id and lp.role = 'co_host'
+    )
+    update public.live_participants lp
+    set team = case when ordered_cohosts.host_position <= 2 then 'a' else 'b' end
+    from ordered_cohosts
+    where lp.room_id = p_room_id and lp.user_id = ordered_cohosts.user_id;
+  end if;
+
   insert into public.live_battles(
     room_id,started_by,status,battle_type,duration_seconds,scheduled_at,started_at,ends_at
   )
@@ -831,6 +847,89 @@ $$;
 
 revoke all on function public.admin_manage_tikora_live_battle(uuid,text) from public, anon;
 grant execute on function public.admin_manage_tikora_live_battle(uuid,text) to authenticated;
+
+create or replace function public.use_tikora_live_battle_powerup(p_battle_id uuid,p_powerup_id text)
+returns jsonb
+language plpgsql security definer
+set search_path = ''
+set row_security = off
+as $
+declare
+  v_b public.live_battles%rowtype;
+  v_p public.live_battle_powerups%rowtype;
+  v_team text;
+  v_score_a bigint;
+  v_score_b bigint;
+  v_seq bigint;
+  v_use uuid;
+  v_level integer;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+
+  select * into v_b from public.live_battles where id = p_battle_id for update;
+  if not found or v_b.status <> 'active' then raise exception 'Match is not active'; end if;
+  if v_b.battle_type <> 'team' then raise exception 'Power-Ups are only available in Team 2v2 matches'; end if;
+  if v_b.ends_at is not null and v_b.ends_at <= now() then raise exception 'Match duration has elapsed'; end if;
+
+  select bp.team,p.creator_level into v_team,v_level
+  from public.live_battle_participants bp
+  join public.profiles p on p.id = bp.user_id
+  where bp.battle_id = p_battle_id and bp.user_id = auth.uid();
+
+  if v_team is null then raise exception 'Only match participants can use Power-Ups'; end if;
+
+  select * into v_p
+  from public.live_battle_powerups
+  where id = p_powerup_id and enabled;
+  if not found then raise exception 'Power-Up is unavailable'; end if;
+  if v_level < v_p.min_participant_level then raise exception 'Participant level requirement not met'; end if;
+
+  if exists (
+    select 1 from public.live_battle_powerup_uses
+    where battle_id = p_battle_id
+      and actor_id = auth.uid()
+      and powerup_id = p_powerup_id
+      and created_at > now() - interval '60 seconds'
+  ) then
+    raise exception 'Power-Up is on cooldown';
+  end if;
+
+  select team_a_score,team_b_score into v_score_a,v_score_b
+  from public.live_battles
+  where id = p_battle_id;
+
+  if p_powerup_id = 'comeback_surge'
+     and not ((v_team = 'a' and v_score_a < v_score_b) or (v_team = 'b' and v_score_b < v_score_a)) then
+    raise exception 'Comeback Surge is only available to the trailing team';
+  end if;
+
+  insert into public.live_battle_powerup_uses(battle_id,powerup_id,actor_id,team,points_awarded)
+  values(p_battle_id,p_powerup_id,auth.uid(),v_team,v_p.points_bonus)
+  returning id into v_use;
+
+  update public.live_battles
+  set team_a_score = team_a_score + case when v_team = 'a' then v_p.points_bonus else 0 end,
+      team_b_score = team_b_score + case when v_team = 'b' then v_p.points_bonus else 0 end,
+      last_event_sequence = last_event_sequence + 1
+  where id = p_battle_id
+  returning last_event_sequence into v_seq;
+
+  update public.live_battle_participants
+  set individual_score = individual_score + v_p.points_bonus
+  where battle_id = p_battle_id and user_id = auth.uid();
+
+  insert into public.live_battle_event_log(battle_id,sequence,event_type,actor_id,payload)
+  values(
+    p_battle_id,v_seq,'powerup_used',auth.uid(),
+    jsonb_build_object('powerup_id',p_powerup_id,'team',v_team,'points',v_p.points_bonus,'use_id',v_use)
+  );
+
+  return jsonb_build_object('use_id',v_use,'points_awarded',v_p.points_bonus,'team',v_team);
+end;
+$;
+
+revoke all on function public.use_tikora_live_battle_powerup(uuid,text) from public, anon;
+grant execute on function public.use_tikora_live_battle_powerup(uuid,text) to authenticated;
 
 -- Individual match wins are recorded against a creator, while Team 2v2 wins
 -- are recorded against every participant on the winning side.
