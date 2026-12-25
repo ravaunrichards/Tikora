@@ -155,6 +155,8 @@ All tables require RLS, least-privilege grants, foreign keys, indexes for actual
 - Verify settings survive reload and account/device changes without treating OS permissions as permanent.
 
 ### Phase 3 — Native capture and device adapters
+
+**Android capture architecture decision:** see [GameWave Android Native Capture ADR](./GAMEWAVE_ANDROID_CAPTURE_ADR.md). The approved design uses Android MediaProjection and the official LiveKit Android SDK to publish a distinct, short-lived media participant into the existing LIVE room. The UI must collapse that session into the canonical account so it does not appear as a duplicate guest. The native plugin, token metadata extension, participant collapsing and physical-device verification are still pending; the ADR is a design decision, not a shipped capability.
 - Implement Android MediaProjection integration only after Android project and plugin compatibility review.
 - Add explicit foreground-service/notification behavior and correct lifecycle cleanup where Android requires it.
 - Test capture permission grant, denial, revocation, rotation, backgrounding, incoming calls, app pause/resume and stream termination.
