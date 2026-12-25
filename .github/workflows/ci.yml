@@ -111,7 +111,7 @@ jobs:
                       ports.add(sock.getsockname()[1])
               return sorted(ports)
 
-          db_port, shadow_port, smtp_port, inbucket_port = free_ports(4)
+          db_port, shadow_port, smtp_port = free_ports(3)
           set_value("db", "port", db_port)
           set_value("db", "shadow_port", shadow_port)
           set_value("local_smtp", "port", smtp_port)
