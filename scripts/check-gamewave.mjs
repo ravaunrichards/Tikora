@@ -22,7 +22,7 @@ assert.match(app, /gameWaveLayoutPreset === 'Immersive' \? 'Full Screen'/, 'Imme
 assert.match(app, /gameWaveLayoutPreset === 'Picture-in-picture' \? 'Fluid Panel'/, 'Picture-in-picture preset must apply the fluid panel stage')
 assert.match(app, /gameWaveLayoutPreset === 'Broadcast' \? 'Spotlight'/, 'Broadcast preset must apply the spotlight stage')
 assert.match(app, /gameWaveLayoutPreset === 'Multiplayer' \? 'Fixed Grid'/, 'Multiplayer preset must apply the fixed-grid stage')
-assert.match(app, /seatCapacity=\{guestSeatCapacityForLayout\(layout, guestLayoutSettings, multiGuestLimit\)\}/, 'Local GameWave presets must not alter room guest-seat capacity')
+assert.match(app, /seatCapacity=\{guestSeatCapacityForLayout\(activeRoom\.mode === 'Mobile gaming' \? gameWaveStageLayout : layout, guestLayoutSettings, multiGuestLimit\)\}/, 'Guest-seat capacity must use the same active stage layout rendered by the room')
 assert.match(app, /onLayoutPresetChange=\{setGameWaveLayoutPreset\}/, 'GameWave layout selection must be wired into the stage state')
 assert.match(app, /if \(activeRoom\.mode === 'Mobile gaming'\) setGameWaveLayoutPreset\('Custom'\)/, 'Opening the guest layout editor must switch GameWave to Custom')
 assert.match(dock, /layoutPreset: string/, 'GameWave dock must receive the persisted layout preset from the app')
