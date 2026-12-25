@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createTikoraProfileRevision } from './lib/profile-revision';
 
 type Props = {
   onClose: () => void;
@@ -20,7 +21,7 @@ export default function TikoraGameWaveFeature({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [profileSynced, setProfileSynced] = useState(false);
-  const profileRevision = [userId, displayName, username, avatarUrl, coverUrl].join('|');
+  const profileRevision = createTikoraProfileRevision([userId, displayName, username, avatarUrl, coverUrl]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
