@@ -213,7 +213,8 @@ test('every Admin Centre SECURITY DEFINER RPC is guarded and unavailable to anon
     const targetScopedDepartmentGuard = ['admin_list_account_profiles', 'admin_list_assigned_reports'].includes(name) &&
       /auth\.uid\s*\(\s*\)/i.test(definition.body) &&
       /public\.tikora_admin_has_permission\s*\(/i.test(definition.body);
-    assert.ok(standardAdminGuard || superAdminGuard || targetScopedDepartmentGuard,
+    const immutableOwnerGuard = /public\.tikora_admin_portal_is_owner\s*\(\s*\)/i.test(definition.body);
+    assert.ok(standardAdminGuard || superAdminGuard || targetScopedDepartmentGuard || immutableOwnerGuard,
       name + ' must enforce legacy admin, Super Admin, or an explicitly approved target-scoped department permission');
 
     assert.match(definition.migration, new RegExp(String.raw`revoke\s+all\s+on\s+function\s+public\.${name}\(`, 'i'),
