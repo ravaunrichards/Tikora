@@ -79,12 +79,16 @@ class TikoraCallAudioPlugin : Plugin() {
                 if (route != null) available.add(route)
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothPermission()) {
+            // Expose an actionable route so the user can grant permission on demand.
+            available.add("bluetooth")
+        }
 
         val routes = JSArray()
         available.forEach { route ->
             val item = JSObject()
             item.put("id", route)
-            item.put("label", routeLabel(route))
+            item.put("label", if (route == "bluetooth" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothPermission()) "Bluetooth (permission required)" else routeLabel(route))
             routes.put(item)
         }
 
