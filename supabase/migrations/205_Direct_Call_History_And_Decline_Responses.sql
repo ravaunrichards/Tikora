@@ -103,6 +103,76 @@ $$;
 revoke all on function public.expire_tikora_call(uuid) from public, anon;
 grant execute on function public.expire_tikora_call(uuid) to authenticated;
 
+-- Serialize call-start attempts for both participants and reject blocked/busy recipients.
+-- Advisory locks are acquired in deterministic order to avoid caller/callee lock inversion.
+create or replace function public.start_tikora_call(
+  p_callee_id uuid,
+  p_call_type text default 'audio'
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $
+declare
+  v_caller_id uuid := auth.uid();
+  v_call_id uuid;
+  v_caller_lock bigint;
+  v_callee_lock bigint;
+begin
+  if v_caller_id is null then
+    raise exception 'Sign in to place a call';
+  end if;
+  if p_callee_id is null or p_callee_id = v_caller_id then
+    raise exception 'Choose another Tikora account to call';
+  end if;
+  if p_call_type not in ('audio', 'video') then
+    raise exception 'Choose an audio or video call';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_callee_id) then
+    raise exception 'This Tikora account could not be found';
+  end if;
+  if public.is_tikora_user_blocked(p_callee_id) then
+    raise exception 'This Tikora account is not available';
+  end if;
+
+  v_caller_lock := pg_catalog.hashtextextended(v_caller_id::text, 0);
+  v_callee_lock := pg_catalog.hashtextextended(p_callee_id::text, 0);
+  if v_caller_lock <= v_callee_lock then
+    perform pg_catalog.pg_advisory_xact_lock(v_caller_lock);
+    perform pg_catalog.pg_advisory_xact_lock(v_callee_lock);
+  else
+    perform pg_catalog.pg_advisory_xact_lock(v_callee_lock);
+    perform pg_catalog.pg_advisory_xact_lock(v_caller_lock);
+  end if;
+
+  if exists (
+    select 1 from public.tikora_calls
+    where status in ('ringing', 'accepted')
+      and (caller_id = v_caller_id or callee_id = v_caller_id)
+  ) then
+    raise exception 'Finish your current call before starting another';
+  end if;
+
+  if exists (
+    select 1 from public.tikora_calls
+    where status in ('ringing', 'accepted')
+      and (caller_id = p_callee_id or callee_id = p_callee_id)
+  ) then
+    raise exception 'This user is already on another call';
+  end if;
+
+  insert into public.tikora_calls (caller_id, callee_id, call_type, status)
+  values (v_caller_id, p_callee_id, p_call_type, 'ringing')
+  returning id into v_call_id;
+  return v_call_id;
+end;
+$;
+
+revoke all on function public.start_tikora_call(uuid, text) from public, anon;
+grant execute on function public.start_tikora_call(uuid, text) to authenticated;
+
 -- Record who ended an active call without changing the existing RPC contract.
 create or replace function public.end_tikora_call(p_call_id uuid)
 returns boolean
