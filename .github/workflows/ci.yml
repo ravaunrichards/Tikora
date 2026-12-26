@@ -236,6 +236,9 @@ jobs:
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
+      - name: Validate nondestructive multi-account switching and independent sessions
+        run: npm run check:account-switcher
+
       - name: Validate reference-matched profile layout uses each Tikora account identity
         run: npm run check:profile-identity
 
