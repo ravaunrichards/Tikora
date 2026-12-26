@@ -5,11 +5,15 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 import App from './App'
 import RootErrorRecovery from './RootErrorRecovery'
 import { reportTikoraRenderError } from './lib/render-diagnostics'
+import { initializeTikoraDeviceCompatibility } from './device-compatibility'
 import './styles.css'
 import './account-tools.css'
 import './design-system.css'
 import './ui-ux-primitives.css'
 import './premium-experience.css'
+import './device-compatibility.css'
+
+initializeTikoraDeviceCompatibility()
 
 if (Capacitor.isNativePlatform()) {
   void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined)
