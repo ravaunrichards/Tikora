@@ -557,7 +557,7 @@ export default function WalletTopUp({
         <div className="modal-heading recharge-heading">
           <div>
             <div className="eyebrow">{isMini ? 'TIKORA LIVE RECHARGE' : 'RECHARGE'}</div>
-            <h2>{isMini ? 'Recharge coins' : 'Recharge'}</h2>
+            <h2>{isMini ? 'Recharge coins' : 'Get Coins'}</h2>
             <p>{isMini ? 'Choose a coin package and return to your LIVE.' : 'Select a coin package or enter a custom amount.'}</p>
           </div>
           {!isFullPage && <button className="modal-close" type="button" onClick={onClose} disabled={checkoutBusy}>×</button>}
@@ -565,7 +565,7 @@ export default function WalletTopUp({
 
         <div className="recharge-account-strip">
           <div className="recharge-account-identity">
-            <span className="recharge-account-avatar">{session ? String(session.user.user_metadata?.display_name ?? session.user.email ?? 'T').trim().slice(0, 1).toUpperCase() : '👤'}</span>
+            <span className="recharge-account-avatar">{session ? String(session.user.user_metadata?.display_name ?? session.user.email ?? 'T').trim().slice(0, 1).toUpperCase() : <TikoraIcon3D name="profile" size={20} />}</span>
             <div>{session ? <><small>ACCOUNT</small><strong>{String(session.user.user_metadata?.display_name ?? session.user.email ?? 'Tikora member')}</strong></> : <><small>ACCOUNT</small><button type="button" onClick={onAuthRequired}>Log in</button></>}</div>
           </div>
           {session && <div className="recharge-account-balance"><TikoraIcon3D name="coin" size={19} /> <strong>{coinBalance.toLocaleString()}</strong></div>}
@@ -678,12 +678,12 @@ export default function WalletTopUp({
                   <button type="button" className={paymentMethod === 'paypal' ? 'selected' : ''} aria-pressed={paymentMethod === 'paypal'} onClick={() => setPaymentMethod('paypal')}>PayPal</button>
                   {effectivePaymentEnvironment === 'live' && <button type="button" className={paymentMethod === 'card' ? 'selected' : ''} aria-pressed={paymentMethod === 'card'} onClick={() => setPaymentMethod('card')}>Debit / Credit card</button>}
                 </div>}
-                {!session && <button className="button button-primary full-button wallet-pay-button recharge-submit" type="button" onClick={onAuthRequired}>Recharge</button>}
+                {!session && <div className="recharge-submit-row"><button className="button button-primary full-button wallet-pay-button recharge-submit" type="button" onClick={onAuthRequired}>Recharge</button><span className="recharge-secure-indicator">Secure payment</span></div>}
                 {session && !nativeStoreBillingRequired && paymentMethod === 'paypal' && <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
                   <div className="wallet-paypal-horizontal-copy"><strong>Pay with PayPal</strong><small>Continue to PayPal to sign in and approve your payment. Tikora will verify the payment when you return.</small></div>
-                  <button className="button button-primary wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
+                  <div className="recharge-submit-row"><button className="button button-primary wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
                     {checkoutBusy ? 'Please wait…' : 'Recharge'}
-                  </button>
+                  </button><span className="recharge-secure-indicator">Secure payment</span></div>
                 </section>}
                 {session && !nativeStoreBillingRequired && paymentMethod === 'card' && effectivePaymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
@@ -696,14 +696,14 @@ export default function WalletTopUp({
                   {!cardFieldsReady && !cardFieldsError && <p className="wallet-payment-status" role="status">Loading secure card form…</p>}
                   {cardFieldsError && <p className="wallet-payment-error" role="status">{cardFieldsError} The card form remains visible; use PayPal checkout above if direct card processing is temporarily unavailable.</p>}
                   <p className="wallet-card-privacy">By paying with your card, you acknowledge that your payment data will be processed by PayPal under the <a href="https://www.paypal.com/us/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">PayPal Privacy Statement</a>.</p>
-                  <button className="button button-primary full-button wallet-pay-button" type="button" onClick={async () => {
+                  <div className="recharge-submit-row"><button className="button button-primary full-button wallet-pay-button" type="button" onClick={async () => {
                     if (!cardFieldsRef.current || !cardFieldsReady || checkoutBusy) return;
                     setCheckoutBusy(true); setCheckoutMessage('Preparing secure card payment…'); setCheckoutError(false);
                     try { await cardFieldsRef.current.submit(); }
                     catch (error) { setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be started.'); setCheckoutError(true); setCheckoutBusy(false); }
                   }} disabled={!cardFieldsReady || !walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
                     {checkoutBusy ? 'Please wait…' : 'Recharge'}
-                  </button>
+                  </button><span className="recharge-secure-indicator">Secure payment</span></div>
                 </div>}
               </>
             )}
