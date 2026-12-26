@@ -545,8 +545,12 @@ export default function WalletTopUp({
           !['www.paypal.com', 'www.sandbox.paypal.com'].includes(approvalUrl.hostname)) {
         throw new Error('The checkout provider returned an invalid approval link.');
       }
-      if (isMini && checkoutWindow) checkoutWindow.location.assign(approvalUrl.toString());
-      else window.location.assign(approvalUrl.toString());
+      if (isMini && checkoutWindow) {
+        checkoutWindow.location.assign(approvalUrl.toString());
+        setCheckoutMessage('Secure checkout opened in a separate tab. Complete payment there, then return to LIVE; your Tikora balance will synchronize automatically.');
+        setCheckoutError(false);
+        setCheckoutBusy(false);
+      } else window.location.assign(approvalUrl.toString());
     } catch (error) {
       try { checkoutWindow?.close(); } catch { /* A provider tab may already be navigating. */ }
       setCheckoutMessage(error instanceof Error ? error.message : 'Secure checkout could not be started.');
