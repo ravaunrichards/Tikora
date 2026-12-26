@@ -123,7 +123,7 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
         {!loading && activeDrops.length === 0 && <p className="live-reward-empty">No active reward drops right now.</p>}
         {activeDrops.map((drop) => <article className="live-reward-card" key={drop.id}>
           <div className="live-reward-card-top"><span>{drop.drop_type === 'goody_bag' ? '🎁 GOODY BAG' : '💎 TREASURE BOX'}</span><b>{remaining(drop) > 0 ? remaining(drop) + 's left' : 'Closing'}</b></div>
-          <h3>{drop.title}</h3><div className="live-reward-stats"><span>{drop.reward_per_winner.toLocaleString()} coins / winner</span><span>{drop.winner_count} winners</span></div>
+          <h3>{drop.title}</h3><div className="live-reward-stats"><span><TikoraIcon3D name="coin" size={15} /> {drop.reward_per_winner.toLocaleString()} coins / winner</span><span>{drop.winner_count} winners</span></div>
           <div className="live-reward-stats"><span>{Number(drop.participant_count ?? 0)} entered</span><span>{Number(drop.claimed_count ?? 0)} claimed</span></div>
           {drop.drop_type === 'goody_bag'
             ? isHost
