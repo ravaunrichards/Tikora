@@ -4,6 +4,7 @@ import {
   listTikoraAccounts,
   removeTikoraAccountFromDevice,
   renameTikoraAccount,
+  signOutTikoraAccount,
   type ManagedTikoraAccount,
 } from './lib/supabase'
 
@@ -45,6 +46,19 @@ export default function AccountSwitcherPanel({ onAddAccount, onNotify }: Props) 
       onNotify('Switched to ' + (account.label || account.email) + '. Your other accounts remain signed in.')
     } catch (switchError) {
       onNotify(switchError instanceof Error ? switchError.message : 'Tikora could not switch to that account.')
+      setBusyId('')
+    }
+  }
+
+  async function signOutAccount(account: ManagedTikoraAccount) {
+    if (!account.signedIn || busyId) return
+    setBusyId(account.userId)
+    try {
+      await signOutTikoraAccount(account.userId)
+      onNotify('That account has been signed out on this device. Other saved accounts remain signed in.')
+      if (!account.active) await refreshAccounts()
+    } catch (signOutError) {
+      onNotify(signOutError instanceof Error ? signOutError.message : 'This account could not be signed out.')
       setBusyId('')
     }
   }
@@ -102,6 +116,7 @@ export default function AccountSwitcherPanel({ onAddAccount, onNotify }: Props) 
                 : account.signedIn
                   ? <button type="button" className="button button-primary" disabled={Boolean(busyId)} onClick={() => void switchTo(account)}>{busyId === account.userId ? 'Switching…' : 'Switch'}</button>
                   : <button type="button" className="button button-outline" disabled={Boolean(busyId)} onClick={() => { setLabelDraft(account.email); onAddAccount(account.email) }}>Sign in</button>}
+              {account.signedIn ? <button type="button" className="account-switcher-text-action" disabled={Boolean(busyId)} onClick={() => void signOutAccount(account)}>Sign out</button> : null}
               <button type="button" className="account-switcher-text-action" onClick={() => { setRenamingId(account.userId); setLabelDraft(account.label || account.displayName) }}>Rename</button>
               {removingId === account.userId
                 ? <div className="account-switcher-confirm">
