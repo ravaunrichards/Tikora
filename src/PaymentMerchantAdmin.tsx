@@ -11,7 +11,7 @@ type DirectoryMerchant = { id: string; name: string; category: string; region: s
 // integrations, credentials, activation records, or checkout methods.
 const merchantDirectory: DirectoryMerchant[] = [
   { id: 'paypal', name: 'PayPal', category: 'Jamaican & Caribbean Payment Providers', region: 'Global; country eligibility applies', note: 'Existing Tikora integration; live verification required.' },
-  { id: 'wipay', name: 'WiPay', category: 'Jamaican & Caribbean Payment Providers', region: 'Jamaica & Caribbean', note: 'Existing provider record; preserve current integration and verification.' },
+  { id: 'wipay', name: 'WiPay', category: 'Jamaican & Caribbean Payment Providers', region: 'Jamaica & Caribbean', note: 'Also listed as WiPay Jamaica. Existing provider record; preserve current integration and verification.' },
   { id: 'fac', name: 'First Atlantic Commerce (FAC)', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Often supplied through a local acquiring bank; confirm current Powertranz migration/product route.' },
   { id: 'powertranz', name: 'PowerTranz', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Merchant onboarding, acquiring-bank relationship and API approval required.' },
   { id: 'fygaro', name: 'Fygaro', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Confirm Jamaica onboarding, settlement and digital-goods approval.' },
@@ -126,7 +126,6 @@ const merchantDirectory: DirectoryMerchant[] = [
   { id: 'triple-a', name: 'Triple-A', category: 'Cryptocurrency Payment Processors', region: 'Supported countries', note: 'Confirm country coverage, licensing and settlement options.' },
   { id: 'coinpayments', name: 'CoinPayments', category: 'Cryptocurrency Payment Processors', region: 'Country and asset eligibility', note: 'Confirm merchant onboarding, settlement and supported assets.' },
   { id: 'confirmo', name: 'Confirmo', category: 'Cryptocurrency Payment Processors', region: 'Country and asset eligibility', note: 'Confirm merchant onboarding, licensing and supported assets.' },
-  { id: 'wipay', name: 'WiPay Jamaica', category: 'Caribbean payment gateways', region: 'Jamaica & Caribbean markets', note: 'Existing provider record; integration and verification remain pending.' },
   { id: 'powertranz', name: 'Powertranz (formerly First Atlantic Commerce)', category: 'Caribbean payment gateways', region: 'Caribbean markets', note: 'Potential regional gateway; merchant onboarding and API approval required.' },
   { id: 'amberpay', name: 'AmberPay', category: 'Caribbean payment gateways', region: 'Jamaica', note: 'Confirm acquiring bank, underwriting and technical integration.' },
   { id: 'scotiabank-ecom', name: 'Scotiabank eCom+', category: 'Caribbean bank gateways', region: 'Jamaica / Caribbean', note: 'Bank merchant-account eligibility and gateway integration required.' },
@@ -140,7 +139,6 @@ const merchantDirectory: DirectoryMerchant[] = [
   { id: 'lasco-biz', name: 'LASCO Biz', category: 'Jamaican payment collection', region: 'Jamaica', note: 'Confirm supported online checkout/API and product category.' },
   { id: 'caribpay', name: 'CaribPay', category: 'Caribbean gateway integration', region: 'Jamaica / Caribbean', note: 'Third-party integration to Powertranz; merchant account required.' },
   { id: 'bluegate', name: 'BlueGate', category: 'Caribbean gateway integration', region: 'Jamaica', note: 'Third-party Powertranz integration; check supported platform and account.' },
-  { id: 'verifone-2checkout', name: 'Verifone 2Checkout', category: 'Global checkout / merchant services', region: 'Country and product eligibility', note: 'Stored-value and virtual coin top-ups require explicit approval.' },
   { id: 'global-payments', name: 'Global Payments', category: 'Global acquiring', region: 'Regional availability varies', note: 'Confirm Jamaican acquiring and e-commerce gateway.' },
   { id: 'cybersource', name: 'Visa Cybersource', category: 'Global gateway and fraud tools', region: 'Supported markets', note: 'Requires acquiring bank and merchant approval.' },
   { id: 'elavon', name: 'Elavon', category: 'Acquiring and gateway', region: 'Selected markets', note: 'Confirm Jamaica merchant availability.' },
