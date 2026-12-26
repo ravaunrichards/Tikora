@@ -2027,7 +2027,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .tikora-call-history-confirm .button{min-height:32px;padding:6px 10px;font-size:11px}
 .tikora-call-history-empty{margin:0;padding:28px 18px;text-align:center;font-size:12px;color:var(--muted,#777586)}
 .tikora-call-history-feedback{margin:0;padding:10px 14px;border-top:1px solid var(--line,#e8e8ef);font-size:11px;color:var(--muted,#777586)}
-@media(max-width:640px){.tikora-call-history-launcher{right:10px;bottom:78px}.tikora-call-history-panel{right:8px;bottom:128px;width:calc(100vw - 16px);max-height:calc(100vh - 150px)}.tikora-call-history-row{grid-template-columns:32px minmax(0,1fr) 32px auto;gap:6px;padding:10px}.tikora-call-history-avatar{width:32px;height:32px}}
+@media(max-width:640px){.tikora-call-history-launcher{right:10px;bottom:128px}.tikora-call-history-panel{right:8px;bottom:180px;width:calc(100vw - 16px);max-height:calc(100vh - 200px)}.tikora-call-history-row{grid-template-columns:32px minmax(0,1fr) 32px auto;gap:6px;padding:10px}.tikora-call-history-avatar{width:32px;height:32px}}
 
 .tikora-call-minimize{justify-self:center;width:30px;height:30px;border:1px solid var(--line,#e8e8ef);border-radius:50%;background:var(--surface-soft,#f5f4fa);color:var(--text,#242331);font-size:22px;line-height:1;cursor:pointer}
 .tikora-call-minimized{position:fixed;right:16px;bottom:88px;z-index:10002;display:flex;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 28px));padding:10px 12px;border:1px solid var(--line,#dcd9e8);border-radius:18px;background:var(--surface,#fff);box-shadow:0 16px 52px rgba(15,12,35,.24);backdrop-filter:blur(18px)}
