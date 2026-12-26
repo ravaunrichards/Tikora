@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const migration = read('supabase/migrations/030_Direct_Calls.sql')
+const callHistoryMigration = read('supabase/migrations/205_Direct_Call_History_And_Decline_Responses.sql')
 const socialMigration = read('supabase/migrations/045_Social_Graph_And_Profile_Appearance.sql')
 const component = read('src/CallCenter.tsx')
 const token = read('supabase/functions/livekit-token/index.ts')
@@ -12,10 +13,17 @@ const checks = [
   ['call table is RLS protected', /create table if not exists public\.tikora_calls/.test(migration) && /enable row level security/.test(migration)],
   ['call reads are participant scoped', /auth\.uid\(\).*in \(caller_id, callee_id\)/s.test(migration)],
   ['call lifecycle RPCs exist', /start_tikora_call/.test(migration) && /respond_tikora_call/.test(migration) && /end_tikora_call/.test(migration)],
+  ['quick decline responses are length-limited and recipient-only', /respond_tikora_call_with_message/.test(callHistoryMigration) && /callee_id = auth\.uid\(\)/.test(callHistoryMigration) && /char_length\(v_message\) > 240/.test(callHistoryMigration)],
+  ['stale ringing calls expire as missed only after the server-side ring window', /expire_tikora_call/.test(callHistoryMigration) && /created_at <= now\(\) - interval '45 seconds'/.test(callHistoryMigration)],
+  ['call events create private Activity Center notifications', /create_tikora_call_notification/.test(callHistoryMigration) && /public\.user_notifications/.test(callHistoryMigration) && /user_notifications/.test(callHistoryMigration)],
   ['muted calls are enforced before call delivery', /apply_tikora_muted_call_preference/.test(migration) && /muted_calls = true/.test(migration)],
   ['call updates are published to Realtime', /alter publication supabase_realtime add table public\.tikora_calls/.test(migration)],
   ['message conversation header exposes voice and video call actions', /Start voice call/.test(app) && /Start video call/.test(app) && /conversation-call-actions/.test(css)],
   ['incoming calls can be answered or declined', /respond_tikora_call/.test(component) && /Answer/.test(component) && /Decline/.test(component)],
+  ['recent calls history reads participant-scoped completed and missed calls', /\.in\('status', \['ringing', 'accepted', 'declined', 'ended', 'missed'\]\)/.test(component) && /Recent calls/.test(component)],
+  ['quick decline responses use the dedicated recipient response RPC', /respond_tikora_call_with_message/.test(component) && /Quick decline/.test(component)],
+  ['call history uses the existing account block operation', /block_tikora_user/.test(component)],
+  ['missed calls are refreshed through the protected expiry RPC', /expire_tikora_call/.test(component)],
   ['active calls support media controls and hang-up', /setMicrophoneEnabled/.test(component) && /setCameraEnabled/.test(component) && /end_tikora_call/.test(component)],
   ['active calls can minimize without disconnecting the LiveKit room', /setMinimized\(true\)/.test(component) && /tikora-call-minimized/.test(component) && /room\.disconnect\(\)/.test(component)],
   ['active calls support screen sharing and a responsive camera switch', /setScreenShareEnabled/.test(component) && /switchActiveDevice\('videoinput'/.test(component) && /switchActiveDevice\('audiooutput'/.test(component)],
