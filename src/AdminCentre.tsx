@@ -17,7 +17,7 @@ import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
 import GiftAnimationStudio from './GiftAnimationStudio'
 import AcademyAdmin from './AcademyAdmin'
-import UnifiedAdminPortal from './UnifiedAdminPortal'
+import UnifiedAdminPortal from '../administrator-portal/src/UnifiedAdminPortal'
 const TIKORA_OWNER_ID = '607d1647-5198-4bd9-ad88-d4d7be021dd6'
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {

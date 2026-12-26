@@ -1,6 +1,6 @@
 import { createElement, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createClient, type Session } from '@supabase/supabase-js'
-import '../administrator-portal/src/style.css'
+import './style.css'
 
 const OWNER_ID='607d1647-5198-4bd9-ad88-d4d7be021dd6'
 const OWNER_EMAIL='ravaunrichards565@gmail.com'
