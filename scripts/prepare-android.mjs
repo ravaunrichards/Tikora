@@ -18,6 +18,7 @@ const permissions = [
   'android.permission.RECORD_AUDIO',
   'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.POST_NOTIFICATIONS',
+  'android.permission.BLUETOOTH_CONNECT',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
 ]
@@ -48,6 +49,11 @@ const nativePluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 
 await mkdir(path.dirname(nativePluginTarget), { recursive: true })
 await copyFile(nativePluginSource, nativePluginTarget)
 
+const callAudioPluginSource = path.resolve('android-native', 'TikoraCallAudioPlugin.kt')
+const callAudioPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraCallAudioPlugin.kt')
+await mkdir(path.dirname(callAudioPluginTarget), { recursive: true })
+await copyFile(callAudioPluginSource, callAudioPluginTarget)
+
 const mainActivityPath = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'MainActivity.java')
 let mainActivity = await readFile(mainActivityPath, 'utf8')
 const pluginRegistration = '        registerPlugin(GameWaveCapturePlugin.class);'
@@ -55,6 +61,13 @@ if (!mainActivity.includes('registerPlugin(GameWaveCapturePlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found.')
   mainActivity = mainActivity.replace(activityOnCreate, `${pluginRegistration}\n${activityOnCreate}`)
+  await writeFile(mainActivityPath, mainActivity, 'utf8')
+}
+
+if (!mainActivity.includes('registerPlugin(TikoraCallAudioPlugin.class)')) {
+  const activityOnCreate = '        super.onCreate(savedInstanceState);'
+  if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for call audio registration.')
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraCallAudioPlugin.class);\\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
