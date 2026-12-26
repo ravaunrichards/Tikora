@@ -44,7 +44,8 @@ class TikoraCallAudioPlugin : Plugin() {
             AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
             AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetooth"
-            AudioDeviceInfo.TYPE_BLE_HEADSET -> "bluetooth"
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_BLE_SPEAKER -> "bluetooth"
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_USB_HEADSET,
@@ -66,7 +67,7 @@ class TikoraCallAudioPlugin : Plugin() {
     @PluginMethod
     fun getAvailableRoutes(call: PluginCall) {
         val manager = audioManager()
-        val available = linkedSetOf("auto", "speaker", "earpiece")
+        val available = linkedSetOf("auto")
         val devices = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager.availableCommunicationDevices
         } else {
@@ -111,7 +112,7 @@ class TikoraCallAudioPlugin : Plugin() {
 
     @PluginMethod
     fun setAudioRoute(call: PluginCall) {
-        val route = call.getString("route")?.trim()?.lowercase()
+        val route = call.getString("route")?.trim()?.lowercase() ?: "auto"
         if (route !in setOf("auto", "speaker", "earpiece", "bluetooth", "wired")) {
             call.reject("Choose a supported call audio route.")
             return
