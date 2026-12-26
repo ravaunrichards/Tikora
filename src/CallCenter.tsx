@@ -384,16 +384,19 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     if (!room || !navigator.mediaDevices?.enumerateDevices) return
     try {
       const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput')
-      if (inputs.length < 2) {
-        setCallError('Only one camera is available on this device.')
-        return
-      }
       const currentPublication = [...room.localParticipant.videoTrackPublications.values()]
         .find((item) => item.source === Track.Source.Camera && item.track)
-      const activeId = currentPublication?.track?.mediaStreamTrack.getSettings().deviceId
-      const activeIndex = inputs.findIndex((device) => device.deviceId === activeId)
-      const nextDevice = inputs[(activeIndex + 1 + inputs.length) % inputs.length]
-      await room.switchActiveDevice('videoinput', nextDevice.deviceId)
+      const currentTrack = currentPublication?.track
+      if (!currentTrack) throw new Error('The current camera track is unavailable.')
+      if (inputs.length >= 2) {
+        const activeId = currentTrack.mediaStreamTrack.getSettings().deviceId
+        const activeIndex = inputs.findIndex((device) => device.deviceId === activeId)
+        const nextDevice = inputs[(activeIndex + 1 + inputs.length) % inputs.length]
+        await room.switchActiveDevice('videoinput', nextDevice.deviceId)
+      } else {
+        const facingMode = currentTrack.mediaStreamTrack.getSettings().facingMode
+        await currentTrack.restartTrack({ facingMode: facingMode === 'environment' ? 'user' : 'environment' })
+      }
       const refreshedPublication = [...room.localParticipant.videoTrackPublications.values()]
         .find((item) => item.source === Track.Source.Camera && item.track)
       setLocalVideoTrack(refreshedPublication?.track?.mediaStreamTrack ?? null)
