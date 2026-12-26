@@ -7802,7 +7802,7 @@ function App() {
             <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta">
-              <span>{gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
+              <span><TikoraIcon3D name="coin" size={15} /> {gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
               <span>{nextLevelProgress}%</span>
             </div>
             <div className="gifter-program-setting">
