@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import { getNativeTikoraCallAudioRoutes, restoreNativeTikoraCallAudioRoute, setNativeTikoraCallAudioRoute, type NativeCallAudioRoute, type NativeCallAudioRouteInfo } from './lib/native-call-audio'
 import './group-call-center.css'
 
 type CallPeer = { id: string; name: string; initials?: string; color?: string }
@@ -54,6 +55,8 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const [localVideoTrack, setLocalVideoTrack] = useState<MediaStreamTrack | null>(null)
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(true)
+  const [nativeAudioRoutes, setNativeAudioRoutes] = useState<NativeCallAudioRouteInfo[]>([])
+  const [nativeAudioRoute, setNativeAudioRoute] = useState<NativeCallAudioRoute>('auto')
   const [minimized, setMinimized] = useState(false)
   const [busy, setBusy] = useState(false)
   const [, setLoading] = useState(false)
@@ -179,6 +182,9 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     setMuted(false)
     setCameraOff(true)
     setMinimized(false)
+    setNativeAudioRoutes([])
+    setNativeAudioRoute('auto')
+    void restoreNativeTikoraCallAudioRoute().catch(() => undefined)
     if (room) {
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
@@ -190,6 +196,12 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       void leaveRoom()
     }
   }, [calls, callsReady, currentCall, leaveRoom])
+
+  useEffect(() => {
+    if (!currentCall) return
+    const latest = calls.find((call) => call.id === currentCall.id)
+    if (latest && latest.status !== currentCall.status) setCurrentCall(latest)
+  }, [calls, currentCall])
 
 
 
@@ -220,6 +232,14 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       room.on(RoomEvent.ParticipantDisconnected, () => { void refresh() })
       await room.connect(data.url, data.token)
       roomRef.current = room
+      try {
+        const audioRoutes = await getNativeTikoraCallAudioRoutes()
+        setNativeAudioRoutes(audioRoutes.routes)
+        setNativeAudioRoute(audioRoutes.activeRoute)
+      } catch {
+        setNativeAudioRoutes([])
+        setNativeAudioRoute('auto')
+      }
       await room.localParticipant.setMicrophoneEnabled(true)
       if (call.call_type === 'video') {
         await room.localParticipant.setCameraEnabled(true)
@@ -329,6 +349,18 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       setError(cause instanceof Error ? cause.message : 'The group call could not be ended.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const selectNativeAudioRoute = async (route: NativeCallAudioRoute) => {
+    try {
+      const result = await setNativeTikoraCallAudioRoute(route)
+      setNativeAudioRoute(result.route)
+      setError('')
+      const refreshed = await getNativeTikoraCallAudioRoutes()
+      setNativeAudioRoutes(refreshed.routes)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Android could not change the group-call audio route.')
     }
   }
 
@@ -451,6 +483,10 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
           <div className="tikora-group-controls">
             <button type="button" className={muted ? 'active' : ''} onClick={() => void toggleMicrophone()}>{muted ? 'Unmute' : 'Mute'}</button>
             {currentCall.call_type === 'video' && <button type="button" className={cameraOff ? 'active' : ''} onClick={() => void toggleCamera()}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>}
+            {nativeAudioRoutes.length > 0 && <div className="tikora-group-audio-route" aria-label="Call audio output">
+              <span>Audio output</span>
+              {nativeAudioRoutes.map((route) => <button key={route.id} type="button" className={nativeAudioRoute === route.id ? 'active' : ''} aria-pressed={nativeAudioRoute === route.id} onClick={() => void selectNativeAudioRoute(route.id)}>{route.label}</button>)}
+            </div>}
             {currentCall.host_id === userId && <button type="button" onClick={() => { setSelectedIds([]); setSearch(''); setAddingOpen(true) }}>Add people</button>}
             <button type="button" className="danger" disabled={busy} onClick={() => void endOrLeave()}>{currentCall.host_id === userId ? 'End for everyone' : 'Leave call'}</button>
           </div>
