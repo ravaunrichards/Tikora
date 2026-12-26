@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main, phase13/teams-rangers-streaks-achievements-final]
+    paths-ignore: ['**/*.md']
   workflow_dispatch:
 
 permissions:
@@ -235,6 +236,9 @@ jobs:
 
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
+
+      - name: Validate non-destructive multi-account switching and session preservation
+        run: npm run check:multi-account
 
       - name: Validate reference-matched profile layout uses each Tikora account identity
         run: npm run check:profile-identity
