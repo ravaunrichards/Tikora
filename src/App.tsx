@@ -5529,8 +5529,8 @@ function App() {
     try {
       const { data, error } = await supabase.rpc('use_tikora_live_battle_powerup', { p_battle_id: backendBattleId, p_powerup_id: powerupId })
       if (error) throw error
-      const result = data as { points_awarded?: number }
-      notify('Power-Up activated · +' + Number(result?.points_awarded ?? 0).toLocaleString() + ' points')
+      const result = data as { points_awarded?: number; effect?: string; seconds_added?: number }
+      notify(result?.seconds_added ? 'Time Maker activated · +10 seconds' : result?.points_awarded ? 'Power-Up activated · +' + Number(result.points_awarded).toLocaleString() + ' points' : 'Power-Up activated')
     } catch (error) {
       notify('Power-Up unavailable: ' + (error instanceof Error ? error.message : 'Please try again.'))
     } finally { setBattlePowerupBusy(false) }
@@ -8362,8 +8362,17 @@ function App() {
                 <div className="battle-scoreline"><strong>{battleScore.a.toLocaleString()}</strong><span>TEAM BATTLE</span><strong>{battleScore.b.toLocaleString()}</strong></div>
                 <div className="battle-progress"><span style={{ width: (battleScore.a / Math.max(battleScore.a + battleScore.b, 1) * 100) + '%' }} /></div>
                 <div className="battle-teams"><span>TEAM A · HOSTS A &amp; B</span><span>TEAM B · HOSTS C &amp; D</span></div>
-                {backendBattleId && (activeRoom.isMine || activeRoom.participationRole === 'co_host') && <div className="battle-powerups" aria-label="Match Power-Ups"><span>POWER-UPS</span><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('momentum_boost')}>⚡ Momentum +100</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('comeback_surge')}>🔥 Comeback +150</button><button disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('streak_shield')}>🛡 Streak +50</button></div>}
+
               </>}
+                            {backendBattleId && (activeRoom.isMine || activeRoom.participationRole === 'co_host') && <div className="battle-powerups" aria-label="Match Power-Ups">
+                <div className="battle-powerups-heading"><span>MATCH POWER-UPS</span><small>Choose a boost · 60s cooldown</small></div>
+                <div className="battle-powerups-grid">
+                  <button type="button" className="battle-powerup-card" disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('lightning_boost')}><img src="/assets/match-powerups/lightning-boost.jpg" alt="" /><strong>Lightning Boost</strong><small>Instant team score boost</small></button>
+                  <button type="button" className="battle-powerup-card" disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('magic_mist')}><img src="/assets/match-powerups/magic-mist.jpg" alt="" /><strong>Magic Mist</strong><small>Protect your team</small></button>
+                  <button type="button" className="battle-powerup-card" disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('stun_hammer')}><img src="/assets/match-powerups/stun-hammer.jpg" alt="" /><strong>Stun Hammer</strong><small>Disrupt rival boosts</small></button>
+                  <button type="button" className="battle-powerup-card" disabled={battlePowerupBusy} onClick={() => void useBattlePowerup('time_maker')}><img src="/assets/match-powerups/time-maker.jpg" alt="" /><strong>+10 Seconds</strong><small>Extend the match · 3 max</small></button>
+                </div>
+              </div>}
               {battleEndsAt && <div className="battle-countdown">MATCH ENDS IN {Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/60000).toString().padStart(2,'0')}:{Math.floor(Math.max(0,new Date(battleEndsAt).getTime()-battleClock)/1000%60).toString().padStart(2,'0')}</div>}
               {battleWinner && <div className="victory-lap">🏆 {battleWinner} wins · Victory lap!</div>}
             </div>

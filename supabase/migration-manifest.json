@@ -1234,6 +1234,12 @@
       "version": "20261226120000",
       "file": "201_Profile_Layout_Selection.sql",
       "gitBlobSha1": "4a1fa0efb6c43f29d03b1d1eaa49cbde3f890875"
+    },
+    {
+      "sequence": 202,
+      "version": "20261226140000",
+      "file": "202_Live_Match_Powerups_Reference_Kit.sql",
+      "gitBlobSha1": "3bca8e34ab3b2788a87913b3cb3dabc32b8e44e5"
     }
   ]
 }
