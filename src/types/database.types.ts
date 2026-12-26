@@ -3146,6 +3146,183 @@ export type Database = {
           },
         ]
       }
+      tikora_calendars: {
+        Row: {
+          color: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+          owner_id: string
+          sharing_mode: string
+          timezone_name: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          owner_id: string
+          sharing_mode?: string
+          timezone_name?: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          sharing_mode?: string
+          timezone_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_calendars_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_calendar_members: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          id: string
+          invited_by: string | null
+          member_role: string
+          responded_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          member_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          member_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_calendar_members_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calendar_members_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calendar_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_calendar_events: {
+        Row: {
+          calendar_id: string
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string
+          id: string
+          is_all_day: boolean
+          location: string
+          recurrence_frequency: string | null
+          recurrence_interval: number
+          recurrence_until: string | null
+          reminder_minutes: number[]
+          starts_at: string
+          timezone_name: string
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          calendar_id: string
+          category?: string
+          created_at?: string
+          created_by: string
+          description?: string
+          ends_at: string
+          id?: string
+          is_all_day?: boolean
+          location?: string
+          recurrence_frequency?: string | null
+          recurrence_interval?: number
+          recurrence_until?: string | null
+          reminder_minutes?: number[]
+          starts_at: string
+          timezone_name?: string
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          calendar_id?: string
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          is_all_day?: boolean
+          location?: string
+          recurrence_frequency?: string | null
+          recurrence_interval?: number
+          recurrence_until?: string | null
+          reminder_minutes?: number[]
+          starts_at?: string
+          timezone_name?: string
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_calendar_events_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calendar_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tikora_group_calls: {
         Row: {
           call_type: string
@@ -5189,6 +5366,14 @@ export type Database = {
           p_regional_rankings_opt_in?: boolean
         }
         Returns: Json
+      }
+      invite_tikora_calendar_member: {
+        Args: { p_calendar_id: string; p_member_role?: string; p_user_id: string }
+        Returns: string
+      }
+      respond_tikora_calendar_invitation: {
+        Args: { p_action: string; p_calendar_id: string }
+        Returns: string
       }
       start_tikora_group_call: {
         Args: { p_call_type?: string; p_invited_user_ids: string[]; p_title?: string | null }
