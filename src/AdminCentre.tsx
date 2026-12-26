@@ -23,7 +23,6 @@ type Dashboard = {
   posts: number
   live_now: number
   open_reports: number
-  pending_verifications: number
   admins: number
   wallet_coins: number
   recent_reports: number
@@ -146,7 +145,6 @@ export default function AdminCentre({ session }: { session: Session | null }) {
       apiEnabled
         ? fromApi<AuditEntry[]>('/v1/admin/audit-log')
         : supabase.rpc('admin_list_audit_log'),
-      supabase.from('user_badges').select('user_id').eq('badge_id', 'live_pro'),
     ])
     const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error
     if (firstError) setError(firstError.message)
