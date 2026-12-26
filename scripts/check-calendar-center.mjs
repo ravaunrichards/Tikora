@@ -1,0 +1,50 @@
+import { readFileSync } from 'node:fs'
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const migration = read('supabase/migrations/208_Tikora_Calendar_And_Shared_Calendars.sql')
+const manifest = JSON.parse(read('supabase/migration-manifest.json'))
+const component = read('src/CalendarCenter.tsx')
+const app = read('src/App.tsx')
+const types = read('src/types/database.types.ts')
+
+const entry = manifest.entries.find((item) => item.file === '208_Tikora_Calendar_And_Shared_Calendars.sql')
+const readCalendarHelper = migration.slice(
+  migration.indexOf('create or replace function public.can_read_tikora_calendar('),
+  migration.indexOf('revoke all on function public.can_read_tikora_calendar'),
+)
+const readEventHelper = migration.slice(
+  migration.indexOf('create or replace function public.can_read_tikora_calendar_event('),
+  migration.indexOf('revoke all on function public.can_read_tikora_calendar_event'),
+)
+const checks = [
+  ['calendar, membership and event tables are present', /create table if not exists public\.tikora_calendars/.test(migration) && /create table if not exists public\.tikora_calendar_members/.test(migration) && /create table if not exists public\.tikora_calendar_events/.test(migration)],
+  ['all calendar tables enforce row-level security', /alter table public\.tikora_calendars enable row level security/.test(migration) && /alter table public\.tikora_calendar_members enable row level security/.test(migration) && /alter table public\.tikora_calendar_events enable row level security/.test(migration)],
+  ['calendar membership writes are RPC-only', /revoke all on table public\.tikora_calendar_members from public, anon, authenticated/.test(migration) && /invite_tikora_calendar_member/.test(migration) && /respond_tikora_calendar_invitation/.test(migration)],
+  ['new calendars and events default to private visibility', /sharing_mode text not null default 'private'/.test(migration) && /visibility text not null default 'private'/.test(migration)],
+  ['calendar reads are limited to owners and recorded invitees or members', /c\.owner_id = auth\.uid\(\)/.test(readCalendarHelper) && /m\.user_id = auth\.uid\(\)/.test(readCalendarHelper) && /m\.status in \('invited', 'accepted'\)/.test(readCalendarHelper)],
+  ['private events are visible only to creator and calendar owner', /p_created_by = auth\.uid\(\)/.test(readEventHelper) && /c\.owner_id = auth\.uid\(\)/.test(readEventHelper) && /p_visibility = 'calendar_members'/.test(readEventHelper) && /m\.status = 'accepted'/.test(readEventHelper)],
+  ['event insert and update require owner/editor permission', /public\.can_manage_tikora_calendar\(calendar_id\)/.test(migration) && /created_by = \(select auth\.uid\(\)\)/.test(migration)],
+  ['sharing invitations are owner-only and reject blocked accounts', /Only the calendar owner can invite members/.test(migration) && /public\.is_tikora_user_blocked\(p_user_id\)/.test(migration)],
+  ['sending an invitation marks the calendar as shared', /set sharing_mode = 'shared', updated_at = now\(\)/.test(migration)],
+  ['calendar invitation acceptance rechecks block state', /public\.is_tikora_user_blocked\(v_invited_by\)/.test(migration) && /This calendar invitation is no longer available/.test(migration)],
+  ['calendar invitations create private Activity Center notifications', /create_tikora_calendar_invitation_notification/.test(migration) && /calendar_invitation/.test(migration) && /user_notifications/.test(migration)],
+  ['calendar, membership and event tables are included in Realtime', /tablename = 'tikora_calendars'/.test(migration) && /tablename = 'tikora_calendar_members'/.test(migration) && /tablename = 'tikora_calendar_events'/.test(migration)],
+  ['calendar is registered and reachable from More and Personal Tools', /'calendar'/.test(app.slice(app.indexOf('type Screen ='), app.indexOf('type Screen =') + 1400)) && /screen === 'calendar' && <CalendarCenter/.test(app) && /label: 'Calendar'/.test(app) && /Tikora Calendar/.test(app)],
+  ['calendar supports month, week, day and agenda views', /'month', 'week', 'day', 'agenda'/.test(component) && /calendar-month-grid/.test(component) && /calendar-agenda-list/.test(component)],
+  ['calendar event editor includes title, date range, location, category and all-day controls', /title: eventDraft\.title\.trim\(\)/.test(component) && /starts_at: startsAt\.toISOString\(\)/.test(component) && /ends_at: endsAt\.toISOString\(\)/.test(component) && /is_all_day/.test(component) && /location: eventDraft\.location/.test(component) && /category: eventDraft\.category/.test(component)],
+  ['calendar stores time-zone names and converts wall time using the selected zone', /dateTimeInputInZone/.test(component) && /dateTimeInputToUtc/.test(component) && /timeZone/.test(component) && /timezone_name: selectedCalendar\.timezone_name/.test(component)],
+  ['calendar stores recurring schedules and expands occurrences into view dates', /recurrence_frequency/.test(component) && /addRecurrence\(/.test(component) && /expandEvents\(/.test(component)],
+  ['calendar stores reminder preferences without claiming background push delivery', /reminder_minutes: \[eventDraft\.reminder_minutes\]/.test(component) && /Background push delivery/.test(component)],
+  ['calendar supports ICS export', /text\/calendar/.test(component) && /download = selectedCalendar\.name/.test(component) && /BEGIN:VCALENDAR/.test(component)],
+  ['shared calendar event visibility is explicit and private by default', /visibility: eventDraft\.visibility/.test(component) && /Private — only you and calendar owner/.test(component) && /Calendar members/.test(component)],
+  ['generated Supabase types include all calendar tables and invite RPCs', /tikora_calendars: \{/.test(types) && /tikora_calendar_members: \{/.test(types) && /tikora_calendar_events: \{/.test(types) && /invite_tikora_calendar_member: \{/.test(types) && /respond_tikora_calendar_invitation: \{/.test(types)],
+  ['migration 208 is the next sequential manifest entry', entry?.sequence === 208 && manifest.entries.at(-1)?.file === entry.file && manifest.entries.length === 208],
+]
+
+let failed = false
+for (const [label, passed] of checks) {
+  console.log((passed ? 'PASS ' : 'FAIL ') + label)
+  if (!passed) failed = true
+}
+if (failed) process.exit(1)
+console.log('Verified ' + checks.length + ' Tikora Calendar schema, privacy and integration checks.')
