@@ -685,7 +685,7 @@ export default function CalendarCenter({
             {view !== 'month' && <div className="calendar-agenda-list">
               {dateCells.map((date) => {
                 const key = dateKeyInZone(date, timeZone)
-                const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), event.timezone_name) === key)
+                const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), timeZone) === key)
                 return <section className="calendar-agenda-day" key={key}>
                   <header><strong>{formatDate(date, timeZone, { weekday: 'long', month: 'short', day: 'numeric' })}</strong><button type="button" onClick={() => openNewEvent(date)}>＋ Add</button></header>
                   {dayEvents.length ? dayEvents.map(eventCard) : <p>No events scheduled.</p>}
