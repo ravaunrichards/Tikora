@@ -25,6 +25,7 @@
     "check:live-studio": "node scripts/check-live-studio.mjs",
     "check:live-broadcasts": "node scripts/check-live-broadcasts.mjs",
     "check:account-tools": "node scripts/check-account-tools.mjs",
+    "check:multi-account": "node scripts/check-multi-account-switching.mjs",
     "check:creator-media": "node scripts/check-creator-media.mjs",
     "check:gifting-controls": "node scripts/check-gifting-controls.mjs",
     "check:wallet-topups": "node scripts/check-wallet-topups.mjs",
