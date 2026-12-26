@@ -108,6 +108,7 @@ export default function WalletTopUp({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [checkoutError, setCheckoutError] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [topUpOrders, setTopUpOrders] = useState<WalletTopUpOrder[]>([]);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
@@ -570,6 +571,71 @@ export default function WalletTopUp({
           {session && <div className="recharge-account-balance"><TikoraIcon3D name="coin" size={19} /> <strong>{coinBalance.toLocaleString()}</strong></div>}
         </div>
 
+        {isFullPage && session && <button type="button" className="recharge-history-link" onClick={() => setShowHistory(true)}>View transaction history</button>}
+        {showHistory && isFullPage ? (
+          <section className="recharge-history-view" aria-label="Recharge transaction history">
+            <button type="button" className="recharge-history-back" onClick={() => setShowHistory(false)}>← Back to Recharge</button>
+
+            <section className="wallet-history" aria-labelledby="wallet-history-title">
+              <div className="wallet-history-heading">
+                <strong id="wallet-history-title">Recent recharges</strong>
+                <span>Latest 10</span>
+              </div>
+              {historyLoading && <p className="wallet-payment-status" role="status">Loading recharge history…</p>}
+              {historyError && <p className="wallet-payment-error" role="alert">{historyError}</p>}
+              {!historyLoading && !historyError && topUpOrders.length === 0 && (
+                <p className="wallet-history-empty">No recharge activity yet.</p>
+              )}
+              {topUpOrders.length > 0 && (
+                <div className="wallet-history-list">
+                  {topUpOrders.map((order) => (
+                    <article className="wallet-history-row" key={order.id}>
+                      <div className="wallet-history-details">
+                        <strong><TikoraIcon3D name="coin" size={15} /> {order.coins.toLocaleString()} coins</strong>
+                        <small>{formatHistoryDate(order.created_at)}{isTikoraAdmin && order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
+                      </div>
+                      <div className="wallet-history-payment">
+                        <strong>{formatMoney(order.amount, order.currency_code)}</strong>
+                        <span className={'wallet-history-state wallet-history-state-' + order.status}>
+                          {topUpStatusLabel(order.status)}
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="wallet-history" aria-labelledby="wallet-ledger-title">
+              <div className="wallet-history-heading">
+                <strong id="wallet-ledger-title">Wallet transaction ledger</strong>
+                <span>Latest 25</span>
+              </div>
+              {transactionsLoading && <p className="wallet-payment-status" role="status">Loading wallet transactions…</p>}
+              {transactionsError && <p className="wallet-payment-error" role="alert">{transactionsError}</p>}
+              {!transactionsLoading && !transactionsError && walletTransactions.length === 0 && (
+                <p className="wallet-history-empty">No wallet transactions recorded yet.</p>
+              )}
+              {walletTransactions.length > 0 && <div className="wallet-history-list">
+                {walletTransactions.map(transaction => (
+                  <article className="wallet-history-row" key={transaction.id}>
+                    <div className="wallet-history-details">
+                      <strong>{(transaction.note || transaction.transaction_type.replaceAll('_', ' ')).slice(0, 90)}</strong>
+                      <small>{formatHistoryDate(transaction.created_at)} · Ref {transaction.id.slice(0, 8).toUpperCase()}</small>
+                    </div>
+                    <div className="wallet-history-payment">
+                      <strong><TikoraIcon3D name="coin" size={15} /> {transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} coins</strong>
+                      <span className={'wallet-history-state ' + (transaction.amount >= 0 ? 'wallet-history-state-completed' : 'wallet-history-state-failed')}>
+                        {transaction.transaction_type.replaceAll('_', ' ')}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>}
+            </section>
+
+          </section>
+        ) : (
         <div className="wallet-checkout">
             {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="coin" size={28} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
             {!walletSynced && <p className="wallet-demo-note" role="status">Your wallet is still synchronizing. Checkout will be available when your balance is verified.</p>}
@@ -647,6 +713,7 @@ export default function WalletTopUp({
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
           </div>
+        )}
       </div>
     </div>
   );
