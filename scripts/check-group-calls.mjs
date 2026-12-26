@@ -38,7 +38,7 @@ const checks = [
   ['blocked or removed participants disconnect their own group room on membership Realtime updates', /updatedMember\.user_id === session\.user\.id/.test(component) && /updatedMember\.status === 'left'/.test(component) && /void leaveRoom\(\)/.test(component)],
   ['GroupCallCenter keeps the media room global, minimizable and multi-participant', /<GroupCallCenter/.test(app) && /setMinimized\(true\)/.test(component) && /TrackSubscribed/.test(component) && /participant\.identity/.test(component)],
   ['generated Supabase types include group call tables and RPCs', /tikora_group_calls: \{/.test(types) && /tikora_group_call_participants: \{/.test(types) && /start_tikora_group_call: \{/.test(types) && /invite_tikora_group_call_participants: \{/.test(types)],
-  ['migration 207 is registered sequentially', entry?.sequence === 207 && manifest.entries.at(-1)?.file === entry.file && manifest.entries.length === 207],
+  ['migration 207 is registered sequentially', entry?.sequence === 207 && manifest.entries.find((item) => item.file === '208_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 208 && manifest.entries.at(-1)?.file === '208_Tikora_Calendar_And_Shared_Calendars.sql' && manifest.entries.length === 208],
 ]
 
 let failed = false
