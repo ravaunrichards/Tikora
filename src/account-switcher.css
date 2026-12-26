@@ -1,0 +1,19 @@
+.tikora-account-switcher{display:grid;gap:14px}
+.tikora-account-switcher-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tikora-account-switcher-heading h2{margin:4px 0 0}
+.tikora-account-count,.tikora-account-current,.tikora-account-active{font-size:.76rem;font-weight:700;color:var(--muted,#85899b)}
+.tikora-account-list{display:grid;gap:10px}
+.tikora-account-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:16px;background:rgba(255,255,255,.025)}
+.tikora-account-row.is-active{border-color:rgba(119,105,255,.55);background:rgba(119,105,255,.07)}
+.tikora-account-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#775fff,#ec639d);color:white;font-weight:800}
+.tikora-account-avatar img{width:100%;height:100%;object-fit:cover}
+.tikora-account-identity{min-width:0;flex:1;display:grid;gap:3px}
+.tikora-account-identity strong,.tikora-account-identity small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tikora-account-identity small{color:var(--muted,#85899b)}
+.tikora-account-active{color:#8f83ff}
+.tikora-account-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tikora-account-remove{border:0;background:transparent;color:var(--muted,#85899b);font:inherit;font-size:.8rem;padding:8px;cursor:pointer}
+.tikora-account-confirm{width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.1));font-size:.85rem}
+.tikora-add-account{width:100%}
+.tikora-account-security-note{margin:0;color:var(--muted,#85899b);font-size:.76rem;line-height:1.5}
+@media(max-width:520px){.tikora-account-row{align-items:flex-start}.tikora-account-actions{width:100%;padding-left:56px}.tikora-account-confirm{align-items:flex-start}}
