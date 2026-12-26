@@ -73,3 +73,36 @@
   .offline-candidate-row > div { flex-basis:calc(100% - 55px); }
   .offline-candidate-row .button { width:100%; }
 }
+
+
+/* Premium multi-account switcher */
+.account-switcher-panel { display:grid; gap:12px; }
+.account-switcher-list { display:grid; gap:9px; }
+.account-switcher-row { display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:11px; padding:12px; border:1px solid rgba(190,203,255,.12); border-radius:13px; background:rgba(255,255,255,.025); }
+.account-switcher-row.is-active { border-color:rgba(246,200,106,.34); background:rgba(246,200,106,.045); }
+.account-switcher-avatar { display:grid; place-items:center; width:42px; height:42px; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:50%; color:#f8d6e2; background:linear-gradient(135deg,rgba(255,77,134,.28),rgba(141,92,246,.28)); font-weight:800; }
+.account-switcher-avatar img { width:100%; height:100%; object-fit:cover; }
+.account-switcher-identity { display:grid; gap:4px; min-width:0; }
+.account-switcher-identity strong { overflow-wrap:anywhere; color:#f5f6ff; font-size:11px; }
+.account-switcher-identity small { overflow-wrap:anywhere; color:#8793b0; font-size:9px; }
+.account-switcher-identity span { color:#aeb9d1; font-size:9px; }
+.account-switcher-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+.account-switcher-actions .button { min-height:34px; padding:7px 11px; font-size:10px; }
+.account-switcher-current { padding:7px 10px; border:1px solid rgba(246,200,106,.25); border-radius:20px; color:#f6dda8; font-size:9px; font-weight:700; }
+.account-switcher-text-action { border:0; padding:4px 2px; color:#aeb9d1; background:transparent; font-size:9px; cursor:pointer; }
+.account-switcher-text-action:hover { color:#fff; }
+.account-switcher-text-action.danger { color:#ff9eaf; }
+.account-switcher-confirm { display:grid; justify-items:end; gap:5px; max-width:190px; }
+.account-switcher-confirm small { color:#ffbbc7; font-size:9px; line-height:1.4; text-align:right; }
+.account-switcher-rename { grid-column:2 / -1; display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding-top:8px; }
+.account-switcher-rename label { width:100%; color:#9aa6c0; font-size:9px; }
+.account-switcher-rename .text-field { flex:1; min-width:130px; }
+.account-switcher-rename .button { min-height:34px; padding:7px 10px; font-size:9px; }
+.account-switcher-empty { padding:16px; border:1px dashed rgba(190,203,255,.18); border-radius:12px; color:#9aa6c0; font-size:10px; line-height:1.6; }
+.account-switcher-add { margin-top:3px; }
+@media (max-width:600px) {
+  .account-switcher-row { grid-template-columns:38px minmax(0,1fr); align-items:start; }
+  .account-switcher-avatar { width:38px; height:38px; }
+  .account-switcher-actions { grid-column:1 / -1; justify-content:flex-start; padding-left:49px; }
+  .account-switcher-rename { grid-column:1 / -1; }
+}
