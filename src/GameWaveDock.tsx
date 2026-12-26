@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSavedState } from './lib/storage'
+import { TikoraIcon3D } from './TikoraIcon3D'
 import './gamewave.css'
 
 type GameWaveDockProps = {
@@ -142,7 +143,7 @@ export default function GameWaveDock(props: GameWaveDockProps) {
   return (
     <section className={'gamewave-dock gamewave-dock-' + dockPosition + (expanded ? ' is-expanded' : ' is-collapsed') + (savedDockCoordinates ? ' is-custom-position' : '')} style={dockStyle} aria-label="GameWave live gaming controls">
       <div className="gamewave-dock-head" role="toolbar" aria-label="Move GameWave control dock" tabIndex={0} onKeyDown={handleDockKeyDown} onPointerDown={handleDockPointerDown} onPointerMove={handleDockPointerMove} onPointerUp={handleDockPointerUp} onPointerCancel={handleDockPointerCancel}>
-        <div className="gamewave-brand"><span className="gamewave-brand-mark">G</span><span><strong>GAMEWAVE</strong><small>LIVE GAMING CONTROL</small></span></div>
+        <div className="gamewave-brand"><span className="gamewave-brand-mark"><TikoraIcon3D name="gaming" size={30} /></span><span><strong>GAMEWAVE</strong><small>LIVE GAMING CONTROL</small></span></div>
         <div className="gamewave-head-actions">
           <button type="button" className="gamewave-icon-control" onClick={() => { setSavedDockCoordinates(null); setDragCoordinates(null); setDockPosition((value) => value === 'bottom' ? 'right' : value === 'right' ? 'left' : 'bottom') }} title="Move control dock to next edge" aria-label="Move control dock to next edge">⇄</button>
           <button type="button" className="gamewave-icon-control" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse GameWave controls' : 'Expand GameWave controls'}>{expanded ? '−' : '＋'}</button>
@@ -156,12 +157,12 @@ export default function GameWaveDock(props: GameWaveDockProps) {
           <small>The classic arcade and puzzle collection is hosted in the GameWave Game Library.</small>
         </div>
         <div className="gamewave-control-grid">
-          <button type="button" className={props.microphoneMuted ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleMicrophone}><span>♫</span><strong>{props.microphoneMuted ? 'Mic off' : 'Mic on'}</strong></button>
-          <button type="button" className={props.cameraOff ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleCamera}><span>◉</span><strong>{props.cameraOff ? 'Camera off' : 'Camera on'}</strong></button>
-          <button type="button" className={props.shareActive ? 'gamewave-control is-on' : 'gamewave-control'} onClick={props.onToggleShare} disabled={props.shareBusy}><span>{props.shareActive ? '■' : '▣'}</span><strong>{props.shareBusy ? 'Connecting…' : props.shareActive ? 'Stop share' : 'Share screen'}</strong></button>
-          <button type="button" className={props.chatVisible ? 'gamewave-control is-on' : 'gamewave-control is-off'} onClick={props.onToggleChat}><span>▤</span><strong>{props.chatVisible ? 'Hide chat' : 'Show chat'}</strong></button>
-          <button type="button" className="gamewave-control" onClick={props.onOpenGuestLayout}><span>▦</span><strong>Stage layout</strong></button>
-          <button type="button" className="gamewave-control" onClick={props.onOpenGuests}><span>♙＋</span><strong>Manage guests</strong></button>
+          <button type="button" className={props.microphoneMuted ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleMicrophone}><span><TikoraIcon3D name="microphone" size={24} /></span><strong>{props.microphoneMuted ? 'Mic off' : 'Mic on'}</strong></button>
+          <button type="button" className={props.cameraOff ? 'gamewave-control is-off' : 'gamewave-control is-on'} onClick={props.onToggleCamera}><span><TikoraIcon3D name="camera" size={24} /></span><strong>{props.cameraOff ? 'Camera off' : 'Camera on'}</strong></button>
+          <button type="button" className={props.shareActive ? 'gamewave-control is-on' : 'gamewave-control'} onClick={props.onToggleShare} disabled={props.shareBusy}><span><TikoraIcon3D name="share" size={24} /></span><strong>{props.shareBusy ? 'Connecting…' : props.shareActive ? 'Stop share' : 'Share screen'}</strong></button>
+          <button type="button" className={props.chatVisible ? 'gamewave-control is-on' : 'gamewave-control is-off'} onClick={props.onToggleChat}><span><TikoraIcon3D name="chat" size={24} /></span><strong>{props.chatVisible ? 'Hide chat' : 'Show chat'}</strong></button>
+          <button type="button" className="gamewave-control" onClick={props.onOpenGuestLayout}><span><TikoraIcon3D name="more" size={24} /></span><strong>Stage layout</strong></button>
+          <button type="button" className="gamewave-control" onClick={props.onOpenGuests}><span><TikoraIcon3D name="friends" size={24} /></span><strong>Manage guests</strong></button>
         </div>
         <div className="gamewave-dock-section">
           <div className="gamewave-section-heading"><strong>Preferred layout preset</strong><small>Saved on this device</small></div>
