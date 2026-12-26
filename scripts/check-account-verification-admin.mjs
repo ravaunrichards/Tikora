@@ -7,10 +7,12 @@ const migration = read('supabase/migrations/064_Restore_Admin_Search_Verificatio
 const cleanupMigration = read('supabase/migrations/066_Remove_Obsolete_Verification_Search_RPC_Overload.sql')
 const workflowMigration = read('supabase/migrations/065_Repair_Tikora_Admin_Verification_Workflow_Contracts.sql')
 
-// The unfinished verification administration screens are intentionally
-// removed from the Admin Centre. Keep the secure database contracts intact
-// for future completion and existing account-verification flows.
-assert.doesNotMatch(admin, /VerificationAdmin|Verification Accounts|tab === 'verification'/)
+// Verification remains a standalone Admin Centre screen. Only the combined
+// unfinished Verification & LIVE PRO section is retired.
+assert.match(admin, /import VerificationAdmin from '\.\/VerificationAdmin'/)
+assert.match(admin, /id: 'verification', label: 'Verification Accounts'/)
+assert.match(admin, /tab === 'verification' && <VerificationAdmin \/>/)
+assert.doesNotMatch(admin, /Verification & LIVE PRO|Phase8VerificationAdmin/)
 assert.match(migration, /perform public\.require_tikora_admin\(\)/)
 assert.match(migration, /limit v_limit offset v_offset/)
 assert.match(migration, /v_search = ''/)
