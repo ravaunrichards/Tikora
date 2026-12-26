@@ -49,7 +49,7 @@ function detectPlatform(): TikoraDeviceProfile['platform'] {
 }
 
 function detectFormFactor(): TikoraDeviceProfile['formFactor'] {
-  if (safeMatchMedia('(display-mode: television)').matches) return 'tv'
+  if (safeMatchMedia('(display-mode: television)')) return 'tv'
   const width = typeof window === 'undefined' ? 0 : window.innerWidth
   const height = typeof window === 'undefined' ? 0 : window.innerHeight
   const shortSide = Math.min(width, height)
@@ -93,7 +93,7 @@ export function getTikoraDeviceProfile(): TikoraDeviceProfile {
       getDisplayMedia: !!mediaDevicesApi?.getDisplayMedia,
       bluetooth: typeof navigator !== 'undefined' && 'bluetooth' in navigator,
       usb: typeof navigator !== 'undefined' && 'usb' in navigator,
-      nfc: typeof navigator !== 'undefined' && 'NDEFReader' in window,
+      nfc: typeof window !== 'undefined' && 'NDEFReader' in window,
       geolocation: typeof navigator !== 'undefined' && !!navigator.geolocation,
       notifications: typeof window !== 'undefined' && 'Notification' in window,
       serviceWorker: typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
