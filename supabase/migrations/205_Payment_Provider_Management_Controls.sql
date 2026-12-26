@@ -255,14 +255,14 @@ begin
 
   if v_primary is null or (
     v_primary not in ('unselected','custom')
-    and not exists(select 1 from public.payment_provider_activation where provider_id=v_primary)
+    and not exists(select 1 from public.payment_provider_activation where provider_id=v_primary and directory_enabled)
   ) then
     raise exception 'Select a merchant from the directory or choose Custom';
   end if;
 
   if v_backup is null or (
     v_backup not in ('none','custom')
-    and not exists(select 1 from public.payment_provider_activation where provider_id=v_backup)
+    and not exists(select 1 from public.payment_provider_activation where provider_id=v_backup and directory_enabled)
   ) then
     raise exception 'Select a backup merchant from the directory, None or Custom';
   end if;
