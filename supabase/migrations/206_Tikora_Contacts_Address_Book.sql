@@ -20,6 +20,7 @@ create table if not exists public.tikora_contacts (
   addresses jsonb not null default '[]'::jsonb check (jsonb_typeof(addresses) = 'array'),
   important_dates jsonb not null default '[]'::jsonb check (jsonb_typeof(important_dates) = 'array'),
   relationship text,
+  preferred_sim text not null default 'default' check (preferred_sim in ('default','sim1','sim2')),
   notes text not null default '',
   website text,
   custom_fields jsonb not null default '[]'::jsonb check (jsonb_typeof(custom_fields) = 'array'),
