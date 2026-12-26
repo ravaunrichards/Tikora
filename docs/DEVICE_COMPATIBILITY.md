@@ -74,4 +74,4 @@ For each test record: exact model and hardware revision; OS/firmware; browser/ru
 
 ## Current implementation status
 
-This change establishes responsive CSS foundations, runtime capability hints and a compatibility test contract. It does **not** certify every model in the supplied directory. Physical-device lab coverage, native iOS packaging, console/TV vendor integrations, XR integrations and peripheral-specific vendor SDKs require separate implementation and verification.
+This change establishes responsive CSS foundations, runtime capability hints and a compatibility test contract. It does not certify every model in the supplied directory. Physical-device lab coverage, native iOS packaging, console/TV vendor integrations, XR integrations and peripheral-specific vendor SDKs require separate implementation and verification.
