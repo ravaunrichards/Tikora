@@ -45,7 +45,7 @@ export function getSavedTikoraAccount(userId: string): SavedTikoraAccount | null
 
 export function getActiveTikoraAccountId(): string | null {
   if (typeof window === 'undefined') return null
-  return window.localStorage.getItem('tikora:active-account-id')
+  try { return window.localStorage.getItem('tikora:active-account-id') } catch { return null }
 }
 
 export function removeSavedTikoraAccount(userId: string): void {
