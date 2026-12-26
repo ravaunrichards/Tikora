@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, phase13/teams-rangers-streaks-achievements-final]
+    branches: [main, phase13/teams-rangers-streaks-achievements-final, feature/premium-multi-account-switching]
     paths-ignore: ['**/*.md']
   workflow_dispatch:
 
