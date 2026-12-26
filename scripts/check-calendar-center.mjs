@@ -27,6 +27,7 @@ const checks = [
   ['sharing invitations are owner-only and reject blocked accounts', /Only the calendar owner can invite members/.test(migration) && /public\.is_tikora_user_blocked\(p_user_id\)/.test(migration)],
   ['sending an invitation marks the calendar as shared', /set sharing_mode = 'shared', updated_at = now\(\)/.test(migration)],
   ['calendar invitation acceptance rechecks block state', /public\.is_tikora_user_blocked\(v_invited_by\)/.test(migration) && /This calendar invitation is no longer available/.test(migration)],
+  ['calendar owners can remove invited or accepted members through a protected RPC', /remove_tikora_calendar_member/.test(migration) && /Only the calendar owner can remove members/.test(migration) && /status = 'removed'/.test(migration)],
   ['calendar invitations create private Activity Center notifications', /create_tikora_calendar_invitation_notification/.test(migration) && /calendar_invitation/.test(migration) && /user_notifications/.test(migration)],
   ['calendar, membership and event tables are included in Realtime', /tablename = 'tikora_calendars'/.test(migration) && /tablename = 'tikora_calendar_members'/.test(migration) && /tablename = 'tikora_calendar_events'/.test(migration)],
   ['calendar is registered and reachable from More and Personal Tools', /'calendar'/.test(app.slice(app.indexOf('type Screen ='), app.indexOf('type Screen =') + 1400)) && /screen === 'calendar' && <CalendarCenter/.test(app) && /label: 'Calendar'/.test(app) && /Tikora Calendar/.test(app)],
@@ -37,6 +38,8 @@ const checks = [
   ['calendar stores reminder preferences without claiming background push delivery', /reminder_minutes: \[eventDraft\.reminder_minutes\]/.test(component) && /Background push delivery/.test(component)],
   ['calendar supports ICS export', /text\/calendar/.test(component) && /download = selectedCalendar\.name/.test(component) && /BEGIN:VCALENDAR/.test(component)],
   ['shared calendar event visibility is explicit and private by default', /visibility: eventDraft\.visibility/.test(component) && /Private — only you and calendar owner/.test(component) && /Calendar members/.test(component)],
+  ['calendar owner can manage shared member permissions and revoke access', /remove_tikora_calendar_member/.test(component) && /removeCalendarMember/.test(component) && /Members and invitations/.test(component)],
+  ['read-only calendar members cannot edit events from the interface', /const canEdit =/.test(component) && /disabled=\{!canEdit\}/.test(component) && /canEdit\) openEditEvent/.test(component)],
   ['generated Supabase types include all calendar tables and invite RPCs', /tikora_calendars: \{/.test(types) && /tikora_calendar_members: \{/.test(types) && /tikora_calendar_events: \{/.test(types) && /invite_tikora_calendar_member: \{/.test(types) && /respond_tikora_calendar_invitation: \{/.test(types)],
   ['migration 208 is the next sequential manifest entry', entry?.sequence === 208 && manifest.entries.at(-1)?.file === entry.file && manifest.entries.length === 208],
 ]
