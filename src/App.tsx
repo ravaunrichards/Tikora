@@ -8486,6 +8486,7 @@ function App() {
               )}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
+                <button type="button" className="room-control room-control-recharge" onClick={openRechargeMini} aria-label="Recharge Tikora coins"><span><TikoraIcon3D name="coin" size={21} /></span><small>Recharge</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
                   ? <button className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareBusy ? 'Starting…' : screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>
                   : activeRoom.mode === 'Camera' && activeRoom.canPublish
