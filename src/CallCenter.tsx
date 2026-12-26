@@ -545,7 +545,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [calls, session?.user.id])
 
   useEffect(() => {
-    if (!announceCallerNames || !incomingCall || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    if (!announceCallerNames || !incomingCall || typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return
     if (announcedCallIdRef.current === incomingCall.id) return
     const callerName = names[incomingCall.caller_id] ?? (incomingCall.caller_id === peerId ? peerName : '')
     if (!callerName || callerName === 'Tikora creator') return
