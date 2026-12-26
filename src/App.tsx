@@ -75,9 +75,9 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama'
 const registeredScreens: readonly Screen[] = [
-  'admin', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
+  'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
   'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama',
@@ -7273,6 +7273,7 @@ function App() {
             <section className="account-tool-group">
               <div className="eyebrow">PERSONAL TOOLS</div>
               <h2>Manage your activity and profile</h2>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('profile-layout-studio')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Profile Layout Studio</strong><small>Preview and customize your profile design before applying it.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('activity-center')}><span><TikoraIcon3D name="notifications" size={24} /></span><span><strong>Activity Center</strong><small>Notifications, invitations and account activity.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('offline-videos')}><span><TikoraIcon3D name="video" size={24} /></span><span><strong>Offline Videos</strong><small>Save videos to this device for offline playback.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('qr-code')}><span><TikoraIcon3D name="qr" size={24} /></span><span><strong>Your QR Code</strong><small>Share a scannable link to your Tikora profile.</small></span><i>→</i></button>
@@ -7726,8 +7727,8 @@ function App() {
       profileTab === 'Liked' ? ownLikedPosts :
       []
     return (
-      <div className={'page-stack profile-page profile-layout-' + previewProfileLayout}>
-        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions"><button className="button button-outline" onClick={() => void shareOwnProfile()}>Share profile ↗</button><button className="button button-soft" onClick={() => setScreen('faq')}>Help & FAQs</button>{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
+      <div className={'page-stack profile-page profile-layout-' + profileLayout}>
+        <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions"><button className="button button-outline" onClick={() => void shareOwnProfile()}>Share profile ↗</button><button className="button button-soft" onClick={() => setScreen('faq')}>Help & FAQs</button>{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setScreen('profile-layout-studio')}>Profile Layout Studio</button><button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
         {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={saveProfileEdits}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
           <div className="profile-edit-avatar-row">
@@ -7745,7 +7746,6 @@ function App() {
           <select id="profile-theme" className="text-field" value={profileTheme} onChange={(event) => setProfileTheme(event.target.value as typeof profileTheme)}><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="midnight">Midnight</option><option value="forest">Forest</option></select>
           <label className="field-label" htmlFor="profile-wallpaper">Profile wallpaper</label>
           <select id="profile-wallpaper" className="text-field" value={profileWallpaper} onChange={(event) => setProfileWallpaper(event.target.value as typeof profileWallpaper)}><option value="aurora">Aurora</option><option value="coast">Coast</option><option value="gradient">Gradient</option><option value="minimal">Minimal</option></select>
-          <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} />
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
           <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
           <label className="field-label" htmlFor="profile-bio">Bio</label><textarea id="profile-bio" className="text-area" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={160} rows={3} />
@@ -8123,6 +8123,7 @@ function App() {
             <>
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} />}
+          {screen === 'profile-layout-studio' && <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} onClose={() => setScreen('profile')} profileName={profileDisplayName || 'Your Name'} username={profileUsername || 'yourusername'} bio={profileBio} avatarUrl={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} coverUrl={selectedProfileCoverUrl || profileCoverUrl} /> }
           {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />}
           {screen === 'gamewave' && <TikoraGameWaveFeature
             onClose={() => setScreen('home')}
