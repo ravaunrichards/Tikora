@@ -58,6 +58,7 @@ import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import MessagesComposer from './MessagesComposer'
 import CallCenter from './CallCenter'
+import PhoneCenter from './PhoneCenter'
 import ContactsCenter from './ContactsCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
 import MediaPublishingStudio from './MediaPublishingStudio'
@@ -77,12 +78,12 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'contacts'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'contacts' | 'phone'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'contacts',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'contacts', 'phone',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -7230,6 +7231,7 @@ function App() {
     const featureItems = [
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
       ...navigation.filter((item) => item.id !== 'more'),
+      { id: 'phone' as Screen, icon: 'phone', label: 'Phone' },
       { id: 'contacts' as Screen, icon: 'profile', label: 'Contacts' },
       { id: 'wallpaper' as Screen, icon: 'sparkles', label: 'Wallpaper & Home Screen' },
     ]
@@ -7279,6 +7281,7 @@ function App() {
             <section className="account-tool-group">
               <div className="eyebrow">PERSONAL TOOLS</div>
               <h2>Manage your activity and profile</h2>
+              <button type="button" className="account-tool-entry" onClick={() => setScreen('phone')}><span><TikoraIcon3D name="phone" size={24} /></span><span><strong>TIKORA Phone</strong><small>Use the dial pad and hand telephone calls to your device's SIM dialer.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('contacts')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Tikora Contacts</strong><small>Save contacts, create groups, import a CSV address book and manage contact privacy.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('profile-layout-studio')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Profile Layout Studio</strong><small>Preview and customize your profile design before applying it.</small></span><i>→</i></button>
               <button type="button" className="account-tool-entry" onClick={() => setScreen('activity-center')}><span><TikoraIcon3D name="notifications" size={24} /></span><span><strong>Activity Center</strong><small>Notifications, invitations and account activity.</small></span><i>→</i></button>
@@ -8098,7 +8101,7 @@ function App() {
                   </button>
                 </>
               )}
-              <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
+              <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
                 {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
                 {item.id === 'inbox' && <i className="nav-unread" />}
               </button>
@@ -8161,6 +8164,7 @@ function App() {
           {screen === 'offline-videos' && renderOfflineVideos()}
           {screen === 'qr-code' && renderYourQrCode()}
           {screen === 'contacts' && <><PageHeading eyebrow="TIKORA PHONE · ADDRESS BOOK" title="Contacts" subtitle="Your private address book, groups and contact preferences." /><ContactsCenter session={session} onNotify={notify} /></>}
+          {screen === 'phone' && <PhoneCenter session={session} onOpenContacts={() => setScreen('contacts')} onNotify={notify} />}
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
@@ -8196,7 +8200,7 @@ function App() {
         mutedPeerIds={Object.entries(chatPreferences).filter(([, preferences]) => preferences.mutedCalls).map(([id]) => id)}
         callRequest={callRequest}
         onCallRequestHandled={(requestId) => setCallRequest((current) => current?.id === requestId ? null : current)}
-        showControls={screen === 'inbox'}
+        showControls={screen === 'inbox' || screen === 'phone'}
       />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
@@ -8217,7 +8221,7 @@ function App() {
         <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={openOwnProfile} aria-current={screen === 'profile' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="profile" size={23} /></span><small>Profile</small>
         </button>
-        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
+        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
           <small>More</small>
         </button>
       </nav>
