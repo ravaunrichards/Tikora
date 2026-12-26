@@ -272,6 +272,9 @@ jobs:
       - name: Validate secure group calling and participant lifecycle
         run: npm run check:group-calls
 
+      - name: Validate private and shared Tikora Calendar
+        run: npm run check:calendar
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
