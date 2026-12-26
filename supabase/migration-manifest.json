@@ -1270,6 +1270,12 @@
       "version": "20261226233000",
       "file": "207_Tikora_Group_Calls.sql",
       "gitBlobSha1": "c87226ad8779f926a744fe609382c51df5076925"
+    },
+    {
+      "sequence": 208,
+      "version": "20261227000500",
+      "file": "208_Tikora_Calendar_And_Shared_Calendars.sql",
+      "gitBlobSha1": "31e632b5695b7dfe2558c0e7bfd0ebe5ca94e307"
     }
   ]
 }
