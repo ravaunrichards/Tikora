@@ -38,7 +38,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $respond_tikora_call$
 declare
   v_status text;
 begin
@@ -63,7 +63,7 @@ begin
   end if;
   return v_status;
 end;
-$;
+$respond_tikora_call$;
 
 revoke all on function public.respond_tikora_call(uuid, text) from public, anon;
 grant execute on function public.respond_tikora_call(uuid, text) to authenticated;
@@ -163,7 +163,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $start_tikora_call$
 declare
   v_caller_id uuid := auth.uid();
   v_call_id uuid;
@@ -217,7 +217,7 @@ begin
   returning id into v_call_id;
   return v_call_id;
 end;
-$;
+$start_tikora_call$;
 
 revoke all on function public.start_tikora_call(uuid, text) from public, anon;
 grant execute on function public.start_tikora_call(uuid, text) to authenticated;
