@@ -72,6 +72,30 @@ const localDateTimeInput = (date: Date) => {
   const pad = (value: number) => String(value).padStart(2, '0')
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes())
 }
+const dateTimeInputInZone = (date: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date)
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return values.year + '-' + values.month + '-' + values.day + 'T' + values.hour + ':' + values.minute
+}
+const dateTimeInputToUtc = (value: string, timeZone: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value)
+  if (!match) throw new Error('Enter a valid date and time.')
+  const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]))
+  let timestamp = target
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(timestamp))
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+    const projected = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute))
+    timestamp += target - projected
+  }
+  return new Date(timestamp)
+}
 const dateInput = (date: Date) => {
   const pad = (value: number) => String(value).padStart(2, '0')
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
@@ -116,8 +140,8 @@ const makeEmptyDraft = (calendar?: CalendarRow): EventDraft => {
     title: '',
     description: '',
     location: '',
-    starts_at: localDateTimeInput(start),
-    ends_at: localDateTimeInput(end),
+    starts_at: dateTimeInputInZone(start, calendar?.timezone_name || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
+    ends_at: dateTimeInputInZone(end, calendar?.timezone_name || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
     is_all_day: false,
     visibility: calendar?.sharing_mode === 'shared' ? 'calendar_members' : 'private',
     category: 'personal',
@@ -129,6 +153,7 @@ const makeEmptyDraft = (calendar?: CalendarRow): EventDraft => {
 }
 const escapeIcs = (value: string) => value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')
 const makeIcsDate = (value: string) => new Date(value).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+const makeIcsDay = (value: string, timeZone: string) => dateKeyInZone(new Date(value), timeZone).replace(/-/g, '')
 const expandEvents = (events: CalendarEventRow[], rangeStart: Date, rangeEnd: Date) => {
   const result: Array<CalendarEventRow & { occurrence_id: string; occurrence_start: string; occurrence_end: string }> = []
   for (const event of events) {
@@ -140,6 +165,20 @@ const expandEvents = (events: CalendarEventRow[], rangeStart: Date, rangeEnd: Da
       continue
     }
     let occurrence = new Date(baseStart)
+    const interval = event.recurrence_interval || 1
+    if (occurrence < rangeStart) {
+      const dayDelta = Math.max(0, Math.floor((rangeStart.getTime() - occurrence.getTime()) / 86400000))
+      const monthDelta = Math.max(0, (rangeStart.getFullYear() - occurrence.getFullYear()) * 12 + rangeStart.getMonth() - occurrence.getMonth())
+      const yearDelta = Math.max(0, rangeStart.getFullYear() - occurrence.getFullYear())
+      const jumps = event.recurrence_frequency === 'daily'
+        ? Math.max(0, Math.floor(dayDelta / interval) - 1)
+        : event.recurrence_frequency === 'weekly'
+          ? Math.max(0, Math.floor(dayDelta / (7 * interval)) - 1)
+          : event.recurrence_frequency === 'monthly'
+            ? Math.max(0, Math.floor(monthDelta / interval) - 1)
+            : Math.max(0, Math.floor(yearDelta / interval) - 1)
+      for (let jump = 0; jump < jumps; jump += 1) occurrence = addRecurrence(occurrence, event.recurrence_frequency, interval)
+    }
     let count = 0
     while (occurrence < rangeEnd && count < 1000) {
       if (event.recurrence_until && dateInput(occurrence) > event.recurrence_until) break
@@ -152,7 +191,7 @@ const expandEvents = (events: CalendarEventRow[], rangeStart: Date, rangeEnd: Da
           occurrence_end: end.toISOString(),
         })
       }
-      occurrence = addRecurrence(occurrence, event.recurrence_frequency, event.recurrence_interval || 1)
+      occurrence = addRecurrence(occurrence, event.recurrence_frequency, interval)
       count += 1
     }
   }
@@ -316,8 +355,8 @@ export default function CalendarCenter({
       const start = new Date(date)
       start.setHours(9, 0, 0, 0)
       const end = new Date(start.getTime() + 3600000)
-      draft.starts_at = localDateTimeInput(start)
-      draft.ends_at = localDateTimeInput(end)
+      draft.starts_at = dateTimeInputInZone(start, selectedCalendar.timezone_name)
+      draft.ends_at = dateTimeInputInZone(end, selectedCalendar.timezone_name)
     }
     setEditingEvent(null)
     setEventDraft(draft)
@@ -333,8 +372,8 @@ export default function CalendarCenter({
       title: event.title,
       description: event.description,
       location: event.location,
-      starts_at: localDateTimeInput(start),
-      ends_at: localDateTimeInput(end),
+      starts_at: dateTimeInputInZone(start, event.timezone_name),
+      ends_at: dateTimeInputInZone(end, event.timezone_name),
       is_all_day: event.is_all_day,
       visibility: event.visibility,
       category: event.category,
@@ -350,6 +389,12 @@ export default function CalendarCenter({
   const saveCalendar = async (event: FormEvent) => {
     event.preventDefault()
     if (!db || !session || busy || !calendarName.trim()) return
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: calendarTimezone.trim() || 'UTC' })
+    } catch {
+      setError('Enter a valid time zone such as America/Jamaica or America/New_York.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -381,8 +426,15 @@ export default function CalendarCenter({
       setError('Enter an event title.')
       return
     }
-    const startsAt = new Date(eventDraft.starts_at)
-    const endsAt = new Date(eventDraft.ends_at)
+    let startsAt: Date
+    let endsAt: Date
+    try {
+      startsAt = dateTimeInputToUtc(eventDraft.starts_at, selectedCalendar.timezone_name)
+      endsAt = dateTimeInputToUtc(eventDraft.ends_at, selectedCalendar.timezone_name)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Choose a valid date and time.')
+      return
+    }
     if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
       setError('Choose a valid event end time after its start time.')
       return
@@ -424,7 +476,7 @@ export default function CalendarCenter({
   }
 
   const deleteEvent = async (event: CalendarEventRow) => {
-    if (!db || !busy === false) return
+    if (!db || busy) return
     if (!window.confirm('Delete ' + event.title + '?')) return
     setBusy(true)
     setError('')
@@ -491,11 +543,12 @@ export default function CalendarCenter({
         'BEGIN:VEVENT',
         'UID:' + event.id + '@tikora',
         'DTSTAMP:' + makeIcsDate(event.created_at),
-        'DTSTART:' + makeIcsDate(event.starts_at),
-        'DTEND:' + makeIcsDate(event.ends_at),
+        (event.is_all_day ? 'DTSTART;VALUE=DATE:' + makeIcsDay(event.starts_at, event.timezone_name) : 'DTSTART:' + makeIcsDate(event.starts_at)),
+        (event.is_all_day ? 'DTEND;VALUE=DATE:' + makeIcsDay(event.ends_at, event.timezone_name) : 'DTEND:' + makeIcsDate(event.ends_at)),
         'SUMMARY:' + escapeIcs(event.title),
         'DESCRIPTION:' + escapeIcs(event.description),
         'LOCATION:' + escapeIcs(event.location),
+        ...(event.recurrence_frequency ? ['RRULE:FREQ=' + event.recurrence_frequency.toUpperCase() + ';INTERVAL=' + event.recurrence_interval + (event.recurrence_until ? ';UNTIL=' + makeIcsDate(new Date(event.recurrence_until + 'T23:59:59Z').toISOString()) : '')] : []),
         'END:VEVENT',
       ]),
       'END:VCALENDAR',
@@ -655,6 +708,7 @@ export default function CalendarCenter({
           <div className="calendar-form-two"><label>Repeat<select value={eventDraft.recurrence_frequency} onChange={(event) => setEventDraft((current) => ({ ...current, recurrence_frequency: event.target.value as EventDraft['recurrence_frequency'] }))}><option value="">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label><label>Every<input type="number" min={1} max={12} value={eventDraft.recurrence_interval} onChange={(event) => setEventDraft((current) => ({ ...current, recurrence_interval: Number(event.target.value) || 1 }))} /></label></div>
           {eventDraft.recurrence_frequency && <label>Repeat until<input type="date" value={eventDraft.recurrence_until} onChange={(event) => setEventDraft((current) => ({ ...current, recurrence_until: event.target.value }))} /></label>}
           <div className="calendar-form-two"><label>Reminder<select value={eventDraft.reminder_minutes} onChange={(event) => setEventDraft((current) => ({ ...current, reminder_minutes: Number(event.target.value) }))}><option value={0}>At event time</option><option value={5}>5 minutes before</option><option value={10}>10 minutes before</option><option value={15}>15 minutes before</option><option value={30}>30 minutes before</option><option value={60}>1 hour before</option><option value={1440}>1 day before</option></select></label><label>Time zone<input value={selectedCalendar.timezone_name} readOnly /></label></div>
+          <p className="calendar-reminder-note">Reminder timing is saved with this event. Background push delivery and system-calendar sync are separate integrations.</p>
           {error && <div className="calendar-error" role="alert">{error}</div>}
           <footer><button type="button" className="button button-soft" onClick={() => setEventEditorOpen(false)}>Cancel</button>{editingEvent && <button type="button" className="button button-soft danger" onClick={() => void deleteEvent(editingEvent)}>Delete</button>}<button type="submit" className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingEvent ? 'Save changes' : 'Create event'}</button></footer>
         </form>
