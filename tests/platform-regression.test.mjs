@@ -35,9 +35,10 @@ test('LiveKit publisher tokens require an authenticated, active room member', ()
   assert.match(source, /\.maybeSingle\(\)/);
   assert.match(source, /const hostMayInitialize = room\.status === 'scheduled' && isHost && body\.canPublish === true/);
   assert.match(source, /if \(room\.status !== 'live' && !hostMayInitialize\)/);
-  assert.match(source, /publishAuthorized = isHost \|\| isCohost \|\| isGuest/);
-  assert.match(source, /body\.canPublish === true && !publishAuthorized/);
-  assert.match(source, /canPublish: body\.canPublish === true && publishAuthorized/);
+  assert.match(source, /resolveGameWaveAccess\(\{ isHost, isCohost, isAcceptedGuest: isGuest \}\)/);
+  assert.match(source, /body\.canPublish === true && !gameWaveAccess\.canPublishLiveMedia/);
+  assert.match(source, /canPublish: body\.canPublish === true && gameWaveAccess\.canPublishLiveMedia/);
+  assert.match(read('supabase/functions/_shared/gamewave-access.mjs'), /canPublishLiveMedia: role !== 'viewer'/);
   assert.match(source, /livekitAdmin\.listRooms\(\)/);
 });
 
