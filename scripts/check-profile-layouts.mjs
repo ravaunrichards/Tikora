@@ -19,4 +19,5 @@ assert.match(layoutCss, /\.profile-layout-current-preview\s*\{\s*grid-template-c
 assert.match(layoutCss, /\.profile-layout-gallery\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/, 'Profile Layout Studio cards must stack on narrow screens')
 assert.match(app, /renderPublicCreatorProfile\(\)/, 'Public creator profile route must remain present')
 assert.equal(packageJson.scripts['check:profile-layouts'], 'node scripts/check-profile-layouts.mjs', 'Profile layout regression check must be registered')
-console.log('Verified responsive public/own profile layouts, visible statistics and tabs, long-name wrapping, and mobile Profile Layout Studio reflow.')
+assert.match(appCss, /\.profile-page \.profile-stats span[\s\S]{0,220}overflow-wrap:\s*anywhere/, 'Narrow metric labels must wrap without clipping')
+console.log('Verified five horizontal profile metrics, responsive label wrapping, visible tabs, long-name wrapping, and mobile Profile Layout Studio reflow.')
