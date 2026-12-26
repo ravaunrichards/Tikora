@@ -3089,7 +3089,9 @@ export type Database = {
           caller_id: string
           created_at: string
           ended_at: string | null
+          ended_by: string | null
           id: string
+          response_message: string | null
           room_name: string
           status: string
         }
@@ -3101,7 +3103,9 @@ export type Database = {
           caller_id: string
           created_at?: string
           ended_at?: string | null
+          ended_by?: string | null
           id?: string
+          response_message?: string | null
           room_name?: string
           status?: string
         }
@@ -3112,7 +3116,9 @@ export type Database = {
           caller_id?: string
           created_at?: string
           ended_at?: string | null
+          ended_by?: string | null
           id?: string
+          response_message?: string | null
           room_name?: string
           status?: string
         }
@@ -3130,6 +3136,299 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calls_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_group_calls: {
+        Row: {
+          call_type: string
+          created_at: string
+          ended_at: string | null
+          ended_by: string | null
+          host_id: string
+          id: string
+          max_participants: number
+          room_name: string
+          started_at: string | null
+          status: string
+          title: string | null
+        }
+        Insert: {
+          call_type: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id: string
+          id?: string
+          max_participants?: number
+          room_name?: string
+          started_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Update: {
+          call_type?: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id?: string
+          id?: string
+          max_participants?: number
+          room_name?: string
+          started_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_group_calls_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_calls_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_group_call_participants: {
+        Row: {
+          call_id: string
+          created_at: string
+          id: string
+          invited_by: string | null
+          joined_at: string | null
+          left_at: string | null
+          participant_role: string
+          responded_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          call_id: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          left_at?: string | null
+          participant_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          call_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          left_at?: string | null
+          participant_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_group_call_participants_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_group_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_call_participants_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_call_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contacts: {
+        Row: {
+          additional_emails: Json
+          additional_phones: Json
+          addresses: Json
+          avatar_url: string | null
+          company: string | null
+          created_at: string
+          custom_fields: Json
+          deleted_at: string | null
+          display_name: string
+          email: string | null
+          field_visibility: Json
+          id: string
+          important_dates: Json
+          is_favorite: boolean
+          job_title: string | null
+          last_synced_at: string | null
+          normalized_email: string | null
+          normalized_phone: string | null
+          notes: string
+          owner_id: string
+          phone_number: string | null
+          preferred_sim: string
+          relationship: string | null
+          source: string
+          source_contact_id: string | null
+          source_device_id: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          additional_emails?: Json
+          additional_phones?: Json
+          addresses?: Json
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          custom_fields?: Json
+          deleted_at?: string | null
+          display_name: string
+          email?: string | null
+          field_visibility?: Json
+          id?: string
+          important_dates?: Json
+          is_favorite?: boolean
+          job_title?: string | null
+          last_synced_at?: string | null
+          notes?: string
+          owner_id: string
+          phone_number?: string | null
+          preferred_sim?: string
+          relationship?: string | null
+          source?: string
+          source_contact_id?: string | null
+          source_device_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          additional_emails?: Json
+          additional_phones?: Json
+          addresses?: Json
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          custom_fields?: Json
+          deleted_at?: string | null
+          display_name?: string
+          email?: string | null
+          field_visibility?: Json
+          id?: string
+          important_dates?: Json
+          is_favorite?: boolean
+          job_title?: string | null
+          last_synced_at?: string | null
+          notes?: string
+          owner_id?: string
+          phone_number?: string | null
+          preferred_sim?: string
+          relationship?: string | null
+          source?: string
+          source_contact_id?: string | null
+          source_device_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contacts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contact_groups: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contact_groups_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contact_group_members: {
+        Row: {
+          contact_id: string
+          created_at: string
+          group_id: string
+          owner_id: string
+        }
+        Insert: {
+          contact_id: string
+          created_at?: string
+          group_id: string
+          owner_id: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          group_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contact_group_members_contact_fk"
+            columns: ["owner_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_contacts"
+            referencedColumns: ["owner_id", "id"]
+          },
+          {
+            foreignKeyName: "tikora_contact_group_members_group_fk"
+            columns: ["owner_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_contact_groups"
+            referencedColumns: ["owner_id", "id"]
           },
         ]
       }
@@ -4733,6 +5032,14 @@ export type Database = {
         Args: { p_action: string; p_call_id: string }
         Returns: string
       }
+      respond_tikora_call_with_message: {
+        Args: { p_action: string; p_call_id: string; p_decline_message?: string | null }
+        Returns: string
+      }
+      expire_tikora_call: {
+        Args: { p_call_id: string }
+        Returns: boolean
+      }
       respond_to_tikora_cohost_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string }
         Returns: Json
@@ -4882,6 +5189,22 @@ export type Database = {
           p_regional_rankings_opt_in?: boolean
         }
         Returns: Json
+      }
+      start_tikora_group_call: {
+        Args: { p_call_type?: string; p_invited_user_ids: string[]; p_title?: string | null }
+        Returns: string
+      }
+      invite_tikora_group_call_participants: {
+        Args: { p_call_id: string; p_invited_user_ids: string[] }
+        Returns: number
+      }
+      respond_tikora_group_call: {
+        Args: { p_action: string; p_call_id: string }
+        Returns: string
+      }
+      end_tikora_group_call: {
+        Args: { p_call_id: string }
+        Returns: boolean
       }
       start_tikora_call: {
         Args: { p_call_type?: string; p_callee_id: string }

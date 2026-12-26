@@ -1252,6 +1252,24 @@
       "version": "20261226162529",
       "file": "204_GameWave_Force_RLS.sql",
       "gitBlobSha1": "ab894447e843c00b07f635deb834a79967c7c036"
+    },
+    {
+      "sequence": 205,
+      "version": "20261226210000",
+      "file": "205_Direct_Call_History_And_Decline_Responses.sql",
+      "gitBlobSha1": "1ef018fdb0fead3d479312c1ed098744c9941ced"
+    },
+    {
+      "sequence": 206,
+      "version": "20261226223000",
+      "file": "206_Tikora_Contacts_Address_Book.sql",
+      "gitBlobSha1": "e1728e423cfc992649fd6e828226cc78ccef80fb"
+    },
+    {
+      "sequence": 207,
+      "version": "20261226233000",
+      "file": "207_Tikora_Group_Calls.sql",
+      "gitBlobSha1": "5a705cd333bb3426612f2bae82c739db84cac921"
     }
   ]
 }

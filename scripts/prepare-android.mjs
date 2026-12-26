@@ -18,9 +18,14 @@ const permissions = [
   'android.permission.RECORD_AUDIO',
   'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.POST_NOTIFICATIONS',
+  'android.permission.BLUETOOTH_CONNECT',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
 ]
+const legacyBluetoothPermissions = [
+  '    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+  '    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+].filter((line) => !manifest.includes(line.split('android:name="')[1].split('"')[0]))
 const applicationIndex = manifest.indexOf('<application')
 if (applicationIndex < 0) {
   throw new Error('AndroidManifest.xml does not contain an application element.')
@@ -32,7 +37,7 @@ const optionalFeatures = [
   '    <uses-feature android:name="android.hardware.camera.any" android:required="false" />',
   '    <uses-feature android:name="android.hardware.microphone" android:required="false" />',
 ].filter((line) => !manifest.includes(line.split('"')[1]))
-const manifestInsert = [...permissionLines, ...optionalFeatures].join('\n')
+const manifestInsert = [...permissionLines, ...legacyBluetoothPermissions, ...optionalFeatures].join('\n')
 if (manifestInsert) {
   manifest = manifest.slice(0, applicationIndex) + manifestInsert + '\n\n' + manifest.slice(applicationIndex)
 }
@@ -48,6 +53,11 @@ const nativePluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 
 await mkdir(path.dirname(nativePluginTarget), { recursive: true })
 await copyFile(nativePluginSource, nativePluginTarget)
 
+const callAudioPluginSource = path.resolve('android-native', 'TikoraCallAudioPlugin.kt')
+const callAudioPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraCallAudioPlugin.kt')
+await mkdir(path.dirname(callAudioPluginTarget), { recursive: true })
+await copyFile(callAudioPluginSource, callAudioPluginTarget)
+
 const mainActivityPath = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'MainActivity.java')
 let mainActivity = await readFile(mainActivityPath, 'utf8')
 const pluginRegistration = '        registerPlugin(GameWaveCapturePlugin.class);'
@@ -55,6 +65,13 @@ if (!mainActivity.includes('registerPlugin(GameWaveCapturePlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found.')
   mainActivity = mainActivity.replace(activityOnCreate, `${pluginRegistration}\n${activityOnCreate}`)
+  await writeFile(mainActivityPath, mainActivity, 'utf8')
+}
+
+if (!mainActivity.includes('registerPlugin(TikoraCallAudioPlugin.class)')) {
+  const activityOnCreate = '        super.onCreate(savedInstanceState);'
+  if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for call audio registration.')
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraCallAudioPlugin.class);\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
