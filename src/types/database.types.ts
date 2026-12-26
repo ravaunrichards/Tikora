@@ -2905,6 +2905,7 @@ export type Database = {
           display_name: string
           gifter_xp: number
           id: string
+          profile_layout: string
           profile_theme: string
           profile_wallpaper: string
           updated_at: string
@@ -2922,6 +2923,7 @@ export type Database = {
           display_name?: string
           gifter_xp?: number
           id: string
+          profile_layout?: string
           profile_theme?: string
           profile_wallpaper?: string
           updated_at?: string
@@ -2938,6 +2940,7 @@ export type Database = {
           display_name?: string
           gifter_xp?: number
           id?: string
+          profile_layout?: string
           profile_theme?: string
           profile_wallpaper?: string
           updated_at?: string

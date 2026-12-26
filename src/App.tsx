@@ -3,6 +3,8 @@ import TikoraLiveVideoStage from './TikoraLiveVideoStage'
 import GameWaveDock from './GameWaveDock'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
+import ProfileLayoutStudio from './ProfileLayoutStudio'
+import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -64,6 +66,7 @@ import TikoraGameWaveFeature from './TikoraGameWaveFeature'
 import ShortDrama from './ShortDrama'
 import TikoraAcademyFeature from './TikoraAcademyFeature'
 import './public-profile.css'
+import './profile-layouts.css'
 import './feature-fullscreen.css'
 import './messages-premium.css'
 import './live-viewer-moderation.css'
@@ -126,7 +129,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; profileLayout: ProfileLayoutId; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -1457,6 +1460,9 @@ function App() {
   const [profileCoverPath, setProfileCoverPath] = useState('')
   const [profileTheme, setProfileTheme] = useState<'ocean' | 'sunset' | 'midnight' | 'forest'>('ocean')
   const [profileWallpaper, setProfileWallpaper] = useState<'aurora' | 'coast' | 'gradient' | 'minimal'>('aurora')
+  const [profileLayout, setProfileLayout] = useSavedState<ProfileLayoutId>('tikora.profile.layout', DEFAULT_PROFILE_LAYOUT)
+  const [previewProfileLayout, setPreviewProfileLayout] = useState<ProfileLayoutId>(DEFAULT_PROFILE_LAYOUT)
+  const [profileLayoutSaving, setProfileLayoutSaving] = useState(false)
   const [notifications, setNotifications] = useState<NotificationItem[]>(demoMode ? studioNotificationSeed : [])
 
   const [cohostTab, setCohostTab] = useState<'Friends' | 'Quick invites' | 'People you may know' | 'Suggested'>('Friends')
@@ -1689,6 +1695,8 @@ function App() {
     setSelectedProfileCoverUrl('')
     setProfileTheme('ocean')
     setProfileWallpaper('aurora')
+    setProfileLayout(DEFAULT_PROFILE_LAYOUT)
+    setPreviewProfileLayout(DEFAULT_PROFILE_LAYOUT)
     setProfileCounts({ followers: null, following: null, likes: null, posts: null })
     setGiftCatalog([])
     setGifterXp(0)
@@ -2975,7 +2983,7 @@ function App() {
     async function loadWalletAndProgress() {
       const [{ data: wallet, error: walletError }, { data: profile, error: profileError }, { data: progress, error: progressError }, { data: followRows, error: followsError }, { data: followerRows, error: followersError }, { data: blockedRows, error: blockedError }] = await Promise.all([
         apiClient.from('wallets').select('coins').eq('user_id', userSession.user.id).maybeSingle(),
-        apiClient.from('profiles').select('username, display_name, bio, avatar_url, avatar_path, cover_url, cover_path, profile_theme, profile_wallpaper').eq('id', userSession.user.id).maybeSingle(),
+        apiClient.from('profiles').select('username, display_name, bio, avatar_url, avatar_path, cover_url, cover_path, profile_theme, profile_wallpaper, profile_layout').eq('id', userSession.user.id).maybeSingle(),
         apiClient.from('gifter_progress').select('xp').eq('user_id', userSession.user.id).maybeSingle(),
         apiClient.from('follows').select('followed_id').eq('follower_id', userSession.user.id),
         apiClient.from('follows').select('follower_id').eq('followed_id', userSession.user.id),
@@ -3009,6 +3017,9 @@ function App() {
         }
         setProfileTheme((profile.profile_theme ?? 'ocean') as 'ocean' | 'sunset' | 'midnight' | 'forest')
         setProfileWallpaper((profile.profile_wallpaper ?? 'aurora') as 'aurora' | 'coast' | 'gradient' | 'minimal')
+        const savedLayout = isProfileLayoutId(profile.profile_layout) ? profile.profile_layout : DEFAULT_PROFILE_LAYOUT
+        setProfileLayout(savedLayout)
+        setPreviewProfileLayout(savedLayout)
       }
       if (followsError) notify('Following list could not be loaded: ' + followsError.message)
       else setFollowedCreators((followRows ?? []).map((row: { followed_id: string }) => row.followed_id))
@@ -3702,6 +3713,7 @@ function App() {
         coverUrl: creator.coverUrl ?? '',
         profileTheme: 'ocean',
         profileWallpaper: 'aurora',
+        profileLayout: DEFAULT_PROFILE_LAYOUT,
         verified: Boolean(creator.verified),
         livePro: false,
         isAdmin: false,
@@ -3740,7 +3752,7 @@ function App() {
 
     try {
       const profileQuery = client.from('profiles')
-        .select('id, username, display_name, bio, avatar_url, avatar_path, cover_url, cover_path, profile_theme, profile_wallpaper')
+        .select('id, username, display_name, bio, avatar_url, avatar_path, cover_url, cover_path, profile_theme, profile_wallpaper, profile_layout')
       const { data: profile, error: profileError } = byUsername
         ? await profileQuery.eq('username', normalizedIdentifier).maybeSingle()
         : await profileQuery.eq('id', normalizedIdentifier).maybeSingle()
@@ -3819,6 +3831,7 @@ function App() {
         coverUrl,
         profileTheme: (profile.profile_theme ?? 'ocean') as PublicCreatorProfile['profileTheme'],
         profileWallpaper: (profile.profile_wallpaper ?? 'aurora') as PublicCreatorProfile['profileWallpaper'],
+        profileLayout: isProfileLayoutId(profile.profile_layout) ? profile.profile_layout : DEFAULT_PROFILE_LAYOUT,
         verified: Boolean(verificationResult.data),
         verificationCategories: verificationBadgesResult.error ? [] : (verificationBadgesResult.data || []).map((badge) => badge.category),
         livePro: Boolean(liveProResult.data),
@@ -6264,6 +6277,36 @@ function App() {
     }
   }
 
+  async function saveProfileLayout() {
+    if (profileLayoutSaving) return
+    const nextLayout = previewProfileLayout
+    if (!supabase || !session) {
+      if (demoMode) {
+        setProfileLayout(nextLayout)
+        notify('Demo profile layout saved on this device.')
+        return
+      }
+      openAuth('Sign in')
+      return
+    }
+    setProfileLayoutSaving(true)
+    try {
+      const { data, error } = await supabase.from('profiles')
+        .update({ profile_layout: nextLayout, updated_at: new Date().toISOString() })
+        .eq('id', session.user.id)
+        .select('id')
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) throw new Error('Tikora could not confirm that your profile layout was saved.')
+      setProfileLayout(nextLayout)
+      notify('Your profile layout has been saved to your Tikora account.')
+    } catch (error) {
+      notify('Profile layout could not be saved: ' + (error instanceof Error ? error.message : 'Please try again.'))
+    } finally {
+      setProfileLayoutSaving(false)
+    }
+  }
+
   async function saveProfileEdits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (profileSaving) return
@@ -7538,7 +7581,7 @@ function App() {
     const followRequested = pendingFollowRequestCreatorIds.includes(profile.id)
     const blocked = blockedCreatorIds.includes(profile.id)
     return (
-      <div className="page-stack public-profile-page">
+      <div className={'page-stack public-profile-page profile-layout-' + profile.profileLayout}>
         <section className="public-profile-card">
           <div className={'public-profile-cover profile-wallpaper-' + profile.profileWallpaper + ' profile-theme-' + profile.profileTheme} style={profile.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profile.coverUrl.replace(/"/g, '%22') + '")' } : undefined} />
           <div className="public-profile-identity-layout">
@@ -7683,7 +7726,7 @@ function App() {
       profileTab === 'Liked' ? ownLikedPosts :
       []
     return (
-      <div className="page-stack">
+      <div className={'page-stack profile-page profile-layout-' + previewProfileLayout}>
         <PageHeading eyebrow="YOUR SPACE" title="Profile" subtitle="Your identity, your community and the moments you share." action={<div className="profile-heading-actions"><button className="button button-outline" onClick={() => void shareOwnProfile()}>Share profile ↗</button><button className="button button-soft" onClick={() => setScreen('faq')}>Help & FAQs</button>{session ? <button className="button button-soft" onClick={signOut}>Sign out</button> : <button className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in</button>}<button className="button button-outline" onClick={() => setProfileEditOpen((value) => !value)}>{profileEditOpen ? 'Close editor' : 'Edit profile'}</button></div>} />
         {profileEditOpen && <form className="panel-card profile-edit-form" onSubmit={saveProfileEdits}>
           <div className="eyebrow">EDIT YOUR PROFILE</div><h2>Creator identity</h2>
@@ -7702,6 +7745,7 @@ function App() {
           <select id="profile-theme" className="text-field" value={profileTheme} onChange={(event) => setProfileTheme(event.target.value as typeof profileTheme)}><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="midnight">Midnight</option><option value="forest">Forest</option></select>
           <label className="field-label" htmlFor="profile-wallpaper">Profile wallpaper</label>
           <select id="profile-wallpaper" className="text-field" value={profileWallpaper} onChange={(event) => setProfileWallpaper(event.target.value as typeof profileWallpaper)}><option value="aurora">Aurora</option><option value="coast">Coast</option><option value="gradient">Gradient</option><option value="minimal">Minimal</option></select>
+          <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} />
           <label className="field-label" htmlFor="profile-name">Display name</label><input id="profile-name" className="text-field" value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} maxLength={40} />
           <label className="field-label" htmlFor="profile-username">Username</label><input id="profile-username" className="text-field" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, ''))} maxLength={24} />
           <label className="field-label" htmlFor="profile-bio">Bio</label><textarea id="profile-bio" className="text-area" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={160} rows={3} />
