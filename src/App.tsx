@@ -904,7 +904,16 @@ function GuardianCountdown({ endsAt }: { endsAt: string }) {
 function App() {
   const demoMode = import.meta.env.DEV && import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
   const liveRecordingConfigured = import.meta.env.VITE_LIVEKIT_EGRESS_ENABLED === 'true'
-  const [screen, setScreen] = useState<Screen>('home')
+  const [screen, setScreen] = useState<Screen>(() => {
+    try {
+      const requestedScreen = window.sessionStorage.getItem('tikora:post-switch-screen')
+      if (requestedScreen && registeredScreens.includes(requestedScreen as Screen)) {
+        window.sessionStorage.removeItem('tikora:post-switch-screen')
+        return requestedScreen as Screen
+      }
+    } catch { /* Keep the default route when session storage is unavailable. */ }
+    return 'home'
+  })
 
   useEffect(() => { applyTikoraSavedAppearance() }, [])
 
@@ -6155,6 +6164,7 @@ function App() {
   function switchAccount(email?: string) {
     // Adding an account uses a temporary isolated auth client; existing sessions
     // are not signed out or overwritten while the new credentials are checked.
+    try { window.sessionStorage.setItem('tikora:post-switch-screen', 'settings') } catch { /* The account still switches if route memory is unavailable. */ }
     setAuthEmail(email ?? '')
     setAuthPassword('')
     setScreen('settings')
