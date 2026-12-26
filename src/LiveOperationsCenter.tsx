@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './live-operations-center.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type Tab = 'Overview' | 'Schedule' | 'Moderation' | 'Analytics' | 'Battle history' | 'LIVE PRO'
 type ScheduleRow = {
@@ -531,7 +532,7 @@ export default function LiveOperationsCenter({
                 <article><span>Peak concurrent</span><strong>{Number(analytics.peak_concurrent_viewers).toLocaleString()}</strong></article>
                 <article><span>Average watch</span><strong>{formatDuration(analytics.average_watch_seconds)}</strong></article>
                 <article><span>Total watch time</span><strong>{formatDuration(analytics.total_watch_seconds)}</strong></article>
-                <article><span>Gift coins</span><strong>{Number(analytics.gift_coins).toLocaleString()}</strong></article>
+                <article><span>Gift coins</span><strong><TikoraIcon3D name="coin" size={16} /> {Number(analytics.gift_coins).toLocaleString()}</strong></article>
                 <article><span>Gifts received</span><strong>{Number(analytics.gift_count).toLocaleString()}</strong></article>
                 <article><span>Chat messages</span><strong>{Number(analytics.chat_messages).toLocaleString()}</strong></article>
                 <article><span>Reactions</span><strong>{Number(analytics.reactions).toLocaleString()}</strong></article>
