@@ -10,10 +10,12 @@ const cleanupMigration = read('supabase/migrations/062_Retire_Legacy_Live_Pro_Ba
 const grantsMigration = read('supabase/migrations/061_Secure_Live_Pro_Badge_Table_Grants.sql')
 const types = read('src/types/database.types.ts')
 
-// Live Pro remains a user-facing badge and secure backend capability, but its
-// unfinished administration UI must not appear in the Admin Centre.
-assert.doesNotMatch(admin, /LiveProBadgeAdmin|livepro.*Live Pro Badges|user_badges.*badge_id.*live_pro/)
-assert.doesNotMatch(admin, /changeLivePro|admin_set_live_pro_badge/)
+// Live Pro remains a user-facing badge and secure backend capability, with its
+// existing standalone administration screen available from Admin Centre.
+assert.match(admin, /import LiveProBadgeAdmin from '\.\/LiveProBadgeAdmin'/)
+assert.match(admin, /id: 'livepro', label: 'Live Pro Badges'/)
+assert.match(admin, /tab === 'livepro' && <LiveProBadgeAdmin \/>/)
+assert.doesNotMatch(admin, /Verification & LIVE PRO|Phase8VerificationAdmin/)
 assert.match(app, /user_badges.*badge_id.*live_pro/)
 assert.match(app, /livePro: Boolean\(liveProResult\.data\)/)
 assert.match(app, /public-profile-live-pro/)
@@ -31,4 +33,4 @@ assert.match(types, /admin_list_live_pro_accounts:/)
 assert.match(types, /admin_set_live_pro_badge:/)
 assert.doesNotMatch(types, /admin_set_live_pro:/)
 assert.doesNotMatch(admin + app, /live_pro_accounts/)
-console.log('Live Pro user-facing badge display, canonical storage, audit RPC authorization, and legacy cleanup remain valid; unfinished Admin Centre controls are absent.')
+console.log('Live Pro user-facing badge display, canonical storage, audit RPC authorization, and legacy cleanup remain valid; the standalone Live Pro Admin Centre control remains available.')
