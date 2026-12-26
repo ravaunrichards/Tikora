@@ -22,15 +22,17 @@ type Props = {
   peerName: string
   mutedPeerIds: string[]
   showControls: boolean
+  announceCallerNames?: boolean
   callRequest?: { id: string; peerId: string; callType: 'audio' | 'video' } | null
   onCallRequestHandled?: (requestId: string) => void
 }
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
 
-export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, callRequest, onCallRequestHandled }: Props) {
+export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, announceCallerNames = false, callRequest, onCallRequestHandled }: Props) {
   const [calls, setCalls] = useState<CallRow[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
+  const [avatars, setAvatars] = useState<Record<string, string | null>>({})
   const [historyOpen, setHistoryOpen] = useState(false)
   const [blockConfirmId, setBlockConfirmId] = useState<string | null>(null)
   const [historyActionError, setHistoryActionError] = useState('')
@@ -56,6 +58,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const joiningRef = useRef(false)
   const handledCallRequestRef = useRef<string | null>(null)
   const ringingCallIdRef = useRef<string | null>(null)
+  const announcedCallIdRef = useRef<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const screenVideoRef = useRef<HTMLVideoElement>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
@@ -532,11 +535,27 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     const ids = [...new Set(calls.flatMap((call) => [call.caller_id, call.callee_id]).filter((id) => id !== session?.user.id))]
     if (!client || !ids.length) return
     let cancelled = false
-    void client.from('profiles').select('id, display_name').in('id', ids).then(({ data }) => {
-      if (!cancelled && data) setNames(Object.fromEntries(data.map((profile) => [profile.id, profile.display_name])))
+    void client.from('profiles').select('id, display_name, avatar_url').in('id', ids).then(({ data }) => {
+      if (!cancelled && data) {
+        setNames(Object.fromEntries(data.map((profile) => [profile.id, profile.display_name])))
+        setAvatars(Object.fromEntries(data.map((profile) => [profile.id, profile.avatar_url ?? null])))
+      }
     })
     return () => { cancelled = true }
   }, [calls, session?.user.id])
+
+  useEffect(() => {
+    if (!announceCallerNames || !incomingCall || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    if (announcedCallIdRef.current === incomingCall.id) return
+    const callerName = names[incomingCall.caller_id] ?? (incomingCall.caller_id === peerId ? peerName : '')
+    if (!callerName || callerName === 'Tikora creator') return
+    announcedCallIdRef.current = incomingCall.id
+    const spokenCallType = incomingCall.call_type === 'video' ? 'video call' : 'voice call'
+    const announcement = new SpeechSynthesisUtterance('Incoming ' + spokenCallType + ' from ' + callerName)
+    announcement.lang = navigator.language || 'en'
+    announcement.rate = 0.96
+    window.speechSynthesis.speak(announcement)
+  }, [announceCallerNames, incomingCall?.id, incomingCall?.caller_id, incomingCall?.call_type, names, peerId, peerName])
 
   return (
     <>
@@ -557,8 +576,10 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
           <section className="tikora-call-card">
             <div className="tikora-call-heading">
               <span className="eyebrow">{currentCall ? 'CONNECTED' : incomingCall ? 'INCOMING CALL' : 'CALLING'}</span>
-              <strong>{displayName}</strong>
-              <span>{currentCall?.call_type === 'video' || incomingCall?.call_type === 'video' || outgoingCall?.call_type === 'video' ? 'Video call' : 'Audio call'}</span>
+              <div className="tikora-call-identity">
+                {peerForCall && avatars[peerForCall] ? <img src={avatars[peerForCall] ?? undefined} alt="" /> : <span className="tikora-call-identity-fallback">{displayName.slice(0, 1).toUpperCase()}</span>}
+                <div><strong>{displayName}</strong><span>{currentCall?.call_type === 'video' || incomingCall?.call_type === 'video' || outgoingCall?.call_type === 'video' ? 'Video call' : 'Audio call'}</span></div>
+              </div>
               <button type="button" className="tikora-call-minimize" aria-label="Minimize call" onClick={() => setMinimized(true)}>−</button>
             </div>
             {currentCall && (currentCall.call_type === 'video' || remoteScreenTrack || remoteVideoTrack) && (
