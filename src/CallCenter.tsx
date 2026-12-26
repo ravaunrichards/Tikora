@@ -566,8 +566,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
                 <div className="tikora-call-history-avatar" aria-hidden="true">{otherName.slice(0, 1).toUpperCase()}</div>
                 <div className="tikora-call-history-details"><strong>{otherName}</strong><span>{isOutgoing ? 'Outgoing' : 'Incoming'} · {call.call_type === 'video' ? 'Video' : 'Voice'} · {statusLabel}</span><time dateTime={call.created_at}>{new Date(call.created_at).toLocaleString()}</time></div>
                 <button type="button" className="tikora-call-history-call" disabled={busy} aria-label={'Call ' + otherName + ' back'} title="Call back" onClick={() => void startCall(call.call_type, otherId)}>↗</button>
-                <button type="button" className="tikora-call-history-block" disabled={busy} onClick={() => setBlockConfirmId((current) => current === otherId ? null : otherId)}>Block</button>
-                {blockConfirmId === otherId && <div className="tikora-call-history-confirm"><strong>Block {otherName}?</strong><span>This also restricts direct messages and ends active calls.</span><div><button type="button" disabled={busy} onClick={() => setBlockConfirmId(null)}>Cancel</button><button type="button" className="button button-danger" disabled={busy} onClick={() => void blockCaller(otherId)}>Block account</button></div></div>}
+                <button type="button" className="tikora-call-history-block" disabled={busy} onClick={() => setBlockConfirmId((current) => current === call.id ? null : call.id)}>Block</button>
+                {blockConfirmId === call.id && <div className="tikora-call-history-confirm"><strong>Block {otherName}?</strong><span>This also restricts direct messages and ends active calls.</span><div><button type="button" disabled={busy} onClick={() => setBlockConfirmId(null)}>Cancel</button><button type="button" className="button button-danger" disabled={busy} onClick={() => void blockCaller(otherId)}>Block account</button></div></div>}
               </article>
             })}
           </div>}
