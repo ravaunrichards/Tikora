@@ -221,7 +221,7 @@ Deno.serve(async (request: Request) => {
     token.addGrant({
       roomJoin: true,
       room: roomName,
-      canPublish: body.canPublish === true && publishAuthorized,
+      canPublish: body.canPublish === true && gameWaveAccess.canPublishLiveMedia,
       canSubscribe: true,
     })
   }
