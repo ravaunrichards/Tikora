@@ -13,7 +13,7 @@ const merchantDirectory: DirectoryMerchant[] = [
   { id: 'paypal', name: 'PayPal', category: 'Jamaican & Caribbean Payment Providers', region: 'Global; country eligibility applies', note: 'Existing Tikora integration; live verification required.' },
   { id: 'wipay', name: 'WiPay', category: 'Jamaican & Caribbean Payment Providers', region: 'Jamaica & Caribbean', note: 'Also listed as WiPay Jamaica. Existing provider record; preserve current integration and verification.' },
   { id: 'fac', name: 'First Atlantic Commerce (FAC)', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Often supplied through a local acquiring bank; confirm current Powertranz migration/product route.' },
-  { id: 'powertranz', name: 'PowerTranz', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Merchant onboarding, acquiring-bank relationship and API approval required.' },
+  { id: 'powertranz', name: 'PowerTranz', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Legacy directory also described it as Powertranz (formerly First Atlantic Commerce); verify the current product/acquirer relationship and API approval.' },
   { id: 'fygaro', name: 'Fygaro', category: 'Jamaican & Caribbean Payment Providers', region: 'Caribbean markets', note: 'Confirm Jamaica onboarding, settlement and digital-goods approval.' },
   { id: 'ezeepayments', name: 'EzeePayments', category: 'Jamaican & Caribbean Payment Providers', region: 'Jamaica / Caribbean', note: 'Jamaica-focused option; confirm current merchant terms and integration access.' },
   { id: 'handypay', name: 'HandyPay', category: 'Jamaican & Caribbean Payment Providers', region: 'Jamaica / Caribbean', note: 'Confirm current merchant availability and API capabilities.' },
@@ -126,7 +126,6 @@ const merchantDirectory: DirectoryMerchant[] = [
   { id: 'triple-a', name: 'Triple-A', category: 'Cryptocurrency Payment Processors', region: 'Supported countries', note: 'Confirm country coverage, licensing and settlement options.' },
   { id: 'coinpayments', name: 'CoinPayments', category: 'Cryptocurrency Payment Processors', region: 'Country and asset eligibility', note: 'Confirm merchant onboarding, settlement and supported assets.' },
   { id: 'confirmo', name: 'Confirmo', category: 'Cryptocurrency Payment Processors', region: 'Country and asset eligibility', note: 'Confirm merchant onboarding, licensing and supported assets.' },
-  { id: 'powertranz', name: 'Powertranz (formerly First Atlantic Commerce)', category: 'Caribbean payment gateways', region: 'Caribbean markets', note: 'Potential regional gateway; merchant onboarding and API approval required.' },
   { id: 'square', name: 'Square', category: 'Global payment platforms', region: 'Supported countries only', note: 'Country-limited merchant onboarding; Jamaica availability must be confirmed.' },
   { id: 'rapyd', name: 'Rapyd', category: 'Global payment platforms', region: 'Country and product eligibility applies', note: 'Confirm Jamaica collection and settlement support.' },
   { id: 'flutterwave', name: 'Flutterwave', category: 'Regional payment platforms', region: 'Supported African and selected markets', note: 'Jamaica support is not assumed; verify country availability.' },
@@ -232,7 +231,7 @@ export default function PaymentMerchantAdmin() {
       </div>
       <div className="wallet-admin-panel">
         <h3>Merchant directory ({merchantDirectory.length})</h3>
-        <p>Browse payment providers and payment rails organized by merchant category. Directory entries are discovery records, not connected payment methods. This is a broad provider/acquirer directory, not a claim that every listed company is a gateway or currently accepts Jamaican merchants. Entries are discovery records, not connected payment methods. Country eligibility, Jamaican settlement, API access, fees, chargebacks and approval for digital coin top-ups must be confirmed with each provider before integration.</p>
+        <p>Browse payment providers and payment rails organized by merchant category. This is a broad provider/acquirer directory, not a claim that every listed company is a gateway or currently accepts Jamaican merchants. Entries are discovery records, not connected payment methods. Country eligibility, Jamaican settlement, API access, fees, chargebacks and approval for digital coin top-ups must be confirmed with each provider before integration.</p>
         <div className="wallet-admin-form">
           <label>Search merchants<input type="search" value={directorySearch} onChange={e => setDirectorySearch(e.target.value)} placeholder="Search name, region or category" /></label>
           <label>Category<select value={directoryCategory} onChange={e => setDirectoryCategory(e.target.value)}><option value="all">All categories</option>{categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
