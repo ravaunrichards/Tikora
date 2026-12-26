@@ -3146,6 +3146,174 @@ export type Database = {
           },
         ]
       }
+      tikora_contacts: {
+        Row: {
+          additional_emails: Json
+          additional_phones: Json
+          addresses: Json
+          avatar_url: string | null
+          company: string | null
+          created_at: string
+          custom_fields: Json
+          deleted_at: string | null
+          display_name: string
+          email: string | null
+          field_visibility: Json
+          id: string
+          important_dates: Json
+          is_favorite: boolean
+          job_title: string | null
+          last_synced_at: string | null
+          normalized_email: string | null
+          normalized_phone: string | null
+          notes: string
+          owner_id: string
+          phone_number: string | null
+          preferred_sim: string
+          relationship: string | null
+          source: string
+          source_contact_id: string | null
+          source_device_id: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          additional_emails?: Json
+          additional_phones?: Json
+          addresses?: Json
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          custom_fields?: Json
+          deleted_at?: string | null
+          display_name: string
+          email?: string | null
+          field_visibility?: Json
+          id?: string
+          important_dates?: Json
+          is_favorite?: boolean
+          job_title?: string | null
+          last_synced_at?: string | null
+          notes?: string
+          owner_id: string
+          phone_number?: string | null
+          preferred_sim?: string
+          relationship?: string | null
+          source?: string
+          source_contact_id?: string | null
+          source_device_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          additional_emails?: Json
+          additional_phones?: Json
+          addresses?: Json
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          custom_fields?: Json
+          deleted_at?: string | null
+          display_name?: string
+          email?: string | null
+          field_visibility?: Json
+          id?: string
+          important_dates?: Json
+          is_favorite?: boolean
+          job_title?: string | null
+          last_synced_at?: string | null
+          notes?: string
+          owner_id?: string
+          phone_number?: string | null
+          preferred_sim?: string
+          relationship?: string | null
+          source?: string
+          source_contact_id?: string | null
+          source_device_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contacts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contact_groups: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contact_groups_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contact_group_members: {
+        Row: {
+          contact_id: string
+          created_at: string
+          group_id: string
+          owner_id: string
+        }
+        Insert: {
+          contact_id: string
+          created_at?: string
+          group_id: string
+          owner_id: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          group_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contact_group_members_contact_fk"
+            columns: ["owner_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_contacts"
+            referencedColumns: ["owner_id", "id"]
+          },
+          {
+            foreignKeyName: "tikora_contact_group_members_group_fk"
+            columns: ["owner_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_contact_groups"
+            referencedColumns: ["owner_id", "id"]
+          },
+        ]
+      }
       tikora_feature_countdowns: {
         Row: {
           description: string
