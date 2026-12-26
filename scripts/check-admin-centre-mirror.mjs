@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const mainAdmin = readFileSync(new URL('../src/AdminCentre.tsx', import.meta.url), 'utf8')
-const sharedAdmin = readFileSync(new URL('../src/UnifiedAdminPortal.tsx', import.meta.url), 'utf8')
+const sharedAdmin = readFileSync(new URL('../administrator-portal/src/UnifiedAdminPortal.tsx', import.meta.url), 'utf8')
 const standaloneEntry = readFileSync(new URL('../administrator-portal/src/App.tsx', import.meta.url), 'utf8')
 
 // Both production entry points must render the same shared administrator application.
