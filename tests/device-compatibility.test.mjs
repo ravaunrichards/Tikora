@@ -13,6 +13,7 @@ test('runtime profile reports browser-exposed device capabilities without reques
   }
   assert.ok(runtime.includes('getTikoraDeviceProfile'))
   assert.ok(runtime.includes('initializeTikoraDeviceCompatibility'))
+  assert.ok(!/safeMatchMedia\([^\n]*\)\.matches/.test(runtime), 'safeMatchMedia already returns a boolean.')
   assert.ok(!runtime.includes('getUserMedia('), 'Profile detection must not activate camera or microphone.')
   assert.ok(!runtime.includes('requestDevice('), 'Profile detection must not initiate Bluetooth/USB pairing.')
 })
