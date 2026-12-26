@@ -718,7 +718,7 @@ export default function WalletTopUp({
                   {topUpOrders.map((order) => (
                     <article className="wallet-history-row" key={order.id}>
                       <div className="wallet-history-details">
-                        <strong>{order.coins.toLocaleString()} coins</strong>
+                        <strong><TikoraIcon3D name="coin" size={15} /> {order.coins.toLocaleString()} coins</strong>
                         <small>{formatHistoryDate(order.created_at)}{isTikoraAdmin && order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
                       </div>
                       <div className="wallet-history-payment">
@@ -751,7 +751,7 @@ export default function WalletTopUp({
                       <small>{formatHistoryDate(transaction.created_at)} · Ref {transaction.id.slice(0, 8).toUpperCase()}</small>
                     </div>
                     <div className="wallet-history-payment">
-                      <strong>{transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} coins</strong>
+                      <strong><TikoraIcon3D name="coin" size={15} /> {transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} coins</strong>
                       <span className={'wallet-history-state ' + (transaction.amount >= 0 ? 'wallet-history-state-completed' : 'wallet-history-state-failed')}>
                         {transaction.transaction_type.replaceAll('_', ' ')}
                       </span>
