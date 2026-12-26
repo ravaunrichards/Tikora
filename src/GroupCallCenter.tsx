@@ -143,27 +143,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
 
   useEffect(() => { void refresh() }, [refresh])
 
-  useEffect(() => {
-    if (!supabase || !session?.user.id) return
-    let cancelled = false
-    const channel = supabase.channel('tikora-group-calls-' + session.user.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_calls' }, (payload) => {
-        const updatedCall = payload.new as { id?: string; status?: string } | null
-        if (updatedCall?.id && updatedCall.id === joinedCallRef.current && updatedCall.status === 'ended') {
-          void leaveRoom()
-        }
-        if (!cancelled) void refresh()
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_call_participants' }, () => {
-        if (!cancelled) void refresh()
-      })
-      .subscribe()
-    return () => {
-      cancelled = true
-      void supabase?.removeChannel(channel)
-    }
-  }, [leaveRoom, refresh, session?.user.id])
-
   const leaveRoom = useCallback(async () => {
     const room = roomRef.current
     roomRef.current = null
@@ -184,6 +163,27 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
   }, [])
+
+  useEffect(() => {
+    if (!supabase || !session?.user.id) return
+    let cancelled = false
+    const channel = supabase.channel('tikora-group-calls-' + session.user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_calls' }, (payload) => {
+        const updatedCall = payload.new as { id?: string; status?: string } | null
+        if (updatedCall?.id && updatedCall.id === joinedCallRef.current && updatedCall.status === 'ended') {
+          void leaveRoom()
+        }
+        if (!cancelled) void refresh()
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_call_participants' }, () => {
+        if (!cancelled) void refresh()
+      })
+      .subscribe()
+    return () => {
+      cancelled = true
+      void supabase?.removeChannel(channel)
+    }
+  }, [leaveRoom, refresh, session?.user.id])
 
   useEffect(() => {
     if (!currentCall) return
