@@ -22,6 +22,8 @@ type Props = {
   peerName: string
   mutedPeerIds: string[]
   showControls: boolean
+  autoDeclineCalls?: boolean
+  autoDeclineMessage?: string
   announceCallerNames?: boolean
   callRequest?: { id: string; peerId: string; callType: 'audio' | 'video' } | null
   onCallRequestHandled?: (requestId: string) => void
@@ -29,7 +31,7 @@ type Props = {
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
 
-export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, announceCallerNames = false, callRequest, onCallRequestHandled }: Props) {
+export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, autoDeclineCalls = false, autoDeclineMessage = '', announceCallerNames = false, callRequest, onCallRequestHandled }: Props) {
   const [calls, setCalls] = useState<CallRow[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [avatars, setAvatars] = useState<Record<string, string | null>>({})
@@ -59,6 +61,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const handledCallRequestRef = useRef<string | null>(null)
   const ringingCallIdRef = useRef<string | null>(null)
   const announcedCallIdRef = useRef<string | null>(null)
+  const autoDeclinedCallIdRef = useRef<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const screenVideoRef = useRef<HTMLVideoElement>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
@@ -419,6 +422,14 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    if (!autoDeclineCalls || !incomingCall || busy) return
+    if (autoDeclinedCallIdRef.current === incomingCall.id) return
+    autoDeclinedCallIdRef.current = incomingCall.id
+    const message = autoDeclineMessage.trim()
+    void respond(incomingCall, 'decline', message || 'I cannot take a call right now.')
+  }, [autoDeclineCalls, autoDeclineMessage, incomingCall?.id, busy])
 
   const endCall = async (call = currentCall) => {
     if (!supabase || !call) return
