@@ -8132,6 +8132,9 @@ function App() {
             username={profileUsername || String(session?.user.user_metadata?.username ?? '')}
             avatarUrl={profileAvatarUrl || null}
             coverUrl={profileCoverUrl || null}
+            accessToken={session?.access_token ?? null}
+            supabaseUrl={import.meta.env.VITE_SUPABASE_URL || ''}
+            publishableKey={import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''}
           />}
           {screen === 'academy' && <TikoraAcademyFeature session={session} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
           {screen === 'short-drama' && <ShortDrama session={session} />}
