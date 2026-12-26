@@ -3512,6 +3512,7 @@ export type Database = {
           left_at: string | null
           participant_role: string
           responded_at: string | null
+          response_message: string | null
           status: string
           user_id: string
         }
@@ -3524,6 +3525,7 @@ export type Database = {
           left_at?: string | null
           participant_role?: string
           responded_at?: string | null
+          response_message?: string | null
           status?: string
           user_id: string
         }
@@ -3536,6 +3538,7 @@ export type Database = {
           left_at?: string | null
           participant_role?: string
           responded_at?: string | null
+          response_message?: string | null
           status?: string
           user_id?: string
         }
@@ -5514,7 +5517,7 @@ export type Database = {
         Returns: number
       }
       respond_tikora_group_call: {
-        Args: { p_action: string; p_call_id: string }
+        Args: { p_action: string; p_call_id: string; p_decline_message?: string | null }
         Returns: string
       }
       end_tikora_group_call: {
