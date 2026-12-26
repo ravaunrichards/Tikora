@@ -4363,3 +4363,31 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     gap: 7px;
   }
 }
+
+
+/* The signed-in profile keeps the five metrics horizontal on phones as well as
+   desktop. Values sit above labels; surrounding profile sections may stack. */
+@media (max-width: 760px) {
+  .profile-page .profile-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    min-width: 0;
+  }
+  .profile-page .profile-stats > div,
+  .profile-page .profile-stats > .profile-stat-button {
+    min-width: 0;
+    padding-inline: 1px;
+  }
+  .profile-page .profile-stats strong {
+    max-width: 100%;
+    font-size: clamp(10px, 2.7vw, 15px);
+    white-space: nowrap;
+  }
+  .profile-page .profile-stats span {
+    max-width: 100%;
+    font-size: clamp(6px, 2vw, 9px);
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
