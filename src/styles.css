@@ -4391,3 +4391,121 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Tikora Recharge — single-source full page and LIVE mini experience. */
+.recharge-page-shell{
+  position:fixed;inset:0;z-index:10010;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  padding:0 max(12px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));
+  color:#f7f4ee;background:
+    radial-gradient(ellipse at 12% 0%,rgba(121,92,221,.18),transparent 34%),
+    radial-gradient(ellipse at 100% 22%,rgba(219,169,75,.10),transparent 32%),
+    linear-gradient(160deg,#080b17 0%,#101426 56%,#090c17 100%);
+  overscroll-behavior:contain;
+}
+.recharge-page-content{
+  width:min(1120px,100%);max-width:1120px;min-height:100%;box-sizing:border-box;margin:0 auto;
+  padding:clamp(14px,2.6vw,32px) clamp(0px,1.8vw,20px) 44px;border:0;border-radius:0;overflow:visible;
+  background:transparent;box-shadow:none;
+}
+.recharge-page-content.wallet-modal{width:min(1120px,100%);max-height:none;padding-top:clamp(14px,2.6vw,32px);padding-bottom:44px;overflow:visible}
+.recharge-full-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 18px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:22px}
+.recharge-brand-lockup{display:flex;align-items:center;gap:11px;min-width:0}
+.recharge-brand-lockup img{width:37px;height:37px;object-fit:contain;filter:drop-shadow(0 5px 12px rgba(130,98,228,.28))}
+.recharge-brand-lockup span{display:grid;gap:3px}
+.recharge-brand-lockup strong{font-size:13px;letter-spacing:.18em;color:#fff}
+.recharge-brand-lockup small{font-size:10px;color:#9fa8c0}
+.recharge-full-header>button{min-height:40px;padding:8px 14px;border:1px solid rgba(255,255,255,.15);border-radius:11px;color:#e9eafa;background:rgba(255,255,255,.045);font:inherit;font-size:11px;font-weight:750}
+.recharge-heading{margin-bottom:18px}
+.recharge-heading h2{font-size:clamp(24px,3.3vw,34px);letter-spacing:-.045em}
+.recharge-heading p{font-size:12px;max-width:620px}
+.recharge-page-content .wallet-balance-panel{padding:19px 22px;border-radius:17px;background:radial-gradient(circle at 100% 0%,rgba(245,201,105,.2),transparent 42%),linear-gradient(120deg,rgba(246,200,106,.09),rgba(255,255,255,.025));border-color:rgba(246,200,106,.25)}
+.recharge-page-content .wallet-balance-panel>span{width:52px;height:52px;background:transparent}
+.recharge-page-content .wallet-balance-panel strong{font-size:clamp(24px,3vw,30px)}
+.wallet-web-savings{display:grid;gap:4px;margin:14px 0 17px;padding:13px 16px;border:1px solid rgba(246,200,106,.24);border-radius:13px;background:linear-gradient(100deg,rgba(246,200,106,.10),rgba(246,200,106,.025));}
+.wallet-web-savings strong{color:#f5d994;font-size:12px}
+.wallet-web-savings small{color:#9f9a8a;font-size:9px;line-height:1.45}
+.recharge-page-tabs{display:flex;gap:8px;margin:17px 0 19px;padding:5px;border:1px solid rgba(190,203,255,.12);border-radius:13px;background:rgba(255,255,255,.025)}
+.recharge-page-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;border:0;border-radius:10px;color:#9aa5bf;background:transparent;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.recharge-page-tabs button.active{color:#fff;background:linear-gradient(110deg,rgba(126,92,220,.34),rgba(227,175,77,.13));box-shadow:0 0 0 1px rgba(205,167,91,.17) inset}
+.recharge-page-content .wallet-checkout{gap:14px;margin-top:16px}
+.recharge-page-content .wallet-secure-heading{padding:14px;border-color:rgba(246,200,106,.17);background:rgba(246,200,106,.035)}
+.recharge-page-content .wallet-package-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;max-height:none;overflow:visible;padding:2px}
+.recharge-page-content .wallet-package{grid-template-columns:16px 30px minmax(0,1fr);min-height:82px;gap:8px 10px;padding:12px 13px;border-radius:14px}
+.wallet-package-coin{display:grid;place-items:center;width:30px;height:30px}
+.recharge-page-content .wallet-package>span:not(.wallet-package-coin){min-width:0}
+.recharge-page-content .wallet-package strong{font-size:13px}
+.recharge-page-content .wallet-package small{font-size:10px}
+.recharge-page-content .wallet-package>b{grid-column:3;justify-self:start;font-size:12px}
+.recharge-page-content .wallet-package.selected{border-color:rgba(237,194,105,.7);background:linear-gradient(135deg,rgba(246,200,106,.13),rgba(156,117,255,.08));box-shadow:0 0 0 1px rgba(246,200,106,.12) inset}
+.recharge-page-content .wallet-total{padding:15px 3px 4px}
+.recharge-page-content .wallet-paypal-section,.recharge-page-content .wallet-card-entry{border-radius:15px}
+.wallet-custom-purchase label{display:flex;align-items:center;gap:7px}
+.recharge-profile-tab{display:grid;gap:14px;margin-top:20px}
+.recharge-account-card{display:flex;align-items:center;gap:14px;padding:18px;border:1px solid rgba(190,203,255,.14);border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018))}
+.recharge-account-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:50%;color:#fff;background:linear-gradient(145deg,#8c73e8,#e2ad57);font-size:20px;font-weight:850;box-shadow:0 7px 24px rgba(124,96,202,.2)}
+.recharge-account-card>div{display:grid;gap:4px;min-width:0;flex:1}
+.recharge-account-card>div small,.recharge-invite-heading small{color:#a49ab7;font-size:9px;font-weight:800;letter-spacing:.12em}
+.recharge-account-card>div strong{color:#fff;font-size:15px;overflow-wrap:anywhere}
+.recharge-account-card>div span{color:#909bb5;font-size:11px;overflow-wrap:anywhere}
+.recharge-account-balance{display:flex;align-items:center;gap:6px;color:#f4d58d;font-size:12px;font-weight:800;white-space:nowrap}
+.recharge-invite-card{padding:19px;border:1px solid rgba(188,151,235,.2);border-radius:17px;background:radial-gradient(circle at 100% 0%,rgba(145,108,229,.18),transparent 43%),linear-gradient(145deg,rgba(22,25,45,.96),rgba(13,17,32,.96))}
+.recharge-invite-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.recharge-invite-heading h3{margin:6px 0 0;color:#fff;font-size:20px;letter-spacing:-.025em}
+.recharge-invite-heading h3 span{color:#c6a2f8}
+.recharge-invite-card p{max-width:650px;margin:12px 0;color:#a2abc2;font-size:11px;line-height:1.6}
+.recharge-invite-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px 10px 14px;border:1px dashed rgba(236,197,123,.42);border-radius:12px;background:rgba(0,0,0,.18)}
+.recharge-invite-code>span{color:#f5dda6;font-size:15px;font-weight:850;letter-spacing:.12em;overflow-wrap:anywhere}
+.recharge-invite-code button{min-height:39px;padding:8px 14px;border:1px solid rgba(246,200,106,.36);border-radius:9px;color:#19140b;background:linear-gradient(135deg,#ffe4a0,#d69c3d);font:inherit;font-size:11px;font-weight:850;white-space:nowrap}
+.recharge-copy-status{display:block;margin-top:9px;color:#9fddb9;font-size:10px}
+.recharge-page-content .wallet-history{margin-top:16px}
+.recharge-page-content .wallet-history-list{max-height:300px}
+.wallet-live-backdrop{z-index:10050;display:flex;align-items:flex-end;justify-content:center;overflow-x:hidden;overflow-y:auto;padding:12px max(10px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(2,4,11,.30);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.wallet-modal-mini{width:min(570px,100%);max-height:min(74dvh,720px);overflow-x:hidden;overflow-y:auto;padding:17px;border-radius:19px;border-color:rgba(236,195,113,.28);box-shadow:0 22px 80px rgba(0,0,0,.58);overscroll-behavior:contain}
+.wallet-modal-mini .modal-heading{margin-bottom:13px}
+.wallet-modal-mini .modal-heading h2{font-size:20px}
+.wallet-modal-mini .modal-heading p{font-size:10px}
+.wallet-modal-mini .wallet-balance-panel{padding:11px 13px}
+.wallet-modal-mini .wallet-balance-panel>span{width:38px;height:38px}
+.wallet-modal-mini .wallet-balance-panel strong{font-size:18px}
+.wallet-modal-mini .wallet-web-savings{margin:9px 0;padding:9px 11px}
+.wallet-modal-mini .wallet-web-savings strong{font-size:10px}
+.wallet-modal-mini .wallet-web-savings small{font-size:8px}
+.wallet-modal-mini .wallet-package-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:235px;overflow-y:auto}
+.wallet-modal-mini .wallet-package{grid-template-columns:14px 25px minmax(0,1fr);min-height:64px;gap:6px;padding:8px}
+.wallet-modal-mini .wallet-package-coin{width:25px;height:25px}
+.wallet-modal-mini .wallet-package strong{font-size:11px}
+.wallet-modal-mini .wallet-package small{font-size:9px}
+.wallet-modal-mini .wallet-package>b{grid-column:3;font-size:10px}
+.wallet-modal-mini .wallet-pay-button{min-height:42px}
+.wallet-modal-mini .wallet-card-entry{padding:10px}
+.wallet-modal-mini .wallet-history{display:none}
+.app-frame.tikora-feature-fullscreen-recharge>.app-main>.main-content{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+@media(max-width:900px){
+  .recharge-page-content .wallet-package-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .recharge-page-content{padding:12px 0 30px}
+  .recharge-full-header{padding-bottom:12px;margin-bottom:16px}
+  .recharge-brand-lockup img{width:31px;height:31px}
+  .recharge-brand-lockup strong{font-size:11px}
+  .recharge-full-header>button{min-height:38px;padding:7px 10px;font-size:10px}
+  .recharge-heading h2{font-size:25px}
+  .recharge-page-content .wallet-balance-panel{padding:14px}
+  .recharge-page-content .wallet-package-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .recharge-page-content .wallet-package{grid-template-columns:13px 24px minmax(0,1fr);min-height:70px;gap:6px;padding:8px}
+  .recharge-page-content .wallet-package-coin{width:24px;height:24px}
+  .recharge-page-content .wallet-package strong{font-size:11px}
+  .recharge-page-content .wallet-package small{font-size:9px}
+  .recharge-page-content .wallet-package>b{font-size:10px}
+  .recharge-account-card{padding:14px;gap:10px}
+  .recharge-account-avatar{flex-basis:40px;width:40px;height:40px}
+  .recharge-account-balance{font-size:10px}
+  .recharge-invite-card{padding:15px}
+  .recharge-invite-heading h3{font-size:17px}
+  .wallet-modal-mini{padding:14px;border-radius:17px;max-height:min(78dvh,740px)}
+}
+@media(max-width:360px){
+  .recharge-page-content .wallet-package-list,.wallet-modal-mini .wallet-package-list{grid-template-columns:1fr}
+  .recharge-page-content .wallet-package{min-height:62px}
+}
