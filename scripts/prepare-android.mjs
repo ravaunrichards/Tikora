@@ -82,7 +82,7 @@ if (!mainActivity.includes('registerPlugin(TikoraCallAudioPlugin.class)')) {
 if (!mainActivity.includes('registerPlugin(TikoraDeviceSettingsPlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for device settings registration.')
-  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraDeviceSettingsPlugin.class);\\n' + activityOnCreate)
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraDeviceSettingsPlugin.class);\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
