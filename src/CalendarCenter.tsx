@@ -348,8 +348,8 @@ export default function CalendarCenter({
     }
     const draft = makeEmptyDraft(selectedCalendar)
     if (date) {
-      const start = new Date(date)
-      start.setHours(9, 0, 0, 0)
+      const day = dateKeyInZone(date, selectedCalendar.timezone_name)
+      const start = dateTimeInputToUtc(day + 'T09:00', selectedCalendar.timezone_name)
       const end = new Date(start.getTime() + 3600000)
       draft.starts_at = dateTimeInputInZone(start, selectedCalendar.timezone_name)
       draft.ends_at = dateTimeInputInZone(end, selectedCalendar.timezone_name)
