@@ -19,7 +19,7 @@ const checks = [
   ['coin artwork uses Tikora three-bar identity in metallic gold', /coin:/.test(icon) && /12\\.8 25\\.2 16\\.2 10\\.8/.test(icon) && /stroke="#ffe6a1"/.test(icon) && !/tiktok/i.test(icon)],
   ['full-page and LIVE mini presentations use the same recharge component', /presentation\\?: 'modal' \\| 'full' \\| 'mini'/.test(recharge) && /presentation="full"/.test(app) && /presentation="mini"/.test(app)],
   ['full-page Recharge is registered and opened from Tikora navigation', /screen === 'recharge'/.test(app) && /onClick=\\{openRechargePage\\}/.test(app)],
-  ['full-page Recharge is a focused purchase page without profile, wallet ledger or history panels', !/rechargeTab|recharge-profile-tab|wallet transaction ledger|wallet-history-title|wallet-web-savings/.test(recharge)],
+  ['full-page Recharge stays focused and opens transaction history only from its separate reference-style link', !/rechargeTab|recharge-profile-tab|wallet transaction ledger|wallet-web-savings/.test(recharge) && /View transaction history/.test(recharge) && /showHistory && isFullPage/.test(recharge)],
   ['account row supports both signed-in identity and sign-in entry', /recharge-account-strip/.test(recharge) && /onClick=\\{onAuthRequired\\}/.test(recharge)],
   ['coin packages load for the public recharge catalogue without requiring a signed-in user', /if \\(!open \\|\\| !supabase\\) return;/.test(recharge) && /v1\\/commerce\\/coin-packages/.test(recharge)],
   ['custom amount is offered as a selectable package tile only when enabled', /wallet-package-custom/.test(recharge) && /topUpSettings\\?\\.custom_enabled/.test(recharge) && /wallet-custom-purchase/.test(recharge)],
