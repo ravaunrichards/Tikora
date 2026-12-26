@@ -458,13 +458,7 @@ export default function WalletTopUp({
         </div>
 
         <div className="wallet-checkout">
-            {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
             {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="coin" size={28} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
-            <div className="wallet-secure-heading">
-              <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
-              <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
-            </div>
-
             {!walletSynced && <p className="wallet-demo-note" role="status">Your wallet is still synchronizing. Checkout will be available when your balance is verified.</p>}
             {nativeStoreBillingRequired && <p className="wallet-store-billing-note" role="status">Coin purchases are temporarily unavailable in this installed app. Tikora must enable the platform's in-app billing before purchases can be offered here. No payment will be redirected to PayPal from this app.</p>}
             {loadingPackages && <p className="wallet-payment-status" role="status">Loading available coin packages…</p>}
