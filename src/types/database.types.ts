@@ -3089,7 +3089,9 @@ export type Database = {
           caller_id: string
           created_at: string
           ended_at: string | null
+          ended_by: string | null
           id: string
+          response_message: string | null
           room_name: string
           status: string
         }
@@ -3101,7 +3103,9 @@ export type Database = {
           caller_id: string
           created_at?: string
           ended_at?: string | null
+          ended_by?: string | null
           id?: string
+          response_message?: string | null
           room_name?: string
           status?: string
         }
@@ -3112,7 +3116,9 @@ export type Database = {
           caller_id?: string
           created_at?: string
           ended_at?: string | null
+          ended_by?: string | null
           id?: string
+          response_message?: string | null
           room_name?: string
           status?: string
         }
@@ -3127,6 +3133,13 @@ export type Database = {
           {
             foreignKeyName: "tikora_calls_caller_id_fkey"
             columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calls_ended_by_fkey"
+            columns: ["ended_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -4732,6 +4745,14 @@ export type Database = {
       respond_tikora_call: {
         Args: { p_action: string; p_call_id: string }
         Returns: string
+      }
+      respond_tikora_call_with_message: {
+        Args: { p_action: string; p_call_id: string; p_decline_message?: string | null }
+        Returns: string
+      }
+      expire_tikora_call: {
+        Args: { p_call_id: string }
+        Returns: boolean
       }
       respond_to_tikora_cohost_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string }
