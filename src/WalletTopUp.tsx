@@ -16,6 +16,18 @@ type WalletPackage = {
 type WalletTopUpStatus = 'created' | 'completed' | 'failed' | 'cancelled';
 type WalletTopUpSettings = { currency_code: string; price_per_coin: number | null; min_custom_coins: number; max_custom_coins: number; custom_enabled: boolean };
 
+type WalletTransaction = { id: string; transaction_type: string; amount: number; reference_id: string | null; note: string | null; created_at: string }
+type WalletTopUpOrder = {
+  id: string;
+  coins: number;
+  amount: number;
+  currency_code: string;
+  status: WalletTopUpStatus;
+  created_at: string;
+  credited_at: string | null;
+  payment_environment: 'live' | 'sandbox';
+};
+
 declare global {
   interface Window { paypal?: any }
 }
@@ -42,6 +54,21 @@ function formatMoney(amount: number, currency: string): string {
     }).format(amount);
   } catch {
     return currency + ' ' + amount.toFixed(2);
+  }
+}
+
+function formatHistoryDate(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'Date unavailable';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function topUpStatusLabel(status: WalletTopUpStatus): string {
+  switch (status) {
+    case 'completed': return 'Completed';
+    case 'failed': return 'Failed';
+    case 'cancelled': return 'Cancelled';
+    case 'created': return 'Pending';
   }
 }
 
@@ -81,6 +108,13 @@ export default function WalletTopUp({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [checkoutError, setCheckoutError] = useState(false);
+  const [topUpOrders, setTopUpOrders] = useState<WalletTopUpOrder[]>([]);
+  const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [transactionsError, setTransactionsError] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [paypalSdkReady, setPaypalSdkReady] = useState(false);
   const [cardFieldsReady, setCardFieldsReady] = useState(false);
   const [cardFieldsError, setCardFieldsError] = useState('');
@@ -163,6 +197,83 @@ export default function WalletTopUp({
     void loadPackages();
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
+
+  useEffect(() => {
+    if (!open || !session || !supabase) {
+      setWalletTransactions([]);
+      setTransactionsLoading(false);
+      setTransactionsError('');
+      return;
+    }
+    let cancelled = false;
+    setTransactionsLoading(true);
+    setTransactionsError('');
+    void supabase.from('wallet_transactions')
+      .select('id,transaction_type,amount,reference_id,note,created_at')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(25)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setWalletTransactions([]);
+          setTransactionsError('Wallet transaction ledger could not be loaded.');
+        } else {
+          setWalletTransactions((data ?? []).map(row => ({
+            id: row.id,
+            transaction_type: row.transaction_type,
+            amount: Number(row.amount),
+            reference_id: row.reference_id,
+            note: row.note,
+            created_at: row.created_at,
+          })));
+        }
+        setTransactionsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [open, session?.user.id, historyRefreshKey]);
+
+  useEffect(() => {
+    if (!open || !session || !supabase) {
+      setTopUpOrders([]);
+      setHistoryLoading(false);
+      setHistoryError('');
+      return;
+    }
+    let cancelled = false;
+    setHistoryLoading(true);
+    setHistoryError('');
+
+    async function loadTopUpHistory() {
+      const { data, error } = await supabase!
+        .from('wallet_topup_orders')
+        .select('id, coins, amount, currency_code, status, created_at, credited_at, payment_environment')
+        .eq('user_id', session!.user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (cancelled) return;
+      if (error) {
+        setTopUpOrders([]);
+        setHistoryError('Recharge history could not be loaded. Please try again.');
+      } else {
+        setTopUpOrders((data ?? []).map((row) => ({
+          id: row.id,
+          coins: Number(row.coins),
+          amount: Number(row.amount),
+          currency_code: String(row.currency_code).toUpperCase(),
+          status: row.status as WalletTopUpStatus,
+          created_at: row.created_at,
+          credited_at: row.credited_at,
+          payment_environment: row.payment_environment === 'sandbox' ? 'sandbox' : 'live',
+        })));
+      }
+      setHistoryLoading(false);
+    }
+
+    void loadTopUpHistory();
+    return () => { cancelled = true; };
+  }, [open, session?.user.id, historyRefreshKey]);
+
 
   useEffect(() => {
     if (!open || !session || !supabase || nativeStoreBillingRequired || effectivePaymentEnvironment !== 'live' || paymentMethod !== 'card') {
@@ -293,6 +404,7 @@ export default function WalletTopUp({
             setCheckoutError(false);
           } else {
             onBalanceUpdated(Number(result.coins));
+            setHistoryRefreshKey((current) => current + 1);
             setCheckoutMessage(result.alreadyCredited ? 'This payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
             setCheckoutError(false);
           }
@@ -372,6 +484,7 @@ export default function WalletTopUp({
         setCheckoutError(false);
       } else {
         onBalanceUpdated(Number(data.coins));
+        setHistoryRefreshKey((current) => current + 1);
         setCheckoutMessage(data.alreadyCredited
           ? 'This payment was already added to your wallet.'
           : 'Payment confirmed. Your Tikora coins are now available.');
