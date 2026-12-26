@@ -266,6 +266,10 @@ begin
     raise exception 'This Tikora account is not available';
   end if;
 
+  update public.tikora_calendars
+  set sharing_mode = 'shared', updated_at = now()
+  where id = p_calendar_id and owner_id = v_owner_id;
+
   insert into public.tikora_calendar_members(
     calendar_id, user_id, invited_by, member_role, status, created_at, responded_at
   )
