@@ -10,6 +10,8 @@ import RenderControlCentre from './RenderControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
 import AdminPromotionalGifts from './AdminPromotionalGifts'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
+import LiveProBadgeAdmin from './LiveProBadgeAdmin'
+import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
@@ -56,7 +58,7 @@ type DepartmentRoleKey = 'platform_administrator' | 'moderator' | 'finance_staff
 type DepartmentAssignmentRequest = { request_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; requested_by: string; requested_at: string; expires_at: string; status: string }
 type DepartmentAssignment = { assignment_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; granted_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'gifter' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'academy'
+type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'verification' | 'gifter' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'academy'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -277,7 +279,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'gifter', label: 'Gifter Badges' },
+    { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'verification', label: 'Verification Accounts' }, { id: 'gifter', label: 'Gifter Badges' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
@@ -306,6 +308,8 @@ export default function AdminCentre({ session }: { session: Session | null }) {
 
     {tab === 'academy' && <AcademyAdmin />}
     {tab === 'company' && <CompanyManagement />}
+    {tab === 'livepro' && <LiveProBadgeAdmin />}
+    {tab === 'verification' && <VerificationAdmin />}
     {tab === 'diagnostics' && <DiagnosticsCentre canRecover={role === 'super_admin'} />}
     {tab === 'overview' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Platform overview</h2><p>Live counts returned by protected database functions.</p></div></div>
