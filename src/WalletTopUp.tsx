@@ -91,7 +91,7 @@ export default function WalletTopUp({
     .filter((coins) => coins >= (topUpSettings?.min_custom_coins ?? 0) && coins <= (topUpSettings?.max_custom_coins ?? -1));
 
   const selectedPackage = useMemo(
-    () => packages.find((item) => item.id === selectedPackageId) ?? packages[0] ?? null,
+    () => packages.find((item) => item.id === selectedPackageId) ?? (session ? packages[0] ?? null : null),
     [packages, selectedPackageId],
   );
   const customCoinQuantity = Number(customCoins);
@@ -144,7 +144,7 @@ export default function WalletTopUp({
         })).filter((row) => Number.isFinite(row.coins) && row.coins > 0 &&
           Number.isFinite(row.amount) && row.amount > 0 && /^[A-Z]{3}$/.test(row.currency_code));
         setPackages(rows);
-        setSelectedPackageId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? '');
+        setSelectedPackageId((current) => rows.some((row) => row.id === current) ? current : session ? rows[0]?.id ?? '' : '');
       }
       if (!settingsResult.error && settingsResult.data) {
         const settings = {
@@ -162,10 +162,10 @@ export default function WalletTopUp({
 
     void loadPackages();
     return () => { cancelled = true; };
-  }, [open]);
+  }, [open, session?.user.id]);
 
   useEffect(() => {
-    if (!open || !session || !supabase || nativeStoreBillingRequired || effectivePaymentEnvironment !== 'live') {
+    if (!open || !session || !supabase || nativeStoreBillingRequired || effectivePaymentEnvironment !== 'live' || paymentMethod !== 'card') {
       cardFieldsRef.current = null;
       setPaypalSdkReady(false);
       setCardFieldsReady(false);
@@ -240,7 +240,7 @@ export default function WalletTopUp({
 
     void loadPayPalCardSdk();
     return () => { cancelled = true; };
-  }, [open, session?.user.id, nativeStoreBillingRequired, effectivePaymentEnvironment]);
+  }, [open, session?.user.id, nativeStoreBillingRequired, effectivePaymentEnvironment, paymentMethod]);
 
   useEffect(() => {
     if (!open) {
