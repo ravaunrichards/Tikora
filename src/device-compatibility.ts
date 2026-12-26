@@ -57,7 +57,7 @@ function detectFormFactor(): TikoraDeviceProfile['formFactor'] {
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0
   if (coarse && touch && shortSide > 0 && shortSide < 600) return 'phone'
   if ((coarse && touch) || (shortSide >= 600 && shortSide < 1100)) return 'tablet'
-  if (width >= 1100 || safeMatchMedia('(pointer: fine)').matches) return 'desktop'
+  if (width >= 1100 || safeMatchMedia('(pointer: fine)')) return 'desktop'
   return 'unknown'
 }
 
