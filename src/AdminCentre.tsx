@@ -70,7 +70,7 @@ function StatCard({ label, value, detail }: { label: string; value: number | str
   return <article className="admin-stat"><span>{label}</span><strong>{Number(value).toLocaleString()}</strong><small>{detail}</small></article>
 }
 
-export default function AdminCentre({ session }: { session: Session | null }) {
+export default function AdminCentre({ session, profileAvatarUrl, onBackToTikora }: { session: Session | null; profileAvatarUrl?: string; onBackToTikora?: () => void }) {
   const [role, setRole] = useState<AdminRole | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
@@ -282,7 +282,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
 
   // The platform owner receives the same shared administration application as the
   // standalone Administrator portal. Both entry points compile this exact component.
-  if (session?.user.id === TIKORA_OWNER_ID) return <UnifiedAdminPortal />
+  if (session?.user.id === TIKORA_OWNER_ID) return <UnifiedAdminPortal embedded profileAvatarUrl={profileAvatarUrl} onBackToTikora={onBackToTikora} />
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'verification', label: 'Verification Accounts' }, { id: 'gifter', label: 'Gifter Badges' },
