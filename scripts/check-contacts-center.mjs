@@ -4,6 +4,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const migration = read('supabase/migrations/206_Tikora_Contacts_Address_Book.sql')
 const manifest = JSON.parse(read('supabase/migration-manifest.json'))
 const component = read('src/ContactsCenter.tsx')
+const phone = read('src/PhoneCenter.tsx')
 const app = read('src/App.tsx')
 const types = read('src/types/database.types.ts')
 
@@ -17,6 +18,9 @@ const checks = [
   ['contact rows support private field visibility and preferred SIM', /field_visibility jsonb not null default/.test(migration) && /preferred_sim text not null default 'default'/.test(migration)],
   ['contacts are available as a registered TIKORA destination', /'contacts'/.test(app.slice(app.indexOf('type Screen ='), app.indexOf('type Screen =') + 1200)) && /screen === 'contacts'/.test(app) && /<ContactsCenter/.test(app)],
   ['Contacts is reachable from More and Personal Tools', /label: 'Contacts'/.test(app) && /Tikora Contacts/.test(app)],
+  ['TIKORA Phone provides a dial pad and opens the device SIM dialer with tel links', /dialPad/.test(phone) && /href=\{dialable \? 'tel:' \+ tel/.test(phone) && /href=\{'tel:' \+ toTel/.test(phone)],
+  ['TIKORA Phone keeps carrier SIM calls separate from Tikora internet calling', /SIM \/ Carrier/.test(phone) && /Tikora Voice & Video/.test(phone) && /Carrier Wi-Fi Calling/.test(phone)],
+  ['Phone screen is registered and exposes the existing Recent Calls panel', /'phone'/.test(app.slice(app.indexOf('type Screen ='), app.indexOf('type Screen =') + 1300)) && /showControls=\{screen === 'inbox' \|\| screen === 'phone'\}/.test(app)],
   ['contact editor includes the requested personal and work fields', /display_name/.test(component) && /phone_number/.test(component) && /email/.test(component) && /company/.test(component) && /job_title/.test(component) && /addresses/.test(component) && /important_dates/.test(component) && /relationship/.test(component) && /website/.test(component) && /notes/.test(component)],
   ['contact manager includes groups, favorites, trash and restore', /'favorites'/.test(component) && /'groups'/.test(component) && /'trash'/.test(component) && /restoreContact/.test(component) && /permanentlyDelete/.test(component)],
   ['manual duplicate checks normalize phone numbers and emails', /normalizePhone/.test(component) && /normalizeEmail/.test(component) && /checkDuplicate/.test(component)],
