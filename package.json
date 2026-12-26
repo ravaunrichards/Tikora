@@ -89,7 +89,8 @@
     "migration:materialize": "node scripts/materialize-supabase-migrations.mjs",
     "check:live-render-recovery": "node scripts/check-live-render-recovery.mjs",
     "check:supabase-migration-bridge": "node scripts/check-supabase-migration-bridge.mjs",
-    "check:gamewave": "node scripts/check-gamewave.mjs"
+    "check:gamewave": "node scripts/check-gamewave.mjs",
+    "check:profile-layouts": "node scripts/check-profile-layouts.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
