@@ -38,7 +38,6 @@ type Props = {
 }
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
-const shortName = (name: string) => name.trim().split(/\s+/)[0] || 'there'
 
 export default function GroupCallCenter({ session, peers, showControls, onNotify }: Props) {
   const [calls, setCalls] = useState<GroupCallRow[]>([])
@@ -57,7 +56,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const [cameraOff, setCameraOff] = useState(true)
   const [minimized, setMinimized] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [, setLoading] = useState(false)
   const [callsReady, setCallsReady] = useState(false)
   const [error, setError] = useState('')
   const roomRef = useRef<Room | null>(null)
@@ -77,7 +76,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     const userId = session?.user.id
     if (!userId || currentCall) return []
     return calls.filter((call) =>
-      call.status === 'active' &&
+      ((call.status === 'active') || (call.status === 'ringing' && membersByCall[call.id]?.some((member) => member.user_id === userId && member.participant_role === 'host' && member.status === 'accepted'))) &&
       membersByCall[call.id]?.some((member) => member.user_id === userId && member.status === 'accepted'),
     )
   }, [calls, currentCall, membersByCall, session?.user.id])
@@ -183,7 +182,9 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     if (room) {
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
-  }, [])  useEffect(() => {
+  }, [])
+
+  useEffect(() => {
     if (!callsReady || !currentCall) return
     if (!calls.some((call) => call.id === currentCall.id && ['ringing', 'active'].includes(call.status))) {
       void leaveRoom()
@@ -192,8 +193,8 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
 
 
 
-  const joinGroupCall = useCallback(async (call: GroupCallRow) => {
-    if (!supabase || !session || joiningRef.current || joinedCallRef.current === call.id) return
+  const joinGroupCall = useCallback(async (call: GroupCallRow, allowWhileBusy = false) => {
+    if (!supabase || !session || (busy && !allowWhileBusy) || joiningRef.current || joinedCallRef.current === call.id) return
     joiningRef.current = true
     setBusy(true)
     setError('')
@@ -262,7 +263,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       setCreatingOpen(false)
       setSelectedIds([])
       setTitle('')
-      await joinGroupCall(createdCall as GroupCallRow)
+      await joinGroupCall(createdCall as GroupCallRow, true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The group call could not be started.')
     } finally {
@@ -281,7 +282,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       })
       if (respondError) throw respondError
       await refresh()
-      if (action === 'accept') await joinGroupCall(call)
+      if (action === 'accept') await joinGroupCall(call, true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The group-call invitation could not be updated.')
     } finally {
