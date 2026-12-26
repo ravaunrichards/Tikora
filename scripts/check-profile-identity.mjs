@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver, profileRevision, academyHost, meetWave, appStyles] = await Promise.all([
+const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stories, avatarResolver, profileRevision, academyHost, meetWave, appStyles, profileLayouts, profileLayoutStudio, profileLayoutStyles] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/data.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/public-profile.css', import.meta.url), 'utf8'),
@@ -14,12 +14,15 @@ const [app, data, publicProfileStyles, profileAvatar, rankings, discovery, stori
   readFile(new URL('../src/TikoraAcademyFeature.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/MeetWave.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/styles.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/profile-layouts.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/ProfileLayoutStudio.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/profile-layouts.css', import.meta.url), 'utf8'),
 ])
 
 // Reference screenshots guide the profile presentation; they must never become live account identities.
 assert.match(app, /useState\(demoMode \? 'Ravaun Richards' : ''\)/, 'Sample identity must be limited to explicit demo mode')
 assert.match(app, /useState\(demoMode \? 'ravaun' : ''\)/, 'Sample username must be limited to explicit demo mode')
-assert.match(app, /from\('profiles'\)\.select\('username, display_name, bio, avatar_url, avatar_path, cover_url, cover_path, profile_theme, profile_wallpaper'\)\.eq\('id', userSession\.user\.id\)/, 'Authenticated profile identity and appearance must load from the signed-in Tikora profile row')
+assert.match(app, /from\('profiles'\)\.select\('username, display_name, bio, avatar_url, avatar_path, cover_url, cover_path, profile_theme, profile_wallpaper, profile_layout'\)\.eq\('id', userSession\.user\.id\)/, 'Authenticated profile identity and appearance must load from the signed-in Tikora profile row')
 assert.match(app, /\.update\(profileUpdate\)[\s\S]{0,180}\.eq\('id', session\.user\.id\)[\s\S]{0,100}\.select\('id'\)[\s\S]{0,80}\.maybeSingle\(\)/, 'Profile saves must update only the signed-in Tikora account and confirm a row was actually persisted')
 assert.match(app, /if \(!savedProfile\)[\s\S]{0,180}Profile could not be saved/, 'Profile saves must not report success when no Tikora profile row was updated')
 assert.match(app, /<h2>\{profileDisplayName\}/, 'Profile heading must render the account display name')
@@ -107,3 +110,16 @@ assert.match(app, /openRelationshipList\(profileId: string, listType: 'Friends' 
 assert.match(app, /onClick=\{\(\) => void openRelationshipList\(profile\.id, 'Followers', profile\.displayName\)\}/, 'Public profile follower counts must open the selected creator’s follower list')
 assert.match(app, /onClick=\{\(\) => void openRelationshipList\(profile\.id, 'Following', profile\.displayName\)\}/, 'Public profile following counts must open the selected creator’s following list')
 assert.match(app, /renderRelationshipListDialog\(\)/, 'Follower and following lists must render in an accessible dialog')
+
+
+// Profile layouts are presentation preferences; the original design remains the default and every choice persists on the account.
+assert.match(app, /async function saveProfileLayout\(\)/, 'Users must be able to save a selected profile layout')
+assert.match(app, /profileLayout: isProfileLayoutId\(profile\.profile_layout\)/, 'Public creator profiles must use their saved profile layout')
+assert.match(app, /profile-layout-' \+ previewProfileLayout/, 'The own profile must preview its selected layout')
+const layoutIds = [...profileLayouts.matchAll(/^\s+id: '([^']+)'/gm)].map((match) => match[1])
+assert.equal(layoutIds.length, 17, 'The profile layout collection must contain the original layout and 16 alternatives')
+assert.equal(layoutIds[0], 'tikora-original', 'The original Tikora layout must remain the default')
+assert.match(profileLayouts, /export const DEFAULT_PROFILE_LAYOUT: ProfileLayoutId = 'tikora-original'/)
+assert.match(profileLayoutStudio, /aria-pressed=/, 'Layout Studio choices must be accessible')
+assert.match(profileLayoutStudio, /Save layout/, 'Layout Studio must offer an explicit save action')
+assert.match(profileLayoutStyles, /profile-layout-meeting-virtual-presence/, 'All profile layout structures must have presentation styles')
