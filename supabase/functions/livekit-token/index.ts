@@ -46,7 +46,7 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { roomName?: string; callId?: string; canPublish?: boolean; connectionId?: string; mediaSource?: 'web' | 'android_screen' }
+  let body: { roomName?: string; callId?: string; groupCallId?: string; canPublish?: boolean; connectionId?: string; mediaSource?: 'web' | 'android_screen' }
   try {
     body = await request.json()
   } catch {
@@ -62,6 +62,68 @@ Deno.serve(async (request: Request) => {
   }
 
   const callId = body.callId?.trim() ?? ''
+  const groupCallId = body.groupCallId?.trim() ?? ''
+  if (callId && groupCallId) {
+    return jsonResponse({ error: 'Choose a one-to-one call or a group call, not both' }, 400)
+  }
+
+  if (groupCallId) {
+    if (mediaSource !== 'web') {
+      return jsonResponse({ error: 'Native screen capture is not enabled for group calls yet' }, 400)
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(groupCallId)) {
+      return jsonResponse({ error: 'Invalid group call ID' }, 400)
+    }
+
+    const { data: groupCall, error: groupCallError } = await supabase
+      .from('tikora_group_calls')
+      .select('id, host_id, status, room_name, call_type')
+      .eq('id', groupCallId)
+      .maybeSingle()
+
+    if (groupCallError || !groupCall) {
+      return jsonResponse({ error: 'Group call not found or no longer available' }, 404)
+    }
+
+    const { data: membership, error: membershipError } = await supabase
+      .from('tikora_group_call_participants')
+      .select('participant_role, status')
+      .eq('call_id', groupCallId)
+      .eq('user_id', authData.user.id)
+      .maybeSingle()
+
+    if (membershipError || !membership) {
+      return jsonResponse({ error: 'You are not a participant in this group call' }, 403)
+    }
+
+    const isHost = membership.participant_role === 'host' && groupCall.host_id === authData.user.id
+    const isAcceptedMember = membership.participant_role === 'participant' && membership.status === 'accepted'
+    const canJoin = isHost
+      ? membership.status === 'accepted' && ['ringing', 'active'].includes(groupCall.status)
+      : isAcceptedMember && groupCall.status === 'active'
+
+    if (!canJoin || body.canPublish !== true) {
+      return jsonResponse({ error: 'Accept the group call invitation before joining the media room' }, 403)
+    }
+
+    const token = new AccessToken(livekitApiKey, livekitApiSecret, {
+      identity: authData.user.id,
+      ttl: '45m',
+      metadata: JSON.stringify({
+        role: isHost ? 'group_host' : 'group_participant',
+        groupCallId: groupCall.id,
+        callType: groupCall.call_type,
+      }),
+    })
+    token.addGrant({
+      roomJoin: true,
+      room: groupCall.room_name,
+      canPublish: true,
+      canSubscribe: true,
+    })
+    return jsonResponse({ url: livekitUrl, token: await token.toJwt() })
+  }
+
   if (callId) {
     if (mediaSource !== 'web') return jsonResponse({ error: 'Native screen capture is only available for LIVE rooms' }, 400)
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(callId)) {
