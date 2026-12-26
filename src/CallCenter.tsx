@@ -4,6 +4,7 @@ import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import { playPreferredAudio, stopPreferredAudio } from './lib/audio-assets'
+import { getNativeTikoraCallAudioRoutes, restoreNativeTikoraCallAudioRoute, setNativeTikoraCallAudioRoute, supportsNativeTikoraCallAudio, type NativeCallAudioRoute, type NativeCallAudioRouteInfo } from './lib/native-call-audio'
 
 type CallRow = {
   id: string
@@ -46,6 +47,9 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const [audioOutputDevices, setAudioOutputDevices] = useState<Array<{ deviceId: string; label: string }>>([])
   const [audioOutputId, setAudioOutputId] = useState('default')
   const [audioOutputSupported, setAudioOutputSupported] = useState(false)
+  const [nativeAudioAvailable, setNativeAudioAvailable] = useState(false)
+  const [nativeAudioRoutes, setNativeAudioRoutes] = useState<NativeCallAudioRouteInfo[]>([])
+  const [nativeAudioRoute, setNativeAudioRoute] = useState<NativeCallAudioRoute>('auto')
   const [callError, setCallError] = useState('')
   const roomRef = useRef<Room | null>(null)
   const joinedCallRef = useRef<string | null>(null)
@@ -89,6 +93,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     setCurrentCall(null)
     setScreenSharing(false)
     setMinimized(false)
+    void restoreNativeTikoraCallAudioRoute().catch(() => undefined)
     if (room) {
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
@@ -136,6 +141,13 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         const localPublication = [...room.localParticipant.videoTrackPublications.values()]
           .find((publication) => publication.source === Track.Source.Camera && publication.track)
         setLocalVideoTrack(localPublication?.track?.mediaStreamTrack ?? null)
+      }
+      if (supportsNativeTikoraCallAudio()) {
+        try {
+          await setNativeTikoraCallAudioRoute('auto')
+        } catch {
+          // Native route control is optional; the call itself must remain usable.
+        }
       }
       joinedCallRef.current = call.id
       setCurrentCall(call)
@@ -286,6 +298,40 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     return () => { cancelled = true }
   }, [currentCall])
 
+  useEffect(() => {
+    if (!currentCall || !supportsNativeTikoraCallAudio()) {
+      setNativeAudioAvailable(false)
+      setNativeAudioRoutes([])
+      setNativeAudioRoute('auto')
+      return
+    }
+    let cancelled = false
+    void getNativeTikoraCallAudioRoutes().then((result) => {
+      if (cancelled) return
+      setNativeAudioAvailable(true)
+      setNativeAudioRoutes(result.routes)
+      setNativeAudioRoute(result.activeRoute)
+    }).catch(() => {
+      if (!cancelled) {
+        setNativeAudioAvailable(false)
+        setNativeAudioRoutes([])
+      }
+    })
+    return () => { cancelled = true }
+  }, [currentCall])
+
+  const selectNativeAudioRoute = async (route: NativeCallAudioRoute) => {
+    try {
+      const result = await setNativeTikoraCallAudioRoute(route)
+      setNativeAudioRoute(result.route)
+      setCallError('')
+      const refreshed = await getNativeTikoraCallAudioRoutes()
+      setNativeAudioRoutes(refreshed.routes)
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'Android could not change the call audio route.')
+    }
+  }
+
   const selectAudioOutput = async (deviceId: string) => {
     const room = roomRef.current
     if (!room) return
@@ -308,6 +354,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     const room = roomRef.current
     roomRef.current = null
     if (room) void room.disconnect()
+    void restoreNativeTikoraCallAudioRoute().catch(() => undefined)
   }, [])
 
   const startCall = useCallback(async (callType: 'audio' | 'video', targetPeerId = peerId) => {
@@ -540,7 +587,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
                 {currentCall.call_type === 'video' && <button type="button" className="button button-outline" onClick={() => void toggleCamera()}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>}
                 {currentCall.call_type === 'video' && !cameraOff && <button type="button" className="button button-outline" onClick={() => void switchCamera()}>Switch camera</button>}
                 <button type="button" className={screenSharing ? 'button button-soft' : 'button button-outline'} onClick={() => void toggleScreenShare()}>{screenSharing ? 'Stop screen share' : 'Share screen'}</button>
-                {audioOutputSupported && audioOutputDevices.length > 0 && <label className="tikora-call-audio-route">Audio output<select value={audioOutputId} onChange={(event) => void selectAudioOutput(event.target.value)}>{audioOutputDevices.map((device) => <option key={device.deviceId || 'default'} value={device.deviceId}>{device.label}</option>)}</select></label>}
+                {nativeAudioAvailable && nativeAudioRoutes.length > 0 && <div className="tikora-call-audio-routes" aria-label="Call audio output"><span>Audio output</span><div>{nativeAudioRoutes.map((route) => <button key={route.id} type="button" className={nativeAudioRoute === route.id ? 'active' : ''} aria-pressed={nativeAudioRoute === route.id} disabled={busy} onClick={() => void selectNativeAudioRoute(route.id)}>{route.label}</button>)}</div></div>}{!nativeAudioAvailable && audioOutputSupported && audioOutputDevices.length > 0 && <label className="tikora-call-audio-route">Audio output<select value={audioOutputId} onChange={(event) => void selectAudioOutput(event.target.value)}>{audioOutputDevices.map((device) => <option key={device.deviceId || 'default'} value={device.deviceId}>{device.label}</option>)}</select></label>}
                 <button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall()}>End call</button>
               </div>
             )}
