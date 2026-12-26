@@ -8208,7 +8208,7 @@ function App() {
       />
       <GroupCallCenter
         session={session}
-        peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name, initials: creator.initials, color: creator.color }))}
+        peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name }))}
         showControls={screen === 'inbox' || screen === 'phone'}
         onNotify={notify}
       />
