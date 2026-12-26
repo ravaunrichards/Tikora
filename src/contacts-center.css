@@ -18,6 +18,13 @@
 .contacts-group-filter{display:flex;align-items:center;gap:12px;padding:12px}
 .contacts-group-filter label{font-size:12px;font-weight:700}
 .contacts-group-filter select,.contacts-field select,.contacts-visibility select{min-height:38px;padding:7px 10px;border:1px solid var(--line,rgba(190,203,255,.15));border-radius:10px;background:var(--surface-soft,rgba(255,255,255,.045));color:var(--text,#f2f3fa);font:inherit;font-size:12px}
+.contacts-settings{display:grid;gap:12px;padding:16px}
+.contacts-settings h2{margin:4px 0;font-size:17px}
+.contacts-settings p{max-width:720px;margin:0;color:var(--muted,#8b90a6);font-size:11px;line-height:1.5}
+.contacts-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.contacts-settings-grid article{display:grid;gap:4px;padding:11px;border:1px solid var(--line,rgba(190,203,255,.13));border-radius:12px;background:var(--surface-soft,rgba(255,255,255,.025))}
+.contacts-settings-grid article strong{font-size:11px;color:var(--text,#f2f3fa)}
+.contacts-settings-grid article span{font-size:10px;color:var(--muted,#929ab2);line-height:1.45}
 .contacts-group-manager{display:grid;gap:12px;padding:16px}
 .contacts-group-manager h2{margin:4px 0;font-size:18px}
 .contacts-group-manager p{margin:0;color:var(--muted,#8b90a6);font-size:11px}
@@ -86,5 +93,6 @@
   .contacts-field.wide{grid-column:auto}
   .contacts-visibility{grid-template-columns:1fr 1fr}
   .contacts-group-manager form{flex-direction:column}
+  .contacts-settings-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.contacts-center *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
