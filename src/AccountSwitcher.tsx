@@ -7,7 +7,7 @@ import {
   type ManagedTikoraAccount,
 } from './lib/supabase'
 
-type Props = { onAddAccount: () => void; onNotify: (message: string) => void }
+type Props = { onAddAccount: (email?: string) => void; onNotify: (message: string) => void }
 
 export default function AccountSwitcherPanel({ onAddAccount, onNotify }: Props) {
   const [accounts, setAccounts] = useState<ManagedTikoraAccount[]>([])
@@ -101,7 +101,7 @@ export default function AccountSwitcherPanel({ onAddAccount, onNotify }: Props) 
                 ? <span className="account-switcher-current">Active</span>
                 : account.signedIn
                   ? <button type="button" className="button button-primary" disabled={Boolean(busyId)} onClick={() => void switchTo(account)}>{busyId === account.userId ? 'Switching…' : 'Switch'}</button>
-                  : <button type="button" className="button button-outline" disabled={Boolean(busyId)} onClick={() => { setLabelDraft(account.email); onAddAccount() }}>Sign in</button>}
+                  : <button type="button" className="button button-outline" disabled={Boolean(busyId)} onClick={() => { setLabelDraft(account.email); onAddAccount(account.email) }}>Sign in</button>}
               <button type="button" className="account-switcher-text-action" onClick={() => { setRenamingId(account.userId); setLabelDraft(account.label || account.displayName) }}>Rename</button>
               {removingId === account.userId
                 ? <div className="account-switcher-confirm">
