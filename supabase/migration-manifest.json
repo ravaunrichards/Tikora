@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_Descriptive_Title.sql",
   "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded.",
+  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target.",
   "entries": [
     {
       "sequence": 1,
@@ -1240,6 +1240,12 @@
       "version": "20261226140000",
       "file": "202_Live_Match_Powerups_Reference_Kit.sql",
       "gitBlobSha1": "3bca8e34ab3b2788a87913b3cb3dabc32b8e44e5"
+    },
+    {
+      "sequence": 203,
+      "version": "20261226150000",
+      "file": "203_GameWave_Shared_Tikora_Backend.sql",
+      "gitBlobSha1": "82164293f97e2f0d34c3c3092ce0b27e16c3f61a"
     }
   ]
 }
