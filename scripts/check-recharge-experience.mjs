@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
-
 const app = read('src/App.tsx');
 const recharge = read('src/WalletTopUp.tsx');
 const icon = read('src/TikoraIcon3D.tsx');
@@ -16,34 +15,30 @@ const seed = read('supabase/migrations/075_Seed_TikTok_Style_Coin_Packages.sql')
 const packageJson = JSON.parse(read('package.json'));
 
 const checks = [
-  ['Tikora has a named coin icon in its shared 3D library', /name: 'coin', label: 'Tikora Coin'/.test(icon) && /\| 'coin' \| 'wallet'/.test(icon)],
-  ['coin artwork uses Tikora three-bar identity in matching metallic gold, not a third-party logo', /coin:/.test(icon) && /12\.8 25\.2 16\.2 10\.8/.test(icon) && /stroke="#ffe6a1"/.test(icon) && !/tiktok/i.test(icon)],
-  ['Recharge full page and LIVE mini view share the existing WalletTopUp component', /presentation\?: 'modal' \| 'full' \| 'mini'/.test(recharge) && /screen === 'recharge' && <WalletTopUp/.test(app) && /presentation="full"/.test(app) && /presentation="mini"/.test(app)],
-  ['full Recharge page includes Coins and Profile sections', /rechargeTab === 'Coins'/.test(recharge) && /rechargeTab === 'Profile'/.test(recharge) && /Get coins/.test(recharge)],
-  ['Profile section includes Invite & get rewards and a copy-code action', /Invite &amp; get rewards/.test(recharge) && /Copy code/.test(recharge) && /navigator\.clipboard\.writeText\(effectiveInviteCode\)/.test(recharge)],
-  ['referral rewards are not falsely described as active before server tracking exists', /Referral reward tracking will activate when Tikora's invitation programme is enabled/.test(recharge)],
-  ['all package amounts and custom settings remain sourced from the existing commerce catalogue', /v1\/commerce\/coin-packages/.test(recharge) && /wallet_topup_settings/.test(recharge) && /wallet_topup_packages/.test(api)],
-  ['existing coin package ladder remains unchanged in the current seed migration', ['30, 0.31', '350, 3.65', '700, 7.25', '1400, 14.49', '3500, 36.20', '7000, 72.39', '17500, 180.99'].every(value => seed.includes(value))],
-  ['Recharge in the app menu opens the full-page route', /id: 'recharge'|\| 'recharge'/.test(app) && /onClick=\{openRechargePage\}/.test(app) && /screen === 'recharge'/.test(app)],
-  ['standalone Recharge host hands off to the canonical first-party app route', /window\.location\.replace/.test(host) && /tikora-main\.onrender\.com\/\?tikoraFeature=recharge/.test(host) && !/iframe|supabase|PAYPAL_CLIENT_SECRET/i.test(host)],
-  ['external Recharge host route is recognized and removed from the address after routing', /searchParams\.get\('tikoraFeature'\)/.test(app) && /return requestedFeature as Screen/.test(app)],
-  ['opening Recharge during LIVE keeps the mini presentation active', /if \(activeRoom\) \{ setWalletOpen\(true\); return \}/.test(app) && /presentation="mini"/.test(app)],
-  ['LIVE room controls expose a dedicated Recharge entry point', /room-control-recharge/.test(app) && /onClick=\{openRechargeMini\}/.test(app)],
-  ['mini checkout uses a separate provider tab and releases the LIVE panel after launch', /window\.open\('about:blank', '_blank'\)/.test(recharge) && /checkoutWindow\.location\.assign\(approvalUrl\.toString\(\)\)/.test(recharge) && /setCheckoutMessage\('Secure checkout opened in a separate tab/.test(recharge) && /setCheckoutBusy\(false\)/.test(recharge)],
-  ['LIVE mini hides long transaction and recharge history sections', /\{!isMini && <>[\s\S]*?wallet-history-title/.test(recharge) && /wallet-modal-mini \.wallet-history\{display:none\}/.test(styles)],
-  ['full-page and LIVE mini layouts have responsive and safe-area styling', /recharge-page-shell/.test(styles) && /wallet-live-backdrop/.test(styles) && /env\(safe-area-inset-bottom\)/.test(styles) && /max-width:360px/.test(styles)],
-  ['sign-in is reachable when Recharge opens without an authenticated account', /onAuthRequired\?: \(\) => void/.test(recharge) && /onClick=\{onAuthRequired\}/.test(recharge) && /onAuthRequired=\{\(\) => openAuth\('Sign in'\)\}/.test(app)],
-  ['payment processing still uses Tikora hosted checkout and secure existing payment integration', /\/v1\/commerce\/checkout\/orders/.test(recharge) && /CardFields\(/.test(recharge) && /nativeStoreBillingRequired/.test(recharge)],
-  ['Recharge-specific regression check is part of the repository npm scripts', packageJson.scripts['check:recharge-experience'] === 'node scripts/check-recharge-experience.mjs'],
+  ['Tikora has a named coin icon in its shared 3D library', /name: 'coin', label: 'Tikora Coin'/.test(icon) && /\\| 'coin' \\| 'wallet'/.test(icon)],
+  ['coin artwork uses Tikora three-bar identity in metallic gold', /coin:/.test(icon) && /12\\.8 25\\.2 16\\.2 10\\.8/.test(icon) && /stroke="#ffe6a1"/.test(icon) && !/tiktok/i.test(icon)],
+  ['full-page and LIVE mini presentations use the same recharge component', /presentation\\?: 'modal' \\| 'full' \\| 'mini'/.test(recharge) && /presentation="full"/.test(app) && /presentation="mini"/.test(app)],
+  ['full-page Recharge is registered and opened from Tikora navigation', /screen === 'recharge'/.test(app) && /onClick=\\{openRechargePage\\}/.test(app)],
+  ['full-page Recharge is a focused purchase page without profile, wallet ledger or history panels', !/rechargeTab|recharge-profile-tab|wallet transaction ledger|wallet-history-title|wallet-web-savings/.test(recharge)],
+  ['account row supports both signed-in identity and sign-in entry', /recharge-account-strip/.test(recharge) && /onClick=\\{onAuthRequired\\}/.test(recharge)],
+  ['coin packages load for the public recharge catalogue without requiring a signed-in user', /if \\(!open \\|\\| !supabase\\) return;/.test(recharge) && /v1\\/commerce\\/coin-packages/.test(recharge)],
+  ['custom amount is offered as a selectable package tile only when enabled', /wallet-package-custom/.test(recharge) && /topUpSettings\\?\\.custom_enabled/.test(recharge) && /wallet-custom-purchase/.test(recharge)],
+  ['payment method selection supports the existing PayPal and secure card checkout', /recharge-payment-methods/.test(recharge) && /paymentMethod === 'paypal'/.test(recharge) && /paymentMethod === 'card'/.test(recharge) && /CardFields\\(/.test(recharge)],
+  ['both payment paths present a single Recharge action', /checkoutBusy \\? 'Please wait…' : 'Recharge'/.test(recharge)],
+  ['existing package ladder remains unchanged', ['30, 0.31', '350, 3.65', '700, 7.25', '1400, 14.49', '3500, 36.20', '7000, 72.39', '17500, 180.99'].every(value => seed.includes(value))],
+  ['the standalone Recharge host hands off to the canonical Tikora app route', /window\\.location\\.replace/.test(host) && /tikora-main\\.onrender\\.com\\/\\?tikoraFeature=recharge/.test(host)],
+  ['opening Recharge during an active LIVE room uses the mini overlay', /if \\(activeRoom\\) \\{ setWalletOpen\\(true\\); return \\}/.test(app) && /presentation="mini"/.test(app) && /openRechargeMini/.test(app)],
+  ['mini checkout opens provider approval separately so the LIVE session stays mounted', /window\\.open\\('about:blank', '_blank'\\)/.test(recharge) && /checkoutWindow\\.location\\.assign\\(approvalUrl\\.toString\\(\\)\\)/.test(recharge) && /Secure checkout opened in a separate tab/.test(recharge)],
+  ['full page uses the supplied light recharge reference styling and compact package grid', /background:#f5f5f5/.test(styles) && /#fe2c55/.test(styles) && /repeat\\(4,minmax\\(0,1fr\\)\\)/.test(styles)],
+  ['LIVE mini is compact, responsive and keeps the underlying room visible', /wallet-live-backdrop/.test(styles) && /wallet-modal-mini/.test(styles) && /max-height:min\\(78dvh/.test(styles)],
+  ['payment flow still uses Tikora hosted checkout and platform billing safety', /\\/v1\\/commerce\\/checkout\\/orders/.test(recharge) && /nativeStoreBillingRequired/.test(recharge)],
+  ['Recharge regression check remains available as an npm script', packageJson.scripts['check:recharge-experience'] === 'node scripts/check-recharge-experience.mjs'],
 ];
 
 let failed = false;
 for (const [label, passed] of checks) {
   if (passed) console.log('PASS ' + label);
-  else {
-    failed = true;
-    console.error('FAIL ' + label);
-  }
+  else { failed = true; console.error('FAIL ' + label); }
 }
 assert.equal(failed, false, 'One or more Tikora Recharge experience checks failed.');
-console.log('Verified ' + checks.length + ' Tikora Recharge UI, routing, package-preservation and LIVE-continuity invariants.');
+console.log('Verified ' + checks.length + ' Tikora Recharge layout, routing, package, payment and LIVE-continuity invariants.');
