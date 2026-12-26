@@ -222,8 +222,8 @@ begin
   from unnest(p_invited_user_ids) as requested(invitee_id)
   where invitee_id is not null;
 
-  if coalesce(cardinality(v_invitees), 0) < 1 then
-    raise exception 'Choose at least one person to invite';
+  if coalesce(cardinality(v_invitees), 0) < 1 or cardinality(v_invitees) > 7 then
+    raise exception 'Choose between one and seven people to invite';
   end if;
   if v_host_id = any(v_invitees) then
     raise exception 'The host is already in this call';
@@ -298,7 +298,7 @@ begin
         responded_at = null,
         joined_at = null,
         left_at = null
-    where public.tikora_group_call_participants.status in ('declined', 'left');
+    where tikora_group_call_participants.status in ('declined', 'left');
 
   get diagnostics v_new_count = row_count;
   return v_new_count;
@@ -327,8 +327,16 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required';
   end if;
-  if p_action not in ('accept', 'decline', 'leave') then
+  if p_action is null or p_action not in ('accept', 'decline', 'leave') then
     raise exception 'Choose accept, decline or leave';
+  end if;
+
+  select status into v_call_status
+  from public.tikora_group_calls
+  where id = p_call_id
+  for update;
+  if v_call_status is null or v_call_status not in ('ringing', 'active') then
+    raise exception 'This group call has ended';
   end if;
 
   select participant_role, status into v_role, v_status
