@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from 'react'
+import React, { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
@@ -67,8 +67,20 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
   }
 }
 
+function TikoraAppRoot() {
+  const [accountRevision, setAccountRevision] = useState(0)
+  useEffect(() => {
+    const handleAccountChange = () => setAccountRevision((current) => current + 1)
+    window.addEventListener('tikora:account-changed', handleAccountChange)
+    return () => window.removeEventListener('tikora:account-changed', handleAccountChange)
+  }, [])
+  // Remount account-scoped UI state on identity changes so data cached in the
+  // previous account's component tree cannot flash under the newly active user.
+  return <App key={accountRevision} />
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <AppErrorBoundary><App /></AppErrorBoundary>
+    <AppErrorBoundary><TikoraAppRoot /></AppErrorBoundary>
   </React.StrictMode>,
 )
