@@ -80,13 +80,6 @@ export default function WalletTopUp({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [checkoutError, setCheckoutError] = useState(false);
-  const [topUpOrders, setTopUpOrders] = useState<WalletTopUpOrder[]>([]);
-  const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
-  const [transactionsLoading, setTransactionsLoading] = useState(false);
-  const [transactionsError, setTransactionsError] = useState('');
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState('');
-  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [paypalSdkReady, setPaypalSdkReady] = useState(false);
   const [cardFieldsReady, setCardFieldsReady] = useState(false);
   const [cardFieldsError, setCardFieldsError] = useState('');
@@ -169,83 +162,6 @@ export default function WalletTopUp({
     void loadPackages();
     return () => { cancelled = true; };
   }, [open, session?.user.id]);
-
-  useEffect(() => {
-    if (!open || !session || !supabase) {
-      setWalletTransactions([]);
-      setTransactionsLoading(false);
-      setTransactionsError('');
-      return;
-    }
-    let cancelled = false;
-    setTransactionsLoading(true);
-    setTransactionsError('');
-    void supabase.from('wallet_transactions')
-      .select('id,transaction_type,amount,reference_id,note,created_at')
-      .eq('user_id', session.user.id)
-      .order('created_at', { ascending: false })
-      .limit(25)
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          setWalletTransactions([]);
-          setTransactionsError('Wallet transaction ledger could not be loaded.');
-        } else {
-          setWalletTransactions((data ?? []).map(row => ({
-            id: row.id,
-            transaction_type: row.transaction_type,
-            amount: Number(row.amount),
-            reference_id: row.reference_id,
-            note: row.note,
-            created_at: row.created_at,
-          })));
-        }
-        setTransactionsLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [open, session?.user.id, historyRefreshKey]);
-
-  useEffect(() => {
-    if (!open || !session || !supabase) {
-      setTopUpOrders([]);
-      setHistoryLoading(false);
-      setHistoryError('');
-      return;
-    }
-    let cancelled = false;
-    setHistoryLoading(true);
-    setHistoryError('');
-
-    async function loadTopUpHistory() {
-      const { data, error } = await supabase!
-        .from('wallet_topup_orders')
-        .select('id, coins, amount, currency_code, status, created_at, credited_at, payment_environment')
-        .eq('user_id', session!.user.id)
-        .order('created_at', { ascending: false })
-        .limit(10);
-      if (cancelled) return;
-      if (error) {
-        setTopUpOrders([]);
-        setHistoryError('Recharge history could not be loaded. Please try again.');
-      } else {
-        setTopUpOrders((data ?? []).map((row) => ({
-          id: row.id,
-          coins: Number(row.coins),
-          amount: Number(row.amount),
-          currency_code: String(row.currency_code).toUpperCase(),
-          status: row.status as WalletTopUpStatus,
-          created_at: row.created_at,
-          credited_at: row.credited_at,
-          payment_environment: row.payment_environment === 'sandbox' ? 'sandbox' : 'live',
-        })));
-      }
-      setHistoryLoading(false);
-    }
-
-    void loadTopUpHistory();
-    return () => { cancelled = true; };
-  }, [open, session?.user.id, historyRefreshKey]);
-
 
   useEffect(() => {
     if (!open || !session || !supabase || nativeStoreBillingRequired || effectivePaymentEnvironment !== 'live') {
@@ -380,7 +296,6 @@ export default function WalletTopUp({
             setCheckoutError(false);
           }
           setCheckoutBusy(false);
-          setHistoryRefreshKey((current) => current + 1);
         },
         onError: (error: unknown) => {
           setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be completed.');
@@ -462,7 +377,6 @@ export default function WalletTopUp({
         setCheckoutError(false);
       }
       setCheckoutBusy(false);
-      setHistoryRefreshKey((current) => current + 1);
     }
 
     void capturePayment();
