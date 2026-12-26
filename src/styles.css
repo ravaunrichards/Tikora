@@ -4296,3 +4296,18 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 
 .battle-teams span { padding: 4px 9px; border: 1px solid rgba(255,255,255,.10); border-radius: 6px; color: #dce4f8; background: rgba(255,255,255,.05); font-size: 8px; font-weight: 850; }
+
+
+/* LIVE Match Power-Ups — exact supplied reference artwork */
+.battle-powerups { max-width:760px; margin:12px auto 4px; padding:11px; border:1px solid rgba(177,139,255,.24); border-radius:16px; background:linear-gradient(135deg,rgba(43,22,83,.72),rgba(20,18,43,.82)); box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.06); }
+.battle-powerups-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
+.battle-powerups-heading span { color:#e6d6ff; font-size:9px; font-weight:950; letter-spacing:1.4px; }
+.battle-powerups-heading small { color:#9e91bc; font-size:8px; }
+.battle-powerups-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.battle-powerup-card { min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; padding:7px 5px 8px; border:1px solid rgba(185,148,255,.22); border-radius:12px; background:linear-gradient(180deg,rgba(108,68,176,.19),rgba(24,20,48,.8)); transition:transform .16s ease,border-color .16s ease,background .16s ease; }
+.battle-powerup-card:hover:not(:disabled) { transform:translateY(-2px); border-color:rgba(215,186,255,.68); background:linear-gradient(180deg,rgba(132,83,213,.3),rgba(35,25,67,.94)); }
+.battle-powerup-card:disabled { opacity:.48; cursor:not-allowed; }
+.battle-powerup-card img { display:block; width:min(100%,82px); aspect-ratio:1; object-fit:contain; border-radius:9px; }
+.battle-powerup-card strong { color:#f7efff; font-size:9px; line-height:1.2; text-align:center; }
+.battle-powerup-card small { color:#aa9dbf; font-size:7px; line-height:1.25; text-align:center; }
+@media(max-width:520px) { .battle-powerups { margin:9px 0 3px; padding:8px; } .battle-powerups-grid { gap:5px; } .battle-powerup-card { padding:5px 3px 6px; } .battle-powerup-card img { width:min(100%,64px); } .battle-powerup-card strong { font-size:8px; } .battle-powerup-card small { font-size:6px; } .battle-powerups-heading small { font-size:7px; } }
