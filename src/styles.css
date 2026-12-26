@@ -2039,6 +2039,12 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .tikora-call-expand{width:32px;height:32px;border:1px solid var(--line,#e8e8ef);border-radius:50%;background:var(--surface-soft,#f5f4fa);color:var(--text,#242331);font-size:17px;cursor:pointer}
 .tikora-call-audio-route{display:grid;gap:4px;min-width:140px;font-size:11px;color:var(--muted,#777586)}
 .tikora-call-audio-route select{max-width:190px;min-height:36px;padding:7px 9px;border:1px solid var(--line,#dedbe8);border-radius:10px;background:var(--surface,#fff);color:var(--text,#242331);font:inherit}
+.tikora-call-audio-routes{display:grid;gap:6px;min-width:100%;padding-top:3px}
+.tikora-call-audio-routes>span{font-size:11px;color:var(--muted,#777586)}
+.tikora-call-audio-routes>div{display:flex;flex-wrap:wrap;gap:6px}
+.tikora-call-audio-routes button{min-height:34px;padding:7px 10px;border:1px solid var(--line,#dedbe8);border-radius:10px;background:var(--surface-soft,#f8f7fc);color:var(--text,#242331);font-size:11px;cursor:pointer}
+.tikora-call-audio-routes button.active{border-color:var(--accent,#7048e8);background:rgba(112,72,232,.12);color:var(--accent,#7048e8);font-weight:800}
+.tikora-call-audio-routes button:disabled{opacity:.5;cursor:not-allowed}
 .tikora-call-video.has-shared-screen{min-height:230px;background:#090a12}
 .tikora-call-video .tikora-call-shared-screen{display:block;width:100%;height:clamp(220px,48vh,440px);object-fit:contain;background:#090a12}
 .tikora-call-video .tikora-call-remote-camera{position:absolute;right:12px;top:12px;width:clamp(84px,18%,150px);height:clamp(112px,24%,190px);object-fit:cover;border:2px solid rgba(255,255,255,.9);border-radius:13px;background:#222;box-shadow:0 8px 28px rgba(0,0,0,.35)}
