@@ -1240,6 +1240,114 @@
       "version": "20261226140000",
       "file": "202_Live_Match_Powerups_Reference_Kit.sql",
       "gitBlobSha1": "3bca8e34ab3b2788a87913b3cb3dabc32b8e44e5"
+    },
+    {
+      "sequence": 203,
+      "version": "20261226150000",
+      "file": "203_GameWave_Core.sql",
+      "gitBlobSha1": "c9b00ff40a3641a8a2d669f1c984f387b3fa32cf"
+    },
+    {
+      "sequence": 204,
+      "version": "20261226150001",
+      "file": "204_GameWave_Room_Operations.sql",
+      "gitBlobSha1": "4d7f1aa5f46b9fbe82dfa1f6d87e5aca989e3a39"
+    },
+    {
+      "sequence": 205,
+      "version": "20261226150002",
+      "file": "205_GameWave_Session_Lifecycle.sql",
+      "gitBlobSha1": "1aef397d9b7ca787661392751a811ae1ac1786b5"
+    },
+    {
+      "sequence": 206,
+      "version": "20261226150003",
+      "file": "206_GameWave_Atomic_State_Writes.sql",
+      "gitBlobSha1": "e0a4cda1600dfad0b49dec3c7917567b6dfbcc8d"
+    },
+    {
+      "sequence": 207,
+      "version": "20261226150004",
+      "file": "207_GameWave_Room_Recovery.sql",
+      "gitBlobSha1": "4800c27178bdb054f8c3975317e7487bbdbc8f61"
+    },
+    {
+      "sequence": 208,
+      "version": "20261226150005",
+      "file": "208_GameWave_Leave_Membership_Guard.sql",
+      "gitBlobSha1": "0b54f608ba7c1c4a9779aa5ba39570e8797a0662"
+    },
+    {
+      "sequence": 209,
+      "version": "20261226150006",
+      "file": "209_GameWave_Stale_Presence_Expiry.sql",
+      "gitBlobSha1": "a4403f1feb55e8fadb94fee7b3f37aa930d27eff"
+    },
+    {
+      "sequence": 210,
+      "version": "20261226150007",
+      "file": "210_GameWave_Room_Scoped_Presence_Cleanup.sql",
+      "gitBlobSha1": "fae2c54bef6703b9bf95638f6c18664830cf8753"
+    },
+    {
+      "sequence": 211,
+      "version": "20261226150008",
+      "file": "211_GameWave_Authenticated_Read_Grants.sql",
+      "gitBlobSha1": "33f5f8a5a93d35d61f498ea0b788d0e3fd3d96ff"
+    },
+    {
+      "sequence": 212,
+      "version": "20261226150009",
+      "file": "212_GameWave_RPC_Permissions_And_RLS_Hardening.sql",
+      "gitBlobSha1": "fa9d90b38a7edfceb92926a170c1e35fe887e409"
+    },
+    {
+      "sequence": 213,
+      "version": "20261226150010",
+      "file": "213_GameWave_Table_Grants_Hardening.sql",
+      "gitBlobSha1": "4ef23f6abc97d7c5ed8e487ebefb3ae738ad1170"
+    },
+    {
+      "sequence": 214,
+      "version": "20261226150011",
+      "file": "214_GameWave_Private_RPC_Implementations.sql",
+      "gitBlobSha1": "3da9bbd67d4ed7477cad8fccec3a8585d441f120"
+    },
+    {
+      "sequence": 215,
+      "version": "20261226150012",
+      "file": "215_GameWave_Authoritative_Simulation.sql",
+      "gitBlobSha1": "c244430caa451f4dae289ebc18027299e1b5701d"
+    },
+    {
+      "sequence": 216,
+      "version": "20261226150013",
+      "file": "216_GameWave_Input_Rate_Limits.sql",
+      "gitBlobSha1": "8628839323dd33968d16046ae01e679ee1d41295"
+    },
+    {
+      "sequence": 217,
+      "version": "20261226150014",
+      "file": "217_GameWave_Broadcast_Sessions.sql",
+      "gitBlobSha1": "dfa2da17a85727f25e45d84e567537e4b6bcbdbb"
+    },
+    {
+      "sequence": 218,
+      "version": "20261226150015",
+      "file": "218_GameWave_Room_Moderation.sql",
+      "gitBlobSha1": "9ffd732a3c1b1e9eccd6d2a384a1736e7b09eb2d"
+    },
+    {
+      "sequence": 219,
+      "version": "20261226150016",
+      "file": "219_GameWave_Ban_Management.sql",
+      "gitBlobSha1": "196d2d25932d5fdf2f5b1cf717a3212cf651e51b"
+    },
+    {
+      "sequence": 220,
+      "version": "20261226150017",
+      "file": "220_GameWave_Realtime_Room_Events.sql",
+      "gitBlobSha1": "8ad55386f2e44e92a332c1e75c0a705b50655513"
     }
   ]
 }
