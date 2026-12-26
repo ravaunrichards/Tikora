@@ -263,9 +263,9 @@ export function AccountSecurityCenter({ session, profileUsername, onNotify, onSw
 
   return <div className="page-stack account-center-page">
     <section className="panel-card">
-      <span className="eyebrow">ACCOUNT ACCESS</span><h2>Switch account</h2>
-      <p className="studio-muted">Sign out of this account, then sign in to another Tikora account. Switching accounts does not merge their profiles, wallets or content.</p>
-      <button type="button" className="button button-outline" disabled={!session || busy} onClick={onSwitchAccount}>Switch account</button>
+      <span className="eyebrow">ACCOUNT ACCESS</span><h2>Add or sign into another account</h2>
+      <p className="studio-muted">Add another Tikora account without signing out of the accounts already saved on this device. Use Your accounts above to switch between active sessions or remove a saved account from this device.</p>
+      <button type="button" className="button button-outline" disabled={!session || busy} onClick={onSwitchAccount}>Add another account</button>
     </section>
     <section className="panel-card">
       <span className="eyebrow">ACCOUNT STATUS</span><h2>Deactivate account</h2>
