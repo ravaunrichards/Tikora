@@ -58,6 +58,11 @@ const callAudioPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java
 await mkdir(path.dirname(callAudioPluginTarget), { recursive: true })
 await copyFile(callAudioPluginSource, callAudioPluginTarget)
 
+const deviceSettingsPluginSource = path.resolve('android-native', 'TikoraDeviceSettingsPlugin.kt')
+const deviceSettingsPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraDeviceSettingsPlugin.kt')
+await mkdir(path.dirname(deviceSettingsPluginTarget), { recursive: true })
+await copyFile(deviceSettingsPluginSource, deviceSettingsPluginTarget)
+
 const mainActivityPath = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'MainActivity.java')
 let mainActivity = await readFile(mainActivityPath, 'utf8')
 const pluginRegistration = '        registerPlugin(GameWaveCapturePlugin.class);'
@@ -72,6 +77,12 @@ if (!mainActivity.includes('registerPlugin(TikoraCallAudioPlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for call audio registration.')
   mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraCallAudioPlugin.class);\n' + activityOnCreate)
+  await writeFile(mainActivityPath, mainActivity, 'utf8')
+}
+if (!mainActivity.includes('registerPlugin(TikoraDeviceSettingsPlugin.class)')) {
+  const activityOnCreate = '        super.onCreate(savedInstanceState);'
+  if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for device settings registration.')
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraDeviceSettingsPlugin.class);\\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
