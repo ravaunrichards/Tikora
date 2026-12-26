@@ -42,6 +42,7 @@ export default function AccountSwitcherPanel({ onAddAccount, onNotify }: Props) 
     if (!account.signedIn || account.active || busyId) return
     setBusyId(account.userId)
     try {
+      try { window.sessionStorage.setItem('tikora:post-switch-screen', 'settings') } catch { /* Switching remains available without route memory. */ }
       await activateTikoraAccount(account.userId)
       onNotify('Switched to ' + (account.label || account.email) + '. Your other accounts remain signed in.')
     } catch (switchError) {
