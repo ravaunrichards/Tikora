@@ -319,3 +319,41 @@
   .public-profile-tabs { gap: 3px; }
   .public-profile-tab { padding-inline: 8px; }
 }
+
+
+/* Keep all five social proof metrics in one horizontal row at every viewport.
+   Each metric stacks its count above its label; the five metrics never become a
+   vertical list or a clipped horizontal scroller. */
+.public-profile-stats-wrap { overflow: visible; }
+.public-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+  gap: clamp(2px, 1vw, 8px);
+}
+.public-profile-stats > div,
+.public-profile-stats > .profile-stat-button {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 1px;
+}
+.public-profile-stats strong {
+  max-width: 100%;
+  font-size: clamp(10px, 2.7vw, 17px);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.public-profile-stats span {
+  max-width: 100%;
+  font-size: clamp(6px, 2vw, 11px);
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .public-profile-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+  .public-profile-stats > div,
+  .public-profile-stats > .profile-stat-button { flex: initial; }
+}
