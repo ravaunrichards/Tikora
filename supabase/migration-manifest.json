@@ -1258,6 +1258,12 @@
       "version": "20261226210000",
       "file": "205_Direct_Call_History_And_Decline_Responses.sql",
       "gitBlobSha1": "2f417a8d469647ce53bec98139e0627d8a0ec28e"
+    },
+    {
+      "sequence": 206,
+      "version": "20261226223000",
+      "file": "206_Tikora_Contacts_Address_Book.sql",
+      "gitBlobSha1": "92d6caf487d24db3ff0e19b277969efb147b23c6"
     }
   ]
 }
