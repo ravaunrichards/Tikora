@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const admin = read('src/AdminCentre.tsx')
-const badgeAdmin = read('src/LiveProBadgeAdmin.tsx')
 const app = read('src/App.tsx')
 const profileCss = read('src/public-profile.css')
 const badgeMigration = read('supabase/migrations/060_Admin_Manage_Live_Pro_Badges.sql')
@@ -11,14 +10,10 @@ const cleanupMigration = read('supabase/migrations/062_Retire_Legacy_Live_Pro_Ba
 const grantsMigration = read('supabase/migrations/061_Secure_Live_Pro_Badge_Table_Grants.sql')
 const types = read('src/types/database.types.ts')
 
-assert.match(admin, /LiveProBadgeAdmin/)
-assert.match(admin, /user_badges.*badge_id.*live_pro/)
-assert.match(admin, /admin_set_live_pro_badge/)
-assert.match(badgeAdmin, /admin_list_live_pro_accounts/)
-assert.match(badgeAdmin, /admin_set_live_pro_badge/)
-assert.match(badgeAdmin, /Grant Live Pro/)
-assert.match(badgeAdmin, /Remove badge/)
-assert.match(badgeAdmin, /p_reason/)
+// Live Pro remains a user-facing badge and secure backend capability, but its
+// unfinished administration UI must not appear in the Admin Centre.
+assert.doesNotMatch(admin, /LiveProBadgeAdmin|livepro.*Live Pro Badges|user_badges.*badge_id.*live_pro/)
+assert.doesNotMatch(admin, /changeLivePro|admin_set_live_pro_badge/)
 assert.match(app, /user_badges.*badge_id.*live_pro/)
 assert.match(app, /livePro: Boolean\(liveProResult\.data\)/)
 assert.match(app, /public-profile-live-pro/)
@@ -36,4 +31,4 @@ assert.match(types, /admin_list_live_pro_accounts:/)
 assert.match(types, /admin_set_live_pro_badge:/)
 assert.doesNotMatch(types, /admin_set_live_pro:/)
 assert.doesNotMatch(admin + app, /live_pro_accounts/)
-console.log('LIVE PRO admin controls, canonical badge storage, public profile display, audit RPC authorization, and legacy cleanup are present.')
+console.log('Live Pro user-facing badge display, canonical storage, audit RPC authorization, and legacy cleanup remain valid; unfinished Admin Centre controls are absent.')
