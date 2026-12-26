@@ -3713,6 +3713,7 @@ function App() {
         coverUrl: creator.coverUrl ?? '',
         profileTheme: 'ocean',
         profileWallpaper: 'aurora',
+        profileLayout: DEFAULT_PROFILE_LAYOUT,
         verified: Boolean(creator.verified),
         livePro: false,
         isAdmin: false,
