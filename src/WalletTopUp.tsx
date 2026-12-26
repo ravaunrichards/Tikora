@@ -44,7 +44,7 @@ type Props = {
   profileName?: string;
   username?: string;
   inviteCode?: string;
-  inviteUrl?: string;
+  onAuthRequired?: () => void;
 };
 
 function formatMoney(amount: number, currency: string): string {
@@ -95,7 +95,7 @@ export default function WalletTopUp({
   profileName = '',
   username = '',
   inviteCode,
-  inviteUrl,
+  onAuthRequired = () => undefined,
 }: Props) {
   const isFullPage = presentation === 'full';
   const isMini = presentation === 'mini';
@@ -598,7 +598,7 @@ export default function WalletTopUp({
             </article>
             <article className="recharge-invite-card">
               <div className="recharge-invite-heading"><div><small>GROW WITH TIKORA</small><h3>Invite &amp; get rewards <span>›</span></h3></div><TikoraIcon3D name="friends" size={34} /></div>
-              <p>Share your personal invite code with friends. Eligible rewards are subject to Tikora's published invitation programme rules.</p>
+              <p>Share your Tikora invite code with friends. Referral reward tracking will activate when Tikora's invitation programme is enabled.</p>
               <div className="recharge-invite-code"><span>{effectiveInviteCode || 'SIGN IN TO GET YOUR CODE'}</span><button type="button" onClick={() => void copyInviteCode()} disabled={!effectiveInviteCode}>Copy code</button></div>
               {inviteCopyMessage && <small className="recharge-copy-status" role="status">{inviteCopyMessage}</small>}
             </article>
@@ -759,8 +759,12 @@ export default function WalletTopUp({
             </>}
           </div>
         ) : (
-          <div className="wallet-demo-note" role="status">
-            Sign in to access your synchronized Tikora wallet. Offline preview balances and demo coin credits are disabled.
+          <div className="wallet-signin-recharge" role="region" aria-label="Sign in to Tikora Recharge">
+            <TikoraIcon3D name="shield" size={28} />
+            <strong>Sign in to recharge.</strong>
+            <p>Use your Tikora account to view your balance, select coin packages and complete secure checkout.</p>
+            <button type="button" className="button button-primary" onClick={onAuthRequired}>Sign in to Tikora</button>
+            <small>Offline preview balances and demo coin credits are disabled.</small>
           </div>
         )}
       </div>
