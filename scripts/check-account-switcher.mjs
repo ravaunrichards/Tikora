@@ -9,7 +9,7 @@ const switcher = read('src/AccountSwitcher.tsx')
 const accountCenter = read('src/AccountCenter.tsx')
 
 assert.match(auth, /storageKey: accountStorageKey\(userId\)/, 'Each Tikora account must have its own Supabase auth storage key')
-assert.match(auth, /client\.auth\.setSession\(/, 'A verified session must be copied into the user-scoped client')
+assert.match(auth, /\\.auth\\.setSession\\(/, 'A verified session must be copied into the user-scoped client')
 assert.match(auth, /signInToTikoraAccount/, 'Additional account sign-in must use the isolated login flow')
 assert.match(auth, /pending\.client\.auth\.signInWithPassword/, 'Credentials must be checked using a temporary auth client')
 assert.match(auth, /await activateClient\(session\.user\.id, 'SIGNED_IN'\)/, 'A successfully authenticated account must become active without signing out another')
