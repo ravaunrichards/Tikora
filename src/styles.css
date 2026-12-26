@@ -4311,3 +4311,62 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .battle-powerup-card strong { color:#f7efff; font-size:9px; line-height:1.2; text-align:center; }
 .battle-powerup-card small { color:#aa9dbf; font-size:7px; line-height:1.25; text-align:center; }
 @media(max-width:520px) { .battle-powerups { margin:9px 0 3px; padding:8px; } .battle-powerups-grid { gap:5px; } .battle-powerup-card { padding:5px 3px 6px; } .battle-powerup-card img { width:min(100%,64px); } .battle-powerup-card strong { font-size:8px; } .battle-powerup-card small { font-size:6px; } .battle-powerups-heading small { font-size:7px; } }
+
+
+/* Own-profile hero: use a stable two-column identity row and a full-width stats row.
+   This avoids flex shrink/overlap when names and bios are long. */
+.profile-page .profile-main {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 16px;
+  min-width: 0;
+}
+.profile-page .profile-avatar-shell {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.profile-page .profile-name {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.profile-page .profile-name h2,
+.profile-page .profile-name p,
+.profile-page .profile-name > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.profile-page .profile-stats {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  min-width: 0;
+}
+.profile-page .profile-stats > div,
+.profile-page .profile-stats > .profile-stat-button { min-width: 0; }
+.profile-page .profile-stats strong,
+.profile-page .profile-stats span {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .profile-page .profile-main {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 10px;
+    padding-inline: 13px;
+  }
+  .profile-page .profile-avatar-shell {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+  }
+  .profile-page .profile-name { padding-top: 5px; }
+  .profile-page .profile-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+}

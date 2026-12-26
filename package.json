@@ -40,7 +40,7 @@
     "check:edge-functions": "node scripts/check-edge-function-coverage.mjs",
     "check:supabase-control-centre": "node scripts/check-supabase-control-centre.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
-    "prebuild": "node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs",
+    "prebuild": "node scripts/check-profile-layouts.mjs && node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs",
     "check:academy-integration": "node scripts/check-academy-integration.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
     "check:reference-assets": "node scripts/check-reference-assets.mjs",
@@ -89,7 +89,8 @@
     "migration:materialize": "node scripts/materialize-supabase-migrations.mjs",
     "check:live-render-recovery": "node scripts/check-live-render-recovery.mjs",
     "check:supabase-migration-bridge": "node scripts/check-supabase-migration-bridge.mjs",
-    "check:gamewave": "node scripts/check-gamewave.mjs"
+    "check:gamewave": "node scripts/check-gamewave.mjs",
+    "check:profile-layouts": "node scripts/check-profile-layouts.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
