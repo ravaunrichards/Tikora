@@ -116,7 +116,7 @@ assert.match(app, /renderRelationshipListDialog\(\)/, 'Follower and following li
 assert.match(app, /async function saveProfileLayout\(\)/, 'Users must be able to save a selected profile layout')
 assert.match(app, /profileLayout: isProfileLayoutId\(profile\.profile_layout\)/, 'Public creator profiles must use their saved profile layout')
 assert.match(app, /profile-layout-' \+ previewProfileLayout/, 'The own profile must preview its selected layout')
-const layoutIds = [...profileLayouts.matchAll(/^\s+id: '([^']+)'/gm)].map((match) => match[1])
+const layoutIds = [...profileLayouts.matchAll(/\bid: '([^']+)'/g)].map((match) => match[1])
 assert.equal(layoutIds.length, 17, 'The profile layout collection must contain the original layout and 16 alternatives')
 assert.equal(layoutIds[0], 'tikora-original', 'The original Tikora layout must remain the default')
 assert.match(profileLayouts, /export const DEFAULT_PROFILE_LAYOUT: ProfileLayoutId = 'tikora-original'/)
