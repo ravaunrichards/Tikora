@@ -9,3 +9,16 @@
 
 /* Expanded administrator analytics and interactive gift model preview */
 .analytics-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:0 14px;align-items:stretch}.analytics-grid .panel{min-width:0}.line-chart{height:190px;position:relative;padding:10px 0 24px}.line-chart svg{width:100%;height:145px;overflow:visible;border-bottom:1px solid #34415b;background:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#34415b55 36px)}.line-chart polyline{fill:none;stroke-width:1.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}.line-signups{stroke:#9b91ff}.line-gifts{stroke:#57dcb0}.line-lives{stroke:#63b7ff}.line-labels{display:flex;justify-content:space-between;gap:4px;padding-top:7px}.line-labels small{font-size:9px;color:#8f9db9}.donut-layout{display:flex;align-items:center;justify-content:center;gap:22px;min-height:180px;flex-wrap:wrap}.donut{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;position:relative;flex:0 0 auto}.donut:before{content:'';position:absolute;inset:19px;border-radius:50%;background:#111b2e;border:1px solid #34415b}.donut>div{position:relative;display:grid;text-align:center;gap:3px}.donut b{font:800 20px Manrope}.donut small{font-size:9px;color:#94a2bf}.donut-legend{display:grid;gap:12px;min-width:120px}.donut-legend>div{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;font-size:11px;color:#aebbd3}.donut-legend i{width:8px;height:8px;border-radius:50%}.donut-legend b{color:#edf2ff}.model-preview-panel{display:grid;gap:9px;min-width:0}.model-preview-panel>small{color:#8798b8;font-size:10px}.model-viewer-wrap{width:100%;min-width:0;overflow:hidden;border-radius:14px;border:1px solid #344361}.model-fallback{min-height:180px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#0b1425;border:1px dashed #59648a;border-radius:14px;color:#aab6d0;font-size:12px}.model-fallback a{color:#bcb6ff}@media(max-width:900px){.analytics-grid{grid-template-columns:1fr}}@media(max-width:420px){.donut-layout{gap:12px}.donut{width:125px;height:125px}.line-labels small{font-size:8px}}
+
+/* Embedded TIKORA identity and navigation controls. */
+.admin-profile-avatar{overflow:hidden;padding:0;flex:0 0 35px}
+.admin-profile-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.admin-back-to-tikora{white-space:nowrap}
+.app-shell.admin-portal-embedded{min-height:100%;height:100%;overflow:hidden}
+.app-shell.admin-portal-embedded>.main-area{min-width:0;min-height:0;height:100%;overflow-x:hidden;overflow-y:auto}
+@media(max-width:760px){
+ .app-shell.admin-portal-embedded{display:flex;flex-direction:column;height:100%;min-height:0}
+ .app-shell.admin-portal-embedded>.sidebar{position:relative;flex:0 0 auto;width:100%;height:auto;max-height:42%;overflow-y:auto}
+ .app-shell.admin-portal-embedded>.main-area{flex:1 1 auto;width:100%;height:auto;min-height:0}
+ .app-shell.admin-portal-embedded .topbar,.app-shell.admin-portal-embedded .top-actions{flex-wrap:wrap}
+}
