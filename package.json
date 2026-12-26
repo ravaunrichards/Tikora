@@ -92,7 +92,8 @@
     "check:gamewave": "node scripts/check-gamewave.mjs",
     "check:profile-layouts": "node scripts/check-profile-layouts.mjs",
     "check:account-switcher": "node scripts/check-account-switcher.mjs",
-    "check:3d-icons": "node scripts/check-3d-icon-consistency.mjs"
+    "check:3d-icons": "node scripts/check-3d-icon-consistency.mjs",
+    "build:recharge": "vite build --config vite.recharge.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
