@@ -6,9 +6,9 @@ const sharedAdmin = readFileSync(new URL('../administrator-portal/src/UnifiedAdm
 const standaloneEntry = readFileSync(new URL('../administrator-portal/src/App.tsx', import.meta.url), 'utf8')
 
 // Both production entry points must render the same shared administrator application.
-assert.match(mainAdmin, /import UnifiedAdminPortal from '\.\/UnifiedAdminPortal'/)
+assert.match(mainAdmin, /import UnifiedAdminPortal from '\.\.\/administrator-portal\/src\/UnifiedAdminPortal'/)
 assert.match(mainAdmin, /session\?\.user\.id === TIKORA_OWNER_ID\) return <UnifiedAdminPortal \/>/)
-assert.match(standaloneEntry, /import UnifiedAdminPortal from '\.\.\/\.\.\/src\/UnifiedAdminPortal'/)
+assert.match(standaloneEntry, /import UnifiedAdminPortal from '\.\/UnifiedAdminPortal'/)
 assert.match(standaloneEntry, /return <UnifiedAdminPortal \/>/)
 
 // Preserve the existing authenticated, Supabase-backed administration features.
