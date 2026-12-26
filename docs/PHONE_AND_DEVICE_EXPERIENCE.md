@@ -127,6 +127,15 @@ Use a single application ID and the same release signing key for every in-place 
 - `src/AudioLibrary.tsx`, `src/WallpaperHomeScreen.tsx`, `AccountCenter.tsx`, and the existing account/security controls should be extended, not duplicated.
 - `android-native/GameWaveCapturePlugin.kt` and `scripts/prepare-android.mjs` establish an existing pattern for a native Capacitor bridge. Do not reuse GameWave's capture room or permissions as the direct-call implementation.
 
-## 10. Current non-claims
+## 10. Implementation progress — 26 December 2026
+
+The active implementation branch is `feat/tikora-phone-device-experience-foundation`, proposed in PR #607.
+
+- **Phase 1 — initial call-control increment implemented in the branch:** minimize/restore, audio-output selection where exposed, camera switching (including mobile facing-mode fallback), and screen-share controls with a separate remote screen-share display. CI and physical-device acceptance are still required.
+- **Phase 2 — initial history and call-event increment implemented in the branch:** recent calls, call-back action, recipient quick-decline messages, existing account-block integration, server-side 45-second missed-call expiry, and private Activity Center notifications for incoming, answered, declined and missed calls. The new migration is `205_Direct_Call_History_And_Decline_Responses.sql`.
+- **Not complete:** background/full-screen call notifications while Tikora is closed, FCM/APNs provider delivery, caller-name readout preference, editable quick-reply settings, native speaker/earpiece/Bluetooth routing verification, group calls and SIM/default-dialer calling remain separate acceptance items.
+- **Migration safety:** migration 205 is registered in `supabase/migration-manifest.json`. It has not been applied to hosted Supabase. Do not deploy it until the repository/hosted migration history reconciliation gate passes.
+
+## 11. Current non-claims
 
 This architecture document does **not** mean that SIM dialing inside Tikora, carrier Wi-Fi Calling, default-dialer takeover, full system sound sliders, hotspot repeater mode, call recording, voicemail, device-wide lock-screen customization, contacts sync, calendar sync, backup/restore or cross-store silent self-updates are implemented. Each item requires the relevant provider, Android role/permission, policy review and release tests described above.
