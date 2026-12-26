@@ -5371,6 +5371,10 @@ export type Database = {
         Args: { p_calendar_id: string; p_member_role?: string; p_user_id: string }
         Returns: string
       }
+      remove_tikora_calendar_member: {
+        Args: { p_calendar_id: string; p_user_id: string }
+        Returns: boolean
+      }
       respond_tikora_calendar_invitation: {
         Args: { p_action: string; p_calendar_id: string }
         Returns: string
