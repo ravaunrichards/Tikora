@@ -906,6 +906,15 @@ function App() {
   const liveRecordingConfigured = import.meta.env.VITE_LIVEKIT_EGRESS_ENABLED === 'true'
   const [screen, setScreen] = useState<Screen>(() => {
     try {
+      const url = new URL(window.location.href)
+      const requestedFeature = url.searchParams.get('tikoraFeature')
+      if (requestedFeature && registeredScreens.includes(requestedFeature as Screen)) {
+        url.searchParams.delete('tikoraFeature')
+        window.history.replaceState({}, document.title, url.pathname + url.search + url.hash)
+        return requestedFeature as Screen
+      }
+    } catch { /* Keep normal navigation if URL access is unavailable. */ }
+    try {
       const requestedScreen = window.sessionStorage.getItem('tikora:post-switch-screen')
       if (requestedScreen && registeredScreens.includes(requestedScreen as Screen)) {
         window.sessionStorage.removeItem('tikora:post-switch-screen')
@@ -8356,6 +8365,7 @@ function App() {
         onClose={() => walletOpen ? setWalletOpen(false) : closeRechargePage()}
         onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
         onPaymentReturn={() => { setWalletOpen(false); setScreen('recharge') }}
+        onAuthRequired={() => openAuth('Sign in')}
       />
 
       {activeRoom && screen !== 'gamewave' && (
