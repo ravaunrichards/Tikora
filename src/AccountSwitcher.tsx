@@ -137,7 +137,7 @@ export default function AccountSwitcherPanel({ onAddAccount, onNotify }: Props) 
           </article>
         ))}
       </div>
-      <button type="button" className="button button-outline full-button account-switcher-add" onClick={onAddAccount}>＋ Add another account</button>
+      <button type="button" className="button button-outline full-button account-switcher-add" onClick={() => onAddAccount()}>＋ Add another account</button>
       <p className="account-center-note">Removing an account here only clears its saved sign-in from this device. Permanent account deletion is a separate action in Account Security.</p>
     </section>
   )
