@@ -29,6 +29,7 @@ type RemoteTrackRecord = {
   id: string
   identity: string
   kind: Track.Kind
+  source: Track.Source
   track: MediaStreamTrack
 }
 type Props = {
@@ -53,6 +54,8 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const [currentCall, setCurrentCall] = useState<GroupCallRow | null>(null)
   const [remoteTracks, setRemoteTracks] = useState<RemoteTrackRecord[]>([])
   const [localVideoTrack, setLocalVideoTrack] = useState<MediaStreamTrack | null>(null)
+  const [localScreenTrack, setLocalScreenTrack] = useState<MediaStreamTrack | null>(null)
+  const [screenSharing, setScreenSharing] = useState(false)
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(true)
   const [nativeAudioRoutes, setNativeAudioRoutes] = useState<NativeCallAudioRouteInfo[]>([])
@@ -178,6 +181,8 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     joiningRef.current = false
     setRemoteTracks([])
     setLocalVideoTrack(null)
+    setLocalScreenTrack(null)
+    setScreenSharing(false)
     setCurrentCall(null)
     setMuted(false)
     setCameraOff(true)
@@ -222,12 +227,24 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
         const trackId = track.mediaStreamTrack.id
         setRemoteTracks((current) => [
           ...current.filter((item) => item.id !== trackId),
-          { id: trackId, identity: participant.identity, kind: track.kind, track: track.mediaStreamTrack },
+          { id: trackId, identity: participant.identity, kind: track.kind, source: publication.source, track: track.mediaStreamTrack },
         ])
       })
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
         const trackId = track.mediaStreamTrack.id
         setRemoteTracks((current) => current.filter((item) => item.id !== trackId))
+      })
+      room.on(RoomEvent.LocalTrackPublished, (publication) => {
+        if (publication.source === Track.Source.ScreenShare && publication.track) {
+          setLocalScreenTrack(publication.track.mediaStreamTrack)
+          setScreenSharing(true)
+        }
+      })
+      room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        if (publication.source === Track.Source.ScreenShare) {
+          setLocalScreenTrack(null)
+          setScreenSharing(false)
+        }
       })
       room.on(RoomEvent.ParticipantDisconnected, () => { void refresh() })
       await room.connect(data.url, data.token)
@@ -389,6 +406,47 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     }
   }
 
+  const switchCamera = async () => {
+    const room = roomRef.current
+    if (!room || !navigator.mediaDevices?.enumerateDevices) return
+    try {
+      const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput')
+      const publication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track)
+      const track = publication?.track
+      if (!track) throw new Error('The current camera is unavailable.')
+      if (inputs.length >= 2) {
+        const activeId = track.mediaStreamTrack.getSettings().deviceId
+        const activeIndex = inputs.findIndex((device) => device.deviceId === activeId)
+        const next = inputs[(activeIndex + 1 + inputs.length) % inputs.length]
+        await room.switchActiveDevice('videoinput', next.deviceId)
+      } else {
+        const facingMode = track.mediaStreamTrack.getSettings().facingMode
+        await track.restartTrack({ facingMode: facingMode === 'environment' ? 'user' : 'environment' })
+      }
+      const nextPublication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track)
+      setLocalVideoTrack(nextPublication?.track?.mediaStreamTrack ?? null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Camera switching is not available on this device.')
+    }
+  }
+
+  const toggleScreenShare = async () => {
+    const room = roomRef.current
+    if (!room) return
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenSharing)
+      setScreenSharing(room.localParticipant.isScreenShareEnabled)
+      const publication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.ScreenShare && item.track)
+      setLocalScreenTrack(publication?.track?.mediaStreamTrack ?? null)
+      setError('')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Screen sharing is not supported in this app environment.')
+    }
+  }
+
   const userId = session?.user.id
   const participantNames = (membersByCall[currentCall?.id ?? ''] ?? []).map((member) => ({
     ...member,
@@ -459,14 +517,21 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
           </header>
 
           {currentCall.call_type === 'video' && <div className="tikora-group-video-grid">
+            {localScreenTrack && <div className="tikora-group-shared-screen"><video autoPlay muted playsInline ref={(node) => { if (node) { node.srcObject = new MediaStream([localScreenTrack]); void node.play().catch(() => undefined) } }} /><span>Your shared screen</span></div>}
+            {remoteTracks.filter((item) => item.kind === Track.Kind.Video && item.source === Track.Source.ScreenShare).map((item) => (
+              <div className="tikora-group-shared-screen" key={item.id}>
+                <video autoPlay playsInline ref={(node) => { if (node) { node.srcObject = new MediaStream([item.track]); void node.play().catch(() => undefined) } }} />
+                <span>{peers.find((peer) => peer.id === item.identity)?.name ?? names[item.identity] ?? 'Tikora user'} · Shared screen</span>
+              </div>
+            ))}
             {localVideoTrack && <div className="tikora-group-video-tile"><video autoPlay muted playsInline ref={(node) => { if (node) { node.srcObject = new MediaStream([localVideoTrack]); void node.play().catch(() => undefined) } }} /><span>You</span></div>}
-            {remoteTracks.filter((item) => item.kind === Track.Kind.Video).map((item) => (
+            {remoteTracks.filter((item) => item.kind === Track.Kind.Video && item.source !== Track.Source.ScreenShare).map((item) => (
               <div className="tikora-group-video-tile" key={item.id}>
                 <video autoPlay playsInline ref={(node) => { if (node) { node.srcObject = new MediaStream([item.track]); void node.play().catch(() => undefined) } }} />
                 <span>{peers.find((peer) => peer.id === item.identity)?.name ?? names[item.identity] ?? 'Tikora user'}</span>
               </div>
             ))}
-            {!remoteTracks.some((item) => item.kind === Track.Kind.Video) && <div className="tikora-group-waiting">Waiting for participants to enable video…</div>}
+            {!remoteTracks.some((item) => item.kind === Track.Kind.Video) && !localScreenTrack && <div className="tikora-group-waiting">Waiting for participants to enable video or share a screen…</div>}
           </div>}
 
           <div className="tikora-group-member-list">
@@ -483,6 +548,8 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
           <div className="tikora-group-controls">
             <button type="button" className={muted ? 'active' : ''} onClick={() => void toggleMicrophone()}>{muted ? 'Unmute' : 'Mute'}</button>
             {currentCall.call_type === 'video' && <button type="button" className={cameraOff ? 'active' : ''} onClick={() => void toggleCamera()}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>}
+            {currentCall.call_type === 'video' && !cameraOff && <button type="button" onClick={() => void switchCamera()}>Switch camera</button>}
+            {currentCall.call_type === 'video' && <button type="button" className={screenSharing ? 'active' : ''} onClick={() => void toggleScreenShare()}>{screenSharing ? 'Stop screen share' : 'Share screen'}</button>}
             {nativeAudioRoutes.length > 0 && <div className="tikora-group-audio-route" aria-label="Call audio output">
               <span>Audio output</span>
               {nativeAudioRoutes.map((route) => <button key={route.id} type="button" className={nativeAudioRoute === route.id ? 'active' : ''} aria-pressed={nativeAudioRoute === route.id} onClick={() => void selectNativeAudioRoute(route.id)}>{route.label}</button>)}
