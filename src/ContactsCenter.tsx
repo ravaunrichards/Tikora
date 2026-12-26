@@ -441,6 +441,7 @@ export default function ContactsCenter({
           {search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search">×</button>}
         </label>
         <button type="button" className="button button-soft" onClick={() => setGroupManagerOpen((value) => !value)} aria-expanded={groupManagerOpen}><TikoraIcon3D name="friends" size={17} /> Groups</button>
+        <button type="button" className="button button-soft" onClick={() => setMoreOpen((value) => !value)} aria-expanded={moreOpen}><TikoraIcon3D name="settings" size={17} /> Settings</button>
         <label className="contacts-import button button-outline">
           <TikoraIcon3D name="share" size={17} /> Import CSV
           <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => { void importCsv(event.target.files?.[0]); event.currentTarget.value = '' }} />
@@ -464,6 +465,16 @@ export default function ContactsCenter({
           <option value="">All contacts in groups</option>
           {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
         </select>
+      </section>}
+
+      {moreOpen && <section className="panel-card contacts-settings">
+        <div><span className="eyebrow">CONTACTS SETTINGS</span><h2>Privacy and address book management</h2><p>Contact records are visible only to the signed-in owner. Sharing preferences are saved per field; this address book does not publish contact details to other Tikora accounts.</p></div>
+        <div className="contacts-settings-grid">
+          <article><strong>Default visibility</strong><span>Private for every new field</span></article>
+          <article><strong>Duplicate protection</strong><span>Phone numbers and email addresses are normalized before saving, with database uniqueness as a second check.</span></article>
+          <article><strong>Device import</strong><span>CSV import is available now. Direct phone contact sync will request permission and require your explicit selection in a later native integration.</span></article>
+          <article><strong>Trash</strong><span>Deleted contacts stay recoverable in Trash until you permanently delete them.</span></article>
+        </div>
       </section>}
 
       {groupManagerOpen && <section className="panel-card contacts-group-manager">
