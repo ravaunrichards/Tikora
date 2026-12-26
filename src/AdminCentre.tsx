@@ -17,6 +17,8 @@ import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
 import GiftAnimationStudio from './GiftAnimationStudio'
 import AcademyAdmin from './AcademyAdmin'
+import UnifiedAdminPortal from './UnifiedAdminPortal'
+const TIKORA_OWNER_ID = '607d1647-5198-4bd9-ad88-d4d7be021dd6'
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
   accounts: number
@@ -277,6 +279,10 @@ export default function AdminCentre({ session }: { session: Session | null }) {
 
   if (loading && !role) return <section className="admin-centre"><div className="admin-loading">Checking administrator authorization…</div></section>
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
+
+  // The platform owner receives the same shared administration application as the
+  // standalone Administrator portal. Both entry points compile this exact component.
+  if (session?.user.id === TIKORA_OWNER_ID) return <UnifiedAdminPortal />
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'verification', label: 'Verification Accounts' }, { id: 'gifter', label: 'Gifter Badges' },
