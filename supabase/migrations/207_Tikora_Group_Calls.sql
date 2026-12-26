@@ -34,6 +34,7 @@ create table if not exists public.tikora_group_call_participants (
     check (status in ('invited', 'accepted', 'declined', 'left')),
   created_at timestamptz not null default now(),
   responded_at timestamptz,
+  response_message text check (response_message is null or char_length(response_message) <= 240),
   joined_at timestamptz,
   left_at timestamptz,
   constraint tikora_group_call_participants_call_user_unique unique (call_id, user_id)
@@ -312,7 +313,8 @@ grant execute on function public.invite_tikora_group_call_participants(uuid, uui
 
 create or replace function public.respond_tikora_group_call(
   p_call_id uuid,
-  p_action text
+  p_action text,
+  p_decline_message text default null
 )
 returns text
 language plpgsql
@@ -326,12 +328,19 @@ declare
   v_status text;
   v_call_status text;
   v_host_id uuid;
+  v_message text := nullif(btrim(coalesce(p_decline_message, '')), '');
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
   end if;
   if p_action is null or p_action not in ('accept', 'decline', 'leave') then
     raise exception 'Choose accept, decline or leave';
+  end if;
+  if p_action <> 'decline' and v_message is not null then
+    raise exception 'A decline message is only allowed when declining';
+  end if;
+  if v_message is not null and char_length(v_message) > 240 then
+    raise exception 'Decline message must be 240 characters or fewer';
   end if;
 
   select status, host_id into v_call_status, v_host_id
@@ -362,7 +371,7 @@ begin
       raise exception 'This group call is no longer available';
     end if;
     update public.tikora_group_call_participants
-    set status = 'accepted', responded_at = now(), joined_at = now()
+    set status = 'accepted', responded_at = now(), joined_at = now(), response_message = null
     where call_id = p_call_id and user_id = v_user_id;
     update public.tikora_group_calls
     set status = 'active', started_at = coalesce(started_at, now())
@@ -371,7 +380,7 @@ begin
     return coalesce(v_call_status, 'active');
   elsif p_action = 'decline' then
     update public.tikora_group_call_participants
-    set status = 'declined', responded_at = now(), left_at = now()
+    set status = 'declined', responded_at = now(), left_at = now(), response_message = v_message
     where call_id = p_call_id and user_id = v_user_id;
     return 'declined';
   else
@@ -436,30 +445,43 @@ set search_path = ''
 set row_security = off
 as $create_tikora_group_call_invitation_notification$
 declare
-  v_host_name text;
+  v_actor_name text;
   v_call_type text;
 begin
-  if new.status <> 'invited' then
-    return new;
+  if tg_op = 'INSERT' and new.status = 'invited' then
+    select p.display_name into v_actor_name
+    from public.profiles p
+    where p.id = new.invited_by;
+
+    select c.call_type into v_call_type
+    from public.tikora_group_calls c
+    where c.id = new.call_id;
+
+    insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
+    values (
+      new.user_id,
+      'incoming_group_call',
+      'Group call invitation',
+      coalesce(v_actor_name, 'A Tikora user') || ' invited you to a ' ||
+        case when v_call_type = 'video' then 'video' else 'voice' end || ' group call.',
+      new.call_id
+    );
+  elsif tg_op = 'UPDATE' and old.status = 'invited' and new.status = 'declined' and new.invited_by is not null then
+    select p.display_name into v_actor_name
+    from public.profiles p
+    where p.id = new.user_id;
+
+    insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
+    values (
+      new.invited_by,
+      'group_call_declined',
+      'Group call declined',
+      coalesce(v_actor_name, 'A Tikora user') || ' declined the group call.'
+        || case when nullif(btrim(coalesce(new.response_message, '')), '') is null
+          then '' else ' “' || btrim(new.response_message) || '”' end,
+      new.call_id
+    );
   end if;
-
-  select p.display_name into v_host_name
-  from public.profiles p
-  where p.id = new.invited_by;
-
-  select c.call_type into v_call_type
-  from public.tikora_group_calls c
-  where c.id = new.call_id;
-
-  insert into public.user_notifications(user_id, notification_type, title, body, reference_id)
-  values (
-    new.user_id,
-    'incoming_group_call',
-    'Group call invitation',
-    coalesce(v_host_name, 'A Tikora user') || ' invited you to a ' ||
-      case when v_call_type = 'video' then 'video' else 'voice' end || ' group call.',
-    new.call_id
-  );
   return new;
 end;
 $create_tikora_group_call_invitation_notification$;
