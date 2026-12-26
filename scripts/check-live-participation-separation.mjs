@@ -75,7 +75,7 @@ for (const snippet of [
   "from('live_guest_participants')",
   "const isCohost = participant?.role === 'co_host'",
   'const isGuest = Boolean(guestParticipant)',
-  'canPublish: body.canPublish === true && publishAuthorized',
+  'canPublish: body.canPublish === true && gameWaveAccess.canPublishLiveMedia',
 ]) {
   assert.ok(token.includes(snippet), 'LiveKit publishing authorization is missing role separation: ' + snippet)
 }

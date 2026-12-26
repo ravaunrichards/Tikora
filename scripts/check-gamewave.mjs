@@ -13,6 +13,7 @@ const nativeBridge = fs.readFileSync('src/lib/gamewave-native.ts', 'utf8')
 const nativePlugin = fs.readFileSync('android-native/GameWaveCapturePlugin.kt', 'utf8')
 const androidPreparation = fs.readFileSync('scripts/prepare-android.mjs', 'utf8')
 const androidWorkflow = fs.readFileSync('.github/workflows/android.yml', 'utf8')
+const gameWaveAccess = fs.readFileSync('supabase/functions/_shared/gamewave-access.mjs', 'utf8')
 
 assert.match(gameWaveFeature, /TIKORA_PROFILE_SYNC_V1/);
 assert.match(gameWaveFeature, /GAMEWAVE_PROFILE_SYNC_ACK_V1/);
@@ -88,8 +89,8 @@ assert.match(livekit, /Supabase roster remains the/, 'Companion media sessions m
 assert.match(livekit, /isNativeGameWaveCaptureAvailable\(\)/, 'Android gameplay capture must be routed through the native platform adapter')
 assert.match(livekitToken, /mediaSource\?: 'web' \| 'android_screen'/, 'LIVE token endpoint must explicitly type the native media source')
 assert.match(livekitToken, /mediaSource === 'android_screen' && body\.canPublish !== true/, 'Native capture tokens must require a publisher request')
-assert.match(livekitToken, /const publishAuthorized = isHost \|\| isCohost \|\| isGuest/, 'Native capture must use the existing host/co-host/guest authorization source')
-assert.match(livekitToken, /if \(body\.canPublish === true && !publishAuthorized\)/, 'Viewers and unauthorized participants must not receive native publisher tokens')
+assert.match(livekitToken, /resolveGameWaveAccess\(\{ isHost, isCohost, isAcceptedGuest: isGuest \}\)/, 'Native capture must use the authenticated host/co-host/accepted-guest capability source')
+assert.match(livekitToken, /if \(body\.canPublish === true && !gameWaveAccess\.canPublishLiveMedia\)/, 'Viewers and unauthorized participants must not receive native publisher tokens')
 assert.match(livekitToken, /metadata: JSON\.stringify\(\{ role, userId: authData\.user\.id, connectionId, mediaSource \}\)/, 'Native media sessions must carry server-trusted canonical account metadata')
 assert.match(livekitToken, /canPublishSources: \[TrackSource\.SCREEN_SHARE\]/, 'Native capture tokens must be restricted to screen-share video')
 assert.match(livekitToken, /canPublishData: false,\s+canSubscribe: false/, 'Native capture tokens must not publish data or subscribe to room media')
@@ -118,3 +119,9 @@ assert.match(androidPreparation, /registerPlugin\(GameWaveCapturePlugin\.class\)
 assert.match(androidWorkflow, /src public scripts android-native docs\/ANDROID_RELEASE\.md/, 'Android source artifact must include the native GameWave plugin source')
 
 console.log('GameWave contract checks passed.')
+
+assert.match(livekitToken, /resolveGameWaveAccess/, 'GameWave roles must be resolved by the shared server-side capability policy')
+assert.match(livekitToken, /gameWaveAccess\.canPublishLiveMedia/, 'Publisher tokens must be denied to viewers by the capability policy')
+assert.match(livekitToken, /const role = gameWaveAccess\.role/, 'LiveKit metadata must use the authenticated server-derived GameWave role')
+assert.match(gameWaveAccess, /canAssignControllers: role === 'host'/, 'Only the room host may assign controller ownership')
+assert.match(gameWaveAccess, /canControlGame: canOperate/, 'Only the host and co-host may operate game controls')
