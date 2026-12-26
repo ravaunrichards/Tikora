@@ -266,6 +266,9 @@ jobs:
       - name: Validate direct audio and video calling
         run: npm run check:direct-calls
 
+      - name: Validate private Contacts address book
+        run: npm run check:contacts
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
