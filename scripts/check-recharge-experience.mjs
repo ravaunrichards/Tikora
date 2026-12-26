@@ -28,7 +28,7 @@ const checks = [
   ['external Recharge host opens the same shared app route without a separate wallet', /tikora-main\.onrender\.com\/\?tikoraFeature=recharge/.test(host) && /iframe/.test(host) && !/supabase|PAYPAL_CLIENT_SECRET/i.test(host)],
   ['external Recharge host route is recognized and removed from the address after routing', /searchParams\.get\('tikoraFeature'\)/.test(app) && /return requestedFeature as Screen/.test(app)],
   ['opening Recharge during LIVE keeps the mini presentation active', /if \(activeRoom\) \{ setWalletOpen\(true\); return \}/.test(app) && /presentation=\{walletOpen \? 'mini' : 'full'\}/.test(app)],
-  ['LIVE room controls expose a dedicated Recharge entry point', /room-control-recharge/.test(mainApp) && /onClick=\{openRechargeMini\}/.test(mainApp)],
+  ['LIVE room controls expose a dedicated Recharge entry point', /room-control-recharge/.test(app) && /onClick=\{openRechargeMini\}/.test(app)],
   ['mini checkout uses a separate provider tab rather than navigating away from LIVE', /window\.open\('about:blank', '_blank'\)/.test(recharge) && /checkoutWindow\.location\.assign\(approvalUrl\.toString\(\)\)/.test(recharge)],
   ['LIVE mini hides long transaction and recharge history sections', /\{!isMini && <>[\s\S]*?wallet-history-title/.test(recharge) && /wallet-modal-mini \.wallet-history\{display:none\}/.test(styles)],
   ['full-page and LIVE mini layouts have responsive and safe-area styling', /recharge-page-shell/.test(styles) && /wallet-live-backdrop/.test(styles) && /env\(safe-area-inset-bottom\)/.test(styles) && /max-width:360px/.test(styles)],
