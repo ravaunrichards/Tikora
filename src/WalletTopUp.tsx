@@ -519,6 +519,12 @@ export default function WalletTopUp({
 
   async function startCheckout() {
     if (nativeStoreBillingRequired || !session || !supabase || (purchaseMode === 'package' && !selectedPackage) || (purchaseMode === 'custom' && !customPurchaseValid) || !walletSynced || checkoutBusy) return;
+    const checkoutWindow = isMini ? window.open('about:blank', '_blank') : null;
+    if (isMini && !checkoutWindow) {
+      setCheckoutMessage('Allow pop-ups for Tikora to complete checkout without closing your LIVE.');
+      setCheckoutError(true);
+      return;
+    }
     setCheckoutBusy(true);
     setCheckoutMessage('Creating your secure checkout…');
     setCheckoutError(false);
@@ -539,8 +545,10 @@ export default function WalletTopUp({
           !['www.paypal.com', 'www.sandbox.paypal.com'].includes(approvalUrl.hostname)) {
         throw new Error('The checkout provider returned an invalid approval link.');
       }
-      window.location.assign(approvalUrl.toString());
+      if (isMini && checkoutWindow) checkoutWindow.location.assign(approvalUrl.toString());
+      else window.location.assign(approvalUrl.toString());
     } catch (error) {
+      try { checkoutWindow?.close(); } catch { /* A provider tab may already be navigating. */ }
       setCheckoutMessage(error instanceof Error ? error.message : 'Secure checkout could not be started.');
       setCheckoutError(true);
       setCheckoutBusy(false);
