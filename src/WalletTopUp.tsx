@@ -478,31 +478,18 @@ export default function WalletTopUp({
 
             {(packages.length > 0 || topUpSettings?.custom_enabled) && (
               <>
-                {purchaseMode === 'package' && packages.length > 0 && <>
-                <div className="wallet-package-list" role="radiogroup" aria-label="Choose a Tikora coin package">
+                {packages.length > 0 && <div className="wallet-package-list" role="radiogroup" aria-label="Choose a Tikora coin package">
                   {packages.map((item) => (
-                    <label className={selectedPackage?.id === item.id ? 'wallet-package selected' : 'wallet-package'} key={item.id}>
-                      <input
-                        type="radio"
-                        name="wallet-package"
-                        value={item.id}
-                        checked={selectedPackage?.id === item.id}
-                        onChange={() => setSelectedPackageId(item.id)}
-                      />
+                    <label className={purchaseMode === 'package' && selectedPackage?.id === item.id ? 'wallet-package selected' : 'wallet-package'} key={item.id}>
+                      <input type="radio" name="wallet-package" value={item.id} checked={purchaseMode === 'package' && selectedPackage?.id === item.id} onChange={() => { setSelectedPackageId(item.id); setPurchaseMode('package'); }} />
                       <span className="wallet-package-coin"><TikoraIcon3D name="coin" size={28} /></span>
                       <span><strong>{item.coins.toLocaleString()} coins</strong><small>{item.label}</small></span>
                       <b>{formatMoney(item.amount, item.currency_code)}</b>
                     </label>
                   ))}
-                </div>
-
-
-                <div className="wallet-total">
-                  <span>Total</span>
-                  <strong>{selectedPackage ? formatMoney(selectedPackage.amount, selectedPackage.currency_code) : '—'}</strong>
-                </div>
-                {topUpSettings?.custom_enabled && <button type="button" className={'wallet-package wallet-package-custom' + (purchaseMode === 'custom' ? ' selected' : '')} onClick={() => setPurchaseMode('custom')} aria-pressed={purchaseMode === 'custom'}><span className="wallet-package-coin"><TikoraIcon3D name="coin" size={28} /></span><span><strong>Custom</strong><small>Large amount supported</small></span></button>
-                </>}
+                  {topUpSettings?.custom_enabled && <button type="button" className={'wallet-package wallet-package-custom' + (purchaseMode === 'custom' ? ' selected' : '')} onClick={() => setPurchaseMode('custom')} aria-pressed={purchaseMode === 'custom'}><span className="wallet-package-coin"><TikoraIcon3D name="coin" size={28} /></span><span><strong>Custom</strong><small>Large amount supported</small></span></button>}
+                </div>}
+                {purchaseMode === 'package' && <div className="wallet-total"><span>Total</span><strong>{selectedPackage ? formatMoney(selectedPackage.amount, selectedPackage.currency_code) : '—'}</strong></div>}
                 {purchaseMode === 'custom' && topUpSettings?.custom_enabled && <div className="wallet-custom-purchase">
                   <label htmlFor="wallet-custom-coins"><TikoraIcon3D name="coin" size={19} /> Enter coin quantity</label>
                   <input id="wallet-custom-coins" type="number" min={topUpSettings.min_custom_coins} max={topUpSettings.max_custom_coins} step="1" inputMode="numeric" value={customCoins} onChange={(event) => setCustomCoins(event.target.value)} placeholder={`Between ${topUpSettings.min_custom_coins.toLocaleString()} and ${topUpSettings.max_custom_coins.toLocaleString()}`} />
@@ -513,18 +500,19 @@ export default function WalletTopUp({
                   <div className="wallet-total"><span>Estimated total</span><strong>{customPurchaseValid ? formatMoney(customAmount, topUpSettings.currency_code) : '—'}</strong></div>
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
                 </div>}
-                {!nativeStoreBillingRequired && <div className="recharge-payment-methods" role="group" aria-label="Payment method">
+                {session && !nativeStoreBillingRequired && <div className="recharge-payment-methods" role="group" aria-label="Payment method">
                   <span>Payment method</span>
                   <button type="button" className={paymentMethod === 'paypal' ? 'selected' : ''} aria-pressed={paymentMethod === 'paypal'} onClick={() => setPaymentMethod('paypal')}>PayPal</button>
                   {effectivePaymentEnvironment === 'live' && <button type="button" className={paymentMethod === 'card' ? 'selected' : ''} aria-pressed={paymentMethod === 'card'} onClick={() => setPaymentMethod('card')}>Debit / Credit card</button>}
                 </div>}
-                {!nativeStoreBillingRequired && paymentMethod === 'paypal' && <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
+                {!session && <button className="button button-primary full-button wallet-pay-button recharge-submit" type="button" onClick={onAuthRequired}>Recharge</button>}
+                {session && !nativeStoreBillingRequired && paymentMethod === 'paypal' && <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
                   <div className="wallet-paypal-horizontal-copy"><strong>Pay with PayPal</strong><small>Continue to PayPal to sign in and approve your payment. Tikora will verify the payment when you return.</small></div>
                   <button className="button button-primary wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
-                    {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
+                    {checkoutBusy ? 'Please wait…' : 'Recharge'}
                   </button>
                 </section>}
-                {!nativeStoreBillingRequired && paymentMethod === 'card' && effectivePaymentEnvironment === 'live' && <div className="wallet-card-entry">
+                {session && !nativeStoreBillingRequired && paymentMethod === 'card' && effectivePaymentEnvironment === 'live' && <div className="wallet-card-entry">
                   <div className="wallet-card-entry-heading"><strong>Pay by debit or credit card</strong><small>Enter your card details here. This is a separate card payment option; no PayPal account sign-in is required.</small></div>
                   <label htmlFor="tikora-card-name">Cardholder name</label><div id="tikora-card-name" className="wallet-hosted-field" />
                   <label htmlFor="tikora-card-number">Card number</label><div id="tikora-card-number" className="wallet-hosted-field" />
@@ -541,20 +529,17 @@ export default function WalletTopUp({
                     try { await cardFieldsRef.current.submit(); }
                     catch (error) { setCheckoutMessage(error instanceof Error ? error.message : 'Card payment could not be started.'); setCheckoutError(true); setCheckoutBusy(false); }
                   }} disabled={!cardFieldsReady || !walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
-                    {checkoutBusy ? 'Please wait…' : 'Pay by card securely'}
+                    {checkoutBusy ? 'Please wait…' : 'Recharge'}
                   </button>
                 </div>}
               </>
             )}
 
-            {!nativeStoreBillingRequired && effectivePaymentEnvironment === 'live' && <p className="wallet-card-safety">
+            {session && !nativeStoreBillingRequired && effectivePaymentEnvironment === 'live' && paymentMethod === 'card' && <p className="wallet-card-safety">
               Card details are entered into PayPal-hosted secure fields and are not stored by Tikora. Direct card availability depends on PayPal merchant eligibility. PayPal-account checkout remains a separate option above.
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
-
-
           </div>
-        )}
       </div>
     </div>
   );
