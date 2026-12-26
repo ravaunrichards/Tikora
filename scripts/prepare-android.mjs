@@ -67,7 +67,7 @@ if (!mainActivity.includes('registerPlugin(GameWaveCapturePlugin.class)')) {
 if (!mainActivity.includes('registerPlugin(TikoraCallAudioPlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for call audio registration.')
-  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraCallAudioPlugin.class);\\n' + activityOnCreate)
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraCallAudioPlugin.class);\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
