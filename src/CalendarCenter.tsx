@@ -177,7 +177,7 @@ const expandEvents = (events: CalendarEventRow[], rangeStart: Date, rangeEnd: Da
     }
     let count = 0
     while (occurrence < rangeEnd && count < 1000) {
-      if (event.recurrence_until && dateInput(occurrence) > event.recurrence_until) break
+      if (event.recurrence_until && dateKeyInZone(occurrence, event.timezone_name) > event.recurrence_until) break
       const end = new Date(occurrence.getTime() + duration)
       if (occurrence < rangeEnd && end > rangeStart) {
         result.push({
@@ -674,7 +674,7 @@ export default function CalendarCenter({
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}
               {dateCells.map((date) => {
                 const key = dateKeyInZone(date, timeZone)
-                const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), event.timezone_name) === key)
+                const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), timeZone) === key)
                 return <div key={key} className={date.getMonth() === focusDate.getMonth() ? 'calendar-day-cell current-month' : 'calendar-day-cell'}>
                   <button type="button" className={key === dateKeyInZone(new Date(), timeZone) ? 'calendar-day-number today' : 'calendar-day-number'} onClick={() => { setFocusDate(date); setView('day') }}>{formatDate(date, timeZone, { day: 'numeric' })}</button>
                   <div className="calendar-day-events">{dayEvents.slice(0, 3).map(eventCard)}{dayEvents.length > 3 && <button type="button" className="calendar-more-events" onClick={() => { setFocusDate(date); setView('day') }}>+{dayEvents.length - 3} more</button>}</div>
@@ -698,7 +698,7 @@ export default function CalendarCenter({
 
       {shareOpen && selectedCalendar && <div className="calendar-modal-backdrop" role="presentation"><section className="calendar-modal panel-card" role="dialog" aria-modal="true" aria-label="Share calendar">
         <header><div><span className="eyebrow">SHARED CALENDAR</span><h2>Invite people</h2><p>Members can see events marked Calendar members. Private events stay private.</p></div><button type="button" aria-label="Close sharing panel" onClick={() => setShareOpen(false)}>×</button></header>
-        <form onSubmit={invitePeer} className="calendar-share-form"><label>Person<select value={shareUserId} onChange={(event) => setShareUserId(event.target.value)} required><option value="">Choose a Tikora account</option>{peers.filter((peer) => peer.id !== session.user.id && !selectedCalendarMembers.some((member) => member.user_id === peer.id && member.status === 'accepted')).map((peer) => <option key={peer.id} value={peer.id}>{peer.name}</option>)}</select></label>
+        <form onSubmit={invitePeer} className="calendar-share-form"><label>Person<select value={shareUserId} onChange={(event) => setShareUserId(event.target.value)} required><option value="">Choose a Tikora account</option>{peers.filter((peer) => peer.id !== session.user.id && !selectedCalendarMembers.some((member) => member.user_id === peer.id && ['invited', 'accepted'].includes(member.status))).map((peer) => <option key={peer.id} value={peer.id}>{peer.name}</option>)}</select></label>
           <label>Permission<select value={shareRole} onChange={(event) => setShareRole(event.target.value as 'viewer' | 'editor')}><option value="viewer">Viewer — see shared events</option><option value="editor">Editor — add and edit events</option></select></label>
           <button type="submit" className="button button-primary" disabled={!shareUserId || busy}>Send invitation</button>
         </form>
