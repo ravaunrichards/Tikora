@@ -8191,6 +8191,19 @@ function App() {
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
           {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
+          {screen === 'recharge' && <WalletTopUp
+            open
+            presentation="full"
+            session={session}
+            coinBalance={coinBalance}
+            walletSynced={walletSynced}
+            profileName={profileDisplayName}
+            username={profileUsername}
+            onClose={closeRechargePage}
+            onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
+            onPaymentReturn={() => setScreen('recharge')}
+            onAuthRequired={() => openAuth('Sign in')}
+          />}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
           {(!registeredScreens.includes(screen) || (screen === 'admin' && !isAdmin)) && (
             <section className="screen-fallback" role="status" aria-live="polite">
@@ -8356,16 +8369,16 @@ function App() {
         onCreatorStudio={() => { setCreateMenuOpen(false); setStudioTab('Camera & media'); setScreen('studio') }}
       />
       <WalletTopUp
-        open={screen === 'recharge' || walletOpen}
-        presentation={walletOpen ? 'mini' : 'full'}
+        open={walletOpen}
+        presentation="mini"
         session={session}
         coinBalance={coinBalance}
         walletSynced={walletSynced}
         profileName={profileDisplayName}
         username={profileUsername}
-        onClose={() => walletOpen ? setWalletOpen(false) : closeRechargePage()}
+        onClose={() => setWalletOpen(false)}
         onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
-        onPaymentReturn={() => { setWalletOpen(false); setScreen('recharge') }}
+        onPaymentReturn={() => setWalletOpen(true)}
         onAuthRequired={() => openAuth('Sign in')}
       />
 
