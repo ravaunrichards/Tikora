@@ -1252,6 +1252,12 @@
       "version": "20261226162529",
       "file": "204_GameWave_Force_RLS.sql",
       "gitBlobSha1": "ab894447e843c00b07f635deb834a79967c7c036"
+    },
+    {
+      "sequence": 205,
+      "version": "20261226232600",
+      "file": "205_Payment_Provider_Management_Controls.sql",
+      "gitBlobSha1": "c2a7e581170a7e9310e811d4a10b589a70c159a1"
     }
   ]
 }
