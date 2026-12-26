@@ -16,6 +16,7 @@ const checks = [
   ['call table is RLS protected', /create table if not exists public\.tikora_calls/.test(migration) && /enable row level security/.test(migration)],
   ['call reads are participant scoped', /auth\.uid\(\).*in \(caller_id, callee_id\)/s.test(migration)],
   ['call lifecycle RPCs exist', /start_tikora_call/.test(migration) && /respond_tikora_call/.test(migration) && /end_tikora_call/.test(migration)],
+  ['call start rejects blocked accounts and busy recipients under ordered transaction locks', /public\.is_tikora_user_blocked\(p_callee_id\)/.test(callHistoryMigration) && /This user is already on another call/.test(callHistoryMigration) && /pg_advisory_xact_lock/.test(callHistoryMigration) && /Finish your current call before starting another/.test(callHistoryMigration)],
   ['quick decline responses are length-limited and recipient-only', /respond_tikora_call_with_message/.test(callHistoryMigration) && /callee_id = auth\.uid\(\)/.test(callHistoryMigration) && /char_length\(v_message\) > 240/.test(callHistoryMigration)],
   ['stale ringing calls expire as missed only after the server-side ring window', /expire_tikora_call/.test(callHistoryMigration) && /created_at <= now\(\) - interval '45 seconds'/.test(callHistoryMigration)],
   ['call events create private Activity Center notifications', /create_tikora_call_notification/.test(callHistoryMigration) && /public\.user_notifications/.test(callHistoryMigration) && /user_notifications/.test(callHistoryMigration)],
