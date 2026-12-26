@@ -33,6 +33,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const [busy, setBusy] = useState(false)
   const [currentCall, setCurrentCall] = useState<CallRow | null>(null)
   const [remoteVideoTrack, setRemoteVideoTrack] = useState<MediaStreamTrack | null>(null)
+  const [remoteScreenTrack, setRemoteScreenTrack] = useState<MediaStreamTrack | null>(null)
   const [remoteAudioTrack, setRemoteAudioTrack] = useState<MediaStreamTrack | null>(null)
   const [localVideoTrack, setLocalVideoTrack] = useState<MediaStreamTrack | null>(null)
   const [muted, setMuted] = useState(false)
@@ -49,6 +50,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const handledCallRequestRef = useRef<string | null>(null)
   const ringingCallIdRef = useRef<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const screenVideoRef = useRef<HTMLVideoElement>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
 
@@ -78,6 +80,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     joinedCallRef.current = null
     joiningRef.current = false
     setRemoteVideoTrack(null)
+    setRemoteScreenTrack(null)
     setRemoteAudioTrack(null)
     setLocalVideoTrack(null)
     setCurrentCall(null)
@@ -106,11 +109,17 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
       const room = new Room({ adaptiveStream: true, dynacast: true })
       room.on(RoomEvent.TrackSubscribed, (track) => {
-        if (track.kind === Track.Kind.Video) setRemoteVideoTrack(track.mediaStreamTrack)
+        if (track.kind === Track.Kind.Video) {
+          if (track.source === Track.Source.ScreenShare) setRemoteScreenTrack(track.mediaStreamTrack)
+          else setRemoteVideoTrack(track.mediaStreamTrack)
+        }
         if (track.kind === Track.Kind.Audio) setRemoteAudioTrack(track.mediaStreamTrack)
       })
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        if (track.kind === Track.Kind.Video) setRemoteVideoTrack(null)
+        if (track.kind === Track.Kind.Video) {
+          if (track.source === Track.Source.ScreenShare) setRemoteScreenTrack(null)
+          else setRemoteVideoTrack(null)
+        }
         if (track.kind === Track.Kind.Audio) setRemoteAudioTrack(null)
       })
       room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
@@ -207,6 +216,14 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       void video.play().catch(() => undefined)
     } else if (video) video.srcObject = null
   }, [remoteVideoTrack, currentCall])
+
+  useEffect(() => {
+    const video = screenVideoRef.current
+    if (video && remoteScreenTrack) {
+      video.srcObject = new MediaStream([remoteScreenTrack])
+      void video.play().catch(() => undefined)
+    } else if (video) video.srcObject = null
+  }, [remoteScreenTrack, currentCall])
 
   useEffect(() => {
     const video = localVideoRef.current
@@ -444,11 +461,12 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
               <span>{currentCall?.call_type === 'video' || incomingCall?.call_type === 'video' || outgoingCall?.call_type === 'video' ? 'Video call' : 'Audio call'}</span>
               <button type="button" className="tikora-call-minimize" aria-label="Minimize call" onClick={() => setMinimized(true)}>−</button>
             </div>
-            {currentCall && currentCall.call_type === 'video' && (
-              <div className="tikora-call-video">
-                <video ref={videoRef} autoPlay playsInline />
-                <video className="tikora-call-local-video" ref={localVideoRef} autoPlay playsInline muted />
-                {!remoteVideoTrack && <span>Waiting for the other camera…</span>}
+            {currentCall && (currentCall.call_type === 'video' || remoteScreenTrack || remoteVideoTrack) && (
+              <div className={remoteScreenTrack ? 'tikora-call-video has-shared-screen' : 'tikora-call-video'}>
+                {remoteScreenTrack && <video className="tikora-call-shared-screen" ref={screenVideoRef} autoPlay playsInline />}
+                {remoteVideoTrack && <video className={remoteScreenTrack ? 'tikora-call-remote-camera' : undefined} ref={videoRef} autoPlay playsInline />}
+                {localVideoTrack && <video className="tikora-call-local-video" ref={localVideoRef} autoPlay playsInline muted />}
+                {!remoteVideoTrack && !remoteScreenTrack && <span>Waiting for the other camera…</span>}
               </div>
             )}
             <audio ref={audioRef} autoPlay />
