@@ -75,20 +75,21 @@ A commit, green CI run, screenshot, or static source assertion alone does not ma
 
 ## Phase 2 — Preferences, roles, and permissions
 
-**Status: NOT STARTED / PARTIAL DISCOVERY ONLY**
+**Status: PARTIAL — device-local dock/layout/controller preferences are retained without adding duplicate account tables; server-derived role capabilities now distinguish host, co-host, accepted guest and viewer. Dedicated game-control endpoints and cross-account/device preference synchronization remain outstanding.**
 
-- [ ] Inspect existing authenticated preference service and database schema.
-- [ ] Decide which preferences are local-only vs account-synced vs room-scoped.
+- [x] Inspect existing authenticated preference service and database schema; the existing `account_preferences` table is owner-scoped, while GameWave dock/layout/controller settings are device-local.
+- [x] Decide current GameWave dock/layout/controller preferences remain device-local; no account-synced or room-scoped preference table is justified for the current control surface.
 - [ ] Implement validated, versioned persistence using existing TIKORA conventions.
 - [ ] Add RLS/least-privilege policies only if new tables are necessary; do not duplicate existing tables.
 - [ ] Validate and clamp layout values and controller mappings server-side where persisted.
 - [ ] Keep temporary OS permission grants out of durable preference records.
-- [ ] Enforce host/co-host/accepted-guest/viewer capabilities on server-side endpoints.
-- [ ] Add negative tests proving viewers/unauthorized guests cannot obtain publisher or game-control permissions.
+- [x] Add a shared server-derived GameWave capability policy; the existing authenticated `livekit-token` endpoint uses Supabase host/co-host/accepted-guest membership and denies viewer publisher tokens.
+- [x] Add automated role-matrix tests proving viewers cannot publish or control, accepted guests can publish room media but cannot administer the game, co-hosts cannot assign controller ownership, and only the host can assign controllers.
+- [ ] Apply the same capability policy to dedicated game-control, player-invitation and controller-assignment endpoints when those endpoints are implemented in Phase 4.
 - [ ] Test settings across reload, account switch, device change, revoked permission, and stale schema versions.
 - [ ] Verify no existing LIVE role, guest seat, moderation or room behavior is weakened.
 
-**Phase 2 exit gate:** persistence and authorization are implemented, migration safety/RLS tests pass if applicable, and role-denial cases are verified.
+**Phase 2 exit gate: PARTIAL.** Current device-local preferences are deliberately not duplicated in Supabase; server-derived LiveKit publisher roles and negative role-matrix tests are implemented. Dedicated game-control endpoint authorization, cross-device preference behavior (if later required), and complete role-denial runtime tests remain outstanding.
 
 ## Phase 3 — Native Android capture and device adapters
 
@@ -163,7 +164,7 @@ Reference: `docs/GAMEWAVE_ANDROID_CAPTURE_ADR.md`.
 3. [x] Implement the Phase 3 native Android MediaProjection plugin and secure native publisher path; exact-head CI passes.
 4. [ ] Complete physical-device MediaProjection lifecycle tests and host/co-host/guest/viewer multi-account roster/seat verification.
 5. [ ] Close remaining Phase 1 browser runtime, accessibility/touch and LIVE/MeetWave regression gaps.
-6. [ ] Complete Phase 2 role/permission and persistence decisions before exposing advanced controls.
+6. [ ] Finish Phase 2 by applying role capabilities to Phase 4 game-control endpoints and completing runtime role-denial tests.
 7. [ ] Complete Phase 4 integrated-game vertical slice.
 8. [ ] Run Phase 5 release gates; do not merge/deploy before explicit approval.
 
@@ -203,3 +204,6 @@ After every meaningful implementation step:
 
 
 | 2026-12-25 | `f37f8773a44f150e47c34dd5045cddae18e41747` | Exact-head automated CI PASS; Phase 1 remains PARTIAL | Corrected the GameWave contract assertion to require guest-seat capacity to use the same active stage layout rendered by the room. Tikora CI `51702080364`: GameWave contract, automated diagnostics/platform regression, disposable Supabase migration validation, TypeScript, production build and responsive UI browser smoke all passed. Android/website delivery `51702080329`, Audio Service Integration `51702080372`, and dependency freshness `51702080347` passed. The browser smoke validates responsive navigation/appearance, not live `getDisplayMedia` lifecycle. Physical-device, live-room, accessibility/touch and multi-account tests remain outstanding. No phase advance, merge or deployment.
+
+
+| 2026-12-26 | `feat/gamewave-role-capability-hardening` | Phase 2 permission foundation | Added shared server-derived host/co-host/accepted-guest/viewer capabilities; wired the existing `livekit-token` endpoint to that policy; added automated role-matrix tests and CI contract assertions. No new migration/table added because current GameWave controls remain device-local. Dedicated game-control endpoints and runtime multi-account tests remain outstanding. |
