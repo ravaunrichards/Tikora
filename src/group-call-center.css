@@ -77,3 +77,7 @@
 .tikora-group-audio-route>button{min-height:33px;padding:6px 9px;border:1px solid var(--line,rgba(190,203,255,.16));border-radius:9px;background:var(--surface-soft,rgba(255,255,255,.04));color:var(--text,#f3f4fa);font-size:10px;cursor:pointer}
 .tikora-group-audio-route>button.active{border-color:var(--accent,#9877ff);background:rgba(139,108,255,.14);color:#c9b7ff;font-weight:800}
 @media(max-width:640px){.tikora-group-audio-route{gap:5px}.tikora-group-audio-route>button{min-height:32px;padding:6px 8px;font-size:9px}}
+
+.tikora-group-shared-screen{position:relative;grid-column:1/-1;min-height:180px;max-height:48vh;overflow:hidden;border:1px solid rgba(170,150,255,.25);border-radius:15px;background:#070911}
+.tikora-group-shared-screen video{display:block;width:100%;height:clamp(190px,42vh,460px);object-fit:contain;background:#070911}
+.tikora-group-shared-screen>span{position:absolute;left:10px;bottom:10px;padding:5px 9px;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(4,6,14,.72);color:#fff;font-size:10px}
