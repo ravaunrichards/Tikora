@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './live-reward-drops.css'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type DropType = 'goody_bag' | 'treasure_box'
 type Drop = {
@@ -112,7 +113,7 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
             <label>Reward title<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder={createType === 'goody_bag' ? 'LIVE Goody Bag' : 'LIVE Treasure Box'} /></label>
             <div className="live-reward-fields"><label>Coins per winner<input type="number" min="1" max="1000000" value={reward} onChange={(e) => setReward(e.target.value)} required /></label><label>Number of winners<input type="number" min="1" max="100" value={winnerCount} onChange={(e) => setWinnerCount(e.target.value)} required /></label></div>
             <label>Entry window<select value={duration} onChange={(e) => setDuration(e.target.value)}><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
-            <div className="live-reward-cost"><span>Total funding · {totalCost.toLocaleString()} coins</span><span>Wallet · {walletBalance.toLocaleString()}</span></div>
+            <div className="live-reward-cost"><span><TikoraIcon3D name="coin" size={15} /> Total funding · {totalCost.toLocaleString()} coins</span><span><TikoraIcon3D name="coin" size={15} /> Wallet · {walletBalance.toLocaleString()}</span></div>
             <button className="button button-primary full-button" type="submit" disabled={loading || totalCost < 1 || totalCost > walletBalance}>{loading ? 'Launching…' : 'Launch ' + (createType === 'goody_bag' ? 'Goody Bag' : 'Treasure Box')}</button>
           </form>
           <p className="live-reward-note">{createType === 'goody_bag' ? 'Participants enter once. Winners are selected randomly after the timer ends.' : 'The first eligible viewers to claim receive the reward. Unclaimed coins are returned to the host after expiry.'}</p>
@@ -122,7 +123,7 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
         {!loading && activeDrops.length === 0 && <p className="live-reward-empty">No active reward drops right now.</p>}
         {activeDrops.map((drop) => <article className="live-reward-card" key={drop.id}>
           <div className="live-reward-card-top"><span>{drop.drop_type === 'goody_bag' ? '🎁 GOODY BAG' : '💎 TREASURE BOX'}</span><b>{remaining(drop) > 0 ? remaining(drop) + 's left' : 'Closing'}</b></div>
-          <h3>{drop.title}</h3><div className="live-reward-stats"><span>{drop.reward_per_winner.toLocaleString()} coins / winner</span><span>{drop.winner_count} winners</span></div>
+          <h3>{drop.title}</h3><div className="live-reward-stats"><span><TikoraIcon3D name="coin" size={15} /> {drop.reward_per_winner.toLocaleString()} coins / winner</span><span>{drop.winner_count} winners</span></div>
           <div className="live-reward-stats"><span>{Number(drop.participant_count ?? 0)} entered</span><span>{Number(drop.claimed_count ?? 0)} claimed</span></div>
           {drop.drop_type === 'goody_bag'
             ? isHost
@@ -132,7 +133,7 @@ export default function LiveRewardDrops({ roomId, userId, isHost, walletBalance,
               ? <button type="button" className="button button-primary full-button" disabled={busyId === drop.id} onClick={() => void act(drop, 'expire')}>{busyId === drop.id ? 'Closing…' : 'Close & refund unclaimed coins'}</button>
               : <button type="button" className="button button-primary full-button" disabled={busyId === drop.id || remaining(drop) <= 0 || Number(drop.claimed_count ?? 0) >= drop.winner_count} onClick={() => void act(drop, 'claim')}>{busyId === drop.id ? 'Claiming…' : Number(drop.claimed_count ?? 0) >= drop.winner_count ? 'All rewards claimed' : 'Open Treasure Box'}</button>}
         </article>)}
-        <footer className="live-reward-footer"><span>Rewards are funded and settled by Tikora's server-side coin ledger.</span><button type="button" onClick={onOpenWallet}>◈ Wallet</button></footer>
+        <footer className="live-reward-footer"><span>Rewards are funded and settled by Tikora's server-side coin ledger.</span><button type="button" onClick={onOpenWallet}><TikoraIcon3D name="coin" size={17} /> Wallet</button></footer>
       </section>
     </div>}
   </div>

@@ -84,13 +84,13 @@ export default function VideoGiftTray({ postId, gifts, session, onBalanceUpdated
           <div className="video-gift-grid">
             {filteredGifts.map((gift) => <button type="button" key={gift.id} className={selectedGift?.id === gift.id ? 'video-gift-card selected' : 'video-gift-card'} onClick={() => setSelectedGift(gift)}>
               <span className="video-gift-art">{gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" /> : gift.emoji || '🎁'}</span>
-              <strong>{gift.name}</strong><small><TikoraIcon3D name="wallet" size={14} /> {gift.coins.toLocaleString()} coins</small>
+              <strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={14} /> {gift.coins.toLocaleString()} coins</small>
             </button>)}
             {!filteredGifts.length && <p className="studio-empty">No gifts match this search.</p>}
           </div>
           <div className="video-gift-footer">
             <div className="video-gift-quantity"><span>Quantity</span>{quantities.map((value) => <button type="button" key={value} className={quantity === value ? 'selected' : ''} onClick={() => setQuantity(value)}>{value}×</button>)}</div>
-            <div className="video-gift-total"><span>Total</span><strong>{selectedGift ? (selectedGift.coins * quantity).toLocaleString() : '—'} coins</strong></div>
+            <div className="video-gift-total"><span>Total</span><strong><TikoraIcon3D name="coin" size={17} /> {selectedGift ? (selectedGift.coins * quantity).toLocaleString() : '—'} coins</strong></div>
             <button type="button" className="button button-primary full-button" disabled={!selectedGift || busy} onClick={() => void sendGift()}>{busy ? 'Processing securely…' : selectedGift ? 'Send video gift' : 'Select a gift'}</button>
             <small>Video gifts use the same Tikora wallet and gift catalogue as LIVE gifts. Gift coins are not cash or a creator payout.</small>
           </div>

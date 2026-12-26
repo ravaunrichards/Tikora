@@ -76,12 +76,12 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge',
 ]
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -906,6 +906,15 @@ function App() {
   const liveRecordingConfigured = import.meta.env.VITE_LIVEKIT_EGRESS_ENABLED === 'true'
   const [screen, setScreen] = useState<Screen>(() => {
     try {
+      const url = new URL(window.location.href)
+      const requestedFeature = url.searchParams.get('tikoraFeature')
+      if (requestedFeature && registeredScreens.includes(requestedFeature as Screen)) {
+        url.searchParams.delete('tikoraFeature')
+        window.history.replaceState({}, document.title, url.pathname + url.search + url.hash)
+        return requestedFeature as Screen
+      }
+    } catch { /* Keep normal navigation if URL access is unavailable. */ }
+    try {
       const requestedScreen = window.sessionStorage.getItem('tikora:post-switch-screen')
       if (requestedScreen && registeredScreens.includes(requestedScreen as Screen)) {
         window.sessionStorage.removeItem('tikora:post-switch-screen')
@@ -1018,6 +1027,7 @@ function App() {
   const [createOpen, setCreateOpen] = useState(false)
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
+  const previousScreenBeforeRechargeRef = useRef<Screen>('home')
   const [giftOpen, setGiftOpen] = useState(false)
   const [coHostOpen, setCoHostOpen] = useState(false)
   const [multiGuestOpen, setMultiGuestOpen] = useState(false)
@@ -1047,6 +1057,20 @@ function App() {
   const [guestStageExpanded, setGuestStageExpanded] = useState(false)
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
+  const openRechargePage = () => {
+    if (activeRoom) { setWalletOpen(true); return }
+    if (screen !== 'recharge') previousScreenBeforeRechargeRef.current = screen
+    setWalletOpen(false)
+    setScreen('recharge')
+  }
+  const openRechargeMini = () => {
+    if (!activeRoom) { openRechargePage(); return }
+    setWalletOpen(true)
+  }
+  const closeRechargePage = () => {
+    setWalletOpen(false)
+    setScreen(previousScreenBeforeRechargeRef.current === 'recharge' ? 'home' : previousScreenBeforeRechargeRef.current)
+  }
   const [activeRoomCanModerate, setActiveRoomCanModerate] = useState(false)
   useEffect(() => {
     setGuestStageExpanded(false)
@@ -5212,7 +5236,7 @@ function App() {
         if (error) {
           if (error.message.toLowerCase().includes('insufficient')) {
             setGiftOpen(false)
-            setWalletOpen(true)
+            openRechargeMini()
           }
           notify('Gift could not be sent: ' + error.message)
           return
@@ -6826,10 +6850,10 @@ function App() {
 
         <aside className="right-column">
           <div className="side-card wallet-card">
-            <div className="side-card-top"><span className="side-icon coin-icon">◈</span><span className="eyebrow">YOUR WALLET</span></div>
+            <div className="side-card-top"><span className="side-icon coin-icon"><TikoraIcon3D name="coin" size={22} /></span><span className="eyebrow">YOUR WALLET</span></div>
             <div className="wallet-amount">{coinBalance.toLocaleString()} <span>coins</span></div>
             <p>Use coins to celebrate creators while they are live.</p>
-            <button className="button button-outline full-button" onClick={() => setWalletOpen(true)}>View wallet <span>→</span></button>
+            <button className="button button-outline full-button" onClick={openRechargePage}>View wallet <span>→</span></button>
             <button className="button button-soft full-button" onClick={() => setScreen('gifts')}>Open Gift Gallery <span>→</span></button>
           </div>
 
@@ -7270,8 +7294,8 @@ function App() {
         <section className="panel-card">
           <div className="eyebrow">ASSETS</div>
           <div className="account-balance-entry">
-            <div><div className="eyebrow">BALANCE</div><strong>{coinBalance.toLocaleString()} coins</strong><small>{walletSynced ? 'Wallet synchronized with Tikora' : 'Wallet is not synchronized yet'}</small></div>
-            <button type="button" className="button button-primary" onClick={() => setWalletOpen(true)}><TikoraIcon3D name="wallet" size={18} /> Recharge coins <span>→</span></button>
+            <div><div className="eyebrow">BALANCE</div><strong><TikoraIcon3D name="coin" size={17} /> {coinBalance.toLocaleString()} coins</strong><small>{walletSynced ? 'Wallet synchronized with Tikora' : 'Wallet is not synchronized yet'}</small></div>
+            <button type="button" className="button button-primary" onClick={openRechargePage}><TikoraIcon3D name="coin" size={20} /> Recharge coins <span>→</span></button>
           </div>
           <div className="account-tool-grid">
             <section className="account-tool-group">
@@ -7391,7 +7415,7 @@ function App() {
         walletSynced={walletSynced}
         postCount={posts.length}
         onOpenStudio={() => setScreen('studio')}
-        onOpenWallet={() => setWalletOpen(true)}
+        onOpenWallet={openRechargeMini}
         onOpenActivity={() => setScreen('activity-center')}
       />
     )
@@ -7778,7 +7802,7 @@ function App() {
             <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta">
-              <span>{gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
+              <span><TikoraIcon3D name="coin" size={15} /> {gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
               <span>{nextLevelProgress}%</span>
             </div>
             <div className="gifter-program-setting">
@@ -7810,7 +7834,7 @@ function App() {
         <section className="panel-card creator-gift-earnings-card">
           <div className="eyebrow">CREATOR SUPPORT LEDGER</div>
           <h2>LIVE gifts received</h2>
-          <div className="creator-gift-earnings-stats"><div><strong>{creatorGrossGiftCoins.toLocaleString()}</strong><span>Gross gift coins</span></div><div><strong>{creatorGiftCount.toLocaleString()}</strong><span>Gift transactions</span></div></div>
+          <div className="creator-gift-earnings-stats"><div><strong><TikoraIcon3D name="coin" size={17} /> {creatorGrossGiftCoins.toLocaleString()}</strong><span>Gross gift coins</span></div><div><strong>{creatorGiftCount.toLocaleString()}</strong><span>Gift transactions</span></div></div>
           <p>Gross gift-coin activity recorded from LIVE gifts. This is not a cash balance or withdrawable amount; creator revenue share, conversion and payouts require the platform’s payment policy and provider settlement to be configured.</p>
         </section>
         <section className="profile-posts">
@@ -8078,7 +8102,7 @@ function App() {
 
 
   return (
-    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : '') : ''}`}>
+    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' || screen === 'recharge' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : '') : ''}`}>
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
@@ -8087,8 +8111,8 @@ function App() {
             <Fragment key={item.id}>
               {item.id === 'more' && (
                 <>
-                  <button type="button" className="nav-item wallet-recharge-nav" onClick={() => setWalletOpen(true)} aria-label="Recharge coins">
-                    <span className="nav-icon"><TikoraIcon3D name="wallet" size={25} /></span><span>Recharge coins</span>
+                  <button type="button" className="nav-item wallet-recharge-nav" onClick={openRechargePage} aria-label="Recharge coins">
+                    <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span><span>Recharge coins</span>
                   </button>
                   <button type="button" className={`nav-item${screen === 'settings' ? ' active' : ''}`} onClick={() => setScreen('settings')} aria-current={screen === 'settings' ? 'page' : undefined}>
                     <span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span>Settings &amp; Privacy</span>
@@ -8119,7 +8143,7 @@ function App() {
             <button className="icon-button topbar-icon create-control-button" onClick={() => setCreateMenuOpen(true)} aria-label="Open create menu" title="Create"><TikTokStyleCreateMark /></button>
             <button className="icon-button topbar-icon" onClick={() => setScreen('activity-center')} aria-label="Open Activity Center" title="Activity"><TikoraIcon3D name="notifications" size={20} /><i /></button>
             <button className="icon-button topbar-icon studio-topbar-icon" onClick={() => setScreen('studio')} aria-label="Open Creator Studio"><TikoraIcon3D name="studio" size={20} /></button>
-            <button className="wallet-pill" onClick={() => setWalletOpen(true)}><span><TikoraIcon3D name="wallet" size={18} /></span>{coinBalance.toLocaleString()}<small>coins</small></button>
+            <button className="wallet-pill" onClick={openRechargePage}><span><TikoraIcon3D name="coin" size={22} /></span>{coinBalance.toLocaleString()}<small>coins</small></button>
             <button className="button button-primary topbar-live" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Go LIVE</button>
           </div>
         </header>
@@ -8167,6 +8191,19 @@ function App() {
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
           {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
+          {screen === 'recharge' && <WalletTopUp
+            open
+            presentation="full"
+            session={session}
+            coinBalance={coinBalance}
+            walletSynced={walletSynced}
+            profileName={profileDisplayName}
+            username={profileUsername}
+            onClose={closeRechargePage}
+            onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
+            onPaymentReturn={() => setScreen('recharge')}
+            onAuthRequired={() => openAuth('Sign in')}
+          />}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
           {(!registeredScreens.includes(screen) || (screen === 'admin' && !isAdmin)) && (
             <section className="screen-fallback" role="status" aria-live="polite">
@@ -8218,7 +8255,7 @@ function App() {
         </button>
       </nav>
 
-      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false) }}><form className="modal-card auth-modal" onSubmit={submitAuth}>
+      {authOpen && <div className="modal-backdrop auth-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false) }}><form className="modal-card auth-modal" onSubmit={submitAuth}>
         <div className="modal-heading"><div><div className="eyebrow">YOUR TIKORA ACCOUNT</div><h2>{authMode === 'Sign in' ? 'Welcome back.' : 'Join Tikora.'}</h2><p>{authMode === 'Sign in' ? 'Sign in to your creator account and continue.' : 'Create an account to build your creator profile and community.'}</p></div><button type="button" className="modal-close" onClick={() => setAuthOpen(false)}>×</button></div>
         {!isSupabaseConfigured && <div className="auth-config-warning">Account registration is ready in the app, but the Supabase URL and public anon key are not configured in this deployment.</div>}
         {authMode === 'Create account' && <>
@@ -8333,12 +8370,16 @@ function App() {
       />
       <WalletTopUp
         open={walletOpen}
+        presentation="mini"
         session={session}
         coinBalance={coinBalance}
         walletSynced={walletSynced}
+        profileName={profileDisplayName}
+        username={profileUsername}
         onClose={() => setWalletOpen(false)}
         onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
         onPaymentReturn={() => setWalletOpen(true)}
+        onAuthRequired={() => openAuth('Sign in')}
       />
 
       {activeRoom && screen !== 'gamewave' && (
@@ -8357,7 +8398,7 @@ function App() {
           </div>
           <div className="room-titlebar"><span className="live-tag"><i /> LIVE</span>{activeRoom.recordingActive && <span className="live-tag recording-indicator"><i /> RECORDING</span>}<strong>{activeRoom.title}</strong><span className="room-mode-tag">{activeRoom.mode === 'Audio only' ? '♫ AUDIO ONLY' : activeRoom.mode === 'Mobile gaming' ? '▣ GAMING' : '◉ VIDEO'}</span>{activeRoom.isMine && <button className="room-goal-trigger" disabled={!liveRecordingConfigured || liveRecordingStatus === 'starting' || liveRecordingStatus === 'stopping'} title={!liveRecordingConfigured ? 'Recording service setup is not complete.' : undefined} onClick={() => liveRecordingStatus === 'recording' ? void stopLiveRecording(activeRoom.id ?? '') : void startLiveRecording(activeRoom.id ?? '', true)}>{!liveRecordingConfigured ? 'Recording setup required' : liveRecordingStatus === 'starting' ? 'Starting…' : liveRecordingStatus === 'stopping' ? 'Stopping…' : liveRecordingStatus === 'recording' ? '■ Stop recording' : '● Record LIVE'}</button>}<button className="room-goal-trigger" onClick={() => { setGiftGoalDraft(giftGoalTarget > 0 ? String(giftGoalTarget) : '1000'); setGiftGoalOpen(true) }}>🎯 {giftGoalTarget > 0 ? 'Edit goal' : 'Gift goal'}</button></div>
           {liveTopViewers.slice(0, 2).length > 0 && <div className="live-top-viewer-strip"><span>TOP VIEWERS</span>{liveTopViewers.slice(0, 2).map((viewer) => <div key={viewer.viewerId}><Avatar initials={viewer.displayName.slice(0, 2).toUpperCase()} color={viewer.avatarUrl ? 'url(' + viewer.avatarUrl + ')' : 'linear-gradient(135deg,#8d77dc,#4ba6ae)'} size="small" userId={viewer.viewerId} /><strong>{viewer.displayName}</strong><small>#{viewer.rankingPosition}</small></div>)}</div>}
-          {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span>{giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
+          {giftGoalTarget > 0 && <div className="live-goal-banner"><div><strong>{giftGoalTitle}</strong><span><TikoraIcon3D name="coin" size={15} /> {giftGoalProgress.toLocaleString()} / {giftGoalTarget.toLocaleString()} coins</span></div><div className="live-goal-track"><span style={{ width: Math.min(100, giftGoalProgress / giftGoalTarget * 100) + '%' }} /></div><b>{Math.min(100, Math.round(giftGoalProgress / giftGoalTarget * 100))}%</b></div>}
           {battle && (
             <div className="battle-panel">
               {battleType === 'individual' ? <div className="battle-individual-scores" aria-label="Individual match leaderboard">
@@ -8458,6 +8499,7 @@ function App() {
               )}
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
+                <button type="button" className="room-control room-control-recharge" onClick={openRechargeMini} aria-label="Recharge Tikora coins"><span><TikoraIcon3D name="coin" size={21} /></span><small>Recharge</small></button>
                 {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
                   ? <button className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareBusy ? 'Starting…' : screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>
                   : activeRoom.mode === 'Camera' && activeRoom.canPublish
@@ -8473,7 +8515,7 @@ function App() {
                 {activeRoom.isMine && <button className={activeRoom.giftsEnabled === false ? 'room-control muted' : 'room-control active'} aria-pressed={activeRoom.giftsEnabled !== false} onClick={() => void setLiveRoomGiftingEnabled(activeRoom.giftsEnabled === false)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Resume gifts' : 'Pause gifts'}</small></button>}
                 <button className="room-control" disabled={activeRoom.giftsEnabled === false} onClick={() => setGiftOpen(true)}><span>🎁</span><small>{activeRoom.giftsEnabled === false ? 'Gifts paused' : 'Gifts'}</small></button>
                 {!activeRoom.isMine && activeRoom.participationRole === 'viewer' && session && <button className="room-control" onClick={() => void likeCurrentLive()}><span>♥</span><small>Like LIVE</small></button>}
-                <LiveRewardDrops roomId={activeRoom.id ?? ''} userId={session?.user.id ?? null} isHost={activeRoom.isMine} walletBalance={coinBalance} onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }} onOpenWallet={() => setWalletOpen(true)} onNotify={notify} />
+                <LiveRewardDrops roomId={activeRoom.id ?? ''} userId={session?.user.id ?? null} isHost={activeRoom.isMine} walletBalance={coinBalance} onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }} onOpenWallet={openRechargeMini} onNotify={notify} />
                 <button className="room-control" onClick={() => openViewerRankings('Guardian')}><span>🏅</span><small>Rankings</small></button>
                 
                 <button className="room-control room-control-end" onClick={() => { if (activeRoom.isMine) void endCurrentLive(); else void leaveCurrentLive() }}><span>×</span><small>{activeRoom.isMine ? 'End LIVE' : 'Leave'}</small></button>
@@ -8537,7 +8579,7 @@ function App() {
           </section></div>}
           {giftOpen && <div className="gift-tray-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setGiftOpen(false) }}><div className="gift-tray">
             <div className="gift-tray-heading"><div><div className="eyebrow">SHOW SOME LOVE</div><h3>Send a gift</h3></div><button className="modal-close" onClick={() => setGiftOpen(false)}>×</button></div>
-            <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); setWalletOpen(true) }}>◈ {coinBalance.toLocaleString()}</button></div>
+            <div className="gift-tabs">{(['All gifts','Favorites','Special'] as const).map((tab) => <button key={tab} className={giftTab === tab ? 'active' : ''} onClick={() => { setGiftTab(tab); setGiftVisibleLimit(72) }}>{tab}</button>)}<button className="gift-sound-trigger" aria-pressed={giftSoundEnabled} onClick={() => setGiftSoundEnabled((enabled) => !enabled)}>{giftSoundEnabled ? '♫ Sound on' : '♩ Muted'}</button><button className="gift-wallet-trigger" onClick={() => { setGiftOpen(false); openRechargeMini() }}><TikoraIcon3D name="coin" size={18} /> {coinBalance.toLocaleString()}</button></div>
             <label className="gift-search-row"><span>Search all gifts</span><input type="search" value={giftSearch} onChange={(event) => { setGiftSearch(event.target.value); setGiftVisibleLimit(72) }} placeholder="Find by gift name, coin price or price band" aria-label="Search all LIVE gifts" /></label>
             {session && giftRecipientOptions.length > 0 && <label className="gift-recipient-row"><span>Send to</span><select value={selectedGiftRecipientId} onChange={(event) => setGiftRecipientId(event.target.value)}>{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select></label>}
             {session && giftRecipientOptions.length >= 2 && <label className="gift-recipient-row"><span>Team gift · optional (2–10)</span><select multiple value={giftTeamRecipientIds} onChange={(event) => { const selected = Array.from(event.currentTarget.selectedOptions, (option) => option.value); if (selected.length > 10) { notify('Team gifts support up to 10 recipients at a time.'); return } setGiftTeamRecipientIds(selected) }} aria-label="Choose multiple LIVE gift recipients">{giftRecipientOptions.map((participant) => <option key={participant.id} value={participant.id}>{participant.name} · {participant.role}</option>)}</select><small>{giftTeamRecipientIds.length ? 'Each selected participant receives the chosen quantity; total cost is multiplied by ' + giftTeamRecipientIds.length + '.' : 'Select at least two participants to send one gift to the whole team.'}</small></label>}
@@ -8547,11 +8589,11 @@ function App() {
             {giftCatalogError && <p className="gift-catalog-error">{giftCatalogError}</p>}
             {!giftCatalogLoading && !giftCatalogError && <p className="gift-catalog-count">Showing {visibleGiftCatalog.length.toLocaleString()} of {filteredGiftCatalog.length.toLocaleString()} matching gifts ({giftCatalog.length.toLocaleString()} loaded).</p>}
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length === 0 && <p className="gift-catalog-empty">No gifts match that search. Try another name, coin price or price band.</p>}
-            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.imageUrl ? <img className="gift-image" src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : gift.emoji}</span><strong>{gift.name}</strong><small>◈ {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
+            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.imageUrl ? <img className="gift-image" src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : gift.emoji}</span><strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={15} /> {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
             {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
-            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0)} /> }<strong>{gifter.displayName}</strong><small>{gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
+            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0)} /> }<strong>{gifter.displayName}</strong><small><TikoraIcon3D name="coin" size={14} /> {gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
@@ -8659,7 +8701,7 @@ function App() {
             <button type="button" className="comment-tool" title="Emoji and stickers" onClick={() => setCommentEmojiOpen((value) => !value)}>☻</button>
             <button type="button" className="comment-tool" title="Mention a creator" onClick={() => setCommentMentionOpen((value) => !value)}>@</button>
             <button type="button" className={voiceCommentRecording ? 'comment-tool recording' : 'comment-tool'} title={voiceCommentRecording ? 'Stop and publish voice comment' : 'Record voice comment'} disabled={voiceCommentBusy} aria-pressed={voiceCommentRecording} onClick={() => void toggleVoiceCommentRecording()}>{voiceCommentBusy ? 'Uploading…' : voiceCommentRecording ? '■' : '🎙'}</button>
-            <button type="button" className="comment-tool" title="Gift the creator" onClick={() => { setCommentsOpen(false); if (activeRoom) setGiftOpen(true); else { setWalletOpen(true); notify('Open a LIVE room to send a gift') } }}>🎁</button>
+            <button type="button" className="comment-tool" title="Gift the creator" onClick={() => { setCommentsOpen(false); if (activeRoom) setGiftOpen(true); else { openRechargePage(); notify('Open a LIVE room to send a gift') } }}>🎁</button>
             <button type="submit" className="comment-submit" disabled={!postCommentDraft.trim() && !commentImageUrl}>➤</button>
           </div>
         </form>

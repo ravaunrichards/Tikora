@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import { TikoraIcon3D } from './TikoraIcon3D'
 
 type PackageRow = {
   id: string; label: string; coins: number; amount: number; currency_code: string;
@@ -110,11 +111,11 @@ export default function WalletPackagesAdmin() {
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     <section className="admin-note"><strong>Payment activation safety</strong><span>Package settings control catalogue visibility and checkout quotes. Customers can only pay when PayPal credentials and webhook verification are configured. Never enter payment secrets here.</span></section>
     <section className="wallet-admin-panel">
-      <h3>TikTok-style package quantity presets</h3>
+      <h3>Recharge package presets</h3>
       <p>Reference quantities and US web prices are prefilled. Review the regional pricing policy before activating packages; presets never activate a package automatically.</p>
       <div className="wallet-admin-actions">
         {referencePackages.map(item => <button key={item.coins} type="button" className="secondary" disabled={busy} onClick={() => { setEditingId(null); setDraft({ label: item.label, coins: String(item.coins), amount: String(item.amount), currency_code: pricing.currency_code || 'USD', display_order: String(item.display_order), active: false }); setError(''); setNotice('Preset loaded. Enter an approved price before saving.'); }}>
-          {item.coins.toLocaleString()} coins
+          <TikoraIcon3D name="coin" size={15} /> {item.coins.toLocaleString()} coins
         </button>)}
       </div>
     </section>
@@ -132,8 +133,8 @@ export default function WalletPackagesAdmin() {
     </section>
     <section className="wallet-admin-panel">
       <h3>Existing packages</h3>
-      {loading ? <div className="admin-loading">Loading packages…</div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Package</th><th>Coins</th><th>Price</th><th>Display order</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {rows.map(row=><tr key={row.id}><td><strong>{row.label}</strong></td><td>{row.coins.toLocaleString()}</td><td>{row.currency_code} {Number(row.amount).toFixed(2)}</td><td>{row.display_order}</td><td><span className={'admin-status '+(row.active?'active':'')}>{row.active?'Active':'Inactive'}</span></td><td><div className="wallet-admin-actions"><button type="button" onClick={()=>editPackage(row)} disabled={busy}>Edit</button><button type="button" className="secondary" onClick={()=>void togglePackage(row)} disabled={busy}>{row.active?'Deactivate':'Activate'}</button></div></td></tr>)}
+      {loading ? <div className="admin-loading">Loading packages…</div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Package</th><th><TikoraIcon3D name="coin" size={15} /> Coins</th><th>Price</th><th>Display order</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {rows.map(row=><tr key={row.id}><td><strong>{row.label}</strong></td><td><TikoraIcon3D name="coin" size={15} /> {row.coins.toLocaleString()}</td><td>{row.currency_code} {Number(row.amount).toFixed(2)}</td><td>{row.display_order}</td><td><span className={'admin-status '+(row.active?'active':'')}>{row.active?'Active':'Inactive'}</span></td><td><div className="wallet-admin-actions"><button type="button" onClick={()=>editPackage(row)} disabled={busy}>Edit</button><button type="button" className="secondary" onClick={()=>void togglePackage(row)} disabled={busy}>{row.active?'Deactivate':'Activate'}</button></div></td></tr>)}
       </tbody></table></div> : <div className="admin-empty">No coin packages have been created yet.</div>}
     </section>
     <section className="wallet-admin-panel">

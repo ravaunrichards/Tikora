@@ -277,6 +277,8 @@ jobs:
 
       - name: Validate Recharge and wallet top-up history
         run: npm run check:wallet-topups
+      - name: Validate unified full-page and LIVE mini Recharge experience
+        run: npm run check:recharge-experience
 
       - name: Validate video gifting, verification and account lifecycle
         run: npm run check:account-monetization

@@ -112,7 +112,7 @@ export default function GiftGallery({
       {signatureGifts.length > 0 && <section className="gift-gallery-signature">
         <div className="gift-gallery-signature-heading">
           <div><span className="gift-gallery-eyebrow">FEATURED REFERENCE GIFTS</span><h2>Enigma & Guardian collection</h2><p>Two named gifts from your reference catalogue.</p></div>
-          <span>4,999 coins each</span>
+          <span><TikoraIcon3D name="coin" size={16} /> 4,999 coins each</span>
         </div>
         <div className="gift-gallery-signature-grid">
           {signatureGifts.map((gift) => <button type="button" className="gift-gallery-signature-card" key={gift.id} onClick={() => openGift(gift)}>
@@ -181,7 +181,7 @@ export default function GiftGallery({
                     {gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : <span>{gift.emoji || '🎁'}</span>}
                   </span>
                   <strong title={gift.name}>{gift.name}</strong>
-                  <span className="gift-gallery-price"><TikoraIcon3D name="wallet" size={14} /> {formatCoins(gift.coins)}</span>
+                  <span className="gift-gallery-price"><TikoraIcon3D name="coin" size={14} /> {formatCoins(gift.coins)}</span>
                   <small>{gift.category || gift.tier}</small>
                 </button>
                 <button type="button" className={favorites.includes(gift.id) ? 'gift-gallery-favorite active' : 'gift-gallery-favorite'} onClick={() => onToggleFavorite(gift.id)} aria-label={favorites.includes(gift.id) ? `Remove ${gift.name} from favorites` : `Save ${gift.name} to favorites`} aria-pressed={favorites.includes(gift.id)}>
@@ -209,13 +209,13 @@ export default function GiftGallery({
             </div>
             <span className="gift-gallery-eyebrow">GIFT DETAILS</span>
             <h2 id="gift-gallery-detail-title">{selectedGift.name}</h2>
-            <p className="gift-gallery-detail-price"><TikoraIcon3D name="wallet" size={15} /> {formatCoins(selectedGift.coins)} coins</p>
+            <p className="gift-gallery-detail-price"><TikoraIcon3D name="coin" size={15} /> {formatCoins(selectedGift.coins)} coins</p>
             <div className="gift-gallery-detail-meta"><span>{selectedGift.category || 'Uncategorised'}</span><span>{selectedGift.tier} tier</span></div>
             <label className="gift-gallery-quantity">
               <span>Quantity</span>
               <div>{quantityOptions.map((option) => <button type="button" key={option} className={quantity === option ? 'selected' : ''} onClick={() => setQuantity(option)}>×{option}</button>)}</div>
             </label>
-            <div className="gift-gallery-total"><span>Total</span><strong><TikoraIcon3D name="wallet" size={15} /> {formatCoins(selectedGift.coins * quantity)}</strong></div>
+            <div className="gift-gallery-total"><span>Total</span><strong><TikoraIcon3D name="coin" size={15} /> {formatCoins(selectedGift.coins * quantity)}</strong></div>
             <button type="button" className="gift-gallery-send" onClick={sendSelectedGift}>{hasActiveLive ? 'Send during current LIVE' : 'Open LIVE to send this gift'} <span>→</span></button>
             {selectedGift.sourceUrl && <a className="gift-gallery-source" href={selectedGift.sourceUrl} target="_blank" rel="noreferrer">View original gift reference</a>}
             <p className="gift-gallery-detail-note">Sending a gift uses Tikora's existing secure LIVE wallet transaction. This gallery does not process coin purchases or cash payouts.</p>
