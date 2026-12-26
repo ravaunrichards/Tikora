@@ -269,6 +269,9 @@ jobs:
       - name: Validate private Contacts address book
         run: npm run check:contacts
 
+      - name: Validate secure group calling and participant lifecycle
+        run: npm run check:group-calls
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
