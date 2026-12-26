@@ -62,7 +62,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const roomRef = useRef<Room | null>(null)
   const joiningRef = useRef(false)
   const joinedCallRef = useRef<string | null>(null)
-  const localVideoRef = useRef<HTMLVideoElement>(null)
 
   const pendingInvitations = useMemo(() => {
     const userId = session?.user.id
@@ -126,7 +125,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       setMembersByCall(members)
 
       const peerIds = [...new Set(nextCalls.flatMap((call) => (members[call.id] ?? []).map((member) => member.user_id)))]
-        .filter((id) => !peers.some((peer) => peer.id === id))
       if (peerIds.length) {
         const { data: profiles } = await supabase.from('profiles').select('id, display_name').in('id', peerIds)
         if (profiles) setNames((current) => ({ ...current, ...Object.fromEntries(profiles.map((profile) => [profile.id, profile.display_name])) }))
@@ -136,7 +134,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     } finally {
       setLoading(false)
     }
-  }, [peers, session?.user.id])
+  }, [session?.user.id])
 
   useEffect(() => { void refresh() }, [refresh])
 
@@ -181,10 +179,17 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     if (room) {
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
-  }, [])
+  }, [])  useEffect(() => {
+    if (!currentCall) return
+    if (!calls.some((call) => call.id === currentCall.id && ['ringing', 'active'].includes(call.status))) {
+      void leaveRoom()
+    }
+  }, [calls, currentCall, leaveRoom])
+
+
 
   const joinGroupCall = useCallback(async (call: GroupCallRow) => {
-    if (!supabase || !session || busy || joiningRef.current || joinedCallRef.current === call.id) return
+    if (!supabase || !session || joiningRef.current || joinedCallRef.current === call.id) return
     joiningRef.current = true
     setBusy(true)
     setError('')
