@@ -572,7 +572,7 @@ export default function WalletTopUp({
         <div className="modal-heading recharge-heading">
           <div>
             <div className="eyebrow">{isFullPage ? 'GET COINS' : isMini ? 'TIKORA LIVE RECHARGE' : 'TIKORA WALLET'}</div>
-            <h2>{isFullPage ? 'Recharge your coins.' : isMini ? 'Get coins without leaving LIVE.' : 'Recharge &amp; get coins.'}</h2>
+            <h2>{isFullPage ? 'Recharge your coins.' : isMini ? 'Get coins without leaving LIVE.' : 'Recharge & get coins.'}</h2>
             <p>{isMini ? 'Choose a package and return straight to the LIVE.' : 'Choose a coin package or enter a custom amount for your Tikora wallet.'}</p>
           </div>
           {!isFullPage && <button className="modal-close" type="button" onClick={onClose} disabled={checkoutBusy}>×</button>}
