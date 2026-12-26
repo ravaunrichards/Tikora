@@ -30,6 +30,9 @@ const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
 export default function CallCenter({ session, peerId, peerName, mutedPeerIds, showControls, callRequest, onCallRequestHandled }: Props) {
   const [calls, setCalls] = useState<CallRow[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [blockConfirmId, setBlockConfirmId] = useState<string | null>(null)
+  const [historyActionError, setHistoryActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [currentCall, setCurrentCall] = useState<CallRow | null>(null)
   const [remoteVideoTrack, setRemoteVideoTrack] = useState<MediaStreamTrack | null>(null)
@@ -64,9 +67,9 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     const { data, error } = await client.from('tikora_calls')
       .select('id, caller_id, callee_id, call_type, status, room_name, created_at')
       .or('caller_id.eq.' + userId + ',callee_id.eq.' + userId)
-      .in('status', ['ringing', 'accepted'])
+      .in('status', ['ringing', 'accepted', 'declined', 'ended', 'missed'])
       .order('created_at', { ascending: false })
-      .limit(8)
+      .limit(50)
     if (error) {
       setCallError(error.message.includes('tikora_calls') ? 'Direct calls need migration 030 on the Tikora database.' : error.message)
       return
@@ -205,9 +208,31 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
   useEffect(() => {
     if (!currentCall) return
-    const stillActive = calls.some((call) => call.id === currentCall.id)
+    const userId = session?.user.id
+    const stillActive = calls.some((call) =>
+      call.id === currentCall.id && (
+        call.status === 'accepted' || (call.status === 'ringing' && call.caller_id === userId)
+      ),
+    )
     if (!stillActive) void leaveRoom()
-  }, [calls, currentCall, leaveRoom])
+  }, [calls, currentCall, leaveRoom, session?.user.id])
+
+  useEffect(() => {
+    if (!session) return
+    const staleCalls = calls.filter((call) =>
+      call.status === 'ringing' && Date.now() - new Date(call.created_at).getTime() >= 45_000,
+    )
+    if (!staleCalls.length || !supabase) return
+    let cancelled = false
+    void Promise.all(staleCalls.map((call) =>
+      supabase!.rpc('expire_tikora_call', { p_call_id: call.id }),
+    )).then(() => {
+      if (!cancelled) void refreshCalls()
+    }).catch((error) => {
+      if (!cancelled) setCallError(error instanceof Error ? error.message : 'Missed-call status could not be updated.')
+    })
+    return () => { cancelled = true }
+  }, [calls, refreshCalls, session])
 
   useEffect(() => {
     const video = videoRef.current
@@ -285,13 +310,13 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     if (room) void room.disconnect()
   }, [])
 
-  const startCall = useCallback(async (callType: 'audio' | 'video') => {
-    if (!supabase || !session || !isUuid(peerId) || busy) return
+  const startCall = useCallback(async (callType: 'audio' | 'video', targetPeerId = peerId) => {
+    if (!supabase || !session || !isUuid(targetPeerId) || busy) return
     setBusy(true)
     setCallError('')
     try {
       const { data, error } = await supabase.rpc('start_tikora_call', {
-        p_callee_id: peerId,
+        p_callee_id: targetPeerId,
         p_call_type: callType,
       })
       if (error) throw error
@@ -321,15 +346,21 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     void startCall(callRequest.callType).finally(() => onCallRequestHandled?.(callRequest.id))
   }, [callRequest, onCallRequestHandled, peerId, session, showControls, startCall])
 
-  const respond = async (call: CallRow, action: 'accept' | 'decline') => {
+  const respond = async (call: CallRow, action: 'accept' | 'decline', declineMessage?: string) => {
     if (!supabase || busy) return
     setBusy(true)
     setCallError('')
     try {
-      const { error } = await supabase.rpc('respond_tikora_call', {
-        p_call_id: call.id,
-        p_action: action,
-      })
+      const { error } = declineMessage
+        ? await supabase.rpc('respond_tikora_call_with_message', {
+            p_call_id: call.id,
+            p_action: action,
+            p_decline_message: declineMessage,
+          })
+        : await supabase.rpc('respond_tikora_call', {
+            p_call_id: call.id,
+            p_action: action,
+          })
       if (error) throw error
       await refreshCalls()
     } catch (error) {
@@ -349,6 +380,23 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       await refreshCalls()
     } catch (error) {
       setCallError(error instanceof Error ? error.message : 'The call could not be ended.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const blockCaller = async (blockedUserId: string) => {
+    if (!supabase || busy || !isUuid(blockedUserId)) return
+    setBusy(true)
+    setHistoryActionError('')
+    try {
+      const { error } = await supabase.rpc('block_tikora_user', { p_blocked_id: blockedUserId })
+      if (error) throw error
+      setBlockConfirmId(null)
+      setHistoryActionError('This account is blocked. Future calls and direct messages between you will be restricted.')
+      await refreshCalls()
+    } catch (error) {
+      setHistoryActionError(error instanceof Error ? error.message : 'This account could not be blocked.')
     } finally {
       setBusy(false)
     }
@@ -429,6 +477,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     ? (currentCall.caller_id === userId ? currentCall.callee_id : currentCall.caller_id)
     : incomingCall?.caller_id ?? outgoingCall?.callee_id
   const displayName = peerForCall ? names[peerForCall] ?? (peerForCall === peerId ? peerName : 'Tikora creator') : peerName
+  const recentHistory = calls.filter((call) => !['ringing', 'accepted'].includes(call.status)).slice(0, 30)
+  const quickDeclineMessages = ['I can’t talk right now.', 'I’ll call you back shortly.', 'Please send me a message.']
 
   useEffect(() => {
     const client = supabase
@@ -479,6 +529,10 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
                 <button type="button" className="button button-soft" disabled={busy} onClick={() => void respond(incomingCall, 'decline')}>Decline</button>
               </div>
             )}
+            {incomingCall && !currentCall && <div className="tikora-call-quick-decline">
+              <span>Quick decline</span>
+              {quickDeclineMessages.map((message) => <button key={message} type="button" disabled={busy} onClick={() => void respond(incomingCall, 'decline', message)}>{message}</button>)}
+            </div>}
             {outgoingCall && !currentCall && <div className="tikora-call-actions"><p className="tikora-call-waiting">Waiting for {displayName} to answer…</p><button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall(outgoingCall)}>Cancel call</button></div>}
             {currentCall && (
               <div className="tikora-call-actions">
@@ -495,6 +549,31 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
           </section>
         </div>
       )}
+      {showControls && !incomingCall && !outgoingCall && !currentCall && <>
+        <button type="button" className="tikora-call-history-launcher" onClick={() => { setHistoryOpen((value) => !value); setHistoryActionError('') }} aria-expanded={historyOpen}>
+          <span aria-hidden="true">◷</span> {historyOpen ? 'Close recent calls' : 'Recent calls'}
+          {recentHistory.length > 0 && <small>{recentHistory.length > 30 ? '30+' : recentHistory.length}</small>}
+        </button>
+        {historyOpen && <section className="tikora-call-history-panel" aria-label="Recent calls">
+          <header><div><span className="eyebrow">PHONE · HISTORY</span><strong>Recent calls</strong><small>Calls made and received on this Tikora account.</small></div><button type="button" aria-label="Close recent calls" onClick={() => setHistoryOpen(false)}>×</button></header>
+          {recentHistory.length === 0 ? <p className="tikora-call-history-empty">Your recent calls will appear here.</p> : <div className="tikora-call-history-list">
+            {recentHistory.map((call) => {
+              const isOutgoing = call.caller_id === userId
+              const otherId = isOutgoing ? call.callee_id : call.caller_id
+              const otherName = names[otherId] ?? 'Tikora user'
+              const statusLabel = call.status === 'missed' ? (isOutgoing ? 'No answer' : 'Missed call') : call.status === 'declined' ? (isOutgoing ? 'Declined' : 'You declined') : 'Ended'
+              return <article key={call.id} className="tikora-call-history-row">
+                <div className="tikora-call-history-avatar" aria-hidden="true">{otherName.slice(0, 1).toUpperCase()}</div>
+                <div className="tikora-call-history-details"><strong>{otherName}</strong><span>{isOutgoing ? 'Outgoing' : 'Incoming'} · {call.call_type === 'video' ? 'Video' : 'Voice'} · {statusLabel}</span><time dateTime={call.created_at}>{new Date(call.created_at).toLocaleString()}</time></div>
+                <button type="button" className="tikora-call-history-call" disabled={busy} aria-label={'Call ' + otherName + ' back'} title="Call back" onClick={() => void startCall(call.call_type, otherId)}>↗</button>
+                <button type="button" className="tikora-call-history-block" disabled={busy} onClick={() => setBlockConfirmId((current) => current === otherId ? null : otherId)}>Block</button>
+                {blockConfirmId === otherId && <div className="tikora-call-history-confirm"><strong>Block {otherName}?</strong><span>This also restricts direct messages and ends active calls.</span><div><button type="button" disabled={busy} onClick={() => setBlockConfirmId(null)}>Cancel</button><button type="button" className="button button-danger" disabled={busy} onClick={() => void blockCaller(otherId)}>Block account</button></div></div>}
+              </article>
+            })}
+          </div>}
+          {historyActionError && <p className="tikora-call-history-feedback" role="status">{historyActionError}</p>}
+        </section>}
+      </>}
       {showControls && isUuid(peerId) && callError && !incomingCall && !outgoingCall && !currentCall && (
         <div className="tikora-call-toast" role="status">
           <span>{callError}</span><button type="button" onClick={() => setCallError('')}>Dismiss</button>
