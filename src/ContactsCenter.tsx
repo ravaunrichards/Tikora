@@ -491,10 +491,10 @@ export default function ContactsCenter({
               {tab !== 'trash' ? <>
                 <button type="button" aria-label={contact.is_favorite ? 'Remove from favorites' : 'Add to favorites'} title={contact.is_favorite ? 'Remove favorite' : 'Add favorite'} onClick={() => void toggleFavorite(contact)}>{contact.is_favorite ? '★' : '☆'}</button>
                 <button type="button" aria-label={'Edit ' + contact.display_name} onClick={() => openEditContact(contact)}><TikoraIcon3D name="studio" size={17} /></button>
-                <button type="button" aria-label={'Move ' + contact.display_name + ' to trash'} onClick={() => void moveToTrash(contact)}><TikoraIcon3D name="profile" size={17} /></button>
+                <button type="button" aria-label={'Move ' + contact.display_name + ' to trash'} title="Move to Trash" onClick={() => void moveToTrash(contact)}><span aria-hidden="true">♲</span></button>
               </> : <>
                 <button type="button" onClick={() => void restoreContact(contact)}><TikoraIcon3D name="check" size={17} /> Restore</button>
-                <button type="button" onClick={() => void permanentlyDelete(contact)}><TikoraIcon3D name="profile" size={17} /> Delete</button>
+                <button type="button" onClick={() => void permanentlyDelete(contact)}><span aria-hidden="true">×</span> Delete</button>
               </>}
             </div>
           </article>
