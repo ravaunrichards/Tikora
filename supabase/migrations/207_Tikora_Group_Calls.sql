@@ -325,6 +325,7 @@ declare
   v_role text;
   v_status text;
   v_call_status text;
+  v_host_id uuid;
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
@@ -333,7 +334,7 @@ begin
     raise exception 'Choose accept, decline or leave';
   end if;
 
-  select status into v_call_status
+  select status, host_id into v_call_status, v_host_id
   from public.tikora_group_calls
   where id = p_call_id
   for update;
@@ -357,6 +358,9 @@ begin
   end if;
 
   if p_action = 'accept' then
+    if public.is_tikora_user_blocked(v_host_id) then
+      raise exception 'This group call is no longer available';
+    end if;
     update public.tikora_group_call_participants
     set status = 'accepted', responded_at = now(), joined_at = now()
     where call_id = p_call_id and user_id = v_user_id;
