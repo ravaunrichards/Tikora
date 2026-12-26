@@ -29,8 +29,10 @@ function writeVault(vault: Vault): void {
 export function saveTikoraAccountSession(session: Session): void {
   const vault = readVault()
   vault[session.user.id] = { session, savedAt: new Date().toISOString() }
-  writeVault(vault)
-  window.localStorage.setItem('tikora:active-account-id', session.user.id)
+  try {
+    writeVault(vault)
+    window.localStorage.setItem('tikora:active-account-id', session.user.id)
+  } catch { /* Supabase's own session remains authoritative if device storage is unavailable. */ }
 }
 
 export function getSavedTikoraAccounts(): SavedTikoraAccount[] {
@@ -49,8 +51,8 @@ export function getActiveTikoraAccountId(): string | null {
 export function removeSavedTikoraAccount(userId: string): void {
   const vault = readVault()
   delete vault[userId]
-  writeVault(vault)
+  try { writeVault(vault) } catch { /* Keep the active Supabase session untouched. */ }
   if (getActiveTikoraAccountId() === userId) {
-    window.localStorage.removeItem('tikora:active-account-id')
+    try { window.localStorage.removeItem('tikora:active-account-id') } catch { /* Storage may be unavailable. */ }
   }
 }
