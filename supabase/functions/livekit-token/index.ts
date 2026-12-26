@@ -96,6 +96,26 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ error: 'You are not a participant in this group call' }, 403)
     }
 
+    const { data: acceptedMembers, error: acceptedMembersError } = await supabase
+      .from('tikora_group_call_participants')
+      .select('user_id')
+      .eq('call_id', groupCallId)
+      .eq('status', 'accepted')
+
+    if (acceptedMembersError || !acceptedMembers) {
+      return jsonResponse({ error: 'Group call membership could not be verified' }, 503)
+    }
+
+    for (const member of acceptedMembers) {
+      if (member.user_id === authData.user.id) continue
+      const { data: blocked, error: blockCheckError } = await supabase.rpc('is_tikora_user_blocked', {
+        p_peer_id: member.user_id,
+      })
+      if (blockCheckError || blocked) {
+        return jsonResponse({ error: 'A blocked account is participating in this call' }, 403)
+      }
+    }
+
     const isHost = membership.participant_role === 'host' && groupCall.host_id === authData.user.id
     const isAcceptedMember = membership.participant_role === 'participant' && membership.status === 'accepted'
     const canJoin = isHost
