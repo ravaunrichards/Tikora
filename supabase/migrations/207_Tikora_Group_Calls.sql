@@ -65,7 +65,6 @@ as $can_read_tikora_group_call$
     from public.tikora_group_call_participants p
     where p.call_id = p_call_id
       and p.user_id = auth.uid()
-      and p.status in ('invited', 'accepted')
   );
 $can_read_tikora_group_call$;
 
@@ -491,7 +490,7 @@ begin
   if p_callee_id is null or p_callee_id = v_caller_id then
     raise exception 'Choose another Tikora account to call';
   end if;
-  if p_call_type not in ('audio', 'video') then
+  if p_call_type is null or p_call_type not in ('audio', 'video') then
     raise exception 'Choose an audio or video call';
   end if;
   if not exists (select 1 from public.profiles where id = p_callee_id) then
