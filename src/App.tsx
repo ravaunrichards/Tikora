@@ -1534,6 +1534,7 @@ function App() {
   const [activityStatusVisible, setActivityStatusVisible] = useSavedState('tikora.privacy.activityStatus', true)
   const [personalizedContent, setPersonalizedContent] = useSavedState('tikora.privacy.personalizedContent', true)
   const [pushNotificationsEnabled, setPushNotificationsEnabled] = useSavedState('tikora.privacy.pushNotifications', true)
+  const [announceIncomingCallerNames, setAnnounceIncomingCallerNames] = useSavedState('tikora.phone.announceIncomingCallerNames', false)
   const [directMessagePolicy, setDirectMessagePolicy] = useSavedState<'Everyone' | 'Followers' | 'No one'>('tikora.privacy.directMessages', 'Followers')
   const [accountPreferencesReady, setAccountPreferencesReady] = useState(false)
   const [accountPreferencesSaving, setAccountPreferencesSaving] = useState(false)
@@ -7331,6 +7332,7 @@ function App() {
           </select>
           <div className="settings-toggle-list">
             <div className="settings-toggle-row"><span><strong>Push notifications</strong><small>Save your notification preference to your Tikora account.</small></span><button type="button" className="settings-toggle" aria-label="Toggle notifications" aria-pressed={pushNotificationsEnabled} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ push_notifications_enabled: !pushNotificationsEnabled })} /></div>
+            <div className="settings-toggle-row"><span><strong>Announce incoming caller names</strong><small>When Tikora is open, speak the caller name for an incoming voice or video call. This is separate from Android's background notification and accessibility announcements.</small></span><button type="button" className="settings-toggle" aria-label="Toggle caller name announcements" aria-pressed={announceIncomingCallerNames} onClick={() => setAnnounceIncomingCallerNames((value) => !value)} /></div>
           </div>
           <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
@@ -8201,6 +8203,7 @@ function App() {
         callRequest={callRequest}
         onCallRequestHandled={(requestId) => setCallRequest((current) => current?.id === requestId ? null : current)}
         showControls={screen === 'inbox' || screen === 'phone'}
+        announceCallerNames={announceIncomingCallerNames}
       />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
