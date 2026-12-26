@@ -23,6 +23,8 @@ const checks = [
   ['call updates are published to Realtime', /alter publication supabase_realtime add table public\.tikora_calls/.test(migration)],
   ['message conversation header exposes voice and video call actions', /Start voice call/.test(app) && /Start video call/.test(app) && /conversation-call-actions/.test(css)],
   ['incoming calls can be answered or declined', /respond_tikora_call/.test(component) && /Answer/.test(component) && /Decline/.test(component)],
+  ['incoming caller name readout is opt-in and checks device speech support', /announceCallerNames/.test(component) && /SpeechSynthesisUtterance/.test(component) && /speechSynthesis/.test(component)],
+  ['call screen loads the caller profile avatar and name', /avatar_url/.test(component) && /tikora-call-identity/.test(component) && /displayName/.test(component)],
   ['recent calls history reads participant-scoped completed and missed calls', /\.in\('status', \['ringing', 'accepted', 'declined', 'ended', 'missed'\]\)/.test(component) && /Recent calls/.test(component)],
   ['quick decline responses use the dedicated recipient response RPC', /respond_tikora_call_with_message/.test(component) && /Quick decline/.test(component)],
   ['call history uses the existing account block operation', /block_tikora_user/.test(component)],
