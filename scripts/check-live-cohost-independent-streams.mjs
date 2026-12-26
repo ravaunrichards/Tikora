@@ -84,7 +84,8 @@ assert.ok(
 for (const snippet of [
   "from('live_participants')",
   "const isCohost = participant?.role === 'co_host'",
-  'publishAuthorized',
+  'resolveGameWaveAccess({ isHost, isCohost, isAcceptedGuest: isGuest })',
+  'gameWaveAccess.canPublishLiveMedia',
 ]) assert.ok(token.includes(snippet), 'LiveKit publisher token authorization missing: ' + snippet)
 assert.ok(manager.includes("role === 'co_host'"), 'Participant manager must identify the Co-Host role')
 assert.ok(manager.includes('Database membership is already revoked'), 'Removal must revoke database access before provider disconnect')
