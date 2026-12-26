@@ -1246,6 +1246,12 @@
       "version": "20261226161613",
       "file": "203_GameWave_Shared_Tikora_Backend.sql",
       "gitBlobSha1": "82164293f97e2f0d34c3c3092ce0b27e16c3f61a"
+    },
+    {
+      "sequence": 204,
+      "version": "20261226162529",
+      "file": "204_GameWave_Force_RLS.sql",
+      "gitBlobSha1": "ab894447e843c00b07f635deb834a79967c7c036"
     }
   ]
 }
