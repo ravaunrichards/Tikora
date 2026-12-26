@@ -18,7 +18,7 @@ const packageJson = JSON.parse(read('package.json'));
 const checks = [
   ['Tikora has a named coin icon in its shared 3D library', /name: 'coin', label: 'Tikora Coin'/.test(icon) && /\| 'coin' \| 'wallet'/.test(icon)],
   ['coin artwork uses Tikora three-bar identity in matching metallic gold, not a third-party logo', /coin:/.test(icon) && /12\.8 25\.2 16\.2 10\.8/.test(icon) && /stroke="#ffe6a1"/.test(icon) && !/tiktok/i.test(icon)],
-  ['Recharge full page and LIVE mini view share the existing WalletTopUp component', /presentation\?: 'modal' \| 'full' \| 'mini'/.test(recharge) && /presentation=\{walletOpen \? 'mini' : 'full'\}/.test(app)],
+  ['Recharge full page and LIVE mini view share the existing WalletTopUp component', /presentation?: 'modal' \| 'full' \| 'mini'/.test(recharge) && /screen === 'recharge' && <WalletTopUp/.test(app) && /presentation="full"/.test(app) && /presentation="mini"/.test(app)],
   ['full Recharge page includes Coins and Profile sections', /rechargeTab === 'Coins'/.test(recharge) && /rechargeTab === 'Profile'/.test(recharge) && /Get coins/.test(recharge)],
   ['Profile section includes Invite & get rewards and a copy-code action', /Invite &amp; get rewards/.test(recharge) && /Copy code/.test(recharge) && /navigator\.clipboard\.writeText\(effectiveInviteCode\)/.test(recharge)],
   ['referral rewards are not falsely described as active before server tracking exists', /Referral reward tracking will activate when Tikora's invitation programme is enabled/.test(recharge)],
@@ -27,7 +27,7 @@ const checks = [
   ['Recharge in the app menu opens the full-page route', /id: 'recharge'|\| 'recharge'/.test(app) && /onClick=\{openRechargePage\}/.test(app) && /screen === 'recharge'/.test(app)],
   ['standalone Recharge host hands off to the canonical first-party app route', /window\.location\.replace/.test(host) && /tikora-main\.onrender\.com\/\?tikoraFeature=recharge/.test(host) && !/iframe|supabase|PAYPAL_CLIENT_SECRET/i.test(host)],
   ['external Recharge host route is recognized and removed from the address after routing', /searchParams\.get\('tikoraFeature'\)/.test(app) && /return requestedFeature as Screen/.test(app)],
-  ['opening Recharge during LIVE keeps the mini presentation active', /if \(activeRoom\) \{ setWalletOpen\(true\); return \}/.test(app) && /presentation=\{walletOpen \? 'mini' : 'full'\}/.test(app)],
+  ['opening Recharge during LIVE keeps the mini presentation active', /if \(activeRoom\) \{ setWalletOpen\(true\); return \}/.test(app) && /presentation="mini"/.test(app)],
   ['LIVE room controls expose a dedicated Recharge entry point', /room-control-recharge/.test(app) && /onClick=\{openRechargeMini\}/.test(app)],
   ['mini checkout uses a separate provider tab and releases the LIVE panel after launch', /window\.open\('about:blank', '_blank'\)/.test(recharge) && /checkoutWindow\.location\.assign\(approvalUrl\.toString\(\)\)/.test(recharge) && /setCheckoutMessage\('Secure checkout opened in a separate tab/.test(recharge) && /setCheckoutBusy\(false\)/.test(recharge)],
   ['LIVE mini hides long transaction and recharge history sections', /\{!isMini && <>[\s\S]*?wallet-history-title/.test(recharge) && /wallet-modal-mini \.wallet-history\{display:none\}/.test(styles)],
