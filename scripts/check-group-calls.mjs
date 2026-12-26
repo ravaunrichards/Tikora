@@ -9,11 +9,15 @@ const token = read('supabase/functions/livekit-token/index.ts')
 const types = read('src/types/database.types.ts')
 
 const entry = manifest.entries.find((item) => item.file === '207_Tikora_Group_Calls.sql')
+const readHelper = migration.slice(
+  migration.indexOf('create or replace function public.can_read_tikora_group_call'),
+  migration.indexOf('revoke all on function public.can_read_tikora_group_call'),
+)
 const checks = [
   ['group call and participant tables exist', /create table if not exists public\.tikora_group_calls/.test(migration) && /create table if not exists public\.tikora_group_call_participants/.test(migration)],
   ['group calls and participant membership enforce row-level security', /alter table public\.tikora_group_calls enable row level security/.test(migration) && /alter table public\.tikora_group_call_participants enable row level security/.test(migration)],
   ['direct client writes are revoked from group call tables', /revoke all on table public\.tikora_group_calls from public, anon, authenticated/.test(migration) && /revoke all on table public\.tikora_group_call_participants from public, anon, authenticated/.test(migration) && !/grant (insert|update|delete)[\s\S]*tikora_group_call/.test(migration)],
-  ['group call rows and terminal realtime status remain visible only to recorded participants', /can_read_tikora_group_call/.test(migration) && /p\.call_id = p_call_id/.test(migration) && /p\.user_id = auth\.uid\(\)/.test(migration) && /using \(public\.can_read_tikora_group_call\(id\)\)/.test(migration) && !/p\.status in \('invited', 'accepted'\)/.test(migration)],
+  ['group call rows and terminal realtime status remain visible only to recorded participants', /can_read_tikora_group_call/.test(readHelper) && /p\.call_id = p_call_id/.test(readHelper) && /p\.user_id = auth\.uid\(\)/.test(readHelper) && /using \(public\.can_read_tikora_group_call\(id\)\)/.test(migration) && !/p\.status/.test(readHelper)],
   ['group start supports one to seven invitees and an eight-person maximum', /cardinality\(v_invitees\) > 7/.test(migration) && /max_participants smallint not null default 8/.test(migration)],
   ['group start uses ordered advisory locks and rejects blocked or busy accounts', /pg_advisory_xact_lock/.test(migration) && /public\.is_tikora_user_blocked\(v_user_id\)/.test(migration) && /already on another call/.test(migration)],
   ['group call invitations can only be added by the active host and respect capacity', /host_id = v_host_id/.test(migration) && /This group call has reached its participant limit/.test(migration) && /invite_tikora_group_call_participants/.test(migration)],
