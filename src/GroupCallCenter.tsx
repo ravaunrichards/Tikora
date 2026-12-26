@@ -175,7 +175,15 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
         }
         if (!cancelled) void refresh()
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_call_participants' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_call_participants' }, (payload) => {
+        const updatedMember = payload.new as { call_id?: string; user_id?: string; status?: string } | null
+        if (
+          updatedMember?.call_id === joinedCallRef.current &&
+          updatedMember.user_id === session.user.id &&
+          (updatedMember.status === 'left' || updatedMember.status === 'declined')
+        ) {
+          void leaveRoom()
+        }
         if (!cancelled) void refresh()
       })
       .subscribe()
