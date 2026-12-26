@@ -275,6 +275,9 @@ jobs:
       - name: Validate private and shared Tikora Calendar
         run: npm run check:calendar
 
+      - name: Validate Android device Connections settings handoff
+        run: npm run check:connections
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
