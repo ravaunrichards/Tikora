@@ -146,21 +146,24 @@ security definer
 set search_path = ''
 set row_security = off
 as $can_read_tikora_calendar_event$
-  select auth.uid() is not null and (
-    p_created_by = auth.uid()
-    or exists (
-      select 1 from public.tikora_calendars c
-      where c.id = p_calendar_id and c.owner_id = auth.uid()
-    )
-    or (
-      p_visibility = 'calendar_members'
-      and exists (
-        select 1 from public.tikora_calendar_members m
-        where m.calendar_id = p_calendar_id
-          and m.user_id = auth.uid()
-          and m.status = 'accepted'
+  select auth.uid() is not null and exists (
+    select 1
+    from public.tikora_calendars c
+    where c.id = p_calendar_id
+      and (
+        c.owner_id = auth.uid()
+        or exists (
+          select 1
+          from public.tikora_calendar_members m
+          where m.calendar_id = c.id
+            and m.user_id = auth.uid()
+            and m.status = 'accepted'
+            and (
+              p_created_by = auth.uid()
+              or p_visibility = 'calendar_members'
+            )
+        )
       )
-    )
   );
 $can_read_tikora_calendar_event$;
 
