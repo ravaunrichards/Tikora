@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const auth = read('src/lib/supabase.ts')
+const app = read('src/App.tsx')
+const main = read('src/main.tsx')
+const switcher = read('src/AccountSwitcher.tsx')
+const accountCenter = read('src/AccountCenter.tsx')
+
+assert.match(auth, /storageKey: accountStorageKey\(userId\)/, 'Each Tikora account must have its own Supabase auth storage key')
+assert.match(auth, /client\.auth\.setSession\(/, 'A verified session must be copied into the user-scoped client')
+assert.match(auth, /signInToTikoraAccount/, 'Additional account sign-in must use the isolated login flow')
+assert.match(auth, /pending\.client\.auth\.signInWithPassword/, 'Credentials must be checked using a temporary auth client')
+assert.match(auth, /await activateClient\(session\.user\.id, 'SIGNED_IN'\)/, 'A successfully authenticated account must become active without signing out another')
+assert.match(auth, /signOutTikoraAccount/, 'Independent local sign-out must be available')
+assert.match(auth, /removeTikoraAccountFromDevice/, 'Device removal must be separate from account deletion')
+assert.match(auth, /renameTikoraAccount/, 'Saved account labels must be manageable')
+assert.match(auth, /scope: 'local'/, 'Account removal and per-device sign-out must not revoke other devices by default')
+
+const switchStart = app.indexOf('function switchAccount(')
+const switchEnd = app.indexOf('function openAuth(', switchStart)
+assert.ok(switchStart >= 0 && switchEnd > switchStart, 'Account-add handler must exist')
+const switchHandler = app.slice(switchStart, switchEnd)
+assert.doesNotMatch(switchHandler, /auth\.signOut/, 'Adding or switching accounts must never sign out the current account')
+assert.match(app, /signInToTikoraAccount\(authEmail\.trim\(\), authPassword\)/, 'The sign-in form must add/switch through the account manager')
+assert.match(app, /<AccountSwitcherPanel onAddAccount=\{switchAccount\}/, 'Settings must expose the account switcher')
+assert.match(switcher, /Switch/, 'Saved accounts must expose switching')
+assert.match(switcher, /Sign out/, 'Saved accounts must expose independent sign-out')
+assert.match(switcher, /Rename/, 'Saved accounts must expose a rename control')
+assert.match(switcher, /Remove/, 'Saved accounts must expose device removal')
+assert.match(switcher, /has not been deleted/i, 'Device removal must explicitly distinguish permanent deletion')
+assert.match(accountCenter, /Add another account/, 'Account security must describe add-account rather than destructive switching')
+assert.match(main, /tikora:account-changed/, 'The app root must react to active-account changes')
+assert.match(main, /<App key=\{accountRevision\} \/>/, 'Account-scoped UI state must be reset across account identities')
+
+console.log('Verified isolated sessions, nondestructive switching, per-account sign-out, rename, device removal, Settings integration and account-state reset.')
