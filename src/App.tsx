@@ -10,6 +10,8 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { RoomEvent, Track, type Room } from 'livekit-client'
 import type { Session } from '@supabase/supabase-js'
+import AccountSwitcher from './AccountSwitcher'
+import { getActiveTikoraAccountId, getSavedTikoraAccount, removeSavedTikoraAccount, saveTikoraAccountSession } from './lib/account-session-vault'
 import type { Json } from './types/database.types'
 import {
   chats,
@@ -1979,6 +1981,11 @@ function App() {
       if (!mounted) return
       authEventSeen = true
       setSession(nextSession)
+      if (nextSession) saveTikoraAccountSession(nextSession)
+      else if (event === 'SIGNED_OUT') {
+        const activeAccountId = getActiveTikoraAccountId()
+        if (activeAccountId) removeSavedTikoraAccount(activeAccountId)
+      }
       setAuthReady(true)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecoveryOpen(true)
@@ -1990,6 +1997,7 @@ function App() {
     void client.auth.getSession().then(({ data, error }) => {
       if (!mounted || authEventSeen) return
       setSession(data.session)
+      if (data.session) saveTikoraAccountSession(data.session)
       if (error) setAuthError(error.message)
       setAuthReady(true)
     })
@@ -6153,17 +6161,33 @@ function App() {
   }
 
   async function switchAccount(email?: string) {
-    if (supabase) {
-      const { error } = await supabase.auth.signOut()
-      if (error) {
-        notify('Could not sign out before switching accounts: ' + error.message)
-        return
-      }
-    }
+    // Adding an account is a sign-in flow; do not sign out or revoke the current account.
     setAuthEmail(email ?? '')
     setAuthPassword('')
-    setScreen('profile')
     openAuth('Sign in')
+  }
+
+  async function switchToSavedAccount(userId: string) {
+    if (!supabase || !session || userId === session.user.id) return
+    const saved = getSavedTikoraAccount(userId)
+    if (!saved?.session?.access_token || !saved.session.refresh_token) {
+      notify('This saved session is unavailable. Add this account again to continue.')
+      return
+    }
+    // Persist the current account before changing the active Supabase session.
+    saveTikoraAccountSession(session)
+    const { error } = await supabase.auth.setSession({
+      access_token: saved.session.access_token,
+      refresh_token: saved.session.refresh_token,
+    })
+    if (error) {
+      notify('Could not switch to that account: ' + error.message)
+      return
+    }
+    setAuthOpen(false)
+    setAuthPassword('')
+    setScreen('home')
+    notify('Switched Tikora account. Your other saved account remains available on this device.')
   }
 
   function openAuth(mode: 'Sign in' | 'Create account' = 'Sign in') {
@@ -7302,6 +7326,12 @@ function App() {
   function renderSettings() {
     return (
       <div className="page-stack">
+        <AccountSwitcher
+          session={session}
+          onSwitch={(userId) => void switchToSavedAccount(userId)}
+          onAddAccount={() => switchAccount()}
+          onNotify={notify}
+        />
         <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">PRIVACY & SAFETY</div><h2>Who can see your activity</h2></div><span className="period-chip">Preferences</span></div>
