@@ -58,6 +58,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const [minimized, setMinimized] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [callsReady, setCallsReady] = useState(false)
   const [error, setError] = useState('')
   const roomRef = useRef<Room | null>(null)
   const joiningRef = useRef(false)
@@ -67,7 +68,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     const userId = session?.user.id
     if (!userId) return []
     return calls.filter((call) =>
-      call.status === 'ringing' &&
+      ['ringing', 'active'].includes(call.status) &&
       membersByCall[call.id]?.some((member) => member.user_id === userId && member.status === 'invited'),
     )
   }, [calls, membersByCall, session?.user.id])
@@ -85,6 +86,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     if (!supabase || !session?.user.id) {
       setCalls([])
       setMembersByCall({})
+      setCallsReady(true)
       return
     }
     const userId = session.user.id
@@ -102,6 +104,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       if (!callIds.length) {
         setCalls([])
         setMembersByCall({})
+        setCallsReady(true)
         return
       }
       const [callResult, participantResult] = await Promise.all([
@@ -118,6 +121,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       if (participantResult.error) throw participantResult.error
       const nextCalls = (callResult.data ?? []) as GroupCallRow[]
       setCalls(nextCalls)
+      setCallsReady(true)
       const members: Record<string, GroupParticipant[]> = {}
       for (const member of (participantResult.data ?? []) as GroupParticipant[]) {
         ;(members[member.call_id] ??= []).push(member)
@@ -180,11 +184,11 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
   }, [])  useEffect(() => {
-    if (!currentCall) return
+    if (!callsReady || !currentCall) return
     if (!calls.some((call) => call.id === currentCall.id && ['ringing', 'active'].includes(call.status))) {
       void leaveRoom()
     }
-  }, [calls, currentCall, leaveRoom])
+  }, [calls, callsReady, currentCall, leaveRoom])
 
 
 
@@ -226,9 +230,9 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
         setCameraOff(true)
       }
       joinedCallRef.current = call.id
-      setCurrentCall(call)
       setMinimized(false)
       await refresh()
+      setCurrentCall(call)
     } catch (cause) {
       await leaveRoom()
       setError(cause instanceof Error ? cause.message : 'Tikora could not join the group call.')
@@ -358,7 +362,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     name: peers.find((peer) => peer.id === member.user_id)?.name ?? names[member.user_id] ?? (member.user_id === userId ? 'You' : 'Tikora user'),
   }))
   const activeCount = participantNames.filter((member) => member.status === 'accepted').length
-  const alreadyInCurrentCall = new Set(participantNames.map((member) => member.user_id))
+  const alreadyInCurrentCall = new Set(participantNames.filter((member) => member.status === 'invited' || member.status === 'accepted').map((member) => member.user_id))
   const availablePeers = peers.filter((peer) =>
     peer.id !== userId && !alreadyInCurrentCall.has(peer.id),
   )
