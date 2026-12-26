@@ -293,6 +293,47 @@ $invite_tikora_calendar_member$;
 revoke all on function public.invite_tikora_calendar_member(uuid, uuid, text) from public, anon;
 grant execute on function public.invite_tikora_calendar_member(uuid, uuid, text) to authenticated;
 
+create or replace function public.remove_tikora_calendar_member(
+  p_calendar_id uuid,
+  p_user_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $remove_tikora_calendar_member$
+declare
+  v_owner_id uuid := auth.uid();
+  v_changed_id uuid;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_user_id is null or p_user_id = v_owner_id then
+    raise exception 'The calendar owner cannot be removed';
+  end if;
+  if not exists (
+    select 1 from public.tikora_calendars c
+    where c.id = p_calendar_id and c.owner_id = v_owner_id
+  ) then
+    raise exception 'Only the calendar owner can remove members';
+  end if;
+
+  update public.tikora_calendar_members
+  set status = 'removed', responded_at = now()
+  where calendar_id = p_calendar_id
+    and user_id = p_user_id
+    and status in ('invited', 'accepted')
+  returning id into v_changed_id;
+
+  return v_changed_id is not null;
+end;
+$remove_tikora_calendar_member$;
+
+revoke all on function public.remove_tikora_calendar_member(uuid, uuid) from public, anon;
+grant execute on function public.remove_tikora_calendar_member(uuid, uuid) to authenticated;
+
 create or replace function public.respond_tikora_calendar_invitation(
   p_calendar_id uuid,
   p_action text
