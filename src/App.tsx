@@ -58,6 +58,7 @@ import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import MessagesComposer from './MessagesComposer'
 import CallCenter from './CallCenter'
+import GroupCallCenter from './GroupCallCenter'
 import PhoneCenter from './PhoneCenter'
 import ContactsCenter from './ContactsCenter'
 import GroupMessagingCenter from './GroupMessagingCenter'
@@ -8204,6 +8205,12 @@ function App() {
         onCallRequestHandled={(requestId) => setCallRequest((current) => current?.id === requestId ? null : current)}
         showControls={screen === 'inbox' || screen === 'phone'}
         announceCallerNames={announceIncomingCallerNames}
+      />
+      <GroupCallCenter
+        session={session}
+        peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name, initials: creator.initials, color: creator.color }))}
+        showControls={screen === 'inbox' || screen === 'phone'}
+        onNotify={notify}
       />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
