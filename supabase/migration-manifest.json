@@ -1276,6 +1276,12 @@
       "version": "20261227000500",
       "file": "208_Tikora_Calendar_And_Shared_Calendars.sql",
       "gitBlobSha1": "3bcb255ace74880af4de0b093456f81427cde051"
+    },
+    {
+      "sequence": 209,
+      "version": "20261227003000",
+      "file": "209_Tikora_Modes_And_Routines.sql",
+      "gitBlobSha1": "9856283122c517f6535b8dc2c59f0e75e135f7cd"
     }
   ]
 }
