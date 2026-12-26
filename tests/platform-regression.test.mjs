@@ -103,13 +103,17 @@ test('CI workflow retains a disposable Supabase migration reset and type checks'
   assert.match(workflow, /npm run build/);
 });
 
-test('account registration and sign-in use Supabase Auth without local password persistence', () => {
+test('account registration and sign-in use isolated Supabase Auth sessions without local password persistence', () => {
   const source = read('src/App.tsx');
-  assert.match(source, /supabase\.auth\.signInWithPassword\(\{ email: authEmail\.trim\(\), password: authPassword \}\)/);
-  assert.match(source, /supabase\.auth\.signUp\([\s\S]*?password: authPassword/);
+  const auth = read('src/lib/supabase.ts');
+  assert.match(source, /signInToTikoraAccount\(authEmail\.trim\(\), authPassword\)/);
+  assert.match(source, /signUpTikoraAccount\([\s\S]*?password: authPassword/);
+  assert.match(auth, /pending\.client\.auth\.signInWithPassword\(/);
+  assert.match(auth, /pending\.client\.auth\.signUp\(/);
+  assert.match(auth, /\.auth\.setSession\(/);
   assert.match(source, /setAuthPassword\(''\)/);
   assert.match(source, /Authentication uses Supabase Auth/);
-  assert.doesNotMatch(source, /localStorage\.setItem\([^\n]*authPassword|localStorage\.setItem\([^\n]*password/i);
+  assert.doesNotMatch(source + auth, /localStorage\.setItem\([^\n]*authPassword|localStorage\.setItem\([^\n]*password/i);
 });
 
 test('regular customers are forced to live checkout and sandbox controls remain admin-only', () => {
