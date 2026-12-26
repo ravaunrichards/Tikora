@@ -16,7 +16,7 @@ Creators can stop screen sharing from the room controls. If the browser or embed
 
 ## Existing LIVE features retained
 
-Co-host compositions (Duo, Trio, Squad and Team 2v2), Multi-Guest participation, audience controls, LiveKit viewer subscriptions, live chat, gifts, goals and battles continue to use their existing room, policy and database structures. Co-host and Multi-Guest remain separate participation roles.
+Co-Host invitations are separate from starting a match. The owner can fill up to four total host positions (including pending requests) while the LIVE is running; the stage automatically lays out two, three or four accepted hosts. Two- and three-host matches default to Individual; four hosts can choose Individual or Team 2v2. Starting a match locks the Co-Host roster until it ends. Multi-Guest participation remains a separate role and guest seats do not consume Co-Host capacity.
 
 ## Production and deployment requirements
 

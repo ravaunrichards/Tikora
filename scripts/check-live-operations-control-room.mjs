@@ -172,7 +172,7 @@ for (const snippet of [
 
 assert.ok(cohostCheck.includes('Each host is a distinct LiveKit publisher identity'), 'Independent publishers must remain separate')
 assert.ok(cohostCheck.includes('Co-Hosts must never be mapped into guest-seat arrays'), 'Co-Hosts must never be represented as guest seats')
-assert.ok(cohostCheck.includes('Host A, B, C and D'), 'Four-host composition regression must remain')
+assert.ok(cohostCheck.includes('four-host ceiling') && cohostCheck.includes('A vs B vs C vs D'), 'Four-host composition regression must remain')
 assert.equal(packageJson.scripts['check:live-operations'], 'node scripts/check-live-operations-control-room.mjs')
 assert.ok(workflow.includes('npm run check:live-operations'), 'CI must run the LIVE operations regression check')
 

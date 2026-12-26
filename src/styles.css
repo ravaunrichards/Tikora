@@ -4263,3 +4263,36 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .live-preview-note{margin:8px 20px 18px;color:var(--muted);font-size:13px;line-height:1.5}
 .live-preview-actions{display:flex;justify-content:flex-end;gap:10px;padding:0 20px 20px}
 @media(max-width:560px){.live-preview-actions{display:grid;grid-template-columns:1fr}.live-preview-actions button{width:100%}.live-preview-art{min-height:210px}}
+
+/* Four-host Co-Host invitation slots and individual match leaderboard. */
+.cohost-host-slot-panel { align-items: stretch; }
+.cohost-host-slots { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; width: 100%; }
+.cohost-host-slot { display: grid; align-content: start; gap: 5px; min-width: 0; min-height: 62px; padding: 8px; border: 1px solid rgba(190,203,255,.10); border-radius: 10px; background: rgba(255,255,255,.025); }
+.cohost-host-slot strong { color: #9daac7; font-size: 8px; letter-spacing: .7px; }
+.cohost-host-slot span { overflow-wrap: anywhere; color: #e9edfb; font-size: 9px; font-weight: 750; }
+.cohost-host-slot small { color: #8490ae; font-size: 7px; }
+.cohost-host-slot.is-active { border-color: rgba(74,213,223,.25); background: rgba(74,213,223,.06); }
+.cohost-host-slot.is-pending { border-color: rgba(255,200,116,.25); background: rgba(255,200,116,.045); }
+.cohost-host-slot.is-open { border-style: dashed; }
+.battle-individual-scores { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 6px; max-width: 720px; margin: 0 auto; }
+.battle-individual-score-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px; border: 1px solid rgba(190,203,255,.12); border-radius: 8px; background: rgba(255,255,255,.035); }
+.battle-individual-score-row span { display: flex; align-items: center; gap: 7px; overflow: hidden; color: #dce4f8; font-size: 9px; font-weight: 700; text-overflow: ellipsis; }
+.battle-individual-score-row span b { display: inline-grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; color: #fff; background: rgba(255,77,134,.22); font-size: 8px; }
+.battle-individual-score-row strong { color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+.battle-score-sync { grid-column: 1 / -1; color: #aeb8d1; text-align: center; font-size: 9px; }
+@media (max-width: 640px) {
+  .cohost-host-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* Team 2v2 presents the four independent host publishers in two opposing columns. */
+.tikora-live-host-stage[data-arrangement="Team 2v2"] { display: block; }
+.tikora-live-team-composition { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.tikora-live-team-composition .team-stage-column { display: grid; grid-template-rows: auto minmax(0,1fr); min-width: 0; min-height: 0; }
+.tikora-live-team-composition .team-stage-hosts { display: grid; grid-template-rows: repeat(2,minmax(0,1fr)); min-height: 0; gap: 6px; }
+.tikora-live-team-composition .tikora-live-video-tile { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+@media (max-width: 640px) {
+  .tikora-live-team-composition { gap: 5px; }
+  .tikora-live-team-composition .team-stage-column { padding: 5px; }
+}
+
+.battle-teams span { padding: 4px 9px; border: 1px solid rgba(255,255,255,.10); border-radius: 6px; color: #dce4f8; background: rgba(255,255,255,.05); font-size: 8px; font-weight: 850; }

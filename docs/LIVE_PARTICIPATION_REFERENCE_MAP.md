@@ -2,7 +2,7 @@
 
 ## Co-host
 
-The Co-host feature is a host-composition system, separate from Multi-Guest. Supported compositions: Duo (Host A vs Host B), Trio (Host A, B and C), Squad (Host A, B, C and D), and Team 2v2 (Hosts A and B versus C and D).
+The Co-Host feature is a host-composition system, separate from Multi-Guest. The LIVE owner can invite up to three additional hosts while the LIVE is running; sending or accepting a Co-Host invitation does not start a match. The primary host plus accepted and pending Co-Host invitations share a four-host ceiling. The stage adapts to the active roster: two hosts display A vs B, three display A vs B vs C, and four display A vs B vs C vs D. Match start is a separate host action. Two- and three-host matches default to Individual; with four hosts, the owner can choose Individual or Team 2v2 (A and B versus C and D). Once a match starts, new Co-Hosts cannot join until that match ends.
 
 Reference captures live under `Temporary-Reference/Crop References/co host reference/`:
 - `Screenshot_20261116_191741_TikTok.jpg`
@@ -19,7 +19,7 @@ Reference captures live under `Temporary-Reference/Crop References/co host refer
 
 ## Independent Co-Host media model
 
-Co-Host is a separate host-composition stage, not a guest-seat layout. Each accepted creator joins the shared LiveKit transport room with their own authenticated participant identity and publishes their own camera/microphone tracks. Tikora renders each host's video by participant identity and attaches each remote audio track independently. The four compositions are Duo (2 hosts), Trio (3 hosts), Squad (4 hosts) and Team 2v2 (two hosts per team). Host camera/microphone controls apply to that host's local publisher; the room owner can remove a Co-Host, which revokes the database membership before disconnecting the LiveKit participant.
+Co-Host is a separate host-composition stage, not a guest-seat layout. Each accepted creator joins the shared LiveKit transport room with their own authenticated participant identity and publishes their own camera/microphone tracks. Tikora renders each host's video by participant identity and attaches each remote audio track independently. The live stage chooses the host layout from the current roster (Duo at two hosts, Trio at three, Squad at four); Team 2v2 switches the four-host stage into two opposing two-host columns. Match selection is independent from stage capacity: two and three hosts default to Individual, while four hosts can select Individual or Team 2v2. Co-Host invitations reserve open host slots but never start a match; after match start, invitations and late acceptance are blocked. Host camera/microphone controls apply to that host's local publisher; the room owner can remove a Co-Host, which revokes the database membership before disconnecting the LiveKit participant.
 
 LiveKit's reconnect lifecycle is surfaced in the LIVE stage. A reconnecting host/viewer sees a connection status, and after the SDK reconnects Tikora refreshes the server-backed participant roster. Remote video tiles clear when their publisher disconnects and reattach when the publisher's track is subscribed again.
 
@@ -33,7 +33,9 @@ Each of the nine Multi-Guest layouts stores its own guest-seat capacity, seat-lo
 
 ## Security and deployment
 
-- Co-host membership is created only after invitation acceptance and is checked server-side against host capacity.
+- Co-Host membership is created only after invitation acceptance and is checked server-side against the four-host total, including pending requests and the primary host.
+- Co-Host invitations are blocked during an active/scheduled match; an accepted roster is locked for that match.
+- Migration `200_Live_Cohost_Four_Host_Match_Flow.sql` applies the roster ceiling, Individual (2–4) and Team 2v2 (exactly 4) validation, and individual winner tracking.
 - Multi-Guest room-wide capacity (up to ten), the selected reference layout's maximum, each saved seat capacity and invitation status are checked server-side.
 - Apply `20261219071347_multi_guest_reference_layout_capacities.sql` after the independent per-layout settings migration to enable the ten-seat room ceiling and enforce every reference layout's exact maximum.
 - Remote participant video is mounted in its own tile; remote audio is mounted separately.

@@ -8,6 +8,7 @@ type StageParticipant = {
   initials: string
   role: string
   color: string
+  team?: 'a' | 'b'
 }
 
 type Props = {
@@ -25,6 +26,8 @@ type Props = {
   onToggleGuestStageExpanded: () => void
   isHost: boolean
   isCoHost: boolean
+  battleActive?: boolean
+  battleType?: 'individual' | 'team'
   onInviteGuest: () => void
 }
 
@@ -222,7 +225,7 @@ function VideoTile({ room, participant, local, mode, gameWaveLayoutPreset }: {
 
 export default function TikoraLiveVideoStage({
   room, participants, localIdentity, mode, gameWaveLayoutPreset = 'Immersive', arrangement, layout,
-  multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, guestStageExpanded, onToggleGuestStageExpanded, isHost, isCoHost, onInviteGuest,
+  multiGuestEnabled, seatCapacity, audioOnlyGuestLayout, guestStageExpanded, onToggleGuestStageExpanded, isHost, isCoHost, battleActive = false, battleType = 'individual', onInviteGuest,
 }: Props) {
   const resolvedLocalIdentity = room?.localParticipant.identity || localIdentity
   const localHostRole = isCoHost ? 'Co-host' : 'Host'
@@ -233,6 +236,7 @@ export default function TikoraLiveVideoStage({
         initials: 'YO',
         role: localHostRole,
         color: 'linear-gradient(135deg,#fe5b85,#8d5cf6)',
+        team: participants.find((participant) => participant.id === resolvedLocalIdentity)?.team ?? 'a',
       }
     : null
   // The host's own tile must not depend on the backend roster arriving first.
@@ -260,17 +264,44 @@ export default function TikoraLiveVideoStage({
     ...guests,
   ].slice(0, guestSeatCapacity)
   const layoutClass = layout.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  const arrangementClass = arrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const resolvedArrangement = hostParticipants.length === 0 ? arrangement
+    : battleActive && battleType === 'team' && hostParticipants.length === 4 ? 'Team 2v2'
+      : hostParticipants.length >= 4 ? 'Squad'
+        : hostParticipants.length === 3 ? 'Trio' : 'Duo'
+  const arrangementClass = resolvedArrangement.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
   return (
     <div className={"tikora-live-stage" + (mode === 'Audio only' ? " tikora-live-audio-stage" : "")} data-mode={mode}>
       {showHostStage && (
         <section
           className={'tikora-live-host-stage arrangement-' + arrangementClass}
-          data-arrangement={arrangement}
+          data-arrangement={resolvedArrangement}
           aria-label="Host and co-host video stage"
         >
-          {hostParticipants.map((participant) => (
+          {resolvedArrangement === 'Team 2v2' && hostParticipants.length === 4 ? (
+            <div className="tikora-live-team-composition">
+              {(['a','b'] as const).map((team) => {
+                const teamHosts = hostParticipants.filter((participant) => participant.team === team)
+                return (
+                  <div className={'team-stage-column team-stage-' + team} key={team}>
+                    <div className="team-stage-label">TEAM {team.toUpperCase()} <span>{teamHosts.length} / 2 HOSTS</span></div>
+                    <div className="team-stage-hosts">
+                      {teamHosts.map((participant) => (
+                        <VideoTile
+                          key={participant.id}
+                          room={room}
+                          participant={participant}
+                          local={participant.id === resolvedLocalIdentity}
+                          mode={mode}
+                          gameWaveLayoutPreset={gameWaveLayoutPreset}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : hostParticipants.map((participant) => (
             <VideoTile
               key={participant.id}
               room={room}

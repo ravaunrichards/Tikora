@@ -96,9 +96,9 @@ for (const snippet of [
 }
 
 for (const snippet of [
-  'Duo (Host A vs Host B)',
-  'Trio (Host A, B and C)',
-  'Squad (Host A, B, C and D)',
+  'two hosts display A vs B',
+  'three display A vs B vs C',
+  'four display A vs B vs C vs D',
   'Team 2v2',
   'Multi-Guest has its own invitation, roster, capacity',
   'Guests do not count toward Co-host capacity',

@@ -1649,6 +1649,7 @@ export type Database = {
       live_battle_participants: {
         Row: {
           battle_id: string
+          individual_score: number
           joined_at: string
           room_id: string
           team: string
@@ -1657,6 +1658,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           battle_id: string
+          individual_score?: number
           joined_at?: string
           room_id: string
           team?: string
@@ -1664,6 +1666,7 @@ export type Database = {
         }
         Update: {
           battle_id?: string
+          individual_score?: number
           joined_at?: string
           room_id?: string
           team?: string
@@ -1695,6 +1698,7 @@ export type Database = {
       }
       live_battles: {
         Row: {
+          battle_type: string
           ended_at: string | null
           ends_at: string | null
           id: string
@@ -1705,9 +1709,11 @@ export type Database = {
           team_a_score: number
           team_b_score: number
           winner_team: string | null
+          winner_user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          battle_type?: string
           ended_at?: string | null
           ends_at?: string | null
           id?: string
@@ -1718,8 +1724,10 @@ export type Database = {
           team_a_score?: number
           team_b_score?: number
           winner_team?: string | null
+          winner_user_id?: string | null
         }
         Update: {
+          battle_type?: string
           ended_at?: string | null
           ends_at?: string | null
           id?: string
@@ -1730,6 +1738,7 @@ export type Database = {
           team_a_score?: number
           team_b_score?: number
           winner_team?: string | null
+          winner_user_id?: string | null
         }
         Relationships: [
           {
@@ -1742,6 +1751,13 @@ export type Database = {
           {
             foreignKeyName: "live_battles_started_by_fkey"
             columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_battles_winner_user_id_fkey"
+            columns: ["winner_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
