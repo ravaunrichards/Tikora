@@ -3146,6 +3146,128 @@ export type Database = {
           },
         ]
       }
+      tikora_modes: {
+        Row: {
+          activation_source: string
+          color: string
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          is_active: boolean
+          is_custom: boolean
+          mode_key: string
+          name: string
+          owner_id: string
+          settings: Json
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          activation_source?: string
+          color?: string
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_custom?: boolean
+          mode_key: string
+          name: string
+          owner_id: string
+          settings?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          activation_source?: string
+          color?: string
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_custom?: boolean
+          mode_key?: string
+          name?: string
+          owner_id?: string
+          settings?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_modes_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_mode_routines: {
+        Row: {
+          created_at: string
+          days_of_week: number[]
+          end_time: string
+          id: string
+          is_enabled: boolean
+          mode_id: string
+          name: string
+          owner_id: string
+          priority: number
+          start_time: string
+          timezone_name: string
+          trigger_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          days_of_week?: number[]
+          end_time?: string
+          id?: string
+          is_enabled?: boolean
+          mode_id: string
+          name: string
+          owner_id: string
+          priority?: number
+          start_time?: string
+          timezone_name?: string
+          trigger_type?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          days_of_week?: number[]
+          end_time?: string
+          id?: string
+          is_enabled?: boolean
+          mode_id?: string
+          name?: string
+          owner_id?: string
+          priority?: number
+          start_time?: string
+          timezone_name?: string
+          trigger_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_mode_routines_mode_fk"
+            columns: ["owner_id", "mode_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_modes"
+            referencedColumns: ["owner_id", "id"]
+          },
+          {
+            foreignKeyName: "tikora_mode_routines_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tikora_calendars: {
         Row: {
           color: string
@@ -5366,6 +5488,10 @@ export type Database = {
           p_regional_rankings_opt_in?: boolean
         }
         Returns: Json
+      }
+      set_tikora_active_mode: {
+        Args: { p_activation_source?: string; p_mode_id?: string | null }
+        Returns: boolean
       }
       invite_tikora_calendar_member: {
         Args: { p_calendar_id: string; p_member_role?: string; p_user_id: string }
