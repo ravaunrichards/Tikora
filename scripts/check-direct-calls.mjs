@@ -17,6 +17,8 @@ const checks = [
   ['message conversation header exposes voice and video call actions', /Start voice call/.test(app) && /Start video call/.test(app) && /conversation-call-actions/.test(css)],
   ['incoming calls can be answered or declined', /respond_tikora_call/.test(component) && /Answer/.test(component) && /Decline/.test(component)],
   ['active calls support media controls and hang-up', /setMicrophoneEnabled/.test(component) && /setCameraEnabled/.test(component) && /end_tikora_call/.test(component)],
+  ['active calls can minimize without disconnecting the LiveKit room', /setMinimized\(true\)/.test(component) && /tikora-call-minimized/.test(component) && /room\.disconnect\(\)/.test(component)],
+  ['active calls support screen sharing and a responsive camera switch', /setScreenShareEnabled/.test(component) && /switchActiveDevice\('videoinput'/.test(component) && /switchActiveDevice\('audiooutput'/.test(component)],
   ['call tokens require an authenticated participant', /call\.caller_id, call\.callee_id/.test(token) && /call\.status === 'accepted' \|\| \(call\.status === 'ringing' && isCaller\)/.test(token) && /Only the caller may join while ringing/.test(token)],
   ['App mounts the global call center', /import CallCenter from '\.\/CallCenter'/.test(app) && /<CallCenter/.test(app)],
   ['Messages inbox does not inject suggested creators into conversation history', (() => { const start = app.indexOf('function renderInbox()'); const end = app.indexOf('async function openRelationshipList', start); const inbox = start >= 0 && end > start ? app.slice(start, end) : ''; return start >= 0 && end > start && !/Suggested accounts|toggleFollow\(creator\.id\)/.test(inbox) })()],
