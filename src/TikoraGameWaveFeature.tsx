@@ -8,6 +8,9 @@ type Props = {
   username: string;
   avatarUrl: string | null;
   coverUrl: string | null;
+  accessToken: string | null;
+  supabaseUrl: string;
+  publishableKey: string;
 };
 
 type ProfileSyncAck = {
@@ -39,6 +42,7 @@ const PROFILE_SYNC_TIMEOUT_MS = 8_000;
 
 export default function TikoraGameWaveFeature({
   onClose, userId, displayName, username, avatarUrl, coverUrl,
+  accessToken, supabaseUrl, publishableKey,
 }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [frameAttempt, setFrameAttempt] = useState(0);
@@ -96,8 +100,13 @@ export default function TikoraGameWaveFeature({
         avatarUrl,
         coverUrl,
       } : null,
+      auth: {
+        accessToken,
+        supabaseUrl,
+        publishableKey,
+      },
     }, GAMEWAVE_ORIGIN);
-  }, [loaded, userId, displayName, username, avatarUrl, coverUrl, profileRevision, profileSyncAttempt]);
+  }, [loaded, userId, displayName, username, avatarUrl, coverUrl, accessToken, supabaseUrl, publishableKey, profileRevision, profileSyncAttempt]);
 
   function retryGameWave() {
     setLoaded(false);
