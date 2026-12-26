@@ -1,0 +1,34 @@
+.device-connections-center{width:min(100%,1160px);margin-inline:auto}
+.device-connections-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.device-connections-heading h1{margin:5px 0 6px;font-size:clamp(26px,4vw,35px);letter-spacing:-.04em}
+.device-connections-heading p{margin:0;color:var(--muted,#8b90a6);font-size:12px;line-height:1.5}
+.device-native-status{flex:0 0 auto;padding:7px 10px;border:1px solid var(--line,rgba(190,203,255,.15));border-radius:999px;background:var(--surface-soft,rgba(255,255,255,.04));color:var(--muted,#929ab2);font-size:10px;font-weight:800}
+.device-native-status.available{border-color:rgba(42,175,126,.28);background:rgba(42,175,126,.09);color:#55c89b}
+.device-connections-explainer{display:flex;align-items:flex-start;gap:12px;padding:14px}
+.device-connections-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(151,127,255,.22);border-radius:13px;background:linear-gradient(145deg,rgba(134,102,233,.18),rgba(39,149,150,.1));color:#c4b5ff;font-size:22px}
+.device-connections-explainer strong{font-size:12px;color:var(--text,#f2f3fa)}
+.device-connections-explainer p{margin:4px 0 0;color:var(--muted,#929ab2);font-size:10px;line-height:1.55}
+.device-connections-search{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 12px;color:var(--muted,#929ab2)}
+.device-connections-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#f2f3fa);font:inherit;font-size:11px}
+.device-connections-search button{border:0;background:transparent;color:var(--muted,#929ab2);font-size:18px;cursor:pointer}
+.device-connections-error{padding:9px 11px;border:1px solid rgba(220,75,91,.25);border-radius:9px;background:rgba(220,75,91,.08);color:#f19ba7;font-size:10px}
+.device-connections-group{display:grid;gap:12px;padding:15px}
+.device-connections-group>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.device-connections-group>header h2{margin:0;font-size:16px;color:var(--text,#f2f3fa)}
+.device-connections-group>header p{margin:4px 0 0;color:var(--muted,#929ab2);font-size:10px;line-height:1.5}
+.device-connections-group>header>span{flex:0 0 auto;padding:5px 8px;border:1px solid var(--line,rgba(190,203,255,.12));border-radius:99px;color:var(--muted,#929ab2);font-size:9px}
+.device-connections-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.device-connection-item{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:start;gap:9px;padding:11px;border:1px solid var(--line,rgba(190,203,255,.11));border-radius:13px;background:var(--surface-soft,rgba(255,255,255,.02))}
+.device-connection-art{display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(151,127,255,.18);border-radius:11px;background:linear-gradient(145deg,rgba(135,103,232,.13),rgba(39,149,150,.07));color:#c3b3ff;font-size:20px;font-weight:800}
+.device-connection-copy{display:grid;gap:3px;min-width:0}
+.device-connection-copy strong{font-size:11px;color:var(--text,#f2f3fa)}
+.device-connection-copy>span{font-size:9px;color:var(--muted,#b0b5c7)}
+.device-connection-copy p{margin:2px 0 0;color:var(--muted,#858da5);font-size:9px;line-height:1.45}
+.device-connection-item>.button{grid-column:2;justify-self:start;min-height:31px;padding:6px 9px;font-size:9px}
+.device-connection-item>.button:disabled{opacity:.5;cursor:not-allowed}
+.device-connections-note{display:grid;gap:6px;padding:14px}
+.device-connections-note strong{font-size:11px;color:var(--text,#f2f3fa)}
+.device-connections-note p{margin:0;color:var(--muted,#929ab2);font-size:10px;line-height:1.55}
+@media(max-width:720px){.device-connections-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.device-connections-heading{flex-direction:column}.device-connections-explainer{gap:9px;padding:12px}.device-connections-group{padding:12px}.device-connection-item{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:9px}.device-connection-art{width:32px;height:32px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){.device-connections-center *{transition:none!important;animation:none!important}}
