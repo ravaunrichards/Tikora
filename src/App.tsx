@@ -372,8 +372,7 @@ function TikTokStyleCreateMark() {
 function Brand() {
   return (
     <div className="brand-lockup">
-      <span className="brand-mark"><i /><i /><i /></span>
-      <span className="brand-word">tikora<span>.</span></span>
+      <img src="https://raw.githubusercontent.com/ravaunrichards/TIKORA_SOCIAL_PLATFORM_BRAND_KIT/main/TIKORA_EXACT_SOURCE_LOGO_WITH_WORDMARK.png" alt="TIKORA" />
     </div>
   )
 }
