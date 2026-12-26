@@ -152,7 +152,7 @@ export default function GameWaveDock(props: GameWaveDockProps) {
       {expanded && <>
         <div className="gamewave-game-library">
           <button type="button" className="gamewave-control gamewave-library-link" onClick={props.onOpenGameWave}>
-            <span>🎮</span><strong>Open GameWave</strong>
+            <span><TikoraIcon3D name="gaming" size={25} /></span><strong>Open GameWave</strong>
           </button>
           <small>The classic arcade and puzzle collection is hosted in the GameWave Game Library.</small>
         </div>
