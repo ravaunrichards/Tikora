@@ -8,7 +8,7 @@ create table if not exists public.tikora_group_calls (
   call_type text not null check (call_type in ('audio', 'video')),
   status text not null default 'ringing'
     check (status in ('ringing', 'active', 'ended')),
-  title text,
+  title text check (title is null or char_length(title) <= 80),
   max_participants smallint not null default 8
     check (max_participants between 2 and 8),
   created_at timestamptz not null default now(),
@@ -103,8 +103,11 @@ begin
   if v_host_id is null then
     raise exception 'Sign in to start a group call';
   end if;
-  if p_call_type not in ('audio', 'video') then
+  if p_call_type is null or p_call_type not in ('audio', 'video') then
     raise exception 'Choose an audio or video call';
+  end if;
+  if p_title is not null and char_length(btrim(p_title)) > 80 then
+    raise exception 'Group call names must be 80 characters or fewer';
   end if;
   if p_invited_user_ids is null then
     raise exception 'Choose at least one person to invite';
