@@ -29,7 +29,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
-import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount } from './lib/supabase'
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
@@ -53,6 +53,7 @@ import VideoGiftTray from './VideoGiftTray'
 import LiveGiftEffect from './LiveGiftEffect'
 import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
+import AccountSwitcherPanel from './AccountSwitcher'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import MessagesComposer from './MessagesComposer'
@@ -6086,23 +6087,22 @@ function App() {
     setAuthError('')
     try {
       if (authMode === 'Sign in') {
-        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
-        if (error) throw error
+        await signInToTikoraAccount(authEmail.trim(), authPassword)
         setAuthOpen(false)
         setAuthPassword('')
-        notify('Signed in to Tikora')
+        notify('Signed in to Tikora. Your other saved accounts remain signed in.')
       } else {
-        const { data, error } = await supabase.auth.signUp({
+        const registeredSession = await signUpTikoraAccount({
           email: authEmail.trim(),
           password: authPassword,
-          options: { data: { display_name: authDisplayName.trim(), username: authUsername.trim() } },
+          displayName: authDisplayName.trim(),
+          username: authUsername.trim(),
         })
-        if (error) throw error
-        if (data.session) {
+        if (registeredSession) {
           setAuthOpen(false)
           notify('Your Tikora account is ready')
         } else {
-          setAuthError('Account created. Check your email to confirm your address, then sign in.')
+          setAuthError('Account created. Check your email to confirm your address, then sign in. Your other saved accounts remain signed in.')
         }
       }
     } catch (error) {
@@ -6152,17 +6152,12 @@ function App() {
     notify('You have signed out of Tikora')
   }
 
-  async function switchAccount(email?: string) {
-    if (supabase) {
-      const { error } = await supabase.auth.signOut()
-      if (error) {
-        notify('Could not sign out before switching accounts: ' + error.message)
-        return
-      }
-    }
+  function switchAccount(email?: string) {
+    // Adding an account uses a temporary isolated auth client; existing sessions
+    // are not signed out or overwritten while the new credentials are checked.
     setAuthEmail(email ?? '')
     setAuthPassword('')
-    setScreen('profile')
+    setScreen('settings')
     openAuth('Sign in')
   }
 
@@ -7303,6 +7298,7 @@ function App() {
     return (
       <div className="page-stack">
         <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
+        <AccountSwitcherPanel onAddAccount={switchAccount} onNotify={notify} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">PRIVACY & SAFETY</div><h2>Who can see your activity</h2></div><span className="period-chip">Preferences</span></div>
           <div className="settings-toggle-list">
