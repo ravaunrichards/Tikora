@@ -1058,6 +1058,7 @@ function App() {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<LiveRoom | null>(null)
   const openRechargePage = () => {
+    if (activeRoom) { setWalletOpen(true); return }
     if (screen !== 'recharge') previousScreenBeforeRechargeRef.current = screen
     setWalletOpen(false)
     setScreen('recharge')
@@ -8241,7 +8242,7 @@ function App() {
         </button>
       </nav>
 
-      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false) }}><form className="modal-card auth-modal" onSubmit={submitAuth}>
+      {authOpen && <div className="modal-backdrop auth-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false) }}><form className="modal-card auth-modal" onSubmit={submitAuth}>
         <div className="modal-heading"><div><div className="eyebrow">YOUR TIKORA ACCOUNT</div><h2>{authMode === 'Sign in' ? 'Welcome back.' : 'Join Tikora.'}</h2><p>{authMode === 'Sign in' ? 'Sign in to your creator account and continue.' : 'Create an account to build your creator profile and community.'}</p></div><button type="button" className="modal-close" onClick={() => setAuthOpen(false)}>×</button></div>
         {!isSupabaseConfigured && <div className="auth-config-warning">Account registration is ready in the app, but the Supabase URL and public anon key are not configured in this deployment.</div>}
         {authMode === 'Create account' && <>
