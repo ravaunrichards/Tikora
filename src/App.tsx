@@ -8144,6 +8144,7 @@ function App() {
           </div>
         </header>
         <main className="main-content">
+          <ModesRoutinesCenter session={session} showControls={screen === 'modes-routines'} onActiveModeChange={(modeKey, settings) => { setActiveModeKey(modeKey); setActiveModeSettings(settings) }} onNotify={notify} />
           <ScreenRenderBoundary key={screen} screen={screen}>
             <>
 
@@ -8181,7 +8182,6 @@ function App() {
           {screen === 'phone' && <PhoneCenter session={session} onOpenContacts={() => setScreen('contacts')} onNotify={notify} />}
           {screen === 'calendar' && <CalendarCenter session={session} peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name }))} onNotify={notify} />}
           {screen === 'connections' && <DeviceConnectionsCenter onNotify={notify} />}
-          {screen === 'modes-routines' && <ModesRoutinesCenter session={session} showControls onActiveModeChange={(modeKey, settings) => { setActiveModeKey(modeKey); setActiveModeSettings(settings) }} onNotify={notify} />}
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}
@@ -8226,9 +8226,10 @@ function App() {
         session={session}
         peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name }))}
         showControls={screen === 'inbox' || screen === 'phone'}
+        autoDeclineCalls={Boolean(activeModeSettings?.auto_decline_calls)}
+        autoDeclineMessage={activeModeSettings?.auto_decline_message ?? ''}
         onNotify={notify}
       />
-      <ModesRoutinesCenter session={session} showControls={screen === 'modes-routines'} onActiveModeChange={(modeKey, settings) => { setActiveModeKey(modeKey); setActiveModeSettings(settings) }} onNotify={notify} />
       <nav className="mobile-nav" aria-label="Primary navigation">
         <button className={screen === 'home' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('home')} aria-current={screen === 'home' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="home" size={23} /></span><small>Home</small>
