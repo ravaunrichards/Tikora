@@ -8,6 +8,9 @@ const component = read('src/CallCenter.tsx')
 const token = read('supabase/functions/livekit-token/index.ts')
 const app = read('src/App.tsx')
 const css = read('src/styles.css')
+const nativeCallAudio = read('android-native/TikoraCallAudioPlugin.kt')
+const nativeCallAudioBridge = read('src/lib/native-call-audio.ts')
+const androidPreparation = read('scripts/prepare-android.mjs')
 
 const checks = [
   ['call table is RLS protected', /create table if not exists public\.tikora_calls/.test(migration) && /enable row level security/.test(migration)],
@@ -31,6 +34,11 @@ const checks = [
   ['App mounts the global call center', /import CallCenter from '\.\/CallCenter'/.test(app) && /<CallCenter/.test(app)],
   ['Messages inbox does not inject suggested creators into conversation history', (() => { const start = app.indexOf('function renderInbox()'); const end = app.indexOf('async function openRelationshipList', start); const inbox = start >= 0 && end > start ? app.slice(start, end) : ''; return start >= 0 && end > start && !/Suggested accounts|toggleFollow\(creator\.id\)/.test(inbox) })()],
   ['responsive call overlay styles exist', /tikora-call-backdrop/.test(css) && /tikora-call-video/.test(css)],
+  ['Android call audio plugin supports speaker, earpiece and Bluetooth routes', /AudioManager\.MODE_IN_COMMUNICATION/.test(nativeCallAudio) && /TYPE_BUILTIN_SPEAKER/.test(nativeCallAudio) && /TYPE_BUILTIN_EARPIECE/.test(nativeCallAudio) && /TYPE_BLUETOOTH_SCO/.test(nativeCallAudio) && /setCommunicationDevice/.test(nativeCallAudio)],
+  ['Android Bluetooth call routing requests the runtime Bluetooth permission', /BLUETOOTH_CONNECT/.test(nativeCallAudio) && /requestPermissionForAlias\('bluetooth'/.test(nativeCallAudio) && /onBluetoothPermissionResult/.test(nativeCallAudio)],
+  ['Android call audio plugin is copied and registered for release builds', /TikoraCallAudioPlugin\.kt/.test(androidPreparation) && /registerPlugin\(TikoraCallAudioPlugin\.class\)/.test(androidPreparation) && /BLUETOOTH_CONNECT/.test(androidPreparation) && /BLUETOOTH_ADMIN.*maxSdkVersion/.test(androidPreparation)],
+  ['Android call audio bridge exposes a capability-aware route API', /registerPlugin<TikoraCallAudioNativePlugin>\('TikoraCallAudio'\)/.test(nativeCallAudioBridge) && /supportsNativeTikoraCallAudio/.test(nativeCallAudioBridge)],
+  ['Android call UI offers OS audio route buttons and restores the previous audio mode', /selectNativeAudioRoute/.test(component) && /tikora-call-audio-routes/.test(component) && /restoreNativeTikoraCallAudioRoute/.test(component)],
   ['voice and video buttons route to the explicitly selected creator', /requestCreatorCall\(peerId: string, callType: 'audio' \| 'video'\)/.test(app) && /peerId=\{callRequest\?\.peerId/.test(app) && /callRequest=\{callRequest\}/.test(app)],
   ['block actions remove follows and terminate active direct calls', /create table if not exists public\.blocks/.test(socialMigration) && /delete from public\.follows/.test(socialMigration) && /update public\.tikora_calls[\s\S]*?status = 'ended'/.test(socialMigration)],
   ['direct calls and messages reject blocked account pairs', /if public\.is_tikora_user_blocked\(p_callee_id\) then/.test(socialMigration) && /not public\.is_tikora_user_blocked\(recipient_id\)/.test(socialMigration)],
