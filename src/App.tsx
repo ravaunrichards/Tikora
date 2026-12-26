@@ -7326,13 +7326,13 @@ function App() {
   function renderSettings() {
     return (
       <div className="page-stack">
+        <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
         <AccountSwitcher
           session={session}
           onSwitch={(userId) => void switchToSavedAccount(userId)}
           onAddAccount={() => switchAccount()}
           onNotify={notify}
         />
-        <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">PRIVACY & SAFETY</div><h2>Who can see your activity</h2></div><span className="period-chip">Preferences</span></div>
           <div className="settings-toggle-list">
