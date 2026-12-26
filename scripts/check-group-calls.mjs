@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs'
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const migration = read('supabase/migrations/207_Tikora_Group_Calls.sql')
+const manifest = JSON.parse(read('supabase/migration-manifest.json'))
+const component = read('src/GroupCallCenter.tsx')
+const app = read('src/App.tsx')
+const token = read('supabase/functions/livekit-token/index.ts')
+const types = read('src/types/database.types.ts')
+
+const entry = manifest.entries.find((item) => item.file === '207_Tikora_Group_Calls.sql')
+const checks = [
+  ['group call and participant tables exist', /create table if not exists public\.tikora_group_calls/.test(migration) && /create table if not exists public\.tikora_group_call_participants/.test(migration)],
+  ['group calls and participant membership enforce row-level security', /alter table public\.tikora_group_calls enable row level security/.test(migration) && /alter table public\.tikora_group_call_participants enable row level security/.test(migration)],
+  ['direct client writes are revoked from group call tables', /revoke all on table public\.tikora_group_calls from public, anon, authenticated/.test(migration) && /revoke all on table public\.tikora_group_call_participants from public, anon, authenticated/.test(migration) && !/grant (insert|update|delete)[\s\S]*tikora_group_call/.test(migration)],
+  ['group call rows are visible only to invited or accepted participants', /can_read_tikora_group_call/.test(migration) && /p\.status in \('invited', 'accepted'\)/.test(migration) && /using \(public\.can_read_tikora_group_call\(id\)\)/.test(migration)],
+  ['group start supports one to seven invitees and an eight-person maximum', /cardinality\(v_invitees\) > 7/.test(migration) && /max_participants smallint not null default 8/.test(migration)],
+  ['group start uses ordered advisory locks and rejects blocked or busy accounts', /pg_advisory_xact_lock/.test(migration) && /public\.is_tikora_user_blocked\(v_user_id\)/.test(migration) && /already on another call/.test(migration)],
+  ['group call invitations can only be added by the active host and respect capacity', /host_id = v_host_id/.test(migration) && /This group call has reached its participant limit/.test(migration) && /invite_tikora_group_call_participants/.test(migration)],
+  ['group call answer requires an invitation and accepts the participant before media access', /respond_tikora_group_call/.test(migration) && /v_status <> 'invited'/.test(migration) && /status = 'accepted'/.test(migration)],
+  ['group host can end the room for everyone', /end_tikora_group_call/.test(migration) && /host_id = v_host_id/.test(migration) && /status = 'ended'/.test(migration)],
+  ['group call invitations create private Activity Center notifications', /create_tikora_group_call_invitation_notification/.test(migration) && /user_notifications/.test(migration) && /incoming_group_call/.test(migration)],
+  ['one-to-one calls are blocked while a user is invited or active in a group call', /create or replace function public\.start_tikora_call/.test(migration) && /tikora_group_call_participants/.test(migration) && /This user is already on another call/.test(migration)],
+  ['LiveKit group tokens require a caller membership and accepted invitation', /groupCallId/.test(token) && /tikora_group_call_participants/.test(token) && /membership\.status === 'accepted'/.test(token) && /groupCall\.status === 'active'/.test(token)],
+  ['LiveKit group token keeps invitation acceptance separate from one-to-one tokens', /if \(callId && groupCallId\)/.test(token) && /Accept the group call invitation before joining the media room/.test(token)],
+  ['GroupCallCenter supports create, answer/decline, add members and leave/end', /start_tikora_group_call/.test(component) && /respond_tikora_group_call/.test(component) && /invite_tikora_group_call_participants/.test(component) && /end_tikora_group_call/.test(component)],
+  ['GroupCallCenter keeps the media room global, minimizable and multi-participant', /<GroupCallCenter/.test(app) && /setMinimized\(true\)/.test(component) && /TrackSubscribed/.test(component) && /participant\.identity/.test(component)],
+  ['generated Supabase types include group call tables and RPCs', /tikora_group_calls: \{/.test(types) && /tikora_group_call_participants: \{/.test(types) && /start_tikora_group_call: \{/.test(types) && /invite_tikora_group_call_participants: \{/.test(types)],
+  ['migration 207 is registered sequentially', entry?.sequence === 207 && manifest.entries.at(-1)?.file === entry.file && manifest.entries.length === 207],
+]
+
+let failed = false
+for (const [label, passed] of checks) {
+  console.log((passed ? 'PASS ' : 'FAIL ') + label)
+  if (!passed) failed = true
+}
+if (failed) process.exit(1)
+console.log('Verified ' + checks.length + ' Tikora group-call security and integration checks.')
