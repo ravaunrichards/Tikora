@@ -241,6 +241,13 @@ export async function listTikoraAccounts(): Promise<ManagedTikoraAccount[]> {
   }
   return output.sort((a, b) => Number(b.active) - Number(a.active) || Date.parse(b.lastUsedAt) - Date.parse(a.lastUsedAt))
 }
+export async function signOutTikoraAccount(userId: string): Promise<void> {
+  await ensureInitialized()
+  const result = await accountClient(userId).auth.signOut({ scope: 'local' })
+  if (result.error) throw result.error
+  if (activeUserId === userId) await activateFallback(userId)
+  else if (typeof window !== 'undefined') window.dispatchEvent(new Event('tikora:account-registry-changed'))
+}
 export async function removeTikoraAccountFromDevice(userId: string): Promise<void> {
   await ensureInitialized()
   const client = accountClient(userId)
