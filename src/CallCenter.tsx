@@ -37,6 +37,11 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const [localVideoTrack, setLocalVideoTrack] = useState<MediaStreamTrack | null>(null)
   const [muted, setMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
+  const [screenSharing, setScreenSharing] = useState(false)
+  const [minimized, setMinimized] = useState(false)
+  const [audioOutputDevices, setAudioOutputDevices] = useState<Array<{ deviceId: string; label: string }>>([])
+  const [audioOutputId, setAudioOutputId] = useState('default')
+  const [audioOutputSupported, setAudioOutputSupported] = useState(false)
   const [callError, setCallError] = useState('')
   const roomRef = useRef<Room | null>(null)
   const joinedCallRef = useRef<string | null>(null)
@@ -76,6 +81,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     setRemoteAudioTrack(null)
     setLocalVideoTrack(null)
     setCurrentCall(null)
+    setScreenSharing(false)
+    setMinimized(false)
     if (room) {
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
@@ -214,6 +221,37 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     } else if (audio) audio.srcObject = null
   }, [remoteAudioTrack, currentCall])
 
+  useEffect(() => {
+    if (!currentCall || !navigator.mediaDevices?.enumerateDevices) {
+      setAudioOutputDevices([])
+      setAudioOutputSupported(false)
+      setAudioOutputId('default')
+      return
+    }
+    const audio = audioRef.current as (HTMLAudioElement & { setSinkId?: (deviceId: string) => Promise<void> }) | null
+    const supported = Boolean(audio && typeof audio.setSinkId === 'function')
+    setAudioOutputSupported(supported)
+    if (!supported) return
+    let cancelled = false
+    void navigator.mediaDevices.enumerateDevices().then((devices) => {
+      if (cancelled) return
+      const outputs = devices.filter((device) => device.kind === 'audiooutput')
+      setAudioOutputDevices(outputs.map((device, index) => ({
+        deviceId: device.deviceId,
+        label: device.label || (device.deviceId === 'default' ? 'System default' : `Audio output ${index + 1}`),
+      })))
+    }).catch(() => setAudioOutputDevices([]))
+    return () => { cancelled = true }
+  }, [currentCall])
+
+  useEffect(() => {
+    const audio = audioRef.current as (HTMLAudioElement & { setSinkId?: (deviceId: string) => Promise<void> }) | null
+    if (!audio || !audioOutputSupported || typeof audio.setSinkId !== 'function') return
+    void audio.setSinkId(audioOutputId).catch((error) => {
+      setCallError(error instanceof Error ? error.message : 'This audio output could not be selected.')
+    })
+  }, [audioOutputId, audioOutputSupported])
+
   useEffect(() => () => {
     stopPreferredAudio()
     ringingCallIdRef.current = null
@@ -316,6 +354,42 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     }
   }
 
+  const switchCamera = async () => {
+    const room = roomRef.current
+    if (!room || !navigator.mediaDevices?.enumerateDevices) return
+    try {
+      const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput')
+      if (inputs.length < 2) {
+        setCallError('Only one camera is available on this device.')
+        return
+      }
+      const currentPublication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track)
+      const activeId = currentPublication?.track?.mediaStreamTrack.getSettings().deviceId
+      const activeIndex = inputs.findIndex((device) => device.deviceId === activeId)
+      const nextDevice = inputs[(activeIndex + 1 + inputs.length) % inputs.length]
+      await room.switchActiveDevice('videoinput', nextDevice.deviceId)
+      const refreshedPublication = [...room.localParticipant.videoTrackPublications.values()]
+        .find((item) => item.source === Track.Source.Camera && item.track)
+      setLocalVideoTrack(refreshedPublication?.track?.mediaStreamTrack ?? null)
+      setCallError('')
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'Camera switching is not available on this device.')
+    }
+  }
+
+  const toggleScreenShare = async () => {
+    const room = roomRef.current
+    if (!room) return
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenSharing)
+      setScreenSharing(!screenSharing)
+      setCallError('')
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'Screen sharing is not available in this app environment.')
+    }
+  }
+
   const userId = session?.user.id
   const incomingCall = calls.find((call) => call.callee_id === userId && call.status === 'ringing')
   const outgoingCall = calls.find((call) => call.caller_id === userId && call.status === 'ringing')
@@ -337,13 +411,26 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
   return (
     <>
-      {(incomingCall || outgoingCall || currentCall) && (
+      {(incomingCall || outgoingCall || currentCall) && minimized ? (
+        <div className="tikora-call-minimized" role="status" aria-label="Minimized Tikora call">
+          <button type="button" className="tikora-call-minimized-info" onClick={() => setMinimized(false)}>
+            <span className="tikora-call-minimized-avatar" aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</span>
+            <span><strong>{displayName}</strong><small>{currentCall ? 'Call in progress · Tap to expand' : incomingCall ? 'Incoming call · Tap to answer' : 'Calling · Tap to expand'}</small></span>
+          </button>
+          {incomingCall && <button type="button" className="button button-primary" disabled={busy} onClick={() => void respond(incomingCall, 'accept')}>Answer</button>}
+          {incomingCall && <button type="button" className="button button-soft" disabled={busy} onClick={() => void respond(incomingCall, 'decline')}>Decline</button>}
+          {outgoingCall && <button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall(outgoingCall)}>Cancel</button>}
+          {currentCall && <button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall()}>End</button>}
+          <button type="button" className="tikora-call-expand" aria-label="Expand call" onClick={() => setMinimized(false)}>↗</button>
+        </div>
+      ) : (incomingCall || outgoingCall || currentCall) && (
         <div className="tikora-call-backdrop" role="dialog" aria-modal="true" aria-label="Tikora call">
           <section className="tikora-call-card">
             <div className="tikora-call-heading">
               <span className="eyebrow">{currentCall ? 'CONNECTED' : incomingCall ? 'INCOMING CALL' : 'CALLING'}</span>
               <strong>{displayName}</strong>
               <span>{currentCall?.call_type === 'video' || incomingCall?.call_type === 'video' || outgoingCall?.call_type === 'video' ? 'Video call' : 'Audio call'}</span>
+              <button type="button" className="tikora-call-minimize" aria-label="Minimize call" onClick={() => setMinimized(true)}>−</button>
             </div>
             {currentCall && currentCall.call_type === 'video' && (
               <div className="tikora-call-video">
@@ -364,6 +451,9 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
               <div className="tikora-call-actions">
                 <button type="button" className={muted ? 'button button-soft' : 'button button-outline'} onClick={() => void toggleMicrophone()}>{muted ? 'Unmute microphone' : 'Mute microphone'}</button>
                 {currentCall.call_type === 'video' && <button type="button" className="button button-outline" onClick={() => void toggleCamera()}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>}
+                {currentCall.call_type === 'video' && !cameraOff && <button type="button" className="button button-outline" onClick={() => void switchCamera()}>Switch camera</button>}
+                <button type="button" className={screenSharing ? 'button button-soft' : 'button button-outline'} onClick={() => void toggleScreenShare()}>{screenSharing ? 'Stop screen share' : 'Share screen'}</button>
+                {audioOutputSupported && audioOutputDevices.length > 0 && <label className="tikora-call-audio-route">Audio output<select value={audioOutputId} onChange={(event) => setAudioOutputId(event.target.value)}>{audioOutputDevices.map((device) => <option key={device.deviceId || 'default'} value={device.deviceId}>{device.label}</option>)}</select></label>}
                 <button type="button" className="button button-danger" disabled={busy} onClick={() => void endCall()}>End call</button>
               </div>
             )}
