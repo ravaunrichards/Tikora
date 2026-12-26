@@ -83,6 +83,15 @@
 .calendar-form footer .danger{color:#f19ba7}
 .calendar-share-form{grid-template-columns:1fr 1fr;align-items:end}
 .calendar-share-form>button{grid-column:1/-1;justify-self:end}
+.calendar-shared-members{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line,rgba(190,203,255,.12))}
+.calendar-shared-members>strong{font-size:11px;color:var(--text,#f2f3fa)}
+.calendar-shared-members>p{margin:0;color:var(--muted,#929ab2);font-size:10px}
+.calendar-shared-member{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line,rgba(190,203,255,.12));border-radius:10px;background:var(--surface-soft,rgba(255,255,255,.025))}
+.calendar-shared-member>span{display:grid;gap:3px;min-width:0}
+.calendar-shared-member>span strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--text,#f2f3fa)}
+.calendar-shared-member>span small{font-size:9px;color:var(--muted,#929ab2)}
+.calendar-shared-member .button{min-height:30px;padding:5px 9px;font-size:9px}
+.calendar-event-card:disabled{opacity:.92;cursor:default}
 .calendar-reminder-note{margin:0;color:var(--muted,#929ab2);font-size:9px;line-height:1.45}
 .calendar-signin{display:grid;justify-items:center;gap:8px;padding:36px 18px;text-align:center}
 .calendar-signin h2{margin:0;font-size:18px}
