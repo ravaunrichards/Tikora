@@ -40,6 +40,11 @@ type Props = {
   onClose: () => void;
   onBalanceUpdated: (balance: number) => void;
   onPaymentReturn: () => void;
+  presentation?: 'modal' | 'full' | 'mini';
+  profileName?: string;
+  username?: string;
+  inviteCode?: string;
+  inviteUrl?: string;
 };
 
 function formatMoney(amount: number, currency: string): string {
@@ -86,7 +91,19 @@ export default function WalletTopUp({
   onClose,
   onBalanceUpdated,
   onPaymentReturn,
+  presentation = 'modal',
+  profileName = '',
+  username = '',
+  inviteCode,
+  inviteUrl,
 }: Props) {
+  const isFullPage = presentation === 'full';
+  const isMini = presentation === 'mini';
+  const [rechargeTab, setRechargeTab] = useState<'Coins' | 'Profile'>('Coins');
+  const [inviteCopyMessage, setInviteCopyMessage] = useState('');
+  const effectiveInviteCode = inviteCode || (session ? 'TIK' + session.user.id.replace(/-/g, '').slice(0, 8).toUpperCase() : '');
+  const rechargeProfileName = profileName || String(session?.user.user_metadata?.display_name ?? session?.user.user_metadata?.full_name ?? session?.user.email ?? 'Tikora member');
+  const rechargeUsername = username || String(session?.user.user_metadata?.username ?? '');
   const [packages, setPackages] = useState<WalletPackage[]>([]);
   const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
   const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
@@ -126,6 +143,17 @@ export default function WalletTopUp({
     ? Math.round(customCoinQuantity * Number(topUpSettings.price_per_coin) * 100) / 100 : 0;
   const customPurchaseValid = Boolean(topUpSettings?.custom_enabled && Number.isSafeInteger(customCoinQuantity) &&
     customCoinQuantity >= topUpSettings.min_custom_coins && customCoinQuantity <= topUpSettings.max_custom_coins && customAmount > 0);
+
+  async function copyInviteCode() {
+    if (!effectiveInviteCode) return;
+    try {
+      await navigator.clipboard.writeText(effectiveInviteCode);
+      setInviteCopyMessage('Invite code copied.');
+    } catch {
+      setInviteCopyMessage('Copy is unavailable in this browser. Select the code to copy it.');
+    }
+  }
+
   checkoutSelectionRef.current = purchaseMode === 'custom'
     ? (customPurchaseValid ? { customCoins: customCoinQuantity } : {})
     : (selectedPackage ? { packageId: selectedPackage.id } : {});
@@ -522,28 +550,55 @@ export default function WalletTopUp({
   if (!open) return null;
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !checkoutBusy) onClose();
-    }}>
-      <div className="modal-card wallet-modal">
-        <div className="modal-heading">
+    <div
+      className={isFullPage ? 'recharge-page-shell' : isMini ? 'modal-backdrop wallet-live-backdrop' : 'modal-backdrop wallet-standard-backdrop'}
+      onMouseDown={(event) => {
+        if (!isFullPage && event.target === event.currentTarget && !checkoutBusy) onClose();
+      }}
+    >
+      <div className={isFullPage ? 'recharge-page-content wallet-modal' : 'modal-card wallet-modal' + (isMini ? ' wallet-modal-mini' : '')}>
+        {isFullPage && <header className="recharge-full-header">
+          <div className="recharge-brand-lockup"><img src="/assets/brand/tikora-symbol.png" alt="" /><span><strong>TIKORA</strong><small>Recharge Centre</small></span></div>
+          <button type="button" onClick={onClose}>Back to Tikora</button>
+        </header>}
+        <div className="modal-heading recharge-heading">
           <div>
-            <div className="eyebrow">TIKORA WALLET</div>
-            <h2>Recharge &amp; get coins.</h2>
-            <p>Choose a package to add coins to your Tikora wallet.</p>
+            <div className="eyebrow">{isFullPage ? 'GET COINS' : isMini ? 'TIKORA LIVE RECHARGE' : 'TIKORA WALLET'}</div>
+            <h2>{isFullPage ? 'Recharge your coins.' : isMini ? 'Get coins without leaving LIVE.' : 'Recharge &amp; get coins.'}</h2>
+            <p>{isMini ? 'Choose a package and return straight to the LIVE.' : 'Choose a coin package or enter a custom amount for your Tikora wallet.'}</p>
           </div>
-          <button className="modal-close" type="button" onClick={onClose} disabled={checkoutBusy}>×</button>
+          {!isFullPage && <button className="modal-close" type="button" onClick={onClose} disabled={checkoutBusy}>×</button>}
         </div>
 
         <div className="wallet-balance-panel">
-          <span><TikoraIcon3D name="wallet" size={23} /></span>
-          <div><small>AVAILABLE BALANCE</small><strong>{coinBalance.toLocaleString()} <em>coins</em></strong></div>
+          <span><TikoraIcon3D name="coin" size={28} /></span>
+          <div><small>AVAILABLE COIN BALANCE</small><strong>{coinBalance.toLocaleString()} <em>Tikora Coins</em></strong></div>
         </div>
 
-        {session ? (
+        {!nativeStoreBillingRequired && <div className="wallet-web-savings"><strong>Save around 25% with a lower third-party service fee*</strong><small>*Actual savings depend on your region, payment provider, taxes and final checkout fees. The exact total is shown before payment.</small></div>}
+        {isFullPage && session && <div className="recharge-page-tabs" role="tablist" aria-label="Recharge sections">
+          <button type="button" role="tab" aria-selected={rechargeTab === 'Coins'} className={rechargeTab === 'Coins' ? 'active' : ''} onClick={() => setRechargeTab('Coins')}><TikoraIcon3D name="coin" size={20} /> Coins</button>
+          <button type="button" role="tab" aria-selected={rechargeTab === 'Profile'} className={rechargeTab === 'Profile' ? 'active' : ''} onClick={() => setRechargeTab('Profile')}><TikoraIcon3D name="profile" size={20} /> Profile</button>
+        </div>}
+
+        {isFullPage && rechargeTab === 'Profile' ? (
+          <section className="recharge-profile-tab" aria-label="Tikora profile and invite rewards">
+            <article className="recharge-account-card">
+              <span className="recharge-account-avatar">{rechargeProfileName.trim().slice(0, 1).toUpperCase() || 'T'}</span>
+              <div><small>PROFILE</small><strong>{rechargeProfileName}</strong><span>{rechargeUsername ? '@' + rechargeUsername : session?.user.email ?? 'Tikora account'}</span></div>
+              <span className="recharge-account-balance"><TikoraIcon3D name="coin" size={18} /> {coinBalance.toLocaleString()}</span>
+            </article>
+            <article className="recharge-invite-card">
+              <div className="recharge-invite-heading"><div><small>GROW WITH TIKORA</small><h3>Invite &amp; get rewards <span>›</span></h3></div><TikoraIcon3D name="friends" size={34} /></div>
+              <p>Share your personal invite code with friends. Eligible rewards are subject to Tikora's published invitation programme rules.</p>
+              <div className="recharge-invite-code"><span>{effectiveInviteCode || 'SIGN IN TO GET YOUR CODE'}</span><button type="button" onClick={() => void copyInviteCode()} disabled={!effectiveInviteCode}>Copy code</button></div>
+              {inviteCopyMessage && <small className="recharge-copy-status" role="status">{inviteCopyMessage}</small>}
+            </article>
+          </section>
+        ) : session ? (
           <div className="wallet-checkout">
             {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
-            {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="wallet" size={23} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
+            {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="coin" size={28} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
             <div className="wallet-secure-heading">
               <span className="wallet-secure-icon"><TikoraIcon3D name="shield" size={22} /></span>
               <div><strong>Get Tikora coins</strong><small>{nativeStoreBillingRequired ? 'Store billing setup required for this app' : 'Secure payment hosted by PayPal'}</small></div>
@@ -577,6 +632,7 @@ export default function WalletTopUp({
                         checked={selectedPackage?.id === item.id}
                         onChange={() => setSelectedPackageId(item.id)}
                       />
+                      <span className="wallet-package-coin"><TikoraIcon3D name="coin" size={28} /></span>
                       <span><strong>{item.coins.toLocaleString()} coins</strong><small>{item.label}</small></span>
                       <b>{formatMoney(item.amount, item.currency_code)}</b>
                     </label>
@@ -591,7 +647,7 @@ export default function WalletTopUp({
 
                 </>}
                 {purchaseMode === 'custom' && topUpSettings?.custom_enabled && <div className="wallet-custom-purchase">
-                  <label htmlFor="wallet-custom-coins">Enter coin quantity</label>
+                  <label htmlFor="wallet-custom-coins"><TikoraIcon3D name="coin" size={19} /> Enter coin quantity</label>
                   <input id="wallet-custom-coins" type="number" min={topUpSettings.min_custom_coins} max={topUpSettings.max_custom_coins} step="1" inputMode="numeric" value={customCoins} onChange={(event) => setCustomCoins(event.target.value)} placeholder={`Between ${topUpSettings.min_custom_coins.toLocaleString()} and ${topUpSettings.max_custom_coins.toLocaleString()}`} />
                   <small>Minimum {topUpSettings.min_custom_coins.toLocaleString()} · Maximum {topUpSettings.max_custom_coins.toLocaleString()} coins</small>
                   {customQuickAmounts.length > 0 && <div className="wallet-custom-quick-picks" aria-label="Suggested custom coin quantities">
@@ -634,6 +690,7 @@ export default function WalletTopUp({
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
 
+            {!isMini && <>
             <section className="wallet-history" aria-labelledby="wallet-history-title">
               <div className="wallet-history-heading">
                 <strong id="wallet-history-title">Recent recharges</strong>
@@ -691,6 +748,7 @@ export default function WalletTopUp({
                 ))}
               </div>}
             </section>
+            </>}
           </div>
         ) : (
           <div className="wallet-demo-note" role="status">
