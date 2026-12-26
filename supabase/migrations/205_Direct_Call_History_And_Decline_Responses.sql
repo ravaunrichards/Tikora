@@ -201,7 +201,7 @@ begin
         new.id
       );
       return new;
-    elsif new.status = 'ended' and old.status = 'accepted' then
+    elsif new.status = 'ended' and old.status = 'accepted' and new.ended_by is not null then
       v_recipient := case when new.ended_by = new.caller_id then new.callee_id else new.caller_id end;
       v_notification_type := 'call_ended';
       v_title := 'Call ended';
