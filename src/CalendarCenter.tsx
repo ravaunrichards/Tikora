@@ -506,6 +506,27 @@ export default function CalendarCenter({
     }
   }
 
+  const removeCalendarMember = async (member: CalendarMember) => {
+    if (!db || busy || !selectedCalendar || selectedCalendar.owner_id !== session?.user.id) return
+    const memberName = peers.find((peer) => peer.id === member.user_id)?.name ?? 'this member'
+    if (!window.confirm('Remove ' + memberName + ' from ' + selectedCalendar.name + '?')) return
+    setBusy(true)
+    setError('')
+    try {
+      const { error: removeError } = await db.rpc('remove_tikora_calendar_member', {
+        p_calendar_id: selectedCalendar.id,
+        p_user_id: member.user_id,
+      })
+      if (removeError) throw removeError
+      await refresh()
+      onNotify('Calendar access removed for ' + memberName + '.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Calendar member could not be removed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const invitePeer = async (event: FormEvent) => {
     event.preventDefault()
     if (!db || !selectedCalendar || busy || !shareUserId || selectedCalendar.owner_id !== session?.user.id) return
@@ -681,6 +702,17 @@ export default function CalendarCenter({
           <label>Permission<select value={shareRole} onChange={(event) => setShareRole(event.target.value as 'viewer' | 'editor')}><option value="viewer">Viewer — see shared events</option><option value="editor">Editor — add and edit events</option></select></label>
           <button type="submit" className="button button-primary" disabled={!shareUserId || busy}>Send invitation</button>
         </form>
+        <div className="calendar-shared-members">
+          <strong>Members and invitations</strong>
+          {selectedCalendarMembers.filter((member) => member.user_id !== session.user.id && ['invited', 'accepted'].includes(member.status)).length === 0
+            ? <p>No shared members yet.</p>
+            : selectedCalendarMembers.filter((member) => member.user_id !== session.user.id && ['invited', 'accepted'].includes(member.status)).map((member) => (
+              <div className="calendar-shared-member" key={member.id}>
+                <span><strong>{peers.find((peer) => peer.id === member.user_id)?.name ?? 'Tikora user'}</strong><small>{member.member_role} · {member.status}</small></span>
+                <button type="button" className="button button-soft" disabled={busy} onClick={() => void removeCalendarMember(member)}>Remove</button>
+              </div>
+            ))}
+        </div>
       </section></div>}
 
       {calendarCreateOpen && <div className="calendar-modal-backdrop" role="presentation"><section className="calendar-modal panel-card" role="dialog" aria-modal="true" aria-label="Create calendar">
