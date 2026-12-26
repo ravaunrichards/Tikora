@@ -9,16 +9,12 @@ import LiveKitControlCentre from './LiveKitControlCentre'
 import RenderControlCentre from './RenderControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
 import AdminPromotionalGifts from './AdminPromotionalGifts'
-import LiveProBadgeAdmin from './LiveProBadgeAdmin'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
-import VerificationAdmin from './VerificationAdmin'
 import CompanyManagement from './CompanyManagement'
 import DiagnosticsCentre from './DiagnosticsCentre'
 import PaymentMerchantAdmin from './PaymentMerchantAdmin'
 import GiftAnimationStudio from './GiftAnimationStudio'
 import AcademyAdmin from './AcademyAdmin'
-
-import { Phase8VerificationAdmin } from './VerificationMembershipCenter'
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
   accounts: number
@@ -41,7 +37,6 @@ type Account = {
   account_status: string
   admin_role: AdminRole | null
   wallet_coins: number
-  live_pro: boolean
 }
 type Report = {
   report_id: string
@@ -62,7 +57,7 @@ type DepartmentRoleKey = 'platform_administrator' | 'moderator' | 'finance_staff
 type DepartmentAssignmentRequest = { request_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; requested_by: string; requested_at: string; expires_at: string; status: string }
 type DepartmentAssignment = { assignment_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; granted_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'gifter' | 'verification' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'academy' | 'phase8'
+type Tab = 'overview' | 'company' | 'accounts' | 'gifter' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'academy'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -138,7 +133,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     const fromApi = <T,>(path: string) => tikoraApi<T>(path)
       .then(data => ({ data, error: null }))
       .catch(cause => ({ data: null, error: { message: cause instanceof Error ? cause.message : 'The Admin Centre request failed.' } }))
-    const [overview, userRows, reportRows, auditRows, liveProRows] = await Promise.all([
+    const [overview, userRows, reportRows, auditRows] = await Promise.all([
       apiEnabled
         ? fromApi<Dashboard>('/v1/admin/dashboard')
         : supabase.rpc('admin_get_dashboard'),
@@ -153,13 +148,10 @@ export default function AdminCentre({ session }: { session: Session | null }) {
         : supabase.rpc('admin_list_audit_log'),
       supabase.from('user_badges').select('user_id').eq('badge_id', 'live_pro'),
     ])
-    const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error ?? liveProRows.error
+    const firstError = overview.error ?? userRows.error ?? reportRows.error ?? auditRows.error
     if (firstError) setError(firstError.message)
     if (!overview.error) setDashboard(overview.data as unknown as Dashboard)
-    if (!userRows.error && !liveProRows.error) {
-      const liveProIds = new Set((liveProRows.data ?? []).map((row: { user_id: string }) => row.user_id))
-      setAccounts(((userRows.data ?? []) as Omit<Account, 'live_pro'>[]).map(account => ({ ...account, live_pro: liveProIds.has(account.user_id) })))
-    }
+    if (!userRows.error) setAccounts((userRows.data ?? []) as Account[])
     if (!reportRows.error) setReports((reportRows.data ?? []) as Report[])
     if (!auditRows.error) setAudit((auditRows.data ?? []) as AuditEntry[])
     setLoading(false)
@@ -203,22 +195,6 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     )
   }
 
-  async function changeLivePro(account: Account) {
-    if (!supabase) return
-    const granting = !account.live_pro
-    const reason = window.prompt(
-      granting ? 'Reason for granting the Live Pro badge (optional):' : 'Reason for removing the Live Pro badge (optional):',
-    )
-    if (reason === null) return
-    await runAction(
-      () => supabase!.rpc('admin_set_live_pro_badge', {
-        p_user_id: account.user_id,
-        p_grant: granting,
-        ...(reason.trim() ? { p_reason: reason.trim() } : {}),
-      }),
-      granting ? 'Live Pro badge granted.' : 'Live Pro badge removed.',
-    )
-  }
 
   async function updateReport(report: Report, status: string) {
     if (!supabase) return
@@ -303,7 +279,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
   if (!role) return <section className="admin-centre"><div className="admin-denied"><span><TikoraIcon3D name="shield" size={30} /></span><h1>Admin Centre restricted</h1><p>{error || 'Sign in with an authorized Tikora administrator account.'}</p></div></section>
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'phase8', label: 'Verification & LIVE PRO' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'gifter', label: 'Gifter Badges' }, { id: 'verification', label: 'Verification Accounts' },
+    { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'gifter', label: 'Gifter Badges' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
       { id: 'administrators' as const, label: 'Admin access' },
@@ -331,7 +307,6 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {loading && <div className="admin-loading">Refreshing secure platform data…</div>}
 
     {tab === 'academy' && <AcademyAdmin />}
-    {tab === 'phase8' && <Phase8VerificationAdmin />}
     {tab === 'company' && <CompanyManagement />}
     {tab === 'diagnostics' && <DiagnosticsCentre canRecover={role === 'super_admin'} />}
     {tab === 'overview' && <div className="admin-content">
@@ -343,8 +318,7 @@ export default function AdminCentre({ session }: { session: Session | null }) {
         <StatCard label="Posts" value={dashboard?.posts ?? 0} detail="Published platform posts" />
         <StatCard label="LIVE rooms" value={dashboard?.live_now ?? 0} detail="Currently marked live" />
         <StatCard label="Open reports" value={dashboard?.open_reports ?? 0} detail="Open or under review" />
-        <StatCard label="Verification queue" value={dashboard?.pending_verifications ?? 0} detail="Awaiting review" />
-        <StatCard label="Administrators" value={dashboard?.admins ?? 0} detail="Assigned admin accounts" />
+                <StatCard label="Administrators" value={dashboard?.admins ?? 0} detail="Assigned admin accounts" />
       </div>
       <div className="admin-note"><strong>Financial integrity</strong><span>Wallet coin totals are shown for oversight only. Direct balance edits are intentionally not exposed here; all coin movements must use audited, transaction-safe payment and ledger workflows.</span></div>
       <section className="admin-note" aria-labelledby="admin-permissions-heading"><strong id="admin-permissions-heading">Department permission context</strong><span>Server-reported assignments for this signed-in administrator. These labels are informational; every protected operation must still be authorised by its backend endpoint.</span>{accessContext?.permission_assignments?.length ? <ul>{accessContext.permission_assignments.map((assignment, index) => <li key={assignment.permission_key + ':' + assignment.scope_type + ':' + (assignment.scope_id ?? 'global') + ':' + assignment.effect + ':' + index}><code>{assignment.permission_key}</code> — {assignment.effect}, {assignment.scope_type}{assignment.scope_key ? ' · ' + assignment.scope_key : ''}{assignment.scope_id ? ' scope' : ''}{assignment.role_key ? ' · ' + assignment.role_key : ''}</li>)}</ul> : <small>No department assignments are currently active for this account.</small>}</section>
@@ -353,14 +327,13 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'accounts' && <div className="admin-content">
       <div className="admin-section-title"><div><h2>Account management</h2><p>Search registered accounts, inspect roles and apply reversible account restrictions.</p></div></div>
       <form className="admin-search" onSubmit={event => { event.preventDefault(); void load() }}><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search email, display name or username" /><button type="submit">Search</button></form>
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>Email</th><th>Created</th><th>Status</th><th>Role</th><th>Coins</th><th>Live Pro</th><th>Action</th></tr></thead><tbody>
-        {accounts.map(account => <tr key={account.user_id}><td><strong>{account.display_name || account.username || 'Tikora user'}</strong><small>@{account.username || '—'}</small></td><td>{account.email}</td><td>{formatDate(account.created_at)}</td><td><span className={'admin-status ' + account.account_status}>{account.account_status}</span></td><td>{account.admin_role || 'Member'}</td><td>{Number(account.wallet_coins).toLocaleString()}</td><td><button className={account.live_pro ? 'admin-live-pro-action granted' : 'admin-live-pro-action'} disabled={busy} onClick={() => void changeLivePro(account)}>{account.live_pro ? 'Remove badge' : 'Grant badge'}</button></td><td>{account.admin_role === 'super_admin' ? <span className="admin-protected">Protected</span> : <button className="admin-row-action" disabled={busy} onClick={() => void changeAccount(account)}>{account.account_status === 'banned' ? 'Restore' : 'Ban account'}</button>}</td></tr>)}
-        {!accounts.length && <tr><td colSpan={8}>No matching accounts found.</td></tr>}
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>Email</th><th>Created</th><th>Status</th><th>Role</th><th>Coins</th><th>Action</th></tr></thead><tbody>
+        {accounts.map(account => <tr key={account.user_id}><td><strong>{account.display_name || account.username || 'Tikora user'}</strong><small>@{account.username || '—'}</small></td><td>{account.email}</td><td>{formatDate(account.created_at)}</td><td><span className={'admin-status ' + account.account_status}>{account.account_status}</span></td><td>{account.admin_role || 'Member'}</td><td>{Number(account.wallet_coins).toLocaleString()}</td><td>{account.admin_role === 'super_admin' ? <span className="admin-protected">Protected</span> : <button className="admin-row-action" disabled={busy} onClick={() => void changeAccount(account)}>{account.account_status === 'banned' ? 'Restore' : 'Ban account'}</button>}</td></tr>)}
+        {!accounts.length && <tr><td colSpan={7}>No matching accounts found.</td></tr>}
       </tbody></table></div>
       <p className="admin-footnote">Account bans are recorded with a reason and enforced by Tikora’s existing account-lifecycle checks. Super Admin accounts cannot be banned from this screen.</p>
     </div>}
 
-    {tab === 'livepro' && <LiveProBadgeAdmin />}
     {tab === 'gifter' && <GifterBadgeAdmin />}
 
     {tab === 'reports' && <div className="admin-content">
@@ -461,6 +434,5 @@ export default function AdminCentre({ session }: { session: Session | null }) {
     {tab === 'payments' && role === 'super_admin' && <PaymentMerchantAdmin />}
     {tab === 'gift-studio' && <GiftAnimationStudio />}
     {tab === 'promotional-gifts' && <AdminPromotionalGifts />}
-    {tab === 'verification' && <VerificationAdmin />}
   </section>
 }
