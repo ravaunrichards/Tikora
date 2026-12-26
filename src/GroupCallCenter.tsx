@@ -63,7 +63,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const [minimized, setMinimized] = useState(false)
   const [busy, setBusy] = useState(false)
   const [, setLoading] = useState(false)
-  const [callsReady, setCallsReady] = useState(false)
   const [error, setError] = useState('')
   const roomRef = useRef<Room | null>(null)
   const joiningRef = useRef(false)
@@ -91,7 +90,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     if (!supabase || !session?.user.id) {
       setCalls([])
       setMembersByCall({})
-      setCallsReady(true)
       return
     }
     const userId = session.user.id
@@ -109,7 +107,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       if (!callIds.length) {
         setCalls([])
         setMembersByCall({})
-        setCallsReady(true)
         return
       }
       const [callResult, participantResult] = await Promise.all([
@@ -126,7 +123,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       if (participantResult.error) throw participantResult.error
       const nextCalls = (callResult.data ?? []) as GroupCallRow[]
       setCalls(nextCalls)
-      setCallsReady(true)
       const members: Record<string, GroupParticipant[]> = {}
       for (const member of (participantResult.data ?? []) as GroupParticipant[]) {
         ;(members[member.call_id] ??= []).push(member)
@@ -151,7 +147,11 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     if (!supabase || !session?.user.id) return
     let cancelled = false
     const channel = supabase.channel('tikora-group-calls-' + session.user.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_calls' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_calls' }, (payload) => {
+        const updatedCall = payload.new as { id?: string; status?: string } | null
+        if (updatedCall?.id && updatedCall.id === joinedCallRef.current && updatedCall.status === 'ended') {
+          void leaveRoom()
+        }
         if (!cancelled) void refresh()
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_group_call_participants' }, () => {
@@ -162,17 +162,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       cancelled = true
       void supabase?.removeChannel(channel)
     }
-  }, [refresh, session?.user.id])
-
-  useEffect(() => {
-    const video = localVideoRef.current
-    if (video && localVideoTrack) {
-      video.srcObject = new MediaStream([localVideoTrack])
-      void video.play().catch(() => undefined)
-    } else if (video) {
-      video.srcObject = null
-    }
-  }, [localVideoTrack, currentCall])
+  }, [leaveRoom, refresh, session?.user.id])
 
   const leaveRoom = useCallback(async () => {
     const room = roomRef.current
@@ -194,13 +184,6 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       try { await room.disconnect() } catch { /* The room may already be disconnected. */ }
     }
   }, [])
-
-  useEffect(() => {
-    if (!callsReady || !currentCall) return
-    if (!calls.some((call) => call.id === currentCall.id && ['ringing', 'active'].includes(call.status))) {
-      void leaveRoom()
-    }
-  }, [calls, callsReady, currentCall, leaveRoom])
 
   useEffect(() => {
     if (!currentCall) return
