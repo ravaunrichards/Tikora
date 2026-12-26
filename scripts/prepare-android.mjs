@@ -22,6 +22,10 @@ const permissions = [
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
 ]
+const legacyBluetoothPermissions = [
+  '    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+  '    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+].filter((line) => !manifest.includes(line.split('android:name="')[1].split('"')[0]))
 const applicationIndex = manifest.indexOf('<application')
 if (applicationIndex < 0) {
   throw new Error('AndroidManifest.xml does not contain an application element.')
@@ -33,7 +37,7 @@ const optionalFeatures = [
   '    <uses-feature android:name="android.hardware.camera.any" android:required="false" />',
   '    <uses-feature android:name="android.hardware.microphone" android:required="false" />',
 ].filter((line) => !manifest.includes(line.split('"')[1]))
-const manifestInsert = [...permissionLines, ...optionalFeatures].join('\n')
+const manifestInsert = [...permissionLines, ...legacyBluetoothPermissions, ...optionalFeatures].join('\n')
 if (manifestInsert) {
   manifest = manifest.slice(0, applicationIndex) + manifestInsert + '\n\n' + manifest.slice(applicationIndex)
 }
