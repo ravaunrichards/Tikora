@@ -420,7 +420,7 @@ export default function ContactsCenter({
   ]
 
   if (!session) {
-    return <section className="panel-card contacts-signin"><TikoraIcon3D name="contact" size={36} /><h2>Sign in to use Tikora Contacts</h2><p>Your contacts are private to your Tikora account.</p></section>
+    return <section className="panel-card contacts-signin"><TikoraIcon3D name="profile" size={36} /><h2>Sign in to use Tikora Contacts</h2><p>Your contacts are private to your Tikora account.</p></section>
   }
 
   return (
@@ -431,7 +431,7 @@ export default function ContactsCenter({
           <h1>Contacts</h1>
           <p>Save people, organize groups and control which contact details can be shared.</p>
         </div>
-        <button type="button" className="button button-primary" onClick={openNewContact}><TikoraIcon3D name="plus" size={17} /> Add contact</button>
+        <button type="button" className="button button-primary" onClick={openNewContact}><TikoraIcon3D name="create" size={17} /> Add contact</button>
       </div>
 
       <section className="contacts-toolbar panel-card">
@@ -440,9 +440,9 @@ export default function ContactsCenter({
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, number, email or work…" aria-label="Search contacts" />
           {search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search">×</button>}
         </label>
-        <button type="button" className="button button-soft" onClick={() => setGroupManagerOpen((value) => !value)} aria-expanded={groupManagerOpen}><TikoraIcon3D name="users" size={17} /> Groups</button>
+        <button type="button" className="button button-soft" onClick={() => setGroupManagerOpen((value) => !value)} aria-expanded={groupManagerOpen}><TikoraIcon3D name="friends" size={17} /> Groups</button>
         <label className="contacts-import button button-outline">
-          <TikoraIcon3D name="upload" size={17} /> Import CSV
+          <TikoraIcon3D name="share" size={17} /> Import CSV
           <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => { void importCsv(event.target.files?.[0]); event.currentTarget.value = '' }} />
         </label>
       </section>
@@ -480,7 +480,7 @@ export default function ContactsCenter({
 
       <section className="contacts-list panel-card" aria-live="polite">
         {loading ? <p className="contacts-empty">Loading your contacts…</p> : visibleContacts.length === 0 ? (
-          <div className="contacts-empty-state"><TikoraIcon3D name="contact" size={40} /><h2>{tab === 'trash' ? 'Trash is empty' : 'No contacts found'}</h2><p>{tab === 'trash' ? 'Contacts you move to Trash will appear here.' : 'Add a contact or import a CSV address book to get started.'}</p>{tab !== 'trash' && <button type="button" className="button button-primary" onClick={openNewContact}>Add your first contact</button>}</div>
+          <div className="contacts-empty-state"><TikoraIcon3D name="profile" size={40} /><h2>{tab === 'trash' ? 'Trash is empty' : 'No contacts found'}</h2><p>{tab === 'trash' ? 'Contacts you move to Trash will appear here.' : 'Add a contact or import a CSV address book to get started.'}</p>{tab !== 'trash' && <button type="button" className="button button-primary" onClick={openNewContact}>Add your first contact</button>}</div>
         ) : visibleContacts.map((contact) => (
           <article className="contacts-row" key={contact.id}>
             <div className="contacts-avatar">{contact.avatar_url ? <img src={contact.avatar_url} alt="" /> : contact.display_name.slice(0, 1).toUpperCase()}</div>
@@ -490,11 +490,11 @@ export default function ContactsCenter({
             <div className="contacts-row-actions">
               {tab !== 'trash' ? <>
                 <button type="button" aria-label={contact.is_favorite ? 'Remove from favorites' : 'Add to favorites'} title={contact.is_favorite ? 'Remove favorite' : 'Add favorite'} onClick={() => void toggleFavorite(contact)}>{contact.is_favorite ? '★' : '☆'}</button>
-                <button type="button" aria-label={'Edit ' + contact.display_name} onClick={() => openEditContact(contact)}><TikoraIcon3D name="edit" size={17} /></button>
-                <button type="button" aria-label={'Move ' + contact.display_name + ' to trash'} onClick={() => void moveToTrash(contact)}><TikoraIcon3D name="trash" size={17} /></button>
+                <button type="button" aria-label={'Edit ' + contact.display_name} onClick={() => openEditContact(contact)}><TikoraIcon3D name="studio" size={17} /></button>
+                <button type="button" aria-label={'Move ' + contact.display_name + ' to trash'} onClick={() => void moveToTrash(contact)}><TikoraIcon3D name="profile" size={17} /></button>
               </> : <>
-                <button type="button" onClick={() => void restoreContact(contact)}><TikoraIcon3D name="undo" size={17} /> Restore</button>
-                <button type="button" onClick={() => void permanentlyDelete(contact)}><TikoraIcon3D name="trash" size={17} /> Delete</button>
+                <button type="button" onClick={() => void restoreContact(contact)}><TikoraIcon3D name="check" size={17} /> Restore</button>
+                <button type="button" onClick={() => void permanentlyDelete(contact)}><TikoraIcon3D name="profile" size={17} /> Delete</button>
               </>}
             </div>
           </article>
@@ -517,7 +517,7 @@ export default function ContactsCenter({
               <label className="contacts-field">Birthday / important date<input type="date" value={form.birthday} onChange={(event) => setForm((current) => ({ ...current, birthday: event.target.value }))} /></label>
               <label className="contacts-field">Relationship<input value={form.relationship} onChange={(event) => setForm((current) => ({ ...current, relationship: event.target.value }))} placeholder="Family, friend, colleague…" /></label>
               <label className="contacts-field">Website<input type="url" value={form.website} onChange={(event) => setForm((current) => ({ ...current, website: event.target.value }))} placeholder="https://" /></label>
-              <label className="contacts-field">Preferred SIM<input type="text" value={form.preferred_sim === 'default' ? 'Device default' : form.preferred_sim.toUpperCase()} readOnly /><select value={form.preferred_sim} onChange={(event) => setForm((current) => ({ ...current, preferred_sim: event.target.value as ContactForm['preferred_sim'] }))}><option value="default">Default SIM</option><option value="sim1">SIM 1</option><option value="sim2">SIM 2</option></select><small>Saved as a contact preference. Carrier calling hand-off is a later native integration.</small></label>
+              <label className="contacts-field">Preferred SIM<select value={form.preferred_sim} onChange={(event) => setForm((current) => ({ ...current, preferred_sim: event.target.value as ContactForm['preferred_sim'] }))}><option value="default">Default SIM</option><option value="sim1">SIM 1</option><option value="sim2">SIM 2</option></select><small>Saved as a contact preference. Carrier calling hand-off is a later native integration.</small></label>
               <label className="contacts-field wide">Notes<textarea rows={3} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} placeholder="Private notes about this contact" /></label>
             </div>
             <section className="contacts-visibility">
