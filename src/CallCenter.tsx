@@ -113,6 +113,9 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         if (track.kind === Track.Kind.Video) setRemoteVideoTrack(null)
         if (track.kind === Track.Kind.Audio) setRemoteAudioTrack(null)
       })
+      room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        if (publication.source === Track.Source.ScreenShare) setScreenSharing(false)
+      })
       await room.connect(data.url, data.token)
       roomRef.current = room
       await room.localParticipant.setMicrophoneEnabled(true)
@@ -387,8 +390,12 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     const room = roomRef.current
     if (!room) return
     try {
-      await room.localParticipant.setScreenShareEnabled(!screenSharing)
-      setScreenSharing(!screenSharing)
+      const nextEnabled = !screenSharing
+      const publication = await room.localParticipant.setScreenShareEnabled(nextEnabled)
+      if (nextEnabled && !publication && !room.localParticipant.isScreenShareEnabled) {
+        throw new Error('Screen sharing was cancelled or is not supported by this device.')
+      }
+      setScreenSharing(room.localParticipant.isScreenShareEnabled)
       setCallError('')
     } catch (error) {
       setCallError(error instanceof Error ? error.message : 'Screen sharing is not available in this app environment.')
