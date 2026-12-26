@@ -19,6 +19,55 @@ begin
 end
 $call_constraints$;
 
+-- Prevent clients from bypassing call lifecycle RPC validation with direct table writes.
+revoke insert (caller_id, callee_id, call_type, status)
+  on public.tikora_calls from authenticated;
+revoke update (status, answered_at, ended_at, response_message, ended_by)
+  on public.tikora_calls from authenticated;
+drop policy if exists "users can start calls as themselves" on public.tikora_calls;
+drop policy if exists "call participants can update allowed call states" on public.tikora_calls;
+
+-- Keep the legacy RPC contract, but perform state changes inside a narrow
+-- participant-checked SECURITY DEFINER function after direct table writes are revoked.
+create or replace function public.respond_tikora_call(
+  p_call_id uuid,
+  p_action text
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $
+declare
+  v_status text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_action not in ('accept', 'decline') then
+    raise exception 'Choose accept or decline';
+  end if;
+
+  update public.tikora_calls
+  set status = case when p_action = 'accept' then 'accepted' else 'declined' end,
+      answered_at = case when p_action = 'accept' then now() else answered_at end,
+      ended_at = case when p_action = 'decline' then now() else ended_at end
+  where id = p_call_id
+    and callee_id = auth.uid()
+    and status = 'ringing'
+  returning status into v_status;
+
+  if v_status is null then
+    raise exception 'This call is no longer ringing';
+  end if;
+  return v_status;
+end;
+$;
+
+revoke all on function public.respond_tikora_call(uuid, text) from public, anon;
+grant execute on function public.respond_tikora_call(uuid, text) to authenticated;
+
 -- A decline response can only be saved by the intended recipient while the call
 -- is ringing. SECURITY DEFINER is narrow and uses auth.uid() for the participant
 -- check; clients receive no direct write grant for response_message.
