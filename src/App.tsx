@@ -5530,7 +5530,6 @@ function App() {
       const { data, error } = await supabase.rpc('use_tikora_live_battle_powerup', { p_battle_id: backendBattleId, p_powerup_id: powerupId })
       if (error) throw error
       const result = data as { points_awarded?: number; effect?: string; seconds_added?: number }
-      if (result?.seconds_added) setBattleEndsAt((current) => current ? new Date(new Date(current).getTime() + result.seconds_added! * 1000).toISOString() : current)
       notify(result?.seconds_added ? 'Time Maker activated · +10 seconds' : result?.points_awarded ? 'Power-Up activated · +' + Number(result.points_awarded).toLocaleString() + ' points' : 'Power-Up activated')
     } catch (error) {
       notify('Power-Up unavailable: ' + (error instanceof Error ? error.message : 'Please try again.'))
