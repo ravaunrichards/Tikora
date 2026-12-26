@@ -3146,6 +3146,124 @@ export type Database = {
           },
         ]
       }
+      tikora_group_calls: {
+        Row: {
+          call_type: string
+          created_at: string
+          ended_at: string | null
+          ended_by: string | null
+          host_id: string
+          id: string
+          max_participants: number
+          room_name: string
+          started_at: string | null
+          status: string
+          title: string | null
+        }
+        Insert: {
+          call_type: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id: string
+          id?: string
+          max_participants?: number
+          room_name?: string
+          started_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Update: {
+          call_type?: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id?: string
+          id?: string
+          max_participants?: number
+          room_name?: string
+          started_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_group_calls_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_calls_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_group_call_participants: {
+        Row: {
+          call_id: string
+          created_at: string
+          id: string
+          invited_by: string | null
+          joined_at: string | null
+          left_at: string | null
+          participant_role: string
+          responded_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          call_id: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          left_at?: string | null
+          participant_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          call_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          left_at?: string | null
+          participant_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_group_call_participants_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_group_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_call_participants_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_call_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tikora_contacts: {
         Row: {
           additional_emails: Json
@@ -5071,6 +5189,22 @@ export type Database = {
           p_regional_rankings_opt_in?: boolean
         }
         Returns: Json
+      }
+      start_tikora_group_call: {
+        Args: { p_call_type?: string; p_invited_user_ids: string[]; p_title?: string | null }
+        Returns: string
+      }
+      invite_tikora_group_call_participants: {
+        Args: { p_call_id: string; p_invited_user_ids: string[] }
+        Returns: number
+      }
+      respond_tikora_group_call: {
+        Args: { p_action: string; p_call_id: string }
+        Returns: string
+      }
+      end_tikora_group_call: {
+        Args: { p_call_id: string }
+        Returns: boolean
       }
       start_tikora_call: {
         Args: { p_call_type?: string; p_callee_id: string }
