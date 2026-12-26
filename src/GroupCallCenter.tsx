@@ -36,12 +36,14 @@ type Props = {
   session: Session | null
   peers: CallPeer[]
   showControls: boolean
+  autoDeclineCalls?: boolean
+  autoDeclineMessage?: string
   onNotify: (message: string) => void
 }
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value)
 
-export default function GroupCallCenter({ session, peers, showControls, onNotify }: Props) {
+export default function GroupCallCenter({ session, peers, showControls, autoDeclineCalls = false, autoDeclineMessage = '', onNotify }: Props) {
   const [calls, setCalls] = useState<GroupCallRow[]>([])
   const [membersByCall, setMembersByCall] = useState<Record<string, GroupParticipant[]>>({})
   const [names, setNames] = useState<Record<string, string>>({})
@@ -67,6 +69,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
   const roomRef = useRef<Room | null>(null)
   const joiningRef = useRef(false)
   const joinedCallRef = useRef<string | null>(null)
+  const autoDeclinedGroupCallsRef = useRef<Set<string>>(new Set())
 
   const pendingInvitations = useMemo(() => {
     const userId = session?.user.id
@@ -299,7 +302,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
     }
   }
 
-  const respondToInvitation = async (call: GroupCallRow, action: 'accept' | 'decline') => {
+  const respondToInvitation = async (call: GroupCallRow, action: 'accept' | 'decline', declineMessage?: string) => {
     if (!supabase || busy) return
     setBusy(true)
     setError('')
@@ -307,6 +310,7 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       const { error: respondError } = await supabase.rpc('respond_tikora_group_call', {
         p_call_id: call.id,
         p_action: action,
+        ...(declineMessage?.trim() ? { p_decline_message: declineMessage.trim() } : {}),
       })
       if (respondError) throw respondError
       await refresh()
@@ -317,6 +321,15 @@ export default function GroupCallCenter({ session, peers, showControls, onNotify
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    if (!autoDeclineCalls || busy || !pendingInvitations.length) return
+    const call = pendingInvitations.find((item) => !autoDeclinedGroupCallsRef.current.has(item.id))
+    if (!call) return
+    autoDeclinedGroupCallsRef.current.add(call.id)
+    const message = autoDeclineMessage.trim()
+    void respondToInvitation(call, 'decline', message || 'I cannot take a call right now.')
+  }, [autoDeclineCalls, autoDeclineMessage, busy, pendingInvitations])
 
   const inviteMore = async () => {
     if (!supabase || !currentCall || selectedIds.length < 1 || busy) return
