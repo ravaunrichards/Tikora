@@ -68,10 +68,6 @@ const categories: Array<{ value: CalendarEventRow['category']; label: string }> 
   { value: 'travel', label: 'Travel' },
   { value: 'other', label: 'Other' },
 ]
-const localDateTimeInput = (date: Date) => {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes())
-}
 const dateTimeInputInZone = (date: Date, timeZone: string) => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -584,13 +580,15 @@ export default function CalendarCenter({
     const calendar = calendars.find((item) => item.id === event.calendar_id)
     const start = new Date(event.occurrence_start)
     const end = new Date(event.occurrence_end)
-    const owner = event.created_by === session?.user.id || calendar?.owner_id === session?.user.id
+    const canEdit = event.created_by === session?.user.id
+      || calendar?.owner_id === session?.user.id
+      || members.some((member) => member.calendar_id === event.calendar_id && member.user_id === session?.user.id && member.member_role === 'editor' && member.status === 'accepted')
     return (
-      <button type="button" key={event.occurrence_id} className="calendar-event-card" style={{ borderLeftColor: calendar?.color || '#8b7cf6' }} onClick={() => openEditEvent(event)}>
+      <button type="button" key={event.occurrence_id} disabled={!canEdit} className="calendar-event-card" style={{ borderLeftColor: calendar?.color || '#8b7cf6' }} onClick={() => { if (canEdit) openEditEvent(event) }}>
         <span className="calendar-event-time">{event.is_all_day ? 'All day' : formatDate(start, event.timezone_name, { hour: 'numeric', minute: '2-digit' }) + ' – ' + formatDate(end, event.timezone_name, { hour: 'numeric', minute: '2-digit' })}</span>
         <strong>{event.title}</strong>
         <small>{calendar?.name || 'Calendar'} · {event.category}{event.recurrence_frequency ? ' · Repeats ' + event.recurrence_frequency : ''}</small>
-        {!owner && <span className="calendar-event-shared">Shared</span>}
+        {!canEdit && <span className="calendar-event-shared">Shared · View only</span>}
       </button>
     )
   }
