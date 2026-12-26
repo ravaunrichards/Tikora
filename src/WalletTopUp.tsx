@@ -16,18 +16,6 @@ type WalletPackage = {
 type WalletTopUpStatus = 'created' | 'completed' | 'failed' | 'cancelled';
 type WalletTopUpSettings = { currency_code: string; price_per_coin: number | null; min_custom_coins: number; max_custom_coins: number; custom_enabled: boolean };
 
-type WalletTransaction = { id: string; transaction_type: string; amount: number; reference_id: string | null; note: string | null; created_at: string }
-type WalletTopUpOrder = {
-  id: string;
-  coins: number;
-  amount: number;
-  currency_code: string;
-  status: WalletTopUpStatus;
-  created_at: string;
-  credited_at: string | null;
-  payment_environment: 'live' | 'sandbox';
-};
-
 declare global {
   interface Window { paypal?: any }
 }
@@ -41,9 +29,6 @@ type Props = {
   onBalanceUpdated: (balance: number) => void;
   onPaymentReturn: () => void;
   presentation?: 'modal' | 'full' | 'mini';
-  profileName?: string;
-  username?: string;
-  inviteCode?: string;
   onAuthRequired?: () => void;
 };
 
@@ -57,21 +42,6 @@ function formatMoney(amount: number, currency: string): string {
     }).format(amount);
   } catch {
     return currency + ' ' + amount.toFixed(2);
-  }
-}
-
-function formatHistoryDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return 'Date unavailable';
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-}
-
-function topUpStatusLabel(status: WalletTopUpStatus): string {
-  switch (status) {
-    case 'completed': return 'Completed';
-    case 'failed': return 'Failed';
-    case 'cancelled': return 'Cancelled';
-    case 'created': return 'Pending';
   }
 }
 
@@ -92,18 +62,10 @@ export default function WalletTopUp({
   onBalanceUpdated,
   onPaymentReturn,
   presentation = 'modal',
-  profileName = '',
-  username = '',
-  inviteCode,
   onAuthRequired = () => undefined,
 }: Props) {
   const isFullPage = presentation === 'full';
   const isMini = presentation === 'mini';
-  const [rechargeTab, setRechargeTab] = useState<'Coins' | 'Profile'>('Coins');
-  const [inviteCopyMessage, setInviteCopyMessage] = useState('');
-  const effectiveInviteCode = inviteCode || (session ? 'TIK' + session.user.id.replace(/-/g, '').slice(0, 8).toUpperCase() : '');
-  const rechargeProfileName = profileName || String(session?.user.user_metadata?.display_name ?? session?.user.user_metadata?.full_name ?? session?.user.email ?? 'Tikora member');
-  const rechargeUsername = username || String(session?.user.user_metadata?.username ?? '');
   const [packages, setPackages] = useState<WalletPackage[]>([]);
   const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
   const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
@@ -143,16 +105,6 @@ export default function WalletTopUp({
     ? Math.round(customCoinQuantity * Number(topUpSettings.price_per_coin) * 100) / 100 : 0;
   const customPurchaseValid = Boolean(topUpSettings?.custom_enabled && Number.isSafeInteger(customCoinQuantity) &&
     customCoinQuantity >= topUpSettings.min_custom_coins && customCoinQuantity <= topUpSettings.max_custom_coins && customAmount > 0);
-
-  async function copyInviteCode() {
-    if (!effectiveInviteCode) return;
-    try {
-      await navigator.clipboard.writeText(effectiveInviteCode);
-      setInviteCopyMessage('Invite code copied.');
-    } catch {
-      setInviteCopyMessage('Copy is unavailable in this browser. Select the code to copy it.');
-    }
-  }
 
   checkoutSelectionRef.current = purchaseMode === 'custom'
     ? (customPurchaseValid ? { customCoins: customCoinQuantity } : {})
@@ -570,14 +522,14 @@ export default function WalletTopUp({
     >
       <div className={isFullPage ? 'recharge-page-content wallet-modal' : 'modal-card wallet-modal' + (isMini ? ' wallet-modal-mini' : '')}>
         {isFullPage && <header className="recharge-full-header">
-          <div className="recharge-brand-lockup"><img src="/assets/brand/tikora-symbol.png" alt="" /><span><strong>TIKORA</strong><small>Recharge Centre</small></span></div>
-          <button type="button" onClick={onClose}>Back to Tikora</button>
+          <div className="recharge-brand-lockup"><img src="/assets/brand/tikora-symbol.png" alt="" /><span><strong>TIKORA</strong><small>Recharge</small></span></div>
+          <button type="button" onClick={onClose}>Back</button>
         </header>}
         <div className="modal-heading recharge-heading">
           <div>
-            <div className="eyebrow">{isFullPage ? 'GET COINS' : isMini ? 'TIKORA LIVE RECHARGE' : 'TIKORA WALLET'}</div>
-            <h2>{isFullPage ? 'Recharge your coins.' : isMini ? 'Get coins without leaving LIVE.' : 'Recharge & get coins.'}</h2>
-            <p>{isMini ? 'Choose a package and return straight to the LIVE.' : 'Choose a coin package or enter a custom amount for your Tikora wallet.'}</p>
+            <div className="eyebrow">{isMini ? 'TIKORA LIVE RECHARGE' : 'RECHARGE'}</div>
+            <h2>{isMini ? 'Recharge coins' : 'Recharge'}</h2>
+            <p>{isMini ? 'Choose a coin package and return to your LIVE.' : 'Select a coin package or enter a custom amount.'}</p>
           </div>
           {!isFullPage && <button className="modal-close" type="button" onClick={onClose} disabled={checkoutBusy}>×</button>}
         </div>
@@ -587,27 +539,7 @@ export default function WalletTopUp({
           <div><small>AVAILABLE COIN BALANCE</small><strong>{coinBalance.toLocaleString()} <em>Tikora Coins</em></strong></div>
         </div>
 
-        {!nativeStoreBillingRequired && <div className="wallet-web-savings"><strong>Save around 25% with a lower third-party service fee*</strong><small>*Actual savings depend on your region, payment provider, taxes and final checkout fees. The exact total is shown before payment.</small></div>}
-        {isFullPage && session && <div className="recharge-page-tabs" role="tablist" aria-label="Recharge sections">
-          <button type="button" role="tab" aria-selected={rechargeTab === 'Coins'} className={rechargeTab === 'Coins' ? 'active' : ''} onClick={() => setRechargeTab('Coins')}><TikoraIcon3D name="coin" size={20} /> Coins</button>
-          <button type="button" role="tab" aria-selected={rechargeTab === 'Profile'} className={rechargeTab === 'Profile' ? 'active' : ''} onClick={() => setRechargeTab('Profile')}><TikoraIcon3D name="profile" size={20} /> Profile</button>
-        </div>}
-
-        {isFullPage && rechargeTab === 'Profile' ? (
-          <section className="recharge-profile-tab" aria-label="Tikora profile and invite rewards">
-            <article className="recharge-account-card">
-              <span className="recharge-account-avatar">{rechargeProfileName.trim().slice(0, 1).toUpperCase() || 'T'}</span>
-              <div><small>PROFILE</small><strong>{rechargeProfileName}</strong><span>{rechargeUsername ? '@' + rechargeUsername : session?.user.email ?? 'Tikora account'}</span></div>
-              <span className="recharge-account-balance"><TikoraIcon3D name="coin" size={18} /> {coinBalance.toLocaleString()}</span>
-            </article>
-            <article className="recharge-invite-card">
-              <div className="recharge-invite-heading"><div><small>GROW WITH TIKORA</small><h3>Invite &amp; get rewards <span>›</span></h3></div><TikoraIcon3D name="friends" size={34} /></div>
-              <p>Share your Tikora invite code with friends. Referral reward tracking will activate when Tikora's invitation programme is enabled.</p>
-              <div className="recharge-invite-code"><span>{effectiveInviteCode || 'SIGN IN TO GET YOUR CODE'}</span><button type="button" onClick={() => void copyInviteCode()} disabled={!effectiveInviteCode}>Copy code</button></div>
-              {inviteCopyMessage && <small className="recharge-copy-status" role="status">{inviteCopyMessage}</small>}
-            </article>
-          </section>
-        ) : session ? (
+        {session ? (
           <div className="wallet-checkout">
             {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
             {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="coin" size={28} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
@@ -702,65 +634,7 @@ export default function WalletTopUp({
             </p>}
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
 
-            {!isMini && <>
-            <section className="wallet-history" aria-labelledby="wallet-history-title">
-              <div className="wallet-history-heading">
-                <strong id="wallet-history-title">Recent recharges</strong>
-                <span>Latest 10</span>
-              </div>
-              {historyLoading && <p className="wallet-payment-status" role="status">Loading recharge history…</p>}
-              {historyError && <p className="wallet-payment-error" role="alert">{historyError}</p>}
-              {!historyLoading && !historyError && topUpOrders.length === 0 && (
-                <p className="wallet-history-empty">No recharge activity yet.</p>
-              )}
-              {topUpOrders.length > 0 && (
-                <div className="wallet-history-list">
-                  {topUpOrders.map((order) => (
-                    <article className="wallet-history-row" key={order.id}>
-                      <div className="wallet-history-details">
-                        <strong><TikoraIcon3D name="coin" size={15} /> {order.coins.toLocaleString()} coins</strong>
-                        <small>{formatHistoryDate(order.created_at)}{isTikoraAdmin && order.payment_environment === 'sandbox' ? ' · Sandbox test' : ''}</small>
-                      </div>
-                      <div className="wallet-history-payment">
-                        <strong>{formatMoney(order.amount, order.currency_code)}</strong>
-                        <span className={'wallet-history-state wallet-history-state-' + order.status}>
-                          {topUpStatusLabel(order.status)}
-                        </span>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
 
-            <section className="wallet-history" aria-labelledby="wallet-ledger-title">
-              <div className="wallet-history-heading">
-                <strong id="wallet-ledger-title">Wallet transaction ledger</strong>
-                <span>Latest 25</span>
-              </div>
-              {transactionsLoading && <p className="wallet-payment-status" role="status">Loading wallet transactions…</p>}
-              {transactionsError && <p className="wallet-payment-error" role="alert">{transactionsError}</p>}
-              {!transactionsLoading && !transactionsError && walletTransactions.length === 0 && (
-                <p className="wallet-history-empty">No wallet transactions recorded yet.</p>
-              )}
-              {walletTransactions.length > 0 && <div className="wallet-history-list">
-                {walletTransactions.map(transaction => (
-                  <article className="wallet-history-row" key={transaction.id}>
-                    <div className="wallet-history-details">
-                      <strong>{(transaction.note || transaction.transaction_type.replaceAll('_', ' ')).slice(0, 90)}</strong>
-                      <small>{formatHistoryDate(transaction.created_at)} · Ref {transaction.id.slice(0, 8).toUpperCase()}</small>
-                    </div>
-                    <div className="wallet-history-payment">
-                      <strong><TikoraIcon3D name="coin" size={15} /> {transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} coins</strong>
-                      <span className={'wallet-history-state ' + (transaction.amount >= 0 ? 'wallet-history-state-completed' : 'wallet-history-state-failed')}>
-                        {transaction.transaction_type.replaceAll('_', ' ')}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>}
-            </section>
-            </>}
           </div>
         ) : (
           <div className="wallet-signin-recharge" role="region" aria-label="Sign in to Tikora Recharge">
