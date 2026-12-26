@@ -550,6 +550,92 @@ $start_tikora_call_group_busy$;
 revoke all on function public.start_tikora_call(uuid, text) from public, anon;
 grant execute on function public.start_tikora_call(uuid, text) to authenticated;
 
+-- Keep the existing account-block operation authoritative for all call types.
+-- Removing a blocked non-host participant leaves the room open for other members.
+-- If the blocked account is the host, terminate that room because host transfer is
+-- not supported by this group-call version.
+create or replace function public.block_tikora_user(p_blocked_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $block_tikora_user_group_calls$
+declare
+  v_blocker_id uuid := auth.uid();
+begin
+  if v_blocker_id is null then
+    raise exception 'Sign in to block a Tikora account';
+  end if;
+  if p_blocked_id is null or p_blocked_id = v_blocker_id then
+    raise exception 'Choose another Tikora account to block';
+  end if;
+  if public.is_tikora_user_blocked(p_blocked_id) then
+    raise exception 'This Tikora account is not available';
+  end if;
+
+  insert into public.blocks (blocker_id, blocked_id)
+  values (v_blocker_id, p_blocked_id)
+  on conflict (blocker_id, blocked_id) do nothing;
+
+  delete from public.follows
+  where (follower_id = v_blocker_id and followed_id = p_blocked_id)
+     or (follower_id = p_blocked_id and followed_id = v_blocker_id);
+
+  update public.tikora_calls
+  set status = 'ended', ended_at = now(), ended_by = v_blocker_id
+  where status in ('ringing', 'accepted')
+    and (
+      (caller_id = v_blocker_id and callee_id = p_blocked_id)
+      or (caller_id = p_blocked_id and callee_id = v_blocker_id)
+    );
+
+  with ended_group_calls as (
+    update public.tikora_group_calls g
+    set status = 'ended', ended_at = now(), ended_by = v_blocker_id
+    where g.host_id = p_blocked_id
+      and g.status in ('ringing', 'active')
+      and exists (
+        select 1
+        from public.tikora_group_call_participants blocker
+        where blocker.call_id = g.id
+          and blocker.user_id = v_blocker_id
+          and blocker.status in ('invited', 'accepted')
+      )
+    returning g.id
+  )
+  update public.tikora_group_call_participants participant
+  set status = case when participant.status = 'accepted' then 'left' else 'declined' end,
+      left_at = case when participant.status = 'accepted' then now() else participant.left_at end,
+      responded_at = coalesce(participant.responded_at, now())
+  where participant.call_id in (select id from ended_group_calls)
+    and participant.status in ('invited', 'accepted');
+
+  update public.tikora_group_call_participants target
+  set status = 'left',
+      left_at = now(),
+      responded_at = coalesce(target.responded_at, now())
+  from public.tikora_group_calls g
+  where target.call_id = g.id
+    and target.user_id = p_blocked_id
+    and target.status in ('invited', 'accepted')
+    and g.status in ('ringing', 'active')
+    and g.host_id <> p_blocked_id
+    and exists (
+      select 1
+      from public.tikora_group_call_participants blocker
+      where blocker.call_id = g.id
+        and blocker.user_id = v_blocker_id
+        and blocker.status in ('invited', 'accepted')
+    );
+
+  return true;
+end;
+$block_tikora_user_group_calls$;
+
+revoke all on function public.block_tikora_user(uuid) from public, anon;
+grant execute on function public.block_tikora_user(uuid) to authenticated;
+
 -- Realtime delivers invitation and call-state changes to active app sessions.
 do $tikora_group_call_realtime$
 begin
