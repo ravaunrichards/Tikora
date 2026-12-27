@@ -381,10 +381,17 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
           body: JSON.stringify({ reason: 'Revoked by workspace administrator in TIKORA Network.' }),
         },
       )
-      const gatewayPayload = await requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/gateways')
-      setWorkspaceGateways(Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways as NetworkGateway[] : [])
+      setWorkspaceGateways(current => current.map(item =>
+        item.id === gateway.id ? { ...item, status: 'revoked' } : item
+      ))
       setGatewayToRevokeId(null)
       showNotice(result?.already_revoked ? 'Gateway access was already revoked.' : 'Gateway access revoked. Its signed requests will no longer be accepted.')
+      try {
+        const gatewayPayload = await requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/gateways')
+        setWorkspaceGateways(Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways as NetworkGateway[] : [])
+      } catch {
+        showNotice('Gateway was revoked, but its registry could not be refreshed. Refresh the workspace to confirm status.')
+      }
     } catch (error) {
       showNotice(error instanceof Error ? error.message : 'Gateway access could not be revoked.')
     } finally {
