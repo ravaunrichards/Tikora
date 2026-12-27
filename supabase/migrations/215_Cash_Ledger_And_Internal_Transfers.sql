@@ -81,6 +81,23 @@ create policy "users read own money movement ledger entries"
     where a.id = account_id and a.user_id = (select auth.uid())
   ));
 
+
+create or replace function public.money_movement_reject_ledger_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  raise exception 'Money movement ledger entries are immutable';
+end;
+$;
+
+drop trigger if exists money_movement_ledger_immutable on public.money_movement_ledger_entries;
+create trigger money_movement_ledger_immutable
+before update or delete on public.money_movement_ledger_entries
+for each row execute function public.money_movement_reject_ledger_mutation();
+
 create or replace function public.money_movement_assert_journal_balanced()
 returns trigger
 language plpgsql
@@ -207,10 +224,14 @@ begin
   insert into public.money_movement_accounts(user_id,currency_code)
   values(p_recipient_user_id,v_currency) on conflict(user_id,currency_code) do nothing;
 
+  -- Lock both accounts in stable UUID order to avoid reciprocal-transfer deadlocks.
+  perform id from public.money_movement_accounts
+   where user_id in (v_sender,p_recipient_user_id) and currency_code=v_currency and account_status='open'
+   order by id for update;
   select id into v_sender_account from public.money_movement_accounts
-   where user_id=v_sender and currency_code=v_currency and account_status='open' for update;
+   where user_id=v_sender and currency_code=v_currency and account_status='open';
   select id into v_recipient_account from public.money_movement_accounts
-   where user_id=p_recipient_user_id and currency_code=v_currency and account_status='open' for update;
+   where user_id=p_recipient_user_id and currency_code=v_currency and account_status='open';
   if v_sender_account is null or v_recipient_account is null then raise exception 'A transfer account is restricted'; end if;
 
   v_balance := public.money_movement_account_balance(v_sender,v_currency);
