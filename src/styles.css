@@ -4718,3 +4718,103 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     min-width: 0;
   }
 }
+
+
+/* Keep Tikora's original left-side navigation on phones too.
+   Navigation items remain stacked as rows; each label stays left-to-right. */
+@media (max-width: 680px) {
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: clamp(132px, 40vw, 160px);
+    height: 100dvh;
+    min-height: 100vh;
+    padding: 22px 8px 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 1px solid var(--panel-border);
+    border-bottom: 0;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup {
+    flex: 0 0 auto;
+    margin: 0 0 28px 4px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup img {
+    width: min(104px, 100%);
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-label {
+    display: block;
+    padding: 0 8px 10px;
+    font-size: 8px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 0 auto;
+    gap: 5px;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 7px;
+    gap: 7px;
+    white-space: nowrap;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+    font-size: 10px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon) {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 17px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account {
+    display: none;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
+    margin-left: clamp(132px, 40vw, 160px);
+    min-width: 0;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main .topbar {
+    padding-inline: 9px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main .main-content {
+    padding: 16px 9px 40px;
+  }
+
+  .mobile-nav {
+    display: none !important;
+  }
+}
