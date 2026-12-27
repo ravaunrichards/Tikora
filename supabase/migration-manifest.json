@@ -1390,6 +1390,12 @@
       "version": "20261227230015",
       "file": "227_Tikora_Wallet_Cash_Exchange_Advisor_Hardening.sql",
       "gitBlobSha1": "b345496c7db0c446e78715aa81b9f578677696ff"
+    },
+    {
+      "sequence": 228,
+      "version": "20261227230016",
+      "file": "228_Status_Expiration_Controls.sql",
+      "gitBlobSha1": "1ab5fb2b97b25af64a6629fa749c0c83bec0cc25"
     }
   ]
 }
