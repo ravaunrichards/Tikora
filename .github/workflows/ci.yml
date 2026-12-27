@@ -239,6 +239,9 @@ jobs:
       - name: Validate account tools and feature routing
         run: npm run check:account-tools
 
+      - name: Validate square Status tiles, dedicated page, expiry controls and viewer sequence
+        run: npm run check:status-experience
+
       - name: Validate nondestructive multi-account switching and independent sessions
         run: npm run check:account-switcher
 
