@@ -358,10 +358,15 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       setSelectedWorkspaceId(nextWorkspaceId)
       setWorkspaceError('')
       if (nextWorkspaceId) {
-        const gatewayPayload = await requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/gateways')
+        const [gatewayPayload, telemetryPayload] = await Promise.all([
+          requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/gateways'),
+          requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/telemetry?limit=20'),
+        ])
         setWorkspaceGateways(Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways as NetworkGateway[] : [])
+        setWorkspaceTelemetry(Array.isArray(telemetryPayload?.telemetry) ? telemetryPayload.telemetry as NetworkTelemetryRecord[] : [])
       } else {
         setWorkspaceGateways([])
+        setWorkspaceTelemetry([])
       }
       showNotice('Workspace and gateway registry refreshed. Live network telemetry still requires a paired gateway.')
     } catch {
