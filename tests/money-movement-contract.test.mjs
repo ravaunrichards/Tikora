@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS, retryTransientOperation } from '../infrastructure/rebuild-v2/scripts/render-supabase-release.mjs';
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -88,9 +89,26 @@ test('internal ledger trigger functions are not directly executable by client ro
   }
 });
 
-test('production Edge Function deployment retries transient CLI failures safely', async () => {
-  const release = await read('infrastructure/rebuild-v2/scripts/render-supabase-release.mjs');
-  assert.match(release, /EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS = 3/);
-  assert.match(release, /export async function runWithRetry/);
-  assert.match(release, /await runWithRetry\(cliPath/);
+test('production Edge Function deployment retries transient failures with bounded backoff', async () => {
+  assert.equal(EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS, 3);
+  let attempts = 0;
+  const delays = [];
+  const result = await retryTransientOperation(async () => {
+    attempts += 1;
+    if (attempts < 3) throw new Error('simulated transient provider error');
+    return 'deployed';
+  }, { delay: async (ms) => delays.push(ms) });
+
+  assert.equal(result, 'deployed');
+  assert.equal(attempts, 3);
+  assert.deepEqual(delays, [2000, 4000]);
+});
+
+test('production Edge Function deployment stops after the configured retry limit', async () => {
+  let attempts = 0;
+  await assert.rejects(() => retryTransientOperation(async () => {
+    attempts += 1;
+    throw new Error('simulated persistent deploy error');
+  }, { delay: async () => {} }), /simulated persistent deploy error/);
+  assert.equal(attempts, EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS);
 });

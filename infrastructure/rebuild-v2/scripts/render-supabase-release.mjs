@@ -56,21 +56,30 @@ function run(command, args, cwd, baseEnv = process.env) {
 
 export const EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS = 3
 
-export async function runWithRetry(command, args, cwd, baseEnv = process.env) {
-  for (let attempt = 1; attempt <= EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS; attempt += 1) {
+export async function retryTransientOperation(
+  operation,
+  { maxAttempts = EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS, delay = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms)) } = {},
+) {
+  if (typeof operation !== 'function') throw new TypeError('Retry operation must be a function.')
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) throw new RangeError('Retry attempts must be a positive integer.')
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      await run(command, args, cwd, baseEnv)
-      return
+      return await operation()
     } catch (error) {
-      if (attempt === EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS) throw error
+      if (attempt === maxAttempts) throw error
       const delayMs = attempt * 2000
       console.warn(
         'Supabase Edge Function deployment attempt ' + attempt + ' failed; retrying in ' +
-        delayMs + 'ms (attempt ' + (attempt + 1) + ' of ' + EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS + ').',
+        delayMs + 'ms (attempt ' + (attempt + 1) + ' of ' + maxAttempts + ').',
       )
-      await new Promise((resolvePromise) => setTimeout(resolvePromise, delayMs))
+      await delay(delayMs)
     }
   }
+}
+
+export async function runWithRetry(command, args, cwd, baseEnv = process.env) {
+  return retryTransientOperation(() => run(command, args, cwd, baseEnv))
 }
 
 async function main() {
