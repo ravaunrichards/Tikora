@@ -87,12 +87,12 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'themes' | 'money-movement' | 'wallet'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'themes' | 'money-movement' | 'wallet' | 'status'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'themes', 'money-movement', 'wallet',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'themes', 'money-movement', 'wallet', 'status',
 ]
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
@@ -267,6 +267,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 ]
 
 const additionalMenuDestinations: NavigationAccordionItem[] = [
+  { id: 'status', icon: 'notifications', label: 'Status', description: 'Share photos and videos, and view your community updates.' },
   { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
   { id: 'studio', icon: 'studio', label: 'Tikora Studio', description: 'Create, edit and manage creator content in your TIKORA workspace.' },
@@ -301,7 +302,7 @@ const allMenuDestinations: NavigationAccordionItem[] = [
 const menuCategoryDefinitions: { id: string; title: string; icon: string; screenIds: Screen[] }[] = [
   { id: 'quick-access', title: 'Quick Access', icon: 'home', screenIds: ['home', 'for-you'] },
   { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'fan-club'] },
-  { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'activity-center', 'contacts', 'phone'] },
+  { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'status', 'activity-center', 'contacts', 'phone'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'live', 'short-drama', 'gifts'] },
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
   { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['wallet', 'money-movement', 'recharge'] },
@@ -7028,7 +7029,7 @@ function App() {
             </div>
           </section>
 
-          <Stories client={supabase} userId={session?.user.id ?? null} onNotice={notify} />
+          <Stories client={supabase} userId={session?.user.id ?? null} onNotice={notify} onOpenStatus={() => setScreen('status')} />
 
 
         </div>
@@ -8431,6 +8432,7 @@ function App() {
           {screen === 'wallet' && (session ? <TikoraWalletCenter session={session} onClose={() => setScreen('home')} onOpenPayHarbor={() => setScreen('money-movement')} /> : renderFeatureSignInRequired('Tikora Wallet'))}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
+          {screen === 'status' && <Stories client={supabase} userId={session?.user.id ?? null} onNotice={notify} featurePage onBack={() => setScreen('home')} />}
           {screen === 'for-you' && renderForYou()}
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}

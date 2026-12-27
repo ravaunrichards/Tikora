@@ -39,10 +39,10 @@ test('Story analytics caps the visible viewer rows and labels the truncated list
 
 test('Story viewer panel exposes loading, empty and error states and never displays other creators views', () => {
   assert.ok(component.includes('storyViewersLoading && <p>Loading viewers…</p>'))
-  assert.ok(component.includes('No views yet. Viewers will appear here after they open your story.'))
+  assert.ok(component.includes('No views yet. Viewers will appear here after they view your Status.'))
   assert.ok(component.includes('{storyViewersError && <p className="story-viewers-error">'))
   assert.ok(component.includes('storyViewers.map((viewer)'))
-  assert.ok(component.includes('Story viewers · {storyViewerCount ?? storyViewers.length}'))
+  assert.ok(component.includes('Status viewers · {storyViewerCount ?? storyViewers.length}'))
   assert.ok(component.includes("setStoryViewersOpen(false)"))
 })
 
@@ -56,7 +56,7 @@ test('Story viewer supports timed image progression, video end progression and k
   assert.ok(component.includes('autoFocus'))
   assert.ok(component.includes('if (storyViewersOpen) setStoryViewersOpen(false); else setActiveGroupId(null)'))
   assert.ok(component.includes("storyPaused || storyViewersOpen ? 'active paused' : 'active'"))
-  assert.ok(component.includes("aria-label={storyPaused ? 'Resume story' : 'Pause story'}"))
+  assert.ok(component.includes("aria-label={storyPaused ? 'Resume Status' : 'Pause Status'}"))
   assert.ok(component.includes("setStoryPaused((value) => !value)"))
 })
 
