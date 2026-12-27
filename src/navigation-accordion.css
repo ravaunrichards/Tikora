@@ -62,10 +62,13 @@
 .menu-accordion-category-title {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
   color: inherit;
   font-size: 10px;
   font-weight: 760;
   line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .menu-accordion-count {
   display: inline-grid;
