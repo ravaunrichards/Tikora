@@ -29,6 +29,16 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   const [note, setNote] = useState('');
   const [fundingAmount, setFundingAmount] = useState('');
   const [fundingBusy, setFundingBusy] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [payoutEmail, setPayoutEmail] = useState('');
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [payoutAuthorizationId, setPayoutAuthorizationId] = useState('');
+  const [payoutBusy, setPayoutBusy] = useState(false);
+  const [approvalUserId, setApprovalUserId] = useState('');
+  const [approvalEmail, setApprovalEmail] = useState('');
+  const [approvalAmount, setApprovalAmount] = useState('');
+  const [approvalReason, setApprovalReason] = useState('');
+  const [approvalBusy, setApprovalBusy] = useState(false);
   const [history, setHistory] = useState<TransferRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -53,6 +63,11 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   }, [currency, session?.user.id]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!supabase || !session) return;
+    void supabase.rpc('tikora_admin_portal_is_owner').then(({ data, error }) => setIsOwner(!error && data === true));
+  }, [session?.user.id]);
+
 
   useEffect(() => {
     if (!supabase || !session) return;
@@ -104,6 +119,52 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       return;
     }
     window.location.assign(data.approvalUrl);
+  }
+
+
+  async function requestPayout(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !session) return;
+    const numericAmount = Number(payoutAmount);
+    if (!payoutEmail.includes('@') || !payoutAuthorizationId || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError('Enter the approved PayPal recipient, amount and authorization ID.');
+      return;
+    }
+    setPayoutBusy(true); setError(''); setMessage('');
+    const { data, error: payoutError } = await supabase.functions.invoke('paypal-payout', {
+      body: { recipientEmail: payoutEmail, amount: numericAmount, currency, requestId: crypto.randomUUID(), authorizationId: payoutAuthorizationId, paymentEnvironment: 'live' },
+    });
+    if (payoutError || !data?.transferId) setError(data?.error || payoutError?.message || 'Payout request could not be submitted.');
+    else {
+      setMessage('Payout request recorded: ' + data.transferId + ' — status: ' + data.status);
+      setPayoutEmail(''); setPayoutAmount(''); setPayoutAuthorizationId('');
+      await refresh();
+    }
+    setPayoutBusy(false);
+  }
+
+  async function createPayoutApproval(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !isOwner) return;
+    const numericAmount = Number(approvalAmount);
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(approvalUserId) || !approvalEmail.includes('@') ||
+        !Number.isFinite(numericAmount) || numericAmount <= 0 || approvalReason.trim().length < 5) {
+      setError('Enter a valid user ID, recipient email, amount and approval reason.');
+      return;
+    }
+    setApprovalBusy(true); setError(''); setMessage('');
+    const { data, error: approvalError } = await supabase.functions.invoke('admin-authorize-payout', {
+      body: {
+        userId: approvalUserId, recipientEmail: approvalEmail, amount: numericAmount, currency,
+        reason: approvalReason, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      },
+    });
+    if (approvalError || !data?.authorizationId) setError(data?.error || approvalError?.message || 'Payout approval could not be created.');
+    else {
+      setMessage('One-use payout authorization created: ' + data.authorizationId);
+      setApprovalUserId(''); setApprovalEmail(''); setApprovalAmount(''); setApprovalReason('');
+    }
+    setApprovalBusy(false);
   }
 
   async function send(event: FormEvent) {
@@ -168,6 +229,27 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
             <button type="submit" disabled={fundingBusy}>{fundingBusy ? 'Connecting to PayPal…' : 'Add cash with PayPal'}</button>
           </form>
           <div className="money-movement-divider"><span>or send cash to a member</span></div>
+          <form onSubmit={requestPayout} className="money-movement-funding-form">
+            <label htmlFor="money-payout-email">PayPal payout recipient email</label>
+            <input id="money-payout-email" type="email" value={payoutEmail} onChange={(event) => setPayoutEmail(event.target.value)} placeholder="recipient@example.com" />
+            <label htmlFor="money-payout-amount">Payout amount ({currency})</label>
+            <input id="money-payout-amount" type="number" min="0.01" step="0.01" value={payoutAmount} onChange={(event) => setPayoutAmount(event.target.value)} placeholder="0.00" />
+            <label htmlFor="money-payout-approval">One-use owner authorization ID</label>
+            <input id="money-payout-approval" value={payoutAuthorizationId} onChange={(event) => setPayoutAuthorizationId(event.target.value)} placeholder="Approval ID from TIKORA Admin" />
+            <button type="submit" disabled={payoutBusy}>{payoutBusy ? 'Submitting…' : 'Request PayPal payout'}</button>
+          </form>
+          {isOwner && <section className="money-movement-owner-approval">
+            <h3>Admin Centre · Approve a payout</h3>
+            <p>Owner-only, one-use approval. Confirm the funding source and payout obligation before authorizing.</p>
+            <form onSubmit={createPayoutApproval}>
+              <label htmlFor="approval-user">Recipient TIKORA user ID</label><input id="approval-user" value={approvalUserId} onChange={(event) => setApprovalUserId(event.target.value)} placeholder="User UUID" />
+              <label htmlFor="approval-email">PayPal recipient email</label><input id="approval-email" type="email" value={approvalEmail} onChange={(event) => setApprovalEmail(event.target.value)} placeholder="recipient@example.com" />
+              <label htmlFor="approval-amount">Approved amount ({currency})</label><input id="approval-amount" type="number" min="0.01" step="0.01" value={approvalAmount} onChange={(event) => setApprovalAmount(event.target.value)} placeholder="0.00" />
+              <label htmlFor="approval-reason">Approval reason</label><input id="approval-reason" value={approvalReason} onChange={(event) => setApprovalReason(event.target.value)} maxLength={500} placeholder="Document the payable obligation" />
+              <button type="submit" disabled={approvalBusy}>{approvalBusy ? 'Authorizing…' : 'Create one-use authorization'}</button>
+            </form>
+          </section>}
+
           <form onSubmit={send}>
             <label htmlFor="money-recipient">Recipient TIKORA username</label>
             <input id="money-recipient" value={recipientId} onChange={(event) => setRecipientId(event.target.value)} placeholder="@username" autoComplete="off" />
