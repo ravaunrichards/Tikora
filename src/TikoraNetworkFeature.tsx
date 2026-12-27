@@ -116,6 +116,11 @@ function NetworkTelemetryPanel({ record, loading }: { record: NetworkTelemetryRe
   const host = record?.payload?.host
   const network = record?.payload?.network
   const interfaces = Array.isArray(network?.interfaces) ? network.interfaces.filter(item => item && typeof item.name === 'string') : []
+  const hostPlatform = typeof host?.platform === 'string' ? host.platform : 'Unknown'
+  const hostArchitecture = typeof host?.architecture === 'string' ? host.architecture : ''
+  const networkSource = typeof network?.source === 'string' ? network.source : 'Operating-system counters'
+  const networkNote = typeof network?.note === 'string' ? network.note : 'Host-level telemetry only. WAN throughput, router status and connected LAN devices are not measured by this agent.'
+  const loadAverage = Array.isArray(host?.loadAverage) ? host.loadAverage.filter(value => typeof value === 'number' && Number.isFinite(value)) : []
   const memory = host?.usedMemoryBytes !== undefined && host?.totalMemoryBytes !== undefined
     ? formatTelemetryBytes(host.usedMemoryBytes) + ' / ' + formatTelemetryBytes(host.totalMemoryBytes)
     : '—'
@@ -125,18 +130,18 @@ function NetworkTelemetryPanel({ record, loading }: { record: NetworkTelemetryRe
       : !record ? <p className="tn-telemetry-empty">No host telemetry is stored for this workspace yet. Pair a gateway and enable optional cloud sync on that computer.</p>
       : <>
         <div className="tn-telemetry-metrics">
-          <div><small>Gateway host</small><b>{host?.platform || 'Unknown'}{host?.architecture ? ' · ' + host.architecture : ''}</b></div>
+          <div><small>Gateway host</small><b>{hostPlatform}{hostArchitecture ? ' · ' + hostArchitecture : ''}</b></div>
           <div><small>Uptime</small><b>{formatTelemetryUptime(host?.uptimeSeconds)}</b></div>
           <div><small>Memory used</small><b>{memory}</b></div>
-          <div><small>Load average</small><b>{host?.loadAverage?.length ? host.loadAverage.filter(value => typeof value === 'number' && Number.isFinite(value)).map(value => value.toFixed(2)).join(' / ') || '—' : '—'}</b></div>
+          <div><small>Load average</small><b>{loadAverage.length ? loadAverage.map(value => value.toFixed(2)).join(' / ') : '—'}</b></div>
         </div>
         <div className="tn-telemetry-interface-list">
-          <div className="tn-telemetry-interface-head"><b>Local interface counters</b><small>{network?.available ? network.source || 'Operating-system counters' : 'Counters unavailable on this OS'}</small></div>
+          <div className="tn-telemetry-interface-head"><b>Local interface counters</b><small>{network?.available ? networkSource : 'Counters unavailable on this OS'}</small></div>
           {interfaces.length ? interfaces.slice(0, 64).map(item => <div className="tn-telemetry-interface" key={item.name}>
             <b>{item.name}</b><span>↓ {item.receiveBytesPerSecond == null ? '—' : formatTelemetryBytes(item.receiveBytesPerSecond) + '/s'}</span><span>↑ {item.transmitBytesPerSecond == null ? '—' : formatTelemetryBytes(item.transmitBytesPerSecond) + '/s'}</span>
           </div>) : <p className="tn-telemetry-empty">This gateway has not provided per-interface byte counters.</p>}
         </div>
-        <p className="tn-telemetry-foot">Captured {new Date(record.captured_at).toLocaleString()}. {network?.note || 'Host-level telemetry only. WAN throughput, router status and connected LAN devices are not measured by this agent.'}</p>
+        <p className="tn-telemetry-foot">Captured {new Date(record.captured_at).toLocaleString()}. {networkNote}</p>
       </>}
   </section>
 }
