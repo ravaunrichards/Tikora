@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-27",
+  "purpose": "Map visual research references to independently authored TIKORA originals. No third-party reference media is bundled.",
+  "defaultVariant": "tikora-original",
+  "entries": [
+    {
+      "referenceId": "ref-tiktok-sam-the-whale",
+      "referenceName": "Sam the Whale / Whale gift",
+      "referenceRepository": "ravaunrichards/Temporary-animations-gifts-references-live-gifts",
+      "referencePath": "YTSave.to_Shorts_Media_0dm4AO7UvQo_Whale-tiktok-gift_001_1080p.mp4",
+      "referenceKind": "user-supplied-video-example",
+      "rightsStatus": "reference-only; redistribution rights not established",
+      "tikoraAssetId": "gift-abyssal-sovereign",
+      "tikoraOriginalName": "Abyssal Sovereign",
+      "variantPolicy": "original-only-until-reference-license-cleared",
+      "status": "planned"
+    },
+    {
+      "referenceId": "ref-tiktok-sports-car-lime-green",
+      "referenceName": "Sports Car — Lime Green",
+      "referenceRepository": "ravaunrichards/Temporary-animations-gifts-references-live-gifts",
+      "referencePath": "YTSave.to_Shorts_Media_7pgj80X1mUc_20230922-Part-4-Sports-Car-Lime-Green-shorts-tiktok-live-gift-sportscar-lamborgh_001_1080p.mp4",
+      "referenceKind": "user-supplied-video-example",
+      "rightsStatus": "reference-only; vehicle design/trademark rights require independent clearance",
+      "tikoraAssetId": "gift-veloce-aether-gt",
+      "tikoraOriginalName": "Veloce Aether GT",
+      "variantPolicy": "original-only; use fictional vehicle design",
+      "status": "planned"
+    },
+    {
+      "referenceId": "ref-tiktok-lion",
+      "referenceName": "Lion gift",
+      "referenceRepository": "ravaunrichards/Temporary-animations-gifts-references-live-gifts",
+      "referencePath": "YTSave.to_Shorts_Media_ejXGKDthKaQ_TikTok-lion-gift_001_1080p.mp4",
+      "referenceKind": "user-supplied-video-example",
+      "rightsStatus": "reference-only; redistribution rights not established",
+      "tikoraAssetId": "gift-embermane-crown",
+      "tikoraOriginalName": "Embermane Crown",
+      "variantPolicy": "original-only-until-reference-license-cleared",
+      "status": "planned"
+    },
+    {
+      "referenceId": "ref-tiktok-interstellar",
+      "referenceName": "Interstellar gift",
+      "referenceRepository": "ravaunrichards/Temporary-animations-gifts-references-live-gifts",
+      "referencePath": "YTSave.to_Shorts_Media_lCyZjSOFM6g_TIKTOK-Interstellar-Gift_001_1080p.mp4",
+      "referenceKind": "user-supplied-video-example",
+      "rightsStatus": "reference-only; redistribution rights not established",
+      "tikoraAssetId": "gift-astral-meridian",
+      "tikoraOriginalName": "Astral Meridian",
+      "variantPolicy": "original-only-until-reference-license-cleared",
+      "status": "planned"
+    },
+    {
+      "referenceId": "ref-tiktok-zeus",
+      "referenceName": "Zeus — 34,000 Coins",
+      "referenceRepository": "ravaunrichards/Temporary-animations-gifts-references-live-gifts",
+      "referencePath": "YTSave.to_Shorts_Media_y_XYmOUMZjg_Zeus-TikTok-Gift-Animation-34-000-Coins-Full-Effect_001_1080p.mp4",
+      "referenceKind": "user-supplied-video-example",
+      "rightsStatus": "reference-only; mythological concept is general but source expression is protected",
+      "tikoraAssetId": "gift-tempest-regent",
+      "tikoraOriginalName": "Tempest Regent",
+      "variantPolicy": "original-only; independently designed mythic storm sovereign",
+      "status": "planned"
+    }
+  ]
+}
