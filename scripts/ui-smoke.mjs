@@ -93,12 +93,24 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
+  const mobileSidebar = page.locator('.sidebar')
+  await mobileSidebar.waitFor({ state: 'visible' })
   const mobileNav = page.locator('nav.mobile-nav')
-  await mobileNav.waitFor({ state: 'visible' })
+  assert.equal(await mobileNav.isVisible(), false, 'The compact bottom navigation must stay hidden while the vertical sidebar is used on mobile.')
   for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'More']) {
-    const item = mobileNav.locator('button').filter({ hasText: label }).first()
+    const item = mobileSidebar.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
+    await item.waitFor({ state: 'visible' })
+    const labelStyle = await item.locator('span:last-child').evaluate((element) => ({
+      writingMode: getComputedStyle(element).writingMode,
+      textOrientation: getComputedStyle(element).textOrientation,
+      flexDirection: getComputedStyle(element.parentElement).flexDirection,
+      whiteSpace: getComputedStyle(element).whiteSpace,
+    }))
+    assert.equal(labelStyle.writingMode, 'horizontal-tb', `Mobile label "${label}" must use horizontal writing.`)
+    assert.equal(labelStyle.flexDirection, 'row', `Mobile item "${label}" must keep its icon and label side by side.`)
+    assert.equal(labelStyle.whiteSpace, 'nowrap', `Mobile label "${label}" must remain on one horizontal line.`)
     await item.click()
-    assert.ok((await item.getAttribute('class'))?.includes('active'), `Mobile navigation did not activate "${label}".`)
+    assert.ok((await item.getAttribute('class'))?.includes('active'), `Mobile sidebar did not activate "${label}".`)
   }
 
   for (const theme of ['dark', 'light', 'amoled']) {
@@ -115,7 +127,7 @@ try {
   }
 
   assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join('; ')}`)
-  console.log('PASS responsive UI smoke: 11 viewport widths, 9 desktop navigation destinations, 6 mobile destinations, persisted Dark/Light/AMOLED appearance and no uncaught browser errors.')
+  console.log('PASS responsive UI smoke: 11 viewport widths, 9 desktop navigation destinations, 6 mobile sidebar destinations, persisted Dark/Light/AMOLED appearance and no uncaught browser errors.')
 } finally {
   if (browser) await browser.close()
   server.kill('SIGTERM')
