@@ -126,3 +126,11 @@ verify_jwt = true
 
 [functions.paypal-money-in-webhook]
 verify_jwt = false
+
+[functions.wipay-create-order]
+# Handler validates the Supabase session with auth.getUser() and enforces admin-only Sandbox access.
+verify_jwt = false
+
+[functions.wipay-verify-return]
+# Handler validates the Supabase session with auth.getUser() before matching and verifying the order.
+verify_jwt = false
