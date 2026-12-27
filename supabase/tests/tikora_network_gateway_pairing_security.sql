@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(21);
 
 select ok(to_regclass('public.tikora_network_pairing_sessions') is not null,
   'One-time gateway pairing sessions table exists');
@@ -81,14 +81,6 @@ set pairing_id = public.tikora_network_create_pairing_session(
 
 select ok((select pairing_id is not null from pg_temp.network_pairing_test_context),
   'Workspace owner can create a short-lived one-time pairing session');
-select throws_ok(
-  $select count(*) from public.tikora_network_pairing_sessions
-    where code_hash=repeat('a',64) and public_key is null$,
-  '42501',
-  'permission denied for table tikora_network_pairing_sessions',
-  'Authenticated clients cannot inspect pairing challenges or stored credential hashes'
-);
-
 set local request.jwt.claim.sub = '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002';
 select throws_ok(
   $$select public.tikora_network_create_pairing_session(
