@@ -100,12 +100,18 @@ try {
   for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'More']) {
     const item = mobileSidebar.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
     await item.waitFor({ state: 'visible' })
-    const labelStyle = await item.locator('span:last-child').evaluate((element) => ({
-      writingMode: getComputedStyle(element).writingMode,
-      textOrientation: getComputedStyle(element).textOrientation,
-      flexDirection: getComputedStyle(element.parentElement).flexDirection,
-      whiteSpace: getComputedStyle(element).whiteSpace,
-    }))
+    const labelStyle = await item.evaluate((container, expectedLabel) => {
+      const candidates = [...container.querySelectorAll('*')]
+      const labelElement = candidates.find((element) =>
+        element.children.length === 0 && element.textContent.trim() === expectedLabel
+      ) ?? container
+      return {
+        writingMode: getComputedStyle(labelElement).writingMode,
+        textOrientation: getComputedStyle(labelElement).textOrientation,
+        flexDirection: getComputedStyle(container).flexDirection,
+        whiteSpace: getComputedStyle(labelElement).whiteSpace,
+      }
+    }, label)
     assert.equal(labelStyle.writingMode, 'horizontal-tb', `Mobile label "${label}" must use horizontal writing.`)
     assert.equal(labelStyle.flexDirection, 'row', `Mobile item "${label}" must keep its icon and label side by side.`)
     assert.equal(labelStyle.whiteSpace, 'nowrap', `Mobile label "${label}" must remain on one horizontal line.`)
