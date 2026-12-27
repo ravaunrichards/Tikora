@@ -8404,7 +8404,7 @@ function App() {
           {screen === 'activity-center' && renderNotifications('Activity Center')}
           {screen === 'offline-videos' && renderOfflineVideos()}
           {screen === 'qr-code' && renderYourQrCode()}
-          {screen === 'contacts' && <><PageHeading eyebrow="TIKORA PHONE · ADDRESS BOOK" title="Contacts" subtitle="Your private address book, groups and contact preferences." /><ContactsCenter session={session} onNotify={notify} /></>}
+          {screen === 'contacts' && <><PageHeading eyebrow="PERSONAL TOOLS · ADDRESS BOOK" title="Tikora Contacts" subtitle="Your private address book, groups and contact preferences." /><ContactsCenter session={session} onNotify={notify} /></>}
           {screen === 'phone' && <PhoneCenter session={session} onOpenContacts={() => setScreen('contacts')} onNotify={notify} />}
           {screen === 'calendar' && <CalendarCenter session={session} peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name }))} onNotify={notify} />}
           {screen === 'connections' && <DeviceConnectionsCenter onNotify={notify} />}
