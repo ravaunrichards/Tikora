@@ -16,9 +16,9 @@ export default function TikoraWalletCenter({session,onClose,onOpenPayHarbor}:Pro
  const [coins,setCoins]=useState(0),[purchasedCoins,setPurchasedCoins]=useState(0),[promotionalCoins,setPromotionalCoins]=useState(0);
  const [cashBalances,setCashBalances]=useState<CashBalance[]>([]),[rates,setRates]=useState<RateRow[]>([]);
  const [giftActivity,setGiftActivity]=useState<GiftRow[]>([]),[transactions,setTransactions]=useState<TransactionRow[]>([]);
- const [currency,setCurrency]=useState('USD'),[amount,setAmount]=useState(''),[loading,setLoading]=useState(true),[exchanging,setExchanging]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const pendingExchangeStorageKey='tikora-wallet-pending-exchange:'+session.user.id;
  const [pendingExchange,setPendingExchange]=useState<PendingExchange|null>(()=>{try{const raw=window.localStorage.getItem(pendingExchangeStorageKey);if(!raw)return null;const parsed=JSON.parse(raw) as Partial<PendingExchange>;if(typeof parsed.id==='string'&&/^[0-9a-f-]{36}$/i.test(parsed.id)&&typeof parsed.amount==='number'&&Number.isFinite(parsed.amount)&&typeof parsed.currency==='string'&&/^[A-Z]{3}$/.test(parsed.currency))return parsed as PendingExchange}catch{}return null});
+ const [currency,setCurrency]=useState(pendingExchange?.currency??'USD'),[amount,setAmount]=useState(pendingExchange?String(pendingExchange.amount):''),[loading,setLoading]=useState(true),[exchanging,setExchanging]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError('Wallet services are not configured.');return}
   setLoading(true);setError('');const db=supabase as any;
@@ -36,12 +36,12 @@ export default function TikoraWalletCenter({session,onClose,onOpenPayHarbor}:Pro
    const balances=await Promise.all(codes.map(async(code:string)=>{const r=await db.rpc('money_movement_my_balance',{p_currency_code:code});return r.error?null:{currency_code:code,balance:Number(r.data??0)}}));
    setCashBalances(balances.filter(Boolean) as CashBalance[]);
   }else{setCashBalances([]);setError('Your settled cash accounts could not be loaded. '+accounts.error.message)}
-  if(!rateRows.error){const active=(rateRows.data??[]) as RateRow[];setRates(active);setCurrency(current=>active.some(item=>item.currency_code.trim()===current)?current:(active[0]?.currency_code.trim()??'USD'))}
+  if(!rateRows.error){const active=(rateRows.data??[]) as RateRow[];setRates(active);if(!pendingExchange)setCurrency(current=>active.some(item=>item.currency_code.trim()===current)?current:(active[0]?.currency_code.trim()??'USD'))}
   else{setRates([]);setError(current=>current||'Exchange rates could not be loaded.')}
   if(gifts.error)setError(current=>current||'Creator gift activity is temporarily unavailable.');else setGiftActivity((gifts.data??[]) as GiftRow[]);
   if(history.error)setError(current=>current||'Wallet history is temporarily unavailable.');else setTransactions((history.data??[]) as TransactionRow[]);
   setLoading(false);
- },[session.user.id]);
+ },[session.user.id,pendingExchange]);
  useEffect(()=>{void load()},[load]);
  const rate=rates.find(item=>item.currency_code.trim()===currency);
  const availableCash=cashBalances.find(item=>item.currency_code===currency)?.balance??0;
@@ -50,13 +50,13 @@ export default function TikoraWalletCenter({session,onClose,onOpenPayHarbor}:Pro
  const giftCoins=useMemo(()=>giftActivity.reduce((sum,item)=>sum+Number(item.gross_gift_coins||0),0),[giftActivity]);
  const waitingGiftCoins=giftActivity.filter(item=>!['settled','reversed'].includes(item.settlement_status)).reduce((sum,item)=>sum+Number(item.gross_gift_coins||0),0);
  async function exchange(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!supabase||!rate)return;
-  if(!Number.isFinite(numericAmount)||numericAmount<Number(rate.minimum_amount)||numericAmount>Number(rate.maximum_amount)||Math.round(numericAmount*100)/100!==numericAmount||numericAmount>availableCash||previewCoins<=0){setError('Enter an amount within the active limits and your available settled cash balance.');return}
+  event.preventDefault();if(!supabase)return;
   let request=pendingExchange;
+  if(!request&&(!rate||!Number.isFinite(numericAmount)||numericAmount<Number(rate.minimum_amount)||numericAmount>Number(rate.maximum_amount)||Math.round(numericAmount*100)/100!==numericAmount||numericAmount>availableCash||previewCoins<=0)){setError('Enter an amount within the active limits and your available settled cash balance.');return}
   if(request&&(request.amount!==numericAmount||request.currency!==currency)){setError('A previous exchange may still be processing. Retry the same amount and currency to reconcile it before changing your request.');return}
   if(!request){request={id:crypto.randomUUID(),amount:numericAmount,currency};setPendingExchange(request);try{window.localStorage.setItem(pendingExchangeStorageKey,JSON.stringify(request))}catch{}}
   setExchanging(true);setError('');setNotice('');
-  const {data,error:exchangeError}=await (supabase as any).rpc('wallet_exchange_cash_for_coins',{p_amount:numericAmount,p_currency_code:currency,p_request_id:request.id});
+  const {data,error:exchangeError}=await (supabase as any).rpc('wallet_exchange_cash_for_coins',{p_amount:request.amount,p_currency_code:request.currency,p_request_id:request.id});
   if(exchangeError||!data){
    // A database error rolls the transaction back; retain the key on an uncertain transport result.
    if(exchangeError?.code){setPendingExchange(null);try{window.localStorage.removeItem(pendingExchangeStorageKey)}catch{}}
@@ -79,11 +79,11 @@ export default function TikoraWalletCenter({session,onClose,onOpenPayHarbor}:Pro
   </div>
   <div className="tikora-wallet-main-grid">
    <article className="tikora-wallet-panel"><div className="tikora-wallet-panel-heading"><div><h2>Exchange settled cash for coins</h2><p>One-way exchange using an owner-approved rate. The exchange debits settled cash and credits purchased coins atomically.</p></div><span className="tikora-wallet-badge">Cash → Coins</span></div>
-    {!rates.length?<div className="tikora-wallet-empty"><strong>Exchange is not available yet</strong><p>Tikora has not enabled an exchange rate for your account currencies. No rate or coin value is assumed.</p></div>:<form className="tikora-wallet-exchange-form" onSubmit={exchange}>
-     <label>Currency<select value={currency} disabled={Boolean(pendingExchange)||exchanging} onChange={event=>{setCurrency(event.target.value);setAmount('')}}>{rates.map(item=><option key={item.currency_code} value={item.currency_code.trim()}>{item.currency_code.trim()}</option>)}</select></label>
-     <label>Cash amount<input type="number" min={rate?.minimum_amount??0.01} max={rate?.maximum_amount??0} step="0.01" value={amount} disabled={Boolean(pendingExchange)||exchanging} onChange={event=>setAmount(event.target.value)} placeholder="0.00"/></label>
+    {!rates.length&&!pendingExchange?<div className="tikora-wallet-empty"><strong>Exchange is not available yet</strong><p>Tikora has not enabled an exchange rate for your account currencies. No rate or coin value is assumed.</p></div>:<form className="tikora-wallet-exchange-form" onSubmit={exchange}>
+     <label>Currency<select value={currency} disabled={Boolean(pendingExchange)||exchanging} disabled={Boolean(pendingExchange)||exchanging} onChange={event=>{setCurrency(event.target.value);setAmount('')}}>{rates.map(item=><option key={item.currency_code} value={item.currency_code.trim()}>{item.currency_code.trim()}</option>)}</select></label>
+     <label>Cash amount<input type="number" min={rate?.minimum_amount??0.01} max={rate?.maximum_amount??0} step="0.01" value={amount} disabled={Boolean(pendingExchange)||exchanging} disabled={Boolean(pendingExchange)||exchanging} onChange={event=>setAmount(event.target.value)} placeholder="0.00"/></label>
      <div className="tikora-wallet-rate"><span>Exchange rate</span><strong>{rate?Number(rate.coins_per_unit).toLocaleString(undefined,{maximumFractionDigits:6})+' coins per '+currency:'Unavailable'}</strong><span>Estimated coins</span><strong>{previewCoins.toLocaleString()}</strong><span>Available settled cash</span><strong>{money(availableCash,currency)}</strong>{rate&&<small>Minimum {money(Number(rate.minimum_amount),currency)} · Maximum {money(Number(rate.maximum_amount),currency)}</small>}</div>
-     <button type="submit" className="tikora-wallet-primary" disabled={exchanging||loading||!rate||!amount||numericAmount>availableCash||previewCoins<=0}>{exchanging?'Exchanging…':pendingExchange?'Retry exchange':'Exchange cash for coins'}</button>
+     <button type="submit" className="tikora-wallet-primary" disabled={exchanging||loading||(!pendingExchange&&(!rate||!amount||numericAmount>availableCash||previewCoins<=0))}>{exchanging?'Exchanging…':pendingExchange?'Retry exchange':'Exchange cash for coins'}</button>
     </form>}
     {pendingExchange&&<p className="tikora-wallet-feedback" role="status">An exchange request is awaiting confirmation. Retry the same amount and currency to reconcile it safely.</p>}
     <p className="tikora-wallet-footnote">This conversion cannot be reversed into cash. Review the rate before confirming. No purchased or promotional coins are used as withdrawal funds.</p>
