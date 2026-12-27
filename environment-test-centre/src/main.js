@@ -137,7 +137,7 @@ function render() {
     if(error){msg.textContent=error.message;msg.className='message bad';b.disabled=false;return}
     state.session=data.session; render(); 
   })
-  document.querySelector('#signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();state.session=null;state.provider=null;state.system=null;render()})
+  document.querySelector('#signout')?.addEventListener('click',async()=>{await supabase.auth.signOut({ scope: 'local' });state.session=null;state.provider=null;state.system=null;render()})
   document.querySelector('#run')?.addEventListener('click',runTests)
   document.querySelector('#recovery-inspect')?.addEventListener('click',inspectRecovery)
   document.querySelector('#recovery-all')?.addEventListener('click',repairAllEligible)
