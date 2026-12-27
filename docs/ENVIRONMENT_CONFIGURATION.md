@@ -55,6 +55,7 @@ This inventory was read from the connected Render workspace during the 2026-12-2
 - Current GitHub Actions workflow also expects `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as repository secrets before it provisions Supabase Edge Function secrets.
 
 ### PayPal (Commerce only)
+PayPal API hosts are pinned in server code to the official sandbox (`https://api-m.sandbox.paypal.com`) or live (`https://api-m.paypal.com`) endpoint selected by the environment. Do not define `PAYPAL_SANDBOX_API_BASE` or `PAYPAL_LIVE_API_BASE`; endpoint overrides are intentionally unsupported.
 The shared server module pins sandbox traffic to `https://api-m.sandbox.paypal.com` and live traffic to `https://api-m.paypal.com`. Do not configure endpoint override variables; keeping provider hosts fixed avoids sending credentials to an untrusted endpoint.
 - Sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_WEBHOOK_ID`
 - Live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_WEBHOOK_ID`
