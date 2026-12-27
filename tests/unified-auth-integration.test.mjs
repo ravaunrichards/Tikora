@@ -102,3 +102,19 @@ test('session transfer never revokes the refresh token copied into the persisten
   assert.doesNotMatch(auth, /pending\.client\.auth\.signOut/);
   assert.doesNotMatch(auth, /legacyClient\.auth\.signOut\(\{ scope: 'local' \}\)/);
 });
+
+
+test('legacy and recovery session migrations clear only the old local token copy', async () => {
+  const auth = await read('../src/lib/supabase.ts');
+
+  assert.equal(
+    (auth.match(/await legacyClient\.auth\.stopAutoRefresh\(\)\s*clearLocalAuthStorage\(legacyStorageKey\)/g) || []).length,
+    2,
+    'legacy startup migration and password recovery must both stop the old refresh loop and clear only local storage',
+  );
+  assert.doesNotMatch(
+    auth,
+    /legacyClient\.auth\.signOut\(/,
+    'transferring an existing refresh token must never invoke remote sign-out',
+  );
+});
