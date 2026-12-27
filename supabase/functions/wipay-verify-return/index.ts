@@ -34,18 +34,21 @@ Deno.serve(async (request: Request) => {
     .eq('id', orderId).eq('user_id', auth.user.id).eq('provider', 'wipay').maybeSingle();
   if (orderError || !order) return json({ error: 'This card payment does not belong to your account.' }, 404);
   const environment = order.payment_environment === 'sandbox' ? 'sandbox' : 'live';
-  if (order.provider_order_id !== transactionId) return json({ error: 'Payment response does not match this Tikora order.' }, 409);
+  if (order.provider_order_id !== transactionId || String(body.order_id ?? '') !== order.id) return json({ error: 'Payment response does not match this Tikora order.' }, 409);
   if (status !== 'success') {
     if (order.status === 'created') await admin.from('wallet_topup_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
     return json({ error: 'WiPay reports that this card payment was not successful.' }, 402);
   }
   const apiKey = environment === 'sandbox' ? '123' : Deno.env.get('WIPAY_LIVE_API_KEY') ?? '';
   if (!apiKey) return json({ error: 'WiPay payment verification is not configured.' }, 503);
-  const amount = Number(total);
-  if (!Number.isFinite(amount) || Math.abs(amount - Number(order.amount)) > 0.000001 || String(body.currency ?? '').toUpperCase() !== order.currency_code) {
-    return json({ error: 'The payment amount or currency does not match this Tikora order.' }, 409);
+  const customerTotal = Number(total);
+  if (!Number.isFinite(customerTotal) || customerTotal <= 0 || String(body.currency ?? '').toUpperCase() !== order.currency_code) {
+    return json({ error: 'The payment response amount or currency is invalid.' }, 409);
   }
-  const expectedHash = String(md5(transactionId + total + apiKey)).toLowerCase();
+  // WiPay signs the ORIGINAL amount sent in the request (two decimals), not
+  // the customer-facing total returned after checkout fees.
+  const originalTotal = Number(order.amount).toFixed(2);
+  const expectedHash = String(md5(transactionId + originalTotal + apiKey)).toLowerCase();
   const enc = new TextEncoder();
   const a = enc.encode(expectedHash), b = enc.encode(hash);
   let diff = a.length ^ b.length;
