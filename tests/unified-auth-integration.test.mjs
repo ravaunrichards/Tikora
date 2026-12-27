@@ -143,3 +143,14 @@ test('successful account changes do not remount the TIKORA root and reset naviga
   assert.match(root, /window\.addEventListener\('tikora:account-changed', handleAccountChange\)/);
   assert.match(root, /return <App \/>/);
 });
+
+
+test('Tikora Network refresh reloads workspace and selected gateway registry data', async () => {
+  const feature = await read('../src/TikoraNetworkFeature.tsx');
+  assert.match(feature, /const refreshNetworkData = async \(\) =>/);
+  assert.match(feature, /requestTikoraNetworkApi\(session, '\/v1\/workspaces'\)/);
+  assert.match(feature, /'\/v1\/workspaces\/\' \+ nextWorkspaceId \+ '\/gateways'/);
+  assert.match(feature, /disabled=\{refreshing \|\| workspaceLoading \|\| gatewayInventoryLoading\}/);
+  assert.match(feature, /Workspace and gateway registry refreshed/);
+  assert.doesNotMatch(feature, /Dashboard refreshed\. Live network telemetry requires a paired gateway agent/);
+});

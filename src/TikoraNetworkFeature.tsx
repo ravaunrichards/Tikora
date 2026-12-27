@@ -77,6 +77,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [networkWorkspaces, setNetworkWorkspaces] = useState<NetworkWorkspace[]>([])
   const [workspaceName, setWorkspaceName] = useState('')
   const [workspaceLoading, setWorkspaceLoading] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [workspaceSaving, setWorkspaceSaving] = useState(false)
   const [workspaceError, setWorkspaceError] = useState('')
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
@@ -209,6 +210,33 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
   }, [session?.access_token, session?.expires_at, session?.user.id])
+  const refreshNetworkData = async () => {
+    if (!session?.access_token || refreshing) return
+    setRefreshing(true)
+    try {
+      const payload = await requestTikoraNetworkApi(session, '/v1/workspaces')
+      const rows = Array.isArray(payload?.workspaces) ? payload.workspaces as NetworkWorkspace[] : []
+      setNetworkWorkspaces(rows)
+      const nextWorkspaceId = selectedWorkspaceId && rows.some(item => item.id === selectedWorkspaceId)
+        ? selectedWorkspaceId
+        : rows[0]?.id ?? null
+      setSelectedWorkspaceId(nextWorkspaceId)
+      setWorkspaceError('')
+      if (nextWorkspaceId) {
+        const gatewayPayload = await requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/gateways')
+        setWorkspaceGateways(Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways as NetworkGateway[] : [])
+      } else {
+        setWorkspaceGateways([])
+      }
+      showNotice('Workspace and gateway registry refreshed. Live network telemetry still requires a paired gateway.')
+    } catch {
+      setWorkspaceError('Workspace or gateway inventory could not be refreshed.')
+      showNotice('Unable to refresh Network workspace data. Try again shortly.')
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   const openStandalone = () => {
     if (!session?.access_token) {
       showNotice('Sign in to TIKORA to securely share your existing session with the standalone portal.')
@@ -229,7 +257,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       <div className="tn-sidebar-bottom"><span className="tn-live-dot" /> TIKORA account connected<small>{session?.user.email || 'Authenticated session'}</small></div>
     </aside>
     <main className="tn-main">
-      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session · API {networkApiStatus} · {standaloneStatus}</span><button type="button" className="tn-button tn-standalone-button" onClick={openStandalone}>Open standalone</button><button type="button" className="tn-button tn-refresh-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
+      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session · API {networkApiStatus} · {standaloneStatus}</span><button type="button" className="tn-button tn-standalone-button" onClick={openStandalone}>Open standalone</button><button type="button" className="tn-button tn-refresh-button" disabled={refreshing || workspaceLoading || gatewayInventoryLoading} onClick={() => void refreshNetworkData()}>{refreshing ? 'Refreshing…' : '↻ Refresh'}</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
       <div className="tn-content">
         {notice && <div className="tn-notice" role="status">{notice}</div>}
         {page === 'overview' && <>
