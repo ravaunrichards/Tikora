@@ -191,6 +191,12 @@ begin
     raise exception 'PayPal payout capability is not activated';
   end if;
 
+  if not exists(select 1 from public.payment_provider_activation
+    where provider_id='paypal' and credentials_configured
+      and activation_status='verified' and last_test_status='passed' and verified_at is not null) then
+    raise exception 'PayPal provider credentials are not verified';
+  end if;
+
   if not exists(select 1 from public.money_movement_destinations
     where id=p_destination_id and user_id=p_user_id and provider_id='paypal'
       and provider_recipient_ref=p_recipient_hash and status in ('pending_verification','verified')) then
@@ -266,6 +272,7 @@ declare
   v_customer_account uuid;
   v_clearing_account uuid;
   v_journal_id uuid;
+  v_hold_balance numeric(18,2);
 begin
   if auth.role() <> 'service_role' then raise exception 'Service role required' using errcode = '42501'; end if;
   if p_transfer_id is null or p_success is null or char_length(coalesce(p_provider_status,'')) > 120 then
@@ -285,8 +292,12 @@ begin
   if v_hold_account is null or v_customer_account is null or v_clearing_account is null then
     raise exception 'Payout ledger accounts are missing';
   end if;
-  if public.money_movement_account_balance(v_transfer.sender_user_id,v_transfer.currency_code) < 0 then
-    raise exception 'Customer cash ledger is inconsistent';
+  select coalesce(sum(case e.entry_side when 'credit' then e.amount else -e.amount end),0)::numeric(18,2)
+    into v_hold_balance
+  from public.money_movement_ledger_entries e
+  where e.account_id = v_hold_account;
+  if v_hold_balance < v_transfer.amount then
+    raise exception 'Payout hold balance is insufficient for finalization';
   end if;
 
   insert into public.money_movement_journals(transfer_id,currency_code,memo)
