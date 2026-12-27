@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('embedded feature routes require the central TIKORA sign-in', async () => {
+  const app = await read('../src/App.tsx');
+
+  assert.match(
+    app,
+    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge'\]\)/,
+  );
+  assert.match(
+    app,
+    /if \(!authReady \|\| demoMode \|\| session \|\| !sessionRequiredScreens\.has\(screen\)\) return[\s\S]*?openAuth\('Sign in'\)/,
+  );
+  assert.match(app, /function renderFeatureSignInRequired\(featureName: string\)/);
+  assert.match(app, /Sign in once to continue/);
+  assert.match(app, /onClick=\{\(\) => openAuth\('Sign in'\)\}/);
+  assert.match(app, /\{authOpen && <div className="modal-backdrop auth-backdrop"/);
+
+  for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge']) {
+    assert.ok(
+      app.includes(`renderFeatureSignInRequired('${feature}')`),
+      `${feature} must use the shared sign-in gate while signed out`,
+    );
+  }
+});
+
+test('GameWave embedded mode receives the active TIKORA session', async () => {
+  const feature = await read('../src/TikoraGameWaveFeature.tsx');
+
+  assert.match(feature, /GAMEWAVE_ORIGIN \+ '\/\?embedded=1'/);
+  assert.match(feature, /accessToken,\s*supabaseUrl,\s*publishableKey/);
+  assert.match(feature, /type: 'TIKORA_PROFILE_SYNC_V1'/);
+  assert.match(feature, /frameRef\.current\.contentWindow\.postMessage/);
+  assert.match(feature, /event\.origin !== GAMEWAVE_ORIGIN/);
+  assert.match(feature, /event\.source !== frameRef\.current\?\.contentWindow/);
+});
+
+test('Academy embedded mode inherits the TIKORA host session', async () => {
+  const feature = await read('../src/TikoraAcademyFeature.tsx');
+  const academyAuth = await read('../public/academy/academy-auth.js');
+
+  assert.match(feature, /const ACADEMY_URL = '\/academy\/'/);
+  assert.match(feature, /type: 'TIKORA_ACADEMY_SESSION'/);
+  assert.match(feature, /accessToken: active\.access_token/);
+  assert.match(feature, /supabaseUrl: import\.meta\.env\.VITE_SUPABASE_URL/);
+  assert.match(academyAuth, /if \(bridge\.isEmbedded\(\)\)/);
+  assert.match(academyAuth, /window\.handleSignIn = hostSignInOnly/);
+  assert.match(academyAuth, /window\.handleSignUp = hostSignInOnly/);
+});
+
+test('MeetWave and Recharge use the central TIKORA authenticated app context', async () => {
+  const meetWave = await read('../src/MeetWave.tsx');
+  const app = await read('../src/App.tsx');
+
+  assert.match(meetWave, /import \{ supabase \} from '\.\/lib\/supabase'/);
+  assert.doesNotMatch(meetWave, /signInWithPassword|auth\.signUp/);
+  assert.match(app, /<MeetWave onClose=/);
+  assert.match(app, /<WalletTopUp[\s\S]*?session=\{session\}/);
+  assert.match(app, /onAuthRequired=\{\(\) => openAuth\('Sign in'\)\}/);
+});
+
+test('TIKORA retains one central sign-in and account-creation modal', async () => {
+  const app = await read('../src/App.tsx');
+  const auth = await read('../src/lib/supabase.ts');
+
+  assert.match(app, /const \[authMode, setAuthMode\] = useState<'Sign in' \| 'Create account'>/);
+  assert.match(app, /function openAuth\(mode: 'Sign in' \| 'Create account'/);
+  assert.match(app, /Authentication uses Supabase Auth/);
+  assert.match(auth, /export async function signInToTikoraAccount/);
+  assert.match(auth, /export async function signUpTikoraAccount/);
+  assert.match(auth, /persistSession: true/);
+});
