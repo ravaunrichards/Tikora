@@ -26,6 +26,13 @@ alter table public.money_movement_payout_authorizations force row level security
 revoke all on public.money_movement_payout_authorizations from public, anon, authenticated;
 grant all on public.money_movement_payout_authorizations to service_role;
 
+-- Direct table privileges remain revoked. This policy permits only the owner-authorized
+-- SECURITY DEFINER RPC to insert a payout approval while FORCE RLS remains enabled.
+drop policy if exists "owner can create payout authorizations" on public.money_movement_payout_authorizations;
+create policy "owner can create payout authorizations"
+  on public.money_movement_payout_authorizations for insert to public
+  with check (public.tikora_admin_portal_is_owner());
+
 alter table public.money_movement_transfers
   add column if not exists payout_authorization_id uuid
   references public.money_movement_payout_authorizations(id) on delete restrict;
