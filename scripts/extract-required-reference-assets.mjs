@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const manifest = JSON.parse(await readFile(join(root, 'public/reference-manifest.json'), 'utf8'))
 const outputRoot = join(root, 'public', 'assets', 'reference-selected')
+// Pin the immutable CDN fallback to the verified current reference-repository commit.
+// Update this only when the canonical reference repository advances.
+const REFERENCE_ASSET_COMMIT = 'fd96f4381e1967116d5646609146163b711cb28a'
 
 const selections = [
   {
@@ -35,6 +38,7 @@ for (const item of selections) {
   const encodedPath = item.source.split('/').map(encodeURIComponent).join('/')
   const urls = [
     asset.rawUrl,
+    'https://rawcdn.githack.com/ravaunrichards/Tikora-UI-UX-References/' + REFERENCE_ASSET_COMMIT + '/references/' + encodedPath,
     'https://cdn.jsdelivr.net/gh/ravaunrichards/Tikora-UI-UX-References@main/references/' + encodedPath,
   ]
   let response
@@ -53,7 +57,7 @@ for (const item of selections) {
       }
       if (response.ok) break
       lastStatus = response.status
-      const retryable = response.status === 429 || response.status >= 500
+      const retryable = response.status === 403 || response.status === 429 || response.status >= 500
       if (!retryable || attempt === 2) break
       const retryAfter = Number(response.headers.get('retry-after'))
       const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
