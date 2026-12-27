@@ -995,6 +995,21 @@ function App() {
     } catch { /* Keep the default route when session storage is unavailable. */ }
     return 'home'
   })
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const previousOverflow = document.body.style.overflow
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavOpen(false)
+    }
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [mobileNavOpen])
 
   useEffect(() => { applyTikoraSavedAppearance() }, [])
 
@@ -8276,9 +8291,18 @@ function App() {
 
 
   return (
-    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' || screen === 'recharge' || screen === 'network' || screen === 'themes' || screen === 'money-movement' || screen === 'wallet' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : screen === 'wallet' ? ' tikora-feature-fullscreen-wallet' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}`}>
-      <aside className="sidebar">
+    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' || screen === 'recharge' || screen === 'network' || screen === 'themes' || screen === 'money-movement' || screen === 'wallet' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : screen === 'wallet' ? ' tikora-feature-fullscreen-wallet' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="mobile-nav-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <aside id="tikora-primary-sidebar" className="sidebar" aria-label="TIKORA navigation">
         <Brand />
+        <button type="button" className="mobile-sidebar-close" aria-label="Close navigation menu" onClick={() => setMobileNavOpen(false)}>×</button>
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <div className="sidebar-nav-caption">QUICK ACCESS</div>
@@ -8288,7 +8312,7 @@ function App() {
                 type="button"
                 key={item.id}
                 className={'nav-item' + (screen === item.id ? ' active' : '')}
-                onClick={() => setScreen(item.id)}
+                onClick={() => { setMobileNavOpen(false); setScreen(item.id) }}
                 aria-current={screen === item.id ? 'page' : undefined}
               >
                 <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>
@@ -8301,7 +8325,7 @@ function App() {
             <button
               type="button"
               className={'nav-item admin-nav-item' + (screen === 'admin' ? ' active' : '')}
-              onClick={() => setScreen('admin')}
+              onClick={() => { setMobileNavOpen(false); setScreen('admin') }}
               aria-current={screen === 'admin' ? 'page' : undefined}
             >
               <span className="nav-icon"><TikoraIcon3D name="admin" size={25} /></span>
@@ -8316,6 +8340,7 @@ function App() {
                 activeScreen={screen}
                 variant="sidebar"
                 onSelect={(id) => {
+                  setMobileNavOpen(false)
                   if (id === 'profile') openOwnProfile()
                   else if (id === 'recharge') openRechargePage()
                   else setScreen(id as Screen)
@@ -8326,13 +8351,13 @@ function App() {
           <button
             type="button"
             className={'nav-item' + (screen === 'more' ? ' active' : '')}
-            onClick={() => setScreen('more')}
+            onClick={() => { setMobileNavOpen(false); setScreen('more') }}
             aria-current={screen === 'more' ? 'page' : undefined}
           >
             <span className="nav-icon"><TikoraIcon3D name="more" size={25} /></span>
             <span className="nav-label">All Features</span>
           </button>
-          <button type="button" className="nav-item wallet-recharge-nav" onClick={openRechargePage} aria-label="Recharge coins">
+          <button type="button" className="nav-item wallet-recharge-nav" onClick={() => { setMobileNavOpen(false); openRechargePage() }} aria-label="Recharge coins">
             <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span>
             <span className="nav-label">Recharge coins</span>
           </button>
@@ -8340,12 +8365,20 @@ function App() {
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
           <div><strong>{profileDisplayName || session?.user.user_metadata?.display_name || session?.user.user_metadata?.full_name || 'Tikora user'}</strong><span>{session?.user.email ?? '@' + profileUsername}</span></div>
-          <button className="icon-button ghost-button" aria-label="Account options" onClick={openOwnProfile}><TikoraIcon3D name="more" size={19} /></button>
+          <button className="icon-button ghost-button" aria-label="Account options" onClick={() => { setMobileNavOpen(false); openOwnProfile() }}><TikoraIcon3D name="more" size={19} /></button>
         </div>
       </aside>
 
       <div className="app-main">
         <header className="topbar">
+          <button
+            type="button"
+            className="mobile-menu-toggle icon-button"
+            aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileNavOpen}
+            aria-controls="tikora-primary-sidebar"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          ><span aria-hidden="true">☰</span></button>
           <div className="mobile-brand"><Brand /></div>
           <button type="button" className="topbar-search" aria-label="Search Tikora and explore creators" onClick={() => setScreen('discover')}><TikoraIcon3D name="search" size={20} /><span>Search Tikora</span><kbd>⌘ K</kbd></button>
           <div className="topbar-actions">
@@ -8492,11 +8525,8 @@ function App() {
         <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="inbox" size={23} /></span><small>Messages</small>
         </button>
-        <button className={screen === 'profile' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={openOwnProfile} aria-current={screen === 'profile' ? 'page' : undefined}>
-          <span className="mobile-nav-icon"><TikoraIcon3D name="profile" size={23} /></span><small>Profile</small>
-        </button>
         <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'calendar' || screen === 'connections' || screen === 'modes-routines' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'calendar' || screen === 'connections' || screen === 'modes-routines' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
-          <small>More</small>
+          <span className="mobile-nav-icon"><TikoraIcon3D name="more" size={23} /></span><small>More</small>
         </button>
       </nav>
 
