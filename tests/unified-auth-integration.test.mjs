@@ -89,3 +89,16 @@ test('TIKORA retains one central sign-in and account-creation modal', async () =
   assert.match(auth, /export async function signUpTikoraAccount/);
   assert.match(auth, /persistSession: true/);
 });
+
+
+test('session transfer never revokes the refresh token copied into the persistent TIKORA account client', async () => {
+  const auth = await read('../src/lib/supabase.ts');
+
+  assert.match(auth, /const legacyStorageKey = `sb-\$\{projectRef\}-auth-token`/);
+  assert.match(auth, /autoRefreshToken: false/);
+  assert.match(auth, /function clearLocalAuthStorage\(storageKey: string\)/);
+  assert.match(auth, /clearLocalAuthStorage\(pending\.storageKey\)/);
+  assert.match(auth, /clearLocalAuthStorage\(legacyStorageKey\)/);
+  assert.doesNotMatch(auth, /pending\.client\.auth\.signOut/);
+  assert.doesNotMatch(auth, /legacyClient\.auth\.signOut\(\{ scope: 'local' \}\)/);
+});
