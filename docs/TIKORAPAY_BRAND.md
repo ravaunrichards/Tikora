@@ -1,17 +1,17 @@
-# TikoraPay — Official Financial Brand
+# PayHarbor — Official Financial Brand
 
 **Parent platform:** TIKORA  
-**Product name:** TikoraPay  
-**Navigation label:** TikoraPay  
+**Product name:** PayHarbor  
+**Navigation label:** PayHarbor  
 **Product category:** Money & Transfers  
 **Tagline:** Your Money. Your Harbor.  
-**Proposed primary domain:** https://tikorapay.com  
+**Proposed primary domain:** https://payharbor.com  
 **Domain status:** Registry and registrar availability checked 2026-12-27; shown available at check time, not registered. Recheck before purchase.  
 **Trademark status:** Not cleared. Complete professional trademark clearance in Jamaica and each intended market before public launch.
 
 ## Brand purpose
 
-TikoraPay is the TIKORA-branded financial experience for supported money movement, payment and transfer capabilities. It is a feature within TIKORA, not a separate user identity, wallet database, payment ledger, or independently authenticated platform.
+PayHarbor is the TIKORA-branded financial experience for supported money movement, payment and transfer capabilities. It is a feature within TIKORA, not a separate user identity, wallet database, payment ledger, or independently authenticated platform.
 
 ## Preservation requirements
 
@@ -26,9 +26,9 @@ Branding work must not rebuild, replace, disable, or silently alter existing fun
 
 ## Product language
 
-Use **TikoraPay** as the brand name. Use **Money & Transfers** as the functional category. Use **Your Money. Your Harbor.** as the tagline.
+Use **PayHarbor** as the brand name. Use **Money & Transfers** as the functional category. Use **Your Money. Your Harbor.** as the tagline.
 
-Do not describe TikoraPay as a bank, insured deposit account, licensed money transmitter, or universally available payment service unless the applicable approvals and product capabilities have been verified.
+Do not describe PayHarbor as a bank, insured deposit account, licensed money transmitter, or universally available payment service unless the applicable approvals and product capabilities have been verified.
 
 ## Scope of this branding change
 
