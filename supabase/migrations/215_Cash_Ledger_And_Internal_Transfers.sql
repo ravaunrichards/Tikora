@@ -87,11 +87,11 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 begin
   raise exception 'Money movement journal headers are immutable';
 end;
-$;
+$function$;
 
 drop trigger if exists money_movement_journal_immutable on public.money_movement_journals;
 create trigger money_movement_journal_immutable
@@ -103,11 +103,11 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 begin
   raise exception 'Money movement ledger entries are immutable';
 end;
-$;
+$function$;
 
 drop trigger if exists money_movement_ledger_immutable on public.money_movement_ledger_entries;
 create trigger money_movement_ledger_immutable
