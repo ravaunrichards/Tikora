@@ -163,6 +163,9 @@ export function createNetworkApiHandler({
         path: "tikora_network_workspaces?select=id,name,created_at&order=created_at.asc",
       });
       if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
         return json(503, { error: "network_workspace_list_unavailable" }, origin, allowedOrigins);
       }
       return json(200, { workspaces: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
@@ -206,6 +209,9 @@ export function createNetworkApiHandler({
         body: { p_name: name },
       });
       if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
         if (result.status === 409) {
           return json(409, { error: "workspace_name_conflict" }, origin, allowedOrigins);
         }
@@ -237,6 +243,9 @@ export function createNetworkApiHandler({
         path: "tikora_network_gateways?select=id,name,status,operating_system,agent_version,capabilities,paired_at,last_seen_at,created_at&workspace_id=eq." + workspaceId + "&order=created_at.desc",
       });
       if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
         return json(503, { error: "network_gateway_list_unavailable" }, origin, allowedOrigins);
       }
       return json(200, { gateways: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
@@ -256,6 +265,9 @@ export function createNetworkApiHandler({
         path: "tikora_network_devices?select=id,gateway_id,name,hostname,mac_address,ipv4,ipv6,connection_type,is_online,first_seen_at,last_seen_at&workspace_id=eq." + workspaceId + "&order=last_seen_at.desc.nullslast",
       });
       if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
         return json(503, { error: "network_device_list_unavailable" }, origin, allowedOrigins);
       }
       return json(200, { devices: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);

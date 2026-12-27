@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(27);
 select ok(to_regclass('public.tikora_network_workspaces') is not null, 'Network workspaces table exists');
 select ok(to_regclass('public.tikora_network_workspace_members') is not null, 'Network workspace membership table exists');
 select ok(to_regclass('public.tikora_network_gateways') is not null, 'Network gateway registry exists');
@@ -51,6 +51,22 @@ select ok(
   and not has_table_privilege('authenticated', 'public.tikora_network_telemetry', 'INSERT')
   and not has_table_privilege('authenticated', 'public.tikora_network_config_jobs', 'INSERT'),
   'Browser clients cannot write gateway, device, telemetry or configuration-job records'
+);
+select ok(
+  (select c.confdeltype = 'c'
+   from pg_constraint c
+   join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+   where c.conrelid = 'public.tikora_network_workspaces'::regclass
+     and c.contype = 'f' and a.attname = 'created_by'),
+  'Deleting the workspace owner cleans up their private Network workspace'
+);
+select ok(
+  (select c.confdeltype = 'n'
+   from pg_constraint c
+   join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+   where c.conrelid = 'public.tikora_network_config_jobs'::regclass
+     and c.contype = 'f' and a.attname = 'requested_by'),
+  'Deleting a requester preserves the configuration job and nulls its actor reference'
 );
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,

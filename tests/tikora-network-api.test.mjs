@@ -120,3 +120,23 @@ test("duplicate workspace name is reported as a conflict without exposing databa
   assert.equal(result.status,409);
   assert.deepEqual(await result.json(),{error:"workspace_name_conflict"});
 });
+
+test("reads the platform publishable key map when a direct key is not injected", async () => {
+  const calls=[];
+  const keyMapEnv = new Map([
+    ["SUPABASE_URL", "https://wqakxkumflxptmhwktoz.supabase.co"],
+    ["SUPABASE_PUBLISHABLE_KEYS", JSON.stringify({default:"sb_publishable_from_map"})],
+  ]);
+  const handler=createNetworkApiHandler({env:keyMapEnv,fetchImpl:fakeFetch(calls)});
+  const result=await handler(request("/v1/workspaces"));
+  assert.equal(result.status,200);
+  assert.equal(calls.find(c=>c.url.includes("/rest/v1/tikora_network_workspaces"))?.headers.apikey,
+    "sb_publishable_from_map");
+});
+
+test("returns an expired-session response when PostgREST rejects the caller JWT", async () => {
+  const handler=createNetworkApiHandler({env,fetchImpl:fakeFetch([], {restStatus:401})});
+  const result=await handler(request("/v1/workspaces"));
+  assert.equal(result.status,401);
+  assert.deepEqual(await result.json(),{error:"invalid_or_expired_session"});
+});

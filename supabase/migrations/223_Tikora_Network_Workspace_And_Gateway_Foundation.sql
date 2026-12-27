@@ -6,7 +6,7 @@ grant usage on schema private to authenticated, service_role;
 create table public.tikora_network_workspaces (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) between 3 and 80),
-  created_by uuid not null references public.profiles(id) on delete restrict,
+  created_by uuid not null references public.profiles(id) on delete cascade,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -101,7 +101,7 @@ create table public.tikora_network_config_jobs (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null,
   gateway_id uuid not null,
-  requested_by uuid not null references public.profiles(id) on delete restrict,
+  requested_by uuid references public.profiles(id) on delete set null,
   operation_key text not null check (operation_key ~ '^[a-z][a-z0-9_.-]{1,79}$'),
   idempotency_key text not null check (char_length(btrim(idempotency_key)) between 12 and 180),
   request_payload jsonb not null check (jsonb_typeof(request_payload) = 'object'),
