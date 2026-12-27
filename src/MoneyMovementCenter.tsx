@@ -205,7 +205,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   return (
     <section className="money-movement-page">
       <header className="money-movement-header">
-        <div className="money-movement-brand"><span className="money-movement-eyebrow">TIKORA FINANCIAL SERVICES</span><h1>TikoraPay</h1><p>Money, payments and transfers — managed through your TIKORA account.</p><p className="money-movement-tagline">Your Money. Your Harbor.</p><span className="money-movement-category">Money &amp; Transfers</span></div>
+        <div className="money-movement-brand"><span className="money-movement-eyebrow">TIKORA FINANCIAL SERVICES</span><h1>PayHarbor</h1><p>Money, payments and transfers — managed through your TIKORA account.</p><p className="money-movement-tagline">Your Money. Your Harbor.</p><span className="money-movement-category">Money &amp; Transfers</span></div>
         <button type="button" className="money-movement-close" onClick={onClose}>Back to Tikora</button>
       </header>
       <div className="money-movement-grid">
