@@ -79,9 +79,29 @@ The wallet displays the ten most recent top-up orders for the signed-in account,
 - Browser capture and webhook processing call the same database function. It locks the order, credits the wallet and inserts the `purchase` wallet transaction in one transaction. Repeated delivery with the same capture ID does not credit the wallet twice.
 - Authenticated users can read their own orders but cannot insert orders, edit payment status, change package pricing or call the credit RPC.
 
-## Not included
+## PayPal payouts (separate from checkout)
 
-This feature does not implement refunds, chargeback/dispute automation, creator revenue share, conversion of gift coins into cash, payouts, card vaulting or saved payment methods. Gross creator gift coins remain non-withdrawable. Define the platform's pricing, refunds, legal/compliance and support operations before enabling production packages.
+A separate `paypal-payout` Edge Function has been added for PayPal Payouts API submissions. It is not the checkout capture path and it does not convert Tikora virtual coins into cash.
+
+- The route requires an authenticated user, a verified money-movement compliance profile, a provider capability marked verified and passed, provider credentials marked verified and passed, and a one-use owner-approved payout authorization bound to the recipient HMAC, exact amount and currency.
+- The raw recipient email is sent to PayPal for the request but is not stored in Tikora. Tikora stores only a keyed HMAC-SHA-256 recipient reference, the provider payout batch ID and transfer lifecycle metadata. Set a unique 32+ character `TIKORA_PAYOUT_RECIPIENT_HASH_SECRET` in Supabase Edge Function secrets; do not reuse a PayPal credential.
+- The route is blocked unless `PAYPAL_LIVE_PAYOUTS_ENABLED=true` (or the admin-only sandbox flag) is explicitly configured in Supabase Edge Function secrets. Both flags must remain false until PayPal enables Payouts on the merchant account and the separate capability verification and sandbox test are complete.
+- Configure separate `PAYPAL_LIVE_PAYOUTS_WEBHOOK_ID` and `PAYPAL_SANDBOX_PAYOUTS_WEBHOOK_ID` secrets and register `/functions/v1/paypal-payout-webhook` with PayPal payout batch/item events. The webhook verifies signatures using the payout-specific webhook ID and reconciles transfer status.
+- A payout uses the merchant's PayPal balance. The owner authorization is an approval control, not proof of available funds; the owner must verify the source of funds and payable obligation before authorizing it. The endpoint does not draw from a user's Tikora coin balance.
+- PayPal account eligibility, country support, currency support, recipient validation, fees, holds and payout timing remain subject to PayPal's approval and response.
+
+Deploy after migration review:
+```bash
+supabase functions deploy paypal-payout
+supabase functions deploy paypal-payout-webhook
+supabase functions deploy admin-authorize-payout
+```
+
+The Admin Centre owner RPC `admin_portal_authorize_payout` creates a short-lived, one-use approval. The capability toggle RPC `admin_portal_set_provider_capability_enabled` refuses activation until both provider and capability evidence show verified credentials and a passed test.
+
+## Not yet implemented
+
+Tikora-to-Tikora cash P2P transfers, user cash balances, incoming bank/mobile-money receiving, creator revenue share, refunds/chargebacks automation, card vaulting and saved payment methods are not implemented by this change. Gross creator gift coins remain non-withdrawable. P2P and receiving require a regulated funding/settlement model and their own provider adapters; do not treat coin wallet transfers as cash transfers.
 
 ## Current production activation status
 
