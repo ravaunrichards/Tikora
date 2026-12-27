@@ -51,7 +51,10 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /createNetworkWorkspace/);
   assert.match(feature, /Network workspaces/);
   assert.match(feature, /workspaceGateways/);
-  assert.match(feature, /signed device-key proof and revocation handling/);
+  assert.match(feature, /Ed25519 proof/);
+  assert.match(feature, /TIKORA_NETWORK_CLOUD_SYNC=true/);
+  assert.match(feature, /Registered gateways/);
+  assert.doesNotMatch(feature, /Secure gateway enrollment is not enabled yet/);
   assert.ok(feature.includes("headers.set('authorization', 'Bearer ' + session.access_token)"));
   assert.ok(feature.includes("headers.set('apikey', publishableKey)"));
   assert.ok(feature.includes('payload?.user?.id !== session.user.id'));
