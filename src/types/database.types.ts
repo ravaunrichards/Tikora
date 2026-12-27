@@ -4408,6 +4408,12 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_payment_history_preferences: {
+        Row: { hide_payment_history: boolean; updated_at: string; updated_by: string | null; user_id: string }
+        Insert: { hide_payment_history?: boolean; updated_at?: string; updated_by?: string | null; user_id: string }
+        Update: { hide_payment_history?: boolean; updated_at?: string; updated_by?: string | null; user_id?: string }
+        Relationships: []
+      }
       wallet_topup_settings: {
         Row: {
           currency_code: string
@@ -4607,6 +4613,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_archive_recharge_history: {
+        Args: { p_archive_stale_created?: boolean; p_user_id?: string | null }
+        Returns: { archived_count: number; protected_active_count: number }[]
+      }
+      admin_list_recharge_history: {
+        Args: { p_include_archived?: boolean; p_limit?: number; p_user_id?: string | null }
+        Returns: {
+          archived_at: string | null
+          archive_reason: string | null
+          amount: number
+          coins: number
+          created_at: string
+          credited_at: string | null
+          currency_code: string
+          display_name: string | null
+          id: string
+          provider: string
+          provider_capture_id: string | null
+          provider_order_id: string | null
+          status: string
+          user_id: string
+          username: string | null
+        }[]
+      }
+      set_wallet_payment_history_visibility: {
+        Args: { p_hidden: boolean; p_user_id: string }
+        Returns: boolean
+      }
       admin_save_gift_asset: {
         Args: {
           p_id: string | null
