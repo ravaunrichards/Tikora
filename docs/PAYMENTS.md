@@ -48,6 +48,10 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
 
 5. Test the complete return, capture and webhook path with a sandbox buyer and merchant. Confirm the wallet increases once when both the browser capture and sandbox webhook arrive. Only then configure the live PayPal app.
 
+## Separate hosted card checkout (WiPay)
+
+The card option is a separate WiPay hosted checkout; it does not replace or route through PayPal wallet approval. The current WiPay Edge Functions accept `WIPAY_LIVE_ACCOUNT_NUMBER` (or the existing `WIPAY_MERCHANT_ID` alias) and `WIPAY_LIVE_API_KEY` (or `WIPAY_API_KEY`) as Supabase Edge Function secrets. WiPay Live remains blocked until those values are available to the Edge Functions, the provider is verified, and a successful test is recorded. Sandbox is restricted to Tikora administrators and uses the provider's sandbox endpoint. Keep the merchant disabled until verification passes; do not mark it verified manually.
+
 ## Configure coin packages
 
 Migration 021 deliberately inserts **no** packages and sets `active = false` by default. The connected production database now has seven active USD packages and custom pricing enabled from 100 to 100,000 coins; these values are current database configuration, not migration defaults.
