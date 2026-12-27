@@ -44,3 +44,12 @@
 .tn-telemetry-interface span{color:var(--tn-muted);text-align:right;font-variant-numeric:tabular-nums}
 .tn-telemetry-foot{margin:0;padding:0 16px 14px;color:var(--tn-muted);font-size:9px;line-height:1.6}
 @media(max-width:720px){.tn-telemetry-metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.tn-telemetry-interface{grid-template-columns:minmax(0,1fr) auto;gap:7px}.tn-telemetry-interface span:last-child{grid-column:2}.tn-telemetry-interface-head{align-items:flex-start;flex-direction:column}}
+
+.tn-gateway-item{align-items:flex-start}
+.tn-gateway-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.tn-gateway-revoke-confirm{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.tn-gateway-revoke-confirm small{flex-basis:100%;color:var(--tn-muted);font-size:9px;text-align:right}
+.tn-revoke-button{min-height:30px;padding:5px 10px;border-color:#875056;color:#ffc0c3}
+.tn-button.tn-danger{border-color:#b8505a;background:linear-gradient(135deg,#8f303c,#61202a);color:#fff}
+.tn-button.tn-danger:hover:not(:disabled){filter:brightness(1.12)}
+@media(max-width:720px){.tn-gateway-item{align-items:stretch;flex-direction:column}.tn-gateway-row-actions{justify-content:space-between;width:100%}.tn-gateway-revoke-confirm{justify-content:flex-start}.tn-gateway-revoke-confirm small{text-align:left}}

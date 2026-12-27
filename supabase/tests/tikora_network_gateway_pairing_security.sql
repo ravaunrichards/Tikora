@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(29);
 
 select ok(to_regclass('public.tikora_network_pairing_sessions') is not null,
   'One-time gateway pairing sessions table exists');
@@ -29,6 +29,11 @@ select ok(
   and not has_function_privilege('authenticated','public.tikora_network_claim_pairing_session(text,text,text,text)','EXECUTE')
   and not has_function_privilege('anon','public.tikora_network_claim_pairing_session(text,text,text,text)','EXECUTE'),
   'Only server credentials can claim a pairing code'
+);
+select ok(
+  has_function_privilege('authenticated','public.tikora_network_revoke_gateway(uuid,uuid,text)','EXECUTE')
+  and not has_function_privilege('anon','public.tikora_network_revoke_gateway(uuid,uuid,text)','EXECUTE'),
+  'Only authenticated users can call the gateway revocation RPC'
 );
 select ok(
   has_function_privilege('service_role','public.tikora_network_complete_pairing_session(uuid,text,text,text,text,text,jsonb)','EXECUTE')
@@ -164,6 +169,52 @@ select throws_ok(
   '23505',
   'Gateway request nonce has already been used',
   'Replayed gateway request nonces are rejected'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002', true);
+select throws_ok(
+  $q$select public.tikora_network_revoke_gateway(
+    (select workspace_id from pg_temp.network_pairing_test_context),
+    (select gateway_id from pg_temp.network_pairing_test_context),
+    'Unauthorized test'
+  )$q$,
+  '42501',
+  'You do not have permission to revoke gateways in this workspace',
+  'A non-member cannot revoke a gateway'
+);
+select set_config('request.jwt.claim.sub', '7e5f89b2-0d4a-4bc8-a118-3b4d0b330001', true);
+select is(
+  public.tikora_network_revoke_gateway(
+    (select workspace_id from pg_temp.network_pairing_test_context),
+    (select gateway_id from pg_temp.network_pairing_test_context),
+    'Security test cleanup'
+  ),
+  true,
+  'A workspace owner can revoke a paired gateway'
+);
+select is(
+  (select status from public.tikora_network_gateways
+   where id=(select gateway_id from pg_temp.network_pairing_test_context)),
+  'revoked',
+  'Gateway state changes to revoked'
+);
+select is(
+  public.tikora_network_revoke_gateway(
+    (select workspace_id from pg_temp.network_pairing_test_context),
+    (select gateway_id from pg_temp.network_pairing_test_context),
+    null
+  ),
+  false,
+  'Repeated gateway revocation is idempotent'
+);
+select is(
+  (select count(*)::integer from public.tikora_network_audit_events
+   where gateway_id=(select gateway_id from pg_temp.network_pairing_test_context)
+     and event_key='gateway.revoked'),
+  1,
+  'A single gateway revocation audit event is retained'
 );
 
 select * from finish();

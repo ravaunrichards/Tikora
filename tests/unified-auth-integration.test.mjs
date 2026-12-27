@@ -164,5 +164,11 @@ test('Tikora Network refresh reloads workspace and selected gateway registry dat
   assert.match(feature, /function NetworkTelemetryPanel/);
   assert.match(feature, /Latest host telemetry/);
   assert.match(feature, /not WAN speed or full LAN discovery/);
+  assert.match(feature, /\/membership/);
+  assert.match(feature, /workspaceRole === 'owner' \|\| workspaceRole === 'admin'/);
+  assert.match(feature, /gatewayToRevokeId/);
+  assert.match(feature, /Confirm revoke/);
+  assert.match(feature, /\/revoke/);
+  assert.match(feature, /gatewayRevokingId/);
   assert.doesNotMatch(feature, /Dashboard refreshed\. Live network telemetry requires a paired gateway agent/);
 });

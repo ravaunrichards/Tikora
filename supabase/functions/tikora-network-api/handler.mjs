@@ -311,6 +311,34 @@ export function createNetworkApiHandler({
       }, origin, allowedOrigins);
     }
 
+    const membershipMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/membership$/i);
+    if (membershipMatch && request.method === "GET") {
+      const workspaceId = membershipMatch[1];
+      if (!isUuid(workspaceId)) {
+        return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
+      }
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "tikora_network_workspace_members?select=role,status&workspace_id=eq." +
+          workspaceId + "&user_id=eq." + verifiedUser.id + "&limit=1",
+      });
+      if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
+        return json(503, { error: "network_workspace_membership_unavailable" }, origin, allowedOrigins);
+      }
+      const membership = Array.isArray(result.data) ? result.data[0] : null;
+      return json(200, {
+        membership: membership
+          ? { role: membership.role, status: membership.status }
+          : null,
+      }, origin, allowedOrigins);
+    }
+
     const gatewaysMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/gateways$/i);
     if (gatewaysMatch && request.method === "GET") {
       if (!isUuid(gatewaysMatch[1])) {
@@ -331,6 +359,72 @@ export function createNetworkApiHandler({
         return json(503, { error: "network_gateway_list_unavailable" }, origin, allowedOrigins);
       }
       return json(200, { gateways: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
+    }
+
+    const gatewayRevokeMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/gateways\/([0-9a-f-]{36})\/revoke$/i);
+    if (gatewayRevokeMatch && request.method === "POST") {
+      const workspaceId = gatewayRevokeMatch[1];
+      const gatewayId = gatewayRevokeMatch[2];
+      if (!isUuid(workspaceId) || !isUuid(gatewayId)) {
+        return json(400, { error: "invalid_workspace_or_gateway_id" }, origin, allowedOrigins);
+      }
+      const contentType = request.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().startsWith("application/json")) {
+        return json(415, { error: "application_json_required" }, origin, allowedOrigins);
+      }
+      let payload;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 1024) {
+          return json(413, { error: "request_too_large" }, origin, allowedOrigins);
+        }
+        payload = JSON.parse(raw);
+      } catch {
+        return json(400, { error: "invalid_json" }, origin, allowedOrigins);
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+          Object.keys(payload).some(key => key !== "reason") ||
+          (payload.reason !== undefined && payload.reason !== null && typeof payload.reason !== "string")) {
+        return json(400, { error: "invalid_gateway_revoke_payload" }, origin, allowedOrigins);
+      }
+      const reason = typeof payload.reason === "string" ? payload.reason.trim() : "";
+      if (reason.length > 280) {
+        return json(400, { error: "gateway_revoke_reason_too_long" }, origin, allowedOrigins);
+      }
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "rpc/tikora_network_revoke_gateway",
+        method: "POST",
+        body: {
+          p_workspace_id: workspaceId,
+          p_gateway_id: gatewayId,
+          p_reason: reason || null,
+        },
+      });
+      if (!result.ok) {
+        if (result.status === 401) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
+        if (result.status === 403) {
+          return json(403, { error: "workspace_gateway_revoke_forbidden" }, origin, allowedOrigins);
+        }
+        if (result.status === 404) {
+          return json(404, { error: "gateway_not_found" }, origin, allowedOrigins);
+        }
+        if (result.status === 400) {
+          return json(400, { error: "gateway_revoke_request_invalid" }, origin, allowedOrigins);
+        }
+        return json(503, { error: "network_gateway_revoke_unavailable" }, origin, allowedOrigins);
+      }
+      const newlyRevoked = result.data === true;
+      return json(200, {
+        gateway_id: gatewayId,
+        revoked: newlyRevoked,
+        already_revoked: !newlyRevoked,
+      }, origin, allowedOrigins);
     }
 
     const telemetryMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/telemetry$/i);
