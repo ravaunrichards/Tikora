@@ -22,7 +22,7 @@ create table if not exists public.tikora_admin_service_providers (
   transaction_fee numeric(18,4) not null default 0 check (transaction_fee >= 0),
   tax_amount numeric(18,4) not null default 0 check (tax_amount >= 0),
   billing_currency char(3) not null default 'USD' check (billing_currency ~ '^[A-Z]{3}$'),
-  payment_method_reference text,
+  payment_method_reference_masked text,
   last_payment_date date,
   renewal_date date,
   cancellation_policy text,
@@ -146,6 +146,19 @@ create table if not exists public.tikora_admin_finance_audit (
   created_at timestamptz not null default now()
 );
 
+create index if not exists tikora_admin_providers_created_by_idx on public.tikora_admin_service_providers(created_by);
+create index if not exists tikora_admin_providers_updated_by_idx on public.tikora_admin_service_providers(updated_by);
+create index if not exists tikora_admin_subscriptions_provider_idx on public.tikora_admin_subscriptions(provider_id);
+create index if not exists tikora_admin_subscriptions_created_by_idx on public.tikora_admin_subscriptions(created_by);
+create index if not exists tikora_admin_subscriptions_updated_by_idx on public.tikora_admin_subscriptions(updated_by);
+create index if not exists tikora_admin_invoices_subscription_idx on public.tikora_admin_invoices(subscription_id);
+create index if not exists tikora_admin_invoices_created_by_idx on public.tikora_admin_invoices(created_by);
+create index if not exists tikora_admin_invoices_updated_by_idx on public.tikora_admin_invoices(updated_by);
+create index if not exists tikora_admin_budgets_created_by_idx on public.tikora_admin_budgets(created_by);
+create index if not exists tikora_admin_budgets_updated_by_idx on public.tikora_admin_budgets(updated_by);
+create index if not exists tikora_admin_expenses_provider_idx on public.tikora_admin_expenses(provider_id);
+create index if not exists tikora_admin_expenses_created_by_idx on public.tikora_admin_expenses(created_by);
+create index if not exists tikora_admin_finance_audit_actor_idx on public.tikora_admin_finance_audit(actor_user_id);
 create index if not exists tikora_admin_providers_category_idx on public.tikora_admin_service_providers(service_category,provider_name);
 create index if not exists tikora_admin_providers_renewal_idx on public.tikora_admin_service_providers(renewal_date) where renewal_date is not null;
 create index if not exists tikora_admin_subscriptions_due_idx on public.tikora_admin_subscriptions(next_payment_date) where status not in ('cancelled','disconnected');
@@ -284,7 +297,7 @@ declare v_id uuid;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
   v_id=nullif(p_payload->>'id','')::uuid;
-  if coalesce(p_payload->>'status','received')='paid' and (nullif(p_payload->>'payment_reference','') is null or coalesce(nullif(p_payload->>'actual_paid_amount','')::numeric,0) <= 0 or nullif(p_payload->>'paid_at','') is null) then raise exception 'A paid invoice requires a provider payment reference, confirmed paid amount and payment date'; end if;
+  if coalesce(p_payload->>'status','received')='paid' and (nullif(p_payload->>'payment_reference','') is null or coalesce(nullif(p_payload->>'actual_paid_amount','')::numeric,0) < coalesce(nullif(p_payload->>'total','')::numeric,0) or nullif(p_payload->>'paid_at','') is null) then raise exception 'A paid invoice requires a provider payment reference, full confirmed paid amount and payment date'; end if;
   if v_id is null then
     insert into public.tikora_admin_invoices(invoice_number,provider_id,subscription_id,description,invoice_date,due_date,amount,tax,total,currency,exchange_rate_to_usd,exchange_rate_to_jmd,exchange_rate_date,department,status,approval_status,invoice_file_path,payment_reference,receipt_file_path,actual_paid_amount,paid_at,notes,created_by,updated_by)
     values(trim(p_payload->>'invoice_number'),nullif(p_payload->>'provider_id','')::uuid,nullif(p_payload->>'subscription_id','')::uuid,trim(p_payload->>'description'),nullif(p_payload->>'invoice_date','')::date,nullif(p_payload->>'due_date','')::date,(p_payload->>'amount')::numeric,coalesce(nullif(p_payload->>'tax','')::numeric,0),(p_payload->>'total')::numeric,coalesce(nullif(p_payload->>'currency',''),'USD'),nullif(p_payload->>'exchange_rate_to_usd','')::numeric,nullif(p_payload->>'exchange_rate_to_jmd','')::numeric,nullif(p_payload->>'exchange_rate_date','')::date,coalesce(nullif(p_payload->>'department',''),'Business operations'),coalesce(nullif(p_payload->>'status',''),'received'),coalesce(nullif(p_payload->>'approval_status',''),'pending'),nullif(p_payload->>'invoice_file_path',''),nullif(p_payload->>'payment_reference',''),nullif(p_payload->>'receipt_file_path',''),coalesce(nullif(p_payload->>'actual_paid_amount','')::numeric,0),nullif(p_payload->>'paid_at','')::timestamptz,coalesce(p_payload->>'notes',''),auth.uid(),auth.uid()) returning id into v_id;
