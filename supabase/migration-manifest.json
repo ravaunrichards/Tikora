@@ -1396,6 +1396,12 @@
       "version": "20261227230016",
       "file": "228_Status_Expiration_Controls.sql",
       "gitBlobSha1": "1ab5fb2b97b25af64a6629fa749c0c83bec0cc25"
+    },
+    {
+      "sequence": 229,
+      "version": "20261227230017",
+      "file": "229_Status_Audience_Privacy_And_Personalization.sql",
+      "gitBlobSha1": "0e8aba83b4aaa3c422cd83bb1b0c7ebe918be811"
     }
   ]
 }
