@@ -45,24 +45,30 @@ Deno.serve(async (request: Request) => {
       if (adminError || isAdmin !== true) return jsonResponse({ error: 'This payment option is unavailable.' }, 403);
     }
 
-    // Never accept real customer payments while the Live PayPal merchant is
-    // disabled or awaiting verification in Tikora's provider control plane.
-    // Sandbox remains an administrator-only test environment above.
+    // Admins may explicitly run a Live payment test from the protected
+    // environment selector. PayPal OAuth and capture verification still apply.
+    // Regular users are always Live, but only after merchant activation is verified.
     if (paymentEnvironment === 'live') {
-      const { data: activation, error: activationError } = await admin
-        .from('payment_provider_activation')
-        .select('enabled, activation_status, credentials_configured, last_test_status, verified_at')
-        .eq('provider_id', 'paypal')
-        .maybeSingle();
-      if (activationError) {
-        return jsonResponse({ error: 'PayPal Live checkout is temporarily unavailable while merchant status is checked.' }, 503);
+      const { data: isAdmin, error: adminError } = await userClient.rpc('is_tikora_admin');
+      if (adminError) {
+        return jsonResponse({ error: 'Tikora administrator status could not be verified.' }, 503);
       }
-      if (!activation || activation.enabled !== true ||
-          activation.activation_status !== 'verified' ||
-          activation.credentials_configured !== true ||
-          activation.last_test_status !== 'passed' ||
-          !activation.verified_at) {
-        return jsonResponse({ error: 'PayPal Live checkout is not enabled and verified yet. Tikora must complete merchant credential verification and a successful payment test first.' }, 503);
+      if (isAdmin !== true) {
+        const { data: activation, error: activationError } = await admin
+          .from('payment_provider_activation')
+          .select('enabled, activation_status, credentials_configured, last_test_status, verified_at')
+          .eq('provider_id', 'paypal')
+          .maybeSingle();
+        if (activationError) {
+          return jsonResponse({ error: 'PayPal Live checkout is temporarily unavailable while merchant status is checked.' }, 503);
+        }
+        if (!activation || activation.enabled !== true ||
+            activation.activation_status !== 'verified' ||
+            activation.credentials_configured !== true ||
+            activation.last_test_status !== 'passed' ||
+            !activation.verified_at) {
+          return jsonResponse({ error: 'PayPal Live checkout is not enabled and verified yet. Tikora must complete merchant credential verification and a successful payment test first.' }, 503);
+        }
       }
     }
     const hasPackage = typeof body.packageId === 'string';
