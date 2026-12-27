@@ -73,3 +73,17 @@ test('PayPal payout reserves user cash and only settles or releases it through l
   assert.match(sql, /PayPal payout settled/);
   assert.match(sql, /PayPal payout reservation released/);
 });
+
+test('internal ledger trigger functions are not directly executable by client roles', async () => {
+  const sql = await read('supabase/migrations/219_Money_Movement_Trigger_Function_Grants_Hardening.sql');
+  for (const name of [
+    'money_movement_reject_journal_mutation',
+    'money_movement_reject_ledger_mutation',
+    'money_movement_assert_journal_balanced',
+  ]) {
+    assert.match(sql, new RegExp(
+      'revoke all on function public\\.' + name + '\\(\\)\\s+from public, anon, authenticated',
+      'i',
+    ));
+  }
+});

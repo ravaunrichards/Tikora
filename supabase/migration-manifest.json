@@ -1336,6 +1336,12 @@
       "version": "20261227230006",
       "file": "218_Payout_Ledger_Reservation_And_Settlement.sql",
       "gitBlobSha1": "7c2fa295e59079603fc1e69d8bf51f12c63bea5f"
+    },
+    {
+      "sequence": 219,
+      "version": "20261227230007",
+      "file": "219_Money_Movement_Trigger_Function_Grants_Hardening.sql",
+      "gitBlobSha1": "6ddd4937c71263d2c0f4f233258f777fde0992be"
     }
   ]
 }
