@@ -87,8 +87,10 @@ def fin(name, verts, faces, material):
 
 def setup(title, target=(0,0,0), distance=9):
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    scene=bpy.context.scene; scene.render.engine="CYCLES"
-    scene.cycles.device="CPU"; scene.cycles.samples=24
+    scene=bpy.context.scene; scene.render.engine="BLENDER_WORKBENCH"
+    scene.display.shading.light="STUDIO"; scene.display.shading.color_type="MATERIAL"
+    scene.display.shading.show_shadows=True; scene.display.shading.show_cavity=True
+    scene.display.shading.show_specular_highlight=True; scene.display.shading.background_type="WORLD"
     scene.render.resolution_x=768; scene.render.resolution_y=768; scene.render.resolution_percentage=100
     scene.render.image_settings.color_mode="RGBA"
     scene.render.image_settings.file_format="PNG"; scene.render.film_transparent=True
