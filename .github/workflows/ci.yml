@@ -373,6 +373,8 @@ jobs:
           supabase/functions/paypal-money-in-webhook/index.ts
           supabase/functions/paypal-payout/index.ts
           supabase/functions/paypal-payout-webhook/index.ts
+          supabase/functions/wipay-create-order/index.ts
+          supabase/functions/wipay-verify-return/index.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')
