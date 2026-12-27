@@ -678,6 +678,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "creator_stories_audience_list_id_fkey"
+            columns: ["audience_list_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_follow_lists"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "creator_stories_creator_id_fkey"
             columns: ["creator_id"]
             isOneToOne: false
