@@ -332,11 +332,9 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
-begin
-  raise exception 'Wallet cash exchange receipts are append-only';
-end;
-$;
+as 'BEGIN
+  RAISE EXCEPTION ''Wallet cash exchange receipts are append-only'';
+END;';
 revoke all on function public.wallet_cash_exchange_reject_mutation() from public, anon, authenticated;
 drop trigger if exists wallet_cash_exchange_receipts_immutable on public.wallet_cash_exchanges;
 create trigger wallet_cash_exchange_receipts_immutable
