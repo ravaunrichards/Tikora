@@ -115,7 +115,7 @@ function formatTelemetryUptime(value?: number) {
 function NetworkTelemetryPanel({ record, loading }: { record: NetworkTelemetryRecord | null; loading: boolean }) {
   const host = record?.payload?.host
   const network = record?.payload?.network
-  const interfaces = Array.isArray(network?.interfaces) ? network.interfaces : []
+  const interfaces = Array.isArray(network?.interfaces) ? network.interfaces.filter(item => item && typeof item.name === 'string') : []
   const memory = host?.usedMemoryBytes !== undefined && host?.totalMemoryBytes !== undefined
     ? formatTelemetryBytes(host.usedMemoryBytes) + ' / ' + formatTelemetryBytes(host.totalMemoryBytes)
     : '—'
@@ -128,7 +128,7 @@ function NetworkTelemetryPanel({ record, loading }: { record: NetworkTelemetryRe
           <div><small>Gateway host</small><b>{host?.platform || 'Unknown'}{host?.architecture ? ' · ' + host.architecture : ''}</b></div>
           <div><small>Uptime</small><b>{formatTelemetryUptime(host?.uptimeSeconds)}</b></div>
           <div><small>Memory used</small><b>{memory}</b></div>
-          <div><small>Load average</small><b>{host?.loadAverage?.length ? host.loadAverage.map(value => Number(value).toFixed(2)).join(' / ') : '—'}</b></div>
+          <div><small>Load average</small><b>{host?.loadAverage?.length ? host.loadAverage.filter(value => typeof value === 'number' && Number.isFinite(value)).map(value => value.toFixed(2)).join(' / ') || '—' : '—'}</b></div>
         </div>
         <div className="tn-telemetry-interface-list">
           <div className="tn-telemetry-interface-head"><b>Local interface counters</b><small>{network?.available ? network.source || 'Operating-system counters' : 'Counters unavailable on this OS'}</small></div>
