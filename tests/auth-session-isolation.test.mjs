@@ -35,7 +35,7 @@ test('shared Tikora password recovery sends email through the existing Supabase 
   const app = await read('../src/App.tsx');
   const auth = await read('../src/lib/supabase.ts');
   assert.match(app, /Forgot password\?/);
-  assert.match(app, /supabase\.auth\.resetPasswordForEmail\(email\)/);
+  assert.ok(app.includes("supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })"), "reset email must return to the requesting Tikora app");
   assert.match(app, /If an account exists for this address, password-reset instructions have been sent/);
   assert.match(app, /completeTikoraPasswordRecovery\(recoveryPassword\)/);
   assert.match(app, /tikora:password-recovery/);
