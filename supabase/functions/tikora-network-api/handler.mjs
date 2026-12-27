@@ -240,7 +240,7 @@ export function createNetworkApiHandler({
       }, origin, allowedOrigins);
     }
 
-    const pairingMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/pairing$/i);
+    const pairingMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/pairing$/i);
     if (pairingMatch && request.method === "POST") {
       if (!isUuid(pairingMatch[1])) {
         return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
