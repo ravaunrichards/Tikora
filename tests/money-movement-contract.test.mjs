@@ -112,3 +112,21 @@ test('production Edge Function deployment stops after the configured retry limit
   }, { delay: async () => {} }), /simulated persistent deploy error/);
   assert.equal(attempts, EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS);
 });
+
+test('Money Movement migration 220 indexes each previously unindexed foreign key', async () => {
+  const sql = await read('supabase/migrations/220_Money_Movement_Foreign_Key_Index_Hardening.sql');
+  const indexes = [
+    ['money_movement_destinations_provider_idx', 'money_movement_destinations', 'provider_id'],
+    ['money_movement_events_transfer_idx', 'money_movement_events', 'transfer_id'],
+    ['money_movement_ledger_entries_journal_idx', 'money_movement_ledger_entries', 'journal_id'],
+    ['money_movement_payout_auth_authorized_by_idx', 'money_movement_payout_authorizations', 'authorized_by'],
+    ['money_movement_transfers_destination_idx', 'money_movement_transfers', 'destination_id'],
+    ['money_movement_transfers_payout_authorization_idx', 'money_movement_transfers', 'payout_authorization_id'],
+  ];
+  for (const [index, table, column] of indexes) {
+    assert.match(sql, new RegExp(
+      'create index if not exists ' + index + '\\s+on public\\.' + table + '\\s*\\(' + column + '\\)',
+      'i',
+    ));
+  }
+});
