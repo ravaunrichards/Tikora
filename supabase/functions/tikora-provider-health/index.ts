@@ -42,10 +42,8 @@ async function checkPayPal(appUrl: string, environment: 'live' | 'sandbox') {
   const legacy = environment === 'live'
   const clientId = Deno.env.get(prefix + '_CLIENT_ID') ?? (legacy ? Deno.env.get('PAYPAL_CLIENT_ID') : undefined) ?? ''
   const clientSecret = Deno.env.get(prefix + '_CLIENT_SECRET') ?? (legacy ? Deno.env.get('PAYPAL_CLIENT_SECRET') : undefined) ?? ''
-  const apiBase = (Deno.env.get(prefix + '_API_BASE') ?? (legacy ? Deno.env.get('PAYPAL_API_BASE') : undefined) ?? '').replace(/\/$/, '')
   const webhookId = Deno.env.get(prefix + '_WEBHOOK_ID') ?? (legacy ? Deno.env.get('PAYPAL_WEBHOOK_ID') : undefined) ?? ''
   const expectedApiBase = environment === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'
-  const apiBaseValid = apiBase === expectedApiBase
   const appUrlValid = (() => {
     try {
       const parsed = new URL(appUrl)
@@ -54,7 +52,7 @@ async function checkPayPal(appUrl: string, environment: 'live' | 'sandbox') {
       return false
     }
   })()
-  const configured = Boolean(!isPlaceholderCredential(clientId) && !isPlaceholderCredential(clientSecret) && apiBaseValid)
+  const configured = Boolean(!isPlaceholderCredential(clientId) && !isPlaceholderCredential(clientSecret))
   const base = {
     configured,
     oauthConnected: false,
@@ -66,7 +64,7 @@ async function checkPayPal(appUrl: string, environment: 'live' | 'sandbox') {
   if (!configured) return base
 
   try {
-    const tokenResponse = await fetch(apiBase + '/v1/oauth2/token', {
+    const tokenResponse = await fetch(expectedApiBase + '/v1/oauth2/token', {
       method: 'POST',
       headers: {
         Authorization: 'Basic ' + btoa(clientId + ':' + clientSecret),
@@ -81,7 +79,7 @@ async function checkPayPal(appUrl: string, environment: 'live' | 'sandbox') {
     let webhookCaptureEventSubscribed = false
     if (webhookId) {
       const webhookResponse = await fetch(
-        apiBase + '/v1/notifications/webhooks/' + encodeURIComponent(webhookId),
+        expectedApiBase + '/v1/notifications/webhooks/' + encodeURIComponent(webhookId),
         { headers: { Authorization: 'Bearer ' + tokenPayload.access_token } },
       )
       if (webhookResponse.ok) {
