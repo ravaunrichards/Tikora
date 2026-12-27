@@ -30,3 +30,17 @@ test('diagnostic and test consoles do not revoke other TIKORA sessions', async (
   assert.match(liveKitConsole, /client\(\)\.auth\.signOut\(\{\s*scope:\s*'local'\s*\}\)/);
   assert.doesNotMatch(liveKitConsole, /client\(\)\.auth\.signOut\(\s*\)/);
 });
+
+test('shared Tikora password recovery sends email through the existing Supabase Auth client', async () => {
+  const app = await read('../src/App.tsx');
+  const auth = await read('../src/lib/supabase.ts');
+  assert.match(app, /Forgot password\?/);
+  assert.match(app, /supabase\.auth\.resetPasswordForEmail\(email\)/);
+  assert.match(app, /If an account exists for this address, password-reset instructions have been sent/);
+  assert.match(app, /completeTikoraPasswordRecovery\(recoveryPassword\)/);
+  assert.match(app, /tikora:password-recovery/);
+  assert.match(auth, /event !== 'PASSWORD_RECOVERY'/);
+  assert.match(auth, /completeTikoraPasswordRecovery/);
+  assert.match(auth, /auth\.updateUser\(\{ password \}\)/);
+  assert.match(auth, /auth\.setSession\(\{/);
+});
