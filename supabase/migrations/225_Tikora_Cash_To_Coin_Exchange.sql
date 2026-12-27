@@ -134,7 +134,7 @@ begin
      or p_coins_per_unit > 1000000
      or p_minimum_amount is null or p_minimum_amount <= 0
      or p_maximum_amount is null or p_maximum_amount < p_minimum_amount
-     or p_maximum_amount > 1000000
+     or p_maximum_amount > 100000
      or p_enabled is null then
     raise exception 'Cash-to-coin exchange rate details are invalid';
   end if;
@@ -211,6 +211,8 @@ begin
      or p_amount <> round(p_amount,2) then
     raise exception 'Enter a valid exchange amount, currency and request ID';
   end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text || ':' || p_request_id::text, 0));
 
   select * into v_existing
   from public.wallet_cash_exchanges
@@ -323,6 +325,28 @@ end;
 $$;
 revoke all on function public.wallet_exchange_cash_for_coins(numeric,text,uuid) from public, anon;
 grant execute on function public.wallet_exchange_cash_for_coins(numeric,text,uuid) to authenticated;
+
+
+create or replace function public.wallet_cash_exchange_reject_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  raise exception 'Wallet cash exchange receipts are append-only';
+end;
+$;
+revoke all on function public.wallet_cash_exchange_reject_mutation() from public, anon, authenticated;
+drop trigger if exists wallet_cash_exchange_receipts_immutable on public.wallet_cash_exchanges;
+create trigger wallet_cash_exchange_receipts_immutable
+before update or delete on public.wallet_cash_exchanges
+for each row execute function public.wallet_cash_exchange_reject_mutation();
+
+drop trigger if exists wallet_cash_exchange_admin_audit_immutable on public.wallet_cash_exchange_admin_audit;
+create trigger wallet_cash_exchange_admin_audit_immutable
+before update or delete on public.wallet_cash_exchange_admin_audit
+for each row execute function public.wallet_cash_exchange_reject_mutation();
 
 comment on table public.wallet_cash_exchange_settings is
   'Owner-configured, per-currency settled-cash-to-coin conversion rates. Disabled until explicitly activated by the owner.';
