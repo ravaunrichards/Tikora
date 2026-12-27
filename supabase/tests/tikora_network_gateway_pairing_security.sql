@@ -175,11 +175,11 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002', true);
 select throws_ok(
-  $select public.tikora_network_revoke_gateway(
+  $q$select public.tikora_network_revoke_gateway(
     (select workspace_id from pg_temp.network_pairing_test_context),
     (select gateway_id from pg_temp.network_pairing_test_context),
     'Unauthorized test'
-  )$,
+  )$q$,
   '42501',
   'You do not have permission to revoke gateways in this workspace',
   'A non-member cannot revoke a gateway'
