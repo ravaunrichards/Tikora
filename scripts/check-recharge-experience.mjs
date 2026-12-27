@@ -18,7 +18,7 @@ const packageJson = JSON.parse(read('package.json'));
 const checks = [
   ['Tikora has a named coin icon in its shared 3D library', /name: 'coin', label: 'Tikora Coin'/.test(icon) && /\| 'coin' \| 'wallet'/.test(icon)],
   ['coin artwork uses the exact TIKORA source symbol inside the existing metallic-gold coin, without a third-party logo', /coin:/.test(icon) && icon.includes('image href="/assets/brand/tikora-symbol.png"') && icon.includes('fill="var(--icon-gold)"') && !icon.includes('M12.8 25.2') && !/tiktok/i.test(icon)],
-  ['Recharge full page and LIVE mini view share the existing WalletTopUp component', /presentation\?: 'modal' \| 'full' \| 'mini'/.test(recharge) && /screen === 'recharge' && <WalletTopUp/.test(app) && /presentation="full"/.test(app) && /presentation="mini"/.test(app)],
+  ['Recharge full page and LIVE mini view share the existing WalletTopUp component', /presentation\?: 'modal' \| 'full' \| 'mini'/.test(recharge) && /screen === 'recharge' && \([\s\S]*?<WalletTopUp/.test(app) && /presentation="full"/.test(app) && /presentation="mini"/.test(app)],
   ['full Recharge page includes Coins and Profile sections', /rechargeTab === 'Coins'/.test(recharge) && /rechargeTab === 'Profile'/.test(recharge) && /Get coins/.test(recharge)],
   ['Profile section includes Invite & get rewards and a copy-code action', /Invite &amp; get rewards/.test(recharge) && /Copy code/.test(recharge) && /navigator\.clipboard\.writeText\(effectiveInviteCode\)/.test(recharge)],
   ['referral rewards are not falsely described as active before server tracking exists', /Referral reward tracking will activate when Tikora's invitation programme is enabled/.test(recharge)],
