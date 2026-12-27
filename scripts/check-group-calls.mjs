@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/207_Tikora_Group_Calls.sql')
+const migration = read('supabase/migrations/208_Tikora_Group_Calls.sql')
 const manifest = JSON.parse(read('supabase/migration-manifest.json'))
 const component = read('src/GroupCallCenter.tsx')
 const app = read('src/App.tsx')
 const token = read('supabase/functions/livekit-token/index.ts')
 const types = read('src/types/database.types.ts')
 
-const entry = manifest.entries.find((item) => item.file === '207_Tikora_Group_Calls.sql')
+const entry = manifest.entries.find((item) => item.file === '208_Tikora_Group_Calls.sql')
 const readHelper = migration.slice(
   migration.indexOf('create or replace function public.can_read_tikora_group_call'),
   migration.indexOf('revoke all on function public.can_read_tikora_group_call'),
@@ -38,7 +38,7 @@ const checks = [
   ['blocked or removed participants disconnect their own group room on membership Realtime updates', /updatedMember\.user_id === session\.user\.id/.test(component) && /updatedMember\.status === 'left'/.test(component) && /void leaveRoom\(\)/.test(component)],
   ['GroupCallCenter keeps the media room global, minimizable and multi-participant', /<GroupCallCenter/.test(app) && /setMinimized\(true\)/.test(component) && /TrackSubscribed/.test(component) && /participant\.identity/.test(component)],
   ['generated Supabase types include group call tables and RPCs', /tikora_group_calls: \{/.test(types) && /tikora_group_call_participants: \{/.test(types) && /start_tikora_group_call: \{/.test(types) && /invite_tikora_group_call_participants: \{/.test(types)],
-  ['migration 207 is registered sequentially', entry?.sequence === 207 && manifest.entries.find((item) => item.file === '208_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 208 && manifest.entries.at(-1)?.file === '208_Tikora_Calendar_And_Shared_Calendars.sql' && manifest.entries.length === 208],
+  ['migration 208 is registered sequentially with later phone migrations', entry?.sequence === 208 && manifest.entries.find((item) => item.file === '209_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.length === 210],
 ]
 
 let failed = false
