@@ -90,3 +90,30 @@
   .status-page-rail { grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:13px; }
   .status-page-rail .story-add-avatar,.status-page-rail .story-ring { width:76px; height:76px; }
 }
+
+/* Status audience tools, privacy lists and personal collections. */
+.status-tools-row { display:flex; align-items:center; gap:10px; margin:16px 0 12px; flex-wrap:wrap; }
+.status-search { display:flex; align-items:center; gap:9px; flex:1 1 220px; min-width:160px; height:38px; padding:0 12px; border:1px solid rgba(190,203,255,.16); border-radius:10px; background:rgba(255,255,255,.045); color:#91a0bd; }
+.status-search > span { color:#aab5cf; font-size:22px; line-height:1; }
+.status-search input { flex:1; width:100%; border:0; outline:0; color:#f1f4fb; background:transparent; font:inherit; font-size:11px; }
+.status-search input::placeholder { color:#8692ad; }
+.status-tabs { display:flex; gap:6px; overflow-x:auto; padding:0 0 8px; scrollbar-width:thin; }
+.status-tabs button { flex:none; min-height:32px; padding:7px 12px; border:1px solid rgba(190,203,255,.13); border-radius:999px; color:#9eabc5; background:rgba(255,255,255,.035); font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.status-tabs button.active { color:#f3f6ff; border-color:rgba(74,213,223,.45); background:rgba(74,213,223,.13); }
+.status-inline-button { padding:0; border:0; color:#82dce4; background:transparent; font:inherit; font-size:inherit; font-weight:800; text-decoration:underline; cursor:pointer; }
+.status-audience-manager { max-height:min(82dvh,760px); overflow:hidden; }
+.status-manager-intro { margin:0; color:#a7b2cb; font-size:11px; line-height:1.65; }
+.status-close-friends-list { display:grid; gap:2px; max-height:44dvh; overflow:auto; padding:4px 0; }
+.status-close-friend-row { display:flex; align-items:center; gap:12px; padding:10px; border-bottom:1px solid rgba(190,203,255,.08); cursor:pointer; }
+.status-close-friend-row input { width:17px; height:17px; accent-color:#56d8dd; }
+.status-close-friend-row > span { display:grid; gap:3px; }
+.status-close-friend-row strong { color:#edf2ff; font-size:11px; }
+.status-close-friend-row small { color:#929fba; font-size:9px; }
+.status-manager-actions { display:flex; justify-content:flex-end; gap:8px; padding-top:8px; }
+.status-manager-actions button { min-height:36px; }
+@media(max-width:680px) {
+  .status-tools-row { align-items:stretch; }
+  .status-tools-row > button { flex:1 1 100%; }
+  .status-audience-manager { max-height:88dvh; padding:17px; }
+  .status-close-friends-list { max-height:52dvh; }
+}
