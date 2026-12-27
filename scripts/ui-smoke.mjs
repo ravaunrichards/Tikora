@@ -120,10 +120,46 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 })
   const mobileSidebar = page.locator('.sidebar')
-  await mobileSidebar.waitFor({ state: 'visible' })
+  const mobileMenuToggle = page.locator('.mobile-menu-toggle')
+  await mobileMenuToggle.waitFor({ state: 'visible' })
   const mobileNav = page.locator('nav.mobile-nav')
-  assert.equal(await mobileNav.isVisible(), false, 'The compact bottom navigation must stay hidden while the vertical sidebar is used on mobile.')
+  await mobileNav.waitFor({ state: 'visible' })
+  assert.equal(await mobileNav.locator('.mobile-nav-item').count(), 6, 'Mobile bottom navigation must contain exactly six destinations.')
+  for (const label of ['Home', 'For You', 'Friends', 'Messages', 'More']) {
+    await mobileNav.locator('.mobile-nav-item').filter({ hasText: label }).first().waitFor({ state: 'visible' })
+  }
+  await mobileNav.locator('.mobile-create').waitFor({ state: 'visible' })
+  assert.ok(await mobileNav.locator('.mobile-create').getAttribute('aria-label'), 'The Create shortcut must have an accessible label.')
+
+  const mobileShellDimensions = await page.evaluate(() => {
+    const viewport = window.innerWidth
+    const root = document.querySelector('.app-frame')?.getBoundingClientRect()
+    const main = document.querySelector('.app-main')?.getBoundingClientRect()
+    const content = document.querySelector('.main-content')?.getBoundingClientRect()
+    return {
+      viewport,
+      root: Math.round(root?.width ?? 0),
+      mainLeft: Math.round(main?.left ?? -1),
+      main: Math.round(main?.width ?? 0),
+      content: Math.round(content?.width ?? 0),
+    }
+  })
+  assert.ok(mobileShellDimensions.root >= mobileShellDimensions.viewport - 1, 'Mobile application shell must occupy the viewport width: ' + JSON.stringify(mobileShellDimensions))
+  assert.equal(mobileShellDimensions.mainLeft, 0, 'Mobile main content must start at the left edge instead of reserving permanent sidebar width.')
+  assert.ok(mobileShellDimensions.main >= mobileShellDimensions.viewport - 1, 'Mobile main column must occupy the full viewport width: ' + JSON.stringify(mobileShellDimensions))
+  assert.ok(mobileShellDimensions.content >= mobileShellDimensions.viewport - 1, 'Mobile page content must occupy the full viewport width: ' + JSON.stringify(mobileShellDimensions))
+
+  assert.equal(await mobileSidebar.isVisible(), false, 'The mobile navigation drawer must start closed.')
+  await mobileMenuToggle.click()
+  await mobileSidebar.waitFor({ state: 'visible' })
+  await page.waitForFunction(() => document.body.style.overflow === 'hidden')
+  assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'true', 'The mobile menu toggle must expose its open state.')
+
   for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'All Features']) {
+    if (!(await mobileSidebar.isVisible())) {
+      await mobileMenuToggle.click()
+      await mobileSidebar.waitFor({ state: 'visible' })
+    }
     const item = await findSidebarDestination(label)
     await item.waitFor({ state: 'visible' })
     const labelStyle = await item.evaluate((container, expectedLabel) => {
@@ -139,11 +175,22 @@ try {
       }
     }, label)
     assert.equal(labelStyle.writingMode, 'horizontal-tb', 'Mobile label "' + label + '" must use horizontal writing.')
+    assert.equal(labelStyle.textOrientation, 'mixed', 'Mobile label "' + label + '" must use a normal text orientation.')
     assert.equal(labelStyle.flexDirection, 'row', 'Mobile item "' + label + '" must keep its icon and label side by side.')
-    assert.equal(labelStyle.whiteSpace, 'nowrap', 'Mobile label "' + label + '" must remain on one horizontal line.')
+    assert.ok(['nowrap', 'normal'].includes(labelStyle.whiteSpace), 'Mobile label "' + label + '" must wrap naturally without vertical writing.')
     await item.click()
-    assert.ok((await item.getAttribute('class'))?.includes('active'), 'Mobile sidebar did not activate "' + label + '".')
+    assert.ok((await item.getAttribute('class'))?.includes('active'), 'Mobile drawer did not activate "' + label + '".')
+    await mobileSidebar.waitFor({ state: 'hidden' })
+    assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'false', 'Selecting a destination must close the mobile drawer.')
   }
+
+  await mobileMenuToggle.click()
+  await mobileSidebar.waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await mobileSidebar.waitFor({ state: 'hidden' })
+  assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'false', 'Escape must close the mobile drawer.')
+  assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden', 'Closing the drawer must restore page scrolling.')
+
 
   for (const theme of ['dark', 'light', 'amoled']) {
     await page.evaluate((value) => {
