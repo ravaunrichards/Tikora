@@ -67,7 +67,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: transfer, error: transferError } = await admin
       .from('money_movement_transfers')
-      .select('id')
+      .select('id, destination_id')
       .eq('provider_id', 'paypal')
       .eq('provider_transfer_ref', batchId)
       .maybeSingle();
@@ -87,10 +87,19 @@ Deno.serve(async (request: Request) => {
     if (eventInsertError) {
       // A duplicate provider event is an expected idempotent webhook retry.
       const { data: duplicate } = await admin.from('money_movement_events')
-        .select('id').eq('provider_id', 'paypal').eq('environment', environment)
+        .select('id, processing_status').eq('provider_id', 'paypal').eq('environment', environment)
         .eq('provider_event_id', eventId).maybeSingle();
-      if (duplicate) return jsonResponse({ received: true, duplicate: true });
-      return jsonResponse({ error: 'Payout event could not be recorded' }, 503);
+      if (duplicate && duplicate.processing_status !== 'failed') {
+        return jsonResponse({ received: true, duplicate: true });
+      }
+      if (duplicate) {
+        await admin.from('money_movement_events').update({
+          processing_status: 'processing',
+          failure_code: null,
+        }).eq('id', duplicate.id);
+      } else {
+        return jsonResponse({ error: 'Payout event could not be recorded' }, 503);
+      }
     }
 
     let status: string | null = null;
@@ -126,6 +135,12 @@ Deno.serve(async (request: Request) => {
           failure_code: 'TRANSFER_UPDATE_FAILED',
         }).eq('provider_id', 'paypal').eq('environment', environment).eq('provider_event_id', eventId);
         return jsonResponse({ error: 'Verified payout event is awaiting reconciliation' }, 503);
+      }
+      if (status === 'completed' && transfer.destination_id) {
+        await admin.from('money_movement_destinations').update({
+          status: 'verified',
+          updated_at: new Date().toISOString(),
+        }).eq('id', transfer.destination_id);
       }
     }
 
