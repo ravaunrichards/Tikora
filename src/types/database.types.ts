@@ -645,6 +645,7 @@ export type Database = {
           created_at: string
           creator_id: string
           expires_at: string
+          expires_in_hours: number
           id: string
           media_path: string
           media_type: string
@@ -656,6 +657,7 @@ export type Database = {
           created_at?: string
           creator_id: string
           expires_at?: string
+          expires_in_hours?: number
           id?: string
           media_path: string
           media_type: string
@@ -666,6 +668,7 @@ export type Database = {
           created_at?: string
           creator_id?: string
           expires_at?: string
+          expires_in_hours?: number
           id?: string
           media_path?: string
           media_type?: string
