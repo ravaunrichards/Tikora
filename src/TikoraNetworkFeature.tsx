@@ -40,10 +40,47 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const standaloneWindow = useRef<Window | null>(null)
   const [standaloneStatus, setStandaloneStatus] = useState('Not linked')
+  const [networkApiStatus, setNetworkApiStatus] = useState('Checking API…')
   const current = navigation.find(item => item.id === page)!
   const groups = useMemo(() => [...new Set(navigation.map(item => item.group))], [])
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 4200) }
   const go = (next: NetworkPage) => { setPage(next); setNotice(''); setMobileMenuOpen(false) }
+  useEffect(() => {
+    if (!session?.access_token) {
+      setNetworkApiStatus('Sign in required')
+      return
+    }
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+    const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
+    if (!supabaseUrl || !publishableKey) {
+      setNetworkApiStatus('API configuration missing')
+      return
+    }
+    const controller = new AbortController()
+    setNetworkApiStatus('Checking API…')
+    const endpoint = `${supabaseUrl.replace(/\\/+$/, '')}/functions/v1/tikora-network-api/v1/me`
+    fetch(endpoint, {
+      method: 'GET',
+      headers: {
+        authorization: `Bearer ${session.access_token}`,
+        apikey: publishableKey,
+        accept: 'application/json',
+      },
+      cache: 'no-store',
+      signal: controller.signal,
+    }).then(async response => {
+      const payload = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(payload?.error || 'network_api_unavailable')
+      if (payload?.authenticated !== true || payload?.user?.id !== session.user.id) {
+        throw new Error('network_api_identity_mismatch')
+      }
+      setNetworkApiStatus('Authenticated')
+    }).catch(error => {
+      if (error?.name === 'AbortError') return
+      setNetworkApiStatus(error?.message === 'invalid_or_expired_session' ? 'Session expired' : 'Unavailable')
+    })
+    return () => controller.abort()
+  }, [session?.access_token, session?.user.id])
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== STANDALONE_ORIGIN || event.source !== standaloneWindow.current) return
@@ -89,11 +126,11 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       <div className="tn-sidebar-bottom"><span className="tn-live-dot" /> TIKORA account connected<small>{session?.user.email || 'Authenticated session'}</small></div>
     </aside>
     <main className="tn-main">
-      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session · {standaloneStatus}</span><button type="button" className="tn-button tn-standalone-button" onClick={openStandalone}>Open standalone</button><button type="button" className="tn-button tn-refresh-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
+      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session · API {networkApiStatus} · {standaloneStatus}</span><button type="button" className="tn-button tn-standalone-button" onClick={openStandalone}>Open standalone</button><button type="button" className="tn-button tn-refresh-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
       <div className="tn-content">
         {notice && <div className="tn-notice" role="status">{notice}</div>}
         {page === 'overview' && <>
-          <div className="tn-heading"><div><span className="tn-eyebrow">UNIFIED NETWORK INTELLIGENCE</span><h1>Network overview</h1><p>Your wired and wireless environment, in one command center.</p></div><span className="tn-mode-pill">● Control plane ready · gateway not paired</span></div>
+          <div className="tn-heading"><div><span className="tn-eyebrow">UNIFIED NETWORK INTELLIGENCE</span><h1>Network overview</h1><p>Your wired and wireless environment, in one command center.</p></div><span className="tn-mode-pill">● API {networkApiStatus} · gateway not paired</span></div>
           <div className="tn-metrics"><Metric label="Network status" value="Awaiting gateway" foot="Dashboard operational" icon="◈"/><Metric label="Connected devices" value="—" foot="Discovery not connected" icon="▦"/><Metric label="Download throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↓"/><Metric label="Upload throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↑"/></div>
           <div className="tn-overview-grid">
             <article className="tn-panel"><div className="tn-panel-head"><div><b>Network topology</b><small>Logical overview · live nodes appear after gateway pairing</small></div><span className="tn-warning">Not paired</span></div><div className="tn-topology"><svg viewBox="0 0 640 260" role="img" aria-label="Logical network topology from internet to gateway, ethernet and Wi-Fi"><path d="M320 52V95M320 137V172H155V199M320 172H485V199" className="tn-link"/><path d="M155 229V246H70M155 229V246H240M485 229V246H405M485 229V246H565" className="tn-link tn-link-alt"/><g><rect x="266" y="12" width="108" height="40" rx="10"/><text x="320" y="30">INTERNET</text><text className="sub" x="320" y="43">WAN / ISP</text></g><g className="core"><rect x="262" y="95" width="116" height="42" rx="10"/><text x="320" y="114">GATEWAY</text><text className="sub" x="320" y="127">Router / Firewall</text></g><g><rect x="96" y="199" width="118" height="40" rx="10"/><text x="155" y="217">ETHERNET</text><text className="sub" x="155" y="230">Switch / LAN</text></g><g><rect x="426" y="199" width="118" height="40" rx="10"/><text x="485" y="217">WIRELESS</text><text className="sub" x="485" y="230">Access point</text></g><circle cx="70" cy="246" r="5"/><circle cx="240" cy="246" r="5"/><circle cx="405" cy="246" r="5"/><circle cx="565" cy="246" r="5"/></svg><div className="tn-legend"><span>● Logical component</span><span>Dashed links are intended network paths</span></div></div></article>
