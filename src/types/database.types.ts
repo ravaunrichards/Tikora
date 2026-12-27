@@ -641,6 +641,7 @@ export type Database = {
       creator_stories: {
         Row: {
           audience: string
+          audience_list_id: string | null
           caption: string
           created_at: string
           creator_id: string
@@ -653,6 +654,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           audience?: string
+          audience_list_id?: string | null
           caption?: string
           created_at?: string
           creator_id: string
@@ -664,6 +666,7 @@ export type Database = {
         }
         Update: {
           audience?: string
+          audience_list_id?: string | null
           caption?: string
           created_at?: string
           creator_id?: string
@@ -4548,6 +4551,24 @@ export type Database = {
         Insert: { id?: string; requester_id: string; target_id: string; status?: string; created_at?: string; responded_at?: string | null }
         Update: { id?: string; requester_id?: string; target_id?: string; status?: string; created_at?: string; responded_at?: string | null }
         Relationships: []
+      }
+      tikora_status_bookmarks: {
+        Row: { owner_id: string; story_id: string; created_at: string }
+        Insert: { owner_id: string; story_id: string; created_at?: string }
+        Update: { owner_id?: string; story_id?: string; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "tikora_status_bookmarks_owner_id_fkey"; columns: ["owner_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "tikora_status_bookmarks_story_id_fkey"; columns: ["story_id"]; isOneToOne: false; referencedRelation: "creator_stories"; referencedColumns: ["id"] },
+        ]
+      }
+      tikora_status_mutes: {
+        Row: { owner_id: string; creator_id: string; created_at: string }
+        Insert: { owner_id: string; creator_id: string; created_at?: string }
+        Update: { owner_id?: string; creator_id?: string; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "tikora_status_mutes_owner_id_fkey"; columns: ["owner_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "tikora_status_mutes_creator_id_fkey"; columns: ["creator_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
       }
       tikora_follow_lists: {
         Row: { id: string; owner_id: string; name: string; created_at: string; updated_at: string }
