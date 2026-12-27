@@ -1034,7 +1034,7 @@ function App() {
   const [guestLayoutSettings, setGuestLayoutSettings] = useState<Record<RoomLayout, GuestLayoutSettings>>(() => mergeGuestLayoutSettings(null))
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const [activeModeKey, setActiveModeKey] = useSavedState<string | null>('tikora.modes.activeKey', null)
+  const [, setActiveModeKey] = useSavedState<string | null>('tikora.modes.activeKey', null)
   const [activeModeSettings, setActiveModeSettings] = useSavedState<ModeSettings | null>('tikora.modes.activeSettings', null)
   const [search, setSearch] = useState('')
   const [feedTab, setFeedTab] = useState<'For You' | 'Following'>('For You')
