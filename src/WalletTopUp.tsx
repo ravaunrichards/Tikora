@@ -172,7 +172,7 @@ export default function WalletTopUp({
     let cancelled = false;
     void (supabase as any).from('wallet_payment_history_preferences')
       .select('hide_payment_history').eq('user_id', session.user.id).maybeSingle()
-      .then(({ data, error }) => {
+      .then(({ data, error }: { data: any; error: any }) => {
         if (!cancelled && !error) setPaymentHistoryHidden(Boolean(data?.hide_payment_history));
       });
     return () => { cancelled = true; };
