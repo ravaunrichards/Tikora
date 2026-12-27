@@ -42,6 +42,11 @@ const checks = [
   ['read-only calendar members cannot edit events from the interface', /const canEdit =/.test(component) && /disabled=\{!canEdit\}/.test(component) && /canEdit\) openEditEvent/.test(component)],
   ['generated Supabase types include all calendar tables and invite RPCs', /tikora_calendars: \{/.test(types) && /tikora_calendar_members: \{/.test(types) && /tikora_calendar_events: \{/.test(types) && /invite_tikora_calendar_member: \{/.test(types) && /respond_tikora_calendar_invitation: \{/.test(types)],
   ['calendar and Modes & Routines migrations remain registered after later append-only migrations', entry?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.length >= 210 && manifest.entries.at(-1)?.sequence === manifest.entries.length],
+  ['calendar refresh ignores stale overlapping responses', component.includes('const refreshRequestRef = useRef(0)') && component.includes('requestId !== refreshRequestRef.current')],
+  ['calendar refresh is stable across selected-calendar changes', component.includes('}, [db, userId])') && component.includes('const userId = session?.user.id ?? null')],
+  ['calendar realtime subscription is stable for the signed-in user', component.includes('}, [db, refresh, userId])') && component.includes("db.channel('tikora-calendar-' + userId)")],
+  ['calendar loading never flashes an empty calendar grid', component.includes("const [loading, setLoading] = useState(true)") && component.includes('calendars.length === 0 ? (loading ?')],
+  ['invalid persisted time zones and event date rows cannot crash calendar rendering', component.includes('const normalizeTimeZone =') && component.includes('duration <= 0') && component.includes("return 'Invalid date'")],
 ]
 
 let failed = false

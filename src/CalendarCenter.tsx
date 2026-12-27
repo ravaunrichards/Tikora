@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './calendar-center.css'
@@ -68,9 +68,19 @@ const categories: Array<{ value: CalendarEventRow['category']; label: string }> 
   { value: 'travel', label: 'Travel' },
   { value: 'other', label: 'Other' },
 ]
+const normalizeTimeZone = (timeZone: string) => {
+  const candidate = timeZone?.trim() || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: candidate })
+    return candidate
+  } catch {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  }
+}
 const dateTimeInputInZone = (date: Date, timeZone: string) => {
+  const safeTimeZone = normalizeTimeZone(timeZone)
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: safeTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(date)
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
@@ -79,11 +89,12 @@ const dateTimeInputInZone = (date: Date, timeZone: string) => {
 const dateTimeInputToUtc = (value: string, timeZone: string) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value)
   if (!match) throw new Error('Enter a valid date and time.')
+  const safeTimeZone = normalizeTimeZone(timeZone)
   const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]))
   let timestamp = target
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      timeZone: safeTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     }).formatToParts(new Date(timestamp))
     const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
@@ -97,8 +108,9 @@ const dateInput = (date: Date) => {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
 }
 const dateKeyInZone = (date: Date, timeZone: string) => {
+  const safeTimeZone = normalizeTimeZone(timeZone)
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
+    timeZone: safeTimeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -126,8 +138,10 @@ const addRecurrence = (date: Date, frequency: NonNullable<CalendarEventRow['recu
   }
   return next
 }
-const formatDate = (date: Date, timeZone: string, options: Intl.DateTimeFormatOptions = {}) =>
-  new Intl.DateTimeFormat(undefined, { timeZone, ...options }).format(date)
+const formatDate = (date: Date, timeZone: string, options: Intl.DateTimeFormatOptions = {}) => {
+  if (!Number.isFinite(date.getTime())) return 'Invalid date'
+  return new Intl.DateTimeFormat(undefined, { timeZone: normalizeTimeZone(timeZone), ...options }).format(date)
+}
 const makeEmptyDraft = (calendar?: CalendarRow): EventDraft => {
   const start = new Date()
   start.setMinutes(Math.ceil(start.getMinutes() / 5) * 5, 0, 0)
@@ -156,6 +170,7 @@ const expandEvents = (events: CalendarEventRow[], rangeStart: Date, rangeEnd: Da
     const baseStart = new Date(event.starts_at)
     const baseEnd = new Date(event.ends_at)
     const duration = baseEnd.getTime() - baseStart.getTime()
+    if (!Number.isFinite(baseStart.getTime()) || !Number.isFinite(baseEnd.getTime()) || duration <= 0) continue
     if (!event.recurrence_frequency) {
       if (baseStart < rangeEnd && baseEnd > rangeStart) result.push({ ...event, occurrence_id: event.id, occurrence_start: event.starts_at, occurrence_end: event.ends_at })
       continue
@@ -209,7 +224,7 @@ export default function CalendarCenter({
   const [selectedCalendarId, setSelectedCalendarId] = useState('')
   const [view, setView] = useState<CalendarView>('month')
   const [focusDate, setFocusDate] = useState(() => new Date())
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [calendarName, setCalendarName] = useState('')
@@ -225,6 +240,13 @@ export default function CalendarCenter({
   const [shareRole, setShareRole] = useState<'viewer' | 'editor'>('viewer')
   const [search, setSearch] = useState('')
   const db = supabase
+  const userId = session?.user.id ?? null
+  const refreshRequestRef = useRef(0)
+  const selectedCalendarIdRef = useRef(selectedCalendarId)
+
+  useEffect(() => {
+    selectedCalendarIdRef.current = selectedCalendarId
+  }, [selectedCalendarId])
 
   const selectedCalendar = calendars.find((calendar) => calendar.id === selectedCalendarId) ?? calendars[0] ?? null
   const timeZone = selectedCalendar?.timezone_name || calendarTimezone || 'UTC'
@@ -250,10 +272,15 @@ export default function CalendarCenter({
   }, [focusDate, view])
 
   const refresh = useCallback(async () => {
-    if (!db || !session) {
+    const requestId = ++refreshRequestRef.current
+    if (!db || !userId) {
       setCalendars([])
       setMembers([])
       setEvents([])
+      selectedCalendarIdRef.current = ''
+      setSelectedCalendarId('')
+      setError('')
+      setLoading(false)
       return
     }
     setLoading(true)
@@ -264,14 +291,25 @@ export default function CalendarCenter({
         .select('*')
         .order('created_at', { ascending: true })
       if (calendarError) throw calendarError
+      if (requestId !== refreshRequestRef.current) return
+
       const nextCalendars = (calendarData ?? []) as CalendarRow[]
       setCalendars(nextCalendars)
-      if (!selectedCalendarId && nextCalendars.length) setSelectedCalendarId(nextCalendars[0].id)
+      const currentSelectedId = selectedCalendarIdRef.current
+      const nextSelectedId = nextCalendars.some((calendar) => calendar.id === currentSelectedId)
+        ? currentSelectedId
+        : nextCalendars[0]?.id ?? ''
+      if (nextSelectedId !== currentSelectedId) {
+        selectedCalendarIdRef.current = nextSelectedId
+        setSelectedCalendarId(nextSelectedId)
+      }
+
       if (!nextCalendars.length) {
         setMembers([])
         setEvents([])
         return
       }
+
       const calendarIds = nextCalendars.map((calendar) => calendar.id)
       const [memberResult, eventResult] = await Promise.all([
         db.from('tikora_calendar_members')
@@ -285,27 +323,30 @@ export default function CalendarCenter({
       ])
       if (memberResult.error) throw memberResult.error
       if (eventResult.error) throw eventResult.error
+      if (requestId !== refreshRequestRef.current) return
       setMembers((memberResult.data ?? []) as CalendarMember[])
       setEvents((eventResult.data ?? []) as CalendarEventRow[])
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Calendar data could not be loaded.')
+      if (requestId === refreshRequestRef.current) {
+        setError(cause instanceof Error ? cause.message : 'Calendar data could not be loaded.')
+      }
     } finally {
-      setLoading(false)
+      if (requestId === refreshRequestRef.current) setLoading(false)
     }
-  }, [db, selectedCalendarId, session])
+  }, [db, userId])
 
   useEffect(() => { void refresh() }, [refresh])
 
   useEffect(() => {
-    if (!db || !session) return
+    if (!db || !userId) return
     let cancelled = false
-    const channel = db.channel('tikora-calendar-' + session.user.id)
+    const channel = db.channel('tikora-calendar-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_calendars' }, () => { if (!cancelled) void refresh() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_calendar_members' }, () => { if (!cancelled) void refresh() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_calendar_events' }, () => { if (!cancelled) void refresh() })
       .subscribe()
     return () => { cancelled = true; void db.removeChannel(channel) }
-  }, [db, refresh, session])
+  }, [db, refresh, userId])
 
   const range = getRange()
   const displayedEvents = useMemo(() => {
@@ -644,10 +685,12 @@ export default function CalendarCenter({
         </div>)}
       </section>}
 
-      {calendars.length === 0 && !loading ? <section className="panel-card calendar-first-state">
+      {calendars.length === 0 ? (loading ? <section className="panel-card calendar-first-state" role="status" aria-live="polite">
+        <span className="calendar-empty-icon" aria-hidden="true">▦</span><h2>Loading your calendars…</h2><p>Checking your calendars and scheduled events.</p>
+      </section> : <section className="panel-card calendar-first-state">
         <span className="calendar-empty-icon">▦</span><h2>Create your first calendar</h2><p>Start with a private calendar. You can invite people later and choose whether each event is private or shared.</p>
         <button type="button" className="button button-primary" onClick={() => setCalendarCreateOpen(true)}>Create calendar</button>
-      </section> : <>
+      </section>) : <>
         <section className="calendar-toolbar panel-card">
           <div className="calendar-period-controls"><button type="button" aria-label="Previous period" onClick={() => movePeriod(-1)}>‹</button><button type="button" onClick={() => setFocusDate(new Date())}>Today</button><button type="button" aria-label="Next period" onClick={() => movePeriod(1)}>›</button><strong>{titleText}</strong></div>
           <label className="calendar-filter"><span>Calendar</span><select value={selectedCalendarId} onChange={(event) => setSelectedCalendarId(event.target.value)}><option value="">All calendars</option>{calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}</select></label>
