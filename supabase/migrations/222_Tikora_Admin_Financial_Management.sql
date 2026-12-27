@@ -178,7 +178,7 @@ values
 ('github','GitHub','https://github.com/','Code and development','active',true,'not_connected','Hosting and infrastructure','critical','Existing repository host; API connection status requires a live test.'),
 ('render','Render','https://render.com/','Application hosting and backend','active',true,'not_connected','Hosting and infrastructure','critical','Existing hosting provider; API connection status requires a live test.'),
 ('supabase','Supabase','https://supabase.com/','Application hosting and backend','active',true,'not_connected','Database and backend','critical','Existing database/auth provider; API connection status requires a live test.'),
-('livekit','LiveKit','https://livekit.io/','Audio, video and live streaming','active',true,'not_connected','Live streaming and calls','critical','Existing provider. Do not mark connected until credential health succeeds.'),
+('livekit','LiveKit','https://livekit.io/','Audio, video and live streaming','requires_attention',true,'not_connected','Live streaming and calls','critical','Existing provider. Do not mark connected until credential health succeeds.'),
 ('bunny-net','Bunny.net','https://bunny.net/','Audio, video and live streaming','planned',true,'not_connected','Storage and media','normal','Candidate only; do not create an account automatically.'),
 ('google-play','Google Play Console','https://play.google.com/console/','Android publishing','planned',false,'not_connected','Mobile applications','high','Publishing account connection requires owner action.'),
 ('apple-developer','Apple Developer','https://developer.apple.com/','Apple publishing','planned',false,'not_connected','Mobile applications','high','Publishing account connection requires owner action.'),
@@ -186,8 +186,8 @@ values
 ('google-workspace','Google Workspace','https://workspace.google.com/','Business email','planned',true,'not_connected','Email and communications','high','Candidate only; no account status inferred.'),
 ('resend','Resend','https://resend.com/','Transactional email','planned',true,'not_connected','Email and communications','normal','Candidate only; no account status inferred.'),
 ('twilio','Twilio','https://www.twilio.com/','SMS and communications','planned',true,'not_connected','Email and communications','normal','Candidate only; no account status inferred.'),
-('paypal','PayPal','https://www.paypal.com/','Payment processing','active',true,'not_connected','Marketplace operations','critical','Existing TIKORA payment integration; do not change checkout or credentials.'),
-('wipay','WiPay','https://wipayfinancial.com/','Payment processing','active',true,'not_connected','Marketplace operations','high','Existing TIKORA payment integration; do not change checkout or credentials.'),
+('paypal','PayPal','https://www.paypal.com/','Payment processing','requires_attention',true,'not_connected','Marketplace operations','critical','Existing TIKORA payment integration; do not change checkout or credentials.'),
+('wipay','WiPay','https://wipayfinancial.com/','Payment processing','requires_attention',true,'not_connected','Marketplace operations','high','Existing TIKORA payment integration; do not change checkout or credentials.'),
 ('posthog','PostHog','https://posthog.com/','Analytics','planned',true,'not_connected','Analytics and monitoring','normal','Candidate only.'),
 ('sentry','Sentry','https://sentry.io/','Application monitoring','planned',true,'not_connected','Analytics and monitoring','high','Candidate only.'),
 ('cloudflare-r2','Cloudflare R2','https://www.cloudflare.com/developer-platform/r2/','Cloud storage','planned',true,'not_connected','Storage and media','normal','Candidate only; prefer existing Supabase Storage where suitable.'),
@@ -219,10 +219,10 @@ begin
       'upcoming_renewals',(select count(*) from public.tikora_admin_service_providers where renewal_date between current_date and current_date+30),
       'pending_invoices',(select count(*) from public.tikora_admin_invoices where status not in ('paid','cancelled')),
       'overdue_invoices',(select count(*) from public.tikora_admin_invoices where status='overdue' or (due_date<current_date and status not in ('paid','cancelled'))),
-      'monthly_budget',(select coalesce(sum(monthly_budget),0) from public.tikora_admin_budgets where active),
-      'annual_budget',(select coalesce(sum(annual_budget),0) from public.tikora_admin_budgets where active),
-      'recorded_expenses_month',(select coalesce(sum(amount),0) from public.tikora_admin_expenses where payment_status='paid' and expense_date>=date_trunc('month',current_date)::date),
-      'recorded_expenses_year',(select coalesce(sum(amount),0) from public.tikora_admin_expenses where payment_status='paid' and expense_date>=date_trunc('year',current_date)::date)
+      'monthly_budget',(select coalesce(sum(monthly_budget),0) from public.tikora_admin_budgets where active and currency='USD'),
+      'annual_budget',(select coalesce(sum(annual_budget),0) from public.tikora_admin_budgets where active and currency='USD'),
+      'recorded_expenses_month',(select coalesce(sum(amount),0) from public.tikora_admin_expenses where payment_status='paid' and currency='USD' and expense_date>=date_trunc('month',current_date)::date),
+      'recorded_expenses_year',(select coalesce(sum(amount),0) from public.tikora_admin_expenses where payment_status='paid' and currency='USD' and expense_date>=date_trunc('year',current_date)::date)
     )
   );
 end;
@@ -284,6 +284,7 @@ declare v_id uuid;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
   v_id=nullif(p_payload->>'id','')::uuid;
+  if coalesce(p_payload->>'status','received')='paid' and (nullif(p_payload->>'payment_reference','') is null or coalesce(nullif(p_payload->>'actual_paid_amount','')::numeric,0) <= 0 or nullif(p_payload->>'paid_at','') is null) then raise exception 'A paid invoice requires a provider payment reference, confirmed paid amount and payment date'; end if;
   if v_id is null then
     insert into public.tikora_admin_invoices(invoice_number,provider_id,subscription_id,description,invoice_date,due_date,amount,tax,total,currency,exchange_rate_to_usd,exchange_rate_to_jmd,exchange_rate_date,department,status,approval_status,invoice_file_path,payment_reference,receipt_file_path,actual_paid_amount,paid_at,notes,created_by,updated_by)
     values(trim(p_payload->>'invoice_number'),nullif(p_payload->>'provider_id','')::uuid,nullif(p_payload->>'subscription_id','')::uuid,trim(p_payload->>'description'),nullif(p_payload->>'invoice_date','')::date,nullif(p_payload->>'due_date','')::date,(p_payload->>'amount')::numeric,coalesce(nullif(p_payload->>'tax','')::numeric,0),(p_payload->>'total')::numeric,coalesce(nullif(p_payload->>'currency',''),'USD'),nullif(p_payload->>'exchange_rate_to_usd','')::numeric,nullif(p_payload->>'exchange_rate_to_jmd','')::numeric,nullif(p_payload->>'exchange_rate_date','')::date,coalesce(nullif(p_payload->>'department',''),'Business operations'),coalesce(nullif(p_payload->>'status',''),'received'),coalesce(nullif(p_payload->>'approval_status',''),'pending'),nullif(p_payload->>'invoice_file_path',''),nullif(p_payload->>'payment_reference',''),nullif(p_payload->>'receipt_file_path',''),coalesce(nullif(p_payload->>'actual_paid_amount','')::numeric,0),nullif(p_payload->>'paid_at','')::timestamptz,coalesce(p_payload->>'notes',''),auth.uid(),auth.uid()) returning id into v_id;
