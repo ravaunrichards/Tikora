@@ -392,8 +392,8 @@ begin
 end;
 $respond_tikora_group_call$;
 
-revoke all on function public.respond_tikora_group_call(uuid, text) from public, anon;
-grant execute on function public.respond_tikora_group_call(uuid, text) to authenticated;
+revoke all on function public.respond_tikora_group_call(uuid, text, text) from public, anon;
+grant execute on function public.respond_tikora_group_call(uuid, text, text) to authenticated;
 
 create or replace function public.end_tikora_group_call(p_call_id uuid)
 returns boolean
