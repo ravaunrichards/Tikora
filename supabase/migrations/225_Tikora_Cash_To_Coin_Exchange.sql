@@ -253,18 +253,20 @@ begin
     raise exception 'Cash account is not available for exchange';
   end if;
 
+  -- The provider-clearing account has a partial unique index for (currency_code, account_type)
+  -- where user_id IS NULL. Use the same conflict target so simultaneous first exchanges
+  -- for a currency converge on one shared clearing account.
+  insert into public.money_movement_accounts(user_id,currency_code,account_type)
+  values(null,v_currency,'provider_clearing')
+  on conflict (currency_code,account_type)
+    where user_id is null and account_type='provider_clearing'
+    do nothing;
+
   select id into v_clearing_account
   from public.money_movement_accounts
   where user_id is null and currency_code=v_currency
     and account_type='provider_clearing'
-  order by created_at
-  limit 1
   for update;
-  if v_clearing_account is null then
-    insert into public.money_movement_accounts(user_id,currency_code,account_type)
-    values(null,v_currency,'provider_clearing')
-    returning id into v_clearing_account;
-  end if;
 
   if public.money_movement_account_balance(v_user,v_currency) < p_amount then
     raise exception 'Insufficient settled cash balance';
