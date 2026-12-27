@@ -33,7 +33,7 @@ const checks = [
   ['LIVE mini hides long transaction and recharge history sections', /\{!isMini && <>[\s\S]*?wallet-history-title/.test(recharge) && /wallet-modal-mini \.wallet-history\{display:none\}/.test(styles)],
   ['full-page and LIVE mini layouts have responsive and safe-area styling', /recharge-page-shell/.test(styles) && /wallet-live-backdrop/.test(styles) && /env\(safe-area-inset-bottom\)/.test(styles) && /max-width:360px/.test(styles)],
   ['sign-in is reachable when Recharge opens without an authenticated account', /onAuthRequired\?: \(\) => void/.test(recharge) && /onClick=\{onAuthRequired\}/.test(recharge) && /onAuthRequired=\{\(\) => openAuth\('Sign in'\)\}/.test(app)],
-  ['payment processing still uses Tikora hosted checkout and secure existing payment integration', /\/v1\/commerce\/checkout\/orders/.test(recharge) && /CardFields\(/.test(recharge) && /nativeStoreBillingRequired/.test(recharge)],
+  ['PayPal wallet checkout uses a dedicated hosted approval redirect and stays separate from direct card processing', /\/v1\/commerce\/checkout\/orders/.test(recharge) && /checkoutMode: 'redirect'/.test(recharge) && /Continue with PayPal/.test(recharge) && /Pay with PayPal/.test(recharge) && !/CardFields\(/.test(recharge) && /nativeStoreBillingRequired/.test(recharge)],
   ['Recharge-specific regression check is part of the repository npm scripts', packageJson.scripts['check:recharge-experience'] === 'node scripts/check-recharge-experience.mjs'],
 ];
 
