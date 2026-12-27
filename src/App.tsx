@@ -265,7 +265,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 ]
 
 const additionalMenuDestinations: NavigationAccordionItem[] = [
-  { id: 'live', icon: 'live', label: 'Go LIVE', description: 'Open the existing LIVE viewer and broadcast experience.' },
+  { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
   { id: 'studio', icon: 'studio', label: 'Creator Studio', description: 'Create, edit and manage creator content.' },
   { id: 'business', icon: 'business', label: 'Business Center', description: 'Manage your brand and business presence.' },
