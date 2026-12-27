@@ -33,8 +33,8 @@ if (!/const featureGroups: NavigationAccordionCategory\[\] = menuCategoryDefinit
   || !/featureGroups\.map\(\(category\) => \([\s\S]*?NavigationAccordion/.test(app)) {
   fail('The More directory must render its destinations through the categorized navigation accordions.')
 }
-if (!/menuCategoryDefinitions[\s\S]*?Discover & Community[\s\S]*?Live & Entertainment[\s\S]*?Creator & Business[\s\S]*?Wallet & Payments[\s\S]*?Personalization & Account[\s\S]*?Tools & Support/.test(app)) {
-  fail('The categorized navigation must include the six required destination groups.')
+if (!/menuCategoryDefinitions[\s\S]*?Discover & Community[\s\S]*?Communication[\s\S]*?Live & Entertainment[\s\S]*?Creator & Business[\s\S]*?Wallet & Payments[\s\S]*?Personalization & Account[\s\S]*?Tools & Support/.test(app)) {
+  fail('The categorized navigation must include the seven required destination groups.')
 }
 if (!/sidebar-menu-groups[\s\S]*?menuCategories\.map\(\(category\) => \([\s\S]*?variant="sidebar"/.test(app)) {
   fail('The desktop sidebar must render the shared expandable category navigation.')
