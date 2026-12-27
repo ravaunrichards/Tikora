@@ -193,17 +193,19 @@ body {
     border-radius: 0 18px 18px 0;
     background: rgba(10, 13, 27, .985);
     box-shadow: 18px 0 60px rgba(0, 0, 0, .42);
-    transform: translateX(-105%);
-    visibility: hidden;
-    pointer-events: none;
-    transition: transform .22s ease, visibility .22s ease;
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    opacity: 0;
+    pointer-events: none !important;
+    transition: transform .22s ease, opacity .22s ease, visibility .22s ease;
     overscroll-behavior: contain;
   }
 
   .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > .sidebar {
-    transform: translateX(0);
-    visibility: visible;
-    pointer-events: auto;
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    opacity: 1;
+    pointer-events: auto !important;
   }
 
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup {
