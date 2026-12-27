@@ -44,7 +44,7 @@ begin
       and c.activation_status = 'verified'
       and c.last_test_status = 'passed'
       and c.verified_at is not null
-      and p.credentials_configured
+      and (p_provider_id = 'tikora-internal' or p.credentials_configured)
       and p.activation_status = 'verified'
       and p.last_test_status = 'passed'
       and p.verified_at is not null
