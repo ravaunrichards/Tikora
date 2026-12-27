@@ -4805,3 +4805,29 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     line-height: 1.2 !important;
   }
 }
+
+
+/* Keep the content column constrained beside the persistent mobile sidebar. */
+@media (max-width: 680px) {
+  .app-frame .app-main {
+    width: calc(100% - clamp(154px, 43vw, 184px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100% - clamp(154px, 43vw, 184px)) !important;
+    box-sizing: border-box !important;
+  }
+  .app-frame .main-content,
+  .app-frame .page-stack,
+  .app-frame .home-layout,
+  .app-frame .primary-column,
+  .app-frame .right-column,
+  .app-frame .side-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .app-frame .home-layout,
+  .app-frame .right-column {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
