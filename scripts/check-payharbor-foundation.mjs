@@ -17,7 +17,7 @@ const merchantAdmin = read('src/PaymentMerchantAdmin.tsx');
 const checks = [
   ['PayHarbor remains a full-screen authenticated TIKORA feature', /money-movement/.test(read('src/App.tsx')) && /MoneyMovementCenter session=\{session\}/.test(read('src/App.tsx'))],
   ['Customer navigation exposes overview, accounts, transfers, statements, cards and services', ['overview','accounts','transfers','statements','cards','services'].every((key) => customer.includes("id: '" + key + "'"))],
-  ['Account view reads only the signed-in user's RLS-protected account rows', /from\('money_movement_accounts'\)[\s\S]*?select\('id,currency_code,account_status,account_type,created_at'\)/.test(customer)],
+  ['Account view reads RLS-protected cash accounts for the current session', /from\('money_movement_accounts'\)[\s\S]*?select\('id,currency_code,account_status,account_type,created_at'\)/.test(customer)],
   ['Account balances are read through the existing authenticated balance RPC', /rpc\('money_movement_my_balance'/.test(customer)],
   ['The existing cash-in flow still calls the PayPal money-in create and capture functions', /paypal-money-in-create/.test(customer) && /paypal-money-in-capture/.test(customer)],
   ['The existing internal transfer flow still calls the atomic idempotent ledger RPC', /money_movement_send_internal/.test(customer) && /p_idempotency_key: crypto\.randomUUID\(\)/.test(customer)],
@@ -25,7 +25,7 @@ const checks = [
   ['Statements support search, status, currency and date filters', /historySearch/.test(customer) && /historyStatus/.test(customer) && /historyCurrency/.test(customer) && /historyFrom/.test(customer) && /historyTo/.test(customer)],
   ['Statement CSV export escapes cells and supports filtered and individual receipts', /function csvCell/.test(customer) && /downloadTransferCsv\(filteredHistory/.test(customer) && /downloadTransferCsv\(\[item\]/.test(customer)],
   ['CSV statement export is explicitly not represented as a bank-certified statement', /not bank-issued or tax-certified/.test(customer)],
-  ['CSV receipts classify a transfer from the signed-in user's perspective', /function downloadTransferCsv\(rows: TransferRow\[], fileName: string, currentUserId: string\)/.test(customer) && /item\.sender_user_id === currentUserId \? 'Sent' : 'Received'/.test(customer)],
+  ['CSV receipts classify transfer direction relative to the current session', /function downloadTransferCsv\(rows: TransferRow\[], fileName: string, currentUserId: string\)/.test(customer) && /item\.sender_user_id === currentUserId \? 'Sent' : 'Received'/.test(customer)],
   ['Cards are gated until issuer and PCI token-vault partners exist', /Issuer partner required/.test(customer) && /PCI-compliant token vault/.test(customer)],
   ['No card number, expiration date, CVV or CVC input or field is added to PayHarbor', !/(name|id)=["'][^"']*(card[-_ ]?number|card[-_ ]?expiry|cvv|cvc|pan)[^"']*["']|type=["']password["']/.test(customer)],
   ['Bank transfers, bill payments, lending, insurance and investments remain partner-gated', ['Jamaican bank transfers','Bill payments','Personal and business loans','Insurance','Investments and capital markets'].every((label) => customer.includes(label))],
