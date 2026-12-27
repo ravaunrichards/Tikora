@@ -43,6 +43,8 @@ create table if not exists public.tikora_status_bookmarks (
 
 create index if not exists tikora_status_bookmarks_owner_created_idx
   on public.tikora_status_bookmarks(owner_id, created_at desc);
+create index if not exists tikora_status_bookmarks_story_idx
+  on public.tikora_status_bookmarks(story_id);
 
 alter table public.tikora_status_bookmarks enable row level security;
 revoke all on table public.tikora_status_bookmarks from public, anon, authenticated;
@@ -56,7 +58,10 @@ create policy tikora_status_bookmarks_owner_read
 drop policy if exists tikora_status_bookmarks_owner_insert on public.tikora_status_bookmarks;
 create policy tikora_status_bookmarks_owner_insert
   on public.tikora_status_bookmarks for insert to authenticated
-  with check (owner_id = (select auth.uid()));
+  with check (
+    owner_id = (select auth.uid())
+    and public.can_view_tikora_status(story_id)
+  );
 
 drop policy if exists tikora_status_bookmarks_owner_delete on public.tikora_status_bookmarks;
 create policy tikora_status_bookmarks_owner_delete
@@ -70,6 +75,13 @@ create table if not exists public.tikora_status_mutes (
   primary key (owner_id, creator_id),
   constraint tikora_status_mutes_not_self check (owner_id <> creator_id)
 );
+
+create index if not exists tikora_status_mutes_creator_idx
+  on public.tikora_status_mutes(creator_id);
+
+create index if not exists creator_stories_audience_list_idx
+  on public.creator_stories(audience_list_id)
+  where audience_list_id is not null;
 
 alter table public.tikora_status_mutes enable row level security;
 revoke all on table public.tikora_status_mutes from public, anon, authenticated;
