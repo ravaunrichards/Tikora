@@ -101,7 +101,7 @@ PayPal payout requests reserve the user's available cash in a separate payout-ho
 
 ## Not yet implemented
 
-Tikora-to-Tikora cash P2P transfers, user cash balances, incoming bank/mobile-money receiving, creator revenue share, refunds/chargebacks automation, card vaulting and saved payment methods are not implemented by this change. Gross creator gift coins remain non-withdrawable. P2P and receiving require a regulated funding/settlement model and their own provider adapters; do not treat coin wallet transfers as cash transfers.
+Tikora-to-Tikora cash P2P transfers and user cash balances are implemented in the guarded cash ledger, but remain disabled until the internal P2P capability is verified and activated and settled funding is available. Incoming bank/mobile-money adapters, creator revenue share, refunds/chargebacks automation, card vaulting and saved payment methods are not implemented by this change. Gross creator gift coins remain non-withdrawable. Do not treat coin wallet transfers as cash transfers.
 
 ## Current production activation status
 
@@ -124,7 +124,7 @@ An append-only, balanced debit/credit ledger and a TIKORA-internal transfer RPC 
 
 The Money & Transfers page is integrated into the TIKORA navigation. It shows the cash ledger balance, PayPal cash-in flow, internal transfer form and recent transfer history. The UI does not show a coin balance as cash.
 
-Deploy after reviewing and applying migrations 212–217:
+Deploy after reviewing and applying migrations 212–218:
 ```bash
 supabase functions deploy paypal-money-in-create
 supabase functions deploy paypal-money-in-capture
