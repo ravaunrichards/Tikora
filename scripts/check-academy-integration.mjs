@@ -19,7 +19,13 @@ assert.ok(lab.includes("function ensurePageContainer()"), 'Bundled Academy 3D La
 const config = readFileSync(academyRoot + '/tikora-academy-config.js', 'utf8');
 assert.ok(config.includes('platformOrigin: window.location.origin'), 'Academy bridge must use the TIKORA same-origin host');
 const auth = readFileSync(academyRoot + '/academy-auth.js', 'utf8');
-assert.ok(auth.includes('if (!bridge.isEmbedded())'), 'Academy must reject standalone operation');
-assert.ok(auth.includes('Separate Academy sign-in and standalone access are disabled.'), 'Standalone Academy must direct users back to TIKORA');
-assert.ok(!auth.includes('window.open(config.platformOrigin'), 'Academy account actions must not open a separate TIKORA tab');
-console.log('Academy integration checks passed: same-origin bundle, shared host session, no standalone mode.');
+assert.ok(auth.includes('if (bridge.isEmbedded())'), 'Embedded Academy must inherit the active TIKORA host session');
+assert.ok(auth.includes('if (!config.supabaseUrl || !config.supabasePublishableKey)'), 'Standalone Academy must require the configured shared TIKORA Supabase project');
+assert.ok(auth.includes('client.auth.signInWithPassword'), 'Standalone Academy sign-in must use shared TIKORA Supabase Auth');
+assert.ok(auth.includes('client.auth.signUp'), 'Standalone Academy registration must create a shared TIKORA identity');
+assert.ok(auth.includes('client.auth.resetPasswordForEmail'), 'Standalone Academy password recovery must use shared TIKORA Auth');
+assert.ok(auth.includes('bridge.setStandaloneSession(session)'), 'Standalone Auth sessions must be passed to the Academy identity bridge');
+assert.ok(auth.includes('bridge.setStandaloneSession(restored.data?.session || null)'), 'Standalone Academy must restore the existing shared TIKORA session');
+assert.ok(!auth.includes('Separate Academy sign-in and standalone access are disabled.'), 'Standalone Academy must not be blocked from using shared TIKORA Auth');
+assert.ok(!auth.includes('window.open(config.platformOrigin'), 'Academy account actions must not open a duplicate TIKORA tab');
+console.log('Academy integration checks passed: same-origin embedded host session and standalone shared TIKORA Supabase Auth.');
