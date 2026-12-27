@@ -100,7 +100,8 @@
     "check:connections": "node scripts/check-device-connections.mjs",
     "check:admin-financial-centre": "node scripts/check-admin-financial-centre.mjs",
     "check:payharbor-foundation": "node scripts/check-payharbor-foundation.mjs",
-    "check:wallet-exchange": "node scripts/check-wallet-exchange.mjs"
+    "check:wallet-exchange": "node scripts/check-wallet-exchange.mjs",
+    "check:status-experience": "node scripts/check-status-experience.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
