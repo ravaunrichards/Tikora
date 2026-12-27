@@ -554,7 +554,7 @@ export default function WalletTopUp({
           <div className="recharge-brand-lockup"><img src="/assets/brand/tikora-symbol.png" alt="" /><span><strong>TIKORA</strong><small>Recharge</small></span></div>
           <button type="button" onClick={onClose}>Back</button>
         </header>}
-        <div className="modal-heading recharge-heading">
+        <div className="modal-heading recharge-heading" aria-label="Recharge & get coins">
           <div>
             <div className="eyebrow">{isMini ? 'TIKORA LIVE RECHARGE' : 'RECHARGE'}</div>
             <h2>{isMini ? 'Recharge coins' : 'Get Coins'}</h2>
@@ -636,7 +636,10 @@ export default function WalletTopUp({
 
           </section>
         ) : (
-        <div className="wallet-checkout">
+        <div className="wallet-checkout" aria-label="Get Tikora coins">
+            {isTikoraAdmin && <details className="wallet-admin-payment-environment"><summary>Admin payment testing</summary>
+              {isTikoraAdmin && <label className="wallet-payment-environment">Payment environment <select value={paymentEnvironment} onChange={(event) => { setPaymentEnvironment(event.target.value as 'live' | 'sandbox'); cardFieldsRef.current = null; setCardFieldsReady(false); setCheckoutMessage(''); setCardFieldsError(''); }} disabled={checkoutBusy}><option value="live">LIVE — real payments</option><option value="sandbox">SANDBOX — test payments only</option></select></label>}
+            </details>}
             {effectivePaymentEnvironment === 'sandbox' && <><p className="wallet-demo-note" role="status">Sandbox testing only. Test transactions do not charge real money and cannot credit LIVE orders.</p><div className="wallet-balance-panel"><span><TikoraIcon3D name="coin" size={28} /></span><div><small>SANDBOX TEST BALANCE</small><strong>{sandboxCoinBalance.toLocaleString()} <em>test coins</em></strong></div></div></>}
             {!walletSynced && <p className="wallet-demo-note" role="status">Your wallet is still synchronizing. Checkout will be available when your balance is verified.</p>}
             {nativeStoreBillingRequired && <p className="wallet-store-billing-note" role="status">Coin purchases are temporarily unavailable in this installed app. Tikora must enable the platform's in-app billing before purchases can be offered here. No payment will be redirected to PayPal from this app.</p>}
