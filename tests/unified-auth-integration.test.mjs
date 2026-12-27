@@ -122,3 +122,12 @@ test('legacy and recovery session migrations clear only the old local token copy
     'transferring an existing refresh token must never invoke remote sign-out',
   );
 });
+
+
+test('successful account changes do not remount the TIKORA root and reset navigation', async () => {
+  const root = await read('../src/main.tsx');
+
+  assert.match(root, /function TikoraAppRoot\(\)\s*\{[\s\S]*?return <App \/>/);
+  assert.doesNotMatch(root, /<App key=\{accountRevision\} \/>/);
+  assert.doesNotMatch(root, /setAccountRevision/);
+});
