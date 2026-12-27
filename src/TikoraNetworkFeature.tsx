@@ -58,7 +58,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
     }
     const controller = new AbortController()
     setNetworkApiStatus('Checking API…')
-    const endpoint = `${supabaseUrl.replace(/\\/+$/, '')}/functions/v1/tikora-network-api/v1/me`
+    const endpoint = supabaseUrl.replace(/\/+$/, '') + '/functions/v1/tikora-network-api/v1/me'
     fetch(endpoint, {
       method: 'GET',
       headers: {
