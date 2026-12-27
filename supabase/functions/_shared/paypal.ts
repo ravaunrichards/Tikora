@@ -7,14 +7,13 @@ export function getPayPalConfig(environment: PayPalEnvironment = 'live', require
   const read = (suffix: string, legacyName?: string) => Deno.env.get(prefix + '_' + suffix) ?? (legacy && legacyName ? Deno.env.get(legacyName) : undefined) ?? '';
   const clientId = read('CLIENT_ID', 'PAYPAL_CLIENT_ID');
   const clientSecret = read('CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET');
-  const configuredApiBase = read('API_BASE', 'PAYPAL_API_BASE').trim().replace(/\/$/, '');
   const webhookId = read('WEBHOOK_ID', 'PAYPAL_WEBHOOK_ID');
   const expectedApiBase = environment === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
-  const apiBase = configuredApiBase || expectedApiBase;
+  // Pin provider traffic to PayPal's official environment endpoint. Do not accept a configurable host.
+  const apiBase = expectedApiBase;
   const missing: string[] = [];
   if (isPlaceholderCredential(clientId)) missing.push(prefix + '_CLIENT_ID');
   if (isPlaceholderCredential(clientSecret)) missing.push(prefix + '_CLIENT_SECRET');
-  if (apiBase !== expectedApiBase) missing.push(prefix + '_API_BASE (must be exactly ' + expectedApiBase + ')');
   if (requireWebhook && isPlaceholderCredential(webhookId)) missing.push(prefix + '_WEBHOOK_ID');
   if (missing.length) throw new Error('PayPal ' + environment + ' is not fully configured: set ' + missing.join(', ') + ' in Supabase Edge Function secrets.');
   return { environment, clientId, clientSecret, apiBase, webhookId };
