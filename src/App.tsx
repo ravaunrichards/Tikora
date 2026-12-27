@@ -46,6 +46,7 @@ import ScreenTime from './ScreenTime'
 import { FanClub } from './FanClub'
 import WalletTopUp from './WalletTopUp'
 import MoneyMovementCenter from './MoneyMovementCenter'
+import TikoraWalletCenter from './WalletCenter'
 import OfflineVideos from './OfflineVideos'
 import YourQrCode from './YourQrCode'
 import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
@@ -86,17 +87,17 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'themes' | 'money-movement'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'themes' | 'money-movement' | 'wallet'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'themes', 'money-movement',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'themes', 'money-movement', 'wallet',
 ]
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'themes', 'money-movement'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'themes', 'money-movement', 'wallet'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -257,6 +258,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
   { id: 'themes', icon: 'palette', label: 'Tikora Themes' },
+  { id: 'wallet', icon: 'wallet', label: 'Tikora Wallet' },
   { id: 'money-movement', icon: 'wallet', label: 'PayHarbor' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
@@ -302,7 +304,7 @@ const menuCategoryDefinitions: { id: string; title: string; icon: string; screen
   { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'activity-center', 'contacts', 'phone'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'live', 'short-drama', 'gifts'] },
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
-  { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['money-movement', 'recharge'] },
+  { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['wallet', 'money-movement', 'recharge'] },
   { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
   { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
 ]
@@ -8274,7 +8276,7 @@ function App() {
 
 
   return (
-    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' || screen === 'recharge' || screen === 'network' || screen === 'themes' || screen === 'money-movement' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}`}>
+    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' || screen === 'recharge' || screen === 'network' || screen === 'themes' || screen === 'money-movement' || screen === 'wallet' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : screen === 'wallet' ? ' tikora-feature-fullscreen-wallet' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}`}>
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
@@ -8389,6 +8391,7 @@ function App() {
           {screen === 'network' && (session || demoMode ? <TikoraNetworkFeature session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Tikora Network'))}
           {screen === 'themes' && <TikoraThemesFeature session={session} onNotify={notify} />}
           {screen === 'money-movement' && (session ? <MoneyMovementCenter session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Money & Transfers'))}
+          {screen === 'wallet' && (session ? <TikoraWalletCenter session={session} onClose={() => setScreen('home')} onOpenPayHarbor={() => setScreen('money-movement')} /> : renderFeatureSignInRequired('Tikora Wallet'))}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}

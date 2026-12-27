@@ -8,6 +8,7 @@ import SupabaseControlCentre from './SupabaseControlCentre'
 import LiveKitControlCentre from './LiveKitControlCentre'
 import RenderControlCentre from './RenderControlCentre'
 import WalletPackagesAdmin from './WalletPackagesAdmin'
+import WalletCashExchangeAdmin from './WalletCashExchangeAdmin'
 import AdminPromotionalGifts from './AdminPromotionalGifts'
 import GifterBadgeAdmin from './GifterBadgeAdmin'
 import LiveProBadgeAdmin from './LiveProBadgeAdmin'
@@ -438,7 +439,7 @@ export default function AdminCentre({ session, profileAvatarUrl, onBackToTikora 
     {tab === 'supabase' && role === 'super_admin' && <SupabaseControlCentre />}
     {tab === 'livekit' && role === 'super_admin' && <LiveKitControlCentre />}
     {tab === 'render' && role === 'super_admin' && <RenderControlCentre onOpenSupabase={() => setTab('supabase')} />}
-    {tab === 'wallet' && <WalletPackagesAdmin />}
+    {tab === 'wallet' && <><WalletPackagesAdmin /><WalletCashExchangeAdmin /></>}
     {tab === 'payments' && role === 'super_admin' && <PaymentMerchantAdmin />}
     {tab === 'gift-studio' && <GiftAnimationStudio />}
     {tab === 'promotional-gifts' && <AdminPromotionalGifts />}
