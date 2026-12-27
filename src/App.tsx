@@ -297,6 +297,7 @@ const allMenuDestinations: NavigationAccordionItem[] = [
 ]
 
 const menuCategoryDefinitions: { id: string; title: string; icon: string; screenIds: Screen[] }[] = [
+  { id: 'quick-access', title: 'Quick Access', icon: 'home', screenIds: ['home', 'for-you'] },
   { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'inbox', 'activity-center', 'fan-club', 'contacts'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'meetwave', 'live', 'short-drama', 'gifts'] },
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
@@ -7465,6 +7466,22 @@ function App() {
             ))}
           </div>
         </section>
+        <section className="panel-card tikora-icon-library-panel">
+          <div className="section-heading-row compact">
+            <div><div className="eyebrow">DESIGN SYSTEM</div><h2>Premium 3D icon library</h2></div>
+            <span className="period-chip">{TIKORA_ICON_LIBRARY.length} icons</span>
+          </div>
+          <p className="studio-muted">Tikora's shared icon collection uses a consistent glossy black, metallic gold and polished highlight finish across navigation, creation, LIVE, community, creator and account tools.</p>
+          <div className="tikora-icon-library-grid">
+            {TIKORA_ICON_LIBRARY.map((item) => (
+              <div className="tikora-icon-library-item" key={item.name} title={item.label}>
+                <span className="tikora-icon-library-art"><TikoraIcon3D name={item.name} size={34} /></span>
+                <strong>{item.label}</strong>
+                <small>{item.category}</small>
+              </div>
+            ))}
+          </div>
+        </section>
         <section className="panel-card">
           <div className="eyebrow">ASSETS</div>
           <div className="account-balance-entry">
@@ -8303,6 +8320,15 @@ function App() {
               />
             ))}
           </div>
+          <button
+            type="button"
+            className={'nav-item' + (screen === 'more' ? ' active' : '')}
+            onClick={() => setScreen('more')}
+            aria-current={screen === 'more' ? 'page' : undefined}
+          >
+            <span className="nav-icon"><TikoraIcon3D name="more" size={25} /></span>
+            <span className="nav-label">All Features</span>
+          </button>
           <button type="button" className="nav-item wallet-recharge-nav" onClick={openRechargePage} aria-label="Recharge coins">
             <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span>
             <span className="nav-label">Recharge coins</span>
