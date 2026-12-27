@@ -22,7 +22,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
   { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
   { name: 'pin', label: 'Pin', category: 'Engagement' }, { name: 'mute', label: 'Mute', category: 'Live' },
-  { name: 'emoji', label: 'Emoji', category: 'Communication' }, { name: 'check', label: 'Complete', category: 'Status' },
+  { name: 'emoji', label: 'Emoji', category: 'Communication' }, { name: 'check', label: 'Complete', category: 'Status' }, { name: 'palette', label: 'Themes', category: 'Personalization' },
 ] as const
 
 export type TikoraIconName =
@@ -32,7 +32,7 @@ export type TikoraIconName =
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
   | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
   | 'coin' | 'wallet' | 'payment-gateway' | 'studio' | 'create' | 'business' | 'star'
-  | 'pin' | 'mute' | 'emoji' | 'check'
+  | 'pin' | 'mute' | 'emoji' | 'check' | 'palette'
 
 type Props = { name: TikoraIconName | string; size?: number; label?: string; className?: string }
 
@@ -59,6 +59,7 @@ const paths: Record<string, ReactNode> = {
   'short-drama': <><path d="M7 6h26l-2 9H5z" fill="var(--icon-front)"/><path d="m9 7 5 7m3-7 5 7m3-7 5 7" stroke="#fff0c5" strokeWidth="2.5"/><rect x="6" y="15" width="28" height="21" rx="3" fill="var(--icon-shine)"/><path d="m17 20 10 5.5L17 31z" fill="#fff"/><path d="M9 33h22" stroke="var(--icon-gold)" strokeWidth="2" strokeLinecap="round"/></>,
   sparkles: <><path d="m20 4 3.8 11.2L35 19l-11.2 3.8L20 34l-3.8-11.2L5 19l11.2-3.8z" fill="var(--icon-shine)"/><path d="m32 4 1.8 4.2L38 10l-4.2 1.8L32 16l-1.8-4.2L26 10l4.2-1.8z" fill="var(--icon-gold)"/></>,
 
+  palette: <><path d="M20 4C11 4 4 10.2 4 18c0 7.1 5.7 13 13 13h3.2c2.8 0 4.8-2.1 4.8-4.7 0-1.4-.6-2.7-1.7-3.6-.8-.7-1.3-1.6-1.3-2.6 0-1.7 1.4-3.1 3.1-3.1H29c4 0 7-3 7-6.7C36 7.2 29 4 20 4Z" fill="var(--icon-front)"/><path d="M11 17a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Zm8-5a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Zm8 4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z" fill="var(--icon-gold)"/><path d="M12 24c2 2 4 2.5 6 2" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"/><path d="M20 7c-4 0-8 2-10 5" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.5" strokeLinecap="round"/></>,
   phone: <><path d="M10 5c2-1 6 4 6 6l-3 3c2.1 4.3 5 7.2 9.3 9.3l3-3c2-1 7 3 7 5l-2 7c-.5 1.8-2.3 2.7-4.2 2.1C14.4 31.6 6.4 23.6 3.6 11.9 3.1 10 4 8.2 5.8 7.7z" fill="var(--icon-front)"/><path d="M8 9c1.1 3.7 3.1 6.8 5.8 9.4" stroke="#fff" strokeOpacity=".72" strokeWidth="2" strokeLinecap="round" fill="none"/></>,
   chat: <><path d="M6 9c0-3 2-5 5-5h18c3 0 5 2 5 5v14c0 3-2 5-5 5H17l-9 7v-8c-1.4-.8-2-2.1-2-4z" fill="var(--icon-front)"/><circle cx="14" cy="17" r="2" fill="#fff"/><circle cx="20" cy="17" r="2" fill="#fff"/><circle cx="26" cy="17" r="2" fill="#fff"/><path d="M11 8h16" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" strokeLinecap="round"/></>,
   share: <><path d="m12 20 16-9M12 20l16 9" stroke="#e7c36b" strokeWidth="4" strokeLinecap="round"/><circle cx="10" cy="20" r="6" fill="var(--icon-front)"/><circle cx="30" cy="9" r="6" fill="var(--icon-shine)"/><circle cx="30" cy="31" r="6" fill="var(--icon-gold)"/><circle cx="8.5" cy="18.5" r="1.7" fill="#fff" opacity=".8"/></>,
