@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(25);
 select ok(to_regclass('public.tikora_network_workspaces') is not null, 'Network workspaces table exists');
 select ok(to_regclass('public.tikora_network_workspace_members') is not null, 'Network workspace membership table exists');
 select ok(to_regclass('public.tikora_network_gateways') is not null, 'Network gateway registry exists');
