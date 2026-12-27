@@ -236,14 +236,14 @@ Deno.serve(async (request: Request) => {
       },
       body: JSON.stringify({
         sender_batch_header: {
-          sender_batch_id: transfer.id,
+          sender_batch_id: transfer.id.replace(/-/g, '').slice(0, 30),
           email_subject: 'You have a payment from Tikora',
           email_message: 'A Tikora payment is being sent to you.',
         },
         items: [{
           recipient_type: 'EMAIL',
           receiver: recipientEmail,
-          sender_item_id: transfer.id.slice(0, 30),
+          sender_item_id: transfer.id.replace(/-/g, '').slice(0, 30),
           amount: { value: amount.toFixed(2), currency },
           note: 'Tikora payout',
         }],
