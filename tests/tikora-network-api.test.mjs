@@ -153,8 +153,8 @@ test('lists bounded workspace telemetry through the caller RLS session', async (
   assert.deepEqual((await response.json()).telemetry, rows);
   assert.equal(calls.length, 2);
   assert.match(calls[1].url, /tikora_network_telemetry\?select=id,gateway_id,captured_at,payload/);
-  assert.match(calls[1].url, new RegExp('workspace_id=eq\\\\.' + workspaceId));
-  assert.match(calls[1].url, new RegExp('gateway_id=eq\\\\.' + gatewayId));
+  assert.ok(calls[1].url.includes('workspace_id=eq.' + workspaceId));
+  assert.ok(calls[1].url.includes('gateway_id=eq.' + gatewayId));
   assert.match(calls[1].url, /order=captured_at.desc&limit=10/);
   assert.equal(calls[1].init.headers.authorization, 'Bearer user-session-token');
   assert.equal(calls[1].init.headers.apikey, 'sb_publishable_test_key');
