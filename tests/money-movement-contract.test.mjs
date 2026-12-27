@@ -58,8 +58,10 @@ test('cash-in capture validates provider amount and currency before ledger posti
 test('TIKORA navigation exposes the full-page Money and Transfers feature', async () => {
   const app = await read('src/App.tsx');
   const page = await read('src/MoneyMovementCenter.tsx');
-  assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'Money & Transfers'/);
+  assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'PayHarbor'/);
   assert.match(app, /screen === 'money-movement' &&/);
+  assert.match(page, /<h1>PayHarbor<\/h1>/);
+  assert.match(page, /Your Money\. Your Harbor\./);
   assert.match(page, /paypal-money-in-create/);
   assert.match(page, /money_movement_send_internal/);
   assert.match(page, /paypal-payout/);
