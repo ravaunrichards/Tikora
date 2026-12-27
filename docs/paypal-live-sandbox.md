@@ -10,14 +10,12 @@ Configure these secrets in the Supabase project before enabling Sandbox tests:
 | --- | --- |
 | `PAYPAL_LIVE_CLIENT_ID` | LIVE REST app client ID |
 | `PAYPAL_LIVE_CLIENT_SECRET` | LIVE REST app secret |
-| `PAYPAL_LIVE_API_BASE` | `https://api-m.paypal.com` |
 | `PAYPAL_LIVE_WEBHOOK_ID` | Webhook ID created in the LIVE PayPal app |
 | `PAYPAL_SANDBOX_CLIENT_ID` | Sandbox REST app client ID |
 | `PAYPAL_SANDBOX_CLIENT_SECRET` | Sandbox REST app secret |
-| `PAYPAL_SANDBOX_API_BASE` | `https://api-m.sandbox.paypal.com` |
 | `PAYPAL_SANDBOX_WEBHOOK_ID` | Webhook ID created in the Sandbox PayPal app |
 
-The LIVE handler retains compatibility with the existing `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE`, and `PAYPAL_WEBHOOK_ID` secrets. Migrate those values to the `PAYPAL_LIVE_*` names when convenient. Sandbox never falls back to LIVE credentials.
+Tikora pins API requests to the official PayPal host for the selected environment: `https://api-m.paypal.com` for LIVE and `https://api-m.sandbox.paypal.com` for Sandbox. API-base secrets are not required; any legacy `PAYPAL_*_API_BASE` values are ignored. The LIVE handler retains compatibility with the existing `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, and `PAYPAL_WEBHOOK_ID` secrets. Migrate those credentials to the `PAYPAL_LIVE_*` names when convenient. Sandbox never falls back to LIVE credentials.
 
 Never put merchant secrets in frontend variables, source control, or client requests.
 
