@@ -31,6 +31,12 @@ test('diagnostic and test consoles do not revoke other TIKORA sessions', async (
   assert.doesNotMatch(liveKitConsole, /client\(\)\.auth\.signOut\(\s*\)/);
 });
 
+test('shared Supabase auth facade defaults sign-out to local scope', async () => {
+  const auth = await read('../src/lib/supabase.ts');
+  assert.match(auth, /options\.scope \?\? 'local'/);
+  assert.match(auth, /scope: options\.scope \?\? 'local'/);
+});
+
 test('shared Tikora password recovery sends email through the existing Supabase Auth client', async () => {
   const app = await read('../src/App.tsx');
   const auth = await read('../src/lib/supabase.ts');
