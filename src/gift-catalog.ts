@@ -1,5 +1,6 @@
-// Captured 2026-12-14 from the gift-list URL linked in Reference/reference websites.txt.
-// The source names/prices are reference data; artwork remains hosted by the source provider.
+// Runtime compatibility projection for TIKORA's existing synchronous gift-catalogue imports and CI checks.
+// Canonical reference metadata and provider-hosted media URLs: https://github.com/ravaunrichards/Tiktok_Assets/blob/main/catalog/REFERENCE_GIFT_INDEX.json
+// Captured 2026-12-14; third-party names/prices are reference data and artwork remains hosted by its source provider.
 export type ReferenceGift = {
   id: string
   name: string
