@@ -25,7 +25,6 @@ Use these names to locate each service in the Render Dashboard. Service IDs are 
 | Full-stack app | `tikora-fullstack-v2-tgs5` | `srv-dckcfgjl550s7395aot0` | Web service |
 | Backend app | `tikora-backend-v2-tgs5` | `srv-dckcf13l550s73958iu0` | Web service |
 | Frontend app | `tikora-frontend-v2-tgs5` | `srv-dckcf13l550s73958itg` | Static site |
-| Recharge entry host | `tikora-recharge` | `srv-dco4ns2vcj2c73fch1n0` | Static site |
 | Main website | `tikora-main` | `srv-dcjnccks728c738vrki0` | Static site |
 | Preview website | `tikora-web-v2-preview` | `srv-dcjmnngm7kps73aphtl0` | Static site |
 | Moderation | `tikora-moderation-v2-qec5` | `srv-dcjmkvlbedkc7386jlb0` | Web service |
@@ -59,13 +58,6 @@ This inventory was read from the connected Render workspace during the 2026-12-2
 - Sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE`, `PAYPAL_SANDBOX_WEBHOOK_ID`
 - Live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE`, `PAYPAL_LIVE_WEBHOOK_ID`
 - Keep sandbox and live values distinct. Do not mix live credentials into preview or test services.
-
-### Tikora Recharge feature
-- The full-page route is served by `tikora-main` at `/?tikoraFeature=recharge`; the `tikora-recharge` static host is only a redirect to that first-party route and needs **no environment variables**.
-- Browser-side app configuration is inherited from `tikora-main`: `VITE_TIKORA_API_URL`, `VITE_TIKORA_API_ENABLED`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- Server-side payment credentials belong on `tikora-commerce-v2-qec5`: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE`, `PAYPAL_LIVE_WEBHOOK_ID`, plus the four matching `PAYPAL_SANDBOX_*` keys.
-- Exact public API base values: `PAYPAL_LIVE_API_BASE=https://api-m.paypal.com`; `PAYPAL_SANDBOX_API_BASE=https://api-m.sandbox.paypal.com`.
-- The current Render key-name audit confirms the app and commerce services already contain these variable names. Provider-issued client IDs, secrets, webhook IDs, Supabase keys, and API URL values remain protected in Render and must not be copied into source control or chat. No duplicate Recharge-specific secrets are required.
 
 ### Additional exact-name compatibility variables found in Render
 The 18-service Render key-name audit also found these exact keys. They are included in `.env.example` with safe placeholders; do not assume every service consumes every alias.
