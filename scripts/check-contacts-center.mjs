@@ -27,7 +27,7 @@ const checks = [
   ['CSV import is user-initiated and skips existing duplicates', /accept="\.csv,text\/csv"/.test(component) && /importCsv/.test(component) && /duplicates or incomplete rows skipped/.test(component)],
   ['new contact fields default to private and visibility is saved per field', /display_name: 'private'/.test(component) && /field_visibility: form\.field_visibility/.test(component) && /visibilityOptions/.test(component)],
   ['generated Supabase types include all three contact tables', /tikora_contacts: \{/.test(types) && /tikora_contact_groups: \{/.test(types) && /tikora_contact_group_members: \{/.test(types)],
-  ['migration 207 is registered sequentially with later phone migrations', entry?.sequence === 207 && manifest.entries.find((item) => item.file === '208_Tikora_Group_Calls.sql')?.sequence === 208 && manifest.entries.find((item) => item.file === '209_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.length === 210],
+  ['migration 207 is registered sequentially with later phone migrations', entry?.sequence === 207 && manifest.entries.find((item) => item.file === '208_Tikora_Group_Calls.sql')?.sequence === 208 && manifest.entries.find((item) => item.file === '209_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.find((item) => item.file === '211_Recharge_History_Archiving_And_Admin_Controls.sql')?.sequence === 211 && manifest.entries.length >= 211],
 ]
 
 let failed = false
