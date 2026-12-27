@@ -51,14 +51,20 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ error: 'Select one valid coin package or custom coin quantity' }, 400);
     }
 
-    // Card Fields use the PayPal SDK directly and do not redirect the customer.
-    // Do not make direct-card checkout depend on the redirect return-URL secret.
+    // Card Fields do not redirect. Redirect checkout may return to Tikora Main
+    // or the separately hosted Tikora Recharge page. Never trust arbitrary
+    // browser origins: the standalone origin is an explicit allowlisted value.
     let appUrl = '';
     if (body.checkoutMode !== 'card') {
-      const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
-      appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
-      if (appUrlError || !appUrl) {
-        return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
+      const requestOrigin = request.headers.get('origin') || '';
+      if (requestOrigin === 'https://tikora-recharge.onrender.com') {
+        appUrl = requestOrigin;
+      } else {
+        const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
+        appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
+        if (appUrlError || !appUrl) {
+          return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
+        }
       }
       const parsedAppUrl = new URL(appUrl);
       if (parsedAppUrl.protocol !== 'https:' && parsedAppUrl.hostname !== 'localhost') {
