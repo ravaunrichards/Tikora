@@ -34,4 +34,10 @@ assert.match(accountCenter, /Add another account/, 'Account security must descri
 assert.match(main, /tikora:account-changed/, 'The app root must react to active-account changes')
 assert.match(main, /<App key=\{accountRevision\} \/>/, 'Account-scoped UI state must be reset across account identities')
 
+assert.match(app, /Capacitor\\.isNativePlatform\\(\\)/, 'Native builds must coordinate Supabase refresh with app lifecycle')
+assert.match(app, /NativeApp\\.addListener\\('appStateChange'/, 'Native foreground/background changes must be observed')
+assert.match(app, /supabase!\\.auth\\.startAutoRefresh\\(\\)/, 'Returning to the native app must restart Supabase token refresh')
+assert.match(app, /supabase!\\.auth\\.stopAutoRefresh\\(\\)/, 'Backgrounding the native app must pause Supabase token refresh safely')
+assert.match(app, /NativeApp\\.getState\\(\\)/, 'Initial native app state must be applied when auth lifecycle listener mounts')
+
 console.log('Verified isolated sessions, nondestructive switching, per-account sign-out, rename, device removal, Settings integration and account-state reset.')
