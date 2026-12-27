@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const migration = read('supabase/migrations/206_Tikora_Contacts_Address_Book.sql')
+const migration = read('supabase/migrations/207_Tikora_Contacts_Address_Book.sql')
 const manifest = JSON.parse(read('supabase/migration-manifest.json'))
 const component = read('src/ContactsCenter.tsx')
 const phone = read('src/PhoneCenter.tsx')
 const app = read('src/App.tsx')
 const types = read('src/types/database.types.ts')
 
-const entry = manifest.entries.find((item) => item.file === '206_Tikora_Contacts_Address_Book.sql')
+const entry = manifest.entries.find((item) => item.file === '207_Tikora_Contacts_Address_Book.sql')
 const checks = [
   ['contacts, groups and group membership tables exist', /create table if not exists public\.tikora_contacts/.test(migration) && /create table if not exists public\.tikora_contact_groups/.test(migration) && /create table if not exists public\.tikora_contact_group_members/.test(migration)],
   ['all contact tables enforce row-level security', /alter table public\.tikora_contacts enable row level security/.test(migration) && /alter table public\.tikora_contact_groups enable row level security/.test(migration) && /alter table public\.tikora_contact_group_members enable row level security/.test(migration)],
@@ -27,7 +27,7 @@ const checks = [
   ['CSV import is user-initiated and skips existing duplicates', /accept="\.csv,text\/csv"/.test(component) && /importCsv/.test(component) && /duplicates or incomplete rows skipped/.test(component)],
   ['new contact fields default to private and visibility is saved per field', /display_name: 'private'/.test(component) && /field_visibility: form\.field_visibility/.test(component) && /visibilityOptions/.test(component)],
   ['generated Supabase types include all three contact tables', /tikora_contacts: \{/.test(types) && /tikora_contact_groups: \{/.test(types) && /tikora_contact_group_members: \{/.test(types)],
-  ['migration 206 is registered as the next sequential migration', entry?.sequence === 206 && manifest.entries.find((item) => item.file === '207_Tikora_Group_Calls.sql')?.sequence === 207 && manifest.entries.find((item) => item.file === '208_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 208 && manifest.entries.at(-1)?.file === '208_Tikora_Calendar_And_Shared_Calendars.sql' && manifest.entries.length === 208],
+  ['migration 207 is registered sequentially with later phone migrations', entry?.sequence === 207 && manifest.entries.find((item) => item.file === '208_Tikora_Group_Calls.sql')?.sequence === 208 && manifest.entries.find((item) => item.file === '209_Tikora_Calendar_And_Shared_Calendars.sql')?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.length === 210],
 ]
 
 let failed = false
