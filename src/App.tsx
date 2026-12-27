@@ -8422,7 +8422,7 @@ function App() {
               : renderFeatureSignInRequired('Tikora Academy')
           )}
           {screen === 'network' && (session || demoMode ? <TikoraNetworkFeature session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Tikora Network'))}
-          {screen === 'themes' && <TikoraThemesFeature session={session} onNotify={notify} />}
+          {screen === 'themes' && <TikoraThemesFeature session={session} onNotify={notify} onClose={() => setScreen('home')} />}
           {screen === 'money-movement' && (session ? <MoneyMovementCenter session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Money & Transfers'))}
           {screen === 'wallet' && (session ? <TikoraWalletCenter session={session} onClose={() => setScreen('home')} onOpenPayHarbor={() => setScreen('money-movement')} /> : renderFeatureSignInRequired('Tikora Wallet'))}
           {screen === 'short-drama' && <ShortDrama session={session} />}
