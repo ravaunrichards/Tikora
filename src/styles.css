@@ -4622,12 +4622,28 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   }
   .sidebar-nav .nav-item > span:last-child {
     display: block;
+    flex: 1 1 auto;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    writing-mode: horizontal-tb;
-    text-orientation: mixed;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    writing-mode: horizontal-tb !important;
+    text-orientation: mixed !important;
+    letter-spacing: normal;
+    transform: none;
+  }
+  /* Keep the feature label as a normal horizontal word on every phone size. */
+  .sidebar-nav .nav-item,
+  .sidebar-nav .nav-item > span,
+  .sidebar-nav .nav-item > span:last-child {
+    writing-mode: horizontal-tb !important;
+    text-orientation: mixed !important;
+  }
+  .sidebar-nav .nav-item > .nav-icon {
+    flex: 0 0 22px;
   }
   .sidebar-nav .nav-icon {
     display: grid;
