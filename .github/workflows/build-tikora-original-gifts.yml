@@ -15,9 +15,10 @@ jobs:
       - name: Install Blender and Python
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3
+          sudo apt-get install -y blender python3 python3-numpy
       - name: Generate original 3D prototypes
         run: |
+          export PYTHONPATH=/usr/lib/python3/dist-packages:$PYTHONPATH
           blender --background --python assets/tikora-original-assets/tooling/blender/build_gift_assets.py
       - name: Validate deliverables
         run: |
