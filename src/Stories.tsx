@@ -294,6 +294,8 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
       if (error) throw error
       const list = data as AudienceList
       setAudienceLists((current) => [...current.filter((item) => item.id !== list.id), list].sort((x, y) => x.name.localeCompare(y.name)))
+      setAudience('custom')
+      setAudienceListId(list.id)
       setNewAudienceListName('')
       onNotice('Custom Status audience created. Add the people who can view it.')
       await openAudienceListManager(list)
@@ -432,7 +434,7 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
       setStoryViewersOpen(true)
     } catch (error) {
       if (requestId === storyViewerRequestRef.current) {
-        setStoryViewersError(error instanceof Error ? error.message : 'Story viewers could not be loaded.')
+        setStoryViewersError(error instanceof Error ? error.message : 'Status viewers could not be loaded.')
         setStoryViewersOpen(true)
       }
     } finally {
@@ -447,6 +449,7 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
       viewer_id: userId,
     }).then(({ error }) => {
       if (error && error.code !== '23505') setLoadError('This Status could not be marked as viewed.')
+      else setViewedStatusIds((current) => current.includes(activeStory.id) ? current : [...current, activeStory.id])
     })
   }, [activeStory?.id, activeStory?.creator_id, client, userId])
 
@@ -705,7 +708,7 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
                 {activeStory.media_type === 'image' && <button
                   type="button"
                   className="story-pause-button"
-                  aria-label={storyPaused ? 'Resume story' : 'Pause story'}
+                  aria-label={storyPaused ? 'Resume Status' : 'Pause Status'}
                   aria-pressed={storyPaused}
                   onClick={() => setStoryPaused((value) => !value)}
                 >{storyPaused ? 'Play' : 'Pause'}</button>}
@@ -728,8 +731,8 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
             <button className="story-nav story-nav-previous" onClick={() => moveStory(-1)} aria-label="Previous story">‹</button>
             <button className="story-nav story-nav-next" onClick={() => moveStory(1)} aria-label="Next story">›</button>
-            {storyViewersOpen && activeStory.creator_id === userId && <aside className="story-viewers-panel" aria-label="Story viewers">
-              <header><strong>Story viewers · {storyViewerCount ?? storyViewers.length}</strong><button type="button" onClick={() => setStoryViewersOpen(false)}>Close</button></header>
+            {storyViewersOpen && activeStory.creator_id === userId && <aside className="story-viewers-panel" aria-label="Status viewers">
+              <header><strong>Status viewers · {storyViewerCount ?? storyViewers.length}</strong><button type="button" onClick={() => setStoryViewersOpen(false)}>Close</button></header>
               {storyViewersLoading && <p>Loading viewers…</p>}
               {storyViewersError && <p className="story-viewers-error">{storyViewersError}</p>}
               {storyViewers.length > 0 && storyViewerCount !== null && storyViewerCount > storyViewers.length && <p>Showing the newest {storyViewers.length} of {storyViewerCount.toLocaleString()} views.</p>}
