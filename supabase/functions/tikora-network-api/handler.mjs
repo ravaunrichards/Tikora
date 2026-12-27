@@ -1,0 +1,266 @@
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  "https://tikora-frontend-v2-tgs5.onrender.com",
+  "https://tikora-network.onrender.com",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function json(status, body, origin, allowedOrigins) {
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store, max-age=0",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) {
+    headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-methods"] = "GET, POST, OPTIONS";
+    headers["access-control-allow-headers"] = "Authorization, apikey, Content-Type";
+    headers["access-control-max-age"] = "600";
+  }
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
+}
+
+function resolveApiKey(env) {
+  const direct = env.get("SUPABASE_PUBLISHABLE_KEY") || env.get("SUPABASE_ANON_KEY");
+  if (direct) return direct;
+  const keySet = env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (keySet) {
+    try {
+      const parsed = JSON.parse(keySet);
+      if (typeof parsed.default === "string") return parsed.default;
+    } catch {
+      // Invalid platform key configuration is handled as a missing key.
+    }
+  }
+  return null;
+}
+
+function isUuid(value) {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function readJson(response) {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function callUserDataApi({ fetchImpl, supabaseUrl, apiKey, accessToken, path, method = "GET", body }) {
+  let response;
+  try {
+    response = await fetchImpl(new URL("/rest/v1/" + path, supabaseUrl), {
+      method,
+      headers: {
+        apikey: apiKey,
+        authorization: `Bearer ${accessToken}`,
+        accept: "application/json",
+        ...(body === undefined ? {} : { "content-type": "application/json", prefer: "return=representation" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return { ok: false, status: 503, data: null };
+  }
+  return { ok: response.ok, status: response.status, data: await readJson(response) };
+}
+
+export function createNetworkApiHandler({
+  env,
+  fetchImpl = fetch,
+  allowedOrigins = DEFAULT_ALLOWED_ORIGINS,
+}) {
+  return async function handle(request) {
+    const origin = request.headers.get("origin");
+    if (origin && !allowedOrigins.has(origin)) {
+      return json(403, { error: "origin_not_allowed" }, null, allowedOrigins);
+    }
+
+    if (request.method === "OPTIONS") {
+      return json(204, {}, origin, allowedOrigins);
+    }
+    if (request.method !== "GET" && request.method !== "POST") {
+      return json(405, { error: "method_not_allowed" }, origin, allowedOrigins);
+    }
+
+    const authHeader = request.headers.get("authorization") || "";
+    const match = authHeader.match(/^Bearer\\s+([^\\s]+)$/i);
+    if (!match) {
+      return json(401, { error: "authentication_required" }, origin, allowedOrigins);
+    }
+
+    const supabaseUrl = env.get("SUPABASE_URL");
+    const apiKey = resolveApiKey(env);
+    if (!supabaseUrl || !apiKey) {
+      return json(503, { error: "auth_provider_not_configured" }, origin, allowedOrigins);
+    }
+
+    let verifiedUser;
+    try {
+      const authResponse = await fetchImpl(new URL("/auth/v1/user", supabaseUrl), {
+        method: "GET",
+        headers: {
+          apikey: apiKey,
+          authorization: `Bearer ${match[1]}`,
+          accept: "application/json",
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (authResponse.status === 401 || authResponse.status === 403) {
+        return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+      }
+      if (!authResponse.ok) {
+        return json(503, { error: "auth_provider_unavailable" }, origin, allowedOrigins);
+      }
+      verifiedUser = await authResponse.json();
+    } catch {
+      return json(503, { error: "auth_provider_unavailable" }, origin, allowedOrigins);
+    }
+
+    if (!verifiedUser || !isUuid(verifiedUser.id)) {
+      return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+    }
+
+    const url = new URL(request.url);
+    const functionPrefix = "/functions/v1/tikora-network-api";
+    const shortPrefix = "/tikora-network-api";
+    const pathname = url.pathname.startsWith(functionPrefix)
+      ? url.pathname.slice(functionPrefix.length) || "/"
+      : url.pathname.startsWith(shortPrefix)
+        ? url.pathname.slice(shortPrefix.length) || "/"
+        : url.pathname;
+
+    if (pathname === "/health" || pathname === "/v1/status") {
+      return json(200, {
+        status: "ok",
+        service: "tikora-network-api",
+        apiVersion: "v1",
+        mode: "authenticated-workspace-read",
+      }, origin, allowedOrigins);
+    }
+
+    if (pathname === "/v1/me" && request.method === "GET") {
+      return json(200, {
+        authenticated: true,
+        user: { id: verifiedUser.id },
+      }, origin, allowedOrigins);
+    }
+
+    if (pathname === "/v1/workspaces" && request.method === "GET") {
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "tikora_network_workspaces?select=id,name,created_at&order=created_at.asc",
+      });
+      if (!result.ok) {
+        return json(503, { error: "network_workspace_list_unavailable" }, origin, allowedOrigins);
+      }
+      return json(200, { workspaces: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
+    }
+
+    if (pathname === "/v1/workspaces" && request.method === "POST") {
+      const contentType = request.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().startsWith("application/json")) {
+        return json(415, { error: "application_json_required" }, origin, allowedOrigins);
+      }
+      const contentLength = Number(request.headers.get("content-length") || 0);
+      if (contentLength > 2048) {
+        return json(413, { error: "request_too_large" }, origin, allowedOrigins);
+      }
+      let payload;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 2048) {
+          return json(413, { error: "request_too_large" }, origin, allowedOrigins);
+        }
+        payload = JSON.parse(raw);
+      } catch {
+        return json(400, { error: "invalid_json" }, origin, allowedOrigins);
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+          Object.keys(payload).some(key => key !== "name") ||
+          typeof payload.name !== "string") {
+        return json(400, { error: "invalid_workspace_payload" }, origin, allowedOrigins);
+      }
+      const name = payload.name.trim();
+      if (name.length < 3 || name.length > 80) {
+        return json(400, { error: "workspace_name_invalid" }, origin, allowedOrigins);
+      }
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "rpc/tikora_network_create_workspace",
+        method: "POST",
+        body: { p_name: name },
+      });
+      if (!result.ok) {
+        if (result.status === 409) {
+          return json(409, { error: "workspace_name_conflict" }, origin, allowedOrigins);
+        }
+        if (result.status === 400) {
+          return json(400, { error: "workspace_name_invalid" }, origin, allowedOrigins);
+        }
+        return json(503, { error: "network_workspace_create_unavailable" }, origin, allowedOrigins);
+      }
+      const workspaceId = typeof result.data === "string" ? result.data : result.data?.id;
+      if (!isUuid(workspaceId)) {
+        return json(503, { error: "network_workspace_create_unverified" }, origin, allowedOrigins);
+      }
+      return json(201, {
+        workspace: { id: workspaceId, name },
+      }, origin, allowedOrigins);
+    }
+
+    const gatewaysMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/gateways$/i);
+    if (gatewaysMatch && request.method === "GET") {
+      if (!isUuid(gatewaysMatch[1])) {
+        return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
+      }
+      const workspaceId = gatewaysMatch[1];
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "tikora_network_gateways?select=id,name,status,operating_system,agent_version,capabilities,paired_at,last_seen_at,created_at&workspace_id=eq." + workspaceId + "&order=created_at.desc",
+      });
+      if (!result.ok) {
+        return json(503, { error: "network_gateway_list_unavailable" }, origin, allowedOrigins);
+      }
+      return json(200, { gateways: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
+    }
+
+    const devicesMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/devices$/i);
+    if (devicesMatch && request.method === "GET") {
+      if (!isUuid(devicesMatch[1])) {
+        return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
+      }
+      const workspaceId = devicesMatch[1];
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "tikora_network_devices?select=id,gateway_id,name,hostname,mac_address,ipv4,ipv6,connection_type,is_online,first_seen_at,last_seen_at&workspace_id=eq." + workspaceId + "&order=last_seen_at.desc.nullslast",
+      });
+      if (!result.ok) {
+        return json(503, { error: "network_device_list_unavailable" }, origin, allowedOrigins);
+      }
+      return json(200, { devices: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
+    }
+
+    return json(404, { error: "route_not_found" }, origin, allowedOrigins);
+  };
+}
