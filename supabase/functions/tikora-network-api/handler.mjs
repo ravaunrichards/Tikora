@@ -333,6 +333,43 @@ export function createNetworkApiHandler({
       return json(200, { gateways: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
     }
 
+    const telemetryMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/telemetry$/i);
+    if (telemetryMatch && request.method === "GET") {
+      if (!isUuid(telemetryMatch[1])) {
+        return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
+      }
+      const limitValue = url.searchParams.get("limit");
+      const limit = limitValue === null ? 20 : Number(limitValue);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return json(400, { error: "telemetry_limit_invalid" }, origin, allowedOrigins);
+      }
+      const gatewayId = url.searchParams.get("gateway_id");
+      if (gatewayId !== null && !isUuid(gatewayId)) {
+        return json(400, { error: "invalid_gateway_id" }, origin, allowedOrigins);
+      }
+      const query = [
+        "select=id,gateway_id,captured_at,payload",
+        "workspace_id=eq." + telemetryMatch[1],
+        ...(gatewayId ? ["gateway_id=eq." + gatewayId] : []),
+        "order=captured_at.desc",
+        "limit=" + limit,
+      ].join("&");
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "tikora_network_telemetry?" + query,
+      });
+      if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
+        return json(503, { error: "network_telemetry_list_unavailable" }, origin, allowedOrigins);
+      }
+      return json(200, { telemetry: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
+    }
+
     const devicesMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/devices$/i);
     if (devicesMatch && request.method === "GET") {
       if (!isUuid(devicesMatch[1])) {
