@@ -1354,6 +1354,12 @@
       "version": "20261227230009",
       "file": "221_WiPay_Wallet_Card_Checkout.sql",
       "gitBlobSha1": "d75059f04dea31121c60aed9390b0ffd823e054c"
+    },
+    {
+      "sequence": 222,
+      "version": "20261227230010",
+      "file": "222_Tikora_Admin_Financial_Management.sql",
+      "gitBlobSha1": "183a268226a55bd242532d35e761da252acf0270"
     }
   ]
 }
