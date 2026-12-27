@@ -66,7 +66,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
     if (!supabase || !session) return;
-    void db.rpc('tikora_admin_portal_is_owner').then(({ data, error }) => setIsOwner(!error && data === true));
+    void db.rpc('tikora_admin_portal_is_owner').then(({ data, error }: { data: any; error: any }) => setIsOwner(!error && data === true));
   }, [session?.user.id]);
 
 
@@ -79,7 +79,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       setMessage('Confirming your PayPal cash-in with the provider…');
       void db.functions.invoke('paypal-money-in-capture', {
         body: { fundingIntentId, environment: 'live' },
-      }).then(async ({ data, error }) => {
+      }).then(async ({ data, error }: { data: any; error: any }) => {
         if (error || data?.status !== 'completed') {
           setError(data?.error || 'Payment confirmation is pending. Do not pay again; refresh shortly.');
           setMessage('');
