@@ -1384,6 +1384,12 @@
       "version": "20261227230014",
       "file": "226_Tikora_Network_Gateway_Revocation.sql",
       "gitBlobSha1": "9fd5f6c8741b7b5c1d256a542b59f8d8e3bd4b7b"
+    },
+    {
+      "sequence": 227,
+      "version": "20261227230015",
+      "file": "227_Tikora_Wallet_Cash_Exchange_Advisor_Hardening.sql",
+      "gitBlobSha1": "b345496c7db0c446e78715aa81b9f578677696ff"
     }
   ]
 }
