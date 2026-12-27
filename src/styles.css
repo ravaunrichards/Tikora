@@ -4703,3 +4703,43 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     padding: 14px 9px 28px;
   }
 }
+
+
+/* Navigation labels must stay readable horizontally; the menu itself remains a vertical list. */
+.sidebar {
+  flex-direction: column !important;
+}
+.sidebar-nav {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100%;
+}
+.sidebar-nav .nav-item {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  white-space: nowrap !important;
+}
+.sidebar-nav .nav-item > span:not(.nav-icon) {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  transform: none !important;
+  letter-spacing: normal !important;
+}
+.sidebar-nav .nav-item > .nav-icon {
+  flex: 0 0 22px !important;
+}
+@media (max-width: 680px) {
+  .sidebar-nav { display: flex !important; flex-direction: column !important; }
+  .sidebar-nav .nav-item { flex-direction: row !important; }
+}
