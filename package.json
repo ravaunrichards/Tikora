@@ -98,7 +98,8 @@
     "check:group-calls": "node scripts/check-group-calls.mjs",
     "check:calendar": "node scripts/check-calendar-center.mjs",
     "check:connections": "node scripts/check-device-connections.mjs",
-    "check:admin-financial-centre": "node scripts/check-admin-financial-centre.mjs"
+    "check:admin-financial-centre": "node scripts/check-admin-financial-centre.mjs",
+    "check:payharbor-foundation": "node scripts/check-payharbor-foundation.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

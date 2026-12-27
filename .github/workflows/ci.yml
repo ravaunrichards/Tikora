@@ -292,6 +292,9 @@ jobs:
 
       - name: Validate Recharge and wallet top-up history
         run: npm run check:wallet-topups
+
+      - name: Validate PayHarbor customer and owner operations foundation
+        run: npm run check:payharbor-foundation
       - name: Validate unified full-page and LIVE mini Recharge experience
         run: npm run check:recharge-experience
 
