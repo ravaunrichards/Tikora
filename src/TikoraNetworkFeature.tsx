@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import './tikora-network.css'
 
 type NetworkPage = 'overview' | 'internet' | 'ethernet' | 'wireless' | 'devices' | 'security' | 'routing' | 'performance' | 'lab' | 'gateway' | 'settings'
 type Props = { session: Session | null; onClose: () => void }
+const STANDALONE_ORIGIN = 'https://ravaunrichards.github.io'
+const STANDALONE_URL = STANDALONE_ORIGIN + '/Tikora_Network/'
 const navigation: { id: NetworkPage; label: string; icon: string; group: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◈', group: 'Workspace' },
   { id: 'internet', label: 'Internet & WAN', icon: '⌁', group: 'Workspace' },
@@ -36,10 +38,50 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [labMode, setLabMode] = useState(false)
   const [notice, setNotice] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const standaloneWindow = useRef<Window | null>(null)
+  const [standaloneStatus, setStandaloneStatus] = useState('Not linked')
   const current = navigation.find(item => item.id === page)!
   const groups = useMemo(() => [...new Set(navigation.map(item => item.group))], [])
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 4200) }
   const go = (next: NetworkPage) => { setPage(next); setNotice(''); setMobileMenuOpen(false) }
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== STANDALONE_ORIGIN || event.source !== standaloneWindow.current) return
+      if (event.data?.type === 'TIKORA_NETWORK_READY_V1' && event.data?.version === 1) {
+        if (!session?.access_token) {
+          setStandaloneStatus('Sign in to TIKORA first')
+          return
+        }
+        standaloneWindow.current?.postMessage({
+          type: 'TIKORA_NETWORK_SESSION_V1',
+          version: 1,
+          accessToken: session.access_token,
+          expiresAt: (session.expires_at ?? 0) * 1000,
+          supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
+          publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+        }, STANDALONE_ORIGIN)
+        setStandaloneStatus('Verifying shared session…')
+      }
+      if (event.data?.type === 'TIKORA_NETWORK_SESSION_ACK_V1' && event.data?.version === 1) {
+        if (event.data.userId === session?.user.id) setStandaloneStatus('Standalone session connected')
+      }
+    }
+    window.addEventListener('message', receive)
+    return () => window.removeEventListener('message', receive)
+  }, [session?.access_token, session?.expires_at, session?.user.id])
+  const openStandalone = () => {
+    if (!session?.access_token) {
+      showNotice('Sign in to TIKORA to securely share your existing session with the standalone portal.')
+      return
+    }
+    const popup = window.open(STANDALONE_URL, '_blank')
+    if (!popup) {
+      showNotice('The browser blocked the new tab. Allow pop-ups for TIKORA and try again.')
+      return
+    }
+    standaloneWindow.current = popup
+    setStandaloneStatus('Waiting for secure session link…')
+  }
   return <section className="tn-shell">
     <aside className={mobileMenuOpen ? 'tn-sidebar mobile-open' : 'tn-sidebar'}>
       <div className="tn-brand"><span className="tn-brand-mark">TN</span><span><b>TIKORA NETWORK</b><small>NETWORK OPERATIONS</small></span></div>
@@ -47,7 +89,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       <div className="tn-sidebar-bottom"><span className="tn-live-dot" /> TIKORA account connected<small>{session?.user.email || 'Authenticated session'}</small></div>
     </aside>
     <main className="tn-main">
-      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session</span><button type="button" className="tn-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
+      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session</span><button type="button" className="tn-button tn-standalone-button" onClick={openStandalone}>Open standalone</button><button type="button" className="tn-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
       <div className="tn-content">
         {notice && <div className="tn-notice" role="status">{notice}</div>}
         {page === 'overview' && <>
