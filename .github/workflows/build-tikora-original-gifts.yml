@@ -26,7 +26,7 @@ jobs:
       - name: Package deliverables
         run: |
           cd assets/tikora-original-assets/build
-          zip -qr ../../tikora-original-gift-prototypes.zip gifts
+          zip -qr ../../../tikora-original-gift-prototypes.zip gifts
       - uses: actions/upload-artifact@v4
         with:
           name: tikora-original-gift-prototypes
