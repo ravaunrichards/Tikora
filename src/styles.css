@@ -4818,3 +4818,19 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     display: none !important;
   }
 }
+
+
+/* Constrain narrow-phone content to the space beside the fixed left navigation. */
+@media (max-width: 680px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .app-frame:not(.tikora-feature-fullscreen) { width: 100%; max-width: 100%; overflow-x: clip; }
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
+    width: calc(100% - clamp(132px, 40vw, 160px));
+    max-width: calc(100% - clamp(132px, 40vw, 160px));
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main .main-content {
+    width: 100%; max-width: 100%; min-width: 0; overflow-x: clip;
+  }
+}
