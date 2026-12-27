@@ -373,7 +373,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
         setWorkspaceGateways([])
         setWorkspaceTelemetry([])
       }
-      showNotice('Workspace and gateway registry refreshed. Live network telemetry still requires a paired gateway.')
+      showNotice('Workspace, gateway registry and host telemetry refreshed.')
     } catch {
       setWorkspaceError('Workspace or gateway inventory could not be refreshed.')
       showNotice('Unable to refresh Network workspace data. Try again shortly.')
