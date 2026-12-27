@@ -39,7 +39,7 @@ Deno.serve(async (request: Request) => {
     if (order.status === 'created') await admin.from('wallet_topup_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
     return json({ error: 'WiPay reports that this card payment was not successful.' }, 402);
   }
-  const apiKey = environment === 'sandbox' ? '123' : Deno.env.get('WIPAY_LIVE_API_KEY') ?? '';
+  const apiKey = environment === 'sandbox' ? '123' : Deno.env.get('WIPAY_LIVE_API_KEY') ?? Deno.env.get('WIPAY_API_KEY') ?? '';
   if (!apiKey) return json({ error: 'WiPay payment verification is not configured.' }, 503);
   const customerTotal = Number(total);
   if (!Number.isFinite(customerTotal) || customerTotal <= 0 || String(body.currency ?? '').toUpperCase() !== order.currency_code) {
