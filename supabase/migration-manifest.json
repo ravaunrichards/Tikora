@@ -1342,6 +1342,12 @@
       "version": "20261227230007",
       "file": "219_Money_Movement_Trigger_Function_Grants_Hardening.sql",
       "gitBlobSha1": "6ddd4937c71263d2c0f4f233258f777fde0992be"
+    },
+    {
+      "sequence": 220,
+      "version": "20261227230008",
+      "file": "220_Money_Movement_Foreign_Key_Index_Hardening.sql",
+      "gitBlobSha1": "d3d8034c5e4898f22da240c1a648c24207778767"
     }
   ]
 }
