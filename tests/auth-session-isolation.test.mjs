@@ -21,3 +21,12 @@ test('both Admin Centre sign-out controls are local', async () => {
   }
   assert.doesNotMatch(source, /db\.auth\.signOut\(\s*\)/);
 });
+
+test('diagnostic and test consoles do not revoke other TIKORA sessions', async () => {
+  const environmentCentre = await read('../environment-test-centre/src/main.js');
+  const liveKitConsole = await read('../livekit-test-console/app.js');
+  assert.match(environmentCentre, /supabase\.auth\.signOut\(\{\s*scope:\s*'local'\s*\}\)/);
+  assert.doesNotMatch(environmentCentre, /supabase\.auth\.signOut\(\s*\)/);
+  assert.match(liveKitConsole, /client\(\)\.auth\.signOut\(\{\s*scope:\s*'local'\s*\}\)/);
+  assert.doesNotMatch(liveKitConsole, /client\(\)\.auth\.signOut\(\s*\)/);
+});
