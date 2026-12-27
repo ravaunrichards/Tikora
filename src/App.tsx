@@ -8307,7 +8307,7 @@ function App() {
             </button>
           )}
           <div className="sidebar-menu-groups">
-            {menuCategories.map((category) => (
+            {menuCategories.filter((category) => category.id !== 'quick-access').map((category) => (
               <NavigationAccordion
                 key={category.id}
                 category={category}
