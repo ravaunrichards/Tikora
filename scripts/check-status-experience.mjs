@@ -18,7 +18,7 @@ for (const marker of [
   'expires_in_hours',
   'useState(24)',
   'value={expiresInHours}',
-  'groups[activeGroupIndex + direction]',
+  'visibleGroups[activeGroupIndex + direction]',
   'setActiveGroupId(null)',
   'Status',
   'close_friends',
@@ -31,6 +31,8 @@ for (const marker of [
   'Search Status updates',
   'toggleStarredStatus',
   'toggleMutedCreator',
+  'createCustomAudienceList',
+  'openAudienceListManager',
 ]) {
   if (!stories.includes(marker)) fail('Missing Status component capability: ' + marker)
 }
