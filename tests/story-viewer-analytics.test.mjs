@@ -39,7 +39,7 @@ test('Story analytics caps the visible viewer rows and labels the truncated list
 
 test('Story viewer panel exposes loading, empty and error states and never displays other creators views', () => {
   assert.ok(component.includes('storyViewersLoading && <p>Loading viewers…</p>'))
-  assert.ok(component.includes('No views yet. Viewers will appear here after they open your story.'))
+  assert.ok(component.includes('No views yet. Viewers will appear here after they view your Status.'))
   assert.ok(component.includes('{storyViewersError && <p className="story-viewers-error">'))
   assert.ok(component.includes('storyViewers.map((viewer)'))
   assert.ok(component.includes('Status viewers · {storyViewerCount ?? storyViewers.length}'))
