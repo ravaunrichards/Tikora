@@ -66,7 +66,7 @@ function decodeBase64(value, urlSafe = false) {
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 async function sha256Hex(bytesOrText) {
@@ -258,12 +258,14 @@ export function createNetworkGatewayHandler({
           !isUuid(payload.pairing_id) ||
           typeof payload.challenge !== "string" ||
           typeof payload.signature !== "string" ||
-          !/^ [A-Za-z0-9_-]{43}$/.test(payload.challenge) ||
+          !/^[A-Za-z0-9_-]{43}$/.test(payload.challenge) ||
           !/^[A-Za-z0-9_-]{86}$/.test(payload.signature) ||
           (payload.gateway_name !== undefined && typeof payload.gateway_name !== "string") ||
           (payload.agent_version !== undefined && typeof payload.agent_version !== "string") ||
           (payload.operating_system !== undefined && typeof payload.operating_system !== "string") ||
-          !payload.capabilities || typeof payload.capabilities !== "object" || Array.isArray(payload.capabilities)) {
+          !payload.capabilities || typeof payload.capabilities !== "object" || Array.isArray(payload.capabilities) ||
+          payload.capabilities.writeAccess !== false ||
+          !Array.isArray(payload.capabilities.operations) || payload.capabilities.operations.length !== 0) {
         return json(400, { error: "invalid_pairing_completion" }, origin, allowedOrigins);
       }
       const challengeBytes = decodeBase64(payload.challenge, true);
@@ -281,6 +283,7 @@ export function createNetworkGatewayHandler({
       if (!sessionResult.ok || !session ||
           session.completed_at !== null ||
           !session.claimed_at ||
+          !Number.isFinite(Date.parse(session.expires_at)) ||
           Date.parse(session.expires_at) <= Date.now() ||
           session.challenge_hash !== await sha256Hex(payload.challenge)) {
         return json(401, { error: "pairing_session_invalid_or_expired" }, origin, allowedOrigins);
@@ -381,8 +384,10 @@ export function createNetworkGatewayHandler({
         body: { p_gateway_id: gatewayId, p_nonce: nonce },
       });
       if (!nonceResult.ok) {
-        return json(nonceResult.status === 23505 ? 409 : 401,
-          { error: nonceResult.status === 23505 ? "gateway_request_replayed" : "gateway_authentication_failed" },
+        const nonceErrorCode = nonceResult.data?.code;
+        const replayed = nonceResult.status === 409 || nonceErrorCode === "23505";
+        return json(replayed ? 409 : 401,
+          { error: replayed ? "gateway_request_replayed" : "gateway_authentication_failed" },
           origin, allowedOrigins);
       }
 
@@ -390,6 +395,13 @@ export function createNetworkGatewayHandler({
         return json(200, { gateway_id: gatewayId, status: "active", received_at: new Date().toISOString() }, origin, allowedOrigins);
       }
 
+      const permittedTelemetryKeys = new Set(["collectedAt", "host", "network", "interfaces"]);
+      if (Object.keys(payload).some(key => !permittedTelemetryKeys.has(key)) ||
+          (payload.interfaces !== undefined && (!Array.isArray(payload.interfaces) || payload.interfaces.length > 64)) ||
+          (payload.host !== undefined && (!payload.host || typeof payload.host !== "object" || Array.isArray(payload.host))) ||
+          (payload.network !== undefined && (!payload.network || typeof payload.network !== "object" || Array.isArray(payload.network)))) {
+        return json(400, { error: "unsupported_telemetry_shape" }, origin, allowedOrigins);
+      }
       const capturedAt = typeof payload.collectedAt === "string" && Number.isFinite(Date.parse(payload.collectedAt))
         ? payload.collectedAt
         : new Date().toISOString();

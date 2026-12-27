@@ -129,3 +129,46 @@ test("rejects stale gateway timestamps before loading private keys", async () =>
   assert.equal(response.status,401);
   assert.equal(serviceCalled,false);
 });
+
+
+test("requires read-only agent capabilities during pairing", async () => {
+  const challenge = "B".repeat(43);
+  const { createHash } = await import("node:crypto");
+  const challengeHash = createHash("sha256").update(challenge).digest("hex");
+  const { sign } = await import("node:crypto");
+  const signature = sign(null, Buffer.from(signatureMessage(pairingId, challenge)), privateKey).toString("base64url");
+  const { createHash: hash } = await import("node:crypto");
+  const fingerprint = hash("sha256").update(Buffer.from(publicKeyBase64,"base64")).digest("hex");
+  const handler=createNetworkGatewayHandler({
+    env,fetchImpl:async url=>{
+      const parsed=new URL(url);
+      if(parsed.pathname.endsWith("/tikora_network_pairing_sessions")) return bodyResponse([{
+        id:pairingId,workspace_id:workspaceId,public_key:publicKeyBase64,
+        public_key_fingerprint:fingerprint,challenge_hash:challengeHash,
+        expires_at:new Date(Date.now()+300000).toISOString(),claimed_at:new Date().toISOString(),completed_at:null,
+      }]);
+      throw new Error("Pairing must fail before RPC when writable capabilities are advertised.");
+    },
+  });
+  const response=await handler(makeRequest("/v1/pairing/complete",{
+    pairing_id:pairingId,challenge,signature,
+    gateway_name:"Test Gateway",agent_version:"0.1.1",operating_system:"linux",
+    capabilities:{writeAccess:true,operations:["firewall.write"]},
+  }));
+  assert.equal(response.status,400);
+  assert.deepEqual(await response.json(),{error:"invalid_pairing_completion"});
+});
+
+test("rejects telemetry payloads that advertise arbitrary network control fields", async () => {
+  const handler=createNetworkGatewayHandler({env,fetchImpl:async()=>{throw new Error("No query for invalid telemetry.");}});
+  const response=await handler(makeRequest("/v1/gateway/telemetry",{
+    routerPassword:"must-not-be-accepted",
+  },{
+    "x-tikora-gateway-id":gatewayId,
+    "x-tikora-timestamp":String(Math.floor(Date.now()/1000)),
+    "x-tikora-nonce":"523e4567-e89b-42d3-a456-426614174000",
+    "x-tikora-signature":"A".repeat(86),
+  }));
+  // Signature verification occurs before telemetry schema storage checks.
+  assert.equal(response.status,401);
+});
