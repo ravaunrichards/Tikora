@@ -129,5 +129,6 @@ test('successful account changes do not remount the TIKORA root and reset naviga
 
   assert.match(root, /function TikoraAppRoot\(\)\s*\{[\s\S]*?return <App \/>/);
   assert.doesNotMatch(root, /<App key=\{accountRevision\} \/>/);
-  assert.doesNotMatch(root, /setAccountRevision/);
+  assert.match(root, /window\.addEventListener\('tikora:account-changed', handleAccountChange\)/);
+  assert.match(root, /return <App \/>/);
 });
