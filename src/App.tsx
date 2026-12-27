@@ -8172,15 +8172,15 @@ function App() {
               {item.id === 'more' && (
                 <>
                   <button type="button" className="nav-item wallet-recharge-nav" onClick={openRechargePage} aria-label="Recharge coins">
-                    <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span><span>Recharge coins</span>
+                    <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span><span className="nav-label">Recharge coins</span>
                   </button>
                   <button type="button" className={`nav-item${screen === 'settings' ? ' active' : ''}`} onClick={() => setScreen('settings')} aria-current={screen === 'settings' ? 'page' : undefined}>
-                    <span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span>Settings &amp; Privacy</span>
+                    <span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span className="nav-label">Settings &amp; Privacy</span>
                   </button>
                 </>
               )}
               <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'calendar' || screen === 'connections' || screen === 'modes-routines' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-                {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span>{item.label}</span>
+                {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span className="nav-label">{item.label}</span>
                 {item.id === 'inbox' && <i className="nav-unread" />}
               </button>
             </Fragment>
