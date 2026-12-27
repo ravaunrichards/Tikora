@@ -23,7 +23,6 @@ export default function RechargeHistoryAdmin() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [counts, setCounts] = useState({ archived: 0, protected: 0 })
 
   const load = useCallback(async () => {
     if (!db) { setError('Supabase client is not configured.'); return }
@@ -65,7 +64,6 @@ export default function RechargeHistoryAdmin() {
       })
       if (result.error) throw result.error
       const summary = Array.isArray(result.data) ? result.data[0] : result.data
-      setCounts({ archived: Number(summary?.archived_count || 0), protected: Number(summary?.protected_active_count || 0) })
       setNotice('Archive completed. ' + Number(summary?.archived_count || 0) + ' record(s) archived; ' + Number(summary?.protected_active_count || 0) + ' successful or active records protected.')
       await load()
     } catch (e) { setError(e instanceof Error ? e.message : 'Archive operation failed.') }
