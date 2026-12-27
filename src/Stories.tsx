@@ -740,7 +740,7 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
               {storyViewersLoading && <p>Loading viewers…</p>}
               {storyViewersError && <p className="story-viewers-error">{storyViewersError}</p>}
               {storyViewers.length > 0 && storyViewerCount !== null && storyViewerCount > storyViewers.length && <p>Showing the newest {storyViewers.length} of {storyViewerCount.toLocaleString()} views.</p>}
-              {!storyViewersLoading && !storyViewersError && !storyViewers.length && <p>No views yet. Viewers will appear here after they open your story.</p>}
+              {!storyViewersLoading && !storyViewersError && !storyViewers.length && <p>No views yet. Viewers will appear here after they view your Status.</p>}
               <div className="story-viewers-list">
                 {storyViewers.map((viewer) => <div className="story-viewer-entry" key={viewer.viewerId}>
                   <ProfileAvatar name={viewer.displayName} userId={viewer.viewerId} url={viewer.avatarUrl} />
