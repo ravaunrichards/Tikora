@@ -61,9 +61,11 @@ assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiKey\)/, 'LiveKit
 assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiSecret\)/, 'LiveKit Admin Centre health must reject placeholder API secrets.')
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^PAYPAL_SANDBOX_API_BASE=https:\/\/api-m\.sandbox\.paypal\.com$/m)
+// PayPal provider endpoints are pinned to official hosts in server code; never allow env overrides.
+assert.doesNotMatch(paypal, /Deno[.]env[.]get[(][^)]*API_BASE/, 'PayPal API hosts must not be configurable through environment variables.')
+assert.ok(paypal.includes("const expectedApiBase = environment === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';"))
+assert.ok(paypal.includes("const apiBase = expectedApiBase;"))
 assert.match(env, /^PAYPAL_LIVE_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
-assert.match(env, /^PAYPAL_LIVE_API_BASE=https:\/\/api-m\.paypal\.com$/m)
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_LIVE_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^LIVEKIT_URL=wss:\/\/your-livekit-host$/m)
