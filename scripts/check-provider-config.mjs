@@ -61,6 +61,7 @@ assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiKey\)/, 'LiveKit
 assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiSecret\)/, 'LiveKit Admin Centre health must reject placeholder API secrets.')
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
+assert.doesNotMatch(env, /^PAYPAL_(?:SANDBOX|LIVE)_API_BASE=/m, 'PayPal API_BASE overrides must not appear in environment templates.')
 // Provider endpoint selection must remain pinned in server code, never sourced
 // from environment variables. Older base-branch templates may still contain
 // inert API_BASE examples during a PR merge; these must not affect traffic.
