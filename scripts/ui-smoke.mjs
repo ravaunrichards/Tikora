@@ -127,7 +127,7 @@ try {
   await page.locator('.sidebar').waitFor({ state: 'visible' })
 
   await page.setViewportSize({ width: 390, height: 844 })
-  const mobileSidebar = page.locator('.sidebar')
+  const mobileSidebar = page.locator('#tikora-primary-sidebar')
   const mobileMenuToggle = page.locator('.mobile-menu-toggle')
   await mobileMenuToggle.waitFor({ state: 'visible' })
   const mobileNav = page.locator('nav.mobile-nav')
