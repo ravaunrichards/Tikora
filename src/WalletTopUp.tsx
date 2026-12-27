@@ -170,7 +170,7 @@ export default function WalletTopUp({
   useEffect(() => {
     if (!open || !session || !supabase) { setPaymentHistoryHidden(false); return; }
     let cancelled = false;
-    void supabase.from('wallet_payment_history_preferences')
+    void (supabase as any).from('wallet_payment_history_preferences')
       .select('hide_payment_history').eq('user_id', session.user.id).maybeSingle()
       .then(({ data, error }) => {
         if (!cancelled && !error) setPaymentHistoryHidden(Boolean(data?.hide_payment_history));
@@ -181,7 +181,7 @@ export default function WalletTopUp({
   async function updatePaymentHistoryVisibility(hidden: boolean) {
     if (!session || !supabase) return;
     setHistoryPreferenceLoading(true);
-    const { error } = await supabase.rpc('set_wallet_payment_history_visibility', {
+    const { error } = await (supabase as any).rpc('set_wallet_payment_history_visibility', {
       p_user_id: session.user.id, p_hidden: hidden,
     });
     if (error) setHistoryError('Payment-history visibility could not be updated. Please try again.');
