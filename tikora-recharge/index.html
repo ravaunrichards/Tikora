@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d19"><meta name="description" content="Tikora Recharge — securely add coins to your Tikora wallet.">
+<title>Tikora Recharge</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#090d19;--panel:#111a2c;--panel2:#172239;--line:#283651;--gold:#f1c979;--gold2:#ffe5a8;--muted:#9eacc4;--text:#f6f7fb;--green:#65d5a0;--red:#ff8d98}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#25234b 0,transparent 34%),radial-gradient(ellipse at 100% 18%,#183b48 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+a{color:var(--gold2)}button,input{font:inherit}button{cursor:pointer}.shell{max-width:1120px;margin:auto;padding:24px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0 28px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.02em}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#ffe6a6,#b47b2e);display:grid;place-items:center;color:#20170b;font-size:22px;box-shadow:0 8px 24px #d8a84b33}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase}.top-actions{display:flex;gap:10px;align-items:center}.ghost,.btn{border:1px solid var(--line);background:#ffffff08;color:var(--text);border-radius:12px;padding:10px 15px;font-weight:700}.btn{background:linear-gradient(135deg,var(--gold2),#d9a64f);color:#211808;border:0;box-shadow:0 8px 22px #d8a84b24}.btn:disabled{opacity:.45;cursor:not-allowed}.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:center;margin:8px 0 26px}.eyebrow{color:var(--gold);font-size:11px;font-weight:850;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.02;letter-spacing:-.045em;margin:12px 0}.hero p{color:var(--muted);max-width:560px;font-size:16px}.coin-art{min-height:210px;border:1px solid #ffffff16;border-radius:26px;background:linear-gradient(145deg,#f1c97920,#8a6ad322),#111a2c;display:grid;place-items:center;position:relative;overflow:hidden}.coin-stack{font-size:84px;filter:drop-shadow(0 18px 28px #0009)}.coin-art:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #f1c97940;border-radius:50%;box-shadow:0 0 0 25px #f1c9790b,0 0 0 55px #f1c97908}.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(270px,.75fr);gap:20px;align-items:start}.panel{background:linear-gradient(160deg,#172239ed,#0e1728f5);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 55px #0003}.panel h2{font-size:19px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}.packages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.package{position:relative;text-align:left;padding:17px;border:1px solid var(--line);background:#ffffff05;border-radius:15px;color:var(--text);min-height:118px;transition:.18s}.package:hover{border-color:#d9b66f88;transform:translateY(-2px)}.package.selected{border-color:var(--gold);background:linear-gradient(140deg,#f1c97918,#ffffff05);box-shadow:inset 0 0 0 1px #f1c97940}.package strong{display:block;font-size:21px;letter-spacing:-.03em}.package span{color:var(--muted);font-size:12px}.package b{display:block;color:var(--gold2);margin-top:8px}.tag{position:absolute;right:10px;top:10px;color:#171108!important;background:var(--gold);border-radius:20px;padding:3px 7px;font-size:9px!important;font-weight:900;text-transform:uppercase}.custom{display:flex;gap:10px;align-items:center;margin-top:14px}.custom input,.field input{width:100%;background:#080f1d;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);outline:none}.custom input:focus,.field input:focus{border-color:var(--gold)}.muted{color:var(--muted)}.summary{position:sticky;top:18px}.balance{font-size:32px;font-weight:850;letter-spacing:-.04em;color:var(--gold2);margin:7px 0}.balance small{font-size:13px;color:var(--muted);letter-spacing:0}.summary-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff12;color:var(--muted);font-size:13px}.summary-row strong{color:var(--text)}.summary .btn{width:100%;margin-top:16px;padding:13px}.secure{font-size:11px;color:var(--muted);text-align:center;margin:12px 0 0}.section{margin-top:20px}.history{display:grid;gap:8px}.history-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff10;font-size:13px}.history-row small{display:block;color:var(--muted)}.status{color:var(--green);font-weight:750}.notice{padding:12px 14px;border-radius:12px;background:#f1c97912;border:1px solid #f1c97944;color:var(--gold2);font-size:13px;margin:12px 0}.error{color:var(--red);background:#ff8d9812;border-color:#ff8d9844}.success{color:var(--green);background:#65d5a012;border-color:#65d5a044}.auth-wrap{max-width:440px;margin:50px auto}.auth-wrap .panel{padding:28px}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.auth-wrap .btn{width:100%;padding:13px;margin-top:10px}.footer{display:flex;justify-content:space-between;gap:12px;color:#78869e;font-size:11px;margin-top:34px}.hidden{display:none!important}.loading{opacity:.7;pointer-events:none}#paypal-buttons{margin-top:14px}.paypal-label{font-size:12px;color:var(--muted);margin-top:14px}
+@media(max-width:760px){.shell{padding:16px 14px 40px}.hero{grid-template-columns:1fr}.coin-art{min-height:135px}.coin-stack{font-size:60px}.layout{grid-template-columns:1fr}.summary{position:static;grid-row:1}.packages{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:17px}.top{padding-bottom:18px}.top-actions .ghost{display:none}}@media(max-width:390px){.packages{grid-template-columns:1fr}.hero h1{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand"><div class="logo">✦</div><div>TIKORA<small>Recharge</small></div></div><div class="top-actions"><span id="user-label" class="muted"></span><button id="signout" class="ghost hidden">Sign out</button><a class="ghost" href="https://tikora-main.onrender.com/">Back to Tikora</a></div></header>
+<section id="auth-view" class="auth-wrap"><div class="panel"><div class="eyebrow">OFFICIAL TIKORA SERVICE</div><h2 style="font-size:26px;margin:8px 0">Sign in to recharge</h2><p class="sub">Use your existing Tikora account. Your coins are added to the same Tikora wallet you use in the app.</p><form id="signin-form"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your Tikora password"></div><button class="btn" type="submit">Sign in securely</button></form><p style="text-align:center;margin:15px 0 0"><a href="#" id="forgot">Forgot password?</a></p><div id="auth-message" class="notice hidden"></div><p class="muted" style="font-size:12px;text-align:center;margin:18px 0 0">New to Tikora? <a href="https://tikora-main.onrender.com/">Create your account in Tikora</a>.</p></div></section>
+<section id="app-view" class="hidden">
+<div class="hero"><div><div class="eyebrow">YOUR WALLET · YOUR CHOICE</div><h1>Power up your<br><span style="color:var(--gold2)">Tikora experience.</span></h1><p>Choose a coin package, complete secure checkout, and your coins will be credited to your existing Tikora wallet.</p></div><div class="coin-art"><div class="coin-stack">🪙</div></div></div>
+<div class="layout"><main><section class="panel"><h2>Choose your coin package</h2><p class="sub">Packages and prices are managed by Tikora and loaded securely from the live catalogue.</p><div id="package-list" class="packages"><div class="muted">Loading packages…</div></div><div id="custom-area" class="custom hidden"><input id="custom-coins" type="number" min="1" step="1" placeholder="Enter coin amount"><span class="muted" id="custom-range"></span></div><div id="package-message" class="notice hidden"></div></section>
+<section class="panel section"><h2>Recent recharge activity</h2><p class="sub">Your purchases from Tikora Main and Tikora Recharge appear in the same history.</p><div id="history" class="history"><span class="muted">Loading your history…</span></div></section></main>
+<aside class="panel summary"><div class="eyebrow">TIKORA WALLET</div><div class="balance"><span id="balance">—</span> <small>coins</small></div><p class="sub">Your available balance</p><div class="summary-row"><span>Selected package</span><strong id="summary-coins">Choose coins</strong></div><div class="summary-row"><span>Total</span><strong id="summary-price">—</strong></div><div id="checkout-note" class="notice hidden"></div><button id="checkout" class="btn" disabled>Continue to secure checkout</button><div id="paypal-buttons"></div><p class="secure">🔒 Secure payment processed by PayPal. Tikora never stores your card details.</p><div class="paypal-label">Card availability depends on the PayPal checkout options enabled for your region and merchant.</div></aside></div>
+</section>
+<footer class="footer"><span>© <span id="year"></span> Tikora · Tikora Recharge</span><span>Secure account · Shared wallet · Official coin catalogue</span></footer>
+</div>
+<script>
+(() => {
+ const SUPABASE_URL = 'https://wqakxkumflxptmhwktoz.supabase.co';
+ const SUPABASE_KEY = 'sb_publishable_GFKf1lypvIpL92Ao-CLj2Q_Y_loD2SV';
+ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const $ = id => document.getElementById(id);
+ let session=null, packages=[], selected=null, settings=null, paypalLoaded=false, busy=false;
+ $('year').textContent = new Date().getFullYear();
+ const money=(amount,currency)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency}).format(amount)}catch{return currency+' '+Number(amount).toFixed(2)}};
+ const message=(id,text,kind='')=>{const el=$(id);el.textContent=text;el.className='notice'+(kind?' '+kind:'');el.classList.remove('hidden')};
+ const hide=id=>$(id).classList.add('hidden');
+ async function fn(name,body={}) {
+   const {data,error}=await client.functions.invoke(name,{body});
+   if(error) { let msg=error.message||'Tikora could not complete this request.'; try{const c=error.context; if(c&&typeof c.json==='function'){const j=await c.json();msg=j.error||j.message||msg}}catch{} throw new Error(msg); }
+   return data;
+ }
+ async function api(path,body={}) {
+   if(path==='/v1/commerce/coin-packages') {
+     const {data,error}=await client.from('wallet_topup_packages').select('id,label,coins,amount,currency_code').eq('active',true).order('display_order',{ascending:true});
+     if(error) throw error; return data||[];
+   }
+   const routes={'/v1/commerce/checkout/orders':'paypal-create-order','/v1/commerce/checkout/capture':'paypal-capture-order','/v1/commerce/paypal/public-config':'paypal-public-config'};
+   if(!routes[path]) throw new Error('Unsupported Tikora Recharge request.');
+   return await fn(routes[path],body);
+ }
+ function showAuth(text='') {
+   $('auth-view').classList.remove('hidden');$('app-view').classList.add('hidden');$('signout').classList.add('hidden');$('user-label').textContent='';
+   if(text) message('auth-message',text,'error'); else hide('auth-message');
+ }
+ function showApp() {
+   $('auth-view').classList.add('hidden');$('app-view').classList.remove('hidden');$('signout').classList.remove('hidden');$('user-label').textContent=session?.user?.email||'Tikora member';
+ }
+ async function refreshWallet() {
+   const {data,error}=await client.from('wallets').select('coins').eq('user_id',session.user.id).maybeSingle();
+   if(error) throw error; $('balance').textContent=Number(data?.coins||0).toLocaleString();
+ }
+ async function loadPackages() {
+   $('package-list').innerHTML='<span class="muted">Loading packages…</span>';
+   try {
+     const [rows,setting]=await Promise.all([api('/v1/commerce/coin-packages'),client.from('wallet_topup_settings').select('currency_code,price_per_coin,min_custom_coins,max_custom_coins,custom_enabled').eq('id',true).maybeSingle()]);
+     if(setting.error) throw setting.error;
+     packages=(rows||[]).map(p=>({...p,coins:Number(p.coins),amount:Number(p.amount),currency_code:String(p.currency_code).toUpperCase()})).filter(p=>p.coins>0&&p.amount>0);
+     settings=setting.data;
+     if(!packages.length) throw new Error('No active coin packages are currently available. Please try again later.');
+     selected=packages[0];renderPackages();
+     if(settings?.custom_enabled){$('custom-area').classList.remove('hidden');$('custom-range').textContent='Min '+Number(settings.min_custom_coins).toLocaleString();}
+   } catch(e) { $('package-list').innerHTML='';message('package-message',e.message||'Coin packages could not be loaded.','error'); }
+ }
+ function renderPackages(){
+   $('package-list').innerHTML='';
+   packages.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='package'+(selected?.id===p.id?' selected':'');b.innerHTML=(i===Math.floor(packages.length/2)?'<span class="tag">Popular</span>':'')+'<strong>'+p.coins.toLocaleString()+' coins</strong><span>'+p.label+'</span><b>'+money(p.amount,p.currency_code)+'</b>';b.addEventListener('click',()=>{selected=p;renderPackages();updateSummary()});$('package-list').appendChild(b)});
+   updateSummary();
+ }
+ function currentSelection(){
+   const custom=Number($('custom-coins').value);
+   if(settings?.custom_enabled&&custom>0) return {customCoins:custom,coins:custom,amount:Math.round(custom*Number(settings.price_per_coin||0)*100)/100,currency_code:String(settings.currency_code||'USD').toUpperCase()};
+   return selected?{packageId:selected.id,coins:selected.coins,amount:selected.amount,currency_code:selected.currency_code}:null;
+ }
+ function updateSummary(){
+   const v=currentSelection();$('summary-coins').textContent=v?v.coins.toLocaleString()+' coins':'Choose coins';$('summary-price').textContent=v?money(v.amount,v.currency_code):'—';$('checkout').disabled=!v||!session||busy;
+ }
+ $('custom-coins').addEventListener('input',()=>{if(Number($('custom-coins').value)>0){selected=null;document.querySelectorAll('.package').forEach(x=>x.classList.remove('selected'))}updateSummary()});
+ async function loadHistory(){
+   const {data,error}=await client.from('wallet_topup_orders').select('id,coins,amount,currency_code,status,created_at,credited_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(10);
+   if(error){$('history').textContent='Recharge history is temporarily unavailable.';return}
+   $('history').innerHTML='';
+   if(!data?.length){$('history').innerHTML='<span class="muted">No recharge purchases yet. Your completed purchases will appear here.</span>';return}
+   data.forEach(o=>{const row=document.createElement('div');row.className='history-row';const left=document.createElement('div');const strong=document.createElement('strong');strong.textContent=Number(o.coins).toLocaleString()+' coins';const small=document.createElement('small');small.textContent=new Date(o.created_at).toLocaleString();left.append(strong,small);const right=document.createElement('div');right.style.textAlign='right';const amount=document.createElement('strong');amount.textContent=money(Number(o.amount),o.currency_code);const status=document.createElement('small');status.className=o.status==='completed'?'status':'muted';status.textContent=o.status;right.append(amount,status);row.append(left,right);$('history').appendChild(row)});
+ }
+ async function loadPayPal(){
+   const config=await api('/v1/commerce/paypal/public-config',{paymentEnvironment:'live'});
+   if(!config?.available||!config?.clientId) throw new Error(config?.error||'PayPal checkout is not currently available.');
+   if(!window.paypal){
+     await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(config.clientId)+'&currency=USD&intent=capture&components=buttons';s.onload=resolve;s.onerror=()=>reject(new Error('PayPal checkout could not load.'));document.head.appendChild(s)});
+   }
+   paypalLoaded=true;
+ }
+ async function startCheckout(){
+   if(busy)return;
+   const v=currentSelection();if(!v){message('checkout-note','Choose a coin package first.','error');return}
+   busy=true;$('checkout').disabled=true;$('checkout').textContent='Preparing secure checkout…';hide('checkout-note');
+   try{
+     await loadPayPal();
+     $('paypal-buttons').innerHTML='';
+     window.paypal.Buttons({
+       style:{layout:'vertical',shape:'rect',label:'paypal',color:'gold'},
+       createOrder:async()=>{
+         const request={...(v.packageId?{packageId:v.packageId}:{customCoins:v.coins}),checkoutMode:'paypal',paymentEnvironment:'live',requestId:crypto.randomUUID()};
+         const result=await api('/v1/commerce/checkout/orders',request);
+         if(!result?.providerOrderId)throw new Error(result?.error||'Could not create PayPal checkout.');
+         return result.providerOrderId;
+       },
+       onApprove:async(data)=>{
+         message('checkout-note','Confirming your payment securely…');
+         const result=await api('/v1/commerce/checkout/capture',{providerOrderId:data.orderID});
+         if(result?.error)throw new Error(result.error);
+         await refreshWallet();await loadHistory();
+         message('checkout-note','Payment confirmed. Your Tikora wallet has been updated.','success');
+         $('paypal-buttons').innerHTML='';
+       },
+       onCancel:()=>message('checkout-note','Checkout cancelled. Your wallet has not been charged.'),
+       onError:err=>message('checkout-note',err?.message||'PayPal checkout could not be completed.','error')
+     }).render('#paypal-buttons');
+     message('checkout-note','Choose PayPal or an available card option below to finish checkout.');
+   }catch(e){message('checkout-note',e.message||'Secure checkout is unavailable.','error')}
+   finally{busy=false;$('checkout').disabled=false;$('checkout').textContent='Continue to secure checkout';updateSummary()}
+ }
+ $('checkout').addEventListener('click',startCheckout);
+ $('signin-form').addEventListener('submit',async e=>{
+   e.preventDefault();const btn=e.submitter;btn.disabled=true;btn.textContent='Signing in…';hide('auth-message');
+   try{const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;session=data.session;await initializeApp()}
+   catch(err){message('auth-message',err.message||'Sign-in failed. Check your email and password.','error')}
+   finally{btn.disabled=false;btn.textContent='Sign in securely'}
+ });
+ $('forgot').addEventListener('click',async e=>{e.preventDefault();const email=$('email').value.trim();if(!email){message('auth-message','Enter your email address first.','error');return}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)message('auth-message',error.message,'error');else message('auth-message','If an account exists for this email, a password reset link has been sent.','success')});
+ $('signout').addEventListener('click',async()=>{await client.auth.signOut({scope:'local'});session=null;showAuth()});
+ async function initializeApp(){
+   if(!session){showAuth();return}
+   showApp();try{await Promise.all([refreshWallet(),loadPackages(),loadHistory()])}catch(e){message('checkout-note',e.message||'Tikora wallet data could not be loaded.','error')}
+ }
+ client.auth.onAuthStateChange((_event,next)=>{session=next;if(next){setTimeout(()=>{if(session?.user?.id===next.user.id)void initializeApp()},0)}else{showAuth()}});
+ client.auth.getSession().then(({data})=>{session=data.session;if(session)void initializeApp();else showAuth()}).catch(()=>showAuth('Tikora could not verify your session. Please try signing in again.'));
+})();
+</script>
+</body></html>
