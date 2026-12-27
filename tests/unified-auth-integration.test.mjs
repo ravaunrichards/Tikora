@@ -42,6 +42,11 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /Shared TIKORA session/);
   assert.ok(feature.includes("requestTikoraNetworkApi(session, '/v1/me'"));
   assert.ok(feature.includes("requestTikoraNetworkApi(session, '/v1/workspaces'"));
+  assert.match(feature, /createGatewayPairing/);
+  assert.match(feature, /v1\/workspaces\/'.*\/pairing/);
+  assert.match(feature, /one-time gateway pairing code/i);
+  assert.match(feature, /npm run pair/);
+  assert.match(feature, /navigator\.clipboard\.writeText/);
   assert.ok(feature.includes("method: 'POST'"));
   assert.match(feature, /createNetworkWorkspace/);
   assert.match(feature, /Network workspaces/);

@@ -53,6 +53,7 @@ async function requestTikoraNetworkApi(session: Session, path: string, init: Req
     const messages: Record<string, string> = {
       workspace_name_conflict: 'A workspace with that name already exists.',
       workspace_name_invalid: 'Use a workspace name between 3 and 80 characters.',
+      workspace_gateway_pairing_forbidden: 'You do not have permission to pair gateways in this workspace.',
       invalid_or_expired_session: 'Your TIKORA session has expired. Sign in again.',
     }
     throw new Error(messages[payload?.error] || 'The Network service could not complete that request.')
@@ -83,6 +84,9 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
   const [workspaceGateways, setWorkspaceGateways] = useState<NetworkGateway[]>([])
   const [gatewayInventoryLoading, setGatewayInventoryLoading] = useState(false)
+  const [pairingLoading, setPairingLoading] = useState(false)
+  const [pairingCode, setPairingCode] = useState('')
+  const [pairingExpiresAt, setPairingExpiresAt] = useState('')
   const current = navigation.find(item => item.id === page)!
   const groups = useMemo(() => [...new Set(navigation.map(item => item.group))], [])
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 4200) }
@@ -185,6 +189,48 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
     return () => { active = false }
   }, [session?.access_token, selectedWorkspaceId])
 
+  const createGatewayPairing = async () => {
+    if (!session?.access_token || !selectedWorkspaceId || pairingLoading) return
+    setPairingLoading(true)
+    setPairingCode('')
+    setPairingExpiresAt('')
+    try {
+      const payload = await requestTikoraNetworkApi(
+        session,
+        '/v1/workspaces/' + selectedWorkspaceId + '/pairing',
+        { method: 'POST', body: JSON.stringify({}) },
+      )
+      const code = payload?.pairing?.code
+      const expiresAt = payload?.pairing?.expires_at
+      if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(code) ||
+          typeof expiresAt !== 'string' || !Number.isFinite(Date.parse(expiresAt))) {
+        throw new Error('The server did not return a valid one-time pairing code.')
+      }
+      setPairingCode(code)
+      setPairingExpiresAt(expiresAt)
+      showNotice('One-time gateway code created. It expires in five minutes and can be used only once.')
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Gateway pairing could not be started.')
+    } finally {
+      setPairingLoading(false)
+    }
+  }
+
+  const copyGatewayPairingCode = async () => {
+    if (!pairingCode) return
+    try {
+      await navigator.clipboard.writeText(pairingCode)
+      showNotice('One-time pairing code copied. Treat it as a temporary credential.')
+    } catch {
+      showNotice('Clipboard access is unavailable. Select and copy the displayed one-time code.')
+    }
+  }
+
+  useEffect(() => {
+    setPairingCode('')
+    setPairingExpiresAt('')
+  }, [selectedWorkspaceId])
+
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== STANDALONE_ORIGIN || event.source !== standaloneWindow.current) return
@@ -275,7 +321,16 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
                 : networkWorkspaces.length === 0 ? <p className="tn-workspace-empty">No workspace yet. Create one to start organizing gateways and network devices.</p>
                 : networkWorkspaces.map(workspace => <button type="button" key={workspace.id} className={selectedWorkspaceId === workspace.id ? 'tn-workspace-item active' : 'tn-workspace-item'} onClick={() => setSelectedWorkspaceId(workspace.id)}><span><b>{workspace.name}</b><small>Private TIKORA workspace</small></span><span className="tn-workspace-arrow">{selectedWorkspaceId === workspace.id ? 'Selected' : 'Open →'}</span></button>)}
             </div>
-            {selectedWorkspaceId && <div className="tn-workspace-gateway-summary"><span><b>Gateway inventory</b><small>{gatewayInventoryLoading ? 'Checking inventory…' : workspaceGateways.length === 0 ? 'No gateways enrolled yet' : workspaceGateways.length + ' registered gateway(s)'}</small></span><span className="tn-workspace-readonly">Server-managed records</span></div>}
+            {selectedWorkspaceId && <div className="tn-workspace-gateway-summary">
+              <span><b>Gateway inventory</b><small>{gatewayInventoryLoading ? 'Checking inventory…' : workspaceGateways.length === 0 ? 'No gateways enrolled yet' : workspaceGateways.length + ' registered gateway(s)'}</small></span>
+              <button type="button" className="tn-button tn-primary tn-pair-gateway" disabled={pairingLoading || gatewayInventoryLoading || networkApiStatus !== 'Authenticated'} onClick={() => void createGatewayPairing()}>{pairingLoading ? 'Creating code…' : '＋ Pair gateway'}</button>
+            </div>}
+            {pairingCode && <div className="tn-pairing-code-panel" role="status">
+              <div><b>One-time gateway pairing code</b><small>Share it only with the computer you are pairing. It expires {new Date(pairingExpiresAt).toLocaleTimeString()}.</small></div>
+              <code>{pairingCode}</code>
+              <button type="button" className="tn-button" onClick={() => void copyGatewayPairingCode()}>Copy code</button>
+              <p>On the gateway computer, configure the public TIKORA Supabase publishable key and gateway Edge Function URL, then run <code>npm run pair</code> in the agent folder and paste this code when prompted. The private Ed25519 key is generated and stored locally on that computer.</p>
+            </div>}
           </section>
           <div className="tn-metrics"><Metric label="Network status" value="Awaiting gateway" foot="Dashboard operational" icon="◈"/><Metric label="Connected devices" value="—" foot="Discovery not connected" icon="▦"/><Metric label="Download throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↓"/><Metric label="Upload throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↑"/></div>
           <div className="tn-overview-grid">
