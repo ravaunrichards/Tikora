@@ -31,6 +31,7 @@
   "render-admin-control",
   "system-diagnostics",
   "system-recovery",
+  "tikora-network-api",
   "tikora-provider-health",
   "tikora-supabase-control",
   "wipay-create-order",

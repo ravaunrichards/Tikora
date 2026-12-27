@@ -53,6 +53,7 @@ const expectedJwt = {
   'wipay-verify-return': false,
   'paypal-sandbox-wallet': true,
   'tikora-provider-health': false,
+  'tikora-network-api': true,
   'tikora-supabase-control': true,
   'livekit-admin-control': true,
   'render-admin-control': true,
