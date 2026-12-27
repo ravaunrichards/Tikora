@@ -4616,14 +4616,8 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 
 
-/* Navigation label orientation safeguard.
-   Keep the navigation row horizontal and render each label as a normal word,
-   never one character per line, on narrow Android/mobile screens. */
-.app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
+/* Preserve the existing navigation layout and order.
+   Only keep each label in normal left-to-right text orientation. */
 .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item,
 .mobile-nav .mobile-nav-item {
   writing-mode: horizontal-tb;
@@ -4631,39 +4625,9 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 }
 .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon),
 .mobile-nav .mobile-nav-item > small {
-  display: inline-block;
-  width: max-content;
-  max-width: none;
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
   white-space: nowrap;
   word-break: normal;
   overflow-wrap: normal;
-  writing-mode: horizontal-tb;
-  text-orientation: mixed;
-  letter-spacing: normal;
-}
-@media (max-width: 680px) {
-  .mobile-nav {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-template-columns: none;
-    align-items: center;
-    justify-items: stretch;
-    width: 100%;
-  }
-  .mobile-nav .mobile-nav-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    width: 100%;
-    white-space: nowrap;
-  }
-  .mobile-nav .mobile-nav-item > small {
-    flex: 0 0 auto;
-    font-size: clamp(8px, 2.4vw, 10px);
-    line-height: 1.2;
-    white-space: nowrap;
-  }
 }
