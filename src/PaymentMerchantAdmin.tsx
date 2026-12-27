@@ -206,7 +206,7 @@ export default function PaymentMerchantAdmin() {
   }
 
   const categories = [...new Set(merchantDirectory.map(merchant => merchant.category))]
-  const merchantLabel = (id: string) => id === 'unselected' ? 'Not selected' : id === 'none' ? 'No secondary provider' : id === 'custom' ? (settings.custom_merchant_name?.trim() || 'Custom provider') : merchantDirectory.find(m => m.id === id)?.name || id
+  const merchantLabel = (id: string) => id === 'unselected' ? 'Not selected' : id === 'none' ? 'No backup provider' : id === 'custom' ? (settings.custom_merchant_name?.trim() || 'Custom provider') : merchantDirectory.find(m => m.id === id)?.name || id
   const visibleMerchants = merchantDirectory.filter(merchant => {
     const query = directorySearch.trim().toLowerCase()
     const matchesQuery = !query || [merchant.name, merchant.region, merchant.category, merchant.note].some(value => value.toLowerCase().includes(query))
@@ -219,13 +219,25 @@ export default function PaymentMerchantAdmin() {
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     {loading ? <div className="admin-loading">Loading payment configuration…</div> : <>
       <div className="wallet-admin-panel">
-        <h3>Default merchant preferences</h3>
-        <p>You control the primary and secondary preference. A customer-choice option and a custom provider entry are also available. Selecting a provider here does not integrate, activate or route payments until its adapter, credentials, compliance approval and end-to-end tests are complete.</p>
+        <h3>Primary merchant</h3>
+        <p>The first-choice payment provider for eligible checkout flows. A selection does not activate or route payments until its provider integration, credentials, compliance approval and end-to-end verification are complete.</p>
         <div className="wallet-admin-form">
-          <label>Primary merchant<select value={settings.primary_merchant} onChange={e => setSettings(s => ({ ...s, primary_merchant: e.target.value }))}><option value="unselected">Choose primary provider…</option>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Custom provider…</option></select></label>
-          <label>Secondary merchant<select value={settings.backup_merchant} onChange={e => setSettings(s => ({ ...s, backup_merchant: e.target.value }))}><option value="none">No secondary provider</option>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Custom provider…</option></select></label>
-          {(settings.primary_merchant === 'custom' || settings.backup_merchant === 'custom') && <label>Custom provider name<input maxLength={120} value={settings.custom_merchant_name || ''} onChange={e => setSettings(s => ({ ...s, custom_merchant_name: e.target.value }))} placeholder="Enter the provider name" required /></label>}
-          <label>Checkout behaviour<select value={settings.checkout_behavior} onChange={e => setSettings(s => ({ ...s, checkout_behavior: e.target.value as Settings['checkout_behavior'] }))}><option value="customer">Customer chooses merchant</option><option value="default_with_alternatives">Default merchant with alternatives</option></select></label>
+          <label>Primary provider<select value={settings.primary_merchant} onChange={e => setSettings(s => ({ ...s, primary_merchant: e.target.value }))}><option value="unselected">Choose primary provider…</option>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Use custom merchant…</option></select></label>
+        </div>
+      </div>
+      <div className="wallet-admin-panel">
+        <h3>Backup merchant</h3>
+        <p>Fallback preference kept separate from the primary provider. Automatic failover remains disabled until that merchant has a verified adapter and explicit routing rules.</p>
+        <div className="wallet-admin-form">
+          <label>Backup provider<select value={settings.backup_merchant} onChange={e => setSettings(s => ({ ...s, backup_merchant: e.target.value }))}><option value="none">No backup provider</option>{merchantDirectory.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="custom">Use custom merchant…</option></select></label>
+        </div>
+      </div>
+      <div className="wallet-admin-panel">
+        <h3>Custom merchant</h3>
+        <p>Define a custom provider name here, then choose “Use custom merchant” as the primary or backup provider above. This records configuration only; it does not create an API adapter or mark the provider as active.</p>
+        <div className="wallet-admin-form">
+          <label>Custom merchant name<input maxLength={120} value={settings.custom_merchant_name || ''} onChange={e => setSettings(s => ({ ...s, custom_merchant_name: e.target.value }))} placeholder="Enter your custom payment provider" /></label>
+          <label>Checkout behaviour<select value={settings.checkout_behavior} onChange={e => setSettings(s => ({ ...s, checkout_behavior: e.target.value as Settings['checkout_behavior'] }))}><option value="customer">Customer chooses an available merchant</option><option value="default_with_alternatives">Use primary merchant with verified alternatives</option></select></label>
         </div>
         <div className="wallet-admin-actions"><button disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save merchant preferences'}</button><button className="secondary" disabled={saving} onClick={() => void load()}>Refresh status</button></div>
       </div>
@@ -251,7 +263,7 @@ export default function PaymentMerchantAdmin() {
           {providers.map(provider => <tr key={provider.provider_id}><td><strong>{merchantLabel(provider.provider_id)}</strong></td><td><span className={'admin-status ' + (provider.activation_status === 'verified' && provider.enabled && provider.last_test_status === 'passed' ? 'active' : 'open')}>{statusText(provider)}</span></td><td>{provider.credentials_configured ? 'Configured' : 'Not confirmed'}</td><td>{provider.last_test_status}{provider.last_test_at ? <small>{new Date(provider.last_test_at).toLocaleString()}</small> : null}</td><td>{provider.verified_at ? new Date(provider.verified_at).toLocaleString() : 'Not verified'}</td></tr>)}
         </tbody></table></div>
       </div>
-      <div className="admin-note"><strong>Checkout separation and safety</strong><span>PayPal redirect checkout and PayPal direct card checkout remain separate methods. This settings screen does not change either flow. Only PayPal and WiPay currently have provider activation records; every other directory entry remains unintegrated until its adapter, credentials, webhook/signature verification and end-to-end test are delivered. Provider secrets must be stored in Supabase Edge Function secrets or Vault, never in browser storage or VITE_ variables. Adding a provider to the directory does not activate it or change the checkout integration.</span></div>
+      <div className="admin-note"><strong>Checkout separation and safety</strong><span>PayPal account checkout is a dedicated PayPal approval redirect. Card processing must be configured as a separate card merchant/acquirer and is never presented as PayPal account checkout. Only PayPal and WiPay currently have provider activation records; every other directory entry remains unintegrated until its adapter, credentials, webhook/signature verification and end-to-end test are delivered. Provider secrets must be stored in Supabase Edge Function secrets or Vault, never in browser storage or VITE_ variables. Adding a provider to the directory does not activate it or change the checkout integration.</span></div>
     </>}
   </section>
 }
