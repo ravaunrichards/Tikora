@@ -85,7 +85,7 @@ function removePayPalReturnParameters() {
 
 export default function WalletTopUp({
   open,
-  session,
+  session: providedSession,
   coinBalance,
   walletSynced,
   onClose,
@@ -97,6 +97,27 @@ export default function WalletTopUp({
   inviteCode,
   onAuthRequired = () => undefined,
 }: Props) {
+  // Resolve the current Supabase session before displaying the sign-in fallback.
+  // The parent app can briefly render this feature before its auth listener finishes restoring.
+  const [resolvedSession, setResolvedSession] = useState<Session | null>(providedSession);
+  useEffect(() => {
+    let cancelled = false;
+    if (providedSession) {
+      setResolvedSession(providedSession);
+      return () => { cancelled = true; };
+    }
+    if (!open || !supabase) return () => { cancelled = true; };
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled) setResolvedSession(data.session);
+    }).catch(() => {
+      if (!cancelled) setResolvedSession(null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!cancelled) setResolvedSession(nextSession);
+    });
+    return () => { cancelled = true; subscription.unsubscribe(); };
+  }, [open, providedSession?.user.id]);
+  const session = providedSession ?? resolvedSession;
   const isFullPage = presentation === 'full';
   const isMini = presentation === 'mini';
   const [rechargeTab, setRechargeTab] = useState<'Coins' | 'Profile'>('Coins');
