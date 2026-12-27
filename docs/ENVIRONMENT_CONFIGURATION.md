@@ -55,8 +55,10 @@ This inventory was read from the connected Render workspace during the 2026-12-2
 - Current GitHub Actions workflow also expects `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as repository secrets before it provisions Supabase Edge Function secrets.
 
 ### PayPal (Commerce only)
-- Sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_API_BASE`, `PAYPAL_SANDBOX_WEBHOOK_ID`
-- Live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_API_BASE`, `PAYPAL_LIVE_WEBHOOK_ID`
+
+The shared server module pins sandbox traffic to `https://api-m.sandbox.paypal.com` and live traffic to `https://api-m.paypal.com`. Do not configure endpoint override variables; keeping provider hosts fixed avoids sending credentials to an untrusted endpoint.
+- Sandbox: `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, `PAYPAL_SANDBOX_WEBHOOK_ID`
+- Live: `PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`, `PAYPAL_LIVE_WEBHOOK_ID`
 - Payouts (Supabase Edge Function secrets only): `PAYPAL_SANDBOX_PAYOUTS_ENABLED=false`, `PAYPAL_LIVE_PAYOUTS_ENABLED=false`, `PAYPAL_SANDBOX_PAYOUTS_WEBHOOK_ID`, `PAYPAL_LIVE_PAYOUTS_WEBHOOK_ID`, `TIKORA_PAYOUT_RECIPIENT_HASH_SECRET`
 - Payout enable flags must remain `false` until PayPal enables Payouts for the merchant account, Tikora completes the capability-specific sandbox test and owner approval, and the payout webhook is registered. These are not Render frontend variables.
 - Cash-in (Supabase Edge Function secrets only): `PAYPAL_SANDBOX_CASH_IN_ENABLED=false`, `PAYPAL_LIVE_CASH_IN_ENABLED=false`, `PAYPAL_SANDBOX_CASH_IN_WEBHOOK_ID`, `PAYPAL_LIVE_CASH_IN_WEBHOOK_ID`, and `TIKORA_PUBLIC_APP_URL` (HTTPS).
