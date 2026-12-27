@@ -8,6 +8,13 @@ update public.payment_provider_capabilities
 set adapter_available = true, updated_at = now()
 where provider_id = 'paypal' and capability = 'payout';
 
+-- The audit table uses FORCE RLS. Allow the owner-only security-definer RPCs
+-- to append audit events while keeping direct table access revoked.
+drop policy if exists "owner can record payment provider admin events" on public.payment_provider_admin_events;
+create policy "owner can record payment provider admin events"
+  on public.payment_provider_admin_events for insert to public
+  with check (public.tikora_admin_portal_is_owner());
+
 create or replace function public.admin_portal_set_provider_capability_enabled(
   p_provider_id text,
   p_capability text,
