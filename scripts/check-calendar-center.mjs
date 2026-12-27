@@ -41,7 +41,7 @@ const checks = [
   ['calendar owner can manage shared member permissions and revoke access', /remove_tikora_calendar_member/.test(component) && /removeCalendarMember/.test(component) && /Members and invitations/.test(component)],
   ['read-only calendar members cannot edit events from the interface', /const canEdit =/.test(component) && /disabled=\{!canEdit\}/.test(component) && /canEdit\) openEditEvent/.test(component)],
   ['generated Supabase types include all calendar tables and invite RPCs', /tikora_calendars: \{/.test(types) && /tikora_calendar_members: \{/.test(types) && /tikora_calendar_events: \{/.test(types) && /invite_tikora_calendar_member: \{/.test(types) && /respond_tikora_calendar_invitation: \{/.test(types)],
-  ['migration 209 is registered with the final Modes & Routines migration', entry?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.length === 210],
+  ['calendar and Modes & Routines migrations remain registered after later append-only migrations', entry?.sequence === 209 && manifest.entries.find((item) => item.file === '210_Tikora_Modes_And_Routines.sql')?.sequence === 210 && manifest.entries.length >= 210 && manifest.entries.at(-1)?.sequence === manifest.entries.length],
 ]
 
 let failed = false

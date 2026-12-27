@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('cash ledger uses immutable balanced debit and credit entries', async () => {
+  const sql = await read('supabase/migrations/215_Cash_Ledger_And_Internal_Transfers.sql');
+  assert.match(sql, /money_movement_ledger_entries/);
+  assert.match(sql, /v_debits <> v_credits/);
+  assert.match(sql, /Money movement ledger entries are immutable/);
+  assert.match(sql, /order by id for update/);
+});
+
+test('internal cash transfers require settled funds and both verified profiles', async () => {
+  const sql = await read('supabase/migrations/215_Cash_Ledger_And_Internal_Transfers.sql');
+  assert.match(sql, /Sender is not eligible for money transfers/);
+  assert.match(sql, /Recipient is not eligible for money transfers/);
+  assert.match(sql, /Insufficient settled funds/);
+  assert.match(sql, /money_movement_account_balance/);
+  assert.match(sql, /money_movement_send_internal/);
+});
+
+test('provider cash-in cannot credit balances until a verified capability and confirmed capture', async () => {
+  const sql = await read('supabase/migrations/217_Provider_Cash_In_Ledger_Posting.sql');
+  const fn = sql.slice(sql.indexOf('create or replace function public.money_movement_post_confirmed_payin'));
+  assert.match(fn, /auth\.role\(\) <> 'service_role'/);
+  assert.match(fn, /c\.enabled and c\.adapter_available/);
+  assert.match(fn, /provider_capture_ref/);
+  assert.match(fn, /status='completed'/);
+});
+
+test('PayPal cash-in and payout flags remain disabled by default in documentation', async () => {
+  const docs = await read('docs/ENVIRONMENT_CONFIGURATION.md');
+  assert.match(docs, /PAYPAL_LIVE_CASH_IN_ENABLED=false/);
+  assert.match(docs, /PAYPAL_SANDBOX_CASH_IN_ENABLED=false/);
+  assert.match(docs, /PAYPAL_LIVE_PAYOUTS_ENABLED=false/);
+  assert.match(docs, /TIKORA_PAYOUT_RECIPIENT_HASH_SECRET/);
+});
+
+test('cash-in checkout validates the authenticated user and compliance before creating a provider order', async () => {
+  const fn = await read('supabase/functions/paypal-money-in-create/index.ts');
+  assert.match(fn, /auth\.getUser\(\)/);
+  assert.match(fn, /compliance_status/);
+  assert.match(fn, /PAYPAL_LIVE_CASH_IN_ENABLED/);
+  assert.match(fn, /money_movement_funding_intents/);
+  assert.match(fn, /v2\/checkout\/orders/);
+});
+
+test('cash-in capture validates provider amount and currency before ledger posting', async () => {
+  const fn = await read('supabase/functions/paypal-money-in-capture/index.ts');
+  assert.match(fn, /Number\(capturedAmount\) !== Number\(intent\.amount\)/);
+  assert.match(fn, /capturedCurrency !== intent\.currency_code/);
+  assert.match(fn, /money_movement_post_confirmed_payin/);
+});
+
+test('TIKORA navigation exposes the full-page Money and Transfers feature', async () => {
+  const app = await read('src/App.tsx');
+  const page = await read('src/MoneyMovementCenter.tsx');
+  assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'Money & Transfers'/);
+  assert.match(app, /screen === 'money-movement' &&/);
+  assert.match(page, /paypal-money-in-create/);
+  assert.match(page, /money_movement_send_internal/);
+  assert.match(page, /paypal-payout/);
+});
+
+test('PayPal payout reserves user cash and only settles or releases it through ledger finalization', async () => {
+  const sql = await read('supabase/migrations/218_Payout_Ledger_Reservation_And_Settlement.sql');
+  assert.match(sql, /money_movement_reserve_payout/);
+  assert.match(sql, /Insufficient settled cash balance for payout/);
+  assert.match(sql, /payout_hold/);
+  assert.match(sql, /money_movement_finalize_payout/);
+  assert.match(sql, /PayPal payout settled/);
+  assert.match(sql, /PayPal payout reservation released/);
+});

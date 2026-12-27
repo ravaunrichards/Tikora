@@ -1294,6 +1294,48 @@
       "version": "20261227060937",
       "file": "211_Recharge_History_Archiving_And_Admin_Controls.sql",
       "gitBlobSha1": "8b3d94645f6472e5981163cec04ae55fddfb00f1"
+    },
+    {
+      "sequence": 212,
+      "version": "20261227230000",
+      "file": "212_Money_Movement_Foundation.sql",
+      "gitBlobSha1": "c4d88b5464f40e67bca4c8b7778b6528de0211bb"
+    },
+    {
+      "sequence": 213,
+      "version": "20261227230001",
+      "file": "213_PayPal_Payout_Capability_Controls.sql",
+      "gitBlobSha1": "74949c8b604d06f1ba55102a02d60e0cf50ca63d"
+    },
+    {
+      "sequence": 214,
+      "version": "20261227230002",
+      "file": "214_Payout_Manual_Authorization_Gate.sql",
+      "gitBlobSha1": "da4989e79a6eb2feb7c9d3e1c8ec85e607e9c8a4"
+    },
+    {
+      "sequence": 215,
+      "version": "20261227230003",
+      "file": "215_Cash_Ledger_And_Internal_Transfers.sql",
+      "gitBlobSha1": "c8cce70c561668fff452fb772443e0f03b1ea3de"
+    },
+    {
+      "sequence": 216,
+      "version": "20261227230004",
+      "file": "216_Provider_Capability_Verification_Evidence.sql",
+      "gitBlobSha1": "38bbde0a944629006499684176357d7979aa1310"
+    },
+    {
+      "sequence": 217,
+      "version": "20261227230005",
+      "file": "217_Provider_Cash_In_Ledger_Posting.sql",
+      "gitBlobSha1": "729cc35ba79830f74f4950fce9345cc0faca0942"
+    },
+    {
+      "sequence": 218,
+      "version": "20261227230006",
+      "file": "218_Payout_Ledger_Reservation_And_Settlement.sql",
+      "gitBlobSha1": "7c2fa295e59079603fc1e69d8bf51f12c63bea5f"
     }
   ]
 }

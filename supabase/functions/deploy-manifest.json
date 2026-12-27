@@ -1,5 +1,7 @@
 [
   "academy-classroom",
+  "academy-learning",
+  "admin-authorize-payout",
   "audio-asset-access",
   "audio-catalog-api",
   "cleanup-expired-stories",
@@ -15,6 +17,11 @@
   "meetwave-api",
   "paypal-capture-order",
   "paypal-create-order",
+  "paypal-money-in-capture",
+  "paypal-money-in-create",
+  "paypal-money-in-webhook",
+  "paypal-payout",
+  "paypal-payout-webhook",
   "paypal-public-config",
   "paypal-sandbox-wallet",
   "paypal-webhook",
@@ -25,6 +32,5 @@
   "system-diagnostics",
   "system-recovery",
   "tikora-provider-health",
-  "tikora-supabase-control",
-  "academy-learning"
+  "tikora-supabase-control"
 ]

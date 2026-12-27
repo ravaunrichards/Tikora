@@ -38,6 +38,6 @@ assert.match(centre, /Brand partnerships[\s\S]*Not enabled/, 'Brand settlement m
 assert.match(centre, /Cash payouts[\s\S]*Not enabled/, 'Cash payouts must remain explicitly unavailable')
 assert.match(app, /onOpenStudio=\{\(\) => setScreen\('studio'\)\}/, 'Creator Centre must open existing Studio screen')
 assert.match(styles, /\.creator-centre-programmes/, 'Programme availability must have responsive styling')
-assert.match(payments, /conversion of gift coins into cash, payouts/, 'Payment documentation must retain the no-conversion boundary')
+assert.match(payments, /Gross creator gift coins remain non-withdrawable/, 'Payment documentation must retain the no-conversion boundary')
 
 console.log('Verified Creator Centre dashboard, gift reporting, creator-scoped analytics RPCs, Studio/Fan Club navigation and truthful monetisation availability disclosures.')
