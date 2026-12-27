@@ -2056,6 +2056,37 @@ function App() {
     }
   }, [])
 
+  // Capacitor WebViews can be backgrounded without reliably resuming the
+  // Supabase refresh timer. Coordinate refresh with the native app lifecycle.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !supabase) return
+    let disposed = false
+    let listener: { remove: () => Promise<void> } | null = null
+    const syncRefreshLifecycle = (isActive: boolean) => {
+      if (isActive) void supabase!.auth.startAutoRefresh()
+      else supabase!.auth.stopAutoRefresh()
+    }
+
+    void NativeApp.addListener('appStateChange', ({ isActive }) => {
+      syncRefreshLifecycle(isActive)
+    }).then((registered) => {
+      if (disposed) void registered.remove()
+      else listener = registered
+    }).catch(() => {
+      // Keep Supabase's built-in browser visibility handling as a fallback.
+    })
+    void NativeApp.getState().then(({ isActive }) => {
+      if (!disposed) syncRefreshLifecycle(isActive)
+    }).catch(() => {
+      if (!disposed) syncRefreshLifecycle(true)
+    })
+
+    return () => {
+      disposed = true
+      if (listener) void listener.remove()
+    }
+  }, [])
+
   useEffect(() => {
     const client = supabase
     const userId = session?.user.id
