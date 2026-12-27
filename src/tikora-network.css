@@ -28,3 +28,19 @@
 .tn-pairing-code-panel p{grid-column:1/-1;margin:0;color:var(--tn-muted);font-size:10px;line-height:1.7}
 .tn-pairing-code-panel p code{color:#c4eafa;background:#0a1e2d;padding:2px 4px;border-radius:4px}
 @media(max-width:720px){.tn-workspace-gateway-summary{flex-direction:column;align-items:stretch}.tn-pair-gateway{width:100%}.tn-pairing-code-panel{grid-template-columns:1fr}.tn-pairing-code-panel>code{font-size:14px;word-break:break-all}.tn-pairing-code-panel p{grid-column:auto}}
+
+.tn-telemetry-panel{margin:14px 0 16px;overflow:hidden}
+.tn-telemetry-empty{margin:0;padding:12px 17px;color:var(--tn-muted);font-size:10px}
+.tn-telemetry-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:14px 16px}
+.tn-telemetry-metrics>div{min-width:0;padding:11px 12px;border:1px solid var(--tn-line);border-radius:10px;background:#0a1927}
+.tn-telemetry-metrics small{display:block;color:var(--tn-muted);font-size:9px}
+.tn-telemetry-metrics b{display:block;margin-top:5px;overflow-wrap:anywhere;color:var(--tn-text);font-size:11px}
+.tn-telemetry-interface-list{margin:0 16px 12px;border:1px solid var(--tn-line);border-radius:10px;overflow:hidden}
+.tn-telemetry-interface-head{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#102338}
+.tn-telemetry-interface-head b{font-size:10px}
+.tn-telemetry-interface-head small{color:var(--tn-muted);font-size:9px}
+.tn-telemetry-interface{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto) minmax(100px,auto);gap:12px;padding:9px 12px;border-top:1px solid var(--tn-line);font-size:10px}
+.tn-telemetry-interface b{overflow-wrap:anywhere;color:var(--tn-text)}
+.tn-telemetry-interface span{color:var(--tn-muted);text-align:right;font-variant-numeric:tabular-nums}
+.tn-telemetry-foot{margin:0;padding:0 16px 14px;color:var(--tn-muted);font-size:9px;line-height:1.6}
+@media(max-width:720px){.tn-telemetry-metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.tn-telemetry-interface{grid-template-columns:minmax(0,1fr) auto;gap:7px}.tn-telemetry-interface span:last-child{grid-column:2}.tn-telemetry-interface-head{align-items:flex-start;flex-direction:column}}
