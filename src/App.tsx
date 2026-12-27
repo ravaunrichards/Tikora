@@ -1,6 +1,7 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
 import TikoraLiveVideoStage from './TikoraLiveVideoStage'
 import GameWaveDock from './GameWaveDock'
+import NavigationAccordion, { type NavigationAccordionCategory, type NavigationAccordionItem } from './NavigationAccordion'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import ProfileLayoutStudio from './ProfileLayoutStudio'
@@ -262,6 +263,56 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'profile', icon: 'profile', label: 'Profile' },
   { id: 'more', icon: 'more', label: 'More' },
 ]
+
+const additionalMenuDestinations: NavigationAccordionItem[] = [
+  { id: 'live', icon: 'live', label: 'Go LIVE', description: 'Open the existing LIVE viewer and broadcast experience.' },
+  { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
+  { id: 'studio', icon: 'studio', label: 'Creator Studio', description: 'Create, edit and manage creator content.' },
+  { id: 'business', icon: 'business', label: 'Business Center', description: 'Manage your brand and business presence.' },
+  { id: 'business-suite', icon: 'analytics', label: 'Business Suite', description: 'Review business activity and creator operations.' },
+  { id: 'promote', icon: 'sparkles', label: 'Promote', description: 'Build a promotion plan for your content.' },
+  { id: 'monetization', icon: 'wallet', label: 'Monetization', description: 'Review creator earnings and monetization tools.' },
+  { id: 'verification', icon: 'shield', label: 'Verification', description: 'Manage creator identity verification.' },
+  { id: 'recharge', icon: 'coin', label: 'Recharge coins', description: 'Add coins to your TIKORA wallet.' },
+  { id: 'phone', icon: 'phone', label: 'TIKORA Phone', description: 'Open the dial pad and supported calling tools.' },
+  { id: 'contacts', icon: 'profile', label: 'Contacts', description: 'Manage contacts and contact groups.' },
+  { id: 'calendar', icon: 'calendar', label: 'Calendar', description: 'Manage events, reminders and schedules.' },
+  { id: 'connections', icon: 'settings', label: 'Connections', description: 'Open device and network connection tools.' },
+  { id: 'modes-routines', icon: 'settings', label: 'Modes & Routines', description: 'Manage focus modes and scheduled routines.' },
+  { id: 'wallpaper', icon: 'sparkles', label: 'Wallpaper & Home Screen', description: 'Personalize your TIKORA home experience.' },
+  { id: 'profile-layout-studio', icon: 'profile', label: 'Profile Layout Studio', description: 'Preview and customize your profile layout.' },
+  { id: 'screen-time', icon: 'analytics', label: 'Screen Time', description: 'Review and manage your usage tools.' },
+  { id: 'offline-videos', icon: 'video', label: 'Offline Videos', description: 'Manage videos saved for offline playback.' },
+  { id: 'qr-code', icon: 'qr', label: 'Your QR Code', description: 'Share a scannable link to your TIKORA profile.' },
+  { id: 'settings', icon: 'settings', label: 'Settings & Privacy', description: 'Manage account, privacy and notification preferences.' },
+  { id: 'account-legacy', icon: 'profile', label: 'Account Legacy', description: 'Manage your nominated legacy contact.' },
+  { id: 'faq', icon: 'help', label: 'Help & FAQs', description: 'Find answers and support information.' },
+]
+
+const allMenuDestinations: NavigationAccordionItem[] = [
+  ...navigation
+    .filter((item) => item.id !== 'more')
+    .map((item) => ({ ...item, description: 'Open ' + item.label + '.' })),
+  ...additionalMenuDestinations,
+]
+
+const menuCategoryDefinitions: { id: string; title: string; icon: string; screenIds: Screen[] }[] = [
+  { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'inbox', 'activity-center', 'fan-club', 'contacts'] },
+  { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'meetwave', 'live', 'short-drama', 'gifts'] },
+  { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
+  { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['money-movement', 'recharge'] },
+  { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
+  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'phone', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
+]
+
+const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.map((category) => ({
+  id: category.id,
+  title: category.title,
+  icon: category.icon,
+  items: category.screenIds
+    .map((id) => allMenuDestinations.find((item) => item.id === id))
+    .filter((item): item is NavigationAccordionItem => Boolean(item)),
+}))
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
 
@@ -7361,49 +7412,56 @@ function App() {
   }
 
   function renderMore() {
-    const featureItems = [
-      ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []),
-      ...navigation.filter((item) => item.id !== 'more'),
-      { id: 'phone' as Screen, icon: 'phone', label: 'Phone' },
-      { id: 'contacts' as Screen, icon: 'profile', label: 'Contacts' },
-      { id: 'calendar' as Screen, icon: 'calendar', label: 'Calendar' },
-      { id: 'connections' as Screen, icon: 'settings', label: 'Connections' },
-      { id: 'modes-routines' as Screen, icon: 'settings', label: 'Modes & Routines' },
-      { id: 'wallpaper' as Screen, icon: 'sparkles', label: 'Wallpaper & Home Screen' },
+    const featureItems: NavigationAccordionItem[] = [
+      ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre', description: 'Open platform administration and controls.' }] : []),
+      ...navigation.filter((item) => item.id !== 'more').map((item) => ({ ...item, description: 'Open ' + item.label + '.' })),
+      ...additionalMenuDestinations,
     ]
+    const featureGroups: NavigationAccordionCategory[] = menuCategoryDefinitions.map((category) => ({
+      id: category.id,
+      title: category.title,
+      icon: category.icon,
+      items: category.screenIds
+        .map((id) => featureItems.find((item) => item.id === id))
+        .filter((item): item is NavigationAccordionItem => Boolean(item)),
+    }))
+    const selectFeature = (id: string) => {
+      if (id === 'profile') openOwnProfile()
+      else if (id === 'recharge') openRechargePage()
+      else setScreen(id as Screen)
+    }
 
     return (
       <div className="page-stack">
-        <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Your balance, personal tools and creator business workspace." />
-        <section className="panel-card">
+        <PageHeading eyebrow="MORE ON TIKORA" title="More" subtitle="Explore TIKORA through organized feature categories, personal tools and creator services." />
+        <section className="panel-card feature-directory-panel">
           <div className="section-heading-row compact">
-            <div><div className="eyebrow">ALL FEATURES</div><h2>Every Tikora destination</h2></div>
-            <span className="period-chip">Always available</span>
+            <div><div className="eyebrow">FEATURE DIRECTORY</div><h2>Explore by category</h2></div>
+            <span className="period-chip">{featureItems.length} destinations</span>
           </div>
-          <p className="studio-muted">This directory automatically includes every primary menu feature, so adding a destination never makes it disappear on mobile.</p>
-          <div className="account-tool-grid">
-            {featureItems.map((item) => (
-              <button type="button" key={item.id} className="account-tool-entry" onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-                <span><TikoraIcon3D name={item.icon} size={24} /></span>
-                <span><strong>{item.label}</strong><small>{item.id === 'admin' ? 'Open platform administration and controls.' : `Open ${item.label}.`}</small></span>
-                <i>→</i>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="panel-card tikora-icon-library-panel">
-          <div className="section-heading-row compact">
-            <div><div className="eyebrow">DESIGN SYSTEM</div><h2>Premium 3D icon library</h2></div>
-            <span className="period-chip">{TIKORA_ICON_LIBRARY.length} icons</span>
-          </div>
-          <p className="studio-muted">Tikora's shared icon collection uses a consistent glossy black, metallic gold and polished highlight finish across navigation, creation, LIVE, community, creator and account tools.</p>
-          <div className="tikora-icon-library-grid">
-            {TIKORA_ICON_LIBRARY.map((item) => (
-              <div className="tikora-icon-library-item" key={item.name} title={item.label}>
-                <span className="tikora-icon-library-art"><TikoraIcon3D name={item.name} size={34} /></span>
-                <strong>{item.label}</strong>
-                <small>{item.category}</small>
-              </div>
+          <p className="studio-muted">Choose a category to reveal related features. Your existing destinations remain in place and open their current TIKORA screens.</p>
+          <div className="feature-directory-groups">
+            {isAdmin && (
+              <NavigationAccordion
+                category={{
+                  id: 'administration',
+                  title: 'Administration',
+                  icon: 'admin',
+                  items: featureItems.filter((item) => item.id === 'admin'),
+                }}
+                activeScreen={screen}
+                variant="directory"
+                onSelect={selectFeature}
+              />
+            )}
+            {featureGroups.map((category) => (
+              <NavigationAccordion
+                key={category.id}
+                category={category}
+                activeScreen={screen}
+                variant="directory"
+                onSelect={selectFeature}
+              />
             ))}
           </div>
         </section>
@@ -7412,32 +7470,6 @@ function App() {
           <div className="account-balance-entry">
             <div><div className="eyebrow">BALANCE</div><strong><TikoraIcon3D name="coin" size={17} /> {coinBalance.toLocaleString()} coins</strong><small>{walletSynced ? 'Wallet synchronized with Tikora' : 'Wallet is not synchronized yet'}</small></div>
             <button type="button" className="button button-primary" onClick={openRechargePage}><TikoraIcon3D name="coin" size={20} /> Recharge coins <span>→</span></button>
-          </div>
-          <div className="account-tool-grid">
-            <section className="account-tool-group">
-              <div className="eyebrow">PERSONAL TOOLS</div>
-              <h2>Manage your activity and profile</h2>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('phone')}><span><TikoraIcon3D name="phone" size={24} /></span><span><strong>TIKORA Phone</strong><small>Use the dial pad and hand telephone calls to your device's SIM dialer.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('calendar')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Tikora Calendar</strong><small>Plan events, reminders, recurring schedules and optional shared calendars.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('connections')}><span><TikoraIcon3D name="settings" size={24} /></span><span><strong>Connections</strong><small>Open Wi-Fi, Bluetooth, SIM, mobile data, hotspot, VPN and device settings.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('modes-routines')}><span><TikoraIcon3D name="settings" size={24} /></span><span><strong>Modes & Routines</strong><small>Set Sleep, Theater, Driving, Exercise, Relax, Work and scheduled routines.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('contacts')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Tikora Contacts</strong><small>Save contacts, create groups, import a CSV address book and manage contact privacy.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('profile-layout-studio')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Profile Layout Studio</strong><small>Preview and customize your profile design before applying it.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('activity-center')}><span><TikoraIcon3D name="notifications" size={24} /></span><span><strong>Activity Center</strong><small>Notifications, invitations and account activity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('offline-videos')}><span><TikoraIcon3D name="video" size={24} /></span><span><strong>Offline Videos</strong><small>Save videos to this device for offline playback.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('qr-code')}><span><TikoraIcon3D name="qr" size={24} /></span><span><strong>Your QR Code</strong><small>Share a scannable link to your Tikora profile.</small></span><i>→</i></button>
-            </section>
-            <section className="account-tool-group">
-              <div className="eyebrow">CREATION & BUSINESS TOOLS</div>
-              <h2>Build and manage your presence</h2>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('business')}><span><TikoraIcon3D name="business" size={24} /></span><span><strong>Business Center</strong><small>Prepare your business or brand profile.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('business-suite')}><span><TikoraIcon3D name="analytics" size={24} /></span><span><strong>Business Suite</strong><small>Review tracked creator operations and wallet activity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('studio')}><span><TikoraIcon3D name="studio" size={24} /></span><span><strong>Tikora Studio</strong><small>Open your existing creator workspace.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('promote')}><span><TikoraIcon3D name="sparkles" size={24} /></span><span><strong>Promote</strong><small>Prepare a local promotion plan for a post.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('monetization')}><span><TikoraIcon3D name="wallet" size={24} /></span><span><strong>Monetization</strong><small>Review LIVE and video gift support activity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('verification')}><span><TikoraIcon3D name="shield" size={24} /></span><span><strong>Verification</strong><small>Request a manual review of your creator identity.</small></span><i>→</i></button>
-              <button type="button" className="account-tool-entry" onClick={() => setScreen('account-legacy')}><span><TikoraIcon3D name="profile" size={24} /></span><span><strong>Account Legacy</strong><small>Nominate a contact for a future legacy review.</small></span><i>→</i></button>
-            </section>
           </div>
         </section>
         <section className="panel-card">
@@ -8228,25 +8260,53 @@ function App() {
       <aside className="sidebar">
         <Brand />
         <div className="sidebar-label">MENU</div>
-        <nav className="sidebar-nav">
-          {[...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : []), ...navigation].map((item) => (
-            <Fragment key={item.id}>
-              {item.id === 'more' && (
-                <>
-                  <button type="button" className="nav-item wallet-recharge-nav" onClick={openRechargePage} aria-label="Recharge coins">
-                    <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span><span className="nav-label">Recharge coins</span>
-                  </button>
-                  <button type="button" className={`nav-item${screen === 'settings' ? ' active' : ''}`} onClick={() => setScreen('settings')} aria-current={screen === 'settings' ? 'page' : undefined}>
-                    <span className="nav-icon"><TikoraIcon3D name="settings" size={25} /></span><span className="nav-label">Settings &amp; Privacy</span>
-                  </button>
-                </>
-              )}
-              <button className={`${item.id === 'admin' ? 'nav-item admin-nav-item' : 'nav-item'}${screen === item.id || (item.id === 'more' && (screen === 'settings' || screen === 'more' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'calendar' || screen === 'connections' || screen === 'modes-routines' || screen === 'business' || screen === 'business-suite' || screen === 'promote')) ? ' active' : ''}`} onClick={() => item.id === 'profile' ? openOwnProfile() : setScreen(item.id)}>
-                {item.id !== 'more' && <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>}<span className="nav-label">{item.label}</span>
-                {item.id === 'inbox' && <i className="nav-unread" />}
+        <nav className="sidebar-nav" aria-label="Primary navigation">
+          <div className="sidebar-nav-caption">QUICK ACCESS</div>
+          <div className="sidebar-quick-links">
+            {navigation.filter((item) => item.id === 'home' || item.id === 'for-you').map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                className={'nav-item' + (screen === item.id ? ' active' : '')}
+                onClick={() => setScreen(item.id)}
+                aria-current={screen === item.id ? 'page' : undefined}
+              >
+                <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>
+                <span className="nav-label">{item.label}</span>
               </button>
-            </Fragment>
-          ))}
+            ))}
+          </div>
+          <div className="sidebar-nav-caption sidebar-category-caption">EXPLORE BY CATEGORY</div>
+          {isAdmin && (
+            <button
+              type="button"
+              className={'nav-item admin-nav-item' + (screen === 'admin' ? ' active' : '')}
+              onClick={() => setScreen('admin')}
+              aria-current={screen === 'admin' ? 'page' : undefined}
+            >
+              <span className="nav-icon"><TikoraIcon3D name="admin" size={25} /></span>
+              <span className="nav-label">Admin Centre</span>
+            </button>
+          )}
+          <div className="sidebar-menu-groups">
+            {menuCategories.map((category) => (
+              <NavigationAccordion
+                key={category.id}
+                category={category}
+                activeScreen={screen}
+                variant="sidebar"
+                onSelect={(id) => {
+                  if (id === 'profile') openOwnProfile()
+                  else if (id === 'recharge') openRechargePage()
+                  else setScreen(id as Screen)
+                }}
+              />
+            ))}
+          </div>
+          <button type="button" className="nav-item wallet-recharge-nav" onClick={openRechargePage} aria-label="Recharge coins">
+            <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span>
+            <span className="nav-label">Recharge coins</span>
+          </button>
         </nav>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
