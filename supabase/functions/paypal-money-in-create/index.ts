@@ -96,9 +96,11 @@ Deno.serve(async (request: Request) => {
     const token = await getPayPalAccessToken(config);
     const returnUrl = new URL(appUrl.toString());
     returnUrl.searchParams.set('moneyMovement','success');
+    returnUrl.searchParams.set('tikoraFeature','money-movement');
     returnUrl.searchParams.set('fundingIntentId',intent.id);
     const cancelUrl = new URL(appUrl.toString());
     cancelUrl.searchParams.set('moneyMovement','cancel');
+    cancelUrl.searchParams.set('tikoraFeature','money-movement');
     cancelUrl.searchParams.set('fundingIntentId',intent.id);
     const response = await fetch(config.apiBase + '/v2/checkout/orders', {
       method: 'POST',
