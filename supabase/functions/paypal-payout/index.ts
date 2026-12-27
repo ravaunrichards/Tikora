@@ -50,6 +50,7 @@ Deno.serve(async (request: Request) => {
     currency?: string;
     requestId?: string;
     paymentEnvironment?: PayPalEnvironment;
+    authorizationId?: string;
   };
   try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
 
@@ -57,11 +58,14 @@ Deno.serve(async (request: Request) => {
   const amount = Number(body.amount);
   const currency = String(body.currency ?? '').toUpperCase();
   const requestId = body.requestId ?? '';
+  const authorizationId = body.authorizationId ?? '';
   const environment = body.paymentEnvironment ?? 'live';
 
   if (!validEmail(recipientEmail) || !Number.isFinite(amount) || amount <= 0 ||
       amount > 100000 || !/^[A-Z]{3}$/.test(currency) ||
       !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(requestId) ||
+      !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(authorizationId) ||
+      Math.round(amount * 100) / 100 !== amount ||
       (environment !== 'live' && environment !== 'sandbox')) {
     return jsonResponse({ error: 'Enter a valid recipient, amount, currency and unique request ID' }, 400);
   }
@@ -138,6 +142,21 @@ Deno.serve(async (request: Request) => {
     });
   }
 
+  const { data: payoutAuthorization, error: authorizationError } = await admin
+    .from('money_movement_payout_authorizations')
+    .select('id, user_id, recipient_hash, amount, currency_code, expires_at, consumed_transfer_id')
+    .eq('id', authorizationId)
+    .eq('user_id', authData.user.id)
+    .maybeSingle();
+  if (authorizationError) return jsonResponse({ error: 'Payout approval could not be checked' }, 503);
+  if (!payoutAuthorization || payoutAuthorization.consumed_transfer_id ||
+      payoutAuthorization.recipient_hash !== recipientHash ||
+      Number(payoutAuthorization.amount) !== amount ||
+      payoutAuthorization.currency_code !== currency ||
+      new Date(payoutAuthorization.expires_at).getTime() <= Date.now()) {
+    return jsonResponse({ error: 'This payout does not have a matching, unused owner approval' }, 403);
+  }
+
   let config;
   try { config = getPayPalConfig(environment); }
   catch { return jsonResponse({ error: 'PayPal payout credentials are not configured' }, 503); }
@@ -185,10 +204,29 @@ Deno.serve(async (request: Request) => {
       currency_code: currency,
       status: 'created',
       idempotency_key: requestId,
+      payout_authorization_id: authorizationId,
     })
     .select('id')
     .single();
   if (transferError || !transfer) return jsonResponse({ error: 'Payout request could not be recorded' }, 409);
+
+  const { data: consumedAuthorization, error: consumeError } = await admin
+    .from('money_movement_payout_authorizations')
+    .update({ consumed_transfer_id: transfer.id })
+    .eq('id', authorizationId)
+    .is('consumed_transfer_id', null)
+    .gt('expires_at', new Date().toISOString())
+    .select('id')
+    .maybeSingle();
+  if (consumeError || !consumedAuthorization) {
+    await admin.from('money_movement_transfers').update({
+      status: 'cancelled',
+      failure_code: 'PAYOUT_APPROVAL_ALREADY_USED',
+      failure_message_safe: 'Payout approval was already used or expired.',
+      updated_at: new Date().toISOString(),
+    }).eq('id', transfer.id);
+    return jsonResponse({ error: 'Payout approval was already used or expired' }, 409);
+  }
 
   try {
     const accessToken = await getPayPalAccessToken(config);
