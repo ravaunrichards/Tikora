@@ -223,7 +223,7 @@ export function createNetworkApiHandler({
       }, origin, allowedOrigins);
     }
 
-    const gatewaysMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/gateways$/i);
+    const gatewaysMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/gateways$/i);
     if (gatewaysMatch && request.method === "GET") {
       if (!isUuid(gatewaysMatch[1])) {
         return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
@@ -242,7 +242,7 @@ export function createNetworkApiHandler({
       return json(200, { gateways: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
     }
 
-    const devicesMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/devices$/i);
+    const devicesMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/devices$/i);
     if (devicesMatch && request.method === "GET") {
       if (!isUuid(devicesMatch[1])) {
         return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
