@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 import { getPayPalAccessToken, getPayPalConfig, type PayPalEnvironment } from '../_shared/paypal.ts';
+import { hashPayoutRecipient } from '../_shared/money-movement.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,12 +13,6 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
-}
-
-async function sha256(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value.trim().toLowerCase());
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function validEmail(value: unknown): value is string {
@@ -117,7 +112,9 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'Complete identity verification and payout eligibility checks before requesting a payout' }, 403);
   }
 
-  const recipientHash = await sha256(recipientEmail);
+  let recipientHash: string;
+  try { recipientHash = await hashPayoutRecipient(recipientEmail); }
+  catch { return jsonResponse({ error: 'Secure payout recipient protection is not configured' }, 503); }
   const { data: existing, error: existingError } = await admin
     .from('money_movement_transfers')
     .select('id, amount, currency_code, status, provider_transfer_ref, destination_id')
