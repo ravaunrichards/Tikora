@@ -42,7 +42,7 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /Shared TIKORA session/);
   assert.match(feature, /functions\\/v1\\/tikora-network-api\\/v1\\/me/);
   assert.match(feature, /authorization: `Bearer \${session.access_token}`/);
-  assert.match(feature, /apikey: publishableKey/);
+  assert.ok(feature.includes('apikey: publishableKey'));
   assert.match(feature, /payload\\?\.user\\?\.id !== session\.user\.id/);
   assert.match(feature, /Authenticated/);
   assert.match(feature, /TIKORA_NETWORK_SESSION_V1/);
