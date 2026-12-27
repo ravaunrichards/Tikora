@@ -423,14 +423,6 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     }
   }
 
-  useEffect(() => {
-    if (!autoDeclineCalls || !incomingCall || busy) return
-    if (autoDeclinedCallIdRef.current === incomingCall.id) return
-    autoDeclinedCallIdRef.current = incomingCall.id
-    const message = autoDeclineMessage.trim()
-    void respond(incomingCall, 'decline', message || 'I cannot take a call right now.')
-  }, [autoDeclineCalls, autoDeclineMessage, incomingCall?.id, busy])
-
   const endCall = async (call = currentCall) => {
     if (!supabase || !call) return
     setBusy(true)
@@ -540,6 +532,15 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const displayName = peerForCall ? names[peerForCall] ?? (peerForCall === peerId ? peerName : 'Tikora creator') : peerName
   const recentHistory = calls.filter((call) => !['ringing', 'accepted'].includes(call.status)).slice(0, 30)
   const quickDeclineMessages = ['I can’t talk right now.', 'I’ll call you back shortly.', 'Please send me a message.']
+
+  useEffect(() => {
+    if (!autoDeclineCalls || !incomingCall || busy) return
+    if (autoDeclinedCallIdRef.current === incomingCall.id) return
+    autoDeclinedCallIdRef.current = incomingCall.id
+    const message = autoDeclineMessage.trim()
+    void respond(incomingCall, 'decline', message || 'I cannot take a call right now.')
+  }, [autoDeclineCalls, autoDeclineMessage, incomingCall?.id, busy])
+
 
   useEffect(() => {
     const client = supabase
