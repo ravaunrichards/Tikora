@@ -87,3 +87,10 @@ test('internal ledger trigger functions are not directly executable by client ro
     ));
   }
 });
+
+test('production Edge Function deployment retries transient CLI failures safely', async () => {
+  const release = await read('infrastructure/rebuild-v2/scripts/render-supabase-release.mjs');
+  assert.match(release, /EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS = 3/);
+  assert.match(release, /export async function runWithRetry/);
+  assert.match(release, /await runWithRetry\(cliPath/);
+});

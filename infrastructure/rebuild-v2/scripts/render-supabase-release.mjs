@@ -54,6 +54,25 @@ function run(command, args, cwd, baseEnv = process.env) {
   })
 }
 
+export const EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS = 3
+
+export async function runWithRetry(command, args, cwd, baseEnv = process.env) {
+  for (let attempt = 1; attempt <= EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS; attempt += 1) {
+    try {
+      await run(command, args, cwd, baseEnv)
+      return
+    } catch (error) {
+      if (attempt === EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS) throw error
+      const delayMs = attempt * 2000
+      console.warn(
+        'Supabase Edge Function deployment attempt ' + attempt + ' failed; retrying in ' +
+        delayMs + 'ms (attempt ' + (attempt + 1) + ' of ' + EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS + ').',
+      )
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, delayMs))
+    }
+  }
+}
+
 async function main() {
   if (!isProductionBackendRenderBuild()) {
     console.log('Skipping Supabase release: this is not the production TIKORA Backend Render build for main.')
@@ -107,7 +126,7 @@ async function main() {
 
     for (const functionName of functionNames) {
       console.log('Deploying approved Supabase Edge Function: ' + functionName)
-      await run(cliPath, [
+      await runWithRetry(cliPath, [
         'functions', 'deploy', functionName,
         '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF,
         '--use-api',
