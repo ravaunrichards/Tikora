@@ -10,7 +10,7 @@ const [publicCss, appCss, layoutCss, app, packageJson] = await Promise.all([
 ])
 
 assert.match(publicCss, /\.public-profile-stats-wrap\s*\{\s*overflow:\s*visible/s, 'Public profile stats must not hide items in a horizontal scroll strip')
-assert.match(publicCss, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/, 'Public profile stats must reflow into visible mobile rows')
+assert.match(appCss, /\.public-profile-page \.public-profile-stats\s*\{[\s\S]{0,240}display:\s*grid;[\s\S]{0,240}grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/, 'Viewed public profiles must override the global flex-wrap rule with one horizontal five-column row')
 assert.match(publicCss, /\.public-profile-tabs\s*\{\s*flex-wrap:\s*wrap/s, 'All public profile tabs must remain visible without horizontal clipping')
 assert.match(publicCss, /\.public-profile-name-line h1[\s\S]{0,180}overflow-wrap:\s*anywhere/, 'Long display names must wrap within the identity column')
 assert.match(appCss, /\.profile-page \.profile-main\s*\{\s*display:\s*grid/s, 'Own profile identity must use a stable responsive grid')
