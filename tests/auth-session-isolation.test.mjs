@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('main Tikora sign-out is local, not global', async () => {
+  const source = await read('../src/App.tsx');
+  const signOut = source.match(/async function signOut\(\) \{([\s\S]*?)\n  \}/);
+  assert.ok(signOut, 'main App sign-out handler exists');
+  assert.match(signOut[1], /supabase\.auth\.signOut\(\{\s*scope:\s*'local'\s*\}\)/);
+  assert.doesNotMatch(signOut[1], /supabase\.auth\.signOut\(\s*\)/);
+});
+
+test('both Admin Centre sign-out controls are local', async () => {
+  const source = await read('../administrator-portal/src/UnifiedAdminPortal.tsx');
+  const calls = source.match(/db\.auth\.signOut\([^)]*\)/g) ?? [];
+  assert.equal(calls.length, 2, 'staff and owner sign-out controls remain available');
+  for (const call of calls) {
+    assert.match(call, /db\.auth\.signOut\(\{\s*scope:\s*'local'\s*\}\)/);
+  }
+  assert.doesNotMatch(source, /db\.auth\.signOut\(\s*\)/);
+});
