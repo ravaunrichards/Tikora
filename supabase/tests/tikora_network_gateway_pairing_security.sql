@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(22);
 
 select ok(to_regclass('public.tikora_network_pairing_sessions') is not null,
   'One-time gateway pairing sessions table exists');
