@@ -25,8 +25,9 @@ def mat(name, color, metallic=0.0, rough=0.35, emission=None, strength=0.0):
     p.inputs["Metallic"].default_value=metallic
     p.inputs["Roughness"].default_value=rough
     if emission:
-        p.inputs["Emission Color"].default_value=(*emission,1)
-        p.inputs["Emission Strength"].default_value=strength
+        socket = "Emission Color" if "Emission Color" in p.inputs else "Emission"
+        p.inputs[socket].default_value=(*emission,1)
+        if "Emission Strength" in p.inputs: p.inputs["Emission Strength"].default_value=strength
     return m
 
 GRAPHITE=mat("TIKORA | Obsidian Graphite",(0.018,0.025,0.04),.72,.24)
@@ -86,10 +87,10 @@ def fin(name, verts, faces, material):
 
 def setup(title, target=(0,0,0), distance=9):
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"
+    scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,2,0) else "BLENDER_EEVEE"
     scene.render.resolution_x=1200; scene.render.resolution_y=1200; scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"; scene.render.film_transparent=True
-    scene.view_settings.view_transform="AgX"
+    scene.view_settings.view_transform="AgX" if "AgX" in [x.name for x in bpy.types.ColorManagedViewSettings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
     world=bpy.data.worlds.new(title+" | Studio World") if not bpy.data.worlds else bpy.data.worlds[0]
     scene.world=world; world.use_nodes=True; world.node_tree.nodes["Background"].inputs[0].default_value=(.018,.025,.04,1)
     world.node_tree.nodes["Background"].inputs[1].default_value=.28
