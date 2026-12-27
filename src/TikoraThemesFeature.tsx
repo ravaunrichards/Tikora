@@ -17,7 +17,7 @@ const presets: ThemePreset[] = [
   { id: 'contrast-pro', name: 'Contrast Pro', family: 'High Contrast', accent: '#fff36b', surface: '#080808', background: '#000000', description: 'Strong separation for demanding visibility.' },
 ]
 const key = 'tikora.theme-studio.v1'
-export default function TikoraThemesFeature({ session, onNotify }: { session: Session | null; onNotify: (message: string) => void }) {
+export default function TikoraThemesFeature({ session, onNotify, onClose }: { session: Session | null; onNotify: (message: string) => void; onClose: () => void }) {
   const [selected, setSelected] = useState(() => { try { return localStorage.getItem(key) || 'glass-horizon' } catch { return 'glass-horizon' } })
   const [favorites, setFavorites] = useState<string[]>([])
   const [filter, setFilter] = useState('All')
@@ -35,7 +35,10 @@ export default function TikoraThemesFeature({ session, onNotify }: { session: Se
   return <main className="tikora-themes-feature" style={{ background: '#090e18', color: '#f5f7fb', minHeight: '100vh', padding: 'clamp(18px,4vw,42px)' }}>
     <header style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
       <div><div style={{ color: '#8ea4bd', letterSpacing: '.16em', fontSize: 11 }}>PERSONALIZATION STUDIO</div><h1 style={{ margin: '8px 0', fontSize: 'clamp(28px,4vw,42px)' }}>Tikora Themes</h1><p style={{ color: '#aebbd0', margin: 0 }}>Choose a visual identity and tune your interface.</p></div>
-      <span style={{ border: '1px solid #34445a', borderRadius: 999, padding: '9px 13px', color: '#b9c9dc' }}>{session ? 'TIKORA ACCOUNT SESSION' : 'DEVICE PREVIEW'}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span style={{ border: '1px solid #34445a', borderRadius: 999, padding: '9px 13px', color: '#b9c9dc' }}>{session ? 'TIKORA ACCOUNT SESSION' : 'DEVICE PREVIEW'}</span>
+        <button type="button" onClick={onClose} style={{ minHeight: 44, border: '1px solid #40536c', borderRadius: 12, padding: '10px 15px', color: '#f5f7fb', background: '#17263b', fontWeight: 750, cursor: 'pointer' }}>Back to TIKORA</button>
+      </div>
     </header>
     <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,310px),1fr))', gap: 22, marginTop: 28 }}>
       <div style={{ background: active.background, border: '1px solid #34445a', borderRadius: 24, padding: 22, minHeight: 260 }}>

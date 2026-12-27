@@ -1,0 +1,469 @@
+/*
+ * TIKORA responsive application shell
+ *
+ * The shared mobile shell uses a full-width content canvas, a slide-in
+ * categorized navigation drawer, and a single-row six-destination bottom bar.
+ * Desktop navigation and explicitly immersive feature workspaces are preserved.
+ */
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mobile-menu-toggle,
+.mobile-sidebar-close,
+.mobile-nav-backdrop {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  body.tikora-mobile-nav-active {
+    overflow: hidden;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 !important;
+    overflow-x: clip !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: clip !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar {
+    position: sticky;
+    inset: 0 0 auto;
+    z-index: 30;
+    display: flex;
+    flex: 0 0 64px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    height: 64px;
+    min-height: 64px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+
+  .mobile-menu-toggle {
+    display: grid !important;
+    flex: 0 0 38px;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(190, 203, 255, .14);
+    border-radius: 11px;
+    color: #f4f5fb;
+    background: rgba(255, 255, 255, .055);
+    font-size: 21px;
+    line-height: 1;
+    touch-action: manipulation;
+  }
+
+  .mobile-menu-toggle:focus-visible,
+  .mobile-sidebar-close:focus-visible {
+    outline: 2px solid var(--cyan, #4ad5df);
+    outline-offset: 3px;
+  }
+
+  .mobile-brand {
+    display: flex !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    align-items: center;
+  }
+
+  .mobile-brand .brand-lockup {
+    width: auto;
+    margin: 0;
+  }
+
+  .mobile-brand .brand-lockup img {
+    width: clamp(78px, 24vw, 104px);
+    max-width: 100%;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-search {
+    display: none !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-actions .topbar-icon[aria-label="Open Admin Centre"],
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-actions .topbar-icon[aria-label="Frequently asked questions"],
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-actions .studio-topbar-icon {
+    display: none !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-icon {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 36px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .wallet-pill {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .wallet-pill small {
+    display: none;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-live {
+    display: inline-flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    min-width: 38px;
+    min-height: 36px;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-live .tikora-3d-icon {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 1201 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: min(320px, 86vw) !important;
+    max-width: 86vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: max(16px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)) !important;
+    overflow: hidden !important;
+    border-right: 1px solid var(--panel-border, rgba(190, 203, 255, .1));
+    border-radius: 0 18px 18px 0;
+    background: rgba(10, 13, 27, .985);
+    box-shadow: 18px 0 60px rgba(0, 0, 0, .42);
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    opacity: 0;
+    pointer-events: none !important;
+    transition: transform .22s ease, opacity .22s ease, visibility .22s ease;
+    overscroll-behavior: contain;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > #tikora-primary-sidebar {
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > #tikora-primary-sidebar {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup {
+    width: 100%;
+    margin: 0 42px 18px 4px;
+    padding-right: 0;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup img {
+    width: min(116px, 100%);
+  }
+
+  .mobile-sidebar-close {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    right: 12px;
+    z-index: 2;
+    display: grid !important;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(190, 203, 255, .14);
+    border-radius: 10px;
+    color: #e9ecf7;
+    background: rgba(255, 255, 255, .06);
+    font-size: 23px;
+    line-height: 1;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 0 12px;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav .nav-item {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    gap: 10px !important;
+    padding: 9px 10px !important;
+    font-size: 12px !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav .nav-item .nav-label {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-menu-groups {
+    gap: 8px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .menu-accordion-trigger {
+    min-height: 43px;
+    padding: 10px 10px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .menu-accordion-category-title {
+    font-size: 11px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .menu-destination {
+    min-height: 40px;
+    padding: 9px 10px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .menu-destination-copy strong {
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .menu-destination-copy small {
+    font-size: 10px;
+    white-space: normal;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account {
+    flex: 0 0 auto;
+    gap: 9px;
+    padding: 12px 3px 4px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account strong {
+    font-size: 11px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account span {
+    font-size: 9px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .main-content {
+    flex: 1 0 auto;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: calc(100dvh - 64px);
+    margin: 0 !important;
+    padding: 18px clamp(12px, 3.8vw, 18px) calc(82px + env(safe-area-inset-bottom)) !important;
+    overflow-x: clip !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .main-content > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) .home-layout,
+  .app-frame:not(.tikora-feature-fullscreen) .home-layout > *,
+  .app-frame:not(.tikora-feature-fullscreen) .right-column,
+  .app-frame:not(.tikora-feature-fullscreen) .page-stack {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) .home-layout,
+  .app-frame:not(.tikora-feature-fullscreen) .right-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav {
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    z-index: 35 !important;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    align-items: center;
+    justify-items: stretch;
+    gap: 0;
+    width: 100%;
+    min-height: 62px;
+    margin: 0;
+    padding: 6px max(5px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+    border-top: 1px solid rgba(190, 203, 255, .13);
+    background: rgba(10, 13, 26, .97);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav .mobile-nav-item {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 1px;
+    border: 0;
+    border-radius: 10px;
+    color: #8993ad;
+    background: transparent;
+    touch-action: manipulation;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav .mobile-nav-item.active {
+    color: var(--pink-soft, #ff80ac);
+    background: rgba(255, 77, 134, .055);
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav .mobile-nav-icon {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 26px;
+    flex: 0 0 26px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav .mobile-nav-item small {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 8px;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav .mobile-create .mobile-nav-icon {
+    width: 30px;
+    height: 28px;
+  }
+
+  .mobile-nav-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1200 !important;
+    display: block !important;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(2, 4, 12, .62);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    cursor: default;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar {
+    gap: 6px;
+    padding-inline: max(9px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right));
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-actions {
+    gap: 4px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .create-control-button,
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .topbar .topbar-icon[aria-label="Open Activity Center"] {
+    display: none !important;
+  }
+
+  .mobile-brand .brand-lockup img {
+    width: 82px;
+  }
+
+  .mobile-menu-toggle {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
+    transition: none;
+  }
+}
+
+
+/* ID-scoped fallback outranks legacy sidebar display rules on mobile. */
+@media (max-width: 760px) {
+  .app-frame:not(.tikora-feature-fullscreen) > #tikora-primary-sidebar {
+    display: none !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > #tikora-primary-sidebar {
+    display: flex !important;
+  }
+}
