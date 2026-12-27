@@ -34,6 +34,10 @@ assert.ok(!migration.match(/SUPABASE_SERVICE_ROLE_KEY|service_role key|card_numb
 assert.ok(!migration.includes('paypal-create-order') && !migration.includes('wipay-checkout'), 'The finance register must not replace or duplicate existing checkout execution.')
 assert.ok(merchantMigration.includes('admin_portal_set_provider_checkout_enabled'))
 assert.ok(paymentMigration.includes('card'), 'Existing WiPay/card checkout migration must remain intact.')
-assert.equal(manifest.entries.at(-1).sequence, 222)
-assert.equal(manifest.entries.at(-1).file, '222_Tikora_Admin_Financial_Management.sql')
+assert.ok(
+  manifest.entries.some(entry => entry.sequence === 222 && entry.file === '222_Tikora_Admin_Financial_Management.sql'),
+  'The financial management migration must remain registered at its original sequence.'
+)
+assert.equal(manifest.entries.at(-1).sequence, manifest.entries.length)
+assert.ok(manifest.entries.length >= 223, 'The sequential migration set must include the Network workspace foundation.')
 console.log('Verified TIKORA finance portal integration, owner-gated RLS tables/RPCs, append-only audit, paid-invoice evidence guard, provider portal fallback and preservation of existing merchant/card checkout.')
