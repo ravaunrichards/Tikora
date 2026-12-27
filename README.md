@@ -4,7 +4,7 @@ A mobile-first social video and LIVE community built using the unified permanent
 
 ## Permanent reference coverage
 
-Permanent Tikora reference repositories are internal-only development inputs. They are not browsable from the user-facing frontend. See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
+Permanent Tikora reference repositories are internal-only development inputs. They are not browsable from the user-facing frontend. TikTok-specific research and reference-gift media links now live in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets); the local runtime catalogue remains in this repository for compatibility. See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
 
 ## Product surfaces
 
