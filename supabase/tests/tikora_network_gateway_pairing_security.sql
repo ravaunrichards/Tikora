@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(23);
 
 select ok(to_regclass('public.tikora_network_pairing_sessions') is not null,
   'One-time gateway pairing sessions table exists');
@@ -68,10 +68,9 @@ create temporary table network_pairing_test_context (
 grant all on table pg_temp.network_pairing_test_context to authenticated, service_role;
 
 set local role authenticated;
-set local request.jwt.claim.sub = '7e5f89b2-0d4a-4bc8-a118-3b4d0b330001';
-select public.tikora_network_create_workspace('Gateway Pairing Test Workspace');
+select set_config('request.jwt.claim.sub', '7e5f89b2-0d4a-4bc8-a118-3b4d0b330001', true);
 insert into pg_temp.network_pairing_test_context(workspace_id)
-select id from public.tikora_network_workspaces limit 1;
+values (public.tikora_network_create_workspace('Gateway Pairing Test Workspace'));
 update pg_temp.network_pairing_test_context
 set pairing_id = public.tikora_network_create_pairing_session(
   workspace_id,
@@ -81,7 +80,16 @@ set pairing_id = public.tikora_network_create_pairing_session(
 
 select ok((select pairing_id is not null from pg_temp.network_pairing_test_context),
   'Workspace owner can create a short-lived one-time pairing session');
-set local request.jwt.claim.sub = '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002';
+select set_config('request.jwt.claim.sub', '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002', true);
+select is(auth.uid()::text, '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002',
+  'The simulated authenticated identity changes to the non-member');
+select ok(
+  not public.tikora_network_private.tikora_network_has_workspace_role(
+    (select workspace_id from pg_temp.network_pairing_test_context),
+    array['owner','admin','operator']::text[]
+  ),
+  'The non-member fails the gateway-pairing workspace-role check'
+);
 select throws_ok(
   $$select public.tikora_network_create_pairing_session(
     (select workspace_id from pg_temp.network_pairing_test_context),
