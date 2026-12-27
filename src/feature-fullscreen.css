@@ -188,3 +188,17 @@
  .app-frame.tikora-feature-fullscreen-admin .admin-portal-embedded .topbar,.app-frame.tikora-feature-fullscreen-admin .admin-portal-embedded .top-actions{flex-wrap:wrap}
  .app-frame.tikora-feature-fullscreen-admin .admin-portal-embedded .admin-back-to-tikora{order:-1}
 }
+
+
+/* Tikora Network replaces the standard application chrome with a full-page
+   networking workspace while preserving its own responsive internal layout. */
+.app-frame.tikora-feature-fullscreen-network > .app-main > .main-content {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.app-frame.tikora-feature-fullscreen-network .tn-shell {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
