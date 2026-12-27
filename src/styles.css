@@ -4743,3 +4743,65 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   .sidebar-nav { display: flex !important; flex-direction: column !important; }
   .sidebar-nav .nav-item { flex-direction: row !important; }
 }
+
+
+/* Final TIKORA sidebar contract: vertical list, horizontal one-line labels. */
+.app-frame .sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+}
+.app-frame .sidebar .sidebar-nav {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+}
+.app-frame .sidebar .sidebar-nav .nav-item {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  white-space: nowrap !important;
+}
+.app-frame .sidebar .sidebar-nav .nav-item .nav-label {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+  transform: none !important;
+}
+.app-frame .sidebar .sidebar-nav .nav-item .nav-icon {
+  flex: 0 0 22px !important;
+  writing-mode: horizontal-tb !important;
+}
+@media (max-width: 680px) {
+  .app-frame .sidebar {
+    width: clamp(154px, 43vw, 184px) !important;
+  }
+  .app-frame .app-main {
+    margin-left: clamp(154px, 43vw, 184px) !important;
+  }
+  .app-frame .sidebar .sidebar-nav {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 3px !important;
+  }
+  .app-frame .sidebar .sidebar-nav .nav-item {
+    min-height: 40px !important;
+    gap: 7px !important;
+    padding: 8px 7px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+}
