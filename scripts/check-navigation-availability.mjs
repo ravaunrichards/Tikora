@@ -26,17 +26,31 @@ for (const id of ['home', 'discover', 'league', 'gifts', 'inbox', 'profile', 'mo
   }
 }
 
-if (!/const featureItems = \[[\s\S]*?navigation\.filter\(\(item\) => item\.id !== 'more'\)/.test(app)) {
+if (!/const featureItems: NavigationAccordionItem\[\] = \[[\s\S]*?navigation\.filter\(\(item\) => item\.id !== 'more'\)/.test(app)) {
   fail('The More directory must derive its destinations from the primary navigation registry.')
 }
-if (!/featureItems\.map\(\(item\) => \(/.test(app)) {
-  fail('The More directory does not render every registered primary destination.')
+if (!/const featureGroups: NavigationAccordionCategory\[\] = menuCategoryDefinitions\.map/.test(app)
+  || !/featureGroups\.map\(\(category\) => \([\s\S]*?NavigationAccordion/.test(app)) {
+  fail('The More directory must render its destinations through the categorized navigation accordions.')
 }
-if (!app.includes("...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])")) {
+if (!/menuCategoryDefinitions[\s\S]*?Discover & Community[\s\S]*?Communication[\s\S]*?Live & Entertainment[\s\S]*?Creator & Business[\s\S]*?Wallet & Payments[\s\S]*?Personalization & Account[\s\S]*?Tools & Support/.test(app)) {
+  fail('The categorized navigation must include the seven required destination groups.')
+}
+if (!/sidebar-menu-groups[\s\S]*?menuCategories\.filter\(\(category\) => category\.id !== 'quick-access'\)\.map\(\(category\) => \([\s\S]*?variant="sidebar"/.test(app)) {
+  fail('The desktop sidebar must render the expandable feature categories without duplicating Quick Access.')
+}
+if (!/\.\.\.\(isAdmin \? \[\{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre'/.test(app)) {
   fail('Admin Centre must remain available to administrators in the feature directory.')
 }
 if (!/screen === 'more'/.test(app) || !/onClick=\{\(\) => setScreen\('more'\)\}/.test(app)) {
   fail('The mobile More destination must remain available as the feature-directory entry point.')
+}
+const accordion = readFileSync('src/NavigationAccordion.tsx', 'utf8')
+if (!/aria-expanded=\{expanded\}/.test(accordion) || !/setExpanded\(\(current\) => !current\)/.test(accordion)) {
+  fail('Feature categories must expose accessible expand/collapse controls.')
+}
+if (!/activeScreen/.test(accordion) || !/aria-current=\{active \? 'page' : undefined\}/.test(accordion)) {
+  fail('The active destination must be clearly indicated in the expandable navigation.')
 }
 
 if (!app.includes('wallet-recharge-nav') || !app.includes('aria-label="Recharge coins"')) {

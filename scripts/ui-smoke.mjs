@@ -83,12 +83,38 @@ try {
     )
   }
 
+  const categoryForDestination = {
+    Friends: 'Discover & Community',
+    Rankings: 'Discover & Community',
+    'Send gifts': 'Live & Entertainment',
+    Messages: 'Communication',
+    Activity: 'Communication',
+    Profile: 'Personalization & Account',
+  }
+  async function findSidebarDestination(label) {
+    const direct = page.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
+    if (await direct.count()) return direct
+    const categoryName = categoryForDestination[label]
+    assert.ok(categoryName, 'No sidebar category was mapped for ' + label)
+    const trigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: categoryName }).first()
+    await trigger.waitFor({ state: 'visible' })
+    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
+    return page.locator('.sidebar-nav .menu-destination').filter({ hasText: label }).first()
+  }
+
   await page.setViewportSize({ width: 1440, height: 900 })
-  for (const label of ['Home', 'For You', 'Friends', 'Rankings', 'Send gifts', 'Messages', 'Activity', 'Profile', 'More']) {
-    const item = page.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
+  const communityTrigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: 'Discover & Community' }).first()
+  await communityTrigger.waitFor({ state: 'visible' })
+  if (await communityTrigger.getAttribute('aria-expanded') === 'true') await communityTrigger.click()
+  assert.equal(await communityTrigger.getAttribute('aria-expanded'), 'false', 'Navigation categories must collapse on demand.')
+  await communityTrigger.click()
+  assert.equal(await communityTrigger.getAttribute('aria-expanded'), 'true', 'Navigation categories must expand on demand.')
+
+  for (const label of ['Home', 'For You', 'Friends', 'Rankings', 'Send gifts', 'Messages', 'Activity', 'Profile', 'All Features']) {
+    const item = await findSidebarDestination(label)
     await item.waitFor({ state: 'visible' })
     await item.click()
-    assert.ok((await item.getAttribute('class'))?.includes('active'), `Desktop navigation did not activate "${label}".`)
+    assert.ok((await item.getAttribute('class'))?.includes('active'), 'Desktop navigation did not activate "' + label + '".')
     await page.locator('.main-content').waitFor({ state: 'visible' })
   }
 
@@ -97,8 +123,8 @@ try {
   await mobileSidebar.waitFor({ state: 'visible' })
   const mobileNav = page.locator('nav.mobile-nav')
   assert.equal(await mobileNav.isVisible(), false, 'The compact bottom navigation must stay hidden while the vertical sidebar is used on mobile.')
-  for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'More']) {
-    const item = mobileSidebar.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
+  for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'All Features']) {
+    const item = await findSidebarDestination(label)
     await item.waitFor({ state: 'visible' })
     const labelStyle = await item.evaluate((container, expectedLabel) => {
       const candidates = [...container.querySelectorAll('*')]
@@ -112,11 +138,11 @@ try {
         whiteSpace: getComputedStyle(labelElement).whiteSpace,
       }
     }, label)
-    assert.equal(labelStyle.writingMode, 'horizontal-tb', `Mobile label "${label}" must use horizontal writing.`)
-    assert.equal(labelStyle.flexDirection, 'row', `Mobile item "${label}" must keep its icon and label side by side.`)
-    assert.equal(labelStyle.whiteSpace, 'nowrap', `Mobile label "${label}" must remain on one horizontal line.`)
+    assert.equal(labelStyle.writingMode, 'horizontal-tb', 'Mobile label "' + label + '" must use horizontal writing.')
+    assert.equal(labelStyle.flexDirection, 'row', 'Mobile item "' + label + '" must keep its icon and label side by side.')
+    assert.equal(labelStyle.whiteSpace, 'nowrap', 'Mobile label "' + label + '" must remain on one horizontal line.')
     await item.click()
-    assert.ok((await item.getAttribute('class'))?.includes('active'), `Mobile sidebar did not activate "${label}".`)
+    assert.ok((await item.getAttribute('class'))?.includes('active'), 'Mobile sidebar did not activate "' + label + '".')
   }
 
   for (const theme of ['dark', 'light', 'amoled']) {
