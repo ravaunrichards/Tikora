@@ -63,6 +63,10 @@ if (!renderTrigger.includes('workflow_run:') ||
 }
 
 const { entries } = await loadVerifiedMigrationSet()
+
+if (!materializer.includes("{ version: '20261227104549', name: '206_wipay_wallet_card_checkout' }")) {
+  throw new Error('The WiPay production-only migration history marker must preserve the exact version and name returned by the live Supabase history.')
+}
 if (entries.length < 1) throw new Error('Migration manifest unexpectedly contains no entries.')
 const sourceFiles = (await readdir(MIGRATION_DIRECTORY)).filter((name) => name.endsWith('.sql'))
 if (sourceFiles.length !== entries.length) throw new Error('The canonical migration folder and manifest differ.')

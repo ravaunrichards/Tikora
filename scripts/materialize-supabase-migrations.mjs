@@ -14,7 +14,7 @@ export const REMOTE_APPLIED_MIGRATION_MARKERS = [
   { version: '20261225072052', name: 'administrator_centre_action_request_audit_events' },
   // Production reports this version as applied, but its original SQL filename
   // is not present in the canonical migration manifest. Preserve history only.
-  { version: '20261227104549', name: 'remote_applied_migration_20261227104549' },
+  { version: '20261227104549', name: '206_wipay_wallet_card_checkout' },
 ]
 
 function readOutputArgument(args) {
