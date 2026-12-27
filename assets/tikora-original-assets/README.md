@@ -58,10 +58,6 @@ Only `approved` and `integrated` assets may be selected for production. Variant 
 
 TikTok-specific feature research, reference-gift metadata, provider-hosted media URLs and the reference crosswalk are now maintained in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets). The former local paths are retained as small navigation pointers; TIKORA-original assets and their production specifications remain owned by this library. The application runtime catalogue remains in the main TIKORA repository to preserve existing imports and CI contracts.
 
-## External reference ownership
-
-TikTok-specific feature research, reference-gift metadata, provider-hosted media URLs and the reference crosswalk are now maintained in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets). The former local paths are retained as small navigation pointers; TIKORA-original assets and their production specifications remain owned by this library. The application runtime catalogue remains in the main TIKORA repository to preserve existing imports and CI contracts.
-
 ## Scope note
 
 The current commit establishes the library architecture, verified source mapping and quality gates. It does **not** claim that all planned 3D models, animation clips, audio masters, textures or export packs have been produced.
