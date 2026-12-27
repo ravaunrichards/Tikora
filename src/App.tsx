@@ -298,12 +298,13 @@ const allMenuDestinations: NavigationAccordionItem[] = [
 
 const menuCategoryDefinitions: { id: string; title: string; icon: string; screenIds: Screen[] }[] = [
   { id: 'quick-access', title: 'Quick Access', icon: 'home', screenIds: ['home', 'for-you'] },
-  { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'inbox', 'activity-center', 'fan-club', 'contacts'] },
-  { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'meetwave', 'live', 'short-drama', 'gifts'] },
+  { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'fan-club'] },
+  { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'activity-center', 'contacts', 'phone'] },
+  { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'live', 'short-drama', 'gifts'] },
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
   { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['money-movement', 'recharge'] },
   { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
-  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'phone', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
+  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
 ]
 
 const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.map((category) => ({
