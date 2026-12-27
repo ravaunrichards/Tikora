@@ -1,0 +1,34 @@
+name: Build TIKORA Original Gift Prototypes
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "assets/tikora-original-assets-foundation" ]
+    paths:
+      - "assets/tikora-original-assets/tooling/**"
+      - ".github/workflows/build-tikora-original-gifts.yml"
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3
+      - name: Generate original 3D prototypes
+        run: |
+          blender --background --python assets/tikora-original-assets/tooling/blender/build_gift_assets.py
+      - name: Validate deliverables
+        run: |
+          python3 assets/tikora-original-assets/tooling/validate_gift_build.py
+      - name: Package deliverables
+        run: |
+          cd assets/tikora-original-assets/build
+          zip -qr ../../tikora-original-gift-prototypes.zip gifts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tikora-original-gift-prototypes
+          path: tikora-original-gift-prototypes.zip
+          if-no-files-found: error
+          retention-days: 30
