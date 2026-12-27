@@ -82,6 +82,22 @@ create policy "users read own money movement ledger entries"
   ));
 
 
+create or replace function public.money_movement_reject_journal_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  raise exception 'Money movement journal headers are immutable';
+end;
+$;
+
+drop trigger if exists money_movement_journal_immutable on public.money_movement_journals;
+create trigger money_movement_journal_immutable
+before update or delete on public.money_movement_journals
+for each row execute function public.money_movement_reject_journal_mutation();
+
 create or replace function public.money_movement_reject_ledger_mutation()
 returns trigger
 language plpgsql
