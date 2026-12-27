@@ -1,9 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import './tikora-network.css'
 
 type NetworkPage = 'overview' | 'internet' | 'ethernet' | 'wireless' | 'devices' | 'security' | 'routing' | 'performance' | 'lab' | 'gateway' | 'settings'
 type Props = { session: Session | null; onClose: () => void }
+type NetworkWorkspace = { id: string; name: string; created_at?: string }
+type NetworkGateway = {
+  id: string
+  name: string
+  status: 'pending' | 'active' | 'offline' | 'revoked'
+  operating_system: string | null
+  agent_version: string | null
+  last_seen_at: string | null
+}
 const STANDALONE_ORIGIN = 'https://tikora-network.onrender.com'
 const STANDALONE_URL = STANDALONE_ORIGIN + '/'
 const navigation: { id: NetworkPage; label: string; icon: string; group: string }[] = [
@@ -27,6 +36,30 @@ const modules = [
   { title: 'Routing & IPAM', text: 'IPv4, IPv6, DHCP, DNS, NAT, static routes and address reservations.', icon: '⇄' },
   { title: 'Monitoring & diagnostics', text: 'Throughput, latency, jitter, packet loss, link events and network health.', icon: '↯' },
 ]
+const NETWORK_API_BASE = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1/tikora-network-api'
+async function requestTikoraNetworkApi(session: Session, path: string, init: RequestInit = {}) {
+  const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
+  if (!session.access_token || !publishableKey || !NETWORK_API_BASE.startsWith('https://')) {
+    throw new Error('Network API configuration is unavailable.')
+  }
+  const headers = new Headers(init.headers)
+  headers.set('authorization', 'Bearer ' + session.access_token)
+  headers.set('apikey', publishableKey)
+  headers.set('accept', 'application/json')
+  if (init.body !== undefined) headers.set('content-type', 'application/json')
+  const response = await fetch(NETWORK_API_BASE + path, { ...init, headers, cache: 'no-store' })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const messages: Record<string, string> = {
+      workspace_name_conflict: 'A workspace with that name already exists.',
+      workspace_name_invalid: 'Use a workspace name between 3 and 80 characters.',
+      invalid_or_expired_session: 'Your TIKORA session has expired. Sign in again.',
+    }
+    throw new Error(messages[payload?.error] || 'The Network service could not complete that request.')
+  }
+  return payload
+}
+
 function Metric({ label, value, foot, icon }: { label: string; value: string; foot: string; icon: string }) {
   return <article className="tn-metric"><div className="tn-metric-top">{label}<span>{icon}</span></div><strong>{value}</strong><small>{foot}</small></article>
 }
@@ -41,46 +74,116 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const standaloneWindow = useRef<Window | null>(null)
   const [standaloneStatus, setStandaloneStatus] = useState('Not linked')
   const [networkApiStatus, setNetworkApiStatus] = useState('Checking API…')
+  const [networkWorkspaces, setNetworkWorkspaces] = useState<NetworkWorkspace[]>([])
+  const [workspaceName, setWorkspaceName] = useState('')
+  const [workspaceLoading, setWorkspaceLoading] = useState(false)
+  const [workspaceSaving, setWorkspaceSaving] = useState(false)
+  const [workspaceError, setWorkspaceError] = useState('')
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
+  const [workspaceGateways, setWorkspaceGateways] = useState<NetworkGateway[]>([])
+  const [gatewayInventoryLoading, setGatewayInventoryLoading] = useState(false)
   const current = navigation.find(item => item.id === page)!
   const groups = useMemo(() => [...new Set(navigation.map(item => item.group))], [])
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 4200) }
   const go = (next: NetworkPage) => { setPage(next); setNotice(''); setMobileMenuOpen(false) }
+  const refreshNetworkWorkspaces = useCallback(async () => {
+    if (!session?.access_token) {
+      setNetworkWorkspaces([])
+      setSelectedWorkspaceId(null)
+      return
+    }
+    setWorkspaceLoading(true)
+    setWorkspaceError('')
+    try {
+      const payload = await requestTikoraNetworkApi(session, '/v1/workspaces')
+      const rows = Array.isArray(payload?.workspaces) ? payload.workspaces as NetworkWorkspace[] : []
+      setNetworkWorkspaces(rows)
+      setSelectedWorkspaceId(previous => previous && rows.some(item => item.id === previous)
+        ? previous
+        : rows[0]?.id ?? null)
+    } catch {
+      setWorkspaceError('Workspaces are temporarily unavailable.')
+    } finally {
+      setWorkspaceLoading(false)
+    }
+  }, [session?.access_token, session?.user.id])
+
+  const createNetworkWorkspace = async () => {
+    const name = workspaceName.trim()
+    if (name.length < 3 || name.length > 80) {
+      showNotice('Workspace names must contain between 3 and 80 characters.')
+      return
+    }
+    if (!session?.access_token) {
+      showNotice('Sign in to TIKORA before creating a Network workspace.')
+      return
+    }
+    setWorkspaceSaving(true)
+    try {
+      const payload = await requestTikoraNetworkApi(session, '/v1/workspaces', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      })
+      const created = payload?.workspace as NetworkWorkspace | undefined
+      if (!created?.id) throw new Error('Workspace creation could not be verified.')
+      setNetworkWorkspaces(current => [...current.filter(item => item.id !== created.id), created])
+      setSelectedWorkspaceId(created.id)
+      setWorkspaceName('')
+      setWorkspaceError('')
+      showNotice('Network workspace created. It is private to your TIKORA account until members are invited.')
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Workspace creation failed.')
+    } finally {
+      setWorkspaceSaving(false)
+    }
+  }
+
   useEffect(() => {
     if (!session?.access_token) {
       setNetworkApiStatus('Sign in required')
-      return
-    }
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-    const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
-    if (!supabaseUrl || !publishableKey) {
-      setNetworkApiStatus('API configuration missing')
+      setNetworkWorkspaces([])
+      setSelectedWorkspaceId(null)
       return
     }
     const controller = new AbortController()
     setNetworkApiStatus('Checking API…')
-    const endpoint = supabaseUrl.replace(/\/+$/, '') + '/functions/v1/tikora-network-api/v1/me'
-    fetch(endpoint, {
-      method: 'GET',
-      headers: {
-        authorization: `Bearer ${session.access_token}`,
-        apikey: publishableKey,
-        accept: 'application/json',
-      },
-      cache: 'no-store',
-      signal: controller.signal,
-    }).then(async response => {
-      const payload = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(payload?.error || 'network_api_unavailable')
-      if (payload?.authenticated !== true || payload?.user?.id !== session.user.id) {
-        throw new Error('network_api_identity_mismatch')
+    const verify = async () => {
+      try {
+        const payload = await requestTikoraNetworkApi(session, '/v1/me', { signal: controller.signal })
+        if (payload?.authenticated !== true || payload?.user?.id !== session.user.id) {
+          throw new Error('network_api_identity_mismatch')
+        }
+        setNetworkApiStatus('Authenticated')
+        await refreshNetworkWorkspaces()
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setNetworkApiStatus(error instanceof Error && error.message.includes('expired') ? 'Session expired' : 'Unavailable')
       }
-      setNetworkApiStatus('Authenticated')
-    }).catch(error => {
-      if (error?.name === 'AbortError') return
-      setNetworkApiStatus(error?.message === 'invalid_or_expired_session' ? 'Session expired' : 'Unavailable')
-    })
+    }
+    void verify()
     return () => controller.abort()
-  }, [session?.access_token, session?.user.id])
+  }, [session?.access_token, session?.user.id, refreshNetworkWorkspaces])
+
+  useEffect(() => {
+    if (!session?.access_token || !selectedWorkspaceId) {
+      setWorkspaceGateways([])
+      return
+    }
+    let active = true
+    setGatewayInventoryLoading(true)
+    requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/gateways')
+      .then(payload => {
+        if (active) setWorkspaceGateways(Array.isArray(payload?.gateways) ? payload.gateways as NetworkGateway[] : [])
+      })
+      .catch(() => {
+        if (active) setWorkspaceGateways([])
+      })
+      .finally(() => {
+        if (active) setGatewayInventoryLoading(false)
+      })
+    return () => { active = false }
+  }, [session?.access_token, selectedWorkspaceId])
+
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== STANDALONE_ORIGIN || event.source !== standaloneWindow.current) return
@@ -131,6 +234,21 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
         {notice && <div className="tn-notice" role="status">{notice}</div>}
         {page === 'overview' && <>
           <div className="tn-heading"><div><span className="tn-eyebrow">UNIFIED NETWORK INTELLIGENCE</span><h1>Network overview</h1><p>Your wired and wireless environment, in one command center.</p></div><span className="tn-mode-pill">● API {networkApiStatus} · gateway not paired</span></div>
+          <section className="tn-panel tn-workspace-panel" aria-label="Network workspaces">
+            <div className="tn-panel-head"><div><b>Network workspaces</b><small>Create and manage private network workspaces under your TIKORA identity.</small></div><span className="tn-workspace-count">{networkWorkspaces.length} workspace{networkWorkspaces.length === 1 ? '' : 's'}</span></div>
+            <div className="tn-workspace-create">
+              <label className="tn-visually-hidden" htmlFor="tikora-network-workspace-name">New workspace name</label>
+              <input id="tikora-network-workspace-name" value={workspaceName} maxLength={80} placeholder="e.g. Home Network" onChange={event => setWorkspaceName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void createNetworkWorkspace() }} />
+              <button type="button" className="tn-button tn-primary" disabled={workspaceSaving || workspaceLoading || networkApiStatus !== 'Authenticated'} onClick={() => void createNetworkWorkspace()}>{workspaceSaving ? 'Creating…' : '＋ Create workspace'}</button>
+            </div>
+            {workspaceError && <p className="tn-workspace-error" role="status">{workspaceError}</p>}
+            <div className="tn-workspace-list">
+              {workspaceLoading ? <p className="tn-workspace-empty">Loading your workspaces…</p>
+                : networkWorkspaces.length === 0 ? <p className="tn-workspace-empty">No workspace yet. Create one to start organizing gateways and network devices.</p>
+                : networkWorkspaces.map(workspace => <button type="button" key={workspace.id} className={selectedWorkspaceId === workspace.id ? 'tn-workspace-item active' : 'tn-workspace-item'} onClick={() => setSelectedWorkspaceId(workspace.id)}><span><b>{workspace.name}</b><small>Private TIKORA workspace</small></span><span className="tn-workspace-arrow">{selectedWorkspaceId === workspace.id ? 'Selected' : 'Open →'}</span></button>)}
+            </div>
+            {selectedWorkspaceId && <div className="tn-workspace-gateway-summary"><span><b>Gateway inventory</b><small>{gatewayInventoryLoading ? 'Checking inventory…' : workspaceGateways.length === 0 ? 'No gateways enrolled yet' : workspaceGateways.length + ' registered gateway(s)'}</small></span><span className="tn-workspace-readonly">Server-managed records</span></div>}
+          </section>
           <div className="tn-metrics"><Metric label="Network status" value="Awaiting gateway" foot="Dashboard operational" icon="◈"/><Metric label="Connected devices" value="—" foot="Discovery not connected" icon="▦"/><Metric label="Download throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↓"/><Metric label="Upload throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↑"/></div>
           <div className="tn-overview-grid">
             <article className="tn-panel"><div className="tn-panel-head"><div><b>Network topology</b><small>Logical overview · live nodes appear after gateway pairing</small></div><span className="tn-warning">Not paired</span></div><div className="tn-topology"><svg viewBox="0 0 640 260" role="img" aria-label="Logical network topology from internet to gateway, ethernet and Wi-Fi"><path d="M320 52V95M320 137V172H155V199M320 172H485V199" className="tn-link"/><path d="M155 229V246H70M155 229V246H240M485 229V246H405M485 229V246H565" className="tn-link tn-link-alt"/><g><rect x="266" y="12" width="108" height="40" rx="10"/><text x="320" y="30">INTERNET</text><text className="sub" x="320" y="43">WAN / ISP</text></g><g className="core"><rect x="262" y="95" width="116" height="42" rx="10"/><text x="320" y="114">GATEWAY</text><text className="sub" x="320" y="127">Router / Firewall</text></g><g><rect x="96" y="199" width="118" height="40" rx="10"/><text x="155" y="217">ETHERNET</text><text className="sub" x="155" y="230">Switch / LAN</text></g><g><rect x="426" y="199" width="118" height="40" rx="10"/><text x="485" y="217">WIRELESS</text><text className="sub" x="485" y="230">Access point</text></g><circle cx="70" cy="246" r="5"/><circle cx="240" cy="246" r="5"/><circle cx="405" cy="246" r="5"/><circle cx="565" cy="246" r="5"/></svg><div className="tn-legend"><span>● Logical component</span><span>Dashed links are intended network paths</span></div></div></article>
@@ -140,7 +258,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
         </>}
         {page !== 'overview' && page !== 'settings' && <><div className="tn-heading"><div><span className="tn-eyebrow">TIKORA NETWORK / OPERATIONS</span><h1>{current.label}</h1><p>Configure, monitor and manage supported networking infrastructure.</p></div></div>{page === 'lab' && <div className="tn-panel tn-lab"><div className="tn-panel-head"><div><b>Virtual network laboratory</b><small>Simulation is isolated from live hardware.</small></div><button className="tn-button tn-primary" onClick={() => setLabMode(!labMode)}>{labMode?'Exit simulation':'Start simulation'}</button></div><div className="tn-lab-canvas"><div className="tn-lab-node">☁<small>Internet</small></div><span>······</span><div className="tn-lab-node">◈<small>Virtual router</small></div><span>······</span><div className="tn-lab-node">▤<small>Switch</small></div><span>······</span><div className="tn-lab-node">◉<small>Access point</small></div></div><p>{labMode?'Simulation mode is active. No live network settings are being changed.':'Start a safe topology preview to explore the virtual components.'}</p></div>}
           {page !== 'lab' && page !== 'gateway' && <div className="tn-notice">Live {current.label.toLowerCase()} operations are not connected yet. Pair a supported gateway or compatible hardware adapter to enable verified device discovery, telemetry and configuration.</div>}
-          {page === 'gateway' ? <div className="tn-panel tn-gateway"><div className="tn-panel-head"><div><b>Secure gateway pairing</b><small>Local agent · compatible hardware · least-privilege access</small></div><span className="tn-warning">Not connected</span></div><div className="tn-gateway-steps"><div><b>01 · Install</b><p>Install the read-only Node.js gateway agent from the Tikora Network repository on a device you control. This milestone discovers local interfaces only.</p></div><div><b>02 · Authorize</b><p>Pair with a short-lived code using your existing TIKORA identity.</p></div><div><b>03 · Review</b><p>Inspect detected interfaces and choose read-only or approved control capabilities.</p></div><div><b>04 · Operate</b><p>Preview changes, confirm them and retain an audit and rollback record.</p></div></div><p className="tn-muted">The gateway agent and hardware adapters are a subsequent engineering phase. This screen does not claim a physical modem, router, Wi-Fi radio or Ethernet interface is already controlled.</p></div> : page !== 'lab' && <div className="tn-modules tn-modules-page">{modules.map(item=><ModuleCard key={item.title} item={item} onOpen={() => showNotice(item.title+' requires a compatible gateway adapter; no live configuration was changed.')}/>)}</div>}
+          {page === 'gateway' ? <div className="tn-panel tn-gateway"><div className="tn-panel-head"><div><b>Secure gateway pairing</b><small>Local agent · compatible hardware · least-privilege access</small></div><span className="tn-warning">Not connected</span></div><div className="tn-gateway-steps"><div><b>01 · Install</b><p>Install the read-only Node.js gateway agent from the Tikora Network repository on a device you control. This milestone discovers local interfaces only.</p></div><div><b>02 · Enrollment status</b><p>Secure gateway enrollment is not enabled yet. The workspace and gateway registry are ready; pairing waits for signed device-key proof and revocation handling.</p></div><div><b>03 · Review</b><p>Inspect detected interfaces and choose read-only or approved control capabilities.</p></div><div><b>04 · Operate</b><p>Preview changes, confirm them and retain an audit and rollback record.</p></div></div><p className="tn-muted">The gateway agent and hardware adapters are a subsequent engineering phase. This screen does not claim a physical modem, router, Wi-Fi radio or Ethernet interface is already controlled.</p></div> : page !== 'lab' && <div className="tn-modules tn-modules-page">{modules.map(item=><ModuleCard key={item.title} item={item} onOpen={() => showNotice(item.title+' requires a compatible gateway adapter; no live configuration was changed.')}/>)}</div>}
         </>}
         {page === 'settings' && <div className="tn-panel tn-settings"><h2>Workspace & identity</h2><p>Integrated TIKORA Network uses your existing TIKORA account and authenticated session. No separate Network Hub account or second sign-in is created.</p><div><b>Account</b><span>{session?.user.email || 'TIKORA authenticated user'}</span></div><div><b>Authentication</b><span>Shared TIKORA Supabase session</span></div><div><b>Operating mode</b><span>Ethernet + wireless balanced</span></div></div>}
         <footer className="tn-footer">TIKORA NETWORK <span>·</span> Secure control plane <span>·</span> Live operations require compatible hardware</footer>

@@ -41,6 +41,12 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /type Props = \{ session: Session \| null; onClose: \(\) => void \}/);
   assert.match(feature, /Shared TIKORA session/);
   assert.ok(feature.includes('functions/v1/tikora-network-api/v1/me'));
+  assert.ok(feature.includes("requestTikoraNetworkApi(session, '/v1/workspaces'"));
+  assert.ok(feature.includes("method: 'POST'"));
+  assert.match(feature, /createNetworkWorkspace/);
+  assert.match(feature, /Network workspaces/);
+  assert.match(feature, /workspaceGateways/);
+  assert.match(feature, /signed device-key proof and revocation handling/);
   assert.ok(feature.includes('authorization: `Bearer ${session.access_token}`'));
   assert.ok(feature.includes('apikey: publishableKey'));
   assert.ok(feature.includes('payload?.user?.id !== session.user.id'));
