@@ -13,6 +13,7 @@ type StoryRow = {
   audience: 'public' | 'followers'
   created_at: string
   expires_at: string
+  expires_in_hours: number
 }
 
 type StoryItem = StoryRow & {
@@ -44,11 +45,14 @@ type Props = {
   client: SupabaseClient | null
   userId: string | null
   onNotice: (message: string) => void
+  featurePage?: boolean
+  onOpenStatus?: () => void
+  onBack?: () => void
 }
 
 const MAX_STORY_BYTES = 25 * 1024 * 1024
 
-export function Stories({ client, userId, onNotice }: Props) {
+export function Stories({ client, userId, onNotice, featurePage = false, onOpenStatus, onBack }: Props) {
   const [stories, setStories] = useState<StoryItem[]>([])
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -56,6 +60,7 @@ export function Stories({ client, userId, onNotice }: Props) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [caption, setCaption] = useState('')
   const [audience, setAudience] = useState<'public' | 'followers'>('public')
+  const [expiresInHours, setExpiresInHours] = useState(24)
   const [creating, setCreating] = useState(false)
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [activeStoryIndex, setActiveStoryIndex] = useState(0)
@@ -77,12 +82,12 @@ export function Stories({ client, userId, onNotice }: Props) {
     setLoadError('')
     const { data, error } = await client
       .from('creator_stories')
-      .select('id, creator_id, media_path, media_type, caption, audience, created_at, expires_at')
+      .select('id, creator_id, media_path, media_type, caption, audience, created_at, expires_at, expires_in_hours')
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: true })
 
     if (error) {
-      setLoadError('Stories are not available yet. Apply migration 008 to enable them.')
+      setLoadError('Status is temporarily unavailable. Please try again later.')
       setStories([])
       setLoading(false)
       return
@@ -160,7 +165,8 @@ export function Stories({ client, userId, onNotice }: Props) {
         })
       }
     }
-    return [...grouped.values()]
+    const latestCreatedAt = (group: StoryGroup) => Math.max(...group.stories.map((item) => Date.parse(item.created_at) || 0))
+    return [...grouped.values()].sort((left, right) => latestCreatedAt(right) - latestCreatedAt(left))
   }, [stories])
 
   const activeGroupIndex = groups.findIndex((group) => group.creatorId === activeGroupId)
@@ -244,7 +250,7 @@ export function Stories({ client, userId, onNotice }: Props) {
       story_id: activeStory.id,
       viewer_id: userId,
     }).then(({ error }) => {
-      if (error && error.code !== '23505') setLoadError('This story could not be marked as viewed.')
+      if (error && error.code !== '23505') setLoadError('This Status could not be marked as viewed.')
     })
   }, [activeStory?.id, activeStory?.creator_id, client, userId])
 
@@ -280,11 +286,11 @@ export function Stories({ client, userId, onNotice }: Props) {
     if (!file) return
     const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']
     if (!allowed.includes(file.type)) {
-      onNotice('Choose a JPG, PNG, WEBP, GIF, MP4 or WEBM story.')
+      onNotice('Choose a JPG, PNG, WEBP, GIF, MP4 or WEBM file for your Status.')
       return
     }
     if (file.size > MAX_STORY_BYTES) {
-      onNotice('Story media must be 25 MB or smaller.')
+      onNotice('Status media must be 25 MB or smaller.')
       return
     }
     setSelectedFile(file)
@@ -293,11 +299,11 @@ export function Stories({ client, userId, onNotice }: Props) {
   async function publishStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!client || !userId) {
-      onNotice('Sign in with a connected Tikora account to publish a story.')
+      onNotice('Sign in with a connected Tikora account to publish a Status.')
       return
     }
     if (!selectedFile) {
-      onNotice('Choose a photo or video for your story.')
+      onNotice('Choose a photo or video for your Status.')
       return
     }
     const extension = ({
@@ -326,6 +332,7 @@ export function Stories({ client, userId, onNotice }: Props) {
         media_type: selectedFile.type.startsWith('video/') ? 'video' : 'image',
         caption: caption.trim(),
         audience,
+        expires_in_hours: expiresInHours,
       })
       if (insertError) {
         await client.storage.from('tikora-media').remove([path])
@@ -335,10 +342,10 @@ export function Stories({ client, userId, onNotice }: Props) {
       setCreateOpen(false)
       setSelectedFile(null)
       setCaption('')
-      onNotice('Your story is live for 24 hours.')
+      onNotice('Your Status has been published.')
       await loadStories()
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : 'Your story could not be published.')
+      onNotice(error instanceof Error ? error.message : 'Your Status could not be published.')
     } finally {
       setCreating(false)
     }
@@ -348,29 +355,37 @@ export function Stories({ client, userId, onNotice }: Props) {
     if (!client || !userId || !activeStory || activeStory.creator_id !== userId) return
     const { error } = await client.from('creator_stories').delete().eq('id', activeStory.id)
     if (error) {
-      onNotice('Story could not be deleted: ' + error.message)
+      onNotice('Status could not be deleted: ' + error.message)
       return
     }
     await client.storage.from('tikora-media').remove([activeStory.media_path])
-    onNotice('Story deleted.')
+    onNotice('Status deleted.')
     setActiveGroupId(null)
     await loadStories()
   }
 
   return (
-    <section className="stories-section" aria-label="Creator stories">
+    <section className={'stories-section' + (featurePage ? ' stories-page' : '')} aria-label="Status">
       <div className="stories-heading">
-        <div>
-          <div className="eyebrow">MOMENTS THAT DISAPPEAR</div>
-          <h2>Stories</h2>
+        <div className="stories-heading-copy">
+          <div className="eyebrow">{featurePage ? 'TIKORA · YOUR UPDATES' : 'MOMENTS THAT DISAPPEAR'}</div>
+          <h2>Status</h2>
+          {featurePage && <p className="status-page-intro">Share photos and videos with your community. Updates are grouped by person and play in sequence.</p>}
         </div>
-        <span>{loading ? 'Refreshing…' : userId ? '24-hour moments' : 'Sign in to view'}</span>
+        <div className="stories-heading-actions">
+          <span>{loading ? 'Refreshing…' : userId ? '24-hour default' : 'Sign in to view'}</span>
+          {featurePage
+            ? <button type="button" className="status-page-action" onClick={() => userId ? setCreateOpen(true) : onNotice('Sign in to create a Status.')}>New Status</button>
+            : <button type="button" className="status-page-action" onClick={() => onOpenStatus?.()}>View all</button>}
+          {featurePage && <button type="button" className="status-page-back" onClick={() => onBack?.()}>Home</button>}
+        </div>
       </div>
-      <div className="stories-rail">
+      {featurePage && <div className="status-updates-heading"><strong>My Status &amp; recent updates</strong><span>{groups.length} {groups.length === 1 ? 'person' : 'people'}</span></div>}
+      <div className={featurePage ? 'stories-rail status-page-rail' : 'stories-rail'}>
         <button className="story-add-card" onClick={() => userId ? setCreateOpen(true) : onNotice('Sign in to add a story.')}>
           <span className="story-add-avatar">{userId ? <TikoraIcon3D name="create" size={22} /> : <TikoraIcon3D name="share" size={22} />}</span>
-          <strong>Your story</strong>
-          <small>{userId ? 'Add a moment' : 'Sign in'}</small>
+          <strong>Your Status</strong>
+          <small>{userId ? 'Add an update' : 'Sign in'}</small>
         </button>
         {groups.map((group) => (
           <button className="story-person-card" key={group.creatorId} onClick={() => openGroup(group)}>
@@ -378,11 +393,11 @@ export function Stories({ client, userId, onNotice }: Props) {
               <ProfileAvatar name={group.name} userId={group.creatorId} url={group.avatarUrl} />
             </span>
             <strong>{group.creatorId === userId ? 'You' : group.name}</strong>
-            <small>{group.stories.length} {group.stories.length === 1 ? 'story' : 'stories'}</small>
+            <small>{group.stories.length} {group.stories.length === 1 ? 'update' : 'updates'}</small>
           </button>
         ))}
         {!loading && !groups.length && (
-          <div className="stories-empty">{loadError || (userId ? 'No active stories yet. Share the first moment.' : 'Sign in to see stories from your community.')}</div>
+          <div className="stories-empty">{loadError || (userId ? 'No active Status updates yet. Share the first moment.' : 'Sign in to see Status updates from your community.')}</div>
         )}
       </div>
 
@@ -390,24 +405,29 @@ export function Stories({ client, userId, onNotice }: Props) {
         <div className="story-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false) }}>
           <form className="story-compose" onSubmit={publishStory}>
             <div className="story-modal-heading">
-              <div><div className="eyebrow">CREATE A STORY</div><h3>Share a 24-hour moment.</h3></div>
-              <button type="button" onClick={() => setCreateOpen(false)} aria-label="Close story composer">×</button>
+              <div><div className="eyebrow">CREATE A STATUS</div><h3>Share a moment with your community.</h3></div>
+              <button type="button" onClick={() => setCreateOpen(false)} aria-label="Close Status composer">×</button>
             </div>
             <label className="story-file-picker">
-              <span className="story-file-picker-label">{selectedFile ? selectedFile.name : <><TikoraIcon3D name="image" size={22} /> Choose a photo or video</>}</span>
+              <span className="story-file-picker-label">{selectedFile ? selectedFile.name : <><TikoraIcon3D name="image" size={22} /> Choose a photo or video for your Status</>}</span>
               <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={(event) => handleFileChange(event.currentTarget.files?.[0] ?? null)} />
             </label>
             <label className="story-caption-label">Caption (optional)
               <textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={180} rows={3} placeholder="Add a little context…" />
             </label>
-            <label className="story-caption-label">Who can see this?
+            <label className="story-caption-label">Who can see this Status?
               <select value={audience} onChange={(event) => setAudience(event.target.value as 'public' | 'followers')}>
                 <option value="public">Everyone</option>
                 <option value="followers">Followers</option>
               </select>
             </label>
-            <p className="story-expiry-note">Stories expire automatically after 24 hours. Only supported image and video formats are accepted (up to 25 MB).</p>
-            <button className="button button-primary full-button" type="submit" disabled={creating || !selectedFile}>{creating ? 'Publishing…' : 'Publish story'}</button>
+            <label className="story-caption-label">Status duration
+              <select value={expiresInHours} onChange={(event) => setExpiresInHours(Number(event.target.value))}>
+                <option value={1}>1 hour</option><option value={6}>6 hours</option><option value={12}>12 hours</option><option value={24}>24 hours (default)</option><option value={48}>48 hours</option><option value={168}>7 days</option>
+              </select>
+            </label>
+            <p className="story-expiry-note">Your Status expires automatically after the selected duration. The default is 24 hours. Supported image and video formats are accepted (up to 25 MB).</p>
+            <button className="button button-primary full-button" type="submit" disabled={creating || !selectedFile}>{creating ? 'Publishing…' : 'Publish Status'}</button>
           </form>
         </div>
       )}
@@ -418,7 +438,7 @@ export function Stories({ client, userId, onNotice }: Props) {
             className="story-viewer"
             role="dialog"
             aria-modal="true"
-            aria-label={activeGroup.name + ' story'}
+            aria-label={activeGroup.name + ' Status'}
             tabIndex={-1}
             autoFocus
             onKeyDown={(event) => {
@@ -455,7 +475,7 @@ export function Stories({ client, userId, onNotice }: Props) {
                     {storyViewersLoading ? 'Loading…' : storyViewerCount === null ? 'Viewers' : 'Viewers · ' + storyViewerCount}
                   </button>
                 </>}
-                <button type="button" onClick={() => setActiveGroupId(null)} aria-label="Close story">×</button>
+                <button type="button" onClick={() => setActiveGroupId(null)} aria-label="Close Status">×</button>
               </div>
             </div>
             <div className="story-viewer-media">
