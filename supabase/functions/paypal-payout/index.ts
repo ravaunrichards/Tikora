@@ -139,21 +139,6 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  const { data: payoutAuthorization, error: authorizationError } = await admin
-    .from('money_movement_payout_authorizations')
-    .select('id, user_id, recipient_hash, amount, currency_code, expires_at, consumed_transfer_id')
-    .eq('id', authorizationId)
-    .eq('user_id', authData.user.id)
-    .maybeSingle();
-  if (authorizationError) return jsonResponse({ error: 'Payout approval could not be checked' }, 503);
-  if (!payoutAuthorization || payoutAuthorization.consumed_transfer_id ||
-      payoutAuthorization.recipient_hash !== recipientHash ||
-      Number(payoutAuthorization.amount) !== amount ||
-      payoutAuthorization.currency_code !== currency ||
-      new Date(payoutAuthorization.expires_at).getTime() <= Date.now()) {
-    return jsonResponse({ error: 'This payout does not have a matching, unused owner approval' }, 403);
-  }
-
   let config;
   try { config = getPayPalConfig(environment); }
   catch { return jsonResponse({ error: 'PayPal payout credentials are not configured' }, 503); }
@@ -172,58 +157,34 @@ Deno.serve(async (request: Request) => {
     .select('id')
     .single();
 
-  if (destinationError || !destination) {
+  let destinationId = destination?.id;
+  if (destinationError || !destinationId) {
     const { data: priorDestination } = await admin.from('money_movement_destinations')
       .select('id')
       .eq('user_id', authData.user.id)
       .eq('provider_id', 'paypal')
       .eq('provider_recipient_ref', recipientHash)
       .maybeSingle();
-    if (!priorDestination) return jsonResponse({ error: 'Payout recipient could not be prepared' }, 409);
+    destinationId = priorDestination?.id;
   }
-
-  const destinationId = destination?.id ?? (await admin.from('money_movement_destinations')
-    .select('id').eq('user_id', authData.user.id).eq('provider_id', 'paypal')
-    .eq('provider_recipient_ref', recipientHash).single()).data?.id;
-
   if (!destinationId) return jsonResponse({ error: 'Payout recipient could not be prepared' }, 409);
 
-  const { data: transfer, error: transferError } = await admin
-    .from('money_movement_transfers')
-    .insert({
-      sender_user_id: authData.user.id,
-      destination_id: destinationId,
-      transfer_type: 'provider_wallet_payout',
-      direction: 'outbound',
-      provider_id: 'paypal',
-      capability: 'payout',
-      amount,
-      currency_code: currency,
-      status: 'created',
-      idempotency_key: requestId,
-      payout_authorization_id: authorizationId,
-    })
-    .select('id')
-    .single();
-  if (transferError || !transfer) return jsonResponse({ error: 'Payout request could not be recorded' }, 409);
-
-  const { data: consumedAuthorization, error: consumeError } = await admin
-    .from('money_movement_payout_authorizations')
-    .update({ consumed_transfer_id: transfer.id })
-    .eq('id', authorizationId)
-    .is('consumed_transfer_id', null)
-    .gt('expires_at', new Date().toISOString())
-    .select('id')
-    .maybeSingle();
-  if (consumeError || !consumedAuthorization) {
-    await admin.from('money_movement_transfers').update({
-      status: 'cancelled',
-      failure_code: 'PAYOUT_APPROVAL_ALREADY_USED',
-      failure_message_safe: 'Payout approval was already used or expired.',
-      updated_at: new Date().toISOString(),
-    }).eq('id', transfer.id);
-    return jsonResponse({ error: 'Payout approval was already used or expired' }, 409);
+  const { data: transferId, error: reserveError } = await admin.rpc('money_movement_reserve_payout', {
+    p_user_id: authData.user.id,
+    p_destination_id: destinationId,
+    p_recipient_hash: recipientHash,
+    p_amount: amount,
+    p_currency_code: currency,
+    p_request_id: requestId,
+    p_authorization_id: authorizationId,
+  });
+  if (reserveError || typeof transferId !== 'string') {
+    const safeMessage = reserveError?.message?.includes('Insufficient settled cash balance')
+      ? 'Insufficient settled cash balance for this payout.'
+      : 'Payout could not be reserved. Check approval, eligibility and available settled funds.';
+    return jsonResponse({ error: safeMessage }, 409);
   }
+  const transfer = { id: transferId };
 
   try {
     const accessToken = await getPayPalAccessToken(config);
@@ -252,6 +213,7 @@ Deno.serve(async (request: Request) => {
     const result = await providerResponse.json().catch(() => ({}));
     const batchId = result?.batch_header?.payout_batch_id;
     if (!providerResponse.ok || typeof batchId !== 'string') {
+      await admin.rpc('money_movement_finalize_payout', { p_transfer_id: transfer.id, p_success: false, p_provider_status: 'PROVIDER_REJECTED' });
       await admin.from('money_movement_transfers').update({
         status: 'failed',
         failure_code: 'PROVIDER_REJECTED',
