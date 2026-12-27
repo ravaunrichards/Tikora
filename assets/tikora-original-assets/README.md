@@ -50,9 +50,13 @@ Only `approved` and `integrated` assets may be selected for production. Variant 
 - `docs/ASSET_TAXONOMY.md`
 - `docs/ART_DIRECTION_AND_QUALITY_STANDARD.md`
 - `docs/VARIANT_SWITCHING_AND_PROVENANCE.md`
-- `docs/TIKTOK_RESEARCH_AND_REFERENCE_BOUNDARIES.md`
+- TikTok product research and rights boundaries: [Tiktok_Assets/docs/TIKTOK_RESEARCH_AND_REFERENCE_BOUNDARIES.md](https://github.com/ravaunrichards/Tiktok_Assets/blob/main/docs/TIKTOK_RESEARCH_AND_REFERENCE_BOUNDARIES.md)
 - `catalog/ASSET_CATALOG.json`
-- `catalog/REFERENCE_TWIN_MAP.json`
+- TikTok reference crosswalk: [Tiktok_Assets/catalog/REFERENCE_TWIN_MAP.json](https://github.com/ravaunrichards/Tiktok_Assets/blob/main/catalog/REFERENCE_TWIN_MAP.json)
+
+## External reference ownership
+
+TikTok-specific feature research, reference-gift metadata, provider-hosted media URLs and the reference crosswalk are now maintained in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets). The former local paths are retained as small navigation pointers; TIKORA-original assets and their production specifications remain owned by this library. The application runtime catalogue remains in the main TIKORA repository to preserve existing imports and CI contracts.
 
 ## Scope note
 
