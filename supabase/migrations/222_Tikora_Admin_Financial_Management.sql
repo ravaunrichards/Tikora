@@ -216,7 +216,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   if not public.tikora_admin_portal_is_owner() then
     raise exception 'Owner authorization required' using errcode='42501';
@@ -248,7 +248,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare v_id uuid; v_key text;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
@@ -273,7 +273,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare v_id uuid;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
@@ -296,7 +296,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare v_id uuid;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
@@ -320,7 +320,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare v_id uuid;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
@@ -339,7 +339,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 declare v_id uuid;
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
@@ -356,7 +356,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   if not public.tikora_admin_portal_is_owner() then raise exception 'Owner authorization required' using errcode='42501'; end if;
   return coalesce((select jsonb_agg(to_jsonb(a) order by a.created_at desc) from (select * from public.tikora_admin_finance_audit order by created_at desc limit greatest(1,least(coalesce(p_limit,100),500))) a),'[]'::jsonb);
@@ -369,7 +369,7 @@ language plpgsql
 security definer
 set search_path = ''
 set row_security = off
-as $
+as $$
 begin
   raise exception 'Financial audit events are append-only' using errcode='55000';
 end;
