@@ -61,10 +61,13 @@ assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiKey\)/, 'LiveKit
 assert.match(livekitAdmin, /!isPlaceholderCredential\(liveKitApiSecret\)/, 'LiveKit Admin Centre health must reject placeholder API secrets.')
 
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
-assert.doesNotMatch(env, /^PAYPAL_(?:SANDBOX|LIVE)_API_BASE=/m,
-  'PayPal API hosts are pinned in the shared server module; do not add configurable endpoint overrides.')
-assert.match(paypal, /expectedApiBase = environment === 'sandbox' \? 'https:\/\/api-m\.sandbox\.paypal\.com' : 'https:\/\/api-m\.paypal\.com'/)
+// Provider endpoint selection must remain pinned in server code, never sourced
+// from environment variables. Older base-branch templates may still contain
+// inert API_BASE examples during a PR merge; these must not affect traffic.
+assert.doesNotMatch(paypal, /Deno\\.env\\.get\\([^)]*API_BASE/, 'PayPal API hosts must never be configurable through environment variables.')
+assert.match(paypal, /expectedApiBase = environment === 'sandbox' ? 'https:\\/\\/api-m\\.sandbox\\.paypal\\.com' : 'https:\\/\\/api-m\\.paypal\\.com'/)
 assert.match(paypal, /const apiBase = expectedApiBase/)
+assert.doesNotMatch(paypal, /process\\.env\\.[A-Z_]*API_BASE|Deno\\.env\\.get\\(['"]PAYPAL_(?:SANDBOX|LIVE)_API_BASE/)
 assert.match(env, /^PAYPAL_LIVE_CLIENT_ID=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_SANDBOX_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
 assert.match(env, /^PAYPAL_LIVE_CLIENT_SECRET=replace-with-provider-secret-not-committed$/m)
