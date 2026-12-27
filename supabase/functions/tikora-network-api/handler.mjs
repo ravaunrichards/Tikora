@@ -92,7 +92,7 @@ export function createNetworkApiHandler({
     }
 
     const authHeader = request.headers.get("authorization") || "";
-    const match = authHeader.match(/^Bearer\\s+([^\\s]+)$/i);
+    const match = authHeader.match(/^Bearer\s+([^\s]+)$/i);
     if (!match) {
       return json(401, { error: "authentication_required" }, origin, allowedOrigins);
     }

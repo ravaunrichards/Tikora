@@ -40,7 +40,7 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(app, /<TikoraNetworkFeature session=\{session\} onClose=\{\(\) => setScreen\('home'\)\} \/>/);
   assert.match(feature, /type Props = \{ session: Session \| null; onClose: \(\) => void \}/);
   assert.match(feature, /Shared TIKORA session/);
-  assert.ok(feature.includes('functions/v1/tikora-network-api/v1/me'));
+  assert.ok(feature.includes("requestTikoraNetworkApi(session, '/v1/me'"));
   assert.ok(feature.includes("requestTikoraNetworkApi(session, '/v1/workspaces'"));
   assert.ok(feature.includes("method: 'POST'"));
   assert.match(feature, /createNetworkWorkspace/);
