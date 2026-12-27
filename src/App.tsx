@@ -6177,7 +6177,9 @@ function App() {
 
   async function signOut() {
     if (!supabase) return
-    const { error } = await supabase.auth.signOut()
+    // Supabase defaults to global sign-out. TIKORA services share one account, so
+    // this control must end only this browser/device session.
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) {
       notify(error.message)
       return
