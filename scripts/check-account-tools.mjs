@@ -11,8 +11,23 @@ const business = read('src/BusinessTools.tsx')
 const styles = read('src/account-tools.css')
 const main = read('src/main.tsx')
 
-for (const label of ['Balance', 'Activity Center', 'Offline Videos', 'Your QR Code', 'Business Center', 'Business Suite', 'Tikora Studio', 'Promote', 'Settings and Privacy']) {
-  assert.ok(more.includes(label), `More menu must expose ${label}`)
+const menuConfiguration = app.slice(app.indexOf('const navigation:'), app.indexOf('const enigmaAvatarReference'))
+assert.ok(more.includes('coinBalance.toLocaleString()'), 'More menu must preserve the wallet balance')
+assert.match(more, /const featureItems: NavigationAccordionItem\[\]/, 'More menu must build its feature directory')
+assert.match(more, /\.\.\.additionalMenuDestinations/, 'More menu must include account and creator tools')
+assert.match(more, /const featureGroups: NavigationAccordionCategory\[\]/, 'More menu must use categorized feature groups')
+assert.match(more, /featureGroups\.map\(\(category\) => \([\s\S]*?NavigationAccordion/, 'More menu must render expandable category sections')
+for (const [label, screenId] of [
+  ['Activity Center', 'activity-center'],
+  ['Offline Videos', 'offline-videos'],
+  ['Your QR Code', 'qr-code'],
+  ['Business Center', 'business'],
+  ['Business Suite', 'business-suite'],
+  ['Tikora Studio', 'studio'],
+  ['Promote', 'promote'],
+  ['Settings and Privacy', 'settings'],
+]) {
+  assert.ok(menuConfiguration.includes("id: '" + screenId + "'"), 'Categorized More menu must expose ' + label)
 }
 assert.match(app, /screen === 'activity-center' && renderNotifications\('Activity Center'\)/, 'Activity Center must reuse the existing notification center')
 assert.match(app, /screen === 'studio' && renderStudio\(\)/, 'Tikora Studio must reuse the existing creator studio')
