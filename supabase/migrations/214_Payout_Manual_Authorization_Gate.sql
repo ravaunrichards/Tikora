@@ -64,9 +64,9 @@ begin
   end if;
 
   insert into public.money_movement_payout_authorizations(
-    user_id, recipient_hash, amount, currency_code, reason, expires_at, authorized_by
+    user_id, recipient_hash, amount, currency_code, reason, expires_at, authorized_by, created_at
   ) values (
-    p_user_id, p_recipient_hash, p_amount, upper(p_currency_code), btrim(p_reason), p_expires_at, auth.uid()
+    p_user_id, p_recipient_hash, p_amount, upper(p_currency_code), btrim(p_reason), p_expires_at, auth.uid(), now()
   ) returning id into v_id;
 
   insert into public.payment_provider_admin_events(provider_id, actor_user_id, action, details)
