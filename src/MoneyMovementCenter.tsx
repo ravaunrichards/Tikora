@@ -39,13 +39,13 @@ function csvCell(value: string | number | null | undefined) {
   return '"' + raw.replace(/"/g, '""') + '"';
 }
 
-function downloadTransferCsv(rows: TransferRow[], fileName: string) {
+function downloadTransferCsv(rows: TransferRow[], fileName: string, currentUserId: string) {
   const headers = ['Reference', 'Created at', 'Completed at', 'Direction', 'Transfer type', 'Provider', 'Amount', 'Fee', 'Currency', 'Status'];
   const lines = rows.map((item) => [
     item.id,
     item.created_at,
     item.completed_at ?? '',
-    item.sender_user_id ? 'Sent' : 'Received',
+    item.sender_user_id === currentUserId ? 'Sent' : 'Received',
     item.transfer_type,
     item.provider_id,
     Number(item.amount).toFixed(2),
@@ -299,13 +299,13 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       setError('There are no transfers in the selected statement period.');
       return;
     }
-    downloadTransferCsv(filteredHistory, 'payharbor-statement-' + new Date().toISOString().slice(0, 10) + '.csv');
+    downloadTransferCsv(filteredHistory, 'payharbor-statement-' + new Date().toISOString().slice(0, 10) + '.csv', session?.user.id ?? '');
     setError('');
     setMessage('Your filtered PayHarbor statement has been prepared.');
   }
 
   function exportSingleTransfer(item: TransferRow) {
-    downloadTransferCsv([item], 'payharbor-transfer-' + item.id.slice(0, 8) + '.csv');
+    downloadTransferCsv([item], 'payharbor-transfer-' + item.id.slice(0, 8) + '.csv', session?.user.id ?? '');
   }
 
   const completedCount = history.filter((item) => item.status === 'completed').length;
