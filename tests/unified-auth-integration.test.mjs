@@ -9,7 +9,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
 
   assert.match(
     app,
-    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network'\]\)/,
+    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'themes'\]\)/,
   );
   assert.match(
     app,
