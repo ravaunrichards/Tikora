@@ -90,6 +90,7 @@ try {
     Messages: 'Communication',
     Activity: 'Communication',
     Profile: 'Personalization & Account',
+    'Tikora Themes': 'Personalization & Account',
   }
   async function findSidebarDestination(label) {
     const direct = page.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
@@ -117,6 +118,13 @@ try {
     assert.ok((await item.getAttribute('class'))?.includes('active'), 'Desktop navigation did not activate "' + label + '".')
     await page.locator('.main-content').waitFor({ state: 'visible' })
   }
+
+  const desktopThemesItem = await findSidebarDestination('Tikora Themes')
+  await desktopThemesItem.click()
+  const desktopThemeBack = page.getByRole('button', { name: 'Back to TIKORA' })
+  await desktopThemeBack.waitFor({ state: 'visible' })
+  await desktopThemeBack.click()
+  await page.locator('.sidebar').waitFor({ state: 'visible' })
 
   await page.setViewportSize({ width: 390, height: 844 })
   const mobileSidebar = page.locator('.sidebar')
@@ -183,6 +191,15 @@ try {
     await mobileSidebar.waitFor({ state: 'hidden' })
     assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'false', 'Selecting a destination must close the mobile drawer.')
   }
+
+  await mobileMenuToggle.click()
+  await mobileSidebar.waitFor({ state: 'visible' })
+  const mobileThemesItem = await findSidebarDestination('Tikora Themes')
+  await mobileThemesItem.click()
+  const mobileThemeBack = page.getByRole('button', { name: 'Back to TIKORA' })
+  await mobileThemeBack.waitFor({ state: 'visible' })
+  await mobileThemeBack.click()
+  await mobileSidebar.waitFor({ state: 'hidden' })
 
   await mobileMenuToggle.click()
   await mobileSidebar.waitFor({ state: 'visible' })
