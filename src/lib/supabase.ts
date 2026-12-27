@@ -169,7 +169,13 @@ const authFacade = legacyClient ? new Proxy(legacyClient.auth as object, {
       await ensureInitialized()
       const signedOutUserId = activeUserId
       const auth = requireClient().auth
-      const result = await (auth.signOut as (...values: any[]) => any).apply(auth, args)
+      const options = args[0] && typeof args[0] === 'object' ? args[0] : {}
+      // Make local-only sign-out the safe default for every TIKORA feature.
+      // Callers can still explicitly request a broader scope when necessary.
+      const result = await (auth.signOut as (...values: any[]) => any).call(auth, {
+        ...options,
+        scope: options.scope ?? 'local',
+      })
       if (!result.error && signedOutUserId && signedOutUserId === activeUserId) await activateFallback(signedOutUserId)
       return result
     }
