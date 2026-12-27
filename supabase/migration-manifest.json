@@ -1378,6 +1378,12 @@
       "version": "20261227230013",
       "file": "225_Tikora_Cash_To_Coin_Exchange.sql",
       "gitBlobSha1": "0451c6bd03097d4e0fc69330eed4031d0a78831f"
+    },
+    {
+      "sequence": 226,
+      "version": "20261227230014",
+      "file": "226_Tikora_Network_Gateway_Revocation.sql",
+      "gitBlobSha1": "9fd5f6c8741b7b5c1d256a542b59f8d8e3bd4b7b"
     }
   ]
 }
