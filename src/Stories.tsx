@@ -74,6 +74,9 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
   const [closeFriendMemberIds, setCloseFriendMemberIds] = useState<string[]>([])
   const [closeFriendSelectedIds, setCloseFriendSelectedIds] = useState<string[]>([])
   const [closeFriendsBusy, setCloseFriendsBusy] = useState(false)
+  const [audienceManagerListId, setAudienceManagerListId] = useState('')
+  const [audienceManagerListName, setAudienceManagerListName] = useState('Close Friends')
+  const [newAudienceListName, setNewAudienceListName] = useState('')
   const [statusTab, setStatusTab] = useState<StatusTab>('recent')
   const [statusSearch, setStatusSearch] = useState('')
   const [viewedStatusIds, setViewedStatusIds] = useState<string[]>([])
@@ -250,12 +253,14 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
     return created.id
   }, [client, userId, closeFriendsListId])
 
-  async function openCloseFriendsManager() {
-    if (!client || !userId) { onNotice('Sign in to manage Close Friends.'); return }
+  async function openAudienceListManager(targetList?: AudienceList) {
+    if (!client || !userId) { onNotice('Sign in to manage audience lists.'); return }
     setCloseFriendsBusy(true)
     setManageCloseFriendsOpen(true)
     try {
-      const listId = await ensureCloseFriendsList()
+      const listId = targetList?.id ?? await ensureCloseFriendsList()
+      setAudienceManagerListId(listId)
+      setAudienceManagerListName(targetList?.name ?? 'Close Friends')
       const [outgoing, incoming, members] = await Promise.all([
         client.from('follows').select('followed_id').eq('follower_id', userId).limit(1000),
         client.from('follows').select('follower_id').eq('followed_id', userId).limit(1000),
@@ -273,29 +278,49 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
       if (profilesError) throw profilesError
       setFollowCandidates((profiles ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.username || 'Tikora user', username: profile.username || 'user' })))
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : 'Close Friends could not be loaded.')
+      onNotice(error instanceof Error ? error.message : 'Audience list could not be loaded.')
+    } finally {
+      setCloseFriendsBusy(false)
+    }
+  }
+
+  async function createCustomAudienceList() {
+    if (!client || !userId || !newAudienceListName.trim() || closeFriendsBusy) return
+    const name = newAudienceListName.trim()
+    if (name.toLowerCase() === 'close friends') { onNotice('Close Friends is a reserved audience list name.'); return }
+    setCloseFriendsBusy(true)
+    try {
+      const { data, error } = await client.from('tikora_follow_lists').insert({ owner_id: userId, name }).select('id, name').single()
+      if (error) throw error
+      const list = data as AudienceList
+      setAudienceLists((current) => [...current.filter((item) => item.id !== list.id), list].sort((x, y) => x.name.localeCompare(y.name)))
+      setNewAudienceListName('')
+      onNotice('Custom Status audience created. Add the people who can view it.')
+      await openAudienceListManager(list)
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : 'Custom audience list could not be created.')
     } finally {
       setCloseFriendsBusy(false)
     }
   }
 
   async function saveCloseFriends() {
-    if (!client || !userId || !closeFriendsListId || closeFriendsBusy) return
+    if (!client || !userId || !audienceManagerListId || closeFriendsBusy) return
     setCloseFriendsBusy(true)
     try {
       const addIds = closeFriendSelectedIds.filter((id) => !closeFriendMemberIds.includes(id))
       const removeIds = closeFriendMemberIds.filter((id) => !closeFriendSelectedIds.includes(id))
       if (addIds.length) {
-        const { error } = await client.from('tikora_follow_list_members').insert(addIds.map((id) => ({ list_id: closeFriendsListId, user_id: id })))
+        const { error } = await client.from('tikora_follow_list_members').insert(addIds.map((id) => ({ list_id: audienceManagerListId, user_id: id })))
         if (error) throw error
       }
       if (removeIds.length) {
-        const { error } = await client.from('tikora_follow_list_members').delete().eq('list_id', closeFriendsListId).in('user_id', removeIds)
+        const { error } = await client.from('tikora_follow_list_members').delete().eq('list_id', audienceManagerListId).in('user_id', removeIds)
         if (error) throw error
       }
       setCloseFriendMemberIds(closeFriendSelectedIds)
       setManageCloseFriendsOpen(false)
-      onNotice('Close Friends audience updated.')
+      onNotice(audienceManagerListName + ' audience updated.')
     } catch (error) {
       onNotice(error instanceof Error ? error.message : 'Close Friends could not be saved.')
     } finally {
@@ -562,7 +587,8 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
       {featurePage && <>
         <div className="status-tools-row">
           <div className="status-search"><span aria-hidden="true">⌕</span><input value={statusSearch} onChange={(event) => setStatusSearch(event.target.value)} placeholder="Search Status updates" aria-label="Search Status updates" /></div>
-          <button type="button" className="status-page-action" onClick={() => void openCloseFriendsManager()}>Manage Close Friends</button>
+          <button type="button" className="status-page-action" onClick={() => void openAudienceListManager()}>Manage Close Friends</button>
+          <form className="status-create-list" onSubmit={(event) => { event.preventDefault(); void createCustomAudienceList() }}><input value={newAudienceListName} onChange={(event) => setNewAudienceListName(event.target.value)} maxLength={40} placeholder="New audience list" aria-label="New custom audience list name" /><button type="submit" disabled={!newAudienceListName.trim() || closeFriendsBusy}>Create list</button></form>
         </div>
         <div className="status-tabs" role="tablist" aria-label="Status lists">
           {([['recent','Recent updates'],['viewed','Viewed updates'],['starred','Starred'],['muted','Muted']] as const).map(([key,label]) => <button type="button" key={key} role="tab" aria-selected={statusTab === key} className={statusTab === key ? 'active' : ''} onClick={() => setStatusTab(key)}>{label}</button>)}
@@ -576,12 +602,12 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
           <small>{userId ? 'Add an update' : 'Sign in'}</small>
         </button>}
         {(featurePage ? statusDisplayGroups : visibleGroups).map((group) => (
-          <button className="story-person-card" key={group.creatorId} onClick={() => openGroup(group)}>
+          <button className="story-person-card" key={group.creatorId} onClick={() => statusTab === 'muted' ? void toggleMutedCreator(group.creatorId) : openGroup(group)}>
             <span className="story-ring">
               <ProfileAvatar name={group.name} userId={group.creatorId} url={group.avatarUrl} />
             </span>
             <strong>{group.creatorId === userId ? 'You' : group.name}</strong>
-            <small>{group.stories.length} {group.stories.length === 1 ? 'update' : 'updates'}</small>
+            <small>{statusTab === 'muted' ? 'Tap to unmute' : group.stories.length + (group.stories.length === 1 ? ' update' : ' updates')}</small>
           </button>
         ))}
         {!loading && !(featurePage ? statusDisplayGroups : visibleGroups).length && (
@@ -612,13 +638,16 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
                 <option value="private">Only me</option>
               </select>
             </label>
-            {audience === 'custom' && <label className="story-caption-label">Custom audience list
-              <select value={audienceListId} onChange={(event) => setAudienceListId(event.target.value)}>
-                <option value="">Select a list</option>
-                {audienceLists.filter((list) => list.name.trim().toLowerCase() !== 'close friends').map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}
-              </select>
-            </label>}
-            {audience === 'close_friends' && <p className="story-expiry-note">Only people in your Close Friends list can view this Status. <button type="button" className="status-inline-button" onClick={() => void openCloseFriendsManager()}>Edit Close Friends</button></p>}
+            {audience === 'custom' && <>
+              <label className="story-caption-label">Custom audience list
+                <select value={audienceListId} onChange={(event) => setAudienceListId(event.target.value)}>
+                  <option value="">Select a list</option>
+                  {audienceLists.filter((list) => list.name.trim().toLowerCase() !== 'close friends').map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}
+                </select>
+              </label>
+              {audienceListId && <button type="button" className="status-inline-button" onClick={() => { const list = audienceLists.find((item) => item.id === audienceListId); if (list) void openAudienceListManager(list) }}>Manage selected audience</button>}
+            </>}
+            {audience === 'close_friends' && <p className="story-expiry-note">Only people in your Close Friends list can view this Status. <button type="button" className="status-inline-button" onClick={() => void openAudienceListManager()}>Edit Close Friends</button></p>}
             <label className="story-caption-label">Status duration
               <select value={expiresInHours} onChange={(event) => setExpiresInHours(Number(event.target.value))}>
                 <option value={1}>1 hour</option><option value={6}>6 hours</option><option value={12}>12 hours</option><option value={24}>24 hours (default)</option><option value={48}>48 hours</option><option value={168}>7 days</option>
@@ -632,13 +661,13 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
 
       {manageCloseFriendsOpen && (
         <div className="story-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setManageCloseFriendsOpen(false) }}>
-          <section className="story-compose status-audience-manager" role="dialog" aria-modal="true" aria-label="Manage Close Friends">
-            <div className="story-modal-heading"><div><div className="eyebrow">STATUS PRIVACY</div><h3>Close Friends</h3></div><button type="button" onClick={() => setManageCloseFriendsOpen(false)} aria-label="Close Close Friends manager">×</button></div>
-            <p className="status-manager-intro">Choose people from your existing TIKORA connections. Only the selected people can see Status updates shared with Close Friends.</p>
+          <section className="story-compose status-audience-manager" role="dialog" aria-modal="true" aria-label="Manage Status audience list">
+            <div className="story-modal-heading"><div><div className="eyebrow">STATUS PRIVACY</div><h3>{audienceManagerListName}</h3></div><button type="button" onClick={() => setManageCloseFriendsOpen(false)} aria-label="Close Close Friends manager">×</button></div>
+            <p className="status-manager-intro">Choose people from your existing TIKORA connections. Only the selected people can see Status updates shared with {audienceManagerListName}.</p>
             {closeFriendsBusy && <p>Loading your connections…</p>}
             {!closeFriendsBusy && followCandidates.length === 0 && <p>No connections are available yet. Follow or accept connections before adding people to this list.</p>}
             <div className="status-close-friends-list">{followCandidates.map((candidate) => <label key={candidate.id} className="status-close-friend-row"><input type="checkbox" checked={closeFriendSelectedIds.includes(candidate.id)} onChange={(event) => setCloseFriendSelectedIds((current) => event.target.checked ? [...current, candidate.id] : current.filter((id) => id !== candidate.id))} /><span><strong>{candidate.name}</strong><small>@{candidate.username}</small></span></label>)}</div>
-            <div className="status-manager-actions"><button type="button" className="status-page-back" onClick={() => setManageCloseFriendsOpen(false)}>Cancel</button><button type="button" className="status-page-action" disabled={closeFriendsBusy} onClick={() => void saveCloseFriends()}>{closeFriendsBusy ? 'Saving…' : 'Save Close Friends'}</button></div>
+            <div className="status-manager-actions"><button type="button" className="status-page-back" onClick={() => setManageCloseFriendsOpen(false)}>Cancel</button><button type="button" className="status-page-action" disabled={closeFriendsBusy} onClick={() => void saveCloseFriends()}>{closeFriendsBusy ? 'Saving…' : 'Save audience list'}</button></div>
           </section>
         </div>
       )}
