@@ -29,7 +29,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
-import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery } from './lib/supabase'
+import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
@@ -2019,6 +2019,7 @@ function App() {
       setPasswordRecoveryOpen(true)
     }
     window.addEventListener('tikora:password-recovery', handlePasswordRecovery)
+    if (hasPendingTikoraPasswordRecovery()) handlePasswordRecovery()
     // Subscribe before reading the persisted session so a late initial read
     // cannot overwrite a newer SIGNED_IN, TOKEN_REFRESHED or SIGNED_OUT event.
     const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
