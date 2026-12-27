@@ -311,6 +311,34 @@ export function createNetworkApiHandler({
       }, origin, allowedOrigins);
     }
 
+    const membershipMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/membership$/i);
+    if (membershipMatch && request.method === "GET") {
+      const workspaceId = membershipMatch[1];
+      if (!isUuid(workspaceId)) {
+        return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
+      }
+      const result = await callUserDataApi({
+        fetchImpl,
+        supabaseUrl,
+        apiKey,
+        accessToken: match[1],
+        path: "tikora_network_workspace_members?select=role,status&workspace_id=eq." +
+          workspaceId + "&user_id=eq." + verifiedUser.id + "&limit=1",
+      });
+      if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
+        }
+        return json(503, { error: "network_workspace_membership_unavailable" }, origin, allowedOrigins);
+      }
+      const membership = Array.isArray(result.data) ? result.data[0] : null;
+      return json(200, {
+        membership: membership
+          ? { role: membership.role, status: membership.status }
+          : null,
+      }, origin, allowedOrigins);
+    }
+
     const gatewaysMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/gateways$/i);
     if (gatewaysMatch && request.method === "GET") {
       if (!isUuid(gatewaysMatch[1])) {
@@ -333,7 +361,7 @@ export function createNetworkApiHandler({
       return json(200, { gateways: Array.isArray(result.data) ? result.data : [] }, origin, allowedOrigins);
     }
 
-    const gatewayRevokeMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/gateways\\/([0-9a-f-]{36})\\/revoke$/i);
+    const gatewayRevokeMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/gateways\/([0-9a-f-]{36})\/revoke$/i);
     if (gatewayRevokeMatch && request.method === "POST") {
       const workspaceId = gatewayRevokeMatch[1];
       const gatewayId = gatewayRevokeMatch[2];
