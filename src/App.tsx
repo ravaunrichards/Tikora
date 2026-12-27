@@ -1020,6 +1020,10 @@ function App() {
     let removeBackButtonListener: (() => void) | undefined
 
     void NativeApp.addListener('backButton', () => {
+      if (mobileNavOpen) {
+        setMobileNavOpen(false)
+        return
+      }
       if (screen === 'screen-time') {
         setScreen('settings')
         return
@@ -1041,7 +1045,7 @@ function App() {
       disposed = true
       removeBackButtonListener?.()
     }
-  }, [screen])
+  }, [screen, mobileNavOpen])
   const [session, setSession] = useState<Session | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
