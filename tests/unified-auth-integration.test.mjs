@@ -41,15 +41,12 @@ test('GameWave embedded mode receives the active TIKORA session', async () => {
 
 test('Academy embedded mode inherits the TIKORA host session', async () => {
   const feature = await read('../src/TikoraAcademyFeature.tsx');
-  const academyAuth = await read('../public/academy/academy-auth.js');
 
   assert.match(feature, /const ACADEMY_URL = '\/academy\/'/);
   assert.match(feature, /type: 'TIKORA_ACADEMY_SESSION'/);
   assert.match(feature, /accessToken: active\.access_token/);
   assert.match(feature, /supabaseUrl: import\.meta\.env\.VITE_SUPABASE_URL/);
-  assert.match(academyAuth, /if \(bridge\.isEmbedded\(\)\)/);
-  assert.match(academyAuth, /window\.handleSignIn = hostSignInOnly/);
-  assert.match(academyAuth, /window\.handleSignUp = hostSignInOnly/);
+  assert.doesNotMatch(feature, /createClient|signInWithPassword|auth\.signUp/);
 });
 
 test('MeetWave and Recharge use the central TIKORA authenticated app context', async () => {
