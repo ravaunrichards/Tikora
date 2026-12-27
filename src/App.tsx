@@ -6174,7 +6174,7 @@ function App() {
     }
     setAuthBusy(true)
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email)
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
       if (error) throw error
       setAuthNotice('If an account exists for this address, password-reset instructions have been sent. Open the email link on this device to choose a new password.')
     } catch (error) {
