@@ -36,7 +36,7 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData.user) return jsonResponse({ error: 'Sign in to buy Tikora coins' }, 401);
 
-    let body: { packageId?: string; customCoins?: number; requestId?: string; checkoutMode?: 'redirect' | 'card'; paymentEnvironment?: PayPalEnvironment };
+    let body: { packageId?: string; customCoins?: number; requestId?: string; paymentEnvironment?: PayPalEnvironment };
     try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid request body' }, 400); }
     const paymentEnvironment = body.paymentEnvironment ?? 'live';
     if (paymentEnvironment !== 'live' && paymentEnvironment !== 'sandbox') return jsonResponse({ error: 'This payment option is unavailable.' }, 400);
@@ -47,29 +47,27 @@ Deno.serve(async (request: Request) => {
     const hasPackage = typeof body.packageId === 'string';
     const hasCustomCoins = body.customCoins !== undefined;
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.requestId ?? '') ||
-        hasPackage === hasCustomCoins || !['redirect', 'card', undefined].includes(body.checkoutMode)) {
+        hasPackage === hasCustomCoins) {
       return jsonResponse({ error: 'Select one valid coin package or custom coin quantity' }, 400);
     }
 
-    // Card Fields do not redirect. Redirect checkout may return to Tikora Main
-    // or the separately hosted Tikora Recharge page. Never trust arbitrary
-    // browser origins: the standalone origin is an explicit allowlisted value.
+    // Wallet top-ups use PayPal account approval redirect only. Card acquiring
+    // is a separate merchant integration and must never bypass this approval flow.
+    // Never trust arbitrary browser origins: the standalone origin is allowlisted.
     let appUrl = '';
-    if (body.checkoutMode !== 'card') {
-      const requestOrigin = request.headers.get('origin') || '';
-      if (requestOrigin === 'https://tikora-recharge.onrender.com') {
-        appUrl = requestOrigin;
-      } else {
-        const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
-        appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
-        if (appUrlError || !appUrl) {
-          return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
-        }
+    const requestOrigin = request.headers.get('origin') || '';
+    if (requestOrigin === 'https://tikora-recharge.onrender.com') {
+      appUrl = requestOrigin;
+    } else {
+      const { data: configuredAppUrl, error: appUrlError } = await admin.rpc('get_tikora_app_url');
+      appUrl = typeof configuredAppUrl === 'string' ? configuredAppUrl.replace(/\/$/, '') : '';
+      if (appUrlError || !appUrl) {
+        return jsonResponse({ error: 'Secure checkout return URL is not configured' }, 503);
       }
-      const parsedAppUrl = new URL(appUrl);
-      if (parsedAppUrl.protocol !== 'https:' && parsedAppUrl.hostname !== 'localhost') {
-        return jsonResponse({ error: 'The checkout return URL must use HTTPS' }, 503);
-      }
+    }
+    const parsedAppUrl = new URL(appUrl);
+    if (parsedAppUrl.protocol !== 'https:' && parsedAppUrl.hostname !== 'localhost') {
+      return jsonResponse({ error: 'The checkout return URL must use HTTPS' }, 503);
     }
 
     let selectedPackage: { id: string | null; label: string; coins: number; amount: number; currency_code: string; active: boolean } | null = null;
@@ -121,7 +119,7 @@ Deno.serve(async (request: Request) => {
     if (existingError) return jsonResponse({ error: 'Checkout order could not be read' }, 500);
     if (existing) {
       if ((existing.payment_environment ?? 'live') !== paymentEnvironment) return jsonResponse({ error: 'This checkout request belongs to a different payment environment' }, 409);
-      if (existing.provider_order_id && existing.status === 'created' && (body.checkoutMode === 'card' || existing.approval_url)) {
+      if (existing.provider_order_id && existing.status === 'created' && existing.approval_url) {
         return jsonResponse({
           providerOrderId: existing.provider_order_id,
           ...(existing.approval_url ? { approvalUrl: existing.approval_url } : {}),
@@ -175,20 +173,18 @@ Deno.serve(async (request: Request) => {
             value: amount,
           },
         }],
-        ...(body.checkoutMode === 'card' ? {} : {
-          payment_source: {
-            paypal: {
-              experience_context: {
-                brand_name: 'Tikora',
-                landing_page: 'GUEST_CHECKOUT',
-                user_action: 'PAY_NOW',
-                shipping_preference: 'NO_SHIPPING',
-                return_url: appUrl + '/?paypal=success',
-                cancel_url: appUrl + '/?paypal=cancel',
-              },
+        payment_source: {
+          paypal: {
+            experience_context: {
+              brand_name: 'Tikora',
+              landing_page: 'LOGIN',
+              user_action: 'PAY_NOW',
+              shipping_preference: 'NO_SHIPPING',
+              return_url: appUrl + '/?paypal=success',
+              cancel_url: appUrl + '/?paypal=cancel',
             },
           },
-        }),
+        },
       }),
     });
     const providerOrder = await providerResponse.json().catch(() => ({}));
@@ -200,7 +196,7 @@ Deno.serve(async (request: Request) => {
     const approval = Array.isArray(providerOrder.links)
       ? providerOrder.links.find((link: { rel?: string }) => link.rel === 'payer-action' || link.rel === 'approve')
       : null;
-    if (body.checkoutMode !== 'card' && (!approval?.href || typeof approval.href !== 'string' || !approval.href.startsWith('https://'))) {
+    if (!approval?.href || typeof approval.href !== 'string' || !approval.href.startsWith('https://')) {
       await admin.from('wallet_topup_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
       return jsonResponse({ error: 'PayPal did not return a secure approval link' }, 502);
     }
@@ -215,7 +211,7 @@ Deno.serve(async (request: Request) => {
       .eq('id', order.id);
     if (updateError) return jsonResponse({ error: 'Checkout could not be finalized. Contact support before retrying.' }, 500);
 
-    return jsonResponse({ providerOrderId: providerOrder.id, ...(typeof approval?.href === 'string' ? { approvalUrl: approval.href } : {}) });
+    return jsonResponse({ providerOrderId: providerOrder.id, approvalUrl: approval.href });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Checkout setup failed';
     if (message.includes('is not fully configured:')) {
