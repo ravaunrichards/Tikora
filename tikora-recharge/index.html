@@ -93,45 +93,33 @@ a{color:var(--gold2)}button,input{font:inherit}button{cursor:pointer}.shell{max-
    if(!data?.length){$('history').innerHTML='<span class="muted">No recharge purchases yet. Your completed purchases will appear here.</span>';return}
    data.forEach(o=>{const row=document.createElement('div');row.className='history-row';const left=document.createElement('div');const strong=document.createElement('strong');strong.textContent=Number(o.coins).toLocaleString()+' coins';const small=document.createElement('small');small.textContent=new Date(o.created_at).toLocaleString();left.append(strong,small);const right=document.createElement('div');right.style.textAlign='right';const amount=document.createElement('strong');amount.textContent=money(Number(o.amount),o.currency_code);const status=document.createElement('small');status.className=o.status==='completed'?'status':'muted';status.textContent=o.status;right.append(amount,status);row.append(left,right);$('history').appendChild(row)});
  }
- async function loadPayPal(){
-   const config=await api('/v1/commerce/paypal/public-config',{paymentEnvironment:'live'});
-   if(!config?.available||!config?.clientId) throw new Error(config?.error||'PayPal checkout is not currently available.');
-   if(!window.paypal){
-     await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(config.clientId)+'&currency=USD&intent=capture&components=buttons';s.onload=resolve;s.onerror=()=>reject(new Error('PayPal checkout could not load.'));document.head.appendChild(s)});
-   }
-   paypalLoaded=true;
- }
  async function startCheckout(){
    if(busy)return;
    const v=currentSelection();if(!v){message('checkout-note','Choose a coin package first.','error');return}
    busy=true;$('checkout').disabled=true;$('checkout').textContent='Preparing secure checkout…';hide('checkout-note');
    try{
-     await loadPayPal();
-     $('paypal-buttons').innerHTML='';
-     window.paypal.Buttons({
-       style:{layout:'vertical',shape:'rect',label:'paypal',color:'gold'},
-       createOrder:async()=>{
-         const request={...(v.packageId?{packageId:v.packageId}:{customCoins:v.coins}),checkoutMode:'paypal',paymentEnvironment:'live',requestId:crypto.randomUUID()};
-         const result=await api('/v1/commerce/checkout/orders',request);
-         if(!result?.providerOrderId)throw new Error(result?.error||'Could not create PayPal checkout.');
-         return result.providerOrderId;
-       },
-       onApprove:async(data)=>{
-         message('checkout-note','Confirming your payment securely…');
-         const result=await api('/v1/commerce/checkout/capture',{providerOrderId:data.orderID});
-         if(result?.error)throw new Error(result.error);
-         await refreshWallet();await loadHistory();
-         message('checkout-note','Payment confirmed. Your Tikora wallet has been updated.','success');
-         $('paypal-buttons').innerHTML='';
-       },
-       onCancel:()=>message('checkout-note','Checkout cancelled. Your wallet has not been charged.'),
-       onError:err=>message('checkout-note',err?.message||'PayPal checkout could not be completed.','error')
-     }).render('#paypal-buttons');
-     message('checkout-note','Choose PayPal or an available card option below to finish checkout.');
-   }catch(e){message('checkout-note',e.message||'Secure checkout is unavailable.','error')}
-   finally{busy=false;$('checkout').disabled=false;$('checkout').textContent='Continue to secure checkout';updateSummary()}
+     const request={...(v.packageId?{packageId:v.packageId}:{customCoins:v.coins}),paymentEnvironment:'live',requestId:crypto.randomUUID()};
+     const result=await api('/v1/commerce/checkout/orders',request);
+     if(!result?.approvalUrl||typeof result.approvalUrl!=='string')throw new Error(result?.error||'Secure checkout could not be started.');
+     const approval=new URL(result.approvalUrl);
+     if(approval.protocol!=='https:'||!['www.paypal.com','www.sandbox.paypal.com'].includes(approval.hostname))throw new Error('Tikora received an invalid payment approval link.');
+     location.assign(approval.toString());
+   }catch(e){message('checkout-note',e.message||'Secure checkout is unavailable.','error');busy=false;$('checkout').disabled=false;$('checkout').textContent='Continue to secure checkout';updateSummary()}
  }
- $('checkout').addEventListener('click',startCheckout);
+ async function processPaymentReturn(){
+   const url=new URL(location.href), outcome=url.searchParams.get('paypal'), providerOrderId=url.searchParams.get('token');
+   if(outcome==='cancel'){url.searchParams.delete('paypal');url.searchParams.delete('token');history.replaceState({},document.title,url.pathname+url.search+url.hash);message('checkout-note','Checkout cancelled. Your wallet has not been charged.');return}
+   if(outcome!=='success'||!providerOrderId)return;
+   url.searchParams.delete('paypal');url.searchParams.delete('token');url.searchParams.delete('PayerID');history.replaceState({},document.title,url.pathname+url.search+url.hash);
+   message('checkout-note','Confirming your PayPal payment securely…');$('checkout').disabled=true;
+   try{
+     const result=await api('/v1/commerce/checkout/capture',{providerOrderId});
+     if(!result?.success||!Number.isFinite(Number(result.coins)))throw new Error(result?.error||'Payment status could not be confirmed. Do not pay again; contact Tikora support.');
+     await refreshWallet();await loadHistory();
+     message('checkout-note',result.alreadyCredited?'This payment was already added to your Tikora wallet.':'Payment confirmed. Your Tikora wallet has been updated.','success');
+   }catch(e){message('checkout-note',e.message||'Payment status could not be confirmed.','error')}
+   finally{$('checkout').disabled=false;updateSummary()}
+ }
  $('signin-form').addEventListener('submit',async e=>{
    e.preventDefault();const btn=e.submitter;btn.disabled=true;btn.textContent='Signing in…';hide('auth-message');
    try{const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;session=data.session;await initializeApp()}
@@ -142,7 +130,7 @@ a{color:var(--gold2)}button,input{font:inherit}button{cursor:pointer}.shell{max-
  $('signout').addEventListener('click',async()=>{await client.auth.signOut({scope:'local'});session=null;showAuth()});
  async function initializeApp(){
    if(!session){showAuth();return}
-   showApp();try{await Promise.all([refreshWallet(),loadPackages(),loadHistory()])}catch(e){message('checkout-note',e.message||'Tikora wallet data could not be loaded.','error')}
+   showApp();try{await Promise.all([refreshWallet(),loadPackages(),loadHistory()]);await processPaymentReturn()}catch(e){message('checkout-note',e.message||'Tikora wallet data could not be loaded.','error')}
  }
  client.auth.onAuthStateChange((_event,next)=>{session=next;if(next){setTimeout(()=>{if(session?.user?.id===next.user.id)void initializeApp()},0)}else{showAuth()}});
  client.auth.getSession().then(({data})=>{session=data.session;if(session)void initializeApp();else showAuth()}).catch(()=>showAuth('Tikora could not verify your session. Please try signing in again.'));
