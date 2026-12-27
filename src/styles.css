@@ -4831,3 +4831,49 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Mobile content must size to the viewport remainder, not its children's min-content width. */
+@media (max-width: 680px) {
+  .app-frame {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+  }
+  .app-frame > .app-main {
+    display: block !important;
+    position: relative !important;
+    width: calc(100vw - clamp(154px, 43vw, 184px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - clamp(154px, 43vw, 184px)) !important;
+    margin-left: clamp(154px, 43vw, 184px) !important;
+    overflow-x: clip !important;
+  }
+  .app-frame > .app-main > .main-content {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+  .app-frame .home-layout,
+  .app-frame .home-layout > *,
+  .app-frame .right-column,
+  .app-frame .wallet-card,
+  .app-frame .wallet-card > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .app-frame .wallet-card {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+  .app-frame .wallet-card .side-card-top {
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-column: 1 / -1 !important;
+  }
+  .app-frame .wallet-card .button {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
