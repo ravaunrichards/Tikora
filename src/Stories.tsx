@@ -189,8 +189,12 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
       }
     }
     const latestCreatedAt = (group: StoryGroup) => Math.max(...group.stories.map((item) => Date.parse(item.created_at) || 0))
-    return [...grouped.values()].sort((left, right) => latestCreatedAt(right) - latestCreatedAt(left))
-  }, [stories])
+    return [...grouped.values()].sort((left, right) => {
+      if (left.creatorId === userId) return -1
+      if (right.creatorId === userId) return 1
+      return latestCreatedAt(right) - latestCreatedAt(left)
+    })
+  }, [stories, userId])
 
   const visibleGroups = useMemo(() => groups.filter((group) => !mutedCreatorIds.includes(group.creatorId)), [groups, mutedCreatorIds])
   const statusDisplayGroups = useMemo(() => {
@@ -726,11 +730,11 @@ export function Stories({ client, userId, onNotice, featurePage = false, onOpenS
             <div className="story-viewer-media">
               {activeStory.media_type === 'video'
                 ? <video src={activeStory.mediaUrl} controls autoPlay muted playsInline onEnded={() => moveStory(1)} />
-                : <img src={activeStory.mediaUrl} alt={activeStory.caption || activeGroup.name + ' story'} />}
+                : <img src={activeStory.mediaUrl} alt={activeStory.caption || activeGroup.name + ' Status'} />}
             </div>
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
-            <button className="story-nav story-nav-previous" onClick={() => moveStory(-1)} aria-label="Previous story">‹</button>
-            <button className="story-nav story-nav-next" onClick={() => moveStory(1)} aria-label="Next story">›</button>
+            <button className="story-nav story-nav-previous" onClick={() => moveStory(-1)} aria-label="Previous Status">‹</button>
+            <button className="story-nav story-nav-next" onClick={() => moveStory(1)} aria-label="Next Status">›</button>
             {storyViewersOpen && activeStory.creator_id === userId && <aside className="story-viewers-panel" aria-label="Status viewers">
               <header><strong>Status viewers · {storyViewerCount ?? storyViewers.length}</strong><button type="button" onClick={() => setStoryViewersOpen(false)}>Close</button></header>
               {storyViewersLoading && <p>Loading viewers…</p>}
