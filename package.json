@@ -97,7 +97,8 @@
     "check:contacts": "node scripts/check-contacts-center.mjs",
     "check:group-calls": "node scripts/check-group-calls.mjs",
     "check:calendar": "node scripts/check-calendar-center.mjs",
-    "check:connections": "node scripts/check-device-connections.mjs"
+    "check:connections": "node scripts/check-device-connections.mjs",
+    "check:admin-financial-centre": "node scripts/check-admin-financial-centre.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
