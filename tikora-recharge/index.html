@@ -74,12 +74,16 @@ a{color:var(--gold2)}button,input{font:inherit}button{cursor:pointer}.shell{max-
  }
  function renderPackages(){
    $('package-list').innerHTML='';
-   packages.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='package'+(selected?.id===p.id?' selected':'');b.innerHTML=(i===Math.floor(packages.length/2)?'<span class="tag">Popular</span>':'')+'<strong>'+p.coins.toLocaleString()+' coins</strong><span>'+p.label+'</span><b>'+money(p.amount,p.currency_code)+'</b>';b.addEventListener('click',()=>{selected=p;renderPackages();updateSummary()});$('package-list').appendChild(b)});
+   packages.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='package'+(selected?.id===p.id?' selected':'');b.innerHTML=(i===Math.floor(packages.length/2)?'<span class="tag">Popular</span>':'')+'<strong>'+p.coins.toLocaleString()+' coins</strong><span>'+p.label+'</span><b>'+money(p.amount,p.currency_code)+'</b>';b.addEventListener('click',()=>{selected=p;$('custom-coins').value='';renderPackages();updateSummary()});$('package-list').appendChild(b)});
    updateSummary();
  }
  function currentSelection(){
    const custom=Number($('custom-coins').value);
-   if(settings?.custom_enabled&&custom>0) return {customCoins:custom,coins:custom,amount:Math.round(custom*Number(settings.price_per_coin||0)*100)/100,currency_code:String(settings.currency_code||'USD').toUpperCase()};
+   if(settings?.custom_enabled&&$('custom-coins').value.trim()!==''){
+     const amount=Math.round(custom*Number(settings.price_per_coin||0)*100)/100;
+     if(!Number.isSafeInteger(custom)||custom<Number(settings.min_custom_coins)||custom>Number(settings.max_custom_coins)||amount<=0)return null;
+     return {customCoins:custom,coins:custom,amount,currency_code:String(settings.currency_code||'USD').toUpperCase()};
+   }
    return selected?{packageId:selected.id,coins:selected.coins,amount:selected.amount,currency_code:selected.currency_code}:null;
  }
  function updateSummary(){
