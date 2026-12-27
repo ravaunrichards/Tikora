@@ -8197,8 +8197,6 @@ function App() {
             session={session}
             coinBalance={coinBalance}
             walletSynced={walletSynced}
-            profileName={profileDisplayName}
-            username={profileUsername}
             onClose={closeRechargePage}
             onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
             onPaymentReturn={() => setScreen('recharge')}
@@ -8374,8 +8372,6 @@ function App() {
         session={session}
         coinBalance={coinBalance}
         walletSynced={walletSynced}
-        profileName={profileDisplayName}
-        username={profileUsername}
         onClose={() => setWalletOpen(false)}
         onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
         onPaymentReturn={() => setWalletOpen(true)}
