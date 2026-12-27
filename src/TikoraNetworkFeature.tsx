@@ -82,6 +82,8 @@ async function requestTikoraNetworkApi(session: Session, path: string, init: Req
       workspace_name_conflict: 'A workspace with that name already exists.',
       workspace_name_invalid: 'Use a workspace name between 3 and 80 characters.',
       workspace_gateway_pairing_forbidden: 'You do not have permission to pair gateways in this workspace.',
+      workspace_gateway_revoke_forbidden: 'Only workspace owners and admins can revoke gateways.',
+      gateway_not_found: 'This gateway is no longer registered in the selected workspace.',
       invalid_or_expired_session: 'Your TIKORA session has expired. Sign in again.',
     }
     throw new Error(messages[payload?.error] || 'The Network service could not complete that request.')
@@ -162,12 +164,16 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
   const [workspaceGateways, setWorkspaceGateways] = useState<NetworkGateway[]>([])
   const [gatewayInventoryLoading, setGatewayInventoryLoading] = useState(false)
+  const [workspaceRole, setWorkspaceRole] = useState<string | null>(null)
+  const [gatewayToRevokeId, setGatewayToRevokeId] = useState<string | null>(null)
+  const [gatewayRevokingId, setGatewayRevokingId] = useState<string | null>(null)
   const [workspaceTelemetry, setWorkspaceTelemetry] = useState<NetworkTelemetryRecord[]>([])
   const [telemetryLoading, setTelemetryLoading] = useState(false)
   const [pairingLoading, setPairingLoading] = useState(false)
   const [pairingCode, setPairingCode] = useState('')
   const [pairingExpiresAt, setPairingExpiresAt] = useState('')
   const current = navigation.find(item => item.id === page)!
+  const canRevokeGateway = workspaceRole === 'owner' || workspaceRole === 'admin'
   const groups = useMemo(() => [...new Set(navigation.map(item => item.group))], [])
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 4200) }
   const go = (next: NetworkPage) => { setPage(next); setNotice(''); setMobileMenuOpen(false) }
@@ -253,11 +259,15 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
     if (!session?.access_token || !selectedWorkspaceId) {
       setWorkspaceGateways([])
       setWorkspaceTelemetry([])
+      setWorkspaceRole(null)
+      setGatewayToRevokeId(null)
       setGatewayInventoryLoading(false)
       setTelemetryLoading(false)
       return
     }
     let active = true
+    setWorkspaceRole(null)
+    setGatewayToRevokeId(null)
     setGatewayInventoryLoading(true)
     setTelemetryLoading(true)
     requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/gateways')
@@ -279,6 +289,14 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       })
       .finally(() => {
         if (active) setTelemetryLoading(false)
+      })
+    requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/membership')
+      .then(payload => {
+        const membership = payload?.membership
+        if (active) setWorkspaceRole(membership?.status === 'active' && typeof membership.role === 'string' ? membership.role : null)
+      })
+      .catch(() => {
+        if (active) setWorkspaceRole(null)
       })
     return () => { active = false }
   }, [session?.access_token, selectedWorkspaceId])
@@ -350,6 +368,30 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
   }, [session?.access_token, session?.expires_at, session?.user.id])
+  const revokeGateway = async (gateway: NetworkGateway) => {
+    if (!session?.access_token || !selectedWorkspaceId || !canRevokeGateway ||
+        gateway.status === 'revoked' || gatewayRevokingId) return
+    setGatewayRevokingId(gateway.id)
+    try {
+      const result = await requestTikoraNetworkApi(
+        session,
+        '/v1/workspaces/' + selectedWorkspaceId + '/gateways/' + gateway.id + '/revoke',
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason: 'Revoked by workspace administrator in TIKORA Network.' }),
+        },
+      )
+      const gatewayPayload = await requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/gateways')
+      setWorkspaceGateways(Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways as NetworkGateway[] : [])
+      setGatewayToRevokeId(null)
+      showNotice(result?.already_revoked ? 'Gateway access was already revoked.' : 'Gateway access revoked. Its signed requests will no longer be accepted.')
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Gateway access could not be revoked.')
+    } finally {
+      setGatewayRevokingId(null)
+    }
+  }
+
   const refreshNetworkData = async () => {
     if (!session?.access_token || refreshing) return
     setRefreshing(true)
@@ -363,15 +405,20 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       setSelectedWorkspaceId(nextWorkspaceId)
       setWorkspaceError('')
       if (nextWorkspaceId) {
-        const [gatewayPayload, telemetryPayload] = await Promise.all([
+        const [gatewayPayload, telemetryPayload, membershipPayload] = await Promise.all([
           requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/gateways'),
           requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/telemetry?limit=20'),
+          requestTikoraNetworkApi(session, '/v1/workspaces/' + nextWorkspaceId + '/membership'),
         ])
         setWorkspaceGateways(Array.isArray(gatewayPayload?.gateways) ? gatewayPayload.gateways as NetworkGateway[] : [])
         setWorkspaceTelemetry(Array.isArray(telemetryPayload?.telemetry) ? telemetryPayload.telemetry as NetworkTelemetryRecord[] : [])
+        setWorkspaceRole(membershipPayload?.membership?.status === 'active' && typeof membershipPayload?.membership?.role === 'string'
+          ? membershipPayload.membership.role
+          : null)
       } else {
         setWorkspaceGateways([])
         setWorkspaceTelemetry([])
+        setWorkspaceRole(null)
       }
       showNotice('Workspace, gateway registry and host telemetry refreshed.')
     } catch {
@@ -463,9 +510,14 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
             <div className="tn-workspace-list">
               {gatewayInventoryLoading ? <p className="tn-workspace-empty">Loading registered gateways…</p>
                 : workspaceGateways.length === 0 ? <p className="tn-workspace-empty">No gateway has been enrolled in this workspace yet.</p>
-                : workspaceGateways.map(gateway => <div className="tn-workspace-item" key={gateway.id}>
+                : workspaceGateways.map(gateway => <div className="tn-workspace-item tn-gateway-item" key={gateway.id}>
                     <span><b>{gateway.name}</b><small>{gateway.operating_system || 'OS not reported'} · Agent {gateway.agent_version || 'version not reported'} · Last seen {gateway.last_seen_at ? new Date(gateway.last_seen_at).toLocaleString() : 'not yet'}</small></span>
-                    <span className="tn-workspace-arrow">{gateway.status}</span>
+                    <span className="tn-gateway-row-actions">
+                      <span className="tn-workspace-arrow">{gateway.status}</span>
+                      {canRevokeGateway && gateway.status !== 'revoked' && (gatewayToRevokeId === gateway.id
+                        ? <span className="tn-gateway-revoke-confirm"><small>Stop this gateway from sending signed requests?</small><button type="button" className="tn-button tn-danger" disabled={gatewayRevokingId === gateway.id} onClick={() => void revokeGateway(gateway)}>{gatewayRevokingId === gateway.id ? 'Revoking…' : 'Confirm revoke'}</button><button type="button" className="tn-button" disabled={gatewayRevokingId === gateway.id} onClick={() => setGatewayToRevokeId(null)}>Cancel</button></span>
+                        : <button type="button" className="tn-button tn-revoke-button" disabled={Boolean(gatewayRevokingId)} onClick={() => setGatewayToRevokeId(gateway.id)} aria-label={'Revoke ' + gateway.name}>Revoke</button>)}
+                    </span>
                   </div>)}
             </div>
             <div className="tn-gateway-steps">
