@@ -1371,7 +1371,13 @@
       "sequence": 224,
       "version": "20261227230012",
       "file": "224_Tikora_Network_Secure_Gateway_Pairing.sql",
-      "gitBlobSha1": "40d1f559ebf592b1f20210d34612fde8460f0ad4"
+      "gitBlobSha1": "3c23e6395907576702d8d6ad62205b449b733791"
+    },
+    {
+      "sequence": 225,
+      "version": "20261227230013",
+      "file": "225_Tikora_Cash_To_Coin_Exchange.sql",
+      "gitBlobSha1": "0451c6bd03097d4e0fc69330eed4031d0a78831f"
     }
   ]
 }

@@ -286,7 +286,7 @@ begin
 
   insert into public.tikora_network_gateway_request_nonces(gateway_id, nonce)
   values (p_gateway_id, p_nonce)
-  on conflict (gateway_id, nonce) do nothing;
+  on conflict do nothing;
 
   get diagnostics v_inserted = row_count;
   if v_inserted = 0 then

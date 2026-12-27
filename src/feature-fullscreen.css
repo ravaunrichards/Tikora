@@ -202,3 +202,7 @@
   height: 100%;
   min-height: 100%;
 }
+
+/* Tikora Wallet uses the same full-page workspace behavior as other finance features. */
+.tikora-feature-fullscreen-wallet .main-content{padding:0!important;min-width:0}
+.tikora-feature-fullscreen-wallet .tikora-wallet-page{min-height:calc(100vh - var(--tikora-topbar-height,72px))}
