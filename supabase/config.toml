@@ -105,3 +105,11 @@ verify_jwt = false
 [functions.academy-learning]
 # Server verifies the TIKORA access token; the function also checks auth.getUser().
 verify_jwt = true
+
+[functions.paypal-payout]
+# The handler verifies the user's Supabase session and independently checks payout capability gates.
+verify_jwt = true
+
+[functions.paypal-payout-webhook]
+# PayPal signs these events; the handler verifies against separate live/sandbox payout webhook IDs.
+verify_jwt = false
