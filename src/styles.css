@@ -4631,3 +4631,90 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   word-break: normal;
   overflow-wrap: normal;
 }
+
+
+/* TIKORA navigation correction:
+   Keep the primary menu and its feature links vertically stacked.
+   Keep every label readable left-to-right; do not rotate or stack letters.
+   Retain the existing mobile bottom navigation and all navigation behavior. */
+@media (min-width: 681px) {
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 248px;
+    height: 100vh;
+    min-height: 100vh;
+    padding: 28px 18px 18px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 1px solid var(--panel-border);
+    border-bottom: 0;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup {
+    flex: 0 0 auto;
+    margin: 0 0 48px 8px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup img {
+    width: 116px;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-label {
+    display: block;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 0 auto;
+    gap: 6px;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 13px 14px;
+    gap: 14px;
+    white-space: nowrap;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon) {
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item.active::before {
+    top: 11px;
+    right: auto;
+    bottom: 11px;
+    left: -19px;
+    width: 3px;
+    height: auto;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account {
+    display: flex;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
+    margin-left: 248px;
+    min-width: 0;
+  }
+}
