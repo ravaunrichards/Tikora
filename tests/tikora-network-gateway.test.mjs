@@ -85,7 +85,7 @@ test("accepts a valid Ed25519 proof and activates a gateway", async () => {
   for(const value of challengeBytes) binary+=String.fromCharCode(value);
   const challenge=btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
   const message=signatureMessage(pairingId,challenge);
-  const signature=sign(null,Buffer.from(message)).toString("base64url");
+  const signature=sign(null,Buffer.from(message),privateKey).toString("base64url");
   const publicBytes=Buffer.from(publicKeyBase64,"base64");
   const { createHash }=await import("node:crypto");
   const publicFingerprint=createHash("sha256").update(publicBytes).digest("hex");
