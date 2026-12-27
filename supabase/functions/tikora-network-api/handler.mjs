@@ -311,67 +311,6 @@ export function createNetworkApiHandler({
       }, origin, allowedOrigins);
     }
 
-    const pairingMatch = pathname.match(/^\\/v1\\/workspaces\\/([0-9a-f-]{36})\\/pairing$/i);
-    if (pairingMatch && request.method === "POST") {
-      if (!isUuid(pairingMatch[1])) {
-        return json(400, { error: "invalid_workspace_id" }, origin, allowedOrigins);
-      }
-      const contentType = request.headers.get("content-type") || "";
-      if (!contentType.toLowerCase().startsWith("application/json")) {
-        return json(415, { error: "application_json_required" }, origin, allowedOrigins);
-      }
-      let payload;
-      try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 2048) {
-          return json(413, { error: "request_too_large" }, origin, allowedOrigins);
-        }
-        payload = JSON.parse(raw);
-      } catch {
-        return json(400, { error: "invalid_json" }, origin, allowedOrigins);
-      }
-      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
-          Object.keys(payload).some(key => key !== "name") ||
-          (payload.name !== undefined && typeof payload.name !== "string")) {
-        return json(400, { error: "invalid_pairing_payload" }, origin, allowedOrigins);
-      }
-      const name = typeof payload.name === "string" ? payload.name.trim() : "";
-      if (name.length > 100) {
-        return json(400, { error: "gateway_name_invalid" }, origin, allowedOrigins);
-      }
-      const code = base64Url(crypto.getRandomValues(new Uint8Array(32)));
-      const codeHash = await sha256Hex(code);
-      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-      const result = await callUserDataApi({
-        fetchImpl,
-        supabaseUrl,
-        apiKey,
-        accessToken: match[1],
-        path: "rpc/tikora_network_create_pairing_session",
-        method: "POST",
-        body: { p_workspace_id: pairingMatch[1], p_code_hash: codeHash, p_expires_at: expiresAt },
-      });
-      if (!result.ok) {
-        if (result.status === 401) {
-          return json(401, { error: "invalid_or_expired_session" }, origin, allowedOrigins);
-        }
-        if (result.status === 403) {
-          return json(403, { error: "workspace_gateway_pairing_forbidden" }, origin, allowedOrigins);
-        }
-        if (result.status === 400) {
-          return json(400, { error: "pairing_request_invalid" }, origin, allowedOrigins);
-        }
-        return json(503, { error: "network_pairing_unavailable" }, origin, allowedOrigins);
-      }
-      const pairingId = typeof result.data === "string" ? result.data : result.data?.id;
-      if (!isUuid(pairingId)) {
-        return json(503, { error: "network_pairing_unverified" }, origin, allowedOrigins);
-      }
-      return json(201, {
-        pairing: { id: pairingId, code, expires_at: expiresAt, gateway_name: name || null },
-      }, origin, allowedOrigins);
-    }
-
     const gatewaysMatch = pathname.match(/^\/v1\/workspaces\/([0-9a-f-]{36})\/gateways$/i);
     if (gatewaysMatch && request.method === "GET") {
       if (!isUuid(gatewaysMatch[1])) {

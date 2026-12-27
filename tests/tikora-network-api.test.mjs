@@ -219,17 +219,4 @@ test("creates a one-time gateway pairing code and stores only its SHA-256 hash",
   assert.equal(rpc.headers.authorization,"Bearer "+accessToken);
 });
 
-test("gateway pairing request rejects workspace role denial and oversized payloads", async () => {
-  const denied=createNetworkApiHandler({env,fetchImpl:fakeFetch([],{restStatus:403})});
-  const deniedResult=await denied(request("/v1/workspaces/"+workspaceId+"/pairing","POST",{}));
-  assert.equal(deniedResult.status,403);
-  assert.deepEqual(await deniedResult.json(),{error:"workspace_gateway_pairing_forbidden"});
-  const tooLarge=new Request("https://project.supabase.co/functions/v1/tikora-network-api/v1/workspaces/"+workspaceId+"/pairing",{
-    method:"POST",
-    headers:{origin,authorization:"Bearer "+accessToken,"content-type":"application/json"},
-    body:JSON.stringify({name:"x".repeat(3000)})
-  });
-  const handler=createNetworkApiHandler({env,fetchImpl:fakeFetch([])});
-  const oversized=await handler(tooLarge);
-  assert.equal(oversized.status,413);
-});
+
