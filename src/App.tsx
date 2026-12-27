@@ -276,7 +276,7 @@ const additionalMenuDestinations: NavigationAccordionItem[] = [
   { id: 'recharge', icon: 'coin', label: 'Recharge coins', description: 'Add coins to your TIKORA wallet.' },
   { id: 'phone', icon: 'phone', label: 'TIKORA Phone', description: 'Open the dial pad and supported calling tools.' },
   { id: 'contacts', icon: 'profile', label: 'Contacts', description: 'Manage contacts and contact groups.' },
-  { id: 'calendar', icon: 'calendar', label: 'Calendar', description: 'Manage events, reminders and schedules.' },
+  { id: 'calendar', icon: 'calendar', label: 'Calendar', description: 'Tikora Calendar is available from More and Personal Tools for managing events, reminders and schedules.' },
   { id: 'connections', icon: 'settings', label: 'Connections', description: 'Open device and network connection tools.' },
   { id: 'modes-routines', icon: 'settings', label: 'Modes & Routines', description: 'Manage focus modes and scheduled routines.' },
   { id: 'wallpaper', icon: 'sparkles', label: 'Wallpaper & Home Screen', description: 'Personalize your TIKORA home experience.' },
