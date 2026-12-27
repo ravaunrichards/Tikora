@@ -40,3 +40,25 @@
 .merchant-toggle input{width:18px;height:18px;flex:0 0 auto;accent-color:#75a7ff}
 .merchant-toggle input:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:640px){.merchant-provider-facts{grid-template-columns:1fr}.merchant-provider-heading{display:grid}}
+
+
+/* Financial Control Center additions — scoped to the existing administrator portal. */
+.finance-control { display: grid; gap: 18px; }
+.finance-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: thin; }
+.finance-tabs button { flex: 0 0 auto; border: 1px solid var(--line, #30364a); border-radius: 999px; padding: 9px 14px; background: transparent; color: inherit; white-space: nowrap; }
+.finance-tabs button.selected { background: var(--accent, #6c63ff); color: white; border-color: transparent; }
+.finance-control .stats-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 12px; }
+.finance-control .grant-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; }
+.finance-control .grant-form label { display: grid; gap: 6px; min-width: 0; }
+.finance-control .grant-form input, .finance-control .grant-form select, .finance-control .grant-form textarea { width: 100%; min-width: 0; }
+.finance-control .form-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.finance-control .record { align-items: flex-start; }
+.finance-control .record-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.finance-control .record-actions a { font-size: .78rem; font-weight: 700; text-decoration: none; }
+.finance-control .record p { margin: 7px 0; }
+.finance-control .record strong { display: block; margin-top: 5px; }
+@media (max-width: 640px) {
+  .finance-control .grant-form { grid-template-columns: minmax(0,1fr); }
+  .finance-control .record { flex-direction: column; }
+  .finance-control .record-actions { width: 100%; }
+}

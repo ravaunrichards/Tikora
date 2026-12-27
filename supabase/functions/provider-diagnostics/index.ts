@@ -48,10 +48,10 @@ async function checkPayPal(environment: 'live' | 'sandbox', appUrl: string) {
     (legacy && oldName ? Deno.env.get(oldName) : undefined) ?? ''
   const clientId = read('CLIENT_ID', 'PAYPAL_CLIENT_ID')
   const clientSecret = read('CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET')
-  const apiBase = expectedBase
-  const webhookId = read('WEBHOOK_ID', 'PAYPAL_WEBHOOK_ID')
   const expectedBase = environment === 'sandbox'
     ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'
+  const apiBase = expectedBase
+  const webhookId = read('WEBHOOK_ID', 'PAYPAL_WEBHOOK_ID')
   const configured = !isPlaceholderCredential(clientId) &&
     !isPlaceholderCredential(clientSecret)
   const checkoutReturnUrlConfigured = (() => {
@@ -177,7 +177,8 @@ async function testPayPalForService(env: Map<string, string>, mode: 'sandbox' | 
   const clientId = env.get(prefix + '_CLIENT_ID') ?? ''
   const secret = env.get(prefix + '_CLIENT_SECRET') ?? ''
   const webhookId = env.get(prefix + '_WEBHOOK_ID') ?? ''
-  const anyConfigured = Boolean(clientId || secret || apiBase || webhookId)
+  const configuredApiBase = env.get(prefix + '_API_BASE') ?? ''
+  const anyConfigured = Boolean(clientId || secret || configuredApiBase || webhookId)
   if (!anyConfigured) return { status: 'not_configured', configured: false, oauthConnected: false, webhookRegistered: false }
   if (!clientId || !secret) {
     return { status: 'missing', configured: false, oauthConnected: false, webhookRegistered: false }

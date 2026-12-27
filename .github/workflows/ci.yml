@@ -35,6 +35,9 @@ jobs:
       - name: Build the standalone TIKORA Administrator portal
         run: npm --prefix administrator-portal install --no-package-lock --no-audit --no-fund && npm --prefix administrator-portal run build
 
+      - name: Validate TIKORA financial administration and payment preservation
+        run: npm run check:admin-financial-centre
+
       - name: Validate GameWave live gaming controls, controller detection and non-overlap behavior
         run: npm run check:gamewave
       - name: Report dependency audit details (non-blocking)
