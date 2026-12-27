@@ -1,0 +1,42 @@
+/* Profile Layout Studio preview: keep the cover image behind the avatar and identity. */
+.pls-live-preview > .pls-cover {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.pls-live-preview > .pls-preview-identity {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+}
+.pls-live-preview > .pls-preview-identity > .pls-avatar {
+  position: relative;
+  z-index: 2;
+  display: block;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  max-width: 76px;
+  object-fit: cover;
+  object-position: center;
+  background: #293954;
+}
+.pls-live-preview.compact > .pls-preview-identity > .pls-avatar {
+  flex-basis: 38px;
+  width: 38px;
+  height: 38px;
+  max-width: 38px;
+}
+.pls-live-preview .pls-cover-label {
+  z-index: 0;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  .pls-live-preview > .pls-preview-identity {
+    align-items: flex-start;
+  }
+  .pls-live-preview > .pls-preview-identity > .pls-avatar {
+    flex-shrink: 0;
+  }
+}
