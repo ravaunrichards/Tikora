@@ -1,5 +1,5 @@
 begin;
-create schema if not exists private;
+create schema if not exists tikora_network_private;
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated, service_role;
 
@@ -142,7 +142,7 @@ create index tikora_network_audit_gateway_recent_idx
   on public.tikora_network_audit_events(gateway_id, created_at desc)
   where gateway_id is not null;
 
-create or replace function private.tikora_network_has_workspace_role(
+create or replace function tikora_network_private.tikora_network_has_workspace_role(
   p_workspace_id uuid, p_allowed_roles text[]
 )
 returns boolean language sql stable security definer
@@ -156,8 +156,8 @@ as $network_member$
       and m.role = any(coalesce(p_allowed_roles, array[]::text[]))
   );
 $network_member$;
-revoke all on function private.tikora_network_has_workspace_role(uuid, text[]) from public, anon;
-grant execute on function private.tikora_network_has_workspace_role(uuid, text[]) to authenticated;
+revoke all on function tikora_network_private.tikora_network_has_workspace_role(uuid, text[]) from public, anon;
+grant execute on function tikora_network_private.tikora_network_has_workspace_role(uuid, text[]) to authenticated;
 
 create or replace function public.tikora_network_create_workspace(p_name text)
 returns uuid language plpgsql security definer
@@ -227,31 +227,31 @@ to service_role;
 
 create policy tikora_network_workspaces_member_read on public.tikora_network_workspaces
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(id, array['owner','admin','operator','viewer']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(id, array['owner','admin','operator','viewer']::text[])
   );
 create policy tikora_network_workspace_members_member_read on public.tikora_network_workspace_members
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
   );
 create policy tikora_network_gateways_member_read on public.tikora_network_gateways
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
   );
 create policy tikora_network_devices_member_read on public.tikora_network_devices
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
   );
 create policy tikora_network_telemetry_member_read on public.tikora_network_telemetry
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
   );
 create policy tikora_network_config_jobs_member_read on public.tikora_network_config_jobs
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(workspace_id, array['owner','admin','operator','viewer']::text[])
   );
 create policy tikora_network_audit_admin_read on public.tikora_network_audit_events
   for select to authenticated using (
-    private.tikora_network_has_workspace_role(workspace_id, array['owner','admin']::text[])
+    tikora_network_private.tikora_network_has_workspace_role(workspace_id, array['owner','admin']::text[])
   );
 
 comment on table public.tikora_network_workspaces is 'Network workspaces scoped to TIKORA authenticated owners and members.';

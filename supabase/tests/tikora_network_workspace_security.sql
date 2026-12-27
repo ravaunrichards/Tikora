@@ -21,7 +21,7 @@ select ok(
 );
 select ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""','row_security=off']
-   from pg_proc p where p.oid = to_regprocedure('private.tikora_network_has_workspace_role(uuid,text[])')),
+   from pg_proc p where p.oid = to_regprocedure('tikora_network_private.tikora_network_has_workspace_role(uuid,text[])')),
   'Workspace authorization helper is hardened SECURITY DEFINER'
 );
 select ok(
