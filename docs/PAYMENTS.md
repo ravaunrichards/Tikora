@@ -110,3 +110,33 @@ The PayPal Edge Functions are deployed. The connected production database curren
 ## Reference material
 
 The two reference repositories are visual asset libraries. They do not provide executable payment code, pricing terms, merchant credentials or card-processing rules. Tikora remains the source of truth for the implementation.
+
+
+## Cash-in, internal transfers and ledger
+
+A separate PayPal cash-in flow has been added:
+- `paypal-money-in-create` creates a PayPal CAPTURE order and returns the approval URL.
+- `paypal-money-in-capture` captures the approved order and posts the confirmed capture to the cash ledger through a service-role-only database function.
+- `paypal-money-in-webhook` verifies PayPal capture-completed events and reconciles the ledger if the customer does not return to the app.
+- Cash-in is blocked until the PayPal `payin` capability and provider are independently verified and enabled. Separate `PAYPAL_LIVE_CASH_IN_ENABLED` / `PAYPAL_SANDBOX_CASH_IN_ENABLED` flags default to false.
+
+An append-only, balanced debit/credit ledger and a TIKORA-internal transfer RPC are added. Member transfers require verified sender and recipient profiles, an activated internal P2P capability, and sufficient settled cash funds. The account balance is derived from ledger entries; no mutable cash balance is stored. Cash-in and P2P never credit or debit Tikora coins.
+
+The Money & Transfers page is integrated into the TIKORA navigation. It shows the cash ledger balance, PayPal cash-in flow, internal transfer form and recent transfer history. The UI does not show a coin balance as cash.
+
+Deploy after reviewing and applying migrations 212–217:
+```bash
+supabase functions deploy paypal-money-in-create
+supabase functions deploy paypal-money-in-capture
+supabase functions deploy paypal-money-in-webhook
+supabase functions deploy paypal-payout
+supabase functions deploy paypal-payout-webhook
+supabase functions deploy admin-authorize-payout
+```
+
+## Still blocked by external prerequisites
+
+- No bank-transfer or mobile-money adapter is included in this change. Each provider needs its own contract, credentials, webhooks, supported-country/currency validation, sandbox tests and reconciliation.
+- The 141-entry merchant directory is a directory, not 141 completed provider integrations. Only existing PayPal checkout and the new PayPal cash-in/payout code paths are present in this branch; all capability gates remain off until verified.
+- TIKORA-internal P2P is disabled until an owner records a successful capability test with evidence and activates it. It cannot transfer funds until a provider cash-in or other authorized funding source has settled into the ledger.
+- Before offering cash accounts, remittance or payouts in Jamaica or elsewhere, obtain jurisdiction-specific legal review and the appropriate Bank of Jamaica authorization or operate through an appropriately licensed financial partner.
