@@ -128,6 +128,55 @@ test('lists gateway metadata only through the workspace-scoped RLS query', async
   assert.equal(calls[1].init.headers.authorization, 'Bearer user-session-token');
 });
 
+test('lists bounded workspace telemetry through the caller RLS session', async () => {
+  const calls = [];
+  const gatewayId = '123e4567-e89b-12d3-a456-426614174002';
+  const rows = [{
+    id: '123e4567-e89b-12d3-a456-426614174003',
+    gateway_id: gatewayId,
+    captured_at: '2026-12-27T21:00:00Z',
+    payload: {
+      collectedAt: '2026-12-27T21:00:00Z',
+      host: { platform: 'linux', uptimeSeconds: 86400, totalMemoryBytes: 1000, usedMemoryBytes: 500 },
+      network: { available: true, interfaces: [{ name: 'eth0', receiveBytesPerSecond: 12 }] },
+    },
+  }];
+  const handler = makeHandler(async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith('/auth/v1/user')) return authResponse();
+    return new Response(JSON.stringify(rows), { status: 200 });
+  });
+  const response = await handler(makeRequest(
+    '/v1/workspaces/' + workspaceId + '/telemetry?limit=10&gateway_id=' + gatewayId,
+  ));
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).telemetry, rows);
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].url, /tikora_network_telemetry\?select=id,gateway_id,captured_at,payload/);
+  assert.match(calls[1].url, new RegExp('workspace_id=eq\\\\.' + workspaceId));
+  assert.match(calls[1].url, new RegExp('gateway_id=eq\\\\.' + gatewayId));
+  assert.match(calls[1].url, /order=captured_at.desc&limit=10/);
+  assert.equal(calls[1].init.headers.authorization, 'Bearer user-session-token');
+  assert.equal(calls[1].init.headers.apikey, 'sb_publishable_test_key');
+  assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
+});
+
+test('rejects invalid telemetry limits and gateway filters before database access', async () => {
+  let dataCalls = 0;
+  const handler = makeHandler(async url => {
+    if (String(url).endsWith('/auth/v1/user')) return authResponse();
+    dataCalls += 1;
+    throw new Error('Invalid telemetry filters must not reach PostgREST.');
+  });
+  const invalidLimit = await handler(makeRequest('/v1/workspaces/' + workspaceId + '/telemetry?limit=101'));
+  assert.equal(invalidLimit.status, 400);
+  assert.deepEqual(await invalidLimit.json(), { error: 'telemetry_limit_invalid' });
+  const invalidGateway = await handler(makeRequest('/v1/workspaces/' + workspaceId + '/telemetry?gateway_id=not-a-uuid'));
+  assert.equal(invalidGateway.status, 400);
+  assert.deepEqual(await invalidGateway.json(), { error: 'invalid_gateway_id' });
+  assert.equal(dataCalls, 0);
+});
+
 test('rejects unsupported writes and non-allowlisted browser origins', async () => {
   const handler = makeHandler(async () => authResponse());
   const patch = await handler(makeRequest('/v1/workspaces', { method: 'PATCH' }));
