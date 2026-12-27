@@ -448,3 +448,15 @@ body {
     transition: none;
   }
 }
+
+
+/* ID-scoped fallback outranks legacy sidebar display rules on mobile. */
+@media (max-width: 760px) {
+  .app-frame:not(.tikora-feature-fullscreen) > #tikora-primary-sidebar {
+    display: none !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > #tikora-primary-sidebar {
+    display: flex !important;
+  }
+}
