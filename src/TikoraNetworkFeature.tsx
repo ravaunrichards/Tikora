@@ -13,6 +13,34 @@ type NetworkGateway = {
   agent_version: string | null
   last_seen_at: string | null
 }
+type NetworkInterfaceTelemetry = {
+  name: string
+  receiveBytesPerSecond?: number | null
+  transmitBytesPerSecond?: number | null
+}
+type NetworkTelemetryPayload = {
+  collectedAt?: string
+  host?: {
+    platform?: string
+    architecture?: string
+    uptimeSeconds?: number
+    loadAverage?: number[]
+    totalMemoryBytes?: number
+    usedMemoryBytes?: number
+  }
+  network?: {
+    available?: boolean
+    source?: string | null
+    note?: string
+    interfaces?: NetworkInterfaceTelemetry[]
+  }
+}
+type NetworkTelemetryRecord = {
+  id: string
+  gateway_id: string
+  captured_at: string
+  payload: NetworkTelemetryPayload
+}
 const STANDALONE_ORIGIN = 'https://tikora-network.onrender.com'
 const STANDALONE_URL = STANDALONE_ORIGIN + '/'
 const navigation: { id: NetworkPage; label: string; icon: string; group: string }[] = [
@@ -67,6 +95,51 @@ function Metric({ label, value, foot, icon }: { label: string; value: string; fo
 function ModuleCard({ item, onOpen }: { item: (typeof modules)[number]; onOpen: () => void }) {
   return <article className="tn-module"><span className="tn-module-icon">{item.icon}</span><h3>{item.title}</h3><p>{item.text}</p><button type="button" onClick={onOpen}>Open workspace <span>→</span></button></article>
 }
+function formatTelemetryBytes(value?: number | null) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return '—'
+  if (value < 1000) return value.toFixed(0) + ' B'
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let size = value
+  let unit = -1
+  do { size /= 1000; unit += 1 } while (size >= 1000 && unit < units.length - 1)
+  return size.toFixed(size >= 100 ? 0 : size >= 10 ? 1 : 2) + ' ' + units[unit]
+}
+function formatTelemetryUptime(value?: number) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return '—'
+  const seconds = Math.floor(value)
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  return (days ? days + 'd ' : '') + hours + 'h ' + minutes + 'm'
+}
+function NetworkTelemetryPanel({ record, loading }: { record: NetworkTelemetryRecord | null; loading: boolean }) {
+  const host = record?.payload?.host
+  const network = record?.payload?.network
+  const interfaces = Array.isArray(network?.interfaces) ? network.interfaces : []
+  const memory = host?.usedMemoryBytes !== undefined && host?.totalMemoryBytes !== undefined
+    ? formatTelemetryBytes(host.usedMemoryBytes) + ' / ' + formatTelemetryBytes(host.totalMemoryBytes)
+    : '—'
+  return <section className="tn-panel tn-telemetry-panel" aria-label="Latest gateway host telemetry">
+    <div className="tn-panel-head"><div><b>Latest host telemetry</b><small>Signed snapshot from a paired gateway · not WAN speed or full LAN discovery</small></div><span className="tn-workspace-count">{loading ? 'Loading…' : record ? 'Latest snapshot' : 'No snapshot yet'}</span></div>
+    {loading ? <p className="tn-telemetry-empty">Loading gateway telemetry…</p>
+      : !record ? <p className="tn-telemetry-empty">No host telemetry is stored for this workspace yet. Pair a gateway and enable optional cloud sync on that computer.</p>
+      : <>
+        <div className="tn-telemetry-metrics">
+          <div><small>Gateway host</small><b>{host?.platform || 'Unknown'}{host?.architecture ? ' · ' + host.architecture : ''}</b></div>
+          <div><small>Uptime</small><b>{formatTelemetryUptime(host?.uptimeSeconds)}</b></div>
+          <div><small>Memory used</small><b>{memory}</b></div>
+          <div><small>Load average</small><b>{host?.loadAverage?.length ? host.loadAverage.map(value => Number(value).toFixed(2)).join(' / ') : '—'}</b></div>
+        </div>
+        <div className="tn-telemetry-interface-list">
+          <div className="tn-telemetry-interface-head"><b>Local interface counters</b><small>{network?.available ? network.source || 'Operating-system counters' : 'Counters unavailable on this OS'}</small></div>
+          {interfaces.length ? interfaces.slice(0, 64).map(item => <div className="tn-telemetry-interface" key={item.name}>
+            <b>{item.name}</b><span>↓ {item.receiveBytesPerSecond == null ? '—' : formatTelemetryBytes(item.receiveBytesPerSecond) + '/s'}</span><span>↑ {item.transmitBytesPerSecond == null ? '—' : formatTelemetryBytes(item.transmitBytesPerSecond) + '/s'}</span>
+          </div>) : <p className="tn-telemetry-empty">This gateway has not provided per-interface byte counters.</p>}
+        </div>
+        <p className="tn-telemetry-foot">Captured {new Date(record.captured_at).toLocaleString()}. {network?.note || 'Host-level telemetry only. WAN throughput, router status and connected LAN devices are not measured by this agent.'}</p>
+      </>}
+  </section>
+}
 export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [page, setPage] = useState<NetworkPage>('overview')
   const [labMode, setLabMode] = useState(false)
@@ -84,6 +157,8 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
   const [workspaceGateways, setWorkspaceGateways] = useState<NetworkGateway[]>([])
   const [gatewayInventoryLoading, setGatewayInventoryLoading] = useState(false)
+  const [workspaceTelemetry, setWorkspaceTelemetry] = useState<NetworkTelemetryRecord[]>([])
+  const [telemetryLoading, setTelemetryLoading] = useState(false)
   const [pairingLoading, setPairingLoading] = useState(false)
   const [pairingCode, setPairingCode] = useState('')
   const [pairingExpiresAt, setPairingExpiresAt] = useState('')
@@ -172,10 +247,14 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   useEffect(() => {
     if (!session?.access_token || !selectedWorkspaceId) {
       setWorkspaceGateways([])
+      setWorkspaceTelemetry([])
+      setGatewayInventoryLoading(false)
+      setTelemetryLoading(false)
       return
     }
     let active = true
     setGatewayInventoryLoading(true)
+    setTelemetryLoading(true)
     requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/gateways')
       .then(payload => {
         if (active) setWorkspaceGateways(Array.isArray(payload?.gateways) ? payload.gateways as NetworkGateway[] : [])
@@ -185,6 +264,16 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
       })
       .finally(() => {
         if (active) setGatewayInventoryLoading(false)
+      })
+    requestTikoraNetworkApi(session, '/v1/workspaces/' + selectedWorkspaceId + '/telemetry?limit=20')
+      .then(payload => {
+        if (active) setWorkspaceTelemetry(Array.isArray(payload?.telemetry) ? payload.telemetry as NetworkTelemetryRecord[] : [])
+      })
+      .catch(() => {
+        if (active) setWorkspaceTelemetry([])
+      })
+      .finally(() => {
+        if (active) setTelemetryLoading(false)
       })
     return () => { active = false }
   }, [session?.access_token, selectedWorkspaceId])
@@ -333,6 +422,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
             </div>}
           </section>
           <div className="tn-metrics"><Metric label="Network status" value={workspaceGateways.length ? 'Gateway registered' : 'Awaiting gateway'} foot={workspaceGateways.length ? 'Paired read-only gateway available' : 'Dashboard operational'} icon="◈"/><Metric label="Connected devices" value="—" foot="Discovery not connected" icon="▦"/><Metric label="Download throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↓"/><Metric label="Upload throughput" value="— Mbps" foot="Live telemetry unavailable" icon="↑"/></div>
+          {selectedWorkspaceId && <NetworkTelemetryPanel record={workspaceTelemetry[0] ?? null} loading={telemetryLoading}/>}
           <div className="tn-overview-grid">
             <article className="tn-panel"><div className="tn-panel-head"><div><b>Network topology</b><small>Logical overview · live nodes appear after gateway pairing</small></div><span className="tn-warning">Not paired</span></div><div className="tn-topology"><svg viewBox="0 0 640 260" role="img" aria-label="Logical network topology from internet to gateway, ethernet and Wi-Fi"><path d="M320 52V95M320 137V172H155V199M320 172H485V199" className="tn-link"/><path d="M155 229V246H70M155 229V246H240M485 229V246H405M485 229V246H565" className="tn-link tn-link-alt"/><g><rect x="266" y="12" width="108" height="40" rx="10"/><text x="320" y="30">INTERNET</text><text className="sub" x="320" y="43">WAN / ISP</text></g><g className="core"><rect x="262" y="95" width="116" height="42" rx="10"/><text x="320" y="114">GATEWAY</text><text className="sub" x="320" y="127">Router / Firewall</text></g><g><rect x="96" y="199" width="118" height="40" rx="10"/><text x="155" y="217">ETHERNET</text><text className="sub" x="155" y="230">Switch / LAN</text></g><g><rect x="426" y="199" width="118" height="40" rx="10"/><text x="485" y="217">WIRELESS</text><text className="sub" x="485" y="230">Access point</text></g><circle cx="70" cy="246" r="5"/><circle cx="240" cy="246" r="5"/><circle cx="405" cy="246" r="5"/><circle cx="565" cy="246" r="5"/></svg><div className="tn-legend"><span>● Logical component</span><span>Dashed links are intended network paths</span></div></div></article>
             <article className="tn-panel"><div className="tn-panel-head"><div><b>Service readiness</b><small>Module and integration status</small></div></div><div className="tn-service-list">{[['WAN & internet','Gateway required'],['Ethernet & switching','Agent required'],['Wi-Fi management','Compatible access point required'],['Security workspace','Policy workspace ready'],['Network laboratory','Simulation ready']].map(([name,desc],i)=><div className="tn-service" key={name}><span className="tn-service-icon">{['⌁','▤','◉','⬡','⌘'][i]}</span><span><b>{name}</b><small>{desc}</small></span><em className={i<3?'pending':''}>{i<3?'Pending':'Ready'}</em></div>)}</div></article>
@@ -359,6 +449,7 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
               <p>On the gateway computer, set the public Supabase publishable key and gateway Edge Function URL, then run <code>npm run pair</code> in the agent folder and paste this code when prompted. The private Ed25519 key is generated and stored on that computer.</p>
             </div>}
             <div className="tn-panel-head"><div><b>Registered gateways</b><small>Refresh after a gateway finishes pairing to update this list.</small></div></div>
+            <NetworkTelemetryPanel record={workspaceTelemetry[0] ?? null} loading={telemetryLoading}/>
             <div className="tn-workspace-list">
               {gatewayInventoryLoading ? <p className="tn-workspace-empty">Loading registered gateways…</p>
                 : workspaceGateways.length === 0 ? <p className="tn-workspace-empty">No gateway has been enrolled in this workspace yet.</p>
