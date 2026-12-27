@@ -45,6 +45,18 @@ begin
     raise exception 'Provider capability is missing or its adapter is not available';
   end if;
 
+  if p_provider_id = 'tikora-internal' then
+    update public.payment_provider_activation
+    set enabled = p_test_passed,
+        credentials_configured = p_test_passed,
+        activation_status = case when p_test_passed then 'verified' else 'testing' end,
+        last_test_status = case when p_test_passed then 'passed' else 'failed' end,
+        last_test_at = now(),
+        verified_at = case when p_test_passed then now() else null end,
+        updated_at = now()
+    where provider_id = 'tikora-internal';
+  end if;
+
   insert into public.payment_provider_admin_events(provider_id,actor_user_id,action,details)
   values(p_provider_id,auth.uid(),'merchant_preferences_saved',jsonb_build_object(
     'action','capability_test_recorded','capability',p_capability,
