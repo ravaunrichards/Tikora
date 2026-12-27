@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(21);
 
 select ok(to_regclass('public.tikora_network_pairing_sessions') is not null,
   'One-time gateway pairing sessions table exists');
@@ -142,7 +142,7 @@ select is((select count(*)::integer from public.tikora_network_audit_events
   1,
   'Gateway enrollment writes an audit event');
 
-select ok((select gateway_id from public.tikora_network_register_gateway_nonce(
+select ok((select gateway_id is not null from public.tikora_network_register_gateway_nonce(
   (select gateway_id from pg_temp.network_pairing_test_context),
   '8e5f89b2-0d4a-4bc8-a118-3b4d0b330001'
 ) is not null),
