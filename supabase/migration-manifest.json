@@ -1258,6 +1258,36 @@
       "version": "20261226232600",
       "file": "205_Payment_Provider_Management_Controls.sql",
       "gitBlobSha1": "c2a7e581170a7e9310e811d4a10b589a70c159a1"
+    },
+    {
+      "sequence": 206,
+      "version": "20261227010000",
+      "file": "206_Direct_Call_History_And_Decline_Responses.sql",
+      "gitBlobSha1": "1ef018fdb0fead3d479312c1ed098744c9941ced"
+    },
+    {
+      "sequence": 207,
+      "version": "20261227020000",
+      "file": "207_Tikora_Contacts_Address_Book.sql",
+      "gitBlobSha1": "e1728e423cfc992649fd6e828226cc78ccef80fb"
+    },
+    {
+      "sequence": 208,
+      "version": "20261227030000",
+      "file": "208_Tikora_Group_Calls.sql",
+      "gitBlobSha1": "82d4fcde11d6f97dad651bf95acc2d6be7088abd"
+    },
+    {
+      "sequence": 209,
+      "version": "20261227040000",
+      "file": "209_Tikora_Calendar_And_Shared_Calendars.sql",
+      "gitBlobSha1": "3bcb255ace74880af4de0b093456f81427cde051"
+    },
+    {
+      "sequence": 210,
+      "version": "20261227050000",
+      "file": "210_Tikora_Modes_And_Routines.sql",
+      "gitBlobSha1": "9856283122c517f6535b8dc2c59f0e75e135f7cd"
     }
   ]
 }

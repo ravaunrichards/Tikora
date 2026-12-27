@@ -266,6 +266,18 @@ jobs:
       - name: Validate direct audio and video calling
         run: npm run check:direct-calls
 
+      - name: Validate private Contacts address book
+        run: npm run check:contacts
+
+      - name: Validate secure group calling and participant lifecycle
+        run: npm run check:group-calls
+
+      - name: Validate private and shared Tikora Calendar
+        run: npm run check:calendar
+
+      - name: Validate Android device Connections settings handoff
+        run: npm run check:connections
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
