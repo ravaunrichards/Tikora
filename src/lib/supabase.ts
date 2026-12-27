@@ -47,6 +47,18 @@ function saveAccount(session: Session) {
 }
 
 const legacyClient: Client | null = url && publicKey ? createClient<Database>(url, publicKey) : null
+let passwordRecoveryUserId: string | null = null
+
+// The default legacy client is the callback target for Supabase recovery links.
+// Forward only a UI event here; never call async Supabase methods inside this
+// auth callback because the Auth client holds an internal initialization lock.
+if (legacyClient) {
+  legacyClient.auth.onAuthStateChange((event, session) => {
+    if (event !== 'PASSWORD_RECOVERY' || !session) return
+    passwordRecoveryUserId = session.user.id
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('tikora:password-recovery'))
+  })
+}
 let activeClient: Client | null = legacyClient
 let activeUserId: string | null = null
 const clients = new Map<string, Client>()
@@ -182,6 +194,56 @@ async function acceptSession(session: Session): Promise<Session> {
   await activateClient(session.user.id, 'SIGNED_IN')
   return result.data.session
 }
+/**
+ * Completes a Supabase recovery link against the same Tikora account and then
+ * moves that recovery session into its normal account-scoped storage slot.
+ */
+export async function completeTikoraPasswordRecovery(password: string): Promise<void> {
+  await ensureInitialized()
+  if (!legacyClient) throw new Error('Supabase Auth is not configured for this Tikora deployment.')
+  if (password.length < 8) throw new Error('Use at least 8 characters for your new password.')
+
+  const userId = passwordRecoveryUserId
+  if (!userId) throw new Error('Open the latest password-reset link from your email before choosing a new password.')
+
+  const legacyResult = await legacyClient.auth.getSession()
+  let recoverySession = legacyResult.data.session?.user.id === userId
+    ? legacyResult.data.session
+    : null
+
+  if (!recoverySession) {
+    const activeResult = await requireClient().auth.getSession()
+    if (activeResult.data.session?.user.id === userId) recoverySession = activeResult.data.session
+  }
+  if (!recoverySession) throw new Error('Tikora could not verify this password-reset link. Request a new link and open it on this device.')
+
+  const scoped = accountClient(userId)
+  const installed = await scoped.auth.setSession({
+    access_token: recoverySession.access_token,
+    refresh_token: recoverySession.refresh_token,
+  })
+  if (installed.error || !installed.data.session) {
+    throw installed.error ?? new Error('Tikora could not restore the account session from this recovery link.')
+  }
+
+  const updated = await scoped.auth.updateUser({ password })
+  if (updated.error) throw updated.error
+
+  const current = await scoped.auth.getSession()
+  const session = current.data.session ?? installed.data.session
+  saveAccount(session)
+  await activateClient(userId, 'SIGNED_IN')
+
+  if (legacyResult.data.session?.user.id === userId) {
+    const cleanup = await legacyClient.auth.signOut({ scope: 'local' })
+    if (cleanup.error) {
+      // The active account-scoped session is already established; leave a
+      // leftover local callback slot for normal auth initialization to clean.
+    }
+  }
+  passwordRecoveryUserId = null
+}
+
 function temporaryClient() {
   if (!url || !publicKey) throw new Error('Supabase is not configured for this Tikora deployment.')
   const storageKey = `tikora-auth-pending-${Date.now()}-${Math.random().toString(36).slice(2)}`
