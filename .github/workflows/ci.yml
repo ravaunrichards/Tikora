@@ -367,6 +367,12 @@ jobs:
           supabase/functions/audio-catalog-api/index.ts
           supabase/functions/phase8-evidence-review/index.ts
           supabase/functions/meetwave-api/index.ts
+          supabase/functions/admin-authorize-payout/index.ts
+          supabase/functions/paypal-money-in-capture/index.ts
+          supabase/functions/paypal-money-in-create/index.ts
+          supabase/functions/paypal-money-in-webhook/index.ts
+          supabase/functions/paypal-payout/index.ts
+          supabase/functions/paypal-payout-webhook/index.ts
 
       - name: Type-check Phase 14 marketplace Edge Functions
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'phase14/')

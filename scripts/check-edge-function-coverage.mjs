@@ -23,6 +23,12 @@ assert.ok(workflow.includes('supabase/functions/_shared/paypal.ts'),
   'Shared PayPal function code must be included in CI Deno checks.')
 
 const expectedJwt = {
+  'admin-authorize-payout': true,
+  'paypal-money-in-capture': true,
+  'paypal-money-in-create': true,
+  'paypal-money-in-webhook': false,
+  'paypal-payout': true,
+  'paypal-payout-webhook': false,
   'academy-classroom': false,
   'academy-learning': true,
   'audio-asset-access': true,
