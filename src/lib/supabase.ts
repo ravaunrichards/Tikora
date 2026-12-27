@@ -48,6 +48,9 @@ function saveAccount(session: Session) {
 
 const legacyClient: Client | null = url && publicKey ? createClient<Database>(url, publicKey) : null
 let passwordRecoveryUserId: string | null = null
+export function hasPendingTikoraPasswordRecovery(): boolean {
+  return Boolean(passwordRecoveryUserId)
+}
 
 // The default legacy client is the callback target for Supabase recovery links.
 // Forward only a UI event here; never call async Supabase methods inside this
