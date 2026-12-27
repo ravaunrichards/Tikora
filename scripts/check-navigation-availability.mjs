@@ -39,7 +39,7 @@ if (!/menuCategoryDefinitions[\s\S]*?Discover & Community[\s\S]*?Live & Entertai
 if (!/sidebar-menu-groups[\s\S]*?menuCategories\.map\(\(category\) => \([\s\S]*?variant="sidebar"/.test(app)) {
   fail('The desktop sidebar must render the shared expandable category navigation.')
 }
-if (!app.includes("...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre' }] : [])")) {
+if (!/\.\.\.\(isAdmin \? \[\{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre'/.test(app)) {
   fail('Admin Centre must remain available to administrators in the feature directory.')
 }
 if (!/screen === 'more'/.test(app) || !/onClick=\{\(\) => setScreen\('more'\)\}/.test(app)) {
