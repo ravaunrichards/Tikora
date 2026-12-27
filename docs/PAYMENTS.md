@@ -19,17 +19,15 @@ Tikora's wallet top-up flow uses PayPal-hosted checkout. Tikora creates an order
    ```bash
    supabase secrets set PAYPAL_SANDBOX_CLIENT_ID=<sandbox-client-id>
    supabase secrets set PAYPAL_SANDBOX_CLIENT_SECRET=<sandbox-client-secret>
-   supabase secrets set PAYPAL_SANDBOX_API_BASE=https://api-m.sandbox.paypal.com
    supabase secrets set PAYPAL_SANDBOX_WEBHOOK_ID=<sandbox-webhook-id>
    supabase secrets set PAYPAL_LIVE_CLIENT_ID=<live-client-id>
    supabase secrets set PAYPAL_LIVE_CLIENT_SECRET=<live-client-secret>
-   supabase secrets set PAYPAL_LIVE_API_BASE=https://api-m.paypal.com
    supabase secrets set PAYPAL_LIVE_WEBHOOK_ID=<live-webhook-id>
    ```
 
    The public checkout return URL is already stored in Supabase Vault as `tikora_app_url` and currently points to the verified Render site `https://tikora-88n5.onrender.com`. The checkout function reads it through a service-role-only RPC; do not add a duplicate `TIKORA_APP_URL` Edge Function secret. Update the Vault secret if the production domain changes.
 
-   Use the sandbox webhook endpoint `/functions/v1/paypal-webhook-sandbox` with `PAYPAL_SANDBOX_WEBHOOK_ID`; use the live endpoint `/functions/v1/paypal-webhook` with `PAYPAL_LIVE_WEBHOOK_ID`. Each environment has its own credentials and allow-listed API base. Legacy `PAYPAL_*` aliases are supported for existing live deployments only.
+   Use the sandbox webhook endpoint `/functions/v1/paypal-webhook-sandbox` with `PAYPAL_SANDBOX_WEBHOOK_ID`; use the live endpoint `/functions/v1/paypal-webhook` with `PAYPAL_LIVE_WEBHOOK_ID`. Each environment has its own credentials and webhook ID. Tikora pins API traffic to PayPal's official Sandbox (`https://api-m.sandbox.paypal.com`) or Live (`https://api-m.paypal.com`) host based on the selected environment. `PAYPAL_*_API_BASE` values are no longer required or trusted. Legacy `PAYPAL_*` credential aliases are supported for existing live deployments only.
 
 3. Deploy the functions:
 
