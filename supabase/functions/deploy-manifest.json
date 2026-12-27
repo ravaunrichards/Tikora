@@ -32,5 +32,7 @@
   "system-diagnostics",
   "system-recovery",
   "tikora-provider-health",
-  "tikora-supabase-control"
+  "tikora-supabase-control",
+  "wipay-create-order",
+  "wipay-verify-return"
 ]
