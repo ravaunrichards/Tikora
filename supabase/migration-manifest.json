@@ -1288,6 +1288,12 @@
       "version": "20261227050000",
       "file": "210_Tikora_Modes_And_Routines.sql",
       "gitBlobSha1": "9856283122c517f6535b8dc2c59f0e75e135f7cd"
+    },
+    {
+      "sequence": 211,
+      "version": "20261227220000",
+      "file": "211_Recharge_History_Archiving_And_Admin_Controls.sql",
+      "gitBlobSha1": "8b3d94645f6472e5981163cec04ae55fddfb00f1"
     }
   ]
 }
