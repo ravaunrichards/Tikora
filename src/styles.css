@@ -4410,6 +4410,9 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .recharge-page-content .recharge-heading p{display:none}
 .recharge-submit-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .recharge-secure-indicator{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid #b7dfb5;border-radius:999px;color:#398d3e;background:#f6fff5;font-size:8px;font-weight:750}
+.wallet-admin-payment-environment{margin:0 0 10px;padding:7px 9px;border:1px solid #eee;border-radius:6px;color:#666;font-size:9px}
+.wallet-admin-payment-environment summary{cursor:pointer;font-weight:750}
+.wallet-admin-payment-environment .wallet-payment-environment{display:grid;gap:5px;margin-top:8px;color:#555;font-size:9px}
 .recharge-account-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px;padding:10px 12px;border:1px solid #eee;border-radius:8px;background:#fafafa}
 .recharge-account-identity{display:flex;align-items:center;gap:10px;min-width:0}
 .recharge-account-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;color:#666;background:#e8e8e8;font-size:16px;font-weight:800}
