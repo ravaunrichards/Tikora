@@ -10,8 +10,8 @@ const json = (body: Record<string, unknown>, status = 200) =>
 
 function getConfig(environment: 'live' | 'sandbox') {
   const sandbox = environment === 'sandbox';
-  const account = sandbox ? '1234567890' : Deno.env.get('WIPAY_LIVE_ACCOUNT_NUMBER') ?? '';
-  const apiKey = sandbox ? '123' : Deno.env.get('WIPAY_LIVE_API_KEY') ?? '';
+  const account = sandbox ? '1234567890' : Deno.env.get('WIPAY_LIVE_ACCOUNT_NUMBER') ?? Deno.env.get('WIPAY_MERCHANT_ID') ?? '';
+  const apiKey = sandbox ? '123' : Deno.env.get('WIPAY_LIVE_API_KEY') ?? Deno.env.get('WIPAY_API_KEY') ?? '';
   if (!account || !apiKey) throw new Error('WiPay Live merchant credentials are not configured in Supabase Edge Function secrets.');
   return {
     account,
