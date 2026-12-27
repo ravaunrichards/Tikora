@@ -188,8 +188,7 @@ body {
     min-height: 0 !important;
     margin: 0 !important;
     padding: max(16px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)) !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
+    overflow: hidden !important;
     border-right: 1px solid var(--panel-border, rgba(190, 203, 255, .1));
     border-radius: 0 18px 18px 0;
     background: rgba(10, 13, 27, .985);
