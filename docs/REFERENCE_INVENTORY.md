@@ -38,6 +38,6 @@ Temporary intake repositories are preserved only for archival provenance; none i
 
 ## Gift-list catalogue snapshot
 
-The permanent Reference source's website list is archived in the master repository. Tikora includes a dated **1,687-entry gift catalogue snapshot** in `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`. This is separate from the 1,554 visual assets counted above.
+The permanent Reference source's website list is archived in the master repository. Tikora's dated **1,687-entry gift reference snapshot** is indexed in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets); the app-compatible projection remains in `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql` to preserve runtime and database connections. This is separate from the 1,554 visual assets counted above.
 
 Each record stores the source name, coin price, image URL and gift detail-page URL. Artwork loads on demand from the source CDN rather than being bulk-downloaded into Tikora. See GIFT_CATALOGUE.md.
