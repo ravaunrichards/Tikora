@@ -40,6 +40,11 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(app, /<TikoraNetworkFeature session=\{session\} onClose=\{\(\) => setScreen\('home'\)\} \/>/);
   assert.match(feature, /type Props = \{ session: Session \| null; onClose: \(\) => void \}/);
   assert.match(feature, /Shared TIKORA session/);
+  assert.match(feature, /functions\\/v1\\/tikora-network-api\\/v1\\/me/);
+  assert.match(feature, /authorization: `Bearer \${session.access_token}`/);
+  assert.match(feature, /apikey: publishableKey/);
+  assert.match(feature, /payload\\?\.user\\?\.id !== session\.user\.id/);
+  assert.match(feature, /Authenticated/);
   assert.match(feature, /TIKORA_NETWORK_SESSION_V1/);
   assert.match(feature, /event.origin !== STANDALONE_ORIGIN/);
   assert.match(feature, /event.source !== standaloneWindow.current/);
