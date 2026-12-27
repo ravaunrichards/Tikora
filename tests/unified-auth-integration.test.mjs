@@ -47,7 +47,7 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /Network workspaces/);
   assert.match(feature, /workspaceGateways/);
   assert.match(feature, /signed device-key proof and revocation handling/);
-  assert.ok(feature.includes('authorization: `Bearer ${session.access_token}`'));
+  assert.ok(feature.includes("headers.set('authorization', 'Bearer ' + session.access_token)"));
   assert.ok(feature.includes('apikey: publishableKey'));
   assert.ok(feature.includes('payload?.user?.id !== session.user.id'));
   assert.match(feature, /Authenticated/);
