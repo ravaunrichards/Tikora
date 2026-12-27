@@ -58,10 +58,7 @@ create policy tikora_status_bookmarks_owner_read
 drop policy if exists tikora_status_bookmarks_owner_insert on public.tikora_status_bookmarks;
 create policy tikora_status_bookmarks_owner_insert
   on public.tikora_status_bookmarks for insert to authenticated
-  with check (
-    owner_id = (select auth.uid())
-    and public.can_view_tikora_status(story_id)
-  );
+  with check (owner_id = (select auth.uid()));
 
 drop policy if exists tikora_status_bookmarks_owner_delete on public.tikora_status_bookmarks;
 create policy tikora_status_bookmarks_owner_delete
@@ -162,6 +159,14 @@ $$;
 
 revoke all on function public.can_view_tikora_status(uuid) from public, anon;
 grant execute on function public.can_view_tikora_status(uuid) to authenticated;
+
+drop policy if exists tikora_status_bookmarks_owner_insert on public.tikora_status_bookmarks;
+create policy tikora_status_bookmarks_owner_insert
+  on public.tikora_status_bookmarks for insert to authenticated
+  with check (
+    owner_id = (select auth.uid())
+    and public.can_view_tikora_status(story_id)
+  );
 
 create or replace function public.set_tikora_story_expiration()
 returns trigger
