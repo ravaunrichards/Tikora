@@ -28,7 +28,7 @@ const modules = [
 function Metric({ label, value, foot, icon }: { label: string; value: string; foot: string; icon: string }) {
   return <article className="tn-metric"><div className="tn-metric-top">{label}<span>{icon}</span></div><strong>{value}</strong><small>{foot}</small></article>
 }
-function ModuleCard({ item, onOpen }: { item: typeof modules[number]; onOpen: () => void }) {
+function ModuleCard({ item, onOpen }: { item: (typeof modules)[number]; onOpen: () => void }) {
   return <article className="tn-module"><span className="tn-module-icon">{item.icon}</span><h3>{item.title}</h3><p>{item.text}</p><button type="button" onClick={onOpen}>Open workspace <span>→</span></button></article>
 }
 export default function TikoraNetworkFeature({ session, onClose }: Props) {
