@@ -23,7 +23,7 @@ const publicStatsStart = app.indexOf('<div className="public-profile-stats">')
 assert.notEqual(publicStatsStart, -1, 'Viewed public profile statistics must remain present')
 const publicStatsEnd = app.indexOf('</div>', publicStatsStart)
 assert.ok(publicStatsEnd > publicStatsStart, 'Viewed public profile statistics container must close')
-const publicStatLabels = [...app.slice(publicStatsStart, publicStatsEnd).matchAll(/<span>(Following|Followers|Friends|Subscribers|Likes)<\\/span>/g)].map((match) => match[1])
+const publicStatLabels = [...app.slice(publicStatsStart, publicStatsEnd).matchAll(/<span>(Following|Followers|Friends|Subscribers|Likes)<\/span>/g)].map((match) => match[1])
 assert.deepEqual(publicStatLabels, ['Following', 'Followers', 'Friends', 'Subscribers', 'Likes'], 'Viewed public profile statistics must remain in the requested order')
 
 assert.equal(packageJson.scripts['check:profile-layouts'], 'node scripts/check-profile-layouts.mjs', 'Profile layout regression check must be registered')
