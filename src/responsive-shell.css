@@ -201,10 +201,17 @@ body {
     overscroll-behavior: contain;
   }
 
-  .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > .sidebar {
+  .app-frame:not(.tikora-feature-fullscreen) > #tikora-primary-sidebar {
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > #tikora-primary-sidebar {
     transform: translateX(0) !important;
     visibility: visible !important;
-    opacity: 1;
+    opacity: 1 !important;
     pointer-events: auto !important;
   }
 
