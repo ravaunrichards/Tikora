@@ -87,8 +87,10 @@ def fin(name, verts, faces, material):
 
 def setup(title, target=(0,0,0), distance=9):
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,2,0) else "BLENDER_EEVEE"
-    scene.render.resolution_x=1200; scene.render.resolution_y=1200; scene.render.resolution_percentage=100
+    scene=bpy.context.scene; scene.render.engine="CYCLES"
+    scene.cycles.device="CPU"; scene.cycles.samples=24
+    scene.render.resolution_x=768; scene.render.resolution_y=768; scene.render.resolution_percentage=100
+    scene.render.image_settings.color_mode="RGBA"
     scene.render.image_settings.file_format="PNG"; scene.render.film_transparent=True
     scene.view_settings.view_transform="Standard"
     world=bpy.data.worlds.new(title+" | Studio World") if not bpy.data.worlds else bpy.data.worlds[0]
