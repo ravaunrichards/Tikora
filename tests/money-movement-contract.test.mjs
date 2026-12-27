@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS, retryTransientOperation } from '../infrastructure/rebuild-v2/scripts/render-supabase-release.mjs';
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -72,4 +73,42 @@ test('PayPal payout reserves user cash and only settles or releases it through l
   assert.match(sql, /money_movement_finalize_payout/);
   assert.match(sql, /PayPal payout settled/);
   assert.match(sql, /PayPal payout reservation released/);
+});
+
+test('internal ledger trigger functions are not directly executable by client roles', async () => {
+  const sql = await read('supabase/migrations/219_Money_Movement_Trigger_Function_Grants_Hardening.sql');
+  for (const name of [
+    'money_movement_reject_journal_mutation',
+    'money_movement_reject_ledger_mutation',
+    'money_movement_assert_journal_balanced',
+  ]) {
+    assert.match(sql, new RegExp(
+      'revoke all on function public\\.' + name + '\\(\\)\\s+from public, anon, authenticated',
+      'i',
+    ));
+  }
+});
+
+test('production Edge Function deployment retries transient failures with bounded backoff', async () => {
+  assert.equal(EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS, 3);
+  let attempts = 0;
+  const delays = [];
+  const result = await retryTransientOperation(async () => {
+    attempts += 1;
+    if (attempts < 3) throw new Error('simulated transient provider error');
+    return 'deployed';
+  }, { delay: async (ms) => delays.push(ms) });
+
+  assert.equal(result, 'deployed');
+  assert.equal(attempts, 3);
+  assert.deepEqual(delays, [2000, 4000]);
+});
+
+test('production Edge Function deployment stops after the configured retry limit', async () => {
+  let attempts = 0;
+  await assert.rejects(() => retryTransientOperation(async () => {
+    attempts += 1;
+    throw new Error('simulated persistent deploy error');
+  }, { delay: async () => {} }), /simulated persistent deploy error/);
+  assert.equal(attempts, EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS);
 });
