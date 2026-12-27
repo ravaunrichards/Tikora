@@ -66,7 +66,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
     if (!supabase || !session) return;
-    void supabase.rpc('tikora_admin_portal_is_owner').then(({ data, error }) => setIsOwner(!error && data === true));
+    void db.rpc('tikora_admin_portal_is_owner').then(({ data, error }) => setIsOwner(!error && data === true));
   }, [session?.user.id]);
 
 
@@ -111,7 +111,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       return;
     }
     setFundingBusy(true); setError(''); setMessage('');
-    const { data, error: createError } = await supabase.functions.invoke('paypal-money-in-create', {
+    const { data, error: createError } = await db.functions.invoke('paypal-money-in-create', {
       body: { amount: numericAmount, currency, requestId: crypto.randomUUID(), environment: 'live' },
     });
     if (createError || typeof data?.approvalUrl !== 'string') {
@@ -132,7 +132,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       return;
     }
     setPayoutBusy(true); setError(''); setMessage('');
-    const { data, error: payoutError } = await supabase.functions.invoke('paypal-payout', {
+    const { data, error: payoutError } = await db.functions.invoke('paypal-payout', {
       body: { recipientEmail: payoutEmail, amount: numericAmount, currency, requestId: crypto.randomUUID(), authorizationId: payoutAuthorizationId, paymentEnvironment: 'live' },
     });
     if (payoutError || !data?.transferId) setError(data?.error || payoutError?.message || 'Payout request could not be submitted.');
@@ -154,7 +154,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       return;
     }
     setApprovalBusy(true); setError(''); setMessage('');
-    const { data, error: approvalError } = await supabase.functions.invoke('admin-authorize-payout', {
+    const { data, error: approvalError } = await db.functions.invoke('admin-authorize-payout', {
       body: {
         userId: approvalUserId, recipientEmail: approvalEmail, amount: numericAmount, currency,
         reason: approvalReason, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
@@ -175,16 +175,16 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
     const numericAmount = Number(amount);
     if (!/^[a-zA-Z0-9._]{2,30}$/.test(recipientId.replace(/^@/,'')) ||
         !Number.isFinite(numericAmount) || numericAmount <= 0 || Math.round(numericAmount * 100) / 100 !== numericAmount) {
-      setError('Enter a valid recipient TIKORA account ID and amount.');
+      setError('Enter a valid recipient TIKORA username and amount.');
       setSending(false); return;
     }
-    const { data: recipient, error: recipientError } = await supabase.from('profiles')
+    const { data: recipient, error: recipientError } = await db.from('profiles')
       .select('id').eq('username', recipientId.replace(/^@/, '')).maybeSingle();
     if (recipientError || !recipient?.id || recipient.id === session.user.id) {
       setError('That TIKORA username could not be found. Check the spelling and try again.');
       setSending(false); return;
     }
-    const { data, error: transferError } = await supabase.rpc('money_movement_send_internal', {
+    const { data, error: transferError } = await db.rpc('money_movement_send_internal', {
       p_recipient_user_id: recipient.id,
       p_amount: numericAmount,
       p_currency_code: currency,
