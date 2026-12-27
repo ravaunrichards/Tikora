@@ -399,8 +399,8 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
           </div>
         ) : <div className="payharbor-account-grid">
           {accounts.map((account) => <article className="payharbor-account-card" key={account.id}>
-            <span className="money-movement-eyebrow">{account.account_type.replace(/_/g, ' ')}</span>
-            <strong>{money(account.balance ?? 0, account.currency_code)}</strong>
+            <span className="money-movement-eyebrow">{String(account.account_type || 'cash').replace(/_/g, ' ')}</span>
+            <strong>{account.balance === null ? '—' : money(account.balance, account.currency_code)}</strong>
             <span>{account.currency_code} · {account.account_status.replace(/_/g, ' ')}</span>
             <small>Opened {shortDate(account.created_at)}</small>
             <small>Account reference · {account.id.slice(0, 8).toUpperCase()}</small>
