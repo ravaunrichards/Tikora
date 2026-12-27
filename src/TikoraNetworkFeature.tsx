@@ -4,8 +4,8 @@ import './tikora-network.css'
 
 type NetworkPage = 'overview' | 'internet' | 'ethernet' | 'wireless' | 'devices' | 'security' | 'routing' | 'performance' | 'lab' | 'gateway' | 'settings'
 type Props = { session: Session | null; onClose: () => void }
-const STANDALONE_ORIGIN = 'https://ravaunrichards.github.io'
-const STANDALONE_URL = STANDALONE_ORIGIN + '/Tikora_Network/'
+const STANDALONE_ORIGIN = 'https://tikora-network.onrender.com'
+const STANDALONE_URL = STANDALONE_ORIGIN + '/'
 const navigation: { id: NetworkPage; label: string; icon: string; group: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◈', group: 'Workspace' },
   { id: 'internet', label: 'Internet & WAN', icon: '⌁', group: 'Workspace' },
