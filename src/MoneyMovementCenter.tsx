@@ -231,6 +231,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
           </form>
           <div className="money-movement-divider"><span>or send cash to a member</span></div>
           <form onSubmit={requestPayout} className="money-movement-funding-form">
+            <p>PayPal payouts are deducted from your settled cash balance and held until PayPal confirms success. Failed payouts release the hold back to your available balance. Tikora coins are never used.</p>
             <label htmlFor="money-payout-email">PayPal payout recipient email</label>
             <input id="money-payout-email" type="email" value={payoutEmail} onChange={(event) => setPayoutEmail(event.target.value)} placeholder="recipient@example.com" />
             <label htmlFor="money-payout-amount">Payout amount ({currency})</label>
