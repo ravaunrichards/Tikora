@@ -149,6 +149,16 @@ The active implementation branch is `feat/tikora-phone-device-experience-foundat
 - **Validation:** `scripts/check-group-calls.mjs` is wired into CI and checks authorization, RLS, capacity, state transitions, media token rules, screen sharing and call controls.
 - **Not yet a production claim:** the new group-call migration and edge-function change remain on the feature branch until full CI, Android build and the disposable database migration test pass. Hosted Supabase/production Edge Functions have not been updated.
 
-## 11. Current non-claims
+## 11. Calendar implementation progress — 26 December 2026
+
+- **Calendar data model:** migration `208_Tikora_Calendar_And_Shared_Calendars.sql` adds owner-private calendars, calendar membership, events, timezone names, all-day events, recurrence settings and reminder preferences.
+- **Privacy and sharing:** new calendars and events default to private. Owners can invite viewers or editors; invitees must accept before seeing shared events. Private events remain hidden from other members. Owners can remove members through a protected RPC.
+- **Event controls:** create/edit/delete, title, description, location, categories, all-day flag, calendar timezone, repeat frequency/interval/end date and reminder preference.
+- **Views and navigation:** Month, Week, Day and Agenda views; event search; calendar filtering; optional shared-calendar invitations; ICS export. The screen is available from More and Personal Tools.
+- **Time zones and recurrence:** event wall-time inputs are converted using the selected calendar timezone. Recurring events are expanded into the visible date range for display.
+- **Reminder boundary:** reminder lead times are persisted with events. Background push delivery, native scheduled notifications and Google/Android calendar synchronization are not claimed complete.
+- **Validation:** `scripts/check-calendar-center.mjs` is wired into CI for calendar privacy, sharing, timezone, recurrence, export, and migration-manifest checks. The latest full CI run is pending.
+
+## 12. Current non-claims
 
 This architecture document does **not** mean that SIM dialing inside Tikora, carrier Wi-Fi Calling, default-dialer takeover, full system sound sliders, hotspot repeater mode, call recording, voicemail, device-wide lock-screen customization, contacts sync, calendar sync, backup/restore or cross-store silent self-updates are implemented. Each item requires the relevant provider, Android role/permission, policy review and release tests described above.

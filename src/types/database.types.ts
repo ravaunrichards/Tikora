@@ -3089,7 +3089,9 @@ export type Database = {
           caller_id: string
           created_at: string
           ended_at: string | null
+          ended_by: string | null
           id: string
+          response_message: string | null
           room_name: string
           status: string
         }
@@ -3101,7 +3103,9 @@ export type Database = {
           caller_id: string
           created_at?: string
           ended_at?: string | null
+          ended_by?: string | null
           id?: string
+          response_message?: string | null
           room_name?: string
           status?: string
         }
@@ -3112,7 +3116,9 @@ export type Database = {
           caller_id?: string
           created_at?: string
           ended_at?: string | null
+          ended_by?: string | null
           id?: string
+          response_message?: string | null
           room_name?: string
           status?: string
         }
@@ -3130,6 +3136,601 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calls_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_modes: {
+        Row: {
+          activation_source: string
+          color: string
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          is_active: boolean
+          is_custom: boolean
+          mode_key: string
+          name: string
+          owner_id: string
+          settings: Json
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          activation_source?: string
+          color?: string
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_custom?: boolean
+          mode_key: string
+          name: string
+          owner_id: string
+          settings?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          activation_source?: string
+          color?: string
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_custom?: boolean
+          mode_key?: string
+          name?: string
+          owner_id?: string
+          settings?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_modes_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_mode_routines: {
+        Row: {
+          created_at: string
+          days_of_week: number[]
+          end_time: string
+          id: string
+          is_enabled: boolean
+          mode_id: string
+          name: string
+          owner_id: string
+          priority: number
+          start_time: string
+          timezone_name: string
+          trigger_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          days_of_week?: number[]
+          end_time?: string
+          id?: string
+          is_enabled?: boolean
+          mode_id: string
+          name: string
+          owner_id: string
+          priority?: number
+          start_time?: string
+          timezone_name?: string
+          trigger_type?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          days_of_week?: number[]
+          end_time?: string
+          id?: string
+          is_enabled?: boolean
+          mode_id?: string
+          name?: string
+          owner_id?: string
+          priority?: number
+          start_time?: string
+          timezone_name?: string
+          trigger_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_mode_routines_mode_fk"
+            columns: ["owner_id", "mode_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_modes"
+            referencedColumns: ["owner_id", "id"]
+          },
+          {
+            foreignKeyName: "tikora_mode_routines_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_calendars: {
+        Row: {
+          color: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+          owner_id: string
+          sharing_mode: string
+          timezone_name: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          owner_id: string
+          sharing_mode?: string
+          timezone_name?: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          sharing_mode?: string
+          timezone_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_calendars_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_calendar_members: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          id: string
+          invited_by: string | null
+          member_role: string
+          responded_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          member_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          member_role?: string
+          responded_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_calendar_members_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calendar_members_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calendar_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_calendar_events: {
+        Row: {
+          calendar_id: string
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string
+          id: string
+          is_all_day: boolean
+          location: string
+          recurrence_frequency: string | null
+          recurrence_interval: number
+          recurrence_until: string | null
+          reminder_minutes: number[]
+          starts_at: string
+          timezone_name: string
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          calendar_id: string
+          category?: string
+          created_at?: string
+          created_by: string
+          description?: string
+          ends_at: string
+          id?: string
+          is_all_day?: boolean
+          location?: string
+          recurrence_frequency?: string | null
+          recurrence_interval?: number
+          recurrence_until?: string | null
+          reminder_minutes?: number[]
+          starts_at: string
+          timezone_name?: string
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          calendar_id?: string
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          is_all_day?: boolean
+          location?: string
+          recurrence_frequency?: string | null
+          recurrence_interval?: number
+          recurrence_until?: string | null
+          reminder_minutes?: number[]
+          starts_at?: string
+          timezone_name?: string
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_calendar_events_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_calendar_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_group_calls: {
+        Row: {
+          call_type: string
+          created_at: string
+          ended_at: string | null
+          ended_by: string | null
+          host_id: string
+          id: string
+          max_participants: number
+          room_name: string
+          started_at: string | null
+          status: string
+          title: string | null
+        }
+        Insert: {
+          call_type: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id: string
+          id?: string
+          max_participants?: number
+          room_name?: string
+          started_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Update: {
+          call_type?: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id?: string
+          id?: string
+          max_participants?: number
+          room_name?: string
+          started_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_group_calls_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_calls_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_group_call_participants: {
+        Row: {
+          call_id: string
+          created_at: string
+          id: string
+          invited_by: string | null
+          joined_at: string | null
+          left_at: string | null
+          participant_role: string
+          responded_at: string | null
+          response_message: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          call_id: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          left_at?: string | null
+          participant_role?: string
+          responded_at?: string | null
+          response_message?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          call_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          left_at?: string | null
+          participant_role?: string
+          responded_at?: string | null
+          response_message?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_group_call_participants_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_group_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_call_participants_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tikora_group_call_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contacts: {
+        Row: {
+          additional_emails: Json
+          additional_phones: Json
+          addresses: Json
+          avatar_url: string | null
+          company: string | null
+          created_at: string
+          custom_fields: Json
+          deleted_at: string | null
+          display_name: string
+          email: string | null
+          field_visibility: Json
+          id: string
+          important_dates: Json
+          is_favorite: boolean
+          job_title: string | null
+          last_synced_at: string | null
+          normalized_email: string | null
+          normalized_phone: string | null
+          notes: string
+          owner_id: string
+          phone_number: string | null
+          preferred_sim: string
+          relationship: string | null
+          source: string
+          source_contact_id: string | null
+          source_device_id: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          additional_emails?: Json
+          additional_phones?: Json
+          addresses?: Json
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          custom_fields?: Json
+          deleted_at?: string | null
+          display_name: string
+          email?: string | null
+          field_visibility?: Json
+          id?: string
+          important_dates?: Json
+          is_favorite?: boolean
+          job_title?: string | null
+          last_synced_at?: string | null
+          notes?: string
+          owner_id: string
+          phone_number?: string | null
+          preferred_sim?: string
+          relationship?: string | null
+          source?: string
+          source_contact_id?: string | null
+          source_device_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          additional_emails?: Json
+          additional_phones?: Json
+          addresses?: Json
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          custom_fields?: Json
+          deleted_at?: string | null
+          display_name?: string
+          email?: string | null
+          field_visibility?: Json
+          id?: string
+          important_dates?: Json
+          is_favorite?: boolean
+          job_title?: string | null
+          last_synced_at?: string | null
+          notes?: string
+          owner_id?: string
+          phone_number?: string | null
+          preferred_sim?: string
+          relationship?: string | null
+          source?: string
+          source_contact_id?: string | null
+          source_device_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contacts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contact_groups: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contact_groups_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tikora_contact_group_members: {
+        Row: {
+          contact_id: string
+          created_at: string
+          group_id: string
+          owner_id: string
+        }
+        Insert: {
+          contact_id: string
+          created_at?: string
+          group_id: string
+          owner_id: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          group_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tikora_contact_group_members_contact_fk"
+            columns: ["owner_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_contacts"
+            referencedColumns: ["owner_id", "id"]
+          },
+          {
+            foreignKeyName: "tikora_contact_group_members_group_fk"
+            columns: ["owner_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "tikora_contact_groups"
+            referencedColumns: ["owner_id", "id"]
           },
         ]
       }
@@ -4733,6 +5334,14 @@ export type Database = {
         Args: { p_action: string; p_call_id: string }
         Returns: string
       }
+      respond_tikora_call_with_message: {
+        Args: { p_action: string; p_call_id: string; p_decline_message?: string | null }
+        Returns: string
+      }
+      expire_tikora_call: {
+        Args: { p_call_id: string }
+        Returns: boolean
+      }
       respond_to_tikora_cohost_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string }
         Returns: Json
@@ -4882,6 +5491,38 @@ export type Database = {
           p_regional_rankings_opt_in?: boolean
         }
         Returns: Json
+      }
+      set_tikora_active_mode: {
+        Args: { p_activation_source?: string; p_mode_id?: string | null }
+        Returns: boolean
+      }
+      invite_tikora_calendar_member: {
+        Args: { p_calendar_id: string; p_member_role?: string; p_user_id: string }
+        Returns: string
+      }
+      remove_tikora_calendar_member: {
+        Args: { p_calendar_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      respond_tikora_calendar_invitation: {
+        Args: { p_action: string; p_calendar_id: string }
+        Returns: string
+      }
+      start_tikora_group_call: {
+        Args: { p_call_type?: string; p_invited_user_ids: string[]; p_title?: string | null }
+        Returns: string
+      }
+      invite_tikora_group_call_participants: {
+        Args: { p_call_id: string; p_invited_user_ids: string[] }
+        Returns: number
+      }
+      respond_tikora_group_call: {
+        Args: { p_action: string; p_call_id: string; p_decline_message?: string | null }
+        Returns: string
+      }
+      end_tikora_group_call: {
+        Args: { p_call_id: string }
+        Returns: boolean
       }
       start_tikora_call: {
         Args: { p_call_type?: string; p_callee_id: string }

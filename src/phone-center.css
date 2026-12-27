@@ -1,0 +1,48 @@
+.phone-center{width:min(100%,1120px);margin-inline:auto}
+.phone-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.phone-heading h1{margin:5px 0 6px;font-size:clamp(25px,4vw,34px);letter-spacing:-.04em}
+.phone-heading p{margin:0;color:var(--muted,#8b90a6);font-size:12px;line-height:1.5}
+.phone-center-grid{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.phone-dialer,.phone-contacts{display:grid;gap:13px;padding:17px}
+.phone-dialer-heading,.phone-contacts-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phone-dialer-heading h2,.phone-contacts-heading h2{margin:4px 0 0;font-size:18px}
+.phone-route-tag{padding:6px 9px;border:1px solid rgba(61,173,138,.22);border-radius:99px;background:rgba(61,173,138,.08);color:#45ba92;font-size:10px;font-weight:800}
+.phone-number-entry{display:flex;align-items:center;gap:8px;min-height:53px;padding:0 14px;border:1px solid var(--line,rgba(190,203,255,.15));border-radius:13px;background:var(--surface-soft,rgba(255,255,255,.04))}
+.phone-number-entry input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#f4f4fa);font-size:21px;text-align:center;letter-spacing:.03em}
+.phone-number-entry input::placeholder{color:var(--muted,#7c849b);font-size:13px}
+.phone-number-entry button{border:0;background:transparent;color:var(--muted,#b3b8ca);font-size:22px;cursor:pointer}
+.phone-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.phone-keypad button{display:grid;place-content:center;gap:2px;min-height:59px;border:1px solid var(--line,rgba(190,203,255,.13));border-radius:14px;background:linear-gradient(145deg,var(--surface-soft,rgba(255,255,255,.06)),rgba(128,105,190,.035));color:var(--text,#f3f4fa);cursor:pointer;transition:transform .14s ease,border-color .14s ease}
+.phone-keypad button:active{transform:scale(.97)}
+.phone-keypad button strong{font-size:20px;font-weight:650;line-height:1}
+.phone-keypad button small{min-height:10px;color:var(--muted,#929ab2);font-size:8px;letter-spacing:.13em}
+.phone-dialer-actions{display:flex;justify-content:space-between;gap:9px}
+.phone-sim-call{display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none}
+.phone-sim-call.disabled{opacity:.45;pointer-events:none}
+.phone-dialer-note{margin:0;color:var(--muted,#929ab2);font-size:10px;line-height:1.5}
+.phone-error{margin:0;color:#ef8998;font-size:11px}
+.phone-contact-search{display:flex;align-items:center;gap:8px;min-height:39px;padding:0 10px;border:1px solid var(--line,rgba(190,203,255,.13));border-radius:10px;background:var(--surface-soft,rgba(255,255,255,.04));color:var(--muted,#9199b0)}
+.phone-contact-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#f3f4fa);font:inherit;font-size:11px}
+.phone-contact-list{display:grid;gap:0;max-height:440px;overflow:auto;overscroll-behavior:contain}
+.phone-contact-row{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line,rgba(190,203,255,.09))}
+.phone-contact-row:last-child{border-bottom:0}
+.phone-contact-avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(140deg,#7c5dd6,#239e9a);color:white;font-size:13px;font-weight:800}
+.phone-contact-row>div{display:grid;gap:3px;min-width:0}
+.phone-contact-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text,#f3f4fa);font-size:12px}
+.phone-contact-row small{color:var(--muted,#929ab2);font-size:10px}
+.phone-contact-row>a{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(61,173,138,.22);border-radius:50%;background:rgba(61,173,138,.08);color:#52c49c;text-decoration:none}
+.phone-empty,.phone-empty-state{padding:28px 12px;text-align:center;color:var(--muted,#929ab2);font-size:11px}
+.phone-empty-state{display:grid;justify-items:center;gap:8px}
+.phone-empty-state strong{color:var(--text,#f4f4fa);font-size:13px}
+.phone-empty-state span{font-size:10px}
+.phone-route-explainer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:15px}
+.phone-route-card{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.phone-route-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid var(--line,rgba(190,203,255,.14));border-radius:11px;background:rgba(140,110,255,.08)}
+.phone-route-card strong{color:var(--text,#f2f3fa);font-size:11px}
+.phone-route-card p{margin:4px 0 0;color:var(--muted,#929ab2);font-size:10px;line-height:1.45}
+.phone-signin{display:grid;justify-items:center;gap:8px;padding:35px;text-align:center}
+.phone-signin h2{margin:0;font-size:18px}
+.phone-signin p{margin:0;color:var(--muted,#929ab2);font-size:12px}
+@media(max-width:760px){.phone-center-grid{grid-template-columns:minmax(0,1fr)}.phone-dialer,.phone-contacts{padding:13px}.phone-keypad{max-width:420px;margin-inline:auto;width:100%}.phone-keypad button{min-height:55px}.phone-route-explainer{grid-template-columns:1fr;gap:14px}}
+@media(max-width:440px){.phone-heading{align-items:flex-start}.phone-heading .button{min-height:36px;padding:7px 9px;font-size:10px}.phone-route-explainer{padding:12px}}
+@media(prefers-reduced-motion:reduce){.phone-center *{transition:none!important;animation:none!important}}
