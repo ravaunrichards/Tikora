@@ -81,14 +81,13 @@ set pairing_id = public.tikora_network_create_pairing_session(
 
 select ok((select pairing_id is not null from pg_temp.network_pairing_test_context),
   'Workspace owner can create a short-lived one-time pairing session');
-select is((select count(*)::integer from public.tikora_network_pairing_sessions
-  where code_hash=repeat('a',64) and public_key is null),
-  1,
-  'Only a one-way code hash is stored before gateway proof');
-select ok(
-  (select expires_at <= created_at + interval '10 minutes'
-   from public.tikora_network_pairing_sessions limit 1),
-  'Pairing sessions are time limited');
+select throws_ok(
+  $select count(*) from public.tikora_network_pairing_sessions
+    where code_hash=repeat('a',64) and public_key is null$,
+  '42501',
+  'permission denied for table tikora_network_pairing_sessions',
+  'Authenticated clients cannot inspect pairing challenges or stored credential hashes'
+);
 
 set local request.jwt.claim.sub = '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002';
 select throws_ok(
@@ -103,6 +102,14 @@ select throws_ok(
 
 reset role;
 set local role service_role;
+select is((select count(*)::integer from public.tikora_network_pairing_sessions
+  where code_hash=repeat('a',64) and public_key is null),
+  1,
+  'Only a one-way code hash is stored before gateway proof');
+select ok(
+  (select expires_at <= created_at + interval '10 minutes'
+   from public.tikora_network_pairing_sessions limit 1),
+  'Pairing sessions are time limited');
 with claimed as (
   select * from public.tikora_network_claim_pairing_session(
     repeat('a',64),
