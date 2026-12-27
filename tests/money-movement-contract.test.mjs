@@ -63,3 +63,13 @@ test('TIKORA navigation exposes the full-page Money and Transfers feature', asyn
   assert.match(page, /money_movement_send_internal/);
   assert.match(page, /paypal-payout/);
 });
+
+test('PayPal payout reserves user cash and only settles or releases it through ledger finalization', async () => {
+  const sql = await read('supabase/migrations/218_Payout_Ledger_Reservation_And_Settlement.sql');
+  assert.match(sql, /money_movement_reserve_payout/);
+  assert.match(sql, /Insufficient settled cash balance for payout/);
+  assert.match(sql, /payout_hold/);
+  assert.match(sql, /money_movement_finalize_payout/);
+  assert.match(sql, /PayPal payout settled/);
+  assert.match(sql, /PayPal payout reservation released/);
+});
