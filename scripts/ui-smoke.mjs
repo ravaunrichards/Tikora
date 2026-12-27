@@ -93,12 +93,36 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
-  const mobileNav = page.locator('nav.mobile-nav')
-  await mobileNav.waitFor({ state: 'visible' })
+  const mobileSidebar = page.locator('.app-frame:not(.tikora-feature-fullscreen) > .sidebar')
+  await mobileSidebar.waitFor({ state: 'visible' })
+  const mobileSidebarLayout = await mobileSidebar.evaluate((element) => {
+    const style = getComputedStyle(element)
+    const item = element.querySelector('.nav-item')
+    const itemStyle = item ? getComputedStyle(item) : null
+    const label = item?.querySelector('span:not(.nav-icon)')
+    const labelStyle = label ? getComputedStyle(label) : null
+    return {
+      position: style.position,
+      left: Math.round(element.getBoundingClientRect().left),
+      navColumns: getComputedStyle(element.querySelector('.sidebar-nav')).gridTemplateColumns,
+      itemDirection: itemStyle?.flexDirection,
+      itemWritingMode: itemStyle?.writingMode,
+      labelWritingMode: labelStyle?.writingMode,
+      labelWhiteSpace: labelStyle?.whiteSpace,
+    }
+  })
+  assert.equal(mobileSidebarLayout.position, 'fixed', 'Mobile navigation must remain fixed on the left.')
+  assert.equal(mobileSidebarLayout.left, 0, 'Mobile sidebar must start at the left edge.')
+  assert.equal(mobileSidebarLayout.itemDirection, 'row', 'Mobile navigation icon and label must remain side by side.')
+  assert.equal(mobileSidebarLayout.itemWritingMode, 'horizontal-tb', 'Mobile navigation labels must read left-to-right.')
+  assert.equal(mobileSidebarLayout.labelWritingMode, 'horizontal-tb', 'Mobile navigation label text must not be vertical.')
+  assert.equal(mobileSidebarLayout.labelWhiteSpace, 'nowrap', 'Mobile navigation labels must not wrap letter by letter.')
+  await page.locator('nav.mobile-nav').waitFor({ state: 'hidden' })
   for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'More']) {
-    const item = mobileNav.locator('button').filter({ hasText: label }).first()
+    const item = mobileSidebar.locator('.sidebar-nav .nav-item').filter({ hasText: label }).first()
+    await item.waitFor({ state: 'visible' })
     await item.click()
-    assert.ok((await item.getAttribute('class'))?.includes('active'), `Mobile navigation did not activate "${label}".`)
+    assert.ok((await item.getAttribute('class'))?.includes('active'), `Mobile left-sidebar navigation did not activate "${label}".`)
   }
 
   for (const theme of ['dark', 'light', 'amoled']) {
