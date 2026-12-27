@@ -7,6 +7,7 @@ const projectRef = (() => { try { return new URL(url || '').hostname.split('.')[
 const registryKey = 'tikora:managed-accounts:v1'
 const activeAccountKey = 'tikora:active-account:v1'
 const accountStorageKey = (userId: string) => `sb-${projectRef}-auth-account-${userId}`
+const legacyStorageKey = `sb-${projectRef}-auth-token`
 const authListeners = new Set<(event: any, session: Session | null) => void>()
 
 export type ManagedTikoraAccount = {
@@ -17,6 +18,9 @@ type StoredAccount = Omit<ManagedTikoraAccount, 'signedIn' | 'active'>
 type Client = SupabaseClient<Database>
 
 function storage(): Storage | null { try { return typeof window === 'undefined' ? null : window.localStorage } catch { return null } }
+function clearLocalAuthStorage(storageKey: string) {
+  try { storage()?.removeItem(storageKey) } catch { /* Storage may be unavailable. */ }
+}
 function readRegistry(): StoredAccount[] {
   try { const raw = storage()?.getItem(registryKey); const value = raw ? JSON.parse(raw) : []; return Array.isArray(value) ? value.filter((item) => item && typeof item.userId === 'string') : [] } catch { return [] }
 }
@@ -46,7 +50,11 @@ function saveAccount(session: Session) {
   writeRegistry([next, ...accounts.filter((item) => item.userId !== next.userId)])
 }
 
-const legacyClient: Client | null = url && publicKey ? createClient<Database>(url, publicKey) : null
+// The legacy client only handles old-session migration and password-recovery callbacks.
+// It must not refresh a token after that same session has moved to an account-scoped client.
+const legacyClient: Client | null = url && publicKey
+  ? createClient<Database>(url, publicKey, { auth: { autoRefreshToken: false } })
+  : null
 let passwordRecoveryUserId: string | null = null
 export function hasPendingTikoraPasswordRecovery(): boolean {
   return Boolean(passwordRecoveryUserId)
@@ -106,7 +114,8 @@ async function initializeAccounts() {
       activeClient = scoped
       activeUserId = session.user.id
       writeActiveId(activeUserId)
-      await legacyClient.auth.signOut({ scope: 'local' })
+      await legacyClient.auth.stopAutoRefresh()
+      clearLocalAuthStorage(legacyStorageKey)
       publishAuth('INITIAL_SESSION', migrated.data.session)
       return
     }
@@ -244,11 +253,10 @@ export async function completeTikoraPasswordRecovery(password: string): Promise<
   await activateClient(userId, 'SIGNED_IN')
 
   if (legacyResult.data.session?.user.id === userId) {
-    const cleanup = await legacyClient.auth.signOut({ scope: 'local' })
-    if (cleanup.error) {
-      // The active account-scoped session is already established; leave a
-      // leftover local callback slot for normal auth initialization to clean.
-    }
+    // This refresh token now belongs to the account-scoped client. Clear only
+    // the legacy local copy; calling signOut here would revoke the live session.
+    await legacyClient.auth.stopAutoRefresh()
+    clearLocalAuthStorage(legacyStorageKey)
   }
   passwordRecoveryUserId = null
 }
@@ -267,8 +275,9 @@ export async function signInToTikoraAccount(email: string, password: string): Pr
     if (!result.data.session) throw new Error('Tikora did not return an authenticated session for this account.')
     return await acceptSession(result.data.session)
   } finally {
-    await pending.client.auth.signOut({ scope: 'local' }).catch(() => undefined)
-    try { storage()?.removeItem(pending.storageKey) } catch { /* Ignore unavailable storage. */ }
+    // The same refresh token is now installed in the persistent account client.
+    // Remove only this temporary storage copy; never revoke the transferred token.
+    clearLocalAuthStorage(pending.storageKey)
   }
 }
 export async function signUpTikoraAccount(input: { email: string; password: string; displayName: string; username: string }): Promise<Session | null> {
@@ -282,8 +291,9 @@ export async function signUpTikoraAccount(input: { email: string; password: stri
     if (result.error) throw result.error
     return result.data.session ? await acceptSession(result.data.session) : null
   } finally {
-    await pending.client.auth.signOut({ scope: 'local' }).catch(() => undefined)
-    try { storage()?.removeItem(pending.storageKey) } catch { /* Ignore unavailable storage. */ }
+    // The same refresh token is now installed in the persistent account client.
+    // Remove only this temporary storage copy; never revoke the transferred token.
+    clearLocalAuthStorage(pending.storageKey)
   }
 }
 export async function activateTikoraAccount(userId: string): Promise<Session> {
