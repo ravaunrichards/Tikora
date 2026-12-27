@@ -125,6 +125,7 @@ export default function WalletTopUp({
   const [isTikoraAdmin, setIsTikoraAdmin] = useState(false);
   const [sandboxCoinBalance, setSandboxCoinBalance] = useState(0);
   const [paymentEnvironment, setPaymentEnvironment] = useState<'live' | 'sandbox'>('live');
+  const [cardCheckoutBusy, setCardCheckoutBusy] = useState(false);
   const effectivePaymentEnvironment = isTikoraAdmin ? paymentEnvironment : 'live';
   const [topUpSettings, setTopUpSettings] = useState<WalletTopUpSettings | null>(null);
   const [purchaseMode, setPurchaseMode] = useState<'package' | 'custom'>('package');
@@ -383,6 +384,92 @@ export default function WalletTopUp({
     return () => { cancelled = true; };
   }, [session?.user.id]);
 
+  // WiPay returns the customer to this page with signed transaction details.
+  // The server verifies the response hash before any wallet credit is issued.
+  useEffect(() => {
+    if (!session || !supabase || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('wipay') !== 'return') return;
+    const body = {
+      status: url.searchParams.get('status') ?? '',
+      transaction_id: url.searchParams.get('transaction_id') ?? '',
+      order_id: url.searchParams.get('order_id') ?? '',
+      total: url.searchParams.get('total') ?? '',
+      hash: url.searchParams.get('hash') ?? '',
+      currency: url.searchParams.get('currency') ?? '',
+      data: url.searchParams.get('data') ?? '',
+    };
+    url.searchParams.delete('wipay');
+    for (const key of ['status','transaction_id','order_id','total','hash','currency','data']) url.searchParams.delete(key);
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    setCheckoutBusy(true);
+    setCheckoutMessage('Verifying your secure card payment with WiPay…');
+    setCheckoutError(false);
+    let cancelled = false;
+    void supabase.functions.invoke('wipay-verify-return', { body }).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error || !data?.success) {
+        setCheckoutMessage(data?.error ?? error?.message ?? 'Card payment could not be verified. Do not pay again; contact Tikora support.');
+        setCheckoutError(true);
+      } else if (data.paymentEnvironment === 'sandbox') {
+        setSandboxCoinBalance(Number(data.coins ?? 0));
+        setCheckoutMessage('Sandbox card payment verified. Your LIVE wallet was not changed.');
+        setCheckoutError(false);
+      } else {
+        onBalanceUpdated(Number(data.coins));
+        setCheckoutMessage(data.alreadyCredited ? 'This card payment was already added to your wallet.' : 'Card payment confirmed. Your Tikora coins are now available.');
+        setCheckoutError(false);
+      }
+      setCheckoutBusy(false);
+      setHistoryRefreshKey((current) => current + 1);
+      onPaymentReturn();
+    }).catch(() => {
+      if (cancelled) return;
+      setCheckoutMessage('Card payment could not be verified. Do not pay again; contact Tikora support.');
+      setCheckoutError(true);
+      setCheckoutBusy(false);
+    });
+    return () => { cancelled = true; };
+  }, [session?.user.id]);
+
+  async function startCardCheckout() {
+    if (nativeStoreBillingRequired || !session || !supabase || (purchaseMode === 'package' && !selectedPackage) || (purchaseMode === 'custom' && !customPurchaseValid) || !walletSynced || checkoutBusy || cardCheckoutBusy) return;
+    const checkoutWindow = isMini ? window.open('about:blank', '_blank') : null;
+    if (isMini && !checkoutWindow) {
+      setCheckoutMessage('Allow pop-ups for Tikora to complete secure card checkout without closing your LIVE.');
+      setCheckoutError(true);
+      return;
+    }
+    setCardCheckoutBusy(true);
+    setCheckoutMessage('Preparing secure credit/debit card checkout…');
+    setCheckoutError(false);
+    try {
+      const { data, error } = await supabase.functions.invoke('wipay-create-order', {
+        body: {
+          ...(purchaseMode === 'custom' ? { customCoins: customCoinQuantity } : { packageId: selectedPackage!.id }),
+          paymentEnvironment: effectivePaymentEnvironment,
+          requestId: crypto.randomUUID(),
+        },
+      });
+      if (error || !data?.approvalUrl) throw new Error(data?.error ?? error?.message ?? 'Secure card checkout could not be started.');
+      const approvalUrl = new URL(data.approvalUrl);
+      if (approvalUrl.protocol !== 'https:' || !approvalUrl.hostname.endsWith('wipayfinancial.com')) {
+        throw new Error('The card provider returned an invalid hosted checkout link.');
+      }
+      if (isMini && checkoutWindow) {
+        checkoutWindow.location.assign(approvalUrl.toString());
+        setCheckoutMessage('Secure card checkout opened separately. Complete payment there, then return to LIVE.');
+        setCheckoutError(false);
+      } else window.location.assign(approvalUrl.toString());
+    } catch (error) {
+      try { checkoutWindow?.close(); } catch { /* Provider tab may already be navigating. */ }
+      setCheckoutMessage(error instanceof Error ? error.message : 'Secure card checkout could not be started.');
+      setCheckoutError(true);
+    } finally {
+      setCardCheckoutBusy(false);
+    }
+  }
+
   async function startCheckout() {
     if (nativeStoreBillingRequired || !session || !supabase || (purchaseMode === 'package' && !selectedPackage) || (purchaseMode === 'custom' && !customPurchaseValid) || !walletSynced || checkoutBusy) return;
     const checkoutWindow = isMini ? window.open('about:blank', '_blank') : null;
@@ -535,12 +622,20 @@ export default function WalletTopUp({
                   <div className="wallet-total"><span>Estimated total</span><strong>{customPurchaseValid ? formatMoney(customAmount, topUpSettings.currency_code) : '—'}</strong></div>
                   {!customPurchaseValid && <p className="wallet-demo-note">Enter a whole coin quantity within the allowed range. The final price is calculated securely by Tikora.</p>}
                 </div>}
-                {!nativeStoreBillingRequired && <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
-                  <div className="wallet-paypal-horizontal-copy"><strong>Pay with PayPal</strong><small>Continue to PayPal to sign in and approve your payment. Tikora will verify the payment when you return.</small></div>
-                  <button className="button button-primary wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
-                    {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
-                  </button>
-                </section>}
+                {!nativeStoreBillingRequired && <div className="wallet-payment-options" aria-label="Choose payment method">
+                  <section className="wallet-payment-method wallet-paypal-section" aria-label="Pay with PayPal">
+                    <div className="wallet-paypal-horizontal-copy"><strong>PayPal Wallet</strong><small>Sign in to PayPal and approve your payment. Tikora verifies the payment when you return.</small></div>
+                    <button className="button button-primary wallet-pay-button" type="button" onClick={() => void startCheckout()} disabled={!walletSynced || checkoutBusy || cardCheckoutBusy || !isSupabaseConfigured || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
+                      {checkoutBusy ? 'Please wait…' : 'Continue with PayPal'}
+                    </button>
+                  </section>
+                  <section className="wallet-payment-method wallet-card-section" aria-label="Pay with credit or debit card">
+                    <div className="wallet-paypal-horizontal-copy"><strong>Credit or Debit Card</strong><small>Visa and Mastercard via WiPay's secure hosted card form. Your card details are entered on WiPay, not stored by Tikora.</small></div>
+                    <button className="button button-secondary wallet-pay-button" type="button" onClick={() => void startCardCheckout()} disabled={!walletSynced || checkoutBusy || cardCheckoutBusy || (purchaseMode === 'package' ? !selectedPackage : !customPurchaseValid)}>
+                      {cardCheckoutBusy ? 'Please wait…' : 'Continue with Card'}
+                    </button>
+                  </section>
+                </div>}
 
               </>
             )}
