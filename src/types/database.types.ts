@@ -6041,6 +6041,10 @@ export type Database = {
         Args: { p_name: string }
         Returns: string
       }
+      tikora_network_revoke_gateway: {
+        Args: { p_gateway_id: string; p_reason?: string | null; p_workspace_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
