@@ -1360,6 +1360,12 @@
       "version": "20261227230010",
       "file": "222_Tikora_Admin_Financial_Management.sql",
       "gitBlobSha1": "bdfa7064847285796f31a692445964419862c113"
+    },
+    {
+      "sequence": 223,
+      "version": "20261227230011",
+      "file": "223_Tikora_Network_Workspace_And_Gateway_Foundation.sql",
+      "gitBlobSha1": "c4da5edf03d0c3afcaa1062902d718b0f8dea4b5"
     }
   ]
 }
