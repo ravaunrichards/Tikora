@@ -83,7 +83,7 @@ def fin(name, verts, faces, material):
     me=bpy.data.meshes.new(name); me.from_pydata(verts,[],faces); me.update()
     ob=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(ob); apply(ob,material)
     bevel=ob.modifiers.new("Soft sculpted edge","BEVEL"); bevel.width=.06; bevel.segments=3
-    ob.modifiers.new("Weighted normals","WEIGHTED_NORMAL"); return ob
+    return ob
 
 def setup(title, target=(0,0,0), distance=9):
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
