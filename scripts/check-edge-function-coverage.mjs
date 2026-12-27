@@ -49,6 +49,8 @@ const expectedJwt = {
   'paypal-public-config': true,
   'paypal-webhook': false,
   'paypal-webhook-sandbox': false,
+  'wipay-create-order': false,
+  'wipay-verify-return': false,
   'paypal-sandbox-wallet': true,
   'tikora-provider-health': false,
   'tikora-supabase-control': true,
