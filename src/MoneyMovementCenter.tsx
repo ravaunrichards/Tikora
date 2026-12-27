@@ -22,6 +22,7 @@ function money(value: number, currency: string) {
 }
 
 export default function MoneyMovementCenter({ session, onClose }: Props) {
+  const db = supabase as any;
   const [currency, setCurrency] = useState('JMD');
   const [balance, setBalance] = useState<number | null>(null);
   const [recipientId, setRecipientId] = useState('');
@@ -46,11 +47,11 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
-    if (!supabase || !session) { setLoading(false); return; }
+    if (!db || !session) { setLoading(false); return; }
     setLoading(true);
     const [balanceResult, historyResult] = await Promise.all([
-      supabase.rpc('money_movement_my_balance', { p_currency_code: currency }),
-      supabase.from('money_movement_transfers')
+      db.rpc('money_movement_my_balance', { p_currency_code: currency }),
+      db.from('money_movement_transfers')
         .select('id,sender_user_id,recipient_user_id,amount,currency_code,status,created_at,transfer_type')
         .or('sender_user_id.eq.' + session.user.id + ',recipient_user_id.eq.' + session.user.id)
         .order('created_at', { ascending: false }).limit(30),
@@ -76,7 +77,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
     const fundingIntentId = params.get('fundingIntentId');
     if (result === 'success' && fundingIntentId) {
       setMessage('Confirming your PayPal cash-in with the provider…');
-      void supabase.functions.invoke('paypal-money-in-capture', {
+      void db.functions.invoke('paypal-money-in-capture', {
         body: { fundingIntentId, environment: 'live' },
       }).then(async ({ data, error }) => {
         if (error || data?.status !== 'completed') {
