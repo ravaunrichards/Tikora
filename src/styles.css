@@ -4877,3 +4877,48 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     max-width: 100% !important;
   }
 }
+
+
+/* Viewed-profile social metrics must stay in one row. This scoped rule is
+   intentionally placed after the legacy global .public-profile-stats flex
+   declaration above, which otherwise overrides the component stylesheet. */
+.public-profile-page .public-profile-stats-wrap {
+  overflow: visible;
+}
+.public-profile-page .public-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(2px, 0.8vw, 8px);
+  width: 100%;
+  min-width: 0;
+}
+.public-profile-page .public-profile-stats > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  padding: 7px 1px;
+  text-align: center;
+}
+.public-profile-page .public-profile-stats strong {
+  max-width: 100%;
+  font-size: clamp(9px, 2.7vw, 16px);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.public-profile-page .public-profile-stats span {
+  max-width: 100%;
+  font-size: clamp(7px, 2.4vw, 10px);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .public-profile-page .public-profile-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+  }
+}
