@@ -42,6 +42,7 @@ create table if not exists public.money_movement_funding_intents (
   idempotency_key uuid not null,
   provider_order_ref text,
   provider_capture_ref text,
+  approval_url text,
   transfer_id uuid unique references public.money_movement_transfers(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
