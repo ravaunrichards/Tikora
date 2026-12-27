@@ -4576,261 +4576,113 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .wallet-signin-recharge>small{color:#7f8ba8;font-size:9px}
 
 
-/* Restore the primary desktop navigation to its horizontal layout.
-   Keep the existing navigation data, labels, destinations and item order intact.
-   Phones continue using the existing horizontal bottom navigation. */
-@media (min-width: 681px) {
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
-    position: sticky;
-    inset: 0 auto auto 0;
-    z-index: 30;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    height: 76px;
-    min-height: 76px;
-    padding: 8px 18px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border-right: 0;
-    border-bottom: 1px solid var(--panel-border);
-  }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup { flex: 0 0 auto; margin: 0 22px 0 0; }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup img { width: 104px; }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-label { display: none; }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
-    display: flex; flex: 1 0 auto; flex-direction: row; align-items: center;
-    gap: 4px; min-width: max-content; overflow: visible;
-  }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item {
-    flex: 0 0 auto; width: auto; min-height: 44px; padding: 8px 10px;
-    gap: 7px; white-space: nowrap;
-  }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item.active::before {
-    top: auto; right: 10px; bottom: -9px; left: 10px; width: auto;
-    height: 3px; border-radius: 4px 4px 0 0;
-  }
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account { display: none; }
-  .app-frame:not(.tikora-feature-fullscreen) > .app-main { margin-left: 0; min-width: 0; }
+
+/* Primary navigation: fixed left sidebar, stacked items, horizontal labels. */
+.app-frame:not(.tikora-feature-fullscreen) > .sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 248px;
+  height: 100vh;
+  min-height: 100vh;
+  padding: 28px 18px 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-right: 1px solid var(--panel-border);
+  border-bottom: 0;
 }
-
-
-/* Preserve the existing navigation layout and order.
-   Only keep each label in normal left-to-right text orientation. */
-.app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item,
-.mobile-nav .mobile-nav-item {
+.app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 0 0 auto;
+  gap: 6px;
+  min-width: 0;
+}
+.app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  gap: 12px;
+  white-space: nowrap;
   writing-mode: horizontal-tb;
   text-orientation: mixed;
 }
-.app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon),
-.mobile-nav .mobile-nav-item > small {
-  writing-mode: horizontal-tb;
-  text-orientation: mixed;
+.app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon) {
+  display: block;
   white-space: nowrap;
   word-break: normal;
   overflow-wrap: normal;
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
 }
-
-
-/* TIKORA navigation correction:
-   Keep the primary menu and its feature links vertically stacked.
-   Keep every label readable left-to-right; do not rotate or stack letters.
-   Retain the existing mobile bottom navigation and all navigation behavior. */
-@media (min-width: 681px) {
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    width: 248px;
-    height: 100vh;
-    min-height: 100vh;
-    padding: 28px 18px 18px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border-right: 1px solid var(--panel-border);
-    border-bottom: 0;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup {
-    flex: 0 0 auto;
-    margin: 0 0 48px 8px;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup img {
-    width: 116px;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-label {
-    display: block;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    flex: 0 0 auto;
-    gap: 6px;
-    min-width: 0;
-    overflow: visible;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item {
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    min-height: 48px;
-    padding: 13px 14px;
-    gap: 14px;
-    white-space: nowrap;
-    writing-mode: horizontal-tb;
-    text-orientation: mixed;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon) {
-    writing-mode: horizontal-tb;
-    text-orientation: mixed;
-    white-space: nowrap;
-    word-break: normal;
-    overflow-wrap: normal;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item.active::before {
-    top: 11px;
-    right: auto;
-    bottom: 11px;
-    left: -19px;
-    width: 3px;
-    height: auto;
-    border-radius: 0 4px 4px 0;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account {
-    display: flex;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
-    margin-left: 248px;
-    min-width: 0;
-  }
+.app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-icon {
+  flex: 0 0 22px;
 }
-
-
-/* Keep Tikora's original left-side navigation on phones too.
-   Navigation items remain stacked as rows; each label stays left-to-right. */
+.app-frame:not(.tikora-feature-fullscreen) > .app-main {
+  margin-left: 248px;
+  min-width: 0;
+}
 @media (max-width: 680px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .app-frame:not(.tikora-feature-fullscreen) {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    width: clamp(132px, 40vw, 160px);
+    width: 156px;
+    max-width: 156px;
     height: 100dvh;
-    min-height: 100vh;
-    padding: 22px 8px 14px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border-right: 1px solid var(--panel-border);
-    border-bottom: 0;
+    padding: 20px 8px 14px;
   }
-
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup {
-    flex: 0 0 auto;
-    margin: 0 0 28px 4px;
+    margin: 0 0 26px 4px;
   }
-
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .brand-lockup img {
-    width: min(104px, 100%);
+    width: 100px;
   }
-
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-label {
     display: block;
-    padding: 0 8px 10px;
+    padding: 0 7px 10px;
     font-size: 8px;
   }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-nav {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    flex: 0 0 auto;
-    gap: 5px;
-    min-width: 0;
-    overflow: visible;
-  }
-
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item {
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
     min-height: 42px;
-    padding: 9px 7px;
+    padding: 9px 6px;
     gap: 7px;
-    white-space: nowrap;
-    writing-mode: horizontal-tb;
-    text-orientation: mixed;
     font-size: 10px;
   }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-item > span:not(.nav-icon) {
-    display: block;
-    min-width: 0;
-    white-space: nowrap;
-    word-break: normal;
-    overflow-wrap: normal;
-    writing-mode: horizontal-tb;
-    text-orientation: mixed;
-  }
-
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .nav-icon {
     flex: 0 0 18px;
     width: 18px;
     height: 18px;
     font-size: 17px;
   }
-
   .app-frame:not(.tikora-feature-fullscreen) > .sidebar .sidebar-account {
     display: none;
   }
-
   .app-frame:not(.tikora-feature-fullscreen) > .app-main {
-    margin-left: clamp(132px, 40vw, 160px);
-    min-width: 0;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .app-main .topbar {
-    padding-inline: 9px;
-  }
-
-  .app-frame:not(.tikora-feature-fullscreen) > .app-main .main-content {
-    padding: 16px 9px 40px;
-  }
-
-  .mobile-nav {
-    display: none !important;
-  }
-}
-
-
-/* Constrain narrow-phone content to the space beside the fixed left navigation. */
-@media (max-width: 680px) {
-  html, body { max-width: 100%; overflow-x: hidden; }
-  .app-frame:not(.tikora-feature-fullscreen) { width: 100%; max-width: 100%; overflow-x: clip; }
-  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
-    width: calc(100% - clamp(132px, 40vw, 160px));
-    max-width: calc(100% - clamp(132px, 40vw, 160px));
+    width: calc(100% - 156px);
+    max-width: calc(100% - 156px);
+    margin-left: 156px;
     min-width: 0;
     overflow-x: clip;
   }
-  .app-frame:not(.tikora-feature-fullscreen) > .app-main .main-content {
-    width: 100%; max-width: 100%; min-width: 0; overflow-x: clip;
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main .topbar {
+    padding-inline: 9px;
   }
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main .main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 16px 9px 40px;
+    overflow-x: clip;
+  }
+  .mobile-nav { display: none !important; }
 }
