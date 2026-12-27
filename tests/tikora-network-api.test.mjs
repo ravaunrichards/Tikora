@@ -128,6 +128,24 @@ test('lists gateway metadata only through the workspace-scoped RLS query', async
   assert.equal(calls[1].init.headers.authorization, 'Bearer user-session-token');
 });
 
+test('returns only the current caller membership role through RLS', async () => {
+  const calls = [];
+  const handler = makeHandler(async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith('/auth/v1/user')) return authResponse();
+    return new Response(JSON.stringify([{ role: 'owner', status: 'active' }]), { status: 200 });
+  });
+  const response = await handler(makeRequest('/v1/workspaces/' + workspaceId + '/membership'));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { membership: { role: 'owner', status: 'active' } });
+  assert.equal(calls.length, 2);
+  assert.ok(calls[1].url.includes('tikora_network_workspace_members?select=role,status'));
+  assert.ok(calls[1].url.includes('workspace_id=eq.' + workspaceId));
+  assert.ok(calls[1].url.includes('user_id=eq.' + userId));
+  assert.ok(calls[1].url.includes('limit=1'));
+  assert.equal(calls[1].init.headers.authorization, 'Bearer user-session-token');
+});
+
 test('lists bounded workspace telemetry through the caller RLS session', async () => {
   const calls = [];
   const gatewayId = '123e4567-e89b-12d3-a456-426614174002';
@@ -174,6 +192,71 @@ test('rejects invalid telemetry limits and gateway filters before database acces
   const invalidGateway = await handler(makeRequest('/v1/workspaces/' + workspaceId + '/telemetry?gateway_id=not-a-uuid'));
   assert.equal(invalidGateway.status, 400);
   assert.deepEqual(await invalidGateway.json(), { error: 'invalid_gateway_id' });
+  assert.equal(dataCalls, 0);
+});
+
+test('revokes a gateway only through the authenticated workspace RPC', async () => {
+  const calls = [];
+  const gatewayId = '123e4567-e89b-12d3-a456-426614174002';
+  const handler = makeHandler(async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith('/auth/v1/user')) return authResponse();
+    return new Response('true', { status: 200 });
+  });
+  const response = await handler(makeRequest('/v1/workspaces/' + workspaceId + '/gateways/' + gatewayId + '/revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason: 'Retired gateway' }),
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { gateway_id: gatewayId, revoked: true, already_revoked: false });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, 'https://wqakxkumflxptmhwktoz.supabase.co/rest/v1/rpc/tikora_network_revoke_gateway');
+  assert.equal(calls[1].init.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[1].init.body), {
+    p_workspace_id: workspaceId,
+    p_gateway_id: gatewayId,
+    p_reason: 'Retired gateway',
+  });
+  assert.equal(calls[1].init.headers.authorization, 'Bearer user-session-token');
+  assert.equal(calls[1].init.headers.apikey, 'sb_publishable_test_key');
+  assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
+});
+
+test('maps revoke authorization failures and rejects malformed payloads before database access', async () => {
+  const gatewayId = '123e4567-e89b-12d3-a456-426614174002';
+  const deniedHandler = makeHandler(async url => {
+    if (String(url).endsWith('/auth/v1/user')) return authResponse();
+    return new Response(JSON.stringify({ code: '42501' }), { status: 403 });
+  });
+  const denied = await deniedHandler(makeRequest('/v1/workspaces/' + workspaceId + '/gateways/' + gatewayId + '/revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason: 'Denied' }),
+  }));
+  assert.equal(denied.status, 403);
+  assert.deepEqual(await denied.json(), { error: 'workspace_gateway_revoke_forbidden' });
+
+  let dataCalls = 0;
+  const strictHandler = makeHandler(async url => {
+    if (String(url).endsWith('/auth/v1/user')) return authResponse();
+    dataCalls += 1;
+    throw new Error('Invalid revoke request must not reach PostgREST.');
+  });
+  const invalidField = await strictHandler(makeRequest('/v1/workspaces/' + workspaceId + '/gateways/' + gatewayId + '/revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ force: true }),
+  }));
+  assert.equal(invalidField.status, 400);
+  assert.deepEqual(await invalidField.json(), { error: 'invalid_gateway_revoke_payload' });
+  const invalidReason = await strictHandler(makeRequest('/v1/workspaces/' + workspaceId + '/gateways/' + gatewayId + '/revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason: 'x'.repeat(281) }),
+  }));
+  assert.equal(invalidReason.status, 400);
+  assert.deepEqual(await invalidReason.json(), { error: 'gateway_revoke_reason_too_long' });
   assert.equal(dataCalls, 0);
 });
 
