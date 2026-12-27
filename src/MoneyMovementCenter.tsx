@@ -111,13 +111,19 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
     if (!supabase || !session) return;
     setSending(true); setError(''); setMessage('');
     const numericAmount = Number(amount);
-    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(recipientId) || recipientId === session.user.id ||
+    if (!/^[a-zA-Z0-9._]{2,30}$/.test(recipientId.replace(/^@/,'')) ||
         !Number.isFinite(numericAmount) || numericAmount <= 0 || Math.round(numericAmount * 100) / 100 !== numericAmount) {
       setError('Enter a valid recipient TIKORA account ID and amount.');
       setSending(false); return;
     }
+    const { data: recipient, error: recipientError } = await supabase.from('profiles')
+      .select('id').eq('username', recipientId.replace(/^@/, '')).maybeSingle();
+    if (recipientError || !recipient?.id || recipient.id === session.user.id) {
+      setError('That TIKORA username could not be found. Check the spelling and try again.');
+      setSending(false); return;
+    }
     const { data, error: transferError } = await supabase.rpc('money_movement_send_internal', {
-      p_recipient_user_id: recipientId,
+      p_recipient_user_id: recipient.id,
       p_amount: numericAmount,
       p_currency_code: currency,
       p_idempotency_key: crypto.randomUUID(),
@@ -163,8 +169,8 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
           </form>
           <div className="money-movement-divider"><span>or send cash to a member</span></div>
           <form onSubmit={send}>
-            <label htmlFor="money-recipient">Recipient account ID</label>
-            <input id="money-recipient" value={recipientId} onChange={(event) => setRecipientId(event.target.value)} placeholder="TIKORA user UUID" autoComplete="off" />
+            <label htmlFor="money-recipient">Recipient TIKORA username</label>
+            <input id="money-recipient" value={recipientId} onChange={(event) => setRecipientId(event.target.value)} placeholder="@username" autoComplete="off" />
             <label htmlFor="money-amount">Amount ({currency})</label>
             <input id="money-amount" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" />
             <label htmlFor="money-note">Note (optional)</label>
