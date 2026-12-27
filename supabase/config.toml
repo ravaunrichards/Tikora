@@ -138,3 +138,7 @@ verify_jwt = false
 [functions.tikora-network-api]
 # Requires a valid Supabase JWT at the platform boundary and re-verifies the user in the handler.
 verify_jwt = true
+
+[functions.tikora-network-gateway]
+# Agent routes authenticate one-time pairing and every request with Ed25519 proofs.
+verify_jwt = false

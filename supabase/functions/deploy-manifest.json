@@ -32,6 +32,7 @@
   "system-diagnostics",
   "system-recovery",
   "tikora-network-api",
+  "tikora-network-gateway",
   "tikora-provider-health",
   "tikora-supabase-control",
   "wipay-create-order",
