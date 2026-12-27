@@ -31,25 +31,30 @@ Deno.serve(async (request: Request) => {
   const eventType = typeof event.event_type === 'string' ? event.event_type : '';
   if (!eventId || !eventType) return jsonResponse({ error: 'Webhook event identity is missing' }, 400);
 
-  const environment: PayPalEnvironment =
-    Deno.env.get('PAYPAL_SANDBOX_PAYOUTS_WEBHOOK_ID') &&
-    request.headers.get('paypal-webhook-environment') === 'sandbox' ? 'sandbox' : 'live';
-  const webhookId = environment === 'sandbox'
-    ? Deno.env.get('PAYPAL_SANDBOX_PAYOUTS_WEBHOOK_ID') ?? ''
-    : Deno.env.get('PAYPAL_LIVE_PAYOUTS_WEBHOOK_ID') ?? '';
-  if (!webhookId) return jsonResponse({ error: 'Payout webhook is not configured' }, 503);
-
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  let environment: PayPalEnvironment | null = null;
   try {
-    const baseConfig = getPayPalConfig(environment);
-    const config = { ...baseConfig, webhookId };
-    const accessToken = await getPayPalAccessToken(config);
-    if (!await verifyPayPalWebhook(config, accessToken, request, event, rawBody)) {
-      return jsonResponse({ error: 'Webhook signature verification failed' }, 401);
+    for (const candidate of ['live', 'sandbox'] as PayPalEnvironment[]) {
+      const webhookId = Deno.env.get(candidate === 'sandbox'
+        ? 'PAYPAL_SANDBOX_PAYOUTS_WEBHOOK_ID'
+        : 'PAYPAL_LIVE_PAYOUTS_WEBHOOK_ID') ?? '';
+      if (!webhookId) continue;
+      try {
+        const baseConfig = getPayPalConfig(candidate);
+        const config = { ...baseConfig, webhookId };
+        const accessToken = await getPayPalAccessToken(config);
+        if (await verifyPayPalWebhook(config, accessToken, request, event, rawBody)) {
+          environment = candidate;
+          break;
+        }
+      } catch {
+        // Try the other configured environment without exposing provider details.
+      }
     }
+    if (!environment) return jsonResponse({ error: 'Webhook signature verification failed' }, 401);
 
     const resource = event.resource ?? {};
     const batchId = String(
