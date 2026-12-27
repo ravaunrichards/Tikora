@@ -133,6 +133,18 @@ export async function tikoraApi<T>(path: string, options: { method?: 'GET' | 'PO
   // MeetWave shares the canonical Supabase project and session with the working Main Service.
   // Route directly to its deployed Edge Function so frontend/gateway branch differences cannot split meeting state.
   if (path === '/v1/meetwave') return invokeFunction<T>('meetwave-api', options.body ?? {}, options.idempotencyKey ? { 'idempotency-key': options.idempotencyKey } : {})
+  // PayPal wallet checkout calls the verified Supabase Edge Functions directly.
+  // This avoids API-gateway routing/CORS failures before the payment handlers run,
+  // while preserving the user's refreshed Supabase JWT and server-side validation.
+  const paymentFunctions: Record<string, string> = {
+    '/v1/commerce/checkout/orders': 'paypal-create-order',
+    '/v1/commerce/checkout/capture': 'paypal-capture-order',
+    '/v1/commerce/paypal/public-config': 'paypal-public-config',
+    '/v1/commerce/paypal/sandbox-wallet': 'paypal-sandbox-wallet',
+  }
+  const paymentFunction = paymentFunctions[path]
+  if (paymentFunction) return invokeFunction<T>(paymentFunction, options.body ?? {})
+
   // The public catalogue is a read-only, authenticated Supabase query. Keep it
   // independent of the optional Render gateway so a gateway outage or routing
   // failure cannot make valid Recharge packages disappear from the UI.
