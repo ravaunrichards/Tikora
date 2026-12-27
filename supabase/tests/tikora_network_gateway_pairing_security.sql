@@ -84,7 +84,7 @@ select set_config('request.jwt.claim.sub', '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002
 select is(auth.uid()::text, '7e5f89b2-0d4a-4bc8-a118-3b4d0b330002',
   'The simulated authenticated identity changes to the non-member');
 select ok(
-  not public.tikora_network_private.tikora_network_has_workspace_role(
+  not tikora_network_private.tikora_network_has_workspace_role(
     (select workspace_id from pg_temp.network_pairing_test_context),
     array['owner','admin','operator']::text[]
   ),
