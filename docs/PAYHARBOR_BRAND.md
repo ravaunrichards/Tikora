@@ -6,7 +6,7 @@
 **Product category:** Money & Transfers  
 **Tagline:** Your Money. Your Harbor.  
 **Proposed primary domain:** https://payharbor.com  
-**Domain status:** Registry and registrar availability checked 2026-12-27; shown available at check time, not registered. Recheck before purchase.  
+**Domain status:** Not verified or registered. Check registrar availability and ownership before purchase.  
 **Trademark status:** Not cleared. Complete professional trademark clearance in Jamaica and each intended market before public launch.
 
 ## Brand purpose
