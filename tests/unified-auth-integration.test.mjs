@@ -20,7 +20,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   assert.match(app, /onClick=\{\(\) => openAuth\('Sign in'\)\}/);
   assert.match(app, /\{authOpen && <div className="modal-backdrop auth-backdrop"/);
 
-  for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge']) {
+  for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge', 'Tikora Network']) {
     assert.ok(
       app.includes(`renderFeatureSignInRequired('${feature}')`),
       `${feature} must use the shared sign-in gate while signed out`,
