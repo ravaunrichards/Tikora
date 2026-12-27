@@ -90,7 +90,7 @@ def setup(title, target=(0,0,0), distance=9):
     scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version >= (4,2,0) else "BLENDER_EEVEE"
     scene.render.resolution_x=1200; scene.render.resolution_y=1200; scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"; scene.render.film_transparent=True
-    scene.view_settings.view_transform="AgX" if "AgX" in [x.name for x in bpy.types.ColorManagedViewSettings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+    scene.view_settings.view_transform="Standard"
     world=bpy.data.worlds.new(title+" | Studio World") if not bpy.data.worlds else bpy.data.worlds[0]
     scene.world=world; world.use_nodes=True; world.node_tree.nodes["Background"].inputs[0].default_value=(.018,.025,.04,1)
     world.node_tree.nodes["Background"].inputs[1].default_value=.28
