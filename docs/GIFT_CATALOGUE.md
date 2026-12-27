@@ -7,7 +7,8 @@
 - **Primary catalogue source:** [Livecade TikTok gift list](https://livecade.io/tiktok-gift-list/), linked in [Reference/reference websites.txt](https://github.com/ravaunrichards/Reference/blob/main/reference%20websites.txt).
 - **Additional comparison source:** [StreamDPS gifts by country](https://streamdps.com/tiktok-widgets/gifts/), with country-specific lists (Jamaica is not currently listed as a selectable country).
 - **Official product guidance:** [TikTok Gifts help](https://support.tiktok.com/en/live-gifts-wallet/gifts/gifts).
-- **Repository files:** `src/gift-catalog.ts` and `supabase/migrations/013_live_gift_reference_catalogue.sql`.
+- **Reference asset repository:** [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets), including the consolidated 1,687-entry reference index with source-hosted image URLs.
+- **Runtime application files:** `src/gift-catalog.ts` (intentionally retained as the app compatibility adapter) and `supabase/migrations/013_live_gift_reference_catalogue.sql`.
 
 ## Included data and app behaviour
 
