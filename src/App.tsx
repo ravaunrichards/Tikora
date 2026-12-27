@@ -29,7 +29,7 @@ import {
 } from './data'
 import { useSavedState } from './lib/storage'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
-import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount } from './lib/supabase'
+import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
@@ -967,6 +967,7 @@ function App() {
   const [authUsername, setAuthUsername] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState('')
+  const [authNotice, setAuthNotice] = useState('')
   const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false)
   const [recoveryPassword, setRecoveryPassword] = useState('')
   const [recoveryPasswordConfirm, setRecoveryPasswordConfirm] = useState('')
@@ -2007,6 +2008,18 @@ function App() {
     }
     let mounted = true
     let authEventSeen = false
+    const handlePasswordRecovery = () => {
+      if (!mounted) return
+      setAuthOpen(false)
+      setAuthError('')
+      setAuthNotice('')
+      setRecoveryPassword('')
+      setRecoveryPasswordConfirm('')
+      setRecoveryError('')
+      setPasswordRecoveryOpen(true)
+    }
+    window.addEventListener('tikora:password-recovery', handlePasswordRecovery)
+    if (hasPendingTikoraPasswordRecovery()) handlePasswordRecovery()
     // Subscribe before reading the persisted session so a late initial read
     // cannot overwrite a newer SIGNED_IN, TOKEN_REFRESHED or SIGNED_OUT event.
     const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
@@ -2029,6 +2042,7 @@ function App() {
     })
     return () => {
       mounted = false
+      window.removeEventListener('tikora:password-recovery', handlePasswordRecovery)
       subscription.unsubscribe()
     }
   }, [])
@@ -6118,6 +6132,7 @@ function App() {
     }
     setAuthBusy(true)
     setAuthError('')
+    setAuthNotice('')
     try {
       if (authMode === 'Sign in') {
         await signInToTikoraAccount(authEmail.trim(), authPassword)
@@ -6145,6 +6160,30 @@ function App() {
     }
   }
 
+  async function requestPasswordRecovery() {
+    const email = authEmail.trim()
+    setAuthError('')
+    setAuthNotice('')
+    if (!supabase) {
+      setAuthError('Supabase Auth is not configured for this Tikora deployment.')
+      return
+    }
+    if (!email) {
+      setAuthError('Enter your account email address first.')
+      return
+    }
+    setAuthBusy(true)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
+      if (error) throw error
+      setAuthNotice('If an account exists for this address, password-reset instructions have been sent. Open the email link on this device to choose a new password.')
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Tikora could not send password-reset instructions. Please try again.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
   async function completePasswordRecovery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setRecoveryError('')
@@ -6162,8 +6201,7 @@ function App() {
     }
     setRecoveryBusy(true)
     try {
-      const { error } = await supabase.auth.updateUser({ password: recoveryPassword })
-      if (error) throw error
+      await completeTikoraPasswordRecovery(recoveryPassword)
       setPasswordRecoveryOpen(false)
       setRecoveryPassword('')
       setRecoveryPasswordConfirm('')
@@ -6177,7 +6215,9 @@ function App() {
 
   async function signOut() {
     if (!supabase) return
-    const { error } = await supabase.auth.signOut()
+    // Supabase defaults to global sign-out. TIKORA services share one account, so
+    // this control must end only this browser/device session.
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) {
       notify(error.message)
       return
@@ -8262,7 +8302,9 @@ function App() {
         </>}
         <label className="field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="text-field" type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required />
         <label className="field-label" htmlFor="auth-password">Password</label><div className="password-input-wrap"><input id="auth-password" className="text-field" type={authPasswordVisible ? 'text' : 'password'} autoComplete={authMode === 'Sign in' ? 'current-password' : 'new-password'} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} minLength={8} required /><button className="password-visibility-toggle" type="button" aria-label={authPasswordVisible ? 'Hide password' : 'Show password'} aria-pressed={authPasswordVisible} title={authPasswordVisible ? 'Hide password' : 'Show password'} onClick={() => setAuthPasswordVisible((visible) => !visible)}>{authPasswordVisible ? '🙈' : '👁️'}</button></div>
-        {authError && <p className="auth-error">{authError}</p>}
+        {authError && <p className="auth-error" role="alert">{authError}</p>}
+        {authNotice && <p className="demo-caption" role="status">{authNotice}</p>}
+        {authMode === 'Sign in' && <button type="button" className="auth-mode-switch" onClick={() => void requestPasswordRecovery()} disabled={authBusy || !isSupabaseConfigured}>Forgot password?</button>}
         <button className="button button-primary full-button" type="submit" disabled={authBusy || !isSupabaseConfigured}>{authBusy ? 'Please wait…' : authMode === 'Sign in' ? 'Sign in' : 'Create account'}</button>
         <button type="button" className="auth-mode-switch" onClick={() => { setAuthMode((mode) => mode === 'Sign in' ? 'Create account' : 'Sign in'); setAuthError('') }}>{authMode === 'Sign in' ? 'New to Tikora? Create an account' : 'Already have an account? Sign in'}</button>
         <p className="demo-caption">Authentication uses Supabase Auth. Passwords are sent to Supabase directly and are not stored in Tikora's browser state.</p>

@@ -190,7 +190,7 @@ $('signInBtn').addEventListener('click', async () => {
   } catch(e) { showMessage('healthMessage',e.message,true); log(e.message,'error') }
 })
 $('signOutBtn').addEventListener('click', async () => {
-  try { if (state.room) await leaveRoom(false); await client().auth.signOut(); $('workspace').classList.add('hidden'); $('setupPanel').classList.remove('hidden'); $('signOutBtn').classList.add('hidden'); setBadge('Signed out'); log('Signed out.') } catch(e) { log(e.message,'error') }
+  try { if (state.room) await leaveRoom(false); await client().auth.signOut({ scope: 'local' }); $('workspace').classList.add('hidden'); $('setupPanel').classList.remove('hidden'); $('signOutBtn').classList.add('hidden'); setBadge('Signed out'); log('Signed out.') } catch(e) { log(e.message,'error') }
 })
 $('healthBtn').addEventListener('click', async () => { try { await runHealth() } catch(e) { showMessage('healthMessage',e.message,true); log(e.message,'error') } })
 $('createRoomBtn').addEventListener('click', async () => {
