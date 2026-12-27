@@ -212,24 +212,41 @@ Deno.serve(async (request: Request) => {
     });
     const result = await providerResponse.json().catch(() => ({}));
     const batchId = result?.batch_header?.payout_batch_id;
-    if (!providerResponse.ok || typeof batchId !== 'string') {
-      await admin.rpc('money_movement_finalize_payout', { p_transfer_id: transfer.id, p_success: false, p_provider_status: 'PROVIDER_REJECTED' });
+    if (!providerResponse.ok) {
+      if (providerResponse.status >= 500 || providerResponse.status === 429) {
+        await admin.from('money_movement_transfers').update({
+          status: 'under_review',
+          failure_code: 'PROVIDER_STATUS_UNKNOWN',
+          failure_message_safe: 'PayPal response is uncertain. Funds remain reserved while the payout is reconciled.',
+          updated_at: new Date().toISOString(),
+        }).eq('id', transfer.id);
+        return jsonResponse({ transferId: transfer.id, status: 'under_review', error: 'PayPal response is uncertain. Do not submit a new payout.' }, 503);
+      }
+      await admin.rpc('money_movement_finalize_payout', {
+        p_transfer_id: transfer.id, p_success: false, p_provider_status: 'PROVIDER_REJECTED',
+      });
+      return jsonResponse({ error: 'PayPal rejected the payout. Reserved cash has been released back to your available balance.' }, 502);
+    }
+    if (typeof batchId !== 'string') {
       await admin.from('money_movement_transfers').update({
-        status: 'failed',
-        failure_code: 'PROVIDER_REJECTED',
-        failure_message_safe: 'PayPal did not accept the payout request.',
+        status: 'under_review',
+        failure_code: 'PROVIDER_BATCH_REFERENCE_MISSING',
+        failure_message_safe: 'PayPal accepted the request but did not return a batch reference. Funds remain reserved.',
         updated_at: new Date().toISOString(),
       }).eq('id', transfer.id);
-      return jsonResponse({ error: 'PayPal did not accept the payout request. No successful payout was confirmed.' }, 502);
+      return jsonResponse({ transferId: transfer.id, status: 'under_review', error: 'PayPal acceptance needs reconciliation. Do not submit another payout.' }, 503);
     }
 
-    await admin.from('money_movement_transfers').update({
+    const { error: persistError } = await admin.from('money_movement_transfers').update({
       status: 'processing',
       provider_transfer_ref: batchId,
       provider_status: String(result?.batch_header?.batch_status ?? 'PENDING'),
       initiated_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq('id', transfer.id);
+    if (persistError) {
+      return jsonResponse({ transferId: transfer.id, providerBatchId: batchId, status: 'under_review', error: 'PayPal accepted the payout; its reference is awaiting database reconciliation. Do not retry.' }, 503);
+    }
 
     return jsonResponse({ transferId: transfer.id, providerBatchId: batchId, status: 'processing' }, 202);
   } catch {
