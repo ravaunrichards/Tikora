@@ -47,7 +47,9 @@ begin
 
   if p_provider_id = 'tikora-internal' then
     update public.payment_provider_activation
-    set enabled = p_test_passed,
+    set enabled = false,
+        adapter_available = true,
+        directory_enabled = false,
         credentials_configured = p_test_passed,
         activation_status = case when p_test_passed then 'verified' else 'testing' end,
         last_test_status = case when p_test_passed then 'passed' else 'failed' end,
