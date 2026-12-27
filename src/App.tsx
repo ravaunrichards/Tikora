@@ -89,6 +89,11 @@ const registeredScreens: readonly Screen[] = [
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
   'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines',
 ]
+
+// Features launched inside TIKORA reuse the one authenticated TIKORA session.
+// Standalone service entry points keep their own shared-provider handoff.
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge'])
+
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
 type RoomLayout = (typeof multiGuestLayouts)[number]['name']
@@ -2055,6 +2060,14 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+
+  // A feature opened while signed out must use the central TIKORA sign-in.
+  // Keep the requested screen selected so successful sign-in returns directly
+  // to that feature; never mount a second feature-specific auth flow.
+  useEffect(() => {
+    if (!authReady || demoMode || session || !sessionRequiredScreens.has(screen)) return
+    openAuth('Sign in')
+  }, [authReady, demoMode, screen, session?.user.id])
 
   // Capacitor WebViews can be backgrounded without reliably resuming the
   // Supabase refresh timer. Coordinate refresh with the native app lifecycle.
@@ -6281,6 +6294,18 @@ function App() {
     setAuthOpen(true)
   }
 
+  function renderFeatureSignInRequired(featureName: string) {
+    return (
+      <section className="screen-fallback" role="status" aria-live="polite">
+        <div className="screen-fallback-icon" aria-hidden="true">◎</div>
+        <p className="eyebrow">YOUR TIKORA ACCOUNT</p>
+        <h1>Sign in once to continue</h1>
+        <p>Use your existing TIKORA account to open {featureName}. This feature uses the same account and session, with no separate sign-in or duplicate account.</p>
+        <button type="button" className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in to TIKORA</button>
+      </section>
+    )
+  }
+
   async function markNotificationRead(notificationId: string) {
     const notification = notifications.find((item) => item.id === notificationId)
     if (!notification || notification.read) return
@@ -8245,19 +8270,29 @@ function App() {
 
           {screen === 'admin' && isAdmin && <AdminCentre session={session} profileAvatarUrl={profileAvatarUrl || selectedProfilePhotoUrl || ''} onBackToTikora={() => setScreen('home')} />}
           {screen === 'profile-layout-studio' && <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} onClose={() => setScreen('profile')} profileName={profileDisplayName || 'Your Name'} username={profileUsername || 'yourusername'} bio={profileBio} avatarUrl={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} coverUrl={selectedProfileCoverUrl || profileCoverUrl} /> }
-          {screen === 'meetwave' && <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />}
-          {screen === 'gamewave' && <TikoraGameWaveFeature
-            onClose={() => setScreen('home')}
-            userId={session?.user.id ?? null}
-            displayName={profileDisplayName || String(session?.user.user_metadata?.display_name ?? session?.user.user_metadata?.full_name ?? 'Tikora player')}
-            username={profileUsername || String(session?.user.user_metadata?.username ?? '')}
-            avatarUrl={profileAvatarUrl || null}
-            coverUrl={profileCoverUrl || null}
-            accessToken={session?.access_token ?? null}
-            supabaseUrl={import.meta.env.VITE_SUPABASE_URL || ''}
-            publishableKey={import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''}
-          />}
-          {screen === 'academy' && <TikoraAcademyFeature session={session} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />}
+          {screen === 'meetwave' && (session || demoMode)
+            ? <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />
+            : screen === 'meetwave' ? renderFeatureSignInRequired('MeetWave') : null}
+          {screen === 'gamewave' && (
+            session || demoMode
+              ? <TikoraGameWaveFeature
+                  onClose={() => setScreen('home')}
+                  userId={session?.user.id ?? null}
+                  displayName={profileDisplayName || String(session?.user.user_metadata?.display_name ?? session?.user.user_metadata?.full_name ?? 'Tikora player')}
+                  username={profileUsername || String(session?.user.user_metadata?.username ?? '')}
+                  avatarUrl={profileAvatarUrl || null}
+                  coverUrl={profileCoverUrl || null}
+                  accessToken={session?.access_token ?? null}
+                  supabaseUrl={import.meta.env.VITE_SUPABASE_URL || ''}
+                  publishableKey={import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''}
+                />
+              : renderFeatureSignInRequired('GameWave')
+          )}
+          {screen === 'academy' && (
+            session || demoMode
+              ? <TikoraAcademyFeature session={session} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} onAuthRequired={() => openAuth('Sign in')} onClose={() => setScreen('home')} />
+              : renderFeatureSignInRequired('Tikora Academy')
+          )}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
           {screen === 'for-you' && renderForYou()}
@@ -8287,19 +8322,23 @@ function App() {
           {screen === 'more' && renderMore()}
           {screen === 'settings' && renderSettings()}
           {screen === 'wallpaper' && <WallpaperHomeScreen session={session} onNotify={notify} />}
-          {screen === 'recharge' && <WalletTopUp
-            open
-            presentation="full"
-            session={session}
-            coinBalance={coinBalance}
-            walletSynced={walletSynced}
-            profileName={profileDisplayName}
-            username={profileUsername}
-            onClose={closeRechargePage}
-            onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
-            onPaymentReturn={() => setScreen('recharge')}
-            onAuthRequired={() => openAuth('Sign in')}
-          />}
+          {screen === 'recharge' && (
+            session || demoMode
+              ? <WalletTopUp
+                  open
+                  presentation="full"
+                  session={session}
+                  coinBalance={coinBalance}
+                  walletSynced={walletSynced}
+                  profileName={profileDisplayName}
+                  username={profileUsername}
+                  onClose={closeRechargePage}
+                  onBalanceUpdated={(balance) => { setCoinBalance(balance); setWalletSynced(true) }}
+                  onPaymentReturn={() => setScreen('recharge')}
+                  onAuthRequired={() => openAuth('Sign in')}
+                />
+              : renderFeatureSignInRequired('Recharge')
+          )}
           <ScreenTime open={screen === 'screen-time'} onBack={() => setScreen('settings')} onNotify={notify} />
           {(!registeredScreens.includes(screen) || (screen === 'admin' && !isAdmin)) && (
             <section className="screen-fallback" role="status" aria-live="polite">
