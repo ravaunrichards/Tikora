@@ -256,7 +256,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
   { id: 'themes', icon: 'palette', label: 'Tikora Themes' },
-  { id: 'money-movement', icon: 'wallet', label: 'TikoraPay' },
+  { id: 'money-movement', icon: 'wallet', label: 'PayHarbor' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
