@@ -118,15 +118,29 @@ Deno.serve(async (request: Request) => {
       status = eventType.endsWith('.PROCESSING') ? 'processing' : 'under_review';
     }
 
-    if (status) {
+    if (status === 'completed' || status === 'failed') {
+      const { error: finalizeError } = await admin.rpc('money_movement_finalize_payout', {
+        p_transfer_id: transfer.id,
+        p_success: status === 'completed',
+        p_provider_status: eventType,
+      });
+      if (finalizeError) {
+        await admin.from('money_movement_events').update({
+          processing_status: 'failed',
+          failure_code: 'PAYOUT_LEDGER_FINALIZATION_FAILED',
+        }).eq('provider_id', 'paypal').eq('environment', environment).eq('provider_event_id', eventId);
+        return jsonResponse({ error: 'Verified payout event is awaiting ledger reconciliation' }, 503);
+      }
+      if (status === 'completed' && transfer.destination_id) {
+        await admin.from('money_movement_destinations').update({
+          status: 'verified',
+          updated_at: new Date().toISOString(),
+        }).eq('id', transfer.destination_id);
+      }
+    } else if (status) {
       const { error: updateError } = await admin.from('money_movement_transfers').update({
         status,
         provider_status: eventType,
-        ...(status === 'completed' ? { completed_at: new Date().toISOString() } : {}),
-        ...(status === 'failed' ? {
-          failure_code: 'PROVIDER_PAYOUT_FAILED',
-          failure_message_safe: 'PayPal reported that this payout did not complete.',
-        } : {}),
         updated_at: new Date().toISOString(),
       }).eq('id', transfer.id);
       if (updateError) {
@@ -135,12 +149,6 @@ Deno.serve(async (request: Request) => {
           failure_code: 'TRANSFER_UPDATE_FAILED',
         }).eq('provider_id', 'paypal').eq('environment', environment).eq('provider_event_id', eventId);
         return jsonResponse({ error: 'Verified payout event is awaiting reconciliation' }, 503);
-      }
-      if (status === 'completed' && transfer.destination_id) {
-        await admin.from('money_movement_destinations').update({
-          status: 'verified',
-          updated_at: new Date().toISOString(),
-        }).eq('id', transfer.destination_id);
       }
     }
 
