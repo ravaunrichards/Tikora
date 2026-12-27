@@ -97,7 +97,7 @@ supabase functions deploy paypal-payout-webhook
 supabase functions deploy admin-authorize-payout
 ```
 
-The Admin Centre owner RPC `admin_portal_authorize_payout` creates a short-lived, one-use approval. The capability toggle RPC `admin_portal_set_provider_capability_enabled` refuses activation until both provider and capability evidence show verified credentials and a passed test.
+PayPal payout requests reserve the user's available cash in a separate payout-hold ledger account. A signed PayPal success event consumes the hold; a definitive failure releases it back to the user's available balance. The Admin Centre owner RPC `admin_portal_authorize_payout` creates a short-lived, one-use approval. The capability toggle RPC `admin_portal_set_provider_capability_enabled` refuses activation until both provider and capability evidence show verified credentials and a passed test.
 
 ## Not yet implemented
 
