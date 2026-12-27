@@ -72,15 +72,10 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorState>
 }
 
 function TikoraAppRoot() {
-  const [accountRevision, setAccountRevision] = useState(0)
-  useEffect(() => {
-    const handleAccountChange = () => setAccountRevision((current) => current + 1)
-    window.addEventListener('tikora:account-changed', handleAccountChange)
-    return () => window.removeEventListener('tikora:account-changed', handleAccountChange)
-  }, [])
-  // Remount account-scoped UI state on identity changes so data cached in the
-  // previous account's component tree cannot flash under the newly active user.
-  return <App key={accountRevision} />
+  // Account changes are handled by the app's Supabase auth subscription.
+  // Do not remount the entire app here: doing so resets navigation and closes
+  // the sign-in flow immediately after a successful account handoff.
+  return <App />
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
