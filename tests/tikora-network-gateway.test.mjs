@@ -80,13 +80,16 @@ test("rejects an invalid Ed25519 pairing signature before gateway completion RPC
 });
 
 test("accepts a valid Ed25519 proof and activates a gateway", async () => {
+  const { publicKey: validPublicKey, privateKey: validPrivateKey } = generateKeyPairSync("ed25519");
+  assert.equal(validPrivateKey?.type, "private");
+  const validPublicKeyBase64 = validPublicKey.export({ type: "spki", format: "der" }).toString("base64");
   const challengeBytes=crypto.getRandomValues(new Uint8Array(32));
   let binary="";
   for(const value of challengeBytes) binary+=String.fromCharCode(value);
   const challenge=btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
   const message=signatureMessage(pairingId,challenge);
-  const signature=sign(null,Buffer.from(message),privateKey).toString("base64url");
-  const publicBytes=Buffer.from(publicKeyBase64,"base64");
+  const signature=sign(null,Buffer.from(message),validPrivateKey).toString("base64url");
+  const publicBytes=Buffer.from(validPublicKeyBase64,"base64");
   const { createHash }=await import("node:crypto");
   const publicFingerprint=createHash("sha256").update(publicBytes).digest("hex");
   const challengeHash=createHash("sha256").update(challenge).digest("hex");
@@ -95,7 +98,7 @@ test("accepts a valid Ed25519 proof and activates a gateway", async () => {
     env,fetchImpl:async (url,init={}) => {
       const parsed=new URL(url);
       if(parsed.pathname.endsWith("/tikora_network_pairing_sessions")) return bodyResponse([{
-        id:pairingId,workspace_id:workspaceId,public_key:publicKeyBase64,
+        id:pairingId,workspace_id:workspaceId,public_key:validPublicKeyBase64,
         public_key_fingerprint:publicFingerprint,challenge_hash:challengeHash,
         expires_at:new Date(Date.now()+300000).toISOString(),claimed_at:new Date().toISOString(),completed_at:null,
       }]);
