@@ -149,3 +149,44 @@ test('workspace API preflight advertises only its required methods and headers',
   assert.equal(response.headers.get('access-control-allow-methods'), 'GET, POST, OPTIONS');
   assert.equal(response.headers.get('access-control-allow-headers'), 'Authorization, apikey, Content-Type');
 });
+
+
+test("creates a short-lived high-entropy gateway pairing code and stores only its hash", async () => {
+  const calls=[];
+  const handler=createNetworkApiHandler({env,fetchImpl:async (url,init={}) => {
+    const parsed=new URL(url);
+    calls.push({url:parsed.toString(),method:init.method,headers:init.headers,body:init.body});
+    if (parsed.pathname === "/auth/v1/user") return response({id:userId});
+    if (parsed.pathname.endsWith("/rpc/tikora_network_create_pairing_session")) return response("323e4567-e89b-42d3-a456-426614174000");
+    return response({message:"not found"},404);
+  }});
+  const result=await handler(request("/v1/workspaces/"+workspaceId+"/pairing","POST",{name:"Living Room Gateway"}));
+  assert.equal(result.status,201);
+  const payload=await result.json();
+  assert.match(payload.pairing.code,/^[A-Za-z0-9_-]{43}$/);
+  assert.equal(payload.pairing.gateway_name,"Living Room Gateway");
+  assert.ok(Date.parse(payload.pairing.expires_at)>Date.now());
+  assert.ok(Date.parse(payload.pairing.expires_at)<Date.now()+6*60*1000);
+  const rpc=calls.find(call=>call.url.endsWith("/rpc/tikora_network_create_pairing_session"));
+  assert.ok(rpc);
+  const rpcBody=JSON.parse(rpc.body);
+  assert.equal(rpcBody.p_workspace_id,workspaceId);
+  assert.notEqual(rpcBody.p_code_hash,payload.pairing.code);
+  assert.match(rpcBody.p_code_hash,/^[a-f0-9]{64}$/);
+  assert.equal(rpc.headers.authorization,"Bearer "+accessToken);
+});
+
+test("gateway pairing request rejects workspace role denial and oversized payloads", async () => {
+  const denied=createNetworkApiHandler({env,fetchImpl:fakeFetch([],{restStatus:403})});
+  const deniedResult=await denied(request("/v1/workspaces/"+workspaceId+"/pairing","POST",{}));
+  assert.equal(deniedResult.status,403);
+  assert.deepEqual(await deniedResult.json(),{error:"workspace_gateway_pairing_forbidden"});
+  const tooLarge=new Request("https://project.supabase.co/functions/v1/tikora-network-api/v1/workspaces/"+workspaceId+"/pairing",{
+    method:"POST",
+    headers:{origin,authorization:"Bearer "+accessToken,"content-type":"application/json"},
+    body:JSON.stringify({name:"x".repeat(3000)})
+  });
+  const handler=createNetworkApiHandler({env,fetchImpl:fakeFetch([])});
+  const oversized=await handler(tooLarge);
+  assert.equal(oversized.status,413);
+});
