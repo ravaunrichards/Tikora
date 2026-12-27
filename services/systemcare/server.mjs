@@ -73,7 +73,21 @@ export function createSystemCareHandler({ env = process.env, fetchImpl = fetch }
       })
     }
 
-    if (request.method === 'GET' && (url.pathname === '/health' || url.pathname === '/ready')) {
+    if (request.method === 'GET' && url.pathname === '/api') {
+      return json({
+        name: 'TIKORA SystemCare API',
+        service: SERVICE_NAME,
+        version: '1.0.0',
+        status: 'available',
+        health: '/api/health',
+        readiness: '/api/ready',
+        diagnostics: '/api/diagnostics',
+        documentation: '/openapi.json',
+      }, 200, cors)
+    }
+
+    if (request.method === 'GET' && (url.pathname === '/api/health' || url.pathname === '/api/ready' ||
+        url.pathname === '/health' || url.pathname === '/ready')) {
       const configured = Boolean(config.supabaseUrl)
       return json({
         service: SERVICE_NAME,
