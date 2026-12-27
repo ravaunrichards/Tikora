@@ -117,3 +117,8 @@
   .status-audience-manager { max-height:88dvh; padding:17px; }
   .status-close-friends-list { max-height:52dvh; }
 }
+
+.status-create-list { display:flex; align-items:center; gap:6px; flex:1 1 100%; max-width:420px; }
+.status-create-list input { flex:1; min-width:120px; height:34px; padding:0 10px; border:1px solid rgba(190,203,255,.14); border-radius:9px; color:#eff4ff; background:rgba(255,255,255,.045); font:inherit; font-size:10px; }
+.status-create-list button { min-height:34px; padding:6px 11px; border:1px solid rgba(74,213,223,.35); border-radius:9px; color:#eafcff; background:rgba(74,213,223,.1); font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.status-create-list button:disabled { opacity:.45; cursor:not-allowed; }
