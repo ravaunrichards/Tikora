@@ -146,6 +146,8 @@ export default function WalletTopUp({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [paymentHistoryHidden, setPaymentHistoryHidden] = useState(false);
+  const [historyPreferenceLoading, setHistoryPreferenceLoading] = useState(false);
   const [paypalSdkReady, setPaypalSdkReady] = useState(false);
   const [cardFieldsReady, setCardFieldsReady] = useState(false);
   const [cardFieldsError, setCardFieldsError] = useState('');
@@ -164,6 +166,28 @@ export default function WalletTopUp({
     ? Math.round(customCoinQuantity * Number(topUpSettings.price_per_coin) * 100) / 100 : 0;
   const customPurchaseValid = Boolean(topUpSettings?.custom_enabled && Number.isSafeInteger(customCoinQuantity) &&
     customCoinQuantity >= topUpSettings.min_custom_coins && customCoinQuantity <= topUpSettings.max_custom_coins && customAmount > 0);
+
+  useEffect(() => {
+    if (!open || !session || !supabase) { setPaymentHistoryHidden(false); return; }
+    let cancelled = false;
+    void supabase.from('wallet_payment_history_preferences')
+      .select('hide_payment_history').eq('user_id', session.user.id).maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled && !error) setPaymentHistoryHidden(Boolean(data?.hide_payment_history));
+      });
+    return () => { cancelled = true; };
+  }, [open, session?.user.id]);
+
+  async function updatePaymentHistoryVisibility(hidden: boolean) {
+    if (!session || !supabase) return;
+    setHistoryPreferenceLoading(true);
+    const { error } = await supabase.rpc('set_wallet_payment_history_visibility', {
+      p_user_id: session.user.id, p_hidden: hidden,
+    });
+    if (error) setHistoryError('Payment-history visibility could not be updated. Please try again.');
+    else setPaymentHistoryHidden(hidden);
+    setHistoryPreferenceLoading(false);
+  }
 
   async function copyInviteCode() {
     if (!effectiveInviteCode) return;
@@ -290,6 +314,7 @@ export default function WalletTopUp({
         .from('wallet_topup_orders')
         .select('id, coins, amount, currency_code, status, created_at, credited_at, payment_environment')
         .eq('user_id', session!.user.id)
+        .is('archived_at', null)
         .order('created_at', { ascending: false })
         .limit(10);
       if (cancelled) return;
@@ -724,6 +749,13 @@ export default function WalletTopUp({
             {checkoutMessage && <p className={checkoutError ? 'wallet-payment-error' : 'wallet-payment-status'} role="status">{checkoutMessage}</p>}
 
             {!isMini && <>
+            {paymentHistoryHidden ? (
+              <section className="wallet-history" aria-label="Payment history visibility">
+                <div className="wallet-history-heading"><strong>Payment history is hidden</strong><span>Private display setting</span></div>
+                <p className="wallet-history-empty">Your recharge and wallet transaction history is retained securely but hidden from this screen.</p>
+                <button type="button" className="button button-secondary" disabled={historyPreferenceLoading} onClick={() => void updatePaymentHistoryVisibility(false)}>{historyPreferenceLoading ? 'Updating…' : 'Show payment history'}</button>
+              </section>
+            ) : <>
             <section className="wallet-history" aria-labelledby="wallet-history-title">
               <div className="wallet-history-heading">
                 <strong id="wallet-history-title">Recent recharges</strong>
@@ -781,6 +813,11 @@ export default function WalletTopUp({
                 ))}
               </div>}
             </section>
+            <div className="wallet-history-heading">
+              <span>History visibility</span>
+              <button type="button" className="button button-secondary" disabled={historyPreferenceLoading} onClick={() => void updatePaymentHistoryVisibility(true)}>{historyPreferenceLoading ? 'Updating…' : 'Hide payment history'}</button>
+            </div>
+            </>}
             </>}
           </div>
         ) : (
