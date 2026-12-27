@@ -8,7 +8,7 @@ export default function WalletCashExchangeAdmin(){
  const [owner,setOwner]=useState(false),[rows,setRows]=useState<RateRow[]>([]),[draft,setDraft]=useState<Draft>(blank),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const load=useCallback(async()=>{
   if(!supabase){setError('Supabase is not configured.');setLoading(false);return}
-  setLoading(true);setError('');const {data:ownerData,error:ownerError}=await supabase.rpc('tikora_admin_portal_is_owner');const isOwner=!ownerError&&ownerData===true;setOwner(isOwner);
+  setLoading(true);setError('');const {data:ownerData,error:ownerError}=await (supabase as any).rpc('tikora_admin_portal_is_owner');const isOwner=!ownerError&&ownerData===true;setOwner(isOwner);
   if(!isOwner){setRows([]);setLoading(false);return}
   const {data,error:loadError}=await (supabase as any).from('wallet_cash_exchange_settings').select('currency_code,coins_per_unit,minimum_amount,maximum_amount,enabled,updated_at').order('currency_code');
   if(loadError)setError(loadError.message);else setRows((data??[]) as RateRow[]);setLoading(false)
@@ -18,11 +18,11 @@ export default function WalletCashExchangeAdmin(){
   event.preventDefault();if(!supabase||!owner)return;
   const currency=draft.currency_code.trim().toUpperCase(),rate=Number(draft.coins_per_unit),minimum=Number(draft.minimum_amount),maximum=Number(draft.maximum_amount);
   if(!/^[A-Z]{3}$/.test(currency)||!Number.isFinite(rate)||rate<=0||!Number.isFinite(minimum)||minimum<=0||!Number.isFinite(maximum)||maximum<minimum){setError('Enter a valid ISO currency, positive exchange rate and valid amount limits.');return}
-  setBusy(true);setError('');setNotice('');const {error:saveError}=await supabase.rpc('admin_save_wallet_cash_exchange_rate',{p_currency_code:currency,p_coins_per_unit:rate,p_minimum_amount:minimum,p_maximum_amount:maximum,p_enabled:draft.enabled});
+  setBusy(true);setError('');setNotice('');const {error:saveError}=await (supabase as any).rpc('admin_save_wallet_cash_exchange_rate',{p_currency_code:currency,p_coins_per_unit:rate,p_minimum_amount:minimum,p_maximum_amount:maximum,p_enabled:draft.enabled});
   if(saveError)setError(saveError.message);else{setNotice('Cash-to-coin exchange settings saved. Existing balances were not changed.');setDraft(blank);await load()}setBusy(false)
  }
  async function toggle(row:RateRow){
-  if(!supabase||!owner)return;setBusy(true);setError('');setNotice('');const {error:saveError}=await supabase.rpc('admin_save_wallet_cash_exchange_rate',{p_currency_code:row.currency_code.trim(),p_coins_per_unit:Number(row.coins_per_unit),p_minimum_amount:Number(row.minimum_amount),p_maximum_amount:Number(row.maximum_amount),p_enabled:!row.enabled});
+  if(!supabase||!owner)return;setBusy(true);setError('');setNotice('');const {error:saveError}=await (supabase as any).rpc('admin_save_wallet_cash_exchange_rate',{p_currency_code:row.currency_code.trim(),p_coins_per_unit:Number(row.coins_per_unit),p_minimum_amount:Number(row.minimum_amount),p_maximum_amount:Number(row.maximum_amount),p_enabled:!row.enabled});
   if(saveError)setError(saveError.message);else{setNotice(row.enabled?'Exchange rate disabled.':'Exchange rate enabled.');await load()}setBusy(false)
  }
  return <section className="wallet-exchange-admin"><div className="wallet-exchange-admin-heading"><div><span>WALLET &amp; COINS · OWNER CONTROL</span><h2>Cash-to-coin exchange rates</h2><p>Configure settled cash conversion into purchased Tikora coins. This does not change recharge prices or payout eligibility.</p></div></div>

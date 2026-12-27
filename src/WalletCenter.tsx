@@ -29,7 +29,7 @@ export default function TikoraWalletCenter({session,onClose,onOpenPayHarbor}:Pro
   if(wallet.error)setError('Your coin balance could not be loaded. '+wallet.error.message);
   setCoins(Number(wallet.data?.coins??0));setPurchasedCoins(Number(wallet.data?.purchased_coins??0));setPromotionalCoins(Number(wallet.data?.promotional_coins??0));
   if(!accounts.error){
-   const codes=Array.from(new Set((accounts.data??[]).map((row:any)=>String(row.currency_code).trim())));
+   const accountRows=(accounts.data??[]) as Array<{currency_code:string}>;const codes:string[]=Array.from(new Set<string>(accountRows.map(row=>String(row.currency_code).trim())));
    const balances=await Promise.all(codes.map(async(code:string)=>{const r=await db.rpc('money_movement_my_balance',{p_currency_code:code});return r.error?null:{currency_code:code,balance:Number(r.data??0)}}));
    setCashBalances(balances.filter(Boolean) as CashBalance[]);
   }else{setCashBalances([]);setError('Your settled cash accounts could not be loaded. '+accounts.error.message)}
