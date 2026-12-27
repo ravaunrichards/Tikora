@@ -35,18 +35,19 @@ export default function TikoraNetworkFeature({ session, onClose }: Props) {
   const [page, setPage] = useState<NetworkPage>('overview')
   const [labMode, setLabMode] = useState(false)
   const [notice, setNotice] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const current = navigation.find(item => item.id === page)!
   const groups = useMemo(() => [...new Set(navigation.map(item => item.group))], [])
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 4200) }
-  const go = (next: NetworkPage) => { setPage(next); setNotice('') }
+  const go = (next: NetworkPage) => { setPage(next); setNotice(''); setMobileMenuOpen(false) }
   return <section className="tn-shell">
-    <aside className="tn-sidebar">
+    <aside className={mobileMenuOpen ? 'tn-sidebar mobile-open' : 'tn-sidebar'}>
       <div className="tn-brand"><span className="tn-brand-mark">TN</span><span><b>TIKORA NETWORK</b><small>NETWORK OPERATIONS</small></span></div>
       {groups.map(group => <div className="tn-nav-group" key={group}><label>{group}</label>{navigation.filter(item => item.group === group).map(item => <button key={item.id} type="button" className={page === item.id ? 'active' : ''} onClick={() => go(item.id)}><i>{item.icon}</i>{item.label}</button>)}</div>)}
       <div className="tn-sidebar-bottom"><span className="tn-live-dot" /> TIKORA account connected<small>{session?.user.email || 'Authenticated session'}</small></div>
     </aside>
     <main className="tn-main">
-      <header className="tn-header"><div><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session</span><button type="button" className="tn-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
+      <header className="tn-header"><div className="tn-header-title"><button type="button" className="tn-mobile-menu" aria-label="Open network navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>☰</button><span className="tn-mobile-brand">TIKORA NETWORK</span><span className="tn-breadcrumb">Network Hub / <b>{current.label}</b></span></div><div className="tn-header-actions"><span className="tn-session"><i/> Shared TIKORA session</span><button type="button" className="tn-button" onClick={() => showNotice('Dashboard refreshed. Live network telemetry requires a paired gateway agent.')}>↻ Refresh</button><button type="button" className="tn-button tn-primary" onClick={() => go('gateway')}>＋ Pair gateway</button><button type="button" className="tn-button tn-close" onClick={onClose}>Back to TIKORA</button></div></header>
       <div className="tn-content">
         {notice && <div className="tn-notice" role="status">{notice}</div>}
         {page === 'overview' && <>
