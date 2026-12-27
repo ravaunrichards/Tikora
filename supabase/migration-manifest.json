@@ -1366,6 +1366,12 @@
       "version": "20261227230011",
       "file": "223_Tikora_Network_Workspace_And_Gateway_Foundation.sql",
       "gitBlobSha1": "4f20ecaa6fe900ffea0480700112712ae30b6af9"
+    },
+    {
+      "sequence": 224,
+      "version": "20261227230012",
+      "file": "224_Tikora_Network_Secure_Gateway_Pairing.sql",
+      "gitBlobSha1": "40d1f559ebf592b1f20210d34612fde8460f0ad4"
     }
   ]
 }
