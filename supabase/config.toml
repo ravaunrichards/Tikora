@@ -117,3 +117,12 @@ verify_jwt = false
 [functions.admin-authorize-payout]
 # Handler validates the Supabase session and requires the database-backed TIKORA owner role.
 verify_jwt = true
+
+[functions.paypal-money-in-create]
+verify_jwt = true
+
+[functions.paypal-money-in-capture]
+verify_jwt = true
+
+[functions.paypal-money-in-webhook]
+verify_jwt = false
