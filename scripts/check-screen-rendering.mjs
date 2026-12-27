@@ -25,8 +25,9 @@ for (const screen of screens) {
   assert.ok(renderer.includes("screen === '" + screen + "'") || renderer.includes("open={screen === '" + screen + "'}"), 'Screen "' + screen + '" must have a renderer.')
 }
 assert.ok(main.includes('class AppErrorBoundary') && main.includes('<AppErrorBoundary><TikoraAppRoot /></AppErrorBoundary>'), 'Account-aware application root must be protected by the root error boundary.')
-assert.ok(main.includes('function TikoraAppRoot()') && main.includes('return <App key={accountRevision} />'), 'Account-scoped app must remount when the active identity changes.')
+assert.ok(main.includes('function TikoraAppRoot()') && main.includes('void accountRevision') && main.includes('return <App />'), 'App must stay mounted while the root observes account changes in place.')
 assert.ok(main.includes("window.addEventListener('tikora:account-changed', handleAccountChange)"), 'Root must listen for active-account changes.')
+assert.ok(!main.includes('return <App key={accountRevision} />'), 'Account changes must not remount the root App and discard its auth subscription.')
 assert.ok(main.includes('getDerivedStateFromError') && main.includes('return this.props.children'), 'Root error boundary must continue wrapping the account-aware app.')
 assert.ok(main.includes("import RootErrorRecovery from './RootErrorRecovery'"), 'Root boundary must delegate recovery handling.')
 assert.ok(app.includes('screen="LIVE room"') && app.includes('onExit={() => activeRoom.isMine ? void endCurrentLive() : void leaveCurrentLive()}'), 'LIVE room must retain a safe exit action.')
