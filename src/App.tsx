@@ -267,7 +267,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 const additionalMenuDestinations: NavigationAccordionItem[] = [
   { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
-  { id: 'studio', icon: 'studio', label: 'Creator Studio', description: 'Create, edit and manage creator content.' },
+  { id: 'studio', icon: 'studio', label: 'Tikora Studio', description: 'Create, edit and manage creator content in your TIKORA workspace.' },
   { id: 'business', icon: 'business', label: 'Business Center', description: 'Manage your brand and business presence.' },
   { id: 'business-suite', icon: 'analytics', label: 'Business Suite', description: 'Review business activity and creator operations.' },
   { id: 'promote', icon: 'sparkles', label: 'Promote', description: 'Build a promotion plan for your content.' },
