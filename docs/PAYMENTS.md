@@ -137,6 +137,6 @@ supabase functions deploy admin-authorize-payout
 ## Still blocked by external prerequisites
 
 - No bank-transfer or mobile-money adapter is included in this change. Each provider needs its own contract, credentials, webhooks, supported-country/currency validation, sandbox tests and reconciliation.
-- The 141-entry merchant directory is a directory, not 141 completed provider integrations. Only existing PayPal checkout and the new PayPal cash-in/payout code paths are present in this branch; all capability gates remain off until verified.
+- The existing merchant directory is a directory, not a list of completed provider integrations. Only existing PayPal checkout and the new PayPal cash-in/payout code paths are present in this branch; all capability gates remain off until verified.
 - TIKORA-internal P2P is disabled until an owner records a successful capability test with evidence and activates it. It cannot transfer funds until a provider cash-in or other authorized funding source has settled into the ledger.
 - Before offering cash accounts, remittance or payouts in Jamaica or elsewhere, obtain jurisdiction-specific legal review and the appropriate Bank of Jamaica authorization or operate through an appropriately licensed financial partner.
