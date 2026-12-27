@@ -1,7 +1,7 @@
 begin;
 create schema if not exists tikora_network_private;
-revoke all on schema private from public, anon;
-grant usage on schema private to authenticated, service_role;
+revoke all on schema tikora_network_private from public, anon;
+grant usage on schema tikora_network_private to authenticated, service_role;
 
 create table public.tikora_network_workspaces (
   id uuid primary key default gen_random_uuid(),
