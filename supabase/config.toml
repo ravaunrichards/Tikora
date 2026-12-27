@@ -113,3 +113,7 @@ verify_jwt = true
 [functions.paypal-payout-webhook]
 # PayPal signs these events; the handler verifies against separate live/sandbox payout webhook IDs.
 verify_jwt = false
+
+[functions.admin-authorize-payout]
+# Handler validates the Supabase session and requires the database-backed TIKORA owner role.
+verify_jwt = true
