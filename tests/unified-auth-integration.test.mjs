@@ -159,6 +159,10 @@ test('Tikora Network refresh reloads workspace and selected gateway registry dat
   assert.match(feature, /requestTikoraNetworkApi\(session, '\/v1\/workspaces'\)/);
   assert.match(feature, /'\/v1\/workspaces\/\' \+ nextWorkspaceId \+ '\/gateways'/);
   assert.match(feature, /disabled=\{refreshing \|\| workspaceLoading \|\| gatewayInventoryLoading\}/);
-  assert.match(feature, /Workspace and gateway registry refreshed/);
+  assert.match(feature, /Workspace, gateway registry and host telemetry refreshed/);
+  assert.match(feature, /\/telemetry\?limit=20/);
+  assert.match(feature, /function NetworkTelemetryPanel/);
+  assert.match(feature, /Latest host telemetry/);
+  assert.match(feature, /not WAN speed or full LAN discovery/);
   assert.doesNotMatch(feature, /Dashboard refreshed\. Live network telemetry requires a paired gateway agent/);
 });
