@@ -1348,6 +1348,12 @@
       "version": "20261227230008",
       "file": "220_Money_Movement_Foreign_Key_Index_Hardening.sql",
       "gitBlobSha1": "d3d8034c5e4898f22da240c1a648c24207778767"
+    },
+    {
+      "sequence": 221,
+      "version": "20261227230009",
+      "file": "221_WiPay_Wallet_Card_Checkout.sql",
+      "gitBlobSha1": "d75059f04dea31121c60aed9390b0ffd823e054c"
     }
   ]
 }
