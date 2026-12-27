@@ -110,7 +110,7 @@ begin
 
   insert into public.money_movement_accounts(user_id,currency_code,account_type)
   values(v_intent.user_id,v_intent.currency_code,'customer_liability')
-  on conflict(user_id,currency_code) do nothing;
+  on conflict(user_id,currency_code,account_type) do nothing;
   insert into public.money_movement_accounts(user_id,currency_code,account_type)
   values(null,v_intent.currency_code,'provider_clearing')
   on conflict do nothing;
