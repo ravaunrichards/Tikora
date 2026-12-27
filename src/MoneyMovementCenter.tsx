@@ -27,6 +27,8 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   const [recipientId, setRecipientId] = useState('');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [fundingAmount, setFundingAmount] = useState('');
+  const [fundingBusy, setFundingBusy] = useState(false);
   const [history, setHistory] = useState<TransferRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -51,6 +53,58 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
   }, [currency, session?.user.id]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (!supabase || !session) return;
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('moneyMovement');
+    const fundingIntentId = params.get('fundingIntentId');
+    if (result === 'success' && fundingIntentId) {
+      setMessage('Confirming your PayPal cash-in with the provider…');
+      void supabase.functions.invoke('paypal-money-in-capture', {
+        body: { fundingIntentId, environment: 'live' },
+      }).then(async ({ data, error }) => {
+        if (error || data?.status !== 'completed') {
+          setError(data?.error || 'Payment confirmation is pending. Do not pay again; refresh shortly.');
+          setMessage('');
+        } else {
+          setMessage('Cash-in completed and posted to your TIKORA cash ledger.');
+          setError('');
+        }
+        const next = new URL(window.location.href);
+        ['moneyMovement','fundingIntentId','tikoraFeature'].forEach((key) => next.searchParams.delete(key));
+        window.history.replaceState({}, document.title, next.pathname + next.search + next.hash);
+        await refresh();
+      }).catch(() => setError('Payment confirmation is pending. Do not pay again; refresh shortly.'));
+    } else if (result === 'cancel') {
+      setMessage('PayPal checkout was cancelled. No cash was credited.');
+      const next = new URL(window.location.href);
+      ['moneyMovement','fundingIntentId','tikoraFeature'].forEach((key) => next.searchParams.delete(key));
+      window.history.replaceState({}, document.title, next.pathname + next.search + next.hash);
+    }
+  }, [session?.user.id]);
+
+
+
+  async function addCash(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !session) return;
+    const numericAmount = Number(fundingAmount);
+    if (!Number.isFinite(numericAmount) || numericAmount < 1 || Math.round(numericAmount * 100) / 100 !== numericAmount) {
+      setError('Enter a valid funding amount.');
+      return;
+    }
+    setFundingBusy(true); setError(''); setMessage('');
+    const { data, error: createError } = await supabase.functions.invoke('paypal-money-in-create', {
+      body: { amount: numericAmount, currency, requestId: crypto.randomUUID(), environment: 'live' },
+    });
+    if (createError || typeof data?.approvalUrl !== 'string') {
+      setError(data?.error || createError?.message || 'PayPal cash-in could not be started.');
+      setFundingBusy(false);
+      return;
+    }
+    window.location.assign(data.approvalUrl);
+  }
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -102,6 +156,12 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
         <article className="money-movement-card">
           <h2>Send to another TIKORA user</h2>
           <p>Transfers are available only after cash funding, identity checks and internal transfer activation are complete.</p>
+          <form onSubmit={addCash} className="money-movement-funding-form">
+            <label htmlFor="money-funding-amount">Add cash with PayPal ({currency})</label>
+            <input id="money-funding-amount" type="number" min="1" step="0.01" value={fundingAmount} onChange={(event) => setFundingAmount(event.target.value)} placeholder="Amount to add" />
+            <button type="submit" disabled={fundingBusy}>{fundingBusy ? 'Connecting to PayPal…' : 'Add cash with PayPal'}</button>
+          </form>
+          <div className="money-movement-divider"><span>or send cash to a member</span></div>
           <form onSubmit={send}>
             <label htmlFor="money-recipient">Recipient account ID</label>
             <input id="money-recipient" value={recipientId} onChange={(event) => setRecipientId(event.target.value)} placeholder="TIKORA user UUID" autoComplete="off" />
