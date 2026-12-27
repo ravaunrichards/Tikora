@@ -28,6 +28,24 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   }
 });
 
+
+test('Tikora Network is a first-class full-page feature with mobile navigation', async () => {
+  const app = await read('../src/App.tsx');
+  const feature = await read('../src/TikoraNetworkFeature.tsx');
+  const styles = await read('../src/tikora-network.css');
+  const fullscreen = await read('../src/feature-fullscreen.css');
+
+  assert.match(app, /id: 'network', icon: 'analytics', label: 'Tikora Network'/);
+  assert.match(app, /tikora-feature-fullscreen-network/);
+  assert.match(app, /<TikoraNetworkFeature session=\{session\} onClose=\{\(\) => setScreen\('home'\)\} \/>/);
+  assert.match(feature, /type Props = \{ session: Session \| null; onClose: \(\) => void \}/);
+  assert.match(feature, /Shared TIKORA session/);
+  assert.match(feature, /mobileMenuOpen/);
+  assert.match(feature, /aria-expanded=\{mobileMenuOpen\}/);
+  assert.match(styles, /\.tn-sidebar\.mobile-open/);
+  assert.match(fullscreen, /tikora-feature-fullscreen-network/);
+});
+
 test('GameWave embedded mode receives the active TIKORA session', async () => {
   const feature = await read('../src/TikoraGameWaveFeature.tsx');
 
