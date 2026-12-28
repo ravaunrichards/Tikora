@@ -284,6 +284,9 @@ jobs:
       - name: Validate Android device Connections settings handoff
         run: npm run check:connections
 
+      - name: Validate TIKORA Vision camera inventory, security, navigation and UI foundation
+        run: npm run check:vision-foundation
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
