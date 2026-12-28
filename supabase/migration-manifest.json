@@ -1448,7 +1448,7 @@
       "sequence": 236,
       "version": "20261228090000",
       "file": "236_Tikora_Vision_Camera_Inventory_And_Layouts.sql",
-      "gitBlobSha1": "85c168e3703d25c07b98e07e8e13618bca16365c",
+      "gitBlobSha1": "d075f9c7a80caebd1f7cfb3867364c645ec5f089",
       "releaseNote": "Secure camera and sensor inventory, event/recording metadata and user-owned camera-wall layouts; credentials and stream URLs remain gateway-side."
     }
   ]
