@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(29);
 
 select ok(to_regclass('public.gamewave_room_gift_events') is not null, 'GameWave room gift event ledger exists');
 select ok(to_regclass('public.gamewave_room_creator_gift_earnings') is not null, 'GameWave creator gross gift earnings ledger exists');
