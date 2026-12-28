@@ -101,7 +101,9 @@
     "check:admin-financial-centre": "node scripts/check-admin-financial-centre.mjs",
     "check:payharbor-foundation": "node scripts/check-payharbor-foundation.mjs",
     "check:wallet-exchange": "node scripts/check-wallet-exchange.mjs",
-    "check:status-experience": "node scripts/check-status-experience.mjs"
+    "check:status-experience": "node scripts/check-status-experience.mjs",
+    "check:vision-foundation": "node scripts/check-vision-foundation.mjs",
+    "check:vision-agent": "node scripts/check-vision-agent.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

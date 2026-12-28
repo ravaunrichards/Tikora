@@ -9,7 +9,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
 
   assert.match(
     app,
-    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'money-movement', 'wallet'\]\)/,
+    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet'\]\)/,
   );
   assert.match(
     app,
@@ -21,7 +21,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   assert.match(app, /screen-fallback-navigation[\s\S]*?navigateBack[\s\S]*?setScreen\('home'\)[\s\S]*?setScreen\('more'\)/);
   assert.match(app, /\{authOpen && <div className="modal-backdrop auth-backdrop"/);
 
-  for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge', 'Tikora Network', 'Money & Transfers', 'Tikora Wallet']) {
+  for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge', 'Tikora Network', 'TIKORA Vision', 'Money & Transfers', 'Tikora Wallet']) {
     assert.ok(
       app.includes(`renderFeatureSignInRequired('${feature}')`),
       `${feature} must use the shared sign-in gate while signed out`,
@@ -68,6 +68,28 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /aria-expanded=\{mobileMenuOpen\}/);
   assert.match(styles, /\.tn-sidebar\.mobile-open/);
   assert.match(fullscreen, /tikora-feature-fullscreen-network/);
+});
+
+test('TIKORA Vision is an authenticated full-page camera workspace', async () => {
+  const app = await read('../src/App.tsx');
+  const feature = await read('../src/TikoraVisionFeature.tsx');
+  const styles = await read('../src/tikora-vision.css');
+  const fullscreen = await read('../src/feature-fullscreen.css');
+
+  assert.match(app, /id: 'vision', icon: 'camera', label: 'TIKORA Vision'/);
+  assert.match(app, /screen === 'vision' && \(session \? <TikoraVisionFeature/);
+  assert.match(app, /tikora-feature-fullscreen-vision/);
+  assert.match(feature, /tikora_network_workspaces/);
+  assert.match(feature, /tikora_vision_cameras/);
+  assert.match(feature, /tikora_vision_sensors/);
+  assert.match(feature, /tikora_vision_events/);
+  assert.match(feature, /tikora_vision_recordings/);
+  assert.match(feature, /tikora_vision_layouts/);
+  assert.match(feature, /No authorised video stream/);
+  assert.match(feature, /Camera media gateway not connected/);
+  assert.match(feature, /disabled title=/);
+  assert.match(styles, /@media\(max-width:560px\)/);
+  assert.match(fullscreen, /tikora-feature-fullscreen-vision/);
 });
 
 test('Tikora Themes remains a public device-preview route without a forced sign-in modal', async () => {

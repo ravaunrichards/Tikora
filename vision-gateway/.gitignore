@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+gateway-identity.json
+gateway-identity.json.tmp
+*.log

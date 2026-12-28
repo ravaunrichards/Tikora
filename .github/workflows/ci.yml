@@ -284,6 +284,12 @@ jobs:
       - name: Validate Android device Connections settings handoff
         run: npm run check:connections
 
+      - name: Validate TIKORA Vision camera inventory, security, navigation and UI foundation
+        run: npm run check:vision-foundation
+
+      - name: Validate the TIKORA Vision local gateway agent
+        run: npm run check:vision-agent
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
@@ -349,7 +355,7 @@ jobs:
 
       - name: Type-check all Supabase Edge Functions
         run: >-
-          deno check supabase/functions/tikora-network-api/index.ts supabase/functions/tikora-network-gateway/index.ts supabase/functions/academy-learning/index.ts
+          deno check supabase/functions/tikora-network-api/index.ts supabase/functions/tikora-network-gateway/index.ts supabase/functions/academy-learning/index.ts supabase/functions/tikora-vision-gateway/index.ts
           supabase/functions/_shared/paypal.ts
           supabase/functions/_shared/livekit.ts
           supabase/functions/cleanup-expired-stories/index.ts

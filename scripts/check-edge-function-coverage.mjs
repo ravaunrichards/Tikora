@@ -57,6 +57,7 @@ const expectedJwt = {
   'tikora-provider-health': false,
   'tikora-network-api': true,
   'tikora-network-gateway': false,
+  'tikora-vision-gateway': false,
   'tikora-supabase-control': true,
   'livekit-admin-control': true,
   'render-admin-control': true,
@@ -98,6 +99,15 @@ for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-ap
 
 console.log('Verified CI type-check coverage and explicit JWT policy for all ' + functionDirectories.length + ' Supabase Edge Functions and shared PayPal code.')
 
+
+const visionGatewayHandler = readFileSync(join(functionsRoot, 'tikora-vision-gateway', 'handler.mjs'), 'utf8')
+assert.ok(visionGatewayHandler.includes('crypto.subtle.verify'), 'Vision gateway must verify Ed25519 signatures.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_claim_gateway_pairing'), 'Vision pairing must claim one-time challenges.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_complete_gateway_pairing'), 'Vision pairing must verify and complete challenge signatures.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_register_gateway_nonce'), 'Vision gateway requests must reject replayed nonces.')
+assert.ok(visionGatewayHandler.includes('/auth/v1/user'), 'Browser gateway enrollment must verify a Supabase user session.')
+assert.ok(visionGatewayHandler.includes('gateway_signature_invalid_or_replayed'), 'Invalid or replayed gateway requests must be rejected.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_gateway_events') === false, 'Vision event ingestion must not rely on a shadow event table.')
 
 const gatewayHandler = readFileSync(join(functionsRoot, 'tikora-network-gateway', 'handler.mjs'), 'utf8')
 assert.match(gatewayHandler, /crypto\.subtle\.verify/)

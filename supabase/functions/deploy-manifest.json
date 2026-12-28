@@ -37,6 +37,7 @@
   "tikora-network-gateway",
   "tikora-provider-health",
   "tikora-supabase-control",
+  "tikora-vision-gateway",
   "wipay-create-order",
   "wipay-verify-return"
 ]
