@@ -1041,7 +1041,7 @@ function App() {
         return
       } catch { /* Fall back to the in-memory route stack. */ }
     }
-    const targetScreen = currentScreen === 'home' ? 'home' : 'home'
+    const targetScreen: Screen = 'home'
     screenRef.current = targetScreen
     setScreenState(targetScreen)
     setMobileNavOpen(false)
@@ -1066,7 +1066,12 @@ function App() {
       const nextScreen = typeof route === 'string' && registeredScreens.includes(route as Screen)
         ? route as Screen
         : 'home'
-      screenHistoryRef.current.pop()
+      const currentScreen = screenRef.current
+      if (screenHistoryRef.current.at(-1) === nextScreen) {
+        screenHistoryRef.current.pop()
+      } else if (currentScreen !== nextScreen) {
+        screenHistoryRef.current = [...screenHistoryRef.current.slice(-39), currentScreen]
+      }
       screenRef.current = nextScreen
       setScreenState(nextScreen)
       setMobileNavOpen(false)
