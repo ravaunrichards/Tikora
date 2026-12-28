@@ -105,6 +105,14 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
     } finally { setLoading(false) }
   }, [session?.user.id, mode])
 
+  useEffect(() => {
+    setViewers([])
+    setSummary(null)
+    setAnalyticsRows([])
+    setAccess(null)
+    setTab('all')
+  }, [session?.user.id])
+
   useEffect(() => { void load() }, [load])
   useEffect(() => {
     if (mode !== 'user' || !session || !db) return
