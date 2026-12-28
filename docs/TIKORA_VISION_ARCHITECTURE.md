@@ -108,6 +108,19 @@ A read-only ONVIF WS-Discovery probe was run from the connected Windows gateway 
 8. Add push notifications, schedule/timer engine, camera tours, privacy masks, multi-location maps, role management and an operator/guard workflow.
 9. Verify with physical cameras/NVRs from multiple manufacturers and validate loss-of-internet behavior, gateway restart, camera credential rotation, recording continuity, access revocation and load.
 
+
+## Production deployment snapshot — 2026-12-28
+
+The first database/control-plane deployment is complete:
+- Migration 236 is applied in production as native Supabase version `20261228093350`.
+- Migration 237 is applied in production as native Supabase version `20261228093355`.
+- The dedicated `tikora-vision-gateway` Supabase Edge Function is ACTIVE (version 2) with custom JWT verification disabled at the platform layer because the handler verifies TIKORA user sessions for browser pairing and Ed25519-signed gateway proofs for agent operations.
+- The public health endpoint returned HTTP 200 with `ok=true`, service `tikora-vision-gateway`, protocol `1`.
+- The production schema contains all Vision camera, sensor, event, recording-metadata, layout and gateway-enrollment tables with RLS enabled. No camera or gateway inventory records were present at the time of deployment.
+- The integrated frontend is merged to TIKORA main; the Render frontend auto-deployment must still be checked independently.
+
+The local gateway agent is not yet paired. The connected Windows computer's read-only ONVIF WS-Discovery probe returned zero camera responses. No RTSP stream, WebRTC video, PTZ, intercom or recording/playback acceptance test has been completed. The CCTV media plane remains a separate release phase.
+
 ## Current honest release boundary
 
 The feature branch supplies the secure metadata schema, membership policies, application route, responsive control-room shell and regression check. It does **not** yet supply:
