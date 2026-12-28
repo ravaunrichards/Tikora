@@ -134,7 +134,7 @@ begin
   where c.id = 1;
   if not found then raise exception 'Profile Views is not configured'; end if;
   if p_retention_days not in (1,7,30,90) then raise exception 'Choose a supported retention period'; end if;
-  if p_retention_days > case when v_premium then v_premium_max else v_free_max end then
+  if p_retention_days > (case when v_premium then v_premium_max else v_free_max end) then
     raise exception 'This retention period requires a higher TIKORA Profile Views entitlement';
   end if;
   insert into public.profile_view_settings(user_id, enabled, appear_in_viewer_lists,
