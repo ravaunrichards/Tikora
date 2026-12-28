@@ -18,7 +18,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   assert.match(app, /function renderFeatureSignInRequired\(featureName: string\)/);
   assert.match(app, /Sign in once to continue/);
   assert.match(app, /onClick=\{\(\) => openAuth\('Sign in'\)\}/);
-  assert.match(app, /screen-fallback-navigation[\\s\\S]*?navigateBack[\\s\\S]*?setScreen\('home'\)[\\s\\S]*?setScreen\('more'\)/);
+  assert.match(app, /screen-fallback-navigation[\s\S]*?navigateBack[\s\S]*?setScreen\('home'\)[\s\S]*?setScreen\('more'\)/);
   assert.match(app, /\{authOpen && <div className="modal-backdrop auth-backdrop"/);
 
   for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge', 'Tikora Network', 'Money & Transfers', 'Tikora Wallet']) {
@@ -74,8 +74,8 @@ test('Tikora Themes remains a public device-preview route without a forced sign-
   const app = await read('../src/App.tsx');
   const themes = await read('../src/TikoraThemesFeature.tsx');
   assert.match(app, /id: 'themes', icon: 'palette', label: 'Tikora Themes'/);
-  assert.doesNotMatch(app, /const sessionRequiredScreens = new Set<Screen>\\([^)]*'themes'/);
-  assert.match(app, /screen === 'themes' && <TikoraThemesFeature session=\\{session\\}/);
+  assert.doesNotMatch(app, /const sessionRequiredScreens = new Set<Screen>\([^)]*'themes'/);
+  assert.match(app, /screen === 'themes' && <TikoraThemesFeature session=\{session\}/);
   assert.match(themes, /DEVICE PREVIEW/);
   assert.match(themes, /Sign in to enable account-wide theme sync/);
 });
