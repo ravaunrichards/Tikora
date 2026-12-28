@@ -36,8 +36,15 @@ if (!/const featureGroups: NavigationAccordionCategory\[\] = menuCategoryDefinit
 if (!/menuCategoryDefinitions[\s\S]*?Discover & Community[\s\S]*?Communication[\s\S]*?Live & Entertainment[\s\S]*?Creator & Business[\s\S]*?Wallet & Payments[\s\S]*?Personalization & Account[\s\S]*?Tools & Support/.test(app)) {
   fail('The categorized navigation must include the seven required destination groups.')
 }
-if (!/sidebar-menu-groups[\s\S]*?menuCategories\.filter\(\(category\) => category\.id !== 'quick-access'\)\.map\(\(category\) => \([\s\S]*?variant="sidebar"/.test(app)) {
-  fail('The desktop sidebar must render the expandable feature categories without duplicating Quick Access.')
+if (!/sidebar-menu-groups[\s\S]*?menuCategories\.map\(\(category\) => \([\s\S]*?variant="sidebar"/.test(app)) {
+  fail('The desktop sidebar must render every expandable feature category, including Quick Access.')
+}
+if (!/\{ id: 'quick-access', title: 'Quick Access', icon: '[^']+', screenIds: \['home', 'for-you'\] \}/.test(app)) {
+  fail('Quick Access must be a collapsible category containing Home and For You in that order.')
+}
+if (!/const menuCategories: NavigationAccordionCategory\[\] = menuCategoryDefinitions\.map/.test(app)
+  || !/items: category\.screenIds[\s\S]*?allMenuDestinations\.find/.test(app)) {
+  fail('Quick Access destinations must be resolved through the shared navigation accordion registry.')
 }
 if (!/\.\.\.\(isAdmin \? \[\{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre'/.test(app)) {
   fail('Admin Centre must remain available to administrators in the feature directory.')
