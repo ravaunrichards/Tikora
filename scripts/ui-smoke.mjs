@@ -99,22 +99,30 @@ try {
     if (await direct.count()) return direct
     const categoryName = categoryForDestination[label]
     assert.ok(categoryName, 'No sidebar category was mapped for ' + label)
-    const trigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: categoryName }).first()
+    const category = page.locator('.sidebar-nav .sidebar-menu-groups > .menu-accordion').filter({
+      has: page.locator('.menu-accordion-trigger').filter({ hasText: categoryName }),
+    }).first()
+    const trigger = category.locator('.menu-accordion-trigger')
     await trigger.waitFor({ state: 'visible' })
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-    return page.locator('.sidebar-nav .menu-destination').filter({ hasText: label }).first()
+    return category.locator('.menu-destination').filter({ hasText: label }).first()
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  const quickAccessTrigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: 'Quick Access' }).first()
+  const quickAccessSection = page.locator('.sidebar-nav .sidebar-menu-groups > .menu-accordion').filter({
+    has: page.locator('.menu-accordion-trigger').filter({ hasText: 'Quick Access' }),
+  }).first()
+  const quickAccessTrigger = quickAccessSection.locator('.menu-accordion-trigger')
+  const quickAccessHome = quickAccessSection.locator('.menu-destination').filter({ has: page.locator('.menu-destination-copy strong').filter({ hasText: /^Home$/ }) })
+  const quickAccessForYou = quickAccessSection.locator('.menu-destination').filter({ has: page.locator('.menu-destination-copy strong').filter({ hasText: /^For You$/ }) })
   await quickAccessTrigger.waitFor({ state: 'visible' })
   if (await quickAccessTrigger.getAttribute('aria-expanded') === 'true') await quickAccessTrigger.click()
   assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'false', 'Quick Access must collapse using the shared category control.')
-  assert.equal(await page.locator('.sidebar-nav .menu-destination').filter({ hasText: /^Home/ }).count(), 0, 'Quick Access children must be hidden while collapsed.')
+  assert.equal(await quickAccessSection.locator('.menu-destination').count(), 0, 'Quick Access children must be hidden while collapsed.')
   await quickAccessTrigger.click()
   assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'true', 'Quick Access must expand using the shared category control.')
-  await page.locator('.sidebar-nav .menu-destination').filter({ hasText: /^Home/ }).waitFor({ state: 'visible' })
-  await page.locator('.sidebar-nav .menu-destination').filter({ hasText: /^For You/ }).waitFor({ state: 'visible' })
+  await quickAccessHome.waitFor({ state: 'visible' })
+  await quickAccessForYou.waitFor({ state: 'visible' })
 
   const communityTrigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: 'Discover & Community' }).first()
   await communityTrigger.waitFor({ state: 'visible' })
