@@ -124,7 +124,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
     setSelected(item)
     if (!client || reportedViews.current.has(item.id)) return
     reportedViews.current.add(item.id)
-    void client.rpc('record_tikora_post_view', { p_post_id: item.id, p_watch_ms: 0, p_completed: false })
+    void Promise.resolve(client.rpc('record_tikora_post_view', { p_post_id: item.id, p_watch_ms: 0, p_completed: false }))
       .then(({ error: viewError }) => { if (viewError) reportedViews.current.delete(item.id) })
       .catch(() => reportedViews.current.delete(item.id))
   }
@@ -133,7 +133,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
     if (!client || reportedCompletions.current.has(item.id)) return
     reportedCompletions.current.add(item.id)
     const watchMs = Number.isFinite(video.duration) ? Math.round(video.duration * 1000) : 0
-    void client.rpc('record_tikora_post_view', { p_post_id: item.id, p_watch_ms: watchMs, p_completed: true })
+    void Promise.resolve(client.rpc('record_tikora_post_view', { p_post_id: item.id, p_watch_ms: watchMs, p_completed: true }))
       .then(({ error: viewError }) => { if (viewError) reportedCompletions.current.delete(item.id) })
       .catch(() => reportedCompletions.current.delete(item.id))
   }
