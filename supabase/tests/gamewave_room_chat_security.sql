@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(29);
 
 select ok(to_regclass('public.gamewave_room_chat_messages') is not null, 'GameWave room chat table exists');
 select ok(exists (
