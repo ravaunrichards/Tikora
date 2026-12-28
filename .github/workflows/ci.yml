@@ -433,8 +433,9 @@ jobs:
       - name: Run full Tikora diagnostics and generate JSON report
         run: npm run diagnostics
 
-      - name: Upload Tikora diagnostics report
+      - name: Upload Tikora diagnostics report (optional when GitHub artifact storage is full)
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: tikora-diagnostics-${{ github.run_number }}
