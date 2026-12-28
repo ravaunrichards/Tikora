@@ -16,7 +16,7 @@ The pre-existing account preference columns remain unchanged: `profile_private`,
 
 The new component stores individual selections for post visibility and permissions, content recommendations, interaction notification categories, message previews, voice and video call preferences, bulletin notifications, LIVE and creator-ranking notifications, monetization updates, wellbeing reminders, discovery preferences, playback, appearance, accessibility and contact/location suggestions.
 
-Keyword filters, muted-account names and followed topics are stored in the same owner-scoped preference document. The component exposes a live For You feed refresh event that reuses the existing persistent feed loader.
+Keyword filters and muted-account names are stored in the owner-scoped advanced settings document. Followed topics are additionally loaded from and saved to the existing owner-scoped `user_recommendation_preferences.interest_topics` table. The component exposes a live For You feed refresh event that reuses the existing persistent feed loader. This persists the chosen topics in TIKORA's recommendation-preferences store; the current client feed loader was not rewritten to prove that every recommendation surface consumes those choices.
 
 ## Device storage
 
