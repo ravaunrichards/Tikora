@@ -205,16 +205,21 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
       return json(400, { error: "invalid_agent_version" }, origin, allowedOrigin);
     }
     const challenge = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-    const claimed = firstRow(await rpc("tikora_vision_claim_gateway_pairing", {
-      p_code_hash: await sha256Hex(body.code),
-      p_public_key: body.public_key,
-      p_public_key_fingerprint: await sha256Hex(publicKeyBytes),
-      p_challenge_hash: await sha256Hex(challenge),
-      p_name: body.name.trim(),
-      p_operating_system: body.operating_system ?? null,
-      p_agent_version: body.agent_version ?? null,
-      p_capabilities: body.capabilities ?? {},
-    }));
+    let claimed;
+    try {
+      claimed = firstRow(await rpc("tikora_vision_claim_gateway_pairing", {
+        p_code_hash: await sha256Hex(body.code),
+        p_public_key: body.public_key,
+        p_public_key_fingerprint: await sha256Hex(publicKeyBytes),
+        p_challenge_hash: await sha256Hex(challenge),
+        p_name: body.name.trim(),
+        p_operating_system: body.operating_system ?? null,
+        p_agent_version: body.agent_version ?? null,
+        p_capabilities: body.capabilities ?? {},
+      }));
+    } catch {
+      return json(401, { error: "pairing_code_invalid_expired_or_already_claimed" }, origin, allowedOrigin);
+    }
     if (!claimed?.pairing_id || !claimed?.gateway_id) {
       return json(503, { error: "gateway_pairing_unavailable" }, origin, allowedOrigin);
     }
@@ -262,7 +267,11 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     } catch {
       return json(503, { error: "ed25519_verification_unavailable" }, origin, allowedOrigin);
     }
-    await rpc("tikora_vision_complete_gateway_pairing", { p_pairing_id: body.pairing_id });
+    try {
+      await rpc("tikora_vision_complete_gateway_pairing", { p_pairing_id: body.pairing_id });
+    } catch {
+      return json(401, { error: "pairing_session_invalid_or_expired" }, origin, allowedOrigin);
+    }
     return json(200, { status: "paired", gateway_id: session.gateway_id }, origin, allowedOrigin);
   }
 
@@ -299,7 +308,11 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     } catch {
       return null;
     }
-    await rpc("tikora_vision_register_gateway_nonce", { p_gateway_id: gatewayId, p_nonce: nonce });
+    try {
+      await rpc("tikora_vision_register_gateway_nonce", { p_gateway_id: gatewayId, p_nonce: nonce });
+    } catch {
+      return null;
+    }
     return gateway;
   }
 
