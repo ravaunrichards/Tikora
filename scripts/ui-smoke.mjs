@@ -84,6 +84,8 @@ try {
   }
 
   const categoryForDestination = {
+    Home: 'Quick Access',
+    'For You': 'Quick Access',
     Friends: 'Discover & Community',
     Rankings: 'Discover & Community',
     'Send gifts': 'Live & Entertainment',
