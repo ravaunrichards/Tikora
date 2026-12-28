@@ -19,3 +19,7 @@
 
 .sp-content-actions{display:flex;flex-wrap:wrap;gap:9px}.sp-content-actions .button{margin-top:2px}
 @media(max-width:620px){.sp-content-actions{display:grid}.sp-content-actions .button{width:100%}}
+
+/* Keep the Settings category strip predictable and easy to swipe on touch screens. */
+.sp-category-nav{scroll-snap-type:x proximity;scroll-padding-inline:4px}
+.sp-category-nav button{scroll-snap-align:start}

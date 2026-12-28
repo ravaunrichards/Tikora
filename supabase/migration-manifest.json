@@ -1407,7 +1407,8 @@
       "sequence": 230,
       "version": "20261227230018",
       "file": "230_Advanced_Settings_Privacy_Preferences.sql",
-      "gitBlobSha1": "393cd9a244932cdf94f387b408cc670fca7a6eef"
+      "gitBlobSha1": "393cd9a244932cdf94f387b408cc670fca7a6eef",
+      "releaseNote": "Settings & Privacy Centre preference persistence and responsive interface"
     }
   ]
 }
