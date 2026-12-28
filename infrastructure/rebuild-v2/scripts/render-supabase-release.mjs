@@ -13,8 +13,9 @@ export const PRODUCTION_SUPABASE_PROJECT_REF = 'wqakxkumflxptmhwktoz'
 export const REQUIRED_GAMEWAVE_MIGRATIONS = Object.freeze([
   Object.freeze({ version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' }),
   Object.freeze({ version: '20261228035000', file: '232_GameWave_Room_Chat_And_Moderation.sql' }),
+  Object.freeze({ version: '20261228050000', file: '233_GameWave_Guest_Permissions_Fail_Closed.sql' }),
 ])
-export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228035000'
+export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228050000'
 export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
@@ -123,7 +124,7 @@ async function main() {
 
   const { entries } = await loadVerifiedMigrationSet()
   const configuredGameWaveMigrationVersion =
-    process.env[GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]?.trim() || REQUIRED_GAMEWAVE_MIGRATION.version
+    process.env[GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]?.trim() || REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION
   const requiredGameWaveMigration = validateRequiredGameWaveMigration(entries, configuredGameWaveMigrationVersion)
   console.log(JSON.stringify({
     event: 'tikora_gamewave_migration_preflight_passed',

@@ -34,6 +34,14 @@ verify_jwt = false
 [functions.delete-tikora-account]
 verify_jwt = true
 
+[functions.gamewave-broadcast]
+# The handler independently validates Supabase user JWTs before issuing LiveKit permissions.
+verify_jwt = true
+
+[functions.gamewave-state]
+# The handler independently validates Supabase user JWTs before reading or writing game state.
+verify_jwt = true
+
 [functions.tikora-provider-health]
 verify_jwt = false
 
