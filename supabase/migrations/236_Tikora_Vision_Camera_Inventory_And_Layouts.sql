@@ -65,7 +65,7 @@ create index tikora_vision_sensors_camera_idx
 create table public.tikora_vision_events (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.tikora_network_workspaces(id) on delete cascade,
-  gateway_id uuid,
+  gateway_id uuid references public.tikora_network_gateways(id) on delete set null,
   camera_id uuid references public.tikora_vision_cameras(id) on delete set null,
   sensor_id uuid references public.tikora_vision_sensors(id) on delete set null,
   event_type text not null check (event_type ~ '^[a-z][a-z0-9_.-]{1,99}$'),
@@ -74,9 +74,7 @@ create table public.tikora_vision_events (
   occurred_at timestamptz not null,
   details jsonb not null default '{}'::jsonb
     check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 32768),
-  created_at timestamptz not null default now(),
-  foreign key (workspace_id, gateway_id)
-    references public.tikora_network_gateways(workspace_id, id) on delete set null
+  created_at timestamptz not null default now()
 );
 
 create index tikora_vision_events_workspace_time_idx
@@ -89,7 +87,7 @@ create index tikora_vision_events_sensor_time_idx
 create table public.tikora_vision_recordings (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.tikora_network_workspaces(id) on delete cascade,
-  gateway_id uuid,
+  gateway_id uuid references public.tikora_network_gateways(id) on delete set null,
   camera_id uuid references public.tikora_vision_cameras(id) on delete set null,
   recording_key text not null check (char_length(btrim(recording_key)) between 1 and 180),
   storage_backend text not null
@@ -105,8 +103,6 @@ create table public.tikora_vision_recordings (
   sha256 text check (sha256 is null or sha256 ~ '^[a-f0-9]{64}$'),
   created_at timestamptz not null default now(),
   unique (gateway_id, recording_key),
-  foreign key (workspace_id, gateway_id)
-    references public.tikora_network_gateways(workspace_id, id) on delete set null,
   check (ended_at is null or ended_at >= started_at)
 );
 
