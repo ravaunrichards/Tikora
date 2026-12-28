@@ -1,4 +1,4 @@
-import { AccessToken, LiveKitAPI, TrackSource } from "livekit-server-sdk";
+import { AccessToken, LiveKitAPI, TrackSource } from "npm:livekit-server-sdk@2.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { allowedPublishSources, canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid, participantIdentityMatchesUser } from "./validation.ts";
 
