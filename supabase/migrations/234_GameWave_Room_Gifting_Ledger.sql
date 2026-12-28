@@ -292,7 +292,7 @@ language plpgsql
 security definer
 set search_path = pg_catalog, gamewave_private, public, auth, pg_temp
 set row_security = off
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
 begin
@@ -328,7 +328,7 @@ begin
   order by case m.role when 'host' then 0 when 'player' then 1 else 2 end,
            coalesce(gp.display_name,u.raw_user_meta_data->>'display_name','') asc;
 end;
-$;
+$$;
 
 revoke all on function gamewave_private.gamewave_list_room_gift_recipients(uuid)
   from public, anon;
@@ -342,9 +342,9 @@ returns table(user_id uuid, role text, display_name text, avatar_url text)
 language sql
 security invoker
 set search_path = pg_catalog, gamewave_private, pg_temp
-as $
+as $$
   select * from gamewave_private.gamewave_list_room_gift_recipients(p_room_id);
-$;
+$$;
 
 revoke all on function public.gamewave_list_room_gift_recipients(uuid)
   from public, anon;
