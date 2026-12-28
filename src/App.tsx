@@ -59,6 +59,7 @@ import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import AccountSwitcherPanel from './AccountSwitcher'
 import SettingsPrivacyCenter from './SettingsPrivacyCenter'
+import ProfileViewsCenter, { ProfileViewTracker } from './ProfileViewsCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import MessagesComposer from './MessagesComposer'
@@ -7656,6 +7657,7 @@ function App() {
           </div>
           <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
+        <ProfileViewsCenter session={session} onNotify={notify} />
         <SettingsPrivacyCenter
           session={session}
           onNotify={notify}
@@ -7925,6 +7927,7 @@ function App() {
     const blocked = blockedCreatorIds.includes(profile.id)
     return (
       <div className={'page-stack public-profile-page profile-layout-' + profile.profileLayout}>
+        <ProfileViewTracker viewerId={session?.user.id} profileId={profile.id} />
         <section className="public-profile-card">
           <div className={'public-profile-cover profile-wallpaper-' + profile.profileWallpaper + ' profile-theme-' + profile.profileTheme} style={profile.coverUrl ? { backgroundImage: 'linear-gradient(180deg,rgba(7,10,20,.12),rgba(7,10,20,.42)),url("' + profile.coverUrl.replace(/"/g, '%22') + '")' } : undefined} />
           <div className="public-profile-identity-layout">
