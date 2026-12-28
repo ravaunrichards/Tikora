@@ -245,17 +245,23 @@ export default function SettingsPrivacyCenter({
       return
     }
     setLoading(true)
-    void supabase.from('account_preferences').select('advanced_settings').eq('user_id', session.user.id).maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled) return
-        if (error) setSaveError('Advanced preferences could not be loaded. Apply migration 230 and try again.')
-        const saved = readPreferences(data?.advanced_settings)
-        preferencesRef.current = saved
-        setPreferences(saved)
-        setFilterDraft(String(saved.filterKeywords ?? ''))
-        setMutedDraft(String(saved.mutedAccounts ?? ''))
-        setLoading(false)
-      })
+    const loadSavedPreferences = async () => {
+      const [accountResult, recommendationResult] = await Promise.all([
+        supabase!.from('account_preferences').select('advanced_settings').eq('user_id', session.user.id).maybeSingle(),
+        supabase!.from('user_recommendation_preferences').select('interest_topics').eq('user_id', session.user.id).maybeSingle(),
+      ])
+      if (cancelled) return
+      if (accountResult.error) setSaveError('Advanced preferences could not be loaded. Apply migration 230 and try again.')
+      if (recommendationResult.error) setSaveError('Your saved recommendation topics could not be loaded.')
+      const saved = readPreferences(accountResult.data?.advanced_settings)
+      if (recommendationResult.data) saved.selectedTopics = recommendationResult.data.interest_topics ?? []
+      preferencesRef.current = saved
+      setPreferences(saved)
+      setFilterDraft(String(saved.filterKeywords ?? ''))
+      setMutedDraft(String(saved.mutedAccounts ?? ''))
+      setLoading(false)
+    }
+    void loadSavedPreferences()
     return () => { cancelled = true }
   }, [session?.user.id])
 
@@ -308,11 +314,26 @@ export default function SettingsPrivacyCenter({
       || category.groups.some((group) => group.title.toLowerCase().includes(query) || group.controls.some((control) => (control.label + ' ' + control.description).toLowerCase().includes(query)))
   }), [activeCategory, search])
 
-  const saveTextPreferences = () => {
+  const saveTextPreferences = async () => {
     const next = { ...preferencesRef.current, filterKeywords: filterDraft.slice(0, 2000), mutedAccounts: mutedDraft.slice(0, 2000) }
     preferencesRef.current = next
     setPreferences(next)
+    if (!session || !supabase) return
     persist(next)
+    setSaving(true)
+    try {
+      await saveQueue.current
+      const { error } = await supabase.from('user_recommendation_preferences').upsert({
+        user_id: session.user.id,
+        interest_topics: next.selectedTopics as string[],
+      }, { onConflict: 'user_id' })
+      if (error) throw error
+      onNotify('Your content preferences and recommendation topics were saved.')
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Your content preferences could not be saved.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function clearTikoraCache() {
