@@ -275,6 +275,73 @@ revoke all on function gamewave_private.gamewave_send_room_gift(uuid,uuid,text,i
 grant execute on function gamewave_private.gamewave_send_room_gift(uuid,uuid,text,integer,uuid)
   to authenticated;
 
+create or replace function gamewave_private.gamewave_list_room_gift_recipients(
+  p_room_id uuid
+)
+returns table(user_id uuid, role text, display_name text, avatar_url text)
+language plpgsql
+security definer
+set search_path = pg_catalog, gamewave_private, public, auth, pg_temp
+set row_security = off
+as $
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null then
+    raise exception 'authentication_required' using errcode = '28000';
+  end if;
+  if not exists (
+    select 1 from public.gamewave_room_members m
+    join public.gamewave_rooms r on r.id=m.room_id
+    where m.room_id=p_room_id and m.user_id=v_actor and m.state='connected'
+      and r.status in ('open','playing')
+  ) then
+    raise exception 'active_gamewave_room_membership_required' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    m.user_id,
+    m.role,
+    coalesce(
+      nullif(left(btrim(regexp_replace(coalesce(gp.display_name,u.raw_user_meta_data->>'display_name',u.raw_user_meta_data->>'full_name',u.raw_user_meta_data->>'name',u.raw_user_meta_data->>'username',''), '[[:cntrl:]]','','g')),40),''),
+      'GameWave player'
+    ) as display_name,
+    case when gp.avatar_url ~ '^https://' then gp.avatar_url else null end as avatar_url
+  from public.gamewave_room_members m
+  join public.gamewave_rooms r on r.id=m.room_id
+  left join public.gamewave_profiles gp on gp.user_id=m.user_id
+  left join auth.users u on u.id=m.user_id
+  where m.room_id=p_room_id
+    and m.state='connected'
+    and m.user_id<>v_actor
+    and r.status in ('open','playing')
+  order by case m.role when 'host' then 0 when 'player' then 1 else 2 end,
+           coalesce(gp.display_name,u.raw_user_meta_data->>'display_name','') asc;
+end;
+$;
+
+revoke all on function gamewave_private.gamewave_list_room_gift_recipients(uuid)
+  from public, anon;
+grant execute on function gamewave_private.gamewave_list_room_gift_recipients(uuid)
+  to authenticated;
+
+create or replace function public.gamewave_list_room_gift_recipients(
+  p_room_id uuid
+)
+returns table(user_id uuid, role text, display_name text, avatar_url text)
+language sql
+security invoker
+set search_path = pg_catalog, gamewave_private, pg_temp
+as $
+  select * from gamewave_private.gamewave_list_room_gift_recipients(p_room_id);
+$;
+
+revoke all on function public.gamewave_list_room_gift_recipients(uuid)
+  from public, anon;
+grant execute on function public.gamewave_list_room_gift_recipients(uuid)
+  to authenticated;
+
 create or replace function public.gamewave_send_room_gift(
   p_room_id uuid,
   p_recipient_user_id uuid,
