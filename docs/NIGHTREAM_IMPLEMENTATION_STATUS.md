@@ -1,0 +1,51 @@
+# Nightream implementation status
+
+**Product:** Nightream  
+**Host application:** TIKORA  
+**Branch:** `feature/nightream-adult-platform-foundation`  
+**Status:** Initial frontend foundation committed; production access remains fail-closed.
+
+## Implemented in this branch
+
+- Added the Nightream feature route to the existing TIKORA application.
+- Added Nightream to the organized feature directory under an Adults Only category.
+- Reused TIKORA's existing authenticated session; no second auth client or credentials were introduced.
+- Added a premium, responsive Nightream entry screen with explicit Yes/No age declaration.
+- Selecting No exits the feature.
+- Selecting Yes does **not** grant access. It shows a locked state because a trusted age-assurance provider and server-side verification result are not yet configured.
+- Added administrator-facing notice describing the required approval dependencies.
+- Added a dedicated Nightream visual stylesheet; existing TIKORA styles and services are not replaced.
+
+## Production blockers (must remain fail-closed)
+
+1. **Age assurance provider:** No trusted provider, contract, API credentials, server callback, or verified server-side result is connected. Self-declaration is not sufficient.
+2. **Jurisdiction approvals:** Country-by-country legal review is required before access or individual capabilities are enabled. The minimum Nightream account/content eligibility age is 18+ in every region; local age-of-consent rules do not lower this platform threshold.
+3. **Performer verification and consent:** Identity/adult verification, releases, collaboration consent, withdrawal and takedown workflows are not yet implemented.
+4. **Moderation operations:** Human review, live intervention, incident escalation, non-consensual intimate-image response and evidence retention processes are not yet connected.
+5. **Payment provider approval:** Existing TIKORA PayPal, Stripe or card configuration is not automatically approved for adult content. Do not activate adult payments until the provider approves the exact business model and merchant category in writing.
+6. **LiveKit authorization:** The existing TIKORA LiveKit project may be reused, but Nightream-specific server-issued room tokens, participant eligibility, host/guest consent and moderation policies are not yet implemented.
+7. **Database/storage:** No Nightream production schema, RLS policies, private storage bucket or signed-media delivery has been deployed. TIKORA's known migration-history reconciliation warning remains a hard stop for production migration changes.
+8. **Creator monetization and payouts:** No adult creator cash settlement, tax, chargeback, refund or payout workflow is enabled.
+9. **In-person services:** No escort booking, paid sexual-service menu, outcall/in-call arrangement, or commission on in-person sexual services is part of this implementation. Any future proposal requires jurisdiction-specific legal review and explicit product approval; do not enable it in Jamaica without written advice from Jamaican counsel.
+
+## Architecture decisions
+
+- Keep one TIKORA Supabase Auth identity and browser/app session.
+- Store Nightream profile data separately and associate it with the same authenticated user ID.
+- Use a dedicated private Nightream media bucket, separate profile imagery and server-authorized signed URLs.
+- Reuse the existing LiveKit project only through server-issued short-lived tokens and Nightream-specific room policy.
+- Keep Nightream provider settings and approval state separate from general TIKORA checkout settings.
+- Keep all secrets server-side. No service-role key, LiveKit secret or payment secret may enter browser code.
+- Keep all adult routes locked until age assurance and regional eligibility are verified server-side.
+
+## Verification performed in this implementation pass
+
+- Confirmed the Nightream route, navigation destination, immersive layout registration and central TIKORA sign-in requirement are present in `src/App.tsx`.
+- Confirmed the age screen has separate Yes and No actions.
+- Confirmed Yes transitions to an explicit unavailable/locked state rather than granting access.
+- Confirmed no production migration or provider configuration was changed.
+- Added static regression tests for the route and fail-closed age gate.
+
+## Not claimed
+
+This branch is **not** a complete adult platform, is not cleared for production adult access, does not contain an operational creator library, live adult rooms, dating, paid content, payment settlement, age verification or deployed Nightream database policies. These require the blockers above to be resolved and then tested against real provider services.
