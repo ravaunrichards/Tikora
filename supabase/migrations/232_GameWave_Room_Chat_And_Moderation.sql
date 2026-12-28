@@ -10,7 +10,9 @@ create table if not exists public.gamewave_room_chat_messages (
   sender_user_id uuid not null references auth.users(id) on delete cascade,
   sender_display_name text not null,
   body text not null check (char_length(body) between 1 and 500),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  moderated_at timestamptz,
+  moderated_by uuid references auth.users(id) on delete set null
 );
 
 create index if not exists gamewave_room_chat_messages_room_created_idx
@@ -282,8 +284,9 @@ begin
     raise exception 'active_host_permission_required' using errcode = '42501';
   end if;
 
-  delete from public.gamewave_room_chat_messages
-  where id = p_message_id and room_id = p_room_id;
+  update public.gamewave_room_chat_messages
+  set moderated_at = now(), moderated_by = v_actor
+  where id = p_message_id and room_id = p_room_id and moderated_at is null;
   get diagnostics v_deleted = row_count;
   if v_deleted = 0 then
     raise exception 'chat_message_not_found' using errcode = 'P0002';
@@ -322,7 +325,7 @@ grant execute on function public.gamewave_moderate_room_chat_message(uuid, uuid)
   to authenticated;
 
 comment on table public.gamewave_room_chat_messages is
-  'GameWave room chat messages, readable only by connected members and writable through the rate-limited authenticated RPC.';
+  'GameWave room chat messages, readable only by connected members and writable through the rate-limited authenticated RPC. Host moderation is soft-delete/audited so subscribers can receive a realtime UPDATE without exposing deleted content in normal chat queries.';
 
 do $$
 begin
