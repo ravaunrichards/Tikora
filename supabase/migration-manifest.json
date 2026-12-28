@@ -1437,6 +1437,12 @@
       "file": "234_GameWave_Room_Gifting_Ledger.sql",
       "gitBlobSha1": "dcf67f1de15944e724eb4ec74f002328fff2e3a8",
       "releaseNote": "Realtime GameWave room gifts using the existing TIKORA catalogue and wallet"
+    },
+    {
+      "sequence": 235,
+      "version": "20261228070000",
+      "file": "235_GameWave_Private_Cloud_Replays.sql",
+      "gitBlobSha1": "c85826eabd4bbec04b273ca439764aa67d9bfc36"
     }
   ]
 }
