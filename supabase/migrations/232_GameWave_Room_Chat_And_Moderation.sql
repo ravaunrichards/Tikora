@@ -203,7 +203,7 @@ begin
   if not found or v_host <> v_actor then
     raise exception 'active_host_permission_required' using errcode = '42501';
   end if;
-  if v_target_role not in ('player', 'spectator') then
+  if v_target_role is null or v_target_role not in ('player', 'spectator') then
     raise exception 'invalid_permission_target_role';
   end if;
 
@@ -261,6 +261,7 @@ set search_path = pg_catalog, gamewave_private, public, auth, pg_temp
 as $$
 declare
   v_actor uuid := auth.uid();
+  v_deleted integer := 0;
 begin
   if v_actor is null then
     raise exception 'authentication_required' using errcode = '28000';
@@ -283,6 +284,10 @@ begin
 
   delete from public.gamewave_room_chat_messages
   where id = p_message_id and room_id = p_room_id;
+  get diagnostics v_deleted = row_count;
+  if v_deleted = 0 then
+    raise exception 'chat_message_not_found' using errcode = 'P0002';
+  end if;
 
   insert into public.gamewave_audit_events(room_id, actor_user_id, event_type, details)
   values (
