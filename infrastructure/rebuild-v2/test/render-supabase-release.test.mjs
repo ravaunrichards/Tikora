@@ -7,6 +7,7 @@ import {
   SUPABASE_CLI_VERSION,
   validateFunctionManifest,
   REQUIRED_GAMEWAVE_MIGRATION,
+  GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV,
   validateRequiredGameWaveMigration,
 } from '../scripts/render-supabase-release.mjs'
 
@@ -61,5 +62,13 @@ test('the production release requires the canonical GameWave permission migratio
   assert.throws(
     () => validateRequiredGameWaveMigration([{ version: '20261227230018', file: '230_Advanced_Settings_Privacy_Preferences.sql' }]),
     /missing GameWave room media permissions migration/,
+  )
+  assert.equal(GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV, 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION')
+  assert.throws(
+    () => validateRequiredGameWaveMigration(
+      [{ version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' }],
+      '20261228035000',
+    ),
+    /must equal the reviewed GameWave migration version/,
   )
 })
