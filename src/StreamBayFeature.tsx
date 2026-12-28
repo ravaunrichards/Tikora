@@ -74,7 +74,8 @@ export default function StreamBayFeature({ client, userId, displayName, username
           .eq('media_type', 'image').order('position', { ascending: true }),
       ])
       if (profileResult.error) throw profileResult.error
-      const creators = new Map<string, Creator>(((profileResult.data ?? []) as Creator[]).map((profile) => [profile.id, profile]))
+      const creators = new Map<string, Creator>()
+      for (const profile of (profileResult.data ?? []) as Creator[]) creators.set(profile.id, profile)
       const thumbnails = new Map<string, string>()
       if (!mediaResult.error) {
         const firstImageByPost = new Map<string, string>()
@@ -147,7 +148,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
           <div><strong>{displayName}</strong><small>@{username || 'tikora-creator'} · Your TIKORA account</small></div>
           <button type="button" onClick={onOpenStudio}>Open Creator Studio <span>→</span></button>
         </div>
-        {loading ? <div className="streambay-state"><span className="streambay-spinner" /><strong>Finding videos for you…</strong><small>Loading published community videos from TIKORA.</small></div>
+        {loading ? <div className="streambay-state"><span className="streambay-spinner" /><strong>Loading public videos…</strong><small>Loading published community videos from TIKORA.</small></div>
           : error ? <div className="streambay-state streambay-state-error"><strong>StreamBay could not load</strong><p>{error}</p><button type="button" onClick={() => void load()}>Try again</button></div>
           : visibleItems.length ? (
             <div className={'streambay-grid' + (tab === 'shorts' ? ' streambay-grid-shorts' : '')}>
