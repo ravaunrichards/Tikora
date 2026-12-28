@@ -25,6 +25,6 @@ test('only pending uploads can be written and ready files can be read by their o
   assert.match(migration, /gamewave_replays_update_owned_upload[\s\S]*?status = 'uploading'/);
   assert.match(migration, /gamewave_replays_select_owned_ready[\s\S]*?status = 'ready'/);
   assert.match(migration, /gamewave_replays_delete_owned[\s\S]*?storage\.foldername\(name\)/);
-  assert.match(migration, /public gamewave_recordings/);
+  assert.match(migration, /public\\.gamewave_recordings/);
 });
 
