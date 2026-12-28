@@ -233,7 +233,7 @@ $$;
 create or replace function public.get_tikora_profile_view_summary()
 returns table(total_views bigint, unique_visitors bigint, returning_visitors bigint, unread_notifications bigint)
 language sql stable security definer set search_path = '' set row_security = off
-as $
+as $$
   with visible_events as (
     select e.id, e.viewer_id
     from public.profile_view_events e
@@ -257,7 +257,7 @@ $;
 create or replace function public.get_tikora_profile_view_analytics()
 returns table(view_date date, views bigint, unique_visitors bigint, returning_visitors bigint)
 language plpgsql stable security definer set search_path = '' set row_security = off
-as $
+as $$
 declare v_uid uuid := auth.uid(); v_premium boolean;
 begin
   if v_uid is null then raise exception 'Sign in to view Profile Views insights' using errcode = '42501'; end if;
