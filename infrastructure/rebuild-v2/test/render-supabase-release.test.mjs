@@ -64,8 +64,9 @@ test('the production release requires all GameWave security and gifting migratio
     { version: '20261228035000', file: '232_GameWave_Room_Chat_And_Moderation.sql' },
     { version: '20261228050000', file: '233_GameWave_Guest_Permissions_Fail_Closed.sql' },
     { version: '20261228060000', file: '234_GameWave_Room_Gifting_Ledger.sql' },
+    { version: '20261228070000', file: '235_GameWave_Private_Cloud_Replays.sql' },
   ])
-  assert.equal(REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION, '20261228060000')
+  assert.equal(REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION, '20261228070000')
   const complete = REQUIRED_GAMEWAVE_MIGRATIONS.map((item) => ({ ...item }))
   assert.deepEqual(validateRequiredGameWaveMigration(complete), complete[3])
   assert.throws(
