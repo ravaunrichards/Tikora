@@ -10,10 +10,11 @@ import { loadVerifiedMigrationSet } from '../../../scripts/migration-manifest.mj
 export const PRODUCTION_BACKEND_SERVICE_ID = 'srv-dckcf13l550s73958iu0'
 export const SUPABASE_CLI_VERSION = '3.6.0'
 export const PRODUCTION_SUPABASE_PROJECT_REF = 'wqakxkumflxptmhwktoz'
-export const REQUIRED_GAMEWAVE_MIGRATION = Object.freeze({
-  version: '20261228024000',
-  file: '231_GameWave_Room_Media_Permissions.sql',
-})
+export const REQUIRED_GAMEWAVE_MIGRATIONS = Object.freeze([
+  Object.freeze({ version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' }),
+  Object.freeze({ version: '20261228035000', file: '232_GameWave_Room_Chat_And_Moderation.sql' }),
+])
+export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228035000'
 export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
@@ -30,22 +31,26 @@ export function isProductionBackendRenderBuild(env = process.env) {
     env.IS_PULL_REQUEST !== 'true'
 }
 
-export function validateRequiredGameWaveMigration(entries, configuredVersion = REQUIRED_GAMEWAVE_MIGRATION.version) {
-  if (configuredVersion !== REQUIRED_GAMEWAVE_MIGRATION.version) {
+export function validateRequiredGameWaveMigration(entries, configuredVersion = REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION) {
+  if (configuredVersion !== REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION) {
     throw new Error(
-      'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION must equal the reviewed GameWave migration version ' +
-      REQUIRED_GAMEWAVE_MIGRATION.version + '. No production deployment was attempted.',
+      'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION must equal the reviewed latest GameWave migration version ' +
+      REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION + '. No production deployment was attempted.',
     )
   }
   if (!Array.isArray(entries)) throw new TypeError('The verified migration entries must be an array.')
-  const entry = entries.find((item) => item?.version === configuredVersion)
-  if (!entry || entry.file !== REQUIRED_GAMEWAVE_MIGRATION.file) {
-    throw new Error(
-      'The canonical TIKORA migration manifest is missing GameWave room media permissions migration ' +
-      REQUIRED_GAMEWAVE_MIGRATION.version + ' (' + REQUIRED_GAMEWAVE_MIGRATION.file + '). No production deployment was attempted.',
-    )
+  const resolved = []
+  for (const required of REQUIRED_GAMEWAVE_MIGRATIONS) {
+    const entry = entries.find((item) => item?.version === required.version)
+    if (!entry || entry.file !== required.file) {
+      throw new Error(
+        'The canonical TIKORA migration manifest is missing required GameWave migration ' +
+        required.version + ' (' + required.file + '). No production deployment was attempted.',
+      )
+    }
+    resolved.push(entry)
   }
-  return entry
+  return resolved.at(-1)
 }
 
 export function validateFunctionManifest(names, root = functionRoot) {
