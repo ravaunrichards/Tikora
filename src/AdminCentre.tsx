@@ -19,6 +19,7 @@ import PaymentMerchantAdmin from './PaymentMerchantAdmin'
 import GiftAnimationStudio from './GiftAnimationStudio'
 import AcademyAdmin from './AcademyAdmin'
 import UnifiedAdminPortal from '../administrator-portal/src/UnifiedAdminPortal'
+import ProfileViewsCenter from './ProfileViewsCenter'
 const TIKORA_OWNER_ID = '607d1647-5198-4bd9-ad88-d4d7be021dd6'
 type AdminRole = 'super_admin' | 'admin'
 type Dashboard = {
@@ -61,7 +62,7 @@ type DepartmentRoleKey = 'platform_administrator' | 'moderator' | 'finance_staff
 type DepartmentAssignmentRequest = { request_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; requested_by: string; requested_at: string; expires_at: string; status: string }
 type DepartmentAssignment = { assignment_id: string; user_id: string; role_key: DepartmentRoleKey; scope_type: 'global' | 'resource'; scope_id: string | null; scope_key: string | null; reason: string; granted_by: string | null; created_at: string; expires_at: string | null; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null }
 
-type Tab = 'overview' | 'company' | 'accounts' | 'livepro' | 'verification' | 'gifter' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'academy'
+type Tab = 'profile-views' | 'overview' | 'company' | 'accounts' | 'livepro' | 'verification' | 'gifter' | 'reports' | 'audit' | 'administrators' | 'supabase' | 'livekit' | 'render' | 'wallet' | 'promotional-gifts' | 'diagnostics' | 'payments' | 'gift-studio' | 'academy'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString()
@@ -286,6 +287,7 @@ export default function AdminCentre({ session, profileAvatarUrl, onBackToTikora 
   if (session?.user.id === TIKORA_OWNER_ID) return <UnifiedAdminPortal embedded profileAvatarUrl={profileAvatarUrl} onBackToTikora={onBackToTikora} />
 
   const tabs: { id: Tab; label: string }[] = [
+    { id: 'profile-views', label: 'Profile Views' },
     { id: 'overview', label: 'Overview' }, { id: 'academy', label: 'Tikora Academy' }, { id: 'diagnostics', label: 'System Health & Diagnostics' }, { id: 'company', label: 'Company Management' }, { id: 'accounts', label: 'Accounts' }, { id: 'livepro', label: 'Live Pro Badges' }, { id: 'verification', label: 'Verification Accounts' }, { id: 'gifter', label: 'Gifter Badges' },
     { id: 'reports', label: 'Reports & safety' }, { id: 'audit', label: 'Audit log' },
     ...(role === 'super_admin' ? [
@@ -313,6 +315,7 @@ export default function AdminCentre({ session, profileAvatarUrl, onBackToTikora 
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     {loading && <div className="admin-loading">Refreshing secure platform data…</div>}
 
+    {tab === 'profile-views' && <ProfileViewsCenter session={session} mode="admin" />}
     {tab === 'academy' && <AcademyAdmin />}
     {tab === 'company' && <CompanyManagement />}
     {tab === 'livepro' && <LiveProBadgeAdmin />}

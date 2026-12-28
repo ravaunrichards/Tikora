@@ -16,10 +16,11 @@ const [app, feature, styles, fullscreen, iconLibrary, packageJson, workflow, mig
 ])
 
 const { entries } = await loadVerifiedMigrationSet()
+const visionGateway = entries.find((entry) => entry.file === '237_Tikora_Vision_Independent_Gateway_Enrollment.sql')
+assert.equal(visionGateway?.sequence, 237, 'Vision gateway enrollment must retain its canonical migration sequence.')
+assert.equal(visionGateway?.version, '20261228093355', 'Vision gateway migration must match the native production version after migration 236.')
 const latest = entries.at(-1)
-assert.equal(latest?.sequence, 237, 'Vision gateway enrollment must be the next canonical migration.')
-assert.equal(latest?.version, '20261228093355', 'Vision gateway migration must match the native production version after migration 236.')
-assert.equal(latest?.file, '237_Tikora_Vision_Independent_Gateway_Enrollment.sql')
+assert.ok(latest && latest.sequence >= 237, 'The canonical migration manifest must retain Vision gateway enrollment and all later additive migrations.')
 
 for (const table of [
   'tikora_vision_cameras',
