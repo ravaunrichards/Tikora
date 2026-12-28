@@ -72,6 +72,7 @@ assert.ok(gatewayMigration.includes('tikora_vision_claim_gateway_pairing'), 'Pai
 assert.ok(gatewayMigration.includes('tikora_vision_complete_gateway_pairing'), 'Pairing completion must be atomic and server-managed.')
 assert.ok(gatewayMigration.includes('tikora_vision_register_gateway_nonce'), 'Signed gateway requests must consume nonces atomically.')
 assert.ok(gatewayMigration.includes('tikora_vision_revoke_gateway'), 'Workspace owners and admins must be able to revoke Vision gateways.')
+assert.ok(gatewayMigration.includes("set state = 'offline', updated_at = now()"), 'Gateway revocation must mark associated cameras and sensors offline.')
 assert.ok(gatewayMigration.includes('public.tikora_vision_gateways(workspace_id, id)'), 'Camera and sensor inventory must reference Vision gateways, not Network host agents.')
 assert.ok(!gatewayMigration.includes('public.tikora_network_gateways'), 'Vision camera gateway identities must remain separate from TIKORA Network host gateways.')
 assert.ok(gatewayMigration.includes('from public, anon, authenticated;'), 'Pairing challenges and nonce rows must be inaccessible to browser roles.')
