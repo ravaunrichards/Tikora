@@ -38,6 +38,8 @@ const expectedJwt = {
   'cleanup-stale-live-rooms': false,
   'cleanup-stale-meetwave-rooms': false,
   'delete-tikora-account': true,
+  'gamewave-broadcast': true,
+  'gamewave-state': true,
   'livekit-recording': true,
   'livekit-recording-webhook': false,
   'livekit-token': false,
@@ -77,6 +79,14 @@ for (const [name, expected] of Object.entries(expectedJwt)) {
     'Incorrect verify_jwt setting for ' + name + '; custom-secret endpoints must authenticate in their handler.')
 }
 
+
+for (const name of ['gamewave-broadcast', 'gamewave-state']) {
+  const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
+  assert.ok(handler.includes('request.headers.get("Authorization")'),
+    name + ' must require an Authorization header.')
+  assert.ok(handler.includes('auth.getUser(token)'),
+    name + ' must independently validate the Supabase user JWT.')
+}
 
 for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'system-diagnostics', 'system-recovery']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
