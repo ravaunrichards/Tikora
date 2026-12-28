@@ -43,3 +43,19 @@ Operational endpoints: /health, /ready, /v1/service-info, /v1/capabilities. Run 
 The existing Inbox UI uses the V2 messaging routes for message sending, history, read receipts, conversation previews, inbox preferences, reporting and block/unblock only when both `VITE_TIKORA_API_URL` is configured and `VITE_TIKORA_API_ENABLED=true`. The existing Admin Centre uses V2 routes for its dashboard, account search/status, report queue and audit log under the same explicit opt-in. The feature flag defaults to false; without it, the current direct Supabase client/RPC paths remain in place even if a gateway URL is already configured. This prevents an accidental production cutover.
 
 The API endpoints use the existing Supabase tables and RPC authorization. Do not enable the V2 URL for production users until the preview has passed authenticated browser-to-gateway tests and the provider/production capacity gates described above.
+
+## Shared GameWave migration release (TIKORA-owned)
+
+GameWave is an integrated TIKORA module and uses the existing TIKORA Supabase project, Auth tenant, and LiveKit project. Its SQL files under the GameWave repository are source modules only; never apply them to a second project or create a second migration history.
+
+The canonical migration manifest is `supabase/migration-manifest.json`. GameWave room media grants are registered as TIKORA migration 231 (`20261228024000`, `231_GameWave_Room_Media_Permissions.sql`). The corresponding GameWave source module is `019_gamewave_room_media_permissions.sql`; it is a provenance copy and must not be independently applied.
+
+For releases:
+1. Merge and validate the canonical migration in TIKORA first. The full disposable-database reset must pass before production release.
+2. The production TIKORA backend Render service watches this directory (`infrastructure/rebuild-v2`) and runs the guarded `scripts/render-supabase-release.mjs` hook only for the main-branch production service.
+3. The hook materializes the authoritative manifest, dry-runs the Supabase CLI migration plan, applies only missing versions, verifies the final history, and deploys only functions listed in `supabase/functions/deploy-manifest.json`.
+4. Verify both the Render deployment commit/status and the production Supabase migration version/table before merging dependent GameWave Edge Function changes.
+5. GameWave's `gamewave-broadcast` and `gamewave-state` functions are source-controlled in `ravaunrichards/GameWave`; deploy them separately to the same TIKORA project after their source PR is merged. TIKORA's existing `livekit-token` function remains managed by this backend's allowlisted release hook.
+
+Never place service-role keys, Supabase access tokens, LiveKit secrets, or any other credentials in this runbook, Git markers, frontend configuration, or CI logs. Do not apply GameWave source migration files directly.
+
