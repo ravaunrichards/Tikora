@@ -10,6 +10,7 @@ import {
   REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION,
   GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV,
   validateRequiredGameWaveMigration,
+  resolveGameWaveMigrationReleaseVersion,
 } from '../scripts/render-supabase-release.mjs'
 
 test('the release hook runs only for the TIKORA production backend on main', () => {
@@ -45,6 +46,16 @@ test('the Edge Function manifest rejects empty, duplicate and unsafe entries', (
 
 test('the Supabase CLI is pinned for the isolated backend release workspace', () => {
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
+})
+
+test('the GameWave release version safely defaults to the reviewed latest migration', () => {
+  assert.equal(resolveGameWaveMigrationReleaseVersion({}), REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION)
+  assert.equal(resolveGameWaveMigrationReleaseVersion({
+    [GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]: '',
+  }), REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION)
+  assert.equal(resolveGameWaveMigrationReleaseVersion({
+    [GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]: ' 20261228060000 ',
+  }), '20261228060000')
 })
 
 test('the production release requires all GameWave security and gifting migrations before deployment', () => {
