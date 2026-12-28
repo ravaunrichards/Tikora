@@ -1,0 +1,13 @@
+{
+  "name": "tikora-vision-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TIKORA Vision local ONVIF discovery and signed inventory gateway",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node agent.mjs",
+    "check": "node --check agent.mjs",
+    "once": "node agent.mjs --once"
+  }
+}
