@@ -14,6 +14,7 @@ export const REQUIRED_GAMEWAVE_MIGRATION = Object.freeze({
   version: '20261228024000',
   file: '231_GameWave_Room_Media_Permissions.sql',
 })
+export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const serviceRoot = resolve(scriptDirectory, '..')
@@ -29,9 +30,15 @@ export function isProductionBackendRenderBuild(env = process.env) {
     env.IS_PULL_REQUEST !== 'true'
 }
 
-export function validateRequiredGameWaveMigration(entries) {
+export function validateRequiredGameWaveMigration(entries, configuredVersion = REQUIRED_GAMEWAVE_MIGRATION.version) {
+  if (configuredVersion !== REQUIRED_GAMEWAVE_MIGRATION.version) {
+    throw new Error(
+      'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION must equal the reviewed GameWave migration version ' +
+      REQUIRED_GAMEWAVE_MIGRATION.version + '. No production deployment was attempted.',
+    )
+  }
   if (!Array.isArray(entries)) throw new TypeError('The verified migration entries must be an array.')
-  const entry = entries.find((item) => item?.version === REQUIRED_GAMEWAVE_MIGRATION.version)
+  const entry = entries.find((item) => item?.version === configuredVersion)
   if (!entry || entry.file !== REQUIRED_GAMEWAVE_MIGRATION.file) {
     throw new Error(
       'The canonical TIKORA migration manifest is missing GameWave room media permissions migration ' +
@@ -110,11 +117,14 @@ async function main() {
   }
 
   const { entries } = await loadVerifiedMigrationSet()
-  const requiredGameWaveMigration = validateRequiredGameWaveMigration(entries)
+  const configuredGameWaveMigrationVersion =
+    process.env[GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]?.trim() || REQUIRED_GAMEWAVE_MIGRATION.version
+  const requiredGameWaveMigration = validateRequiredGameWaveMigration(entries, configuredGameWaveMigrationVersion)
   console.log(JSON.stringify({
     event: 'tikora_gamewave_migration_preflight_passed',
     version: requiredGameWaveMigration.version,
     file: requiredGameWaveMigration.file,
+    releaseVersionConfigured: Boolean(process.env[GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]),
   }))
   const manifestPath = join(functionRoot, 'deploy-manifest.json')
   const functionNames = validateFunctionManifest(JSON.parse(await readFile(manifestPath, 'utf8')))

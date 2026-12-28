@@ -59,3 +59,8 @@ For releases:
 
 Never place service-role keys, Supabase access tokens, LiveKit secrets, or any other credentials in this runbook, Git markers, frontend configuration, or CI logs. Do not apply GameWave source migration files directly.
 
+
+
+### GameWave permission release gate
+
+The production backend checks `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` (when configured) against the reviewed migration version `20261228024000` before the Supabase CLI is installed or any database/function deployment begins. This is a non-secret release guard, not a credential. It must never be set to an unreviewed migration number.
