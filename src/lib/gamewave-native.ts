@@ -2,6 +2,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 
 export type GameWaveNativeCaptureOptions = {
   roomName: string
+  /** Set only for a GameWave room; leave absent for the existing TIKORA LIVE capture path. */
+  gameWaveRoomId?: string
   supabaseUrl: string
   supabaseAnonKey: string
   accessToken: string
@@ -23,7 +25,7 @@ export function isNativeGameWaveCaptureAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
 }
 
-/** Start a second, screen-video-only LiveKit publisher in the existing LIVE room. */
+/** Start a screen-video-only LiveKit publisher in an authorized LIVE or GameWave room. */
 export async function startNativeGameWaveCapture(
   options: GameWaveNativeCaptureOptions,
   onStopped?: () => void,

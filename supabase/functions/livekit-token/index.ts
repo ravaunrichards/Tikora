@@ -46,7 +46,7 @@ Deno.serve(async (request: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser()
   if (authError || !authData.user) return jsonResponse({ error: 'Invalid session' }, 401)
 
-  let body: { roomName?: string; callId?: string; groupCallId?: string; canPublish?: boolean; connectionId?: string; mediaSource?: 'web' | 'android_screen' }
+  let body: { roomName?: string; callId?: string; groupCallId?: string; gameWaveRoomId?: string; canPublish?: boolean; connectionId?: string; mediaSource?: 'web' | 'android_screen' }
   try {
     body = await request.json()
   } catch {
@@ -59,6 +59,89 @@ Deno.serve(async (request: Request) => {
   }
   if (mediaSource === 'android_screen' && body.canPublish !== true) {
     return jsonResponse({ error: 'Android screen capture requires an authorized publisher session' }, 403)
+  }
+
+  const gameWaveRoomId = body.gameWaveRoomId?.trim() ?? ''
+  if (gameWaveRoomId) {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    const expectedRoomName = 'gamewave-' + gameWaveRoomId
+    if (!uuidPattern.test(gameWaveRoomId) || mediaSource !== 'android_screen' || body.roomName?.trim() !== expectedRoomName) {
+      return jsonResponse({ error: 'Invalid GameWave native screen-capture request' }, 400)
+    }
+
+    const { data: gameWaveRoom, error: gameWaveRoomError } = await supabase
+      .from('gamewave_rooms')
+      .select('id, host_user_id, status')
+      .eq('id', gameWaveRoomId)
+      .maybeSingle()
+
+    if (gameWaveRoomError) {
+      console.error('[livekit-token] GameWave room lookup failed:', gameWaveRoomError.message)
+      return jsonResponse({ error: 'Unable to verify GameWave room access' }, 503)
+    }
+    if (!gameWaveRoom || !['open', 'playing'].includes(gameWaveRoom.status)) {
+      return jsonResponse({ error: 'GameWave room is not active' }, 404)
+    }
+
+    const { data: membership, error: membershipError } = await supabase
+      .from('gamewave_room_members')
+      .select('role, state')
+      .eq('room_id', gameWaveRoomId)
+      .eq('user_id', authData.user.id)
+      .maybeSingle()
+
+    if (membershipError) {
+      console.error('[livekit-token] GameWave membership lookup failed:', membershipError.message)
+      return jsonResponse({ error: 'Unable to verify GameWave membership' }, 503)
+    }
+    if (!membership || membership.state !== 'connected') {
+      return jsonResponse({ error: 'Join the GameWave room before sharing gameplay' }, 403)
+    }
+
+    const isGameWaveHost = gameWaveRoom.host_user_id === authData.user.id && membership.role === 'host'
+    if (!isGameWaveHost) {
+      if (membership.role !== 'player' && membership.role !== 'spectator') {
+        return jsonResponse({ error: 'GameWave participant role is not allowed to publish screen capture' }, 403)
+      }
+      const { data: mediaPermissions, error: permissionError } = await supabase
+        .from('gamewave_room_media_permissions')
+        .select('allow_screen_share')
+        .eq('room_id', gameWaveRoomId)
+        .eq('user_id', authData.user.id)
+        .maybeSingle()
+
+      if (permissionError) {
+        console.error('[livekit-token] GameWave screen permission lookup failed:', permissionError.message)
+        return jsonResponse({ error: 'Unable to verify GameWave screen-share permission' }, 503)
+      }
+      if (mediaPermissions?.allow_screen_share !== true) {
+        return jsonResponse({ error: 'The GameWave host has not allowed your screen sharing' }, 403)
+      }
+    }
+
+    const connectionId = body.connectionId?.trim() || crypto.randomUUID()
+    if (!uuidPattern.test(connectionId)) return jsonResponse({ error: 'Invalid LIVE connection ID' }, 400)
+    const participantIdentity = authData.user.id + '-' + connectionId
+    const token = new AccessToken(livekitApiKey, livekitApiSecret, {
+      identity: participantIdentity,
+      ttl: '45m',
+      metadata: JSON.stringify({
+        role: membership.role,
+        userId: authData.user.id,
+        connectionId,
+        gameWaveRoomId,
+        mediaSource: 'gamewave_android_screen',
+      }),
+    })
+    token.addGrant({
+      roomJoin: true,
+      room: expectedRoomName,
+      canPublish: true,
+      canPublishSources: [TrackSource.SCREEN_SHARE],
+      canPublishData: false,
+      canSubscribe: false,
+    })
+    return jsonResponse({ url: livekitUrl, token: await token.toJwt() })
   }
 
   const callId = body.callId?.trim() ?? ''
