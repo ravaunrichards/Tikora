@@ -1416,6 +1416,13 @@
       "file": "231_GameWave_Room_Media_Permissions.sql",
       "gitBlobSha1": "9ec558dce3c047aadd432df8c14d1c3a1ecf1bd7",
       "releaseNote": "Per-participant GameWave camera, microphone, screen-share and gameplay permission controls"
+    },
+    {
+      "sequence": 232,
+      "version": "20261228035000",
+      "file": "232_GameWave_Room_Chat_And_Moderation.sql",
+      "gitBlobSha1": "37bd4a9bf5e7a4470b1d451ccb089336e6608f1a",
+      "releaseNote": "Realtime GameWave room chat, host moderation, per-member chat access and rate-limited message submission"
     }
   ]
 }
