@@ -8436,22 +8436,7 @@ function App() {
         <button type="button" className="mobile-sidebar-close" aria-label="Close navigation menu" onClick={() => setMobileNavOpen(false)}>×</button>
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav" aria-label="Primary navigation">
-          <div className="sidebar-nav-caption">QUICK ACCESS</div>
-          <div className="sidebar-quick-links">
-            {navigation.filter((item) => item.id === 'home' || item.id === 'for-you').map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={'nav-item' + (screen === item.id ? ' active' : '')}
-                onClick={() => { setMobileNavOpen(false); setScreen(item.id) }}
-                aria-current={screen === item.id ? 'page' : undefined}
-              >
-                <span className="nav-icon"><TikoraIcon3D name={item.icon} size={25} /></span>
-                <span className="nav-label">{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="sidebar-nav-caption sidebar-category-caption">EXPLORE BY CATEGORY</div>
+          <div className="sidebar-nav-caption sidebar-category-caption">MENU CATEGORIES</div>
           {isAdmin && (
             <button
               type="button"
@@ -8464,7 +8449,7 @@ function App() {
             </button>
           )}
           <div className="sidebar-menu-groups">
-            {menuCategories.filter((category) => category.id !== 'quick-access').map((category) => (
+            {menuCategories.map((category) => (
               <NavigationAccordion
                 key={category.id}
                 category={category}
