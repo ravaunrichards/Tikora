@@ -113,6 +113,21 @@ create policy tikora_vision_gateways_member_read
     workspace_id, array['owner','admin','operator','viewer']::text[]
   ));
 
+
+do $vision_gateway_realtime_publication$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'tikora_vision_gateways'
+     ) then
+    alter publication supabase_realtime add table public.tikora_vision_gateways;
+  end if;
+end;
+$vision_gateway_realtime_publication$;
+
 -- Claiming and completing pairing happens only through the trusted Edge Function,
 -- which verifies the one-time code and an Ed25519 challenge signature first.
 create or replace function public.tikora_vision_claim_gateway_pairing(
