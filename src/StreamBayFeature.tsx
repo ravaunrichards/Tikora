@@ -51,8 +51,11 @@ export default function StreamBayFeature({ client, userId, displayName, username
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
+  const notifyRef = useRef(onNotify)
   const reportedViews = useRef(new Set<string>())
   const reportedCompletions = useRef(new Set<string>())
+  useEffect(() => { notifyRef.current = onNotify }, [onNotify])
+
   const load = useCallback(async (quiet = false) => {
     if (!client || !userId) {
       setItems([]); setLoading(false); setError('Sign in to TIKORA to watch and publish on StreamBay.'); return
@@ -110,9 +113,9 @@ export default function StreamBayFeature({ client, userId, displayName, username
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'StreamBay could not load videos.'
       setError(message)
-      if (quiet) onNotify('StreamBay refresh failed: ' + message)
+      if (quiet) notifyRef.current('StreamBay refresh failed: ' + message)
     } finally { setLoading(false); setRefreshing(false) }
-  }, [client, userId, onNotify])
+  }, [client, userId])
   useEffect(() => { void load() }, [load])
   useEffect(() => {
     if (!selected) return
