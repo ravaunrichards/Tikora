@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { loadVerifiedMigrationSet } from './migration-manifest.mjs'
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
-const [app, feature, styles, fullscreen, iconLibrary, packageJson, workflow, migration] = await Promise.all([
+const [app, feature, styles, fullscreen, iconLibrary, packageJson, workflow, migration, gatewayMigration] = await Promise.all([
   read('src/App.tsx'),
   read('src/TikoraVisionFeature.tsx'),
   read('src/tikora-vision.css'),
@@ -12,13 +12,14 @@ const [app, feature, styles, fullscreen, iconLibrary, packageJson, workflow, mig
   read('package.json').then(JSON.parse),
   read('.github/workflows/ci.yml'),
   read('supabase/migrations/236_Tikora_Vision_Camera_Inventory_And_Layouts.sql'),
+  read('supabase/migrations/237_Tikora_Vision_Independent_Gateway_Enrollment.sql'),
 ])
 
 const { entries } = await loadVerifiedMigrationSet()
 const latest = entries.at(-1)
-assert.equal(latest?.sequence, 236, 'Vision migration must be the next canonical migration.')
-assert.equal(latest?.version, '20261228090000', 'Vision migration must have a unique timestamp after migration 235.')
-assert.equal(latest?.file, '236_Tikora_Vision_Camera_Inventory_And_Layouts.sql')
+assert.equal(latest?.sequence, 237, 'Vision gateway enrollment must be the next canonical migration.')
+assert.equal(latest?.version, '20261228093000', 'Vision gateway migration must have a unique timestamp after migration 236.')
+assert.equal(latest?.file, '237_Tikora_Vision_Independent_Gateway_Enrollment.sql')
 
 for (const table of [
   'tikora_vision_cameras',
@@ -63,5 +64,17 @@ assert.ok(feature.includes('isMissingVisionSchema'), 'The interface must fail gr
 assert.ok(styles.includes('@media(max-width:850px)') && styles.includes('@media(max-width:560px)'), 'Vision must adapt to tablet and mobile screens.')
 assert.equal(packageJson.scripts?.['check:vision-foundation'], 'node scripts/check-vision-foundation.mjs', 'The Vision foundation check must be registered.')
 assert.ok(workflow.includes('npm run check:vision-foundation'), 'Vision foundation verification must run in CI.')
+
+assert.ok(gatewayMigration.includes('create table public.tikora_vision_gateways'), 'CCTV gateways must have an independent identity table.')
+assert.ok(gatewayMigration.includes('tikora_vision_gateway_pairing_sessions'), 'Vision gateway pairing must use one-time pairing sessions.')
+assert.ok(gatewayMigration.includes('tikora_vision_gateway_nonces'), 'Signed gateway requests must have a replay-protection nonce ledger.')
+assert.ok(gatewayMigration.includes('tikora_vision_claim_gateway_pairing'), 'Pairing claims must be atomic and server-managed.')
+assert.ok(gatewayMigration.includes('tikora_vision_complete_gateway_pairing'), 'Pairing completion must be atomic and server-managed.')
+assert.ok(gatewayMigration.includes('tikora_vision_register_gateway_nonce'), 'Signed gateway requests must consume nonces atomically.')
+assert.ok(gatewayMigration.includes('tikora_vision_revoke_gateway'), 'Workspace owners and admins must be able to revoke Vision gateways.')
+assert.ok(gatewayMigration.includes('public.tikora_vision_gateways(workspace_id, id)'), 'Camera and sensor inventory must reference Vision gateways, not Network host agents.')
+assert.ok(!gatewayMigration.includes('public.tikora_network_gateways'), 'Vision camera gateway identities must remain separate from TIKORA Network host gateways.')
+assert.ok(gatewayMigration.includes('from public, anon, authenticated;'), 'Pairing challenges and nonce rows must be inaccessible to browser roles.')
+
 
 console.log('Verified: migration manifest integrity, workspace-scoped RLS, private camera metadata, authenticated app routing, responsive camera-wall UI, honest unavailable-media states and CI wiring.')
