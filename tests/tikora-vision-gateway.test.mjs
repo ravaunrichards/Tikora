@@ -58,6 +58,7 @@ test('CORS preflight uses an empty 204 response and allows configured browser he
   assert.equal(await response.text(), '')
   assert.equal(response.headers.get('access-control-allow-origin'), 'https://app.example')
   assert.match(response.headers.get('access-control-allow-headers') ?? '', /x-tikora-vision-signature/)
+  assert.match(response.headers.get('access-control-allow-headers') ?? '', /x-client-info/)
 })
 
 test('unconfigured origins are denied when an explicit origin allowlist is set', async () => {
