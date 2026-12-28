@@ -1002,6 +1002,7 @@ function App() {
     return 'home'
   })
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [immersiveNavigationOpen, setImmersiveNavigationOpen] = useState(false)
   const screenRef = useRef<Screen>(screen)
   const screenHistoryRef = useRef<Screen[]>([])
   const mainContentRef = useRef<HTMLElement | null>(null)
@@ -1014,6 +1015,7 @@ function App() {
       setScreenState(nextScreen)
     }
     setMobileNavOpen(false)
+    setImmersiveNavigationOpen(false)
   }, [])
 
   const navigateBack = useCallback(() => {
@@ -1024,6 +1026,7 @@ function App() {
     screenRef.current = targetScreen
     setScreenState(targetScreen)
     setMobileNavOpen(false)
+    setImmersiveNavigationOpen(false)
   }, [])
 
   useEffect(() => {
@@ -1044,6 +1047,15 @@ function App() {
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [mobileNavOpen])
+
+  useEffect(() => {
+    if (!immersiveNavigationOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setImmersiveNavigationOpen(false)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [immersiveNavigationOpen])
 
   useEffect(() => { applyTikoraSavedAppearance() }, [])
 
@@ -8442,8 +8454,8 @@ function App() {
           </div>
         </header>
         <main className="main-content" ref={mainContentRef}>
-          {screen !== 'home' && (
-            <nav className={'app-route-toolbar' + (isImmersiveScreen ? ' is-immersive' : '')} aria-label="TIKORA page navigation">
+          {screen !== 'home' && !isImmersiveScreen && (
+            <nav className="app-route-toolbar" aria-label="TIKORA page navigation">
               <div className="app-route-actions">
                 <button type="button" className="app-route-back" onClick={navigateBack} aria-label="Go back to the previous TIKORA page">← <span>Back</span></button>
                 <button type="button" onClick={() => setScreen('home')} aria-label="Go to TIKORA Home">⌂ <span>Home</span></button>
@@ -8547,6 +8559,32 @@ function App() {
           </ScreenRenderBoundary>
         </main>
       </div>
+
+      {isImmersiveScreen && (
+        <nav className={'immersive-navigation-dock' + (immersiveNavigationOpen ? ' is-open' : '')} aria-label="TIKORA immersive page navigation">
+          <button
+            type="button"
+            className="immersive-navigation-trigger"
+            aria-expanded={immersiveNavigationOpen}
+            aria-controls="tikora-immersive-navigation-panel"
+            onClick={() => setImmersiveNavigationOpen((open) => !open)}
+          >
+            <span aria-hidden="true">☰</span>
+            <span>Navigate</span>
+          </button>
+          {immersiveNavigationOpen && (
+            <div className="immersive-navigation-panel" id="tikora-immersive-navigation-panel">
+              <div className="immersive-navigation-heading">
+                <div><strong>TIKORA navigation</strong><small>Currently viewing {routeTitle}</small></div>
+                <button type="button" className="immersive-navigation-close" aria-label="Close navigation" onClick={() => setImmersiveNavigationOpen(false)}>×</button>
+              </div>
+              <button type="button" onClick={navigateBack}><span aria-hidden="true">←</span><span><strong>Previous page</strong><small>Return to where you came from</small></span></button>
+              <button type="button" onClick={() => setScreen('home')}><span aria-hidden="true">⌂</span><span><strong>Home</strong><small>Return to your TIKORA home feed</small></span></button>
+              <button type="button" onClick={() => setScreen('more')}><span aria-hidden="true">▦</span><span><strong>All features</strong><small>Open the full feature directory</small></span></button>
+            </div>
+          )}
+        </nav>
+      )}
 
       <CallCenter
         session={session}
