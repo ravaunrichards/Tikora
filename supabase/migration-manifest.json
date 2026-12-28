@@ -1446,14 +1446,14 @@
     },
     {
       "sequence": 236,
-      "version": "20261228090000",
+      "version": "20261228093350",
       "file": "236_Tikora_Vision_Camera_Inventory_And_Layouts.sql",
       "gitBlobSha1": "d075f9c7a80caebd1f7cfb3867364c645ec5f089",
       "releaseNote": "Secure camera and sensor inventory, event/recording metadata and user-owned camera-wall layouts; credentials and stream URLs remain gateway-side."
     },
     {
       "sequence": 237,
-      "version": "20261228093000",
+      "version": "20261228093355",
       "file": "237_Tikora_Vision_Independent_Gateway_Enrollment.sql",
       "gitBlobSha1": "ef78dc339934af263202475e987fe4599c8b4053",
       "releaseNote": "Independent Ed25519-paired TIKORA Vision camera gateway registry, one-time pairing challenges, replay protection and audited owner/admin revocation."

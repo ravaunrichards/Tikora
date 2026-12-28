@@ -18,7 +18,7 @@ const [app, feature, styles, fullscreen, iconLibrary, packageJson, workflow, mig
 const { entries } = await loadVerifiedMigrationSet()
 const latest = entries.at(-1)
 assert.equal(latest?.sequence, 237, 'Vision gateway enrollment must be the next canonical migration.')
-assert.equal(latest?.version, '20261228093000', 'Vision gateway migration must have a unique timestamp after migration 236.')
+assert.equal(latest?.version, '20261228093355', 'Vision gateway migration must match the native production version after migration 236.')
 assert.equal(latest?.file, '237_Tikora_Vision_Independent_Gateway_Enrollment.sql')
 
 for (const table of [
