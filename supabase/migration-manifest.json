@@ -1443,6 +1443,13 @@
       "version": "20261228070000",
       "file": "235_GameWave_Private_Cloud_Replays.sql",
       "gitBlobSha1": "0830ac1593c9e598e7519e75255d4047ae256e7a"
+    },
+    {
+      "sequence": 236,
+      "version": "20261228090000",
+      "file": "236_Tikora_Vision_Camera_Inventory_And_Layouts.sql",
+      "gitBlobSha1": "85c168e3703d25c07b98e07e8e13618bca16365c",
+      "releaseNote": "Secure camera and sensor inventory, event/recording metadata and user-owned camera-wall layouts; credentials and stream URLs remain gateway-side."
     }
   ]
 }
