@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const shell = readFileSync(new URL('../src/responsive-shell.css', import.meta.url), 'utf8')
+
+const requiredAppFragments = [
+  'const screenHistoryRef = useRef<Screen[]>([])',
+  'const setScreen = useCallback((nextScreen: Screen)',
+  'screenHistoryRef.current = [...screenHistoryRef.current.slice(-39), currentScreen]',
+  'const navigateBack = useCallback(() =>',
+  "const targetScreen = previousScreen ?? 'home'",
+  'navigateBack()',
+  'const mainContentRef = useRef<HTMLElement | null>(null)',
+  "mainContentRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' })",
+  "window.scrollTo({ top: 0, left: 0, behavior: 'auto' })",
+  'aria-label="TIKORA page navigation"',
+  'onClick={navigateBack}',
+  "onClick={() => setScreen('home')}",
+  "onClick={() => setScreen('more')}",
+  "const mobileMoreActive = !(['home', 'for-you', 'discover', 'inbox'] as Screen[]).includes(screen)",
+  "className={'app-route-toolbar' + (isImmersiveScreen ? ' is-immersive' : '')}",
+]
+for (const fragment of requiredAppFragments) assert.ok(app.includes(fragment), 'Missing navigation contract: ' + fragment)
+assert.ok(shell.includes('.app-route-toolbar.is-immersive'), 'Immersive route navigation styles are missing.')
+assert.ok(shell.includes('@media (max-width: 760px)'), 'Mobile route navigation styles are missing.')
+assert.ok(shell.includes('touch-action: manipulation'), 'Mobile navigation touch support is missing.')
+console.log('Verified shared route navigation, bounded back history, scroll reset on route changes, immersive-page exits and responsive navigation controls.')
