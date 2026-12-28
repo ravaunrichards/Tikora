@@ -51,6 +51,16 @@ type VisionRecording = {
   size_bytes: number | null
   camera_id: string | null
 }
+type VisionGateway = {
+  id: string
+  name: string
+  status: 'pending' | 'active' | 'offline' | 'revoked'
+  operating_system: string | null
+  agent_version: string | null
+  capabilities: Record<string, unknown>
+  paired_at: string | null
+  last_seen_at: string | null
+}
 type VisionLayout = {
   id: string
   name: string
@@ -93,7 +103,7 @@ function capabilityEnabled(capabilities: Record<string, unknown> | null | undefi
   return capabilities?.[key] === true
 }
 function stateClass(state: string | null | undefined) {
-  return ['online', 'ready', 'triggered'].includes(state ?? '') ? 'is-online'
+  return ['online', 'ready', 'triggered', 'active'].includes(state ?? '') ? 'is-online'
     : ['degraded', 'warning', 'processing'].includes(state ?? '') ? 'is-warning'
       : ['critical', 'fault', 'failed'].includes(state ?? '') ? 'is-critical' : 'is-muted'
 }
@@ -106,11 +116,17 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
   const [events, setEvents] = useState<VisionEvent[]>([])
   const [recordings, setRecordings] = useState<VisionRecording[]>([])
   const [layouts, setLayouts] = useState<VisionLayout[]>([])
+  const [gateways, setGateways] = useState<VisionGateway[]>([])
   const [selectedCameraId, setSelectedCameraId] = useState('')
   const [selectedCameraIds, setSelectedCameraIds] = useState<string[]>([])
   const [selectedLayoutId, setSelectedLayoutId] = useState('')
   const [columns, setColumns] = useState(2)
   const [layoutName, setLayoutName] = useState('My camera wall')
+  const [gatewayName, setGatewayName] = useState('TIKORA Vision Gateway')
+  const [pairingCode, setPairingCode] = useState('')
+  const [pairingExpiresAt, setPairingExpiresAt] = useState('')
+  const [pairingBusy, setPairingBusy] = useState(false)
+  const [revokingGatewayId, setRevokingGatewayId] = useState('')
   const [workspaceLoading, setWorkspaceLoading] = useState(true)
   const [inventoryLoading, setInventoryLoading] = useState(false)
   const [savingLayout, setSavingLayout] = useState(false)
@@ -171,7 +187,11 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
     setInventoryLoading(true)
     setError('')
     try {
-      const [cameraResult, sensorResult, eventResult, recordingResult, layoutResult] = await Promise.all([
+      const [gatewayResult, cameraResult, sensorResult, eventResult, recordingResult, layoutResult] = await Promise.all([
+        supabaseClient.from('tikora_vision_gateways')
+          .select('id,name,status,operating_system,agent_version,capabilities,paired_at,last_seen_at')
+          .eq('workspace_id', targetWorkspaceId)
+          .order('created_at', { ascending: false }),
         supabaseClient.from('tikora_vision_cameras')
           .select('id,name,manufacturer,model,source_protocol,state,location_label,capabilities,last_seen_at')
           .eq('workspace_id', targetWorkspaceId)
@@ -197,11 +217,12 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
           .eq('owner_user_id', session.user.id)
           .order('updated_at', { ascending: false }),
       ])
-      const firstError = cameraResult.error ?? sensorResult.error ?? eventResult.error ??
+      const firstError = gatewayResult.error ?? cameraResult.error ?? sensorResult.error ?? eventResult.error ??
         recordingResult.error ?? layoutResult.error
       if (firstError) {
         if (isMissingVisionSchema(firstError)) {
           setSchemaReady(false)
+          setGateways([])
           setCameras([])
           setSensors([])
           setEvents([])
@@ -213,6 +234,7 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
         throw firstError
       }
       setSchemaReady(true)
+      setGateways((gatewayResult.data ?? []) as VisionGateway[])
       const cameraRows = (cameraResult.data ?? []) as VisionCamera[]
       setCameras(cameraRows)
       setSensors((sensorResult.data ?? []) as VisionSensor[])
@@ -234,6 +256,7 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
 
   useEffect(() => {
     if (!workspaceId) {
+      setGateways([])
       setCameras([])
       setSensors([])
       setEvents([])
@@ -248,6 +271,7 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
   useEffect(() => {
     if (!workspaceId || !supabaseClient) return
     const channel = supabaseClient.channel('tikora-vision-workspace-' + workspaceId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_vision_gateways', filter: 'workspace_id=eq.' + workspaceId }, () => { void loadInventory(workspaceId) })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_vision_cameras', filter: 'workspace_id=eq.' + workspaceId }, () => { void loadInventory(workspaceId) })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tikora_vision_sensors', filter: 'workspace_id=eq.' + workspaceId }, () => { void loadInventory(workspaceId) })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tikora_vision_events', filter: 'workspace_id=eq.' + workspaceId }, () => { void loadInventory(workspaceId) })
@@ -312,6 +336,64 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
   }
 
   const openCamera = (cameraId: string) => setSelectedCameraId(cameraId)
+
+
+  const createPairingCode = async () => {
+    if (!workspaceId || !supabaseClient || pairingBusy) return
+    const name = gatewayName.trim()
+    if (!name || name.length > 100) {
+      setNotice('Enter a gateway name between 1 and 100 characters.')
+      return
+    }
+    setPairingBusy(true)
+    setNotice('')
+    setError('')
+    try {
+      const { data, error: invokeError } = await supabaseClient.functions.invoke(
+        'tikora-vision-gateway/v1/workspaces/' + workspaceId + '/pairing-sessions',
+        { body: { name } },
+      )
+      if (invokeError) throw invokeError
+      if (!data?.pairing_code || !data?.expires_at) throw new Error('The Vision gateway enrollment service returned an incomplete response.')
+      setPairingCode(String(data.pairing_code))
+      setPairingExpiresAt(String(data.expires_at))
+      setNotice('One-time gateway pairing code created. It expires in five minutes.')
+    } catch (pairError) {
+      setError(pairError instanceof Error ? pairError.message : 'A Vision gateway pairing code could not be created.')
+    } finally {
+      setPairingBusy(false)
+    }
+  }
+
+  const copyPairingCode = async () => {
+    if (!pairingCode) return
+    try {
+      await navigator.clipboard.writeText(pairingCode)
+      setNotice('One-time pairing code copied.')
+    } catch {
+      setNotice('Clipboard access is unavailable. Select and copy the pairing code manually.')
+    }
+  }
+
+  const revokeGateway = async (gatewayId: string) => {
+    if (!workspaceId || !supabaseClient || revokingGatewayId) return
+    setRevokingGatewayId(gatewayId)
+    setNotice('')
+    try {
+      const { error: revokeError } = await supabaseClient.rpc('tikora_vision_revoke_gateway', {
+        p_workspace_id: workspaceId,
+        p_gateway_id: gatewayId,
+        p_reason: 'Revoked from TIKORA Vision control centre',
+      })
+      if (revokeError) throw revokeError
+      setNotice('Vision gateway revoked. Its signed requests can no longer be accepted.')
+      await loadInventory(workspaceId)
+    } catch (revokeError) {
+      setNotice(revokeError instanceof Error ? revokeError.message : 'Gateway revocation failed.')
+    } finally {
+      setRevokingGatewayId('')
+    }
+  }
 
   const refreshAll = async () => {
     await loadWorkspaces()
@@ -385,6 +467,33 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
               <button type="button" className="tv-primary-button" onClick={onOpenNetwork}>Open TIKORA Network ↗</button>
             </section>
           )}
+
+
+          <section className="tv-panel tv-gateway-panel" id="tv-gateways">
+            <div className="tv-panel-heading">
+              <div><small>TRUSTED SITE CONNECTIVITY</small><h2>Vision gateways</h2><p>Pair a CCTV-capable computer or NVR agent. These are separate from TIKORA Network host-telemetry gateways.</p></div>
+              <span className="tv-section-count">{gateways.length} registered</span>
+            </div>
+            <div className="tv-gateway-enrollment">
+              <label><span>GATEWAY NAME</span><input value={gatewayName} onChange={(event) => setGatewayName(event.target.value)} maxLength={100} placeholder="Security office gateway"/></label>
+              <button className="tv-primary-button" type="button" onClick={() => void createPairingCode()} disabled={!workspaceId || !schemaReady || pairingBusy}>
+                {pairingBusy ? 'Creating code…' : '＋ Create one-time pairing code'}
+              </button>
+            </div>
+            {pairingCode && <div className="tv-pairing-code" role="status">
+              <div><small>ONE-TIME PAIRING CODE · EXPIRES {formatTime(pairingExpiresAt)}</small><strong>{pairingCode}</strong><p>Keep this code private. It can only be claimed once and expires automatically.</p></div>
+              <button type="button" onClick={() => void copyPairingCode()}>Copy code</button>
+            </div>}
+            {gateways.length ? <div className="tv-gateway-list">{gateways.map((gateway) => (
+              <article key={gateway.id}>
+                <span className="tv-gateway-icon">⛓</span>
+                <div><b>{gateway.name}</b><small>{safeLabel(gateway.operating_system, 'OS not reported')} · {safeLabel(gateway.agent_version, 'Agent version unknown')} · Last seen {formatTime(gateway.last_seen_at)}</small></div>
+                <span className={'tv-state-pill ' + stateClass(gateway.status)}>{humanize(gateway.status)}</span>
+                {gateway.status !== 'revoked' && <button type="button" onClick={() => void revokeGateway(gateway.id)} disabled={revokingGatewayId === gateway.id}>{revokingGatewayId === gateway.id ? 'Revoking…' : 'Revoke'}</button>}
+              </article>
+            ))}</div> : <p className="tv-inline-empty">No CCTV gateways have been paired with this workspace.</p>}
+            <p className="tv-gateway-footnote">Gateway credentials stay on the paired site computer. Revocation blocks future signed requests. Pairing requires an owner or administrator.</p>
+          </section>
 
           <section className="tv-metrics" aria-label="Security inventory summary">
             <article className="tv-metric-card"><div><span className="tv-metric-icon">◉</span><small>CAMERAS REGISTERED</small></div><strong>{inventoryLoading ? '—' : counts.total}</strong><span className="tv-metric-foot">Verified gateway inventory</span></article>
