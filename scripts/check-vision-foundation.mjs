@@ -45,6 +45,7 @@ assert.ok(app.includes("'modes-routines', 'network', 'vision', 'themes'"), 'Visi
 assert.ok(app.includes("'admin', 'academy', 'meetwave', 'gamewave', 'recharge', 'network', 'vision', 'themes'"), 'Vision must use the full-viewport feature shell.')
 assert.ok(app.includes("'meetwave', 'gamewave', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet'"), 'Vision must require a real TIKORA session.')
 assert.ok(app.includes("{ id: 'vision', icon: 'camera', label: 'TIKORA Vision' }"), 'Vision must appear in primary navigation with its dedicated icon.')
+assert.ok(app.includes("title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'vision'"), 'Vision must be discoverable in the expandable Tools & Support menu and All Features directory.')
 assert.ok(app.includes("<TikoraVisionFeature session={session} onClose={() => setScreen('home')} onOpenNetwork={() => setScreen('network')} />"), 'Vision must mount behind the authenticated route.')
 assert.ok(fullscreen.includes('tikora-feature-fullscreen-vision') && fullscreen.includes('.tv-shell'), 'Vision must own a full-screen scrollable workspace.')
 assert.ok(iconLibrary.includes("{ name: 'camera', label: 'Camera'") && iconLibrary.includes('camera: <'), 'The navigation camera icon must have registered SVG artwork.')
