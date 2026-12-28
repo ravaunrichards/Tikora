@@ -40,7 +40,7 @@ export default function NightreamFeature({ userId, isAdmin, onClose }: Nightream
         <main className="nightream-gate">
           <div className="nightream-gate-glow" aria-hidden="true" />
           <div className="nightream-gate-card">
-            <span className="nightream-kicker">PRIVATE · VERIFIED · ADULTS ONLY</span>
+            <span className="nightream-kicker">AGE-RESTRICTED · CONSENT-FIRST · LOCKED</span>
             <div className="nightream-monogram" aria-hidden="true">N</div>
             <h1>Welcome to <span>Nightream</span></h1>
             <p className="nightream-lead">A dedicated destination for adult creator entertainment, live experiences, social connections and sexual wellness education.</p>
@@ -58,7 +58,7 @@ export default function NightreamFeature({ userId, isAdmin, onClose }: Nightream
           </div>
           <div className="nightream-trust-row">
             <span> <b>✓</b> Consent-first standards</span>
-            <span> <b>✓</b> Verified adult creators</span>
+            <span> <b>✓</b> Independent age assurance required</span>
             <span> <b>✓</b> Privacy by design</span>
           </div>
         </main>
