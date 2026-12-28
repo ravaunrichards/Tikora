@@ -7553,7 +7553,7 @@ function App() {
         <SettingsPrivacyCenter
           session={session}
           onNotify={notify}
-          onOpenStudio={() => setScreen('studio')}
+          onOpenStudio={() => { setStudioTab('Publishing'); setScreen('studio') }}
           onOpenActivity={() => setScreen('activity-center')}
           onOpenHelp={() => setScreen('faq')}
           onOpenScreenTime={() => setScreen('screen-time')}
