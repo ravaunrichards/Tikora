@@ -993,6 +993,12 @@ function App() {
       }
     } catch { /* Keep normal navigation if URL access is unavailable. */ }
     try {
+      const historyScreen = (window.history.state as { tikoraScreen?: unknown } | null)?.tikoraScreen
+      if (typeof historyScreen === 'string' && registeredScreens.includes(historyScreen as Screen)) {
+        return historyScreen as Screen
+      }
+    } catch { /* Ignore unrelated browser history state. */ }
+    try {
       const requestedScreen = window.sessionStorage.getItem('tikora:post-switch-screen')
       if (requestedScreen && registeredScreens.includes(requestedScreen as Screen)) {
         window.sessionStorage.removeItem('tikora:post-switch-screen')
@@ -1011,6 +1017,13 @@ function App() {
     const currentScreen = screenRef.current
     if (currentScreen !== nextScreen) {
       screenHistoryRef.current = [...screenHistoryRef.current.slice(-39), currentScreen]
+      try {
+        const currentState = window.history.state
+        const preservedState = currentState && typeof currentState === 'object' && !Array.isArray(currentState)
+          ? currentState as Record<string, unknown>
+          : {}
+        window.history.pushState({ ...preservedState, tikoraScreen: nextScreen }, document.title, window.location.href)
+      } catch { /* Keep in-app navigation available when browser history is restricted. */ }
       screenRef.current = nextScreen
       setScreenState(nextScreen)
     }
@@ -1020,13 +1033,47 @@ function App() {
 
   const navigateBack = useCallback(() => {
     const currentScreen = screenRef.current
-    let previousScreen = screenHistoryRef.current.pop()
-    while (previousScreen === currentScreen) previousScreen = screenHistoryRef.current.pop()
-    const targetScreen = previousScreen ?? 'home'
+    if (screenHistoryRef.current.length > 0) {
+      try {
+        window.history.back()
+        setMobileNavOpen(false)
+        setImmersiveNavigationOpen(false)
+        return
+      } catch { /* Fall back to the in-memory route stack. */ }
+    }
+    const targetScreen = currentScreen === 'home' ? 'home' : 'home'
     screenRef.current = targetScreen
     setScreenState(targetScreen)
     setMobileNavOpen(false)
     setImmersiveNavigationOpen(false)
+  }, [])
+
+  useEffect(() => {
+    const currentState = window.history.state
+    const preservedState = currentState && typeof currentState === 'object' && !Array.isArray(currentState)
+      ? currentState as Record<string, unknown>
+      : {}
+    if (preservedState.tikoraScreen !== screen) {
+      try {
+        window.history.replaceState({ ...preservedState, tikoraScreen: screen }, document.title, window.location.href)
+      } catch { /* Keep normal route rendering if history state cannot be updated. */ }
+    }
+  }, [])
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const route = (event.state as { tikoraScreen?: unknown } | null)?.tikoraScreen
+      const nextScreen = typeof route === 'string' && registeredScreens.includes(route as Screen)
+        ? route as Screen
+        : 'home'
+      screenHistoryRef.current.pop()
+      screenRef.current = nextScreen
+      setScreenState(nextScreen)
+      setMobileNavOpen(false)
+      setImmersiveNavigationOpen(false)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
   useEffect(() => {
@@ -8578,7 +8625,7 @@ function App() {
                 <div><strong>TIKORA navigation</strong><small>Currently viewing {routeTitle}</small></div>
                 <button type="button" className="immersive-navigation-close" aria-label="Close navigation" onClick={() => setImmersiveNavigationOpen(false)}>×</button>
               </div>
-              <button type="button" onClick={navigateBack}><span aria-hidden="true">←</span><span><strong>Previous page</strong><small>Return to where you came from</small></span></button>
+              <button type="button" onClick={navigateBack}><span aria-hidden="true">←</span><span><strong>Back</strong><small>Return to where you came from</small></span></button>
               <button type="button" onClick={() => setScreen('home')}><span aria-hidden="true">⌂</span><span><strong>Home</strong><small>Return to your TIKORA home feed</small></span></button>
               <button type="button" onClick={() => setScreen('more')}><span aria-hidden="true">▦</span><span><strong>All features</strong><small>Open the full feature directory</small></span></button>
             </div>
