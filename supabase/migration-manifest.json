@@ -1428,7 +1428,7 @@
       "sequence": 233,
       "version": "20261228050000",
       "file": "233_GameWave_Room_Gifting_Ledger.sql",
-      "gitBlobSha1": "4865d389b57bce6daef7b386fdf0172d5143682b",
+      "gitBlobSha1": "ea228f40ff016eee996a48288d2c558cb19189d7",
       "releaseNote": "Realtime GameWave gifts with idempotent TIKORA wallet debits and creator gross earnings"
     }
   ]
