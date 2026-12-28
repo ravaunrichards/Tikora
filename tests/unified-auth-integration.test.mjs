@@ -9,7 +9,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
 
   assert.match(
     app,
-    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'themes', 'money-movement', 'wallet'\]\)/,
+    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'money-movement', 'wallet'\]\)/,
   );
   assert.match(
     app,
@@ -18,6 +18,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   assert.match(app, /function renderFeatureSignInRequired\(featureName: string\)/);
   assert.match(app, /Sign in once to continue/);
   assert.match(app, /onClick=\{\(\) => openAuth\('Sign in'\)\}/);
+  assert.match(app, /screen-fallback-navigation[\\s\\S]*?navigateBack[\\s\\S]*?setScreen\('home'\)[\\s\\S]*?setScreen\('more'\)/);
   assert.match(app, /\{authOpen && <div className="modal-backdrop auth-backdrop"/);
 
   for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge', 'Tikora Network', 'Money & Transfers', 'Tikora Wallet']) {
@@ -67,6 +68,16 @@ test('Tikora Network is a first-class full-page feature with mobile navigation',
   assert.match(feature, /aria-expanded=\{mobileMenuOpen\}/);
   assert.match(styles, /\.tn-sidebar\.mobile-open/);
   assert.match(fullscreen, /tikora-feature-fullscreen-network/);
+});
+
+test('Tikora Themes remains a public device-preview route without a forced sign-in modal', async () => {
+  const app = await read('../src/App.tsx');
+  const themes = await read('../src/TikoraThemesFeature.tsx');
+  assert.match(app, /id: 'themes', icon: 'palette', label: 'Tikora Themes'/);
+  assert.doesNotMatch(app, /const sessionRequiredScreens = new Set<Screen>\\([^)]*'themes'/);
+  assert.match(app, /screen === 'themes' && <TikoraThemesFeature session=\\{session\\}/);
+  assert.match(themes, /DEVICE PREVIEW/);
+  assert.match(themes, /Sign in to enable account-wide theme sync/);
 });
 
 test('GameWave embedded mode receives the active TIKORA session', async () => {
