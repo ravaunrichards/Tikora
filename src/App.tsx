@@ -8437,17 +8437,6 @@ function App() {
         <div className="sidebar-label">MENU</div>
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <div className="sidebar-nav-caption sidebar-category-caption">MENU CATEGORIES</div>
-          {isAdmin && (
-            <button
-              type="button"
-              className={'nav-item admin-nav-item' + (screen === 'admin' ? ' active' : '')}
-              onClick={() => { setMobileNavOpen(false); setScreen('admin') }}
-              aria-current={screen === 'admin' ? 'page' : undefined}
-            >
-              <span className="nav-icon"><TikoraIcon3D name="admin" size={25} /></span>
-              <span className="nav-label">Admin Centre</span>
-            </button>
-          )}
           <div className="sidebar-menu-groups">
             {menuCategories.map((category) => (
               <NavigationAccordion
@@ -8464,6 +8453,17 @@ function App() {
               />
             ))}
           </div>
+          {isAdmin && (
+            <button
+              type="button"
+              className={'nav-item admin-nav-item' + (screen === 'admin' ? ' active' : '')}
+              onClick={() => { setMobileNavOpen(false); setScreen('admin') }}
+              aria-current={screen === 'admin' ? 'page' : undefined}
+            >
+              <span className="nav-icon"><TikoraIcon3D name="admin" size={25} /></span>
+              <span className="nav-label">Admin Centre</span>
+            </button>
+          )}
           <button
             type="button"
             className={'nav-item' + (screen === 'more' ? ' active' : '')}
