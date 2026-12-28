@@ -1402,6 +1402,12 @@
       "version": "20261227230017",
       "file": "229_Status_Audience_Privacy_And_Personalization.sql",
       "gitBlobSha1": "7177d1bd377bcfd1204754fe6f15f1ceea23b2a1"
+    },
+    {
+      "sequence": 230,
+      "version": "20261227230018",
+      "file": "230_Advanced_Settings_Privacy_Preferences.sql",
+      "gitBlobSha1": "393cd9a244932cdf94f387b408cc670fca7a6eef"
     }
   ]
 }
