@@ -354,16 +354,19 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     });
     if (cameras.some((item) => item === null)) return json(400, { error: "invalid_camera_inventory_item" }, origin, allowedOrigin);
 
+    const cameraLookup = new Map(cameras.map((item) => [item.camera_key, item.camera_key]));
     const sensors = (payload.data.sensors ?? []).map((item) => {
       if (!item || typeof item !== "object" || Array.isArray(item)
         || !safeString(item.sensor_key, 1, 180) || !safeString(item.name, 1, 120)
         || !SENSOR_KINDS.has(item.sensor_kind) || !SENSOR_TRANSPORTS.has(item.transport ?? "unknown")
         || !SENSOR_STATES.has(item.state ?? "offline")
+        || (item.camera_key !== undefined && (typeof item.camera_key !== "string" || !cameraLookup.has(item.camera_key)))
         || (item.capabilities !== undefined && !safeObject(item.capabilities))) return null;
       return {
         workspace_id: gateway.workspace_id,
         gateway_id: gateway.id,
         sensor_key: item.sensor_key.trim(),
+        camera_id: null,
         name: item.name.trim(),
         sensor_kind: item.sensor_kind,
         transport: item.transport ?? "unknown",
