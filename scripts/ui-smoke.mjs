@@ -99,10 +99,163 @@ try {
     if (await direct.count()) return direct
     const categoryName = categoryForDestination[label]
     assert.ok(categoryName, 'No sidebar category was mapped for ' + label)
-    const trigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: categoryName }).first()
+    const category = page.locator('.sidebar-nav .sidebar-menu-groups > .menu-accordion').filter({
+      has: page.locator('.menu-accordion-trigger').filter({ hasText: categoryName }),
+    }).first()
+    const trigger = category.locator('.menu-accordion-trigger')
     await trigger.waitFor({ state: 'visible' })
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-    return page.locator('.sidebar-nav .menu-destination').filter({ hasText: label }).first()
+    return category.locator('.menu-destination').filter({ has: page.locator('.menu-destination-copy strong').filter({ hasText: new RegExp('^' + label.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    const trigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: categoryName }).first()
+    await trigger.waitFor({ state: 'visible' })
+    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
+    return page.locator('.sidebar-nav .menu-destination').filter({ hasText: label }).first()') + '
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const quickAccessSection = page.locator('.sidebar-nav .sidebar-menu-groups > .menu-accordion').filter({
+    has: page.locator('.menu-accordion-trigger').filter({ hasText: 'Quick Access' }),
+  }).first()
+  const quickAccessTrigger = quickAccessSection.locator('.menu-accordion-trigger')
+  const quickAccessHome = quickAccessSection.locator('.menu-destination').filter({
+    has: page.locator('.menu-destination-copy strong').filter({ hasText: /^Home$/ }),
+  })
+  const quickAccessForYou = quickAccessSection.locator('.menu-destination').filter({
+    has: page.locator('.menu-destination-copy strong').filter({ hasText: /^For You$/ }),
+  })
+  await quickAccessTrigger.waitFor({ state: 'visible' })
+  if (await quickAccessTrigger.getAttribute('aria-expanded') === 'true') await quickAccessTrigger.click()
+  assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'false', 'Quick Access must collapse using the shared category control.')
+  assert.equal(await quickAccessSection.locator('.menu-destination').count(), 0, 'Quick Access children must be hidden while collapsed.')
+  await quickAccessTrigger.click()
+  assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'true', 'Quick Access must expand using the shared category control.')
+  await quickAccessHome.waitFor({ state: 'visible' })
+  await quickAccessForYou.waitFor({ state: 'visible' })
+
+  const communityTrigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: 'Discover & Community' }).first()
+  await communityTrigger.waitFor({ state: 'visible' })
+  if (await communityTrigger.getAttribute('aria-expanded') === 'true') await communityTrigger.click()
+  assert.equal(await communityTrigger.getAttribute('aria-expanded'), 'false', 'Navigation categories must collapse on demand.')
+  await communityTrigger.click()
+  assert.equal(await communityTrigger.getAttribute('aria-expanded'), 'true', 'Navigation categories must expand on demand.')
+
+  for (const label of ['Home', 'For You', 'Friends', 'Rankings', 'Send gifts', 'Messages', 'Activity', 'Profile', 'All Features']) {
+    const item = await findSidebarDestination(label)
+    await item.waitFor({ state: 'visible' })
+    await item.click()
+    assert.ok((await item.getAttribute('class'))?.includes('active'), 'Desktop navigation did not activate "' + label + '".')
+    await page.locator('.main-content').waitFor({ state: 'visible' })
+  }
+
+  const desktopThemesItem = await findSidebarDestination('Tikora Themes')
+  await desktopThemesItem.click()
+  const desktopThemeBack = page.getByRole('button', { name: 'Back to TIKORA' })
+  await desktopThemeBack.waitFor({ state: 'visible' })
+  await desktopThemeBack.click()
+  await page.locator('.sidebar').waitFor({ state: 'visible' })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const mobileSidebar = page.locator('#tikora-primary-sidebar')
+  const mobileMenuToggle = page.locator('.mobile-menu-toggle')
+  await mobileMenuToggle.waitFor({ state: 'visible' })
+  const mobileNav = page.locator('nav.mobile-nav')
+  await mobileNav.waitFor({ state: 'visible' })
+  assert.equal(await mobileNav.locator('.mobile-nav-item').count(), 6, 'Mobile bottom navigation must contain exactly six destinations.')
+  for (const label of ['Home', 'For You', 'Friends', 'Messages', 'More']) {
+    await mobileNav.locator('.mobile-nav-item').filter({ hasText: label }).first().waitFor({ state: 'visible' })
+  }
+  await mobileNav.locator('.mobile-create').waitFor({ state: 'visible' })
+  assert.ok(await mobileNav.locator('.mobile-create').getAttribute('aria-label'), 'The Create shortcut must have an accessible label.')
+
+  const mobileShellDimensions = await page.evaluate(() => {
+    const viewport = window.innerWidth
+    const root = document.querySelector('.app-frame')?.getBoundingClientRect()
+    const main = document.querySelector('.app-main')?.getBoundingClientRect()
+    const content = document.querySelector('.main-content')?.getBoundingClientRect()
+    return {
+      viewport,
+      root: Math.round(root?.width ?? 0),
+      mainLeft: Math.round(main?.left ?? -1),
+      main: Math.round(main?.width ?? 0),
+      content: Math.round(content?.width ?? 0),
+    }
+  })
+  assert.ok(mobileShellDimensions.root >= mobileShellDimensions.viewport - 1, 'Mobile application shell must occupy the viewport width: ' + JSON.stringify(mobileShellDimensions))
+  assert.equal(mobileShellDimensions.mainLeft, 0, 'Mobile main content must start at the left edge instead of reserving permanent sidebar width.')
+  assert.ok(mobileShellDimensions.main >= mobileShellDimensions.viewport - 1, 'Mobile main column must occupy the full viewport width: ' + JSON.stringify(mobileShellDimensions))
+  assert.ok(mobileShellDimensions.content >= mobileShellDimensions.viewport - 1, 'Mobile page content must occupy the full viewport width: ' + JSON.stringify(mobileShellDimensions))
+
+  assert.equal(await mobileSidebar.isVisible(), false, 'The mobile navigation drawer must start closed.')
+  await mobileMenuToggle.click()
+  await mobileSidebar.waitFor({ state: 'visible' })
+  await page.waitForFunction(() => document.body.style.overflow === 'hidden')
+  assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'true', 'The mobile menu toggle must expose its open state.')
+
+  for (const label of ['Home', 'For You', 'Friends', 'Messages', 'Profile', 'All Features']) {
+    if (!(await mobileSidebar.isVisible())) {
+      await mobileMenuToggle.click()
+      await mobileSidebar.waitFor({ state: 'visible' })
+    }
+    const item = await findSidebarDestination(label)
+    await item.waitFor({ state: 'visible' })
+    const labelStyle = await item.evaluate((container, expectedLabel) => {
+      const candidates = [...container.querySelectorAll('*')]
+      const labelElement = candidates.find((element) =>
+        element.children.length === 0 && element.textContent.trim() === expectedLabel
+      ) ?? container
+      return {
+        writingMode: getComputedStyle(labelElement).writingMode,
+        textOrientation: getComputedStyle(labelElement).textOrientation,
+        flexDirection: getComputedStyle(container).flexDirection,
+        whiteSpace: getComputedStyle(labelElement).whiteSpace,
+      }
+    }, label)
+    assert.equal(labelStyle.writingMode, 'horizontal-tb', 'Mobile label "' + label + '" must use horizontal writing.')
+    assert.equal(labelStyle.textOrientation, 'mixed', 'Mobile label "' + label + '" must use a normal text orientation.')
+    assert.equal(labelStyle.flexDirection, 'row', 'Mobile item "' + label + '" must keep its icon and label side by side.')
+    assert.ok(['nowrap', 'normal'].includes(labelStyle.whiteSpace), 'Mobile label "' + label + '" must wrap naturally without vertical writing.')
+    await item.click()
+    assert.ok((await item.getAttribute('class'))?.includes('active'), 'Mobile drawer did not activate "' + label + '".')
+    await mobileSidebar.waitFor({ state: 'hidden' })
+    assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'false', 'Selecting a destination must close the mobile drawer.')
+  }
+
+  await mobileMenuToggle.click()
+  await mobileSidebar.waitFor({ state: 'visible' })
+  const mobileThemesItem = await findSidebarDestination('Tikora Themes')
+  await mobileThemesItem.click()
+  const mobileThemeBack = page.getByRole('button', { name: 'Back to TIKORA' })
+  await mobileThemeBack.waitFor({ state: 'visible' })
+  await mobileThemeBack.click()
+  await mobileSidebar.waitFor({ state: 'hidden' })
+
+  await mobileMenuToggle.click()
+  await mobileSidebar.waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await mobileSidebar.waitFor({ state: 'hidden' })
+  assert.equal(await mobileMenuToggle.getAttribute('aria-expanded'), 'false', 'Escape must close the mobile drawer.')
+  assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden', 'Closing the drawer must restore page scrolling.')
+
+
+  for (const theme of ['dark', 'light', 'amoled']) {
+    await page.evaluate((value) => {
+      localStorage.setItem('tikora.wallpaper-home.v1', JSON.stringify({
+        wallpaperId: 'aurora', customImage: '', theme: value, layout: 'comfortable',
+      }))
+    }, theme)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.locator('.app-frame').waitFor({ state: 'visible' })
+    await page.waitForFunction((value) => document.documentElement.dataset.tikoraTheme === value, theme)
+    const applied = await page.locator('html').getAttribute('data-tikora-theme')
+    assert.equal(applied, theme, `Saved ${theme} appearance was not applied on reload.`)
+  }
+
+  assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join('; ')}`)
+  console.log('PASS responsive UI smoke: 11 viewport widths, Quick Access expand/collapse with Home and For You, 9 desktop navigation destinations, 6 mobile sidebar destinations, persisted Dark/Light/AMOLED appearance and no uncaught browser errors.')
+} finally {
+  if (browser) await browser.close()
+  server.kill('SIGTERM')
+}
+) }) }).first()
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
