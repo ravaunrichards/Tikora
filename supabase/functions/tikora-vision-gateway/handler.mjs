@@ -17,7 +17,7 @@ function json(status, value, origin, allowedOrigin) {
   if (origin && allowedOrigin) {
     headers.set("access-control-allow-origin", allowedOrigin === "*" ? "*" : origin);
     if (allowedOrigin !== "*") headers.set("vary", "Origin");
-    headers.set("access-control-allow-headers", "authorization, apikey, content-type, x-tikora-vision-gateway-id, x-tikora-vision-timestamp, x-tikora-vision-nonce, x-tikora-vision-signature");
+    headers.set("access-control-allow-headers", "authorization, apikey, content-type, x-client-info, x-tikora-vision-gateway-id, x-tikora-vision-timestamp, x-tikora-vision-nonce, x-tikora-vision-signature");
     headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
     headers.set("access-control-max-age", "600");
   }
