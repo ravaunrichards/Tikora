@@ -91,11 +91,6 @@ const categories: Category[] = [
         { kind: 'toggle', key: 'notifyStreaks', label: 'Streaks', description: 'Streak reminders and milestone updates.', dependsOn: 'interactionNotifications' },
         { kind: 'toggle', key: 'notifyMentions', label: 'Mentions', description: 'When someone mentions your account.', dependsOn: 'interactionNotifications' },
       ] },
-      { title: 'Push notification quiet hours', controls: [
-        { kind: 'select', key: 'notificationSchedule', label: 'Quiet-hour behaviour', description: 'Quiet hours apply to scheduled push notifications.', options: [
-          { value: 'always', label: 'No quiet hours' }, { value: 'quiet_hours', label: 'Pause during quiet hours' }, { value: 'off', label: 'Pause scheduled notifications' },
-        ] },
-      ] },
       { title: 'Other notification categories', controls: [
         { kind: 'toggle', key: 'peopleYouMayKnowUpdates', label: 'People you may know', description: 'Account discovery suggestions.' },
         { kind: 'toggle', key: 'customizedUpdates', label: 'Customized updates', description: 'Personalized product news and feature updates.' },
@@ -216,7 +211,7 @@ function ToggleRow({ control, value, disabled, onChange }: {
 }
 
 export default function SettingsPrivacyCenter({
-  session, onNotify, onOpenStudio, onOpenActivity, onOpenHelp, onOpenScreenTime,
+  session, onNotify, onOpenStudio, onOpenActivity, onOpenHelp, onOpenScreenTime, onRefreshFeed,
 }: {
   session: Session | null
   onNotify: (message: string) => void
@@ -224,6 +219,7 @@ export default function SettingsPrivacyCenter({
   onOpenActivity: () => void
   onOpenHelp: () => void
   onOpenScreenTime: () => void
+  onRefreshFeed: () => void
 }) {
   const [preferences, setPreferences] = useState<Record<string, PreferenceValue>>(defaultPreferences)
   const preferencesRef = useRef<Record<string, PreferenceValue>>(defaultPreferences)
@@ -407,7 +403,7 @@ export default function SettingsPrivacyCenter({
         const selected = (preferences.selectedTopics as string[]).includes(topic)
         return <button type="button" key={topic} className={selected ? 'is-selected' : ''} aria-pressed={selected} disabled={!session} onClick={() => setPreference('selectedTopics', selected ? (preferences.selectedTopics as string[]).filter((item) => item !== topic) : [...preferences.selectedTopics as string[], topic])}>{topic}</button>
       })}</div>
-      <button type="button" className="button button-primary sp-save-lists" disabled={!session || saving} onClick={saveTextPreferences}>Save content preferences</button>
+      <div className="sp-content-actions"><button type="button" className="button button-primary sp-save-lists" disabled={!session || saving} onClick={saveTextPreferences}>Save content preferences</button><button type="button" className="button button-outline" disabled={!session} onClick={onRefreshFeed}>Refresh your For You feed</button></div>
       <p className="sp-helper-note">Keyword and muted-account lists are saved to your account. They are preference data; filtering and muting enforcement must be applied by the relevant feed and account services.</p>
     </section>}
 
