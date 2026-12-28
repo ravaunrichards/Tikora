@@ -79,6 +79,7 @@ import TikoraAcademyFeature from './TikoraAcademyFeature'
 import TikoraNetworkFeature from './TikoraNetworkFeature'
 import TikoraVisionFeature from './TikoraVisionFeature'
 import TikoraThemesFeature from './TikoraThemesFeature'
+import MediaPlayer from './MediaPlayer'
 import './public-profile.css'
 import './profile-layouts.css'
 import './feature-fullscreen.css'
@@ -89,16 +90,16 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'money-movement' | 'wallet' | 'status'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'wallet' | 'status'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'money-movement', 'wallet', 'status',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status',
 ]
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
-  'admin', 'academy', 'meetwave', 'gamewave', 'recharge', 'network', 'vision', 'themes', 'money-movement', 'wallet',
+  'admin', 'academy', 'meetwave', 'gamewave', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet',
 ])
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
@@ -262,6 +263,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
+  { id: 'media-player', icon: 'music', label: 'Media Player' },
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
   { id: 'vision', icon: 'camera', label: 'TIKORA Vision' },
   { id: 'themes', icon: 'palette', label: 'Tikora Themes' },
@@ -274,6 +276,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 ]
 
 const additionalMenuDestinations: NavigationAccordionItem[] = [
+  { id: 'media-player', icon: 'music', label: 'Media Player', description: 'Play and organize music and videos from your device or supported online sources.' },
   { id: 'status', icon: 'notifications', label: 'Status', description: 'Share photos and videos, and view your community updates.' },
   { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
@@ -314,7 +317,7 @@ const menuCategoryDefinitions: { id: string; title: string; icon: string; screen
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
   { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['wallet', 'money-movement', 'recharge'] },
   { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
-  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'vision', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
+  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'vision', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq', 'media-player'] },
 ]
 
 const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.map((category) => ({
@@ -8554,6 +8557,7 @@ function App() {
           {screen === 'network' && (session || demoMode ? <TikoraNetworkFeature session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Tikora Network'))}
           {screen === 'vision' && (session ? <TikoraVisionFeature session={session} onClose={() => setScreen('home')} onOpenNetwork={() => setScreen('network')} /> : renderFeatureSignInRequired('TIKORA Vision'))}
           {screen === 'themes' && <TikoraThemesFeature session={session} onNotify={notify} onClose={() => setScreen('home')} />}
+          {screen === 'media-player' && <MediaPlayer session={session} />}
           {screen === 'money-movement' && (session ? <MoneyMovementCenter session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Money & Transfers'))}
           {screen === 'wallet' && (session ? <TikoraWalletCenter session={session} onClose={() => setScreen('home')} onOpenPayHarbor={() => setScreen('money-movement')} /> : renderFeatureSignInRequired('Tikora Wallet'))}
           {screen === 'short-drama' && <ShortDrama session={session} />}
