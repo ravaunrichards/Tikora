@@ -100,7 +100,7 @@ export default function NightreamFeature({ userId, isAdmin, onClose }: Nightream
 
       <footer className="nightream-footer">
         <span>Nightream is an 18+ TIKORA feature.</span>
-        <span>Shared account session · Separate Nightream profile and privacy controls</span>
+        <span>Shared TIKORA session · Nightream-specific profile and privacy controls are not yet available</span>
         <span className="nightream-user-ref">{userId ? 'Signed in to TIKORA' : 'TIKORA sign-in required'}</span>
       </footer>
     </div>
