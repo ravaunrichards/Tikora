@@ -24,6 +24,7 @@ type Viewer = {
   notification_id: string | null
   notification_read_at: string | null
 }
+type AnalyticsDay = { view_date: string; views: number; unique_visitors: number; returning_visitors: number }
 type AdminConfig = {
   enabled: boolean
   premium_enabled: boolean
@@ -61,6 +62,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
 }) {
   const [settings, setSettings] = useState<ViewSettings>(defaults)
   const [viewers, setViewers] = useState<Viewer[]>([])
+  const [analyticsRows, setAnalyticsRows] = useState<AnalyticsDay[]>([])
   const [access, setAccess] = useState<{ system_enabled: boolean; premium_enabled: boolean; is_premium: boolean; free_retention_days: number; premium_retention_days: number } | null>(null)
   const [adminConfig, setAdminConfig] = useState<AdminConfig | null>(null)
   const [tab, setTab] = useState<'all' | 'recent' | 'returning' | 'analytics' | 'settings'>('all')
@@ -115,6 +117,20 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
   const uniqueVisitors = useMemo(() => new Set(viewers.map((item) => item.visitor_id)).size, [viewers])
   const returningVisitors = useMemo(() => new Set(viewers.filter((item) => Number(item.repeat_visits) > 1).map((item) => item.visitor_id)).size, [viewers])
   const unreadNotifications = useMemo(() => viewers.filter((item) => item.notification_id && !item.notification_read_at).length, [viewers])
+  const weeklyViews = useMemo(() => analyticsRows.slice(-7).reduce((sum, item) => sum + Number(item.views), 0), [analyticsRows])
+  const monthlyViews = useMemo(() => analyticsRows.reduce((sum, item) => sum + Number(item.views), 0), [analyticsRows])
+  const peakDailyViews = useMemo(() => Math.max(0, ...analyticsRows.map(item => Number(item.views))), [analyticsRows])
+
+  useEffect(() => {
+    if (mode !== 'user' || tab !== 'analytics' || !access?.is_premium || !session || !db) return
+    let active = true
+    void db.rpc('get_tikora_profile_view_analytics').then(({ data, error: resultError }: { data: AnalyticsDay[] | null; error: { message: string } | null }) => {
+      if (!active) return
+      if (resultError) setError(resultError.message)
+      else setAnalyticsRows(data ?? [])
+    })
+    return () => { active = false }
+  }, [mode, tab, access?.is_premium, session?.user.id])
 
   async function saveSettings(next: ViewSettings) {
     if (!db || !session) return
@@ -208,7 +224,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
       <label className="pv-toggle"><span><strong>Show visit time</strong><small>Display the date and time of eligible visits.</small></span><input type="checkbox" checked={settings.show_visit_time} disabled={saving} onChange={() => toggle('show_visit_time')} /></label>
       <label className="pv-toggle"><span><strong>Profile-view history</strong><small>Pause and resume your stored profile-view history.</small></span><input type="checkbox" checked={settings.history_enabled} disabled={saving} onChange={() => toggle('history_enabled')} /></label>
       <label className="pv-field">Keep my viewer history<select value={settings.retention_days} disabled={saving} onChange={e => void saveSettings({ ...settings, retention_days: Number(e.target.value) })}><option value={1}>24 hours</option><option value={7}>7 days</option><option value={30} disabled={!access?.is_premium}>30 days · Premium</option><option value={90} disabled={!access?.is_premium}>90 days · Premium</option></select><small>{access?.is_premium ? 'Premium retention options are available.' : 'Free history is limited to 7 days. Premium retention requires an active entitlement.'}</small></label>
-    </div> : tab === 'analytics' ? (access?.is_premium ? <div className="pv-insights"><article><strong>{uniqueVisitors}</strong><span>Unique people in retained history</span></article><article><strong>{returningVisitors}</strong><span>People with repeat visits</span></article><article><strong>{viewers.length}</strong><span>Recorded visits in retained history</span></article><p>Premium insights are calculated only from unexpired, mutually visible profile visits. No post, story, video or LIVE view data is included.</p></div> : <div className="pv-empty">Premium Profile Insights requires an active TIKORA Premium entitlement. Basic visitor history remains available here.</div>) : <div className="pv-viewer-list">
+    </div> : tab === 'analytics' ? (access?.is_premium ? <><div className="pv-insights"><article><strong>{weeklyViews.toLocaleString()}</strong><span>Visits in the last 7 days</span></article><article><strong>{monthlyViews.toLocaleString()}</strong><span>Visits in the last 30 days</span></article><article><strong>{peakDailyViews.toLocaleString()}</strong><span>Highest daily visit count</span></article></div><div className="pv-chart" role="img" aria-label="Daily profile visits over the last 30 days">{analyticsRows.map(day => <div className="pv-chart-day" key={day.view_date} title={new Date(day.view_date + 'T00:00:00').toLocaleDateString() + ': ' + day.views + ' profile visits'}><span className="pv-chart-bar" style={{ height: Math.max(3, Number(day.views) / Math.max(peakDailyViews, 1) * 100) + '%' }} /><small>{new Date(day.view_date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></div>)}</div><p className="pv-note">Premium insights use unexpired, mutually visible profile visits only. No post, story, video or LIVE view data is included.</p></> : <div className="pv-empty">Premium Profile Insights requires an active TIKORA Premium entitlement. Basic visitor history remains available here.</div>) : <div className="pv-viewer-list">
       {visibleViewers.map(item => <article className="pv-viewer" key={item.event_id}>
         <div className="pv-avatar">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : (item.display_name || item.username || 'T').slice(0,1).toUpperCase()}</div>
         <div className="pv-person"><strong>{item.display_name || item.username || 'TIKORA member'}</strong><small>@{item.username || 'member'}{settings.show_repeat_visits && Number(item.repeat_visits) > 1 ? ' · ' + item.repeat_visits + ' visits' : ''}</small></div>
