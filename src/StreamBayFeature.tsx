@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './types/database.types'
 import './streambay-feature.css'
 
 type Client = SupabaseClient<Database>
 type Tab = 'discover' | 'videos' | 'shorts'
-type Creator = { id: string; username: string; display_name: string; avatar_url: string | null }
+type Creator = { id: string; username: string; display_name: string; avatar_url: string | null; avatar_path: string | null }
 type PostRow = {
   id: string
   author_id: string
@@ -51,6 +51,8 @@ export default function StreamBayFeature({ client, userId, displayName, username
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
+  const reportedViews = useRef(new Set<string>())
+  const reportedCompletions = useRef(new Set<string>())
   const load = useCallback(async (quiet = false) => {
     if (!client || !userId) {
       setItems([]); setLoading(false); setError('Sign in to TIKORA to watch and publish on StreamBay.'); return
@@ -69,13 +71,20 @@ export default function StreamBayFeature({ client, userId, displayName, username
       const authorIds = [...new Set(rows.map((row) => row.author_id))]
       const ids = rows.map((row) => row.id)
       const [profileResult, mediaResult] = await Promise.all([
-        db.from('profiles').select('id,username,display_name,avatar_url').in('id', authorIds),
+        db.from('profiles').select('id,username,display_name,avatar_url,avatar_path').in('id', authorIds),
         db.from('post_media_items').select('post_id,storage_path,media_type,position').in('post_id', ids)
           .eq('media_type', 'image').order('position', { ascending: true }),
       ])
       if (profileResult.error) throw profileResult.error
       const creators = new Map<string, Creator>()
-      for (const profile of (profileResult.data ?? []) as Creator[]) creators.set(profile.id, profile)
+      await Promise.all(((profileResult.data ?? []) as Creator[]).map(async (profile) => {
+        let signedAvatar = safeHttpsUrl(profile.avatar_url)
+        if (profile.avatar_path) {
+          const signed = await client.storage.from('tikora-media').createSignedUrl(profile.avatar_path, 3600)
+          if (!signed.error && signed.data?.signedUrl) signedAvatar = signed.data.signedUrl
+        }
+        creators.set(profile.id, { ...profile, avatar_url: signedAvatar })
+      }))
       const thumbnails = new Map<string, string>()
       if (!mediaResult.error) {
         const firstImageByPost = new Map<string, string>()
@@ -95,7 +104,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
         const creator = creators.get(row.author_id)
         if (!mediaUrl || !creator) return null
         return { ...row, mediaUrl, thumbnailUrl: thumbnails.get(row.id) ?? null,
-          creator: { ...creator, avatar_url: safeHttpsUrl(creator.avatar_url) } } satisfies StreamItem
+          creator } satisfies StreamItem
       }))
       setItems(mapped.filter((item): item is StreamItem => Boolean(item)))
     } catch (cause) {
@@ -111,6 +120,24 @@ export default function StreamBayFeature({ client, userId, displayName, username
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [selected])
+  function openVideo(item: StreamItem) {
+    setSelected(item)
+    if (!client || reportedViews.current.has(item.id)) return
+    reportedViews.current.add(item.id)
+    void client.rpc('record_tikora_post_view', { p_post_id: item.id, p_watch_ms: 0, p_completed: false })
+      .then(({ error: viewError }) => { if (viewError) reportedViews.current.delete(item.id) })
+      .catch(() => reportedViews.current.delete(item.id))
+  }
+
+  function reportPlaybackCompleted(item: StreamItem, video: HTMLVideoElement) {
+    if (!client || reportedCompletions.current.has(item.id)) return
+    reportedCompletions.current.add(item.id)
+    const watchMs = Number.isFinite(video.duration) ? Math.round(video.duration * 1000) : 0
+    void client.rpc('record_tikora_post_view', { p_post_id: item.id, p_watch_ms: watchMs, p_completed: true })
+      .then(({ error: viewError }) => { if (viewError) reportedCompletions.current.delete(item.id) })
+      .catch(() => reportedCompletions.current.delete(item.id))
+  }
+
   const visibleItems = useMemo(() => {
     const term = query.trim().toLowerCase()
     return items.filter((item) => {
@@ -153,7 +180,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
           : visibleItems.length ? (
             <div className={'streambay-grid' + (tab === 'shorts' ? ' streambay-grid-shorts' : '')}>
               {visibleItems.map((item) => <article className="streambay-card" key={item.id}>
-                <button type="button" className="streambay-card-media" onClick={() => setSelected(item)} aria-label={'Watch ' + (item.body || 'creator video')}>
+                <button type="button" className="streambay-card-media" onClick={() => openVideo(item)} aria-label={'Watch ' + (item.body || 'creator video')}>
                   {item.thumbnailUrl ? <img src={item.thumbnailUrl} alt="" loading="lazy" /> : <span className="streambay-art"><i>▶</i><small>{item.content_format === 'short_video' ? 'SHORTS' : 'VIDEO'}</small></span>}
                   <span className="streambay-card-play">▶</span>
                 </button>
@@ -167,7 +194,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
       {selected && <div className="streambay-player-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}>
         <section className="streambay-player-dialog" role="dialog" aria-modal="true" aria-label="StreamBay video player">
           <header><div><strong>{selected.body.trim() || 'Untitled video'}</strong><small>{selected.creator.display_name} · {timeLabel(selected.published_at || selected.created_at)}</small></div><button type="button" onClick={() => setSelected(null)} aria-label="Close video">×</button></header>
-          <video key={selected.id} src={selected.mediaUrl} poster={selected.thumbnailUrl ?? undefined} controls playsInline preload="metadata" />
+          <video key={selected.id} src={selected.mediaUrl} poster={selected.thumbnailUrl ?? undefined} controls playsInline preload="metadata" onEnded={(event) => reportPlaybackCompleted(selected, event.currentTarget)} />
           <footer><span>Published by {selected.creator.display_name}</span><button type="button" onClick={() => { setSelected(null); onOpenStudio() }}>Create in Creator Studio</button></footer>
         </section>
       </div>}
