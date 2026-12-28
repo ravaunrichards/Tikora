@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(31);
 
 select ok(to_regclass('public.gamewave_room_chat_messages') is not null, 'GameWave room chat table exists');
 select ok(exists (
@@ -133,6 +133,12 @@ select is((select count(*)::integer from public.gamewave_room_chat_messages
     and sender_display_name = 'Chat Player' and moderated_at is not null
     and moderated_by = 'b6eab9c1-847d-40bd-9c23-000000000001'), 1,
   'Moderation is retained as an attributable soft-delete for realtime subscribers');
+set local request.jwt.claim.sub = 'b6eab9c1-847d-40bd-9c23-000000000002';
+select is((select body from public.gamewave_room_chat_messages
+  where room_id = 'b6eab9c1-847d-40bd-9c23-000000000010'
+    and sender_display_name = 'Chat Player' and moderated_at is not null
+  limit 1), '[message removed by host]',
+  'Room subscribers receive a redacted moderated row for realtime synchronization');
 
 set local request.jwt.claim.sub = 'b6eab9c1-847d-40bd-9c23-000000000003';
 select is((select count(*)::integer from public.gamewave_room_chat_messages
