@@ -685,59 +685,74 @@ export default function CalendarCenter({
         </div>)}
       </section>}
 
-      {calendars.length === 0 ? (loading ? <section className="panel-card calendar-first-state" role="status" aria-live="polite">
-        <span className="calendar-empty-icon" aria-hidden="true">▦</span><h2>Loading your calendars…</h2><p>Checking your calendars and scheduled events.</p>
-      </section> : <section className="panel-card calendar-first-state">
-        <span className="calendar-empty-icon">▦</span><h2>Create your first calendar</h2><p>Start with a private calendar. You can invite people later and choose whether each event is private or shared.</p>
-        <button type="button" className="button button-primary" onClick={() => setCalendarCreateOpen(true)}>Create calendar</button>
-      </section>) : <>
-        <section className="calendar-toolbar panel-card">
-          <div className="calendar-period-controls"><button type="button" aria-label="Previous period" onClick={() => movePeriod(-1)}>‹</button><button type="button" onClick={() => setFocusDate(new Date())}>Today</button><button type="button" aria-label="Next period" onClick={() => movePeriod(1)}>›</button><strong>{titleText}</strong></div>
-          <label className="calendar-filter"><span>Calendar</span><select value={selectedCalendarId} onChange={(event) => setSelectedCalendarId(event.target.value)}><option value="">All calendars</option>{calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}</select></label>
-          <div className="calendar-view-switch">{(['month', 'week', 'day', 'agenda'] as CalendarView[]).map((item) => <button type="button" key={item} className={view === item ? 'active' : ''} aria-pressed={view === item} onClick={() => setView(item)}>{item}</button>)}</div>
-        </section>
+      {calendars.length === 0 && <section className="panel-card calendar-first-state" role={loading ? 'status' : undefined} aria-live="polite">
+        <span className="calendar-empty-icon" aria-hidden="true">▦</span>
+        <h2>{loading ? 'Loading your calendars…' : error ? 'Your calendar is ready' : 'Your calendar is ready'}</h2>
+        <p>{loading
+          ? 'Checking your calendars and scheduled events. Your month view is available below.'
+          : error
+            ? 'Your calendar view is available below. Refresh to retry loading your saved calendars.'
+            : 'Your month view is ready. Create a private calendar to add events, reminders and shared schedules.'}</p>
+        {!loading && <div className="calendar-heading-actions">
+          <button type="button" className="button button-primary" onClick={() => setCalendarCreateOpen(true)}>＋ Create calendar</button>
+          <button type="button" className="button button-outline" onClick={() => void refresh()}>Refresh calendars</button>
+        </div>}
+      </section>}
 
-        <section className="calendar-layout">
-          <aside className="calendar-side-panel">
-            <section className="panel-card calendar-list-panel"><div className="calendar-side-title"><strong>My calendars</strong><button type="button" aria-label="New calendar" onClick={() => setCalendarCreateOpen(true)}>＋</button></div>
-              {calendars.map((calendar) => <button type="button" key={calendar.id} className={selectedCalendarId === calendar.id ? 'calendar-list-item active' : 'calendar-list-item'} onClick={() => setSelectedCalendarId(calendar.id)}>
-                <span style={{ background: calendar.color }} /><span><strong>{calendar.name}</strong><small>{calendar.sharing_mode === 'shared' ? 'Shared calendar' : 'Private calendar'}</small></span>
-              </button>)}
-            </section>
-            {selectedCalendar && <section className="panel-card calendar-settings-panel"><strong>{selectedCalendar.name}</strong><small>{selectedCalendar.timezone_name}</small>
-              <button type="button" className="button button-outline" onClick={exportCalendar}>Export .ics</button>
-              {selectedCalendar.owner_id === session.user.id && <button type="button" className="button button-soft" onClick={() => { setShareOpen((value) => !value); setError('') }}>Share calendar</button>}
-              {selectedCalendarMembers.filter((member) => member.status === 'accepted').length > 0 && <small>{selectedCalendarMembers.filter((member) => member.status === 'accepted').length} accepted member(s)</small>}
-            </section>}
-          </aside>
+      <section className="calendar-toolbar panel-card">
+        <div className="calendar-period-controls">
+          <button type="button" aria-label="Previous period" onClick={() => movePeriod(-1)}>‹</button>
+          <button type="button" onClick={() => setFocusDate(new Date())}>Today</button>
+          <button type="button" aria-label="Next period" onClick={() => movePeriod(1)}>›</button>
+          <strong>{titleText}</strong>
+          <button type="button" onClick={() => void refresh()} disabled={loading} aria-label="Refresh calendar data">↻</button>
+        </div>
+        <label className="calendar-filter"><span>Calendar</span><select value={selectedCalendarId} disabled={calendars.length === 0} onChange={(event) => setSelectedCalendarId(event.target.value)}><option value="">All calendars</option>{calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}</select></label>
+        <div className="calendar-view-switch">{(['month', 'week', 'day', 'agenda'] as CalendarView[]).map((item) => <button type="button" key={item} className={view === item ? 'active' : ''} aria-pressed={view === item} onClick={() => setView(item)}>{item}</button>)}</div>
+      </section>
 
-          <section className={'calendar-main panel-card view-' + view}>
-            <label className="calendar-search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search events, locations or notes…" /></label>
-            {view === 'month' && <div className="calendar-month-grid">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}
-              {dateCells.map((date) => {
-                const key = dateKeyInZone(date, timeZone)
-                const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), timeZone) === key)
-                return <div key={key} className={date.getMonth() === focusDate.getMonth() ? 'calendar-day-cell current-month' : 'calendar-day-cell'}>
-                  <button type="button" className={key === dateKeyInZone(new Date(), timeZone) ? 'calendar-day-number today' : 'calendar-day-number'} onClick={() => { setFocusDate(date); setView('day') }}>{formatDate(date, timeZone, { day: 'numeric' })}</button>
-                  <div className="calendar-day-events">{dayEvents.slice(0, 3).map(eventCard)}{dayEvents.length > 3 && <button type="button" className="calendar-more-events" onClick={() => { setFocusDate(date); setView('day') }}>+{dayEvents.length - 3} more</button>}</div>
-                  <button type="button" className="calendar-add-day" aria-label="Add event on this day" onClick={() => openNewEvent(date)}>＋</button>
-                </div>
-              })}
-            </div>}
-            {view !== 'month' && <div className="calendar-agenda-list">
-              {dateCells.map((date) => {
-                const key = dateKeyInZone(date, timeZone)
-                const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), timeZone) === key)
-                return <section className="calendar-agenda-day" key={key}>
-                  <header><strong>{formatDate(date, timeZone, { weekday: 'long', month: 'short', day: 'numeric' })}</strong><button type="button" onClick={() => openNewEvent(date)}>＋ Add</button></header>
-                  {dayEvents.length ? dayEvents.map(eventCard) : <p>No events scheduled.</p>}
-                </section>
-              })}
-            </div>}
+      <section className="calendar-layout">
+        <aside className="calendar-side-panel">
+          <section className="panel-card calendar-list-panel"><div className="calendar-side-title"><strong>My calendars</strong><button type="button" aria-label="New calendar" onClick={() => setCalendarCreateOpen(true)}>＋</button></div>
+            {calendars.length === 0
+              ? <p className="calendar-empty-note">No saved calendars yet. Create one to start adding events.</p>
+              : calendars.map((calendar) => <button type="button" key={calendar.id} className={selectedCalendarId === calendar.id ? 'calendar-list-item active' : 'calendar-list-item'} onClick={() => setSelectedCalendarId(calendar.id)}>
+                  <span style={{ background: calendar.color }} /><span><strong>{calendar.name}</strong><small>{calendar.sharing_mode === 'shared' ? 'Shared calendar' : 'Private calendar'}</small></span>
+                </button>)}
           </section>
+          {selectedCalendar && <section className="panel-card calendar-settings-panel"><strong>{selectedCalendar.name}</strong><small>{selectedCalendar.timezone_name}</small>
+            <button type="button" className="button button-outline" onClick={exportCalendar}>Export .ics</button>
+            {selectedCalendar.owner_id === session.user.id && <button type="button" className="button button-soft" onClick={() => { setShareOpen((value) => !value); setError('') }}>Share calendar</button>}
+            {selectedCalendarMembers.filter((member) => member.status === 'accepted').length > 0 && <small>{selectedCalendarMembers.filter((member) => member.status === 'accepted').length} accepted member(s)</small>}
+          </section>}
+        </aside>
+
+        <section className={'calendar-main panel-card view-' + view}>
+          <label className="calendar-search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search events, locations or notes…" /></label>
+          {view === 'month' && <div className="calendar-month-grid">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}
+            {dateCells.map((date) => {
+              const key = dateKeyInZone(date, timeZone)
+              const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), timeZone) === key)
+              return <div key={key} className={date.getMonth() === focusDate.getMonth() ? 'calendar-day-cell current-month' : 'calendar-day-cell'}>
+                <button type="button" className={key === dateKeyInZone(new Date(), timeZone) ? 'calendar-day-number today' : 'calendar-day-number'} onClick={() => { setFocusDate(date); setView('day') }}>{formatDate(date, timeZone, { day: 'numeric' })}</button>
+                <div className="calendar-day-events">{dayEvents.slice(0, 3).map(eventCard)}{dayEvents.length > 3 && <button type="button" className="calendar-more-events" onClick={() => { setFocusDate(date); setView('day') }}>+{dayEvents.length - 3} more</button>}</div>
+                <button type="button" className="calendar-add-day" aria-label="Add event on this day" disabled={!selectedCalendar} onClick={() => openNewEvent(date)}>＋</button>
+              </div>
+            })}
+          </div>}
+          {view !== 'month' && <div className="calendar-agenda-list">
+            {dateCells.map((date) => {
+              const key = dateKeyInZone(date, timeZone)
+              const dayEvents = displayedEvents.filter((event) => dateKeyInZone(new Date(event.occurrence_start), timeZone) === key)
+              return <section className="calendar-agenda-day" key={key}>
+                <header><strong>{formatDate(date, timeZone, { weekday: 'long', month: 'short', day: 'numeric' })}</strong><button type="button" disabled={!selectedCalendar} onClick={() => openNewEvent(date)}>＋ Add</button></header>
+                {dayEvents.length ? dayEvents.map(eventCard) : <p>No events scheduled.</p>}
+              </section>
+            })}
+          </div>}
         </section>
-      </>}
+      </section>
 
       {shareOpen && selectedCalendar && <div className="calendar-modal-backdrop" role="presentation"><section className="calendar-modal panel-card" role="dialog" aria-modal="true" aria-label="Share calendar">
         <header><div><span className="eyebrow">SHARED CALENDAR</span><h2>Invite people</h2><p>Members can see events marked Calendar members. Private events stay private.</p></div><button type="button" aria-label="Close sharing panel" onClick={() => setShareOpen(false)}>×</button></header>
