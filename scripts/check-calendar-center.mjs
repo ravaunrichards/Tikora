@@ -45,7 +45,10 @@ const checks = [
   ['calendar refresh ignores stale overlapping responses', component.includes('const refreshRequestRef = useRef(0)') && component.includes('requestId !== refreshRequestRef.current')],
   ['calendar refresh is stable across selected-calendar changes', component.includes('}, [db, userId])') && component.includes('const userId = session?.user.id ?? null')],
   ['calendar realtime subscription is stable for the signed-in user', component.includes('}, [db, refresh, userId])') && component.includes("db.channel('tikora-calendar-' + userId)")],
-  ['calendar loading never flashes an empty calendar grid', component.includes("const [loading, setLoading] = useState(true)") && component.includes('calendars.length === 0 ? (loading ?')],
+  ['calendar grid and month/week/day/agenda controls render even when no saved calendars exist', component.includes("calendars.length === 0 && <section") && component.includes('calendar-month-grid') && component.includes('calendar-agenda-list') && !component.includes('calendars.length === 0 ? (loading ?')],
+  ['loading and empty states explain the status without replacing the calendar grid', component.includes('Your month view is available below') && component.includes('Your month view is ready.') && component.includes('calendar-first-state')],
+  ['calendar provides an explicit refresh path for saved calendars', component.includes('onClick={() => void refresh()}') && component.includes('Refresh calendars') && component.includes('aria-label="Refresh calendar data"')],
+  ['event creation controls stay disabled until a private or shared calendar is available', component.includes('disabled={!selectedCalendar}') && component.includes('disabled={calendars.length === 0}')],
   ['invalid persisted time zones and event date rows cannot crash calendar rendering', component.includes('const normalizeTimeZone =') && component.includes('duration <= 0') && component.includes("return 'Invalid date'")],
 ]
 
