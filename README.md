@@ -25,6 +25,10 @@ Permanent Tikora reference repositories are internal-only development inputs. Th
 - More → Assets → Balance using the existing wallet; Personal Tools with the shared Activity Center, IndexedDB Offline Videos and downloadable profile QR; Business Center profile draft, existing Studio shortcut, Business Suite metrics and a safe local Promote planner.
 - Settings and Privacy device preferences for profile visibility, activity status, content personalization, direct messages and notifications, plus server-backed LIVE gift receipt controls for account-level opt-out and Everyone/Followers-only sender policy.
 
+## Nightream
+
+Nightream is integrated as an 18+ feature route and reuses the authenticated TIKORA session. Its initial entry screen is fail-closed: a Yes age declaration does not grant access while trusted age assurance is unavailable. No Nightream adult media, creator galleries, live rooms, dating discovery or paid features are enabled by this foundation. See [the product and engineering specification](docs/NIGHTREAM_PRODUCT_SPEC.md) and [implementation status and blockers](docs/NIGHTREAM_IMPLEMENTATION_STATUS.md). Production enablement requires approved age assurance, regional legal review, performer verification and consent, moderation operations, server-side LiveKit authorization, private storage/RLS and written payment-provider approval. No paid in-person sexual-service marketplace is included.
+
 ## Stack
 
 - React 19.3 + TypeScript
