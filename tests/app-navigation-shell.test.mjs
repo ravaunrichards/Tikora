@@ -19,10 +19,12 @@ const requiredAppFragments = [
   "onClick={() => setScreen('home')}",
   "onClick={() => setScreen('more')}",
   "const mobileMoreActive = !(['home', 'for-you', 'discover', 'inbox'] as Screen[]).includes(screen)",
-  "className={'app-route-toolbar' + (isImmersiveScreen ? ' is-immersive' : '')}",
+  "screen !== 'home' && !isImmersiveScreen",
 ]
 for (const fragment of requiredAppFragments) assert.ok(app.includes(fragment), 'Missing navigation contract: ' + fragment)
-assert.ok(shell.includes('.app-route-toolbar.is-immersive'), 'Immersive route navigation styles are missing.')
+assert.ok(app.includes('immersive-navigation-dock'), 'Immersive pages must have navigation outside the clipped main content.')
+assert.ok(shell.includes('.immersive-navigation-dock'), 'Immersive navigation dock styles are missing.')
+assert.ok(shell.includes('.app-route-toolbar.is-immersive'), 'Legacy immersive route toolbar CSS may remain for compatibility.')
 assert.ok(shell.includes('@media (max-width: 760px)'), 'Mobile route navigation styles are missing.')
 assert.ok(shell.includes('touch-action: manipulation'), 'Mobile navigation touch support is missing.')
 console.log('Verified shared route navigation, bounded back history, scroll reset on route changes, immersive-page exits and responsive navigation controls.')
