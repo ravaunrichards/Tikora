@@ -145,7 +145,8 @@ jobs:
             -x 'android/.gradle/*' 'android/**/build/*' 'android/app/tikora-release.jks'
           ls -lh delivery
 
-      - name: Upload Tikora website and Android deliverables
+      - name: Upload Tikora website and Android deliverables (optional when GitHub artifact storage is full)
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: Tikora-Android-and-Website
