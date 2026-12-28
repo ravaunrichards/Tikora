@@ -314,7 +314,7 @@ const menuCategoryDefinitions: { id: string; title: string; icon: string; screen
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
   { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['wallet', 'money-movement', 'recharge'] },
   { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
-  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
+  { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'vision', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
 ]
 
 const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.map((category) => ({
