@@ -1455,7 +1455,7 @@
       "sequence": 237,
       "version": "20261228093000",
       "file": "237_Tikora_Vision_Independent_Gateway_Enrollment.sql",
-      "gitBlobSha1": "796af8804ca5065bcd6de43c63d82a2f87d32c61",
+      "gitBlobSha1": "ef78dc339934af263202475e987fe4599c8b4053",
       "releaseNote": "Independent Ed25519-paired TIKORA Vision camera gateway registry, one-time pairing challenges, replay protection and audited owner/admin revocation."
     }
   ]
