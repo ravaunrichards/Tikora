@@ -103,7 +103,8 @@
     "check:wallet-exchange": "node scripts/check-wallet-exchange.mjs",
     "check:status-experience": "node scripts/check-status-experience.mjs",
     "check:vision-foundation": "node scripts/check-vision-foundation.mjs",
-    "check:vision-agent": "node scripts/check-vision-agent.mjs"
+    "check:vision-agent": "node scripts/check-vision-agent.mjs",
+    "check:streambay-integration": "node --test tests/streambay-integration.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
