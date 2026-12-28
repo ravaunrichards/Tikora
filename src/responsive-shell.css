@@ -467,3 +467,114 @@ body {
     display: flex !important;
   }
 }
+
+
+/* Shared page navigation: standard destinations retain it in the document flow;
+   immersive workspaces receive the same Home, Back and All Features routes. */
+.app-route-toolbar {
+  position: sticky;
+  top: 74px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  margin: 0 0 16px;
+  padding: 6px 10px;
+  border: 1px solid rgba(190, 203, 255, .13);
+  border-radius: 14px;
+  background: rgba(13, 18, 36, .88);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.app-route-actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  min-width: 0;
+}
+.app-route-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 76px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid rgba(190, 203, 255, .13);
+  border-radius: 10px;
+  color: #dce3f5;
+  background: rgba(255, 255, 255, .045);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.app-route-toolbar button:hover,
+.app-route-toolbar button:focus-visible {
+  border-color: rgba(229, 195, 129, .45);
+  color: #fff;
+  background: rgba(229, 195, 129, .10);
+}
+.app-route-toolbar .app-route-back {
+  color: #f2d69e;
+  border-color: rgba(229, 195, 129, .25);
+}
+.app-route-title {
+  min-width: 0;
+  overflow: hidden;
+  color: #91a0bf;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-align: right;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.app-route-toolbar.is-immersive {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 10050;
+  width: auto;
+  max-width: calc(100vw - 20px);
+  margin: 0;
+  background: rgba(8, 12, 25, .94);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .32);
+}
+.app-frame.tikora-feature-fullscreen .main-content {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .app-route-toolbar:not(.is-immersive) {
+    top: 64px;
+    min-height: 48px;
+    margin-bottom: 14px;
+    padding: 5px 7px;
+  }
+  .app-route-toolbar .app-route-actions { width: 100%; justify-content: space-between; gap: 5px; }
+  .app-route-toolbar button { flex: 1 1 0; min-width: 0; min-height: 41px; padding: 7px 8px; font-size: 10px; }
+  .app-route-title { display: none; }
+  .app-route-toolbar.is-immersive {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+    max-width: none;
+    min-height: 48px;
+    padding: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .app-route-toolbar button { gap: 4px; padding-inline: 5px; font-size: 9px; }
+}
