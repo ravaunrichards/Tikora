@@ -232,7 +232,7 @@ create or replace function public.admin_get_tikora_profile_view_config()
 returns table(enabled boolean, premium_enabled boolean, free_retention_days integer,
   premium_retention_days integer, active_events bigint, expiring_events bigint)
 language plpgsql stable security definer set search_path = '' set row_security = off
-as $
+as $$
 begin
   perform public.require_tikora_admin();
   return query select c.enabled, c.premium_enabled, c.free_retention_days, c.premium_retention_days,
@@ -247,7 +247,7 @@ create or replace function public.admin_update_tikora_profile_view_config(
   p_premium_retention_days integer
 ) returns boolean
 language plpgsql security definer set search_path = '' set row_security = off
-as $
+as $$
 begin
   perform public.require_tikora_admin();
   if p_free_retention_days not between 1 and 7 or p_premium_retention_days not between 30 and 365 then
