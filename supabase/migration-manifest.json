@@ -1421,7 +1421,7 @@
       "sequence": 232,
       "version": "20261228035000",
       "file": "232_GameWave_Room_Chat_And_Moderation.sql",
-      "gitBlobSha1": "5bfb74ad25350f7c35f08689e4b3be6b831de91d",
+      "gitBlobSha1": "2fe20dcbc3cf964ac6fec8654e5ede8cdf6e65ac",
       "releaseNote": "Realtime GameWave room chat, host moderation, per-member chat access and rate-limited message submission"
     }
   ]
