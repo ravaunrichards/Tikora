@@ -111,6 +111,32 @@ create index tikora_vision_recordings_workspace_time_idx
 create index tikora_vision_recordings_camera_time_idx
   on public.tikora_vision_recordings(camera_id, started_at desc);
 
+
+do $vision_realtime_publication$
+declare
+  v_table_name text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach v_table_name in array array[
+      'tikora_vision_cameras',
+      'tikora_vision_sensors',
+      'tikora_vision_events'
+    ]
+    loop
+      if not exists (
+        select 1
+        from pg_publication_tables
+        where pubname = 'supabase_realtime'
+          and schemaname = 'public'
+          and tablename = v_table_name
+      ) then
+        execute format('alter publication %I add table public.%I', 'supabase_realtime', v_table_name);
+      end if;
+    end loop;
+  end if;
+end;
+$vision_realtime_publication$;
+
 create table public.tikora_vision_layouts (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.tikora_network_workspaces(id) on delete cascade,
