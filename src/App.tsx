@@ -263,7 +263,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
-  { id: 'vision', icon: 'analytics', label: 'TIKORA Vision' },
+  { id: 'vision', icon: 'camera', label: 'TIKORA Vision' },
   { id: 'themes', icon: 'palette', label: 'Tikora Themes' },
   { id: 'wallet', icon: 'coin', label: 'Tikora Wallet' },
   { id: 'money-movement', icon: 'wallet', label: 'PayHarbor' },
