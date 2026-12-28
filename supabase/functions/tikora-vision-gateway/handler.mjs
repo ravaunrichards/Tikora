@@ -21,7 +21,7 @@ function json(status, value, origin, allowedOrigin) {
     headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
     headers.set("access-control-max-age", "600");
   }
-  return new Response(JSON.stringify(value), { status, headers });
+  return new Response(status === 204 ? null : JSON.stringify(value), { status, headers });
 }
 
 function bytesToBase64Url(bytes) {
@@ -393,6 +393,52 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     return json(200, { status: "accepted", cameras: cameras.length, sensors: sensors.length }, origin, allowedOrigin);
   }
 
+  async function gatewayEvents(request, origin, allowedOrigin) {
+    const payload = await readJson(request);
+    if (!payload.ok || Object.keys(payload.data).some((key) => key !== "events")
+      || !Array.isArray(payload.data.events) || payload.data.events.length > 500) {
+      return json(400, { error: "invalid_event_payload" }, origin, allowedOrigin);
+    }
+    const gateway = await verifySignedGateway(request, payload.text);
+    if (!gateway) return json(401, { error: "gateway_signature_invalid_or_replayed" }, origin, allowedOrigin);
+
+    const cameraRows = await serviceRequest(
+      "tikora_vision_cameras?select=id,camera_key&gateway_id=eq." + encodeURIComponent(gateway.id),
+    );
+    const sensorRows = await serviceRequest(
+      "tikora_vision_sensors?select=id,sensor_key&gateway_id=eq." + encodeURIComponent(gateway.id),
+    );
+    if (!cameraRows.ok || !sensorRows.ok) return json(503, { error: "gateway_inventory_lookup_failed" }, origin, allowedOrigin);
+    const cameraIds = new Map((cameraRows.data ?? []).map((item) => [item.camera_key, item.id]));
+    const sensorIds = new Map((sensorRows.data ?? []).map((item) => [item.sensor_key, item.id]));
+    const events = payload.data.events.map((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)
+        || !safeString(item.event_type, 2, 100) || !/^[a-z][a-z0-9_.-]{1,99}$/.test(item.event_type)
+        || !["info", "notice", "warning", "critical"].includes(item.severity ?? "notice")
+        || (item.camera_key !== undefined && (typeof item.camera_key !== "string" || !cameraIds.has(item.camera_key)))
+        || (item.sensor_key !== undefined && (typeof item.sensor_key !== "string" || !sensorIds.has(item.sensor_key)))
+        || (item.details !== undefined && !safeObject(item.details, 32768))) return null;
+      const occurredAt = item.occurred_at === undefined ? new Date(now()).toISOString() : item.occurred_at;
+      if (typeof occurredAt !== "string" || !Number.isFinite(Date.parse(occurredAt))) return null;
+      return {
+        workspace_id: gateway.workspace_id,
+        gateway_id: gateway.id,
+        camera_id: item.camera_key ? cameraIds.get(item.camera_key) : null,
+        sensor_id: item.sensor_key ? sensorIds.get(item.sensor_key) : null,
+        event_type: item.event_type,
+        severity: item.severity ?? "notice",
+        occurred_at: new Date(occurredAt).toISOString(),
+        details: item.details ?? {},
+      };
+    });
+    if (events.some((item) => item === null)) return json(400, { error: "invalid_event_item" }, origin, allowedOrigin);
+    if (events.length) {
+      const response = await serviceRequest("tikora_vision_events", "POST", events, "return=minimal");
+      if (!response.ok) return json(503, { error: "event_ingestion_failed" }, origin, allowedOrigin);
+    }
+    return json(200, { status: "accepted", events: events.length }, origin, allowedOrigin);
+  }
+
   return async function handleVisionGatewayRequest(request) {
     const decision = originDecision(request);
     if (!decision.ok) return json(403, { error: "origin_not_allowed" }, decision.origin, decision.allowedOrigin);
@@ -416,6 +462,9 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     }
     if (request.method === "POST" && pathname.endsWith("/v1/gateway/inventory")) {
       return gatewayInventory(request, origin, allowedOrigin);
+    }
+    if (request.method === "POST" && pathname.endsWith("/v1/gateway/events")) {
+      return gatewayEvents(request, origin, allowedOrigin);
     }
     const match = pathname.match(/\/v1\/workspaces\/([0-9a-f-]+)\/pairing-sessions$/i);
     if (request.method === "POST" && match) {
