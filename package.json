@@ -104,7 +104,7 @@
     "check:status-experience": "node scripts/check-status-experience.mjs",
     "check:vision-foundation": "node scripts/check-vision-foundation.mjs",
     "check:vision-agent": "node scripts/check-vision-agent.mjs",
-    "check:streambay-integration": "node --test tests/streambay-integration.test.mjs"
+    "check:streambay-integration": "node scripts/check-streambay-integration.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
