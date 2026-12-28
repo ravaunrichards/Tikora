@@ -354,18 +354,18 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     });
     if (cameras.some((item) => item === null)) return json(400, { error: "invalid_camera_inventory_item" }, origin, allowedOrigin);
 
-    const cameraLookup = new Map(cameras.map((item) => [item.camera_key, item.camera_key]));
     const sensors = (payload.data.sensors ?? []).map((item) => {
       if (!item || typeof item !== "object" || Array.isArray(item)
         || !safeString(item.sensor_key, 1, 180) || !safeString(item.name, 1, 120)
         || !SENSOR_KINDS.has(item.sensor_kind) || !SENSOR_TRANSPORTS.has(item.transport ?? "unknown")
         || !SENSOR_STATES.has(item.state ?? "offline")
-        || (item.camera_key !== undefined && (typeof item.camera_key !== "string" || !cameraLookup.has(item.camera_key)))
+        || (item.camera_key !== undefined && !safeString(item.camera_key, 1, 180))
         || (item.capabilities !== undefined && !safeObject(item.capabilities))) return null;
       return {
         workspace_id: gateway.workspace_id,
         gateway_id: gateway.id,
         sensor_key: item.sensor_key.trim(),
+        camera_key: item.camera_key?.trim() ?? null,
         camera_id: null,
         name: item.name.trim(),
         sensor_kind: item.sensor_kind,
@@ -385,6 +385,19 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
       );
       if (!response.ok) return json(503, { error: "camera_inventory_write_failed" }, origin, allowedOrigin);
     }
+    if (sensors.some((item) => item.camera_key)) {
+      const cameraRows = await serviceRequest(
+        "tikora_vision_cameras?select=id,camera_key&gateway_id=eq." + encodeURIComponent(gateway.id),
+      );
+      if (!cameraRows.ok) return json(503, { error: "camera_reference_lookup_failed" }, origin, allowedOrigin);
+      const cameraIds = new Map((cameraRows.data ?? []).map((item) => [item.camera_key, item.id]));
+      for (const sensor of sensors) {
+        if (!sensor.camera_key) continue;
+        sensor.camera_id = cameraIds.get(sensor.camera_key) ?? null;
+        if (!sensor.camera_id) return json(400, { error: "sensor_camera_reference_not_found" }, origin, allowedOrigin);
+      }
+    }
+    for (const sensor of sensors) delete sensor.camera_key;
     if (sensors.length) {
       const response = await serviceRequest(
         "tikora_vision_sensors?on_conflict=gateway_id,sensor_key",
