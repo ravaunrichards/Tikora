@@ -235,7 +235,7 @@ test('gateway heartbeat accepts a valid Ed25519 signature and atomically records
     fetchImpl: async (url, init = {}) => {
       const address = new URL(url)
       seen.push({ path: address.pathname, method: init.method ?? 'GET' })
-      if (address.pathname.endsWith('/tikora_vision_gateways') && !init.method) {
+      if (address.pathname.endsWith('/tikora_vision_gateways') && init.method === 'GET') {
         return mockResponse(200, [{
           id: GATEWAY_ID,
           workspace_id: WORKSPACE_ID,
