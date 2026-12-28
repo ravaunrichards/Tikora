@@ -7,19 +7,18 @@ const required = [
   'Manage posts', 'Content preferences', 'Notifications', 'Messages & calls', 'Bulletin board',
   'LIVE', 'Monetization', 'Time & wellbeing', 'Privacy & safety', 'Playback & display',
   'Filter keywords', 'Restricted Mode', 'Manage topics', 'Likes', 'Saves', 'Comments',
-  'New followers', 'Reposts', 'Streaks', 'Voice call permissions', 'Video call permissions',
+  'New followers', 'Reposts', 'Streaks', 'Who can voice call you', 'Who can video call you',
   'Direct message previews', 'New bulletins', 'Invitations', 'New members',
   'Creator ranking notifications', 'Promote order updates', 'Ads Manager',
   'Email notifications', 'SMS notifications', 'Clear cache', 'Clear downloads', 'Help Centre',
 ]
 for (const label of required) {
-  if (label === 'Voice call permissions' || label === 'Video call permissions') continue
   assert.ok(component.includes(label), 'Missing settings surface: ' + label)
 }
 assert.match(component, /advanced_settings/)
 assert.match(component, /role="switch"/)
 assert.match(component, /tikora-offline-media/)
 assert.match(migration, /add column if not exists advanced_settings jsonb/i)
-assert.match(migration, /enable row level security/i) === false
+assert.doesNotMatch(migration, /enable row level security/i)
 assert.match(migration, /account_preferences_advanced_settings_object_check/)
 console.log('TIKORA Settings & Privacy source contract passed.')
