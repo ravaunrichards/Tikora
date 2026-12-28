@@ -12,8 +12,8 @@ select ok(has_table_privilege('authenticated','public.gamewave_recordings','DELE
 select ok(exists(select 1 from storage.buckets where id='gamewave-replays'), 'Private GameWave replay bucket exists');
 select is((select public from storage.buckets where id='gamewave-replays'), false, 'GameWave replay bucket is not public');
 select is((select file_size_limit from storage.buckets where id='gamewave-replays'), 52428800::bigint, 'GameWave replay bucket enforces the 50 MB file limit');
-select ok('video/webm' = any((select allowed_mime_types from storage.buckets where id='gamewave-replays')), 'Private GameWave bucket accepts WebM');
-select ok('video/mp4' = any((select allowed_mime_types from storage.buckets where id='gamewave-replays')), 'Private GameWave bucket accepts MP4');
+select ok(array_position((select allowed_mime_types from storage.buckets where id='gamewave-replays'), 'video/webm') is not null, 'Private GameWave bucket accepts WebM');
+select ok(array_position((select allowed_mime_types from storage.buckets where id='gamewave-replays'), 'video/mp4') is not null, 'Private GameWave bucket accepts MP4');
 
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='gamewave_recordings' and policyname='gamewave_recordings_select_host' and cmd='SELECT'), 'Replay metadata read policy is owner-scoped');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='gamewave_recordings' and policyname='gamewave_recordings_insert_room_host' and cmd='INSERT' and with_check like '%host_user_id%'), 'Replay insert policy requires room ownership');
