@@ -39,7 +39,7 @@ const defaults: ViewSettings = {
 
 export function ProfileViewTracker({ viewerId, profileId }: { viewerId?: string | null; profileId?: string | null }) {
   useEffect(() => {
-    if (!supabase || !viewerId || !profileId || viewerId === profileId) return
+    if (!supabase || !viewerId || !profileId || viewerId === profileId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(profileId)) return
     let active = true
     const client = supabase as any
     const eventKey = typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -200,7 +200,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
       <label className="pv-toggle"><span><strong>Show visit time</strong><small>Display the date and time of eligible visits.</small></span><input type="checkbox" checked={settings.show_visit_time} disabled={saving} onChange={() => toggle('show_visit_time')} /></label>
       <label className="pv-toggle"><span><strong>Profile-view history</strong><small>Pause and resume your stored profile-view history.</small></span><input type="checkbox" checked={settings.history_enabled} disabled={saving} onChange={() => toggle('history_enabled')} /></label>
       <label className="pv-field">Keep my viewer history<select value={settings.retention_days} disabled={saving || !access?.is_premium} onChange={e => void saveSettings({ ...settings, retention_days: Number(e.target.value) })}><option value={1}>24 hours</option><option value={7}>7 days</option><option value={30}>30 days · Premium</option><option value={90}>90 days · Premium</option></select><small>{access?.is_premium ? 'Premium retention options are available.' : 'Free history is limited to 7 days. Premium retention requires an active entitlement.'}</small></label>
-    </div> : tab === 'analytics' ? <div className="pv-insights"><article><strong>{uniqueVisitors}</strong><span>Unique people in retained history</span></article><article><strong>{returningVisitors}</strong><span>People with repeat visits</span></article><article><strong>{viewers.length}</strong><span>Recorded visits in retained history</span></article><p>Insights are calculated only from unexpired, mutually visible profile visits. No post, story, video or LIVE view data is included.</p></div> : <div className="pv-viewer-list">
+    </div> : tab === 'analytics' ? (access?.is_premium ? <div className="pv-insights"><article><strong>{uniqueVisitors}</strong><span>Unique people in retained history</span></article><article><strong>{returningVisitors}</strong><span>People with repeat visits</span></article><article><strong>{viewers.length}</strong><span>Recorded visits in retained history</span></article><p>Premium insights are calculated only from unexpired, mutually visible profile visits. No post, story, video or LIVE view data is included.</p></div> : <div className="pv-empty">Premium Profile Insights requires an active TIKORA Premium entitlement. Basic visitor history remains available here.</div>) : <div className="pv-viewer-list">
       {visibleViewers.map(item => <article className="pv-viewer" key={item.event_id}>
         <div className="pv-avatar">{item.avatar_url ? <img src={item.avatar_url} alt="" /> : (item.display_name || item.username || 'T').slice(0,1).toUpperCase()}</div>
         <div className="pv-person"><strong>{item.display_name || item.username || 'TIKORA member'}</strong><small>@{item.username || 'member'}{settings.show_repeat_visits && Number(item.repeat_visits) > 1 ? ' · ' + item.repeat_visits + ' visits' : ''}</small></div>
