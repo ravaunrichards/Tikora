@@ -258,7 +258,7 @@ as $$
   from visible_events v
   left join frequency f on f.viewer_id = v.viewer_id
   left join public.profile_view_notifications n on n.event_id = v.id and n.user_id = (select auth.uid());
-$;
+$$;
 
 create or replace function public.get_tikora_profile_view_analytics()
 returns table(view_date date, views bigint, unique_visitors bigint, returning_visitors bigint)
@@ -302,7 +302,7 @@ begin
   left join visitor_frequency f on f.viewer_id = v.viewer_id
   group by d.day order by d.day;
 end;
-$;
+$$;
 
 create or replace function public.admin_get_tikora_profile_view_config()
 returns table(enabled boolean, premium_enabled boolean, free_retention_days integer,
