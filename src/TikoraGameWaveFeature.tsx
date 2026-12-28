@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createTikoraProfileRevision } from './lib/profile-revision';
+import { isNativeGameWaveCaptureAvailable, startNativeGameWaveCapture, stopNativeGameWaveCapture } from './lib/gamewave-native';
 
 type Props = {
   onClose: () => void;
@@ -19,6 +20,16 @@ type ProfileSyncAck = {
   userId: string | null;
   profileRevision: string | null;
 };
+
+type NativeCaptureRequest = {
+  type: 'GAMEWAVE_NATIVE_CAPTURE_REQUEST_V1';
+  version: 1;
+  requestId: string;
+  action: 'start' | 'stop';
+  roomId: string;
+};
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const DEFAULT_GAMEWAVE_URL = 'https://gamewave-web.onrender.com';
 
@@ -51,6 +62,8 @@ export default function TikoraGameWaveFeature({
   const [failed, setFailed] = useState(false);
   const [profileSynced, setProfileSynced] = useState(false);
   const [profileSyncTimedOut, setProfileSyncTimedOut] = useState(false);
+  const [nativeCaptureActive, setNativeCaptureActive] = useState(false);
+  const [nativeCaptureBusy, setNativeCaptureBusy] = useState(false);
   const profileRevision = createTikoraProfileRevision([
     userId,
     displayName.trim().slice(0, 80),
@@ -60,18 +73,89 @@ export default function TikoraGameWaveFeature({
   ]);
 
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
+    let active = true;
+    const respondToCaptureRequest = (requestId: string, ok: boolean, isActive: boolean, error?: string) => {
+      frameRef.current?.contentWindow?.postMessage({
+        type: 'TIKORA_GAMEWAVE_NATIVE_CAPTURE_RESULT_V1',
+        version: 1,
+        requestId,
+        ok,
+        active: isActive,
+        error,
+      }, GAMEWAVE_ORIGIN);
+    };
+    const onMessage = async (event: MessageEvent) => {
       if (event.origin !== GAMEWAVE_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
-      const message = event.data as Partial<ProfileSyncAck> | null;
-      if (!message || message.type !== 'GAMEWAVE_PROFILE_SYNC_ACK_V1' || message.version !== 1) return;
-      if ((message.userId ?? null) === userId && message.profileRevision === profileRevision) {
-        setProfileSynced(Boolean(userId));
-        setProfileSyncTimedOut(false);
+      const message = event.data as Partial<ProfileSyncAck & NativeCaptureRequest> | null;
+      if (!message || typeof message !== 'object') return;
+
+      if (message.type === 'GAMEWAVE_PROFILE_SYNC_ACK_V1' && message.version === 1) {
+        const profileAck = message as Partial<ProfileSyncAck>;
+        if ((profileAck.userId ?? null) === userId && profileAck.profileRevision === profileRevision) {
+          setProfileSynced(Boolean(userId));
+          setProfileSyncTimedOut(false);
+        }
+        return;
+      }
+
+      if (message.type !== 'GAMEWAVE_NATIVE_CAPTURE_REQUEST_V1' || message.version !== 1) return;
+      const captureRequest = message as Partial<NativeCaptureRequest>;
+      const requestId = captureRequest.requestId;
+      const roomId = captureRequest.roomId;
+      if (typeof requestId !== 'string' || !UUID_PATTERN.test(requestId) ||
+          typeof roomId !== 'string' || !UUID_PATTERN.test(roomId) ||
+          (captureRequest.action !== 'start' && captureRequest.action !== 'stop')) return;
+      if (nativeCaptureBusy) {
+        respondToCaptureRequest(requestId, false, nativeCaptureActive, 'A native capture operation is already in progress.');
+        return;
+      }
+      setNativeCaptureBusy(true);
+      try {
+        if (captureRequest.action === 'start') {
+          if (!userId || !accessToken) throw new Error('Sign in to TIKORA before starting native gameplay capture.');
+          if (!isNativeGameWaveCaptureAvailable()) throw new Error('Native GameWave screen capture requires the TIKORA Android app on Android 10 or later.');
+          await startNativeGameWaveCapture({
+            roomName: 'gamewave-' + roomId,
+            gameWaveRoomId: roomId,
+            supabaseUrl,
+            supabaseAnonKey: publishableKey,
+            accessToken,
+          }, () => {
+            if (!active) return;
+            setNativeCaptureActive(false);
+            respondToCaptureRequest(requestId, true, false, 'Android stopped screen capture.');
+          });
+          if (!active) return;
+          setNativeCaptureActive(true);
+          respondToCaptureRequest(requestId, true, true);
+        } else {
+          await stopNativeGameWaveCapture();
+          if (!active) return;
+          setNativeCaptureActive(false);
+          respondToCaptureRequest(requestId, true, false);
+        }
+      } catch (error) {
+        if (!active) return;
+        respondToCaptureRequest(
+          requestId,
+          false,
+          nativeCaptureActive,
+          error instanceof Error ? error.message : 'Native GameWave screen capture could not be started.',
+        );
+      } finally {
+        if (active) setNativeCaptureBusy(false);
       }
     };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [userId, profileRevision]);
+    return () => {
+      active = false;
+      window.removeEventListener('message', onMessage);
+    };
+  }, [userId, accessToken, supabaseUrl, publishableKey, profileRevision, nativeCaptureBusy, nativeCaptureActive]);
+
+  useEffect(() => () => {
+    if (isNativeGameWaveCaptureAvailable()) void stopNativeGameWaveCapture();
+  }, []);
 
   useEffect(() => {
     if (loaded || failed) return;
@@ -131,6 +215,8 @@ export default function TikoraGameWaveFeature({
           <strong>GAMEWAVE</strong>
           <span>Games, multiplayer and broadcast studio</span>
           <span role="status" aria-live="polite">{loaded ? profileStatus : 'Connecting to GameWave…'}</span>
+          {nativeCaptureBusy && <span role="status">Applying Android capture request…</span>}
+          {nativeCaptureActive && <span role="status">Android gameplay capture is active</span>}
         </div>
         <div className="tikora-gamewave-header-actions">
           {userId && loaded && profileSyncTimedOut && (
