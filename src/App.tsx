@@ -1,4 +1,5 @@
 import ScreenRenderBoundary from './ScreenRenderBoundary'
+import NightreamFeature from './NightreamFeature'
 import TikoraLiveVideoStage from './TikoraLiveVideoStage'
 import GameWaveDock from './GameWaveDock'
 import NavigationAccordion, { type NavigationAccordionCategory, type NavigationAccordionItem } from './NavigationAccordion'
@@ -89,21 +90,21 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'money-movement' | 'wallet' | 'status'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'money-movement' | 'wallet' | 'status' | 'nightream'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'money-movement', 'wallet', 'status',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'money-movement', 'wallet', 'status', 'nightream',
 ]
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
-  'admin', 'academy', 'meetwave', 'gamewave', 'recharge', 'network', 'vision', 'themes', 'money-movement', 'wallet',
+  'admin', 'academy', 'meetwave', 'gamewave', 'recharge', 'network', 'vision', 'themes', 'money-movement', 'wallet', 'nightream',
 ])
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -275,6 +276,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 
 const additionalMenuDestinations: NavigationAccordionItem[] = [
   { id: 'status', icon: 'notifications', label: 'Status', description: 'Share photos and videos, and view your community updates.' },
+  { id: 'nightream', icon: 'live', label: 'Nightream · 18+', description: 'Adult-only creator entertainment, live experiences and sexual wellness education. Age verification required.' },
   { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
   { id: 'studio', icon: 'studio', label: 'Tikora Studio', description: 'Create, edit and manage creator content in your TIKORA workspace.' },
@@ -311,6 +313,7 @@ const menuCategoryDefinitions: { id: string; title: string; icon: string; screen
   { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'fan-club'] },
   { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'status', 'activity-center', 'contacts', 'phone'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['gamewave', 'live', 'short-drama', 'gifts'] },
+  { id: 'adult', title: 'Nightream · Adults Only', icon: 'live', screenIds: ['nightream'] },
   { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification'] },
   { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['wallet', 'money-movement', 'recharge'] },
   { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
@@ -8531,6 +8534,7 @@ function App() {
           {screen === 'meetwave' && (session || demoMode)
             ? <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />
             : screen === 'meetwave' ? renderFeatureSignInRequired('MeetWave') : null}
+          {screen === 'nightream' && (session ? <NightreamFeature userId={session.user.id} isAdmin={isAdmin} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Nightream'))}
           {screen === 'gamewave' && (
             session || demoMode
               ? <TikoraGameWaveFeature
