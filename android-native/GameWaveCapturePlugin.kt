@@ -48,6 +48,11 @@ class GameWaveCapturePlugin : Plugin() {
         }
 
         val roomName = call.getString("roomName")?.trim().orEmpty()
+        val gameWaveRoomId = call.getString("gameWaveRoomId")?.trim()?.takeIf { it.isNotBlank() }
+        if (gameWaveRoomId != null && (!gameWaveRoomId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")) || roomName != "gamewave-$gameWaveRoomId")) {
+            call.reject("The GameWave room identifier is invalid.")
+            return
+        }
         val supabaseUrl = call.getString("supabaseUrl")?.trim().orEmpty()
         val supabaseAnonKey = call.getString("supabaseAnonKey")?.trim().orEmpty()
         val accessToken = call.getString("accessToken")?.trim().orEmpty()
@@ -88,6 +93,7 @@ class GameWaveCapturePlugin : Plugin() {
         }
 
         val roomName = call.getString("roomName")?.trim().orEmpty()
+        val gameWaveRoomId = call.getString("gameWaveRoomId")?.trim()?.takeIf { it.isNotBlank() }
         val supabaseUrl = call.getString("supabaseUrl")?.trim().orEmpty()
         val supabaseAnonKey = call.getString("supabaseAnonKey")?.trim().orEmpty()
         val accessToken = call.getString("accessToken")?.trim().orEmpty()
@@ -101,6 +107,7 @@ class GameWaveCapturePlugin : Plugin() {
                         supabaseAnonKey = supabaseAnonKey,
                         accessToken = accessToken,
                         roomName = roomName,
+                        gameWaveRoomId = gameWaveRoomId,
                     )
                 }
 
@@ -193,6 +200,7 @@ class GameWaveCapturePlugin : Plugin() {
         supabaseAnonKey: String,
         accessToken: String,
         roomName: String,
+        gameWaveRoomId: String?,
     ): Pair<String, String> {
         val endpoint = URL(supabaseUrl.trimEnd('/') + "/functions/v1/livekit-token")
         val connection = endpoint.openConnection() as HttpURLConnection
@@ -205,12 +213,13 @@ class GameWaveCapturePlugin : Plugin() {
             connection.setRequestProperty("apikey", supabaseAnonKey)
             connection.setRequestProperty("Content-Type", "application/json")
 
-            val requestBody = JSONObject()
+            val request = JSONObject()
                 .put("roomName", roomName)
                 .put("canPublish", true)
                 .put("connectionId", UUID.randomUUID().toString())
                 .put("mediaSource", "android_screen")
-                .toString()
+            if (gameWaveRoomId != null) request.put("gameWaveRoomId", gameWaveRoomId)
+            val requestBody = request.toString()
             connection.outputStream.use { output ->
                 output.write(requestBody.toByteArray(Charsets.UTF_8))
             }
