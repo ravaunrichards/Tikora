@@ -33,6 +33,10 @@ export function isProductionBackendRenderBuild(env = process.env) {
     env.IS_PULL_REQUEST !== 'true'
 }
 
+export function resolveGameWaveMigrationReleaseVersion(env = process.env) {
+  return env[GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]?.trim() || REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION
+}
+
 export function validateRequiredGameWaveMigration(entries, configuredVersion = REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION) {
   if (configuredVersion !== REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION) {
     throw new Error(
@@ -125,7 +129,7 @@ async function main() {
 
   const { entries } = await loadVerifiedMigrationSet()
   const configuredGameWaveMigrationVersion =
-    process.env[GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]?.trim() || REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION
+    resolveGameWaveMigrationReleaseVersion()
   const requiredGameWaveMigration = validateRequiredGameWaveMigration(entries, configuredGameWaveMigrationVersion)
   console.log(JSON.stringify({
     event: 'tikora_gamewave_migration_preflight_passed',
