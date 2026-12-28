@@ -126,7 +126,13 @@ select ok(public.gamewave_moderate_room_chat_message(
 ) is null, 'Host can remove a participant message');
 select is((select count(*)::integer from public.gamewave_room_chat_messages
   where room_id = 'b6eab9c1-847d-40bd-9c23-000000000010'
-    and sender_display_name = 'Chat Player'), 0, 'Moderated message is removed from the room history');
+    and sender_display_name = 'Chat Player' and moderated_at is null), 0,
+  'Moderated message is hidden from active room history');
+select is((select count(*)::integer from public.gamewave_room_chat_messages
+  where room_id = 'b6eab9c1-847d-40bd-9c23-000000000010'
+    and sender_display_name = 'Chat Player' and moderated_at is not null
+    and moderated_by = 'b6eab9c1-847d-40bd-9c23-000000000001'), 1,
+  'Moderation is retained as an attributable soft-delete for realtime subscribers');
 
 set local request.jwt.claim.sub = 'b6eab9c1-847d-40bd-9c23-000000000003';
 select is((select count(*)::integer from public.gamewave_room_chat_messages
