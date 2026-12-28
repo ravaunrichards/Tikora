@@ -16,6 +16,8 @@ for (const label of required) {
   assert.ok(component.includes(label), 'Missing settings surface: ' + label)
 }
 assert.match(component, /advanced_settings/)
+assert.match(component, /user_recommendation_preferences/)
+assert.match(component, /interest_topics/)
 assert.match(component, /role="switch"/)
 assert.match(component, /tikora-offline-media/)
 assert.match(migration, /add column if not exists advanced_settings jsonb/i)
