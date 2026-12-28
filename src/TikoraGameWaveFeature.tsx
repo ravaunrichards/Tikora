@@ -127,7 +127,11 @@ export default function TikoraGameWaveFeature({
             if (!active) return;
             nativeCaptureActiveRef.current = false;
             setNativeCaptureActive(false);
-            respondToCaptureRequest(requestId, true, false, 'Android stopped screen capture.');
+            frameRef.current?.contentWindow?.postMessage({
+              type: 'TIKORA_GAMEWAVE_NATIVE_CAPTURE_STOPPED_V1',
+              version: 1,
+              reason: 'Android stopped gameplay screen capture.',
+            }, GAMEWAVE_ORIGIN);
           });
           if (!active) return;
           nativeCaptureActiveRef.current = true;
