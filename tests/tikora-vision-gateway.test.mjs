@@ -20,7 +20,7 @@ function baseEnv(extra = {}) {
   }
   return { get: (key) => values[key] }
 }
-function response(status, value) {
+function mockResponse(status, value) {
   return new Response(value === null ? null : JSON.stringify(value), {
     status,
     headers: { 'content-type': 'application/json' },
@@ -88,17 +88,17 @@ test('pairing session is owner/admin scoped and only the one-time code hash is p
       if (address.pathname === '/auth/v1/user') {
         assert.equal(init.headers.authorization, 'Bearer ' + SESSION_TOKEN)
         assert.equal(init.headers.apikey, ANON_KEY)
-        return response(200, { id: USER_ID })
+        return mockResponse(200, { id: USER_ID })
       }
       if (address.pathname.endsWith('/tikora_network_workspace_members')) {
         assert.equal(init.headers.authorization, 'Bearer ' + SERVICE_KEY)
         assert.match(address.search, new RegExp('workspace_id=eq.' + WORKSPACE_ID))
         assert.match(address.search, new RegExp('user_id=eq.' + USER_ID))
-        return response(200, [{ role: 'owner', status: 'active' }])
+        return mockResponse(200, [{ role: 'owner', status: 'active' }])
       }
       if (address.pathname.endsWith('/tikora_vision_gateway_pairing_sessions') && init.method === 'POST') {
         storedSession = JSON.parse(init.body)
-        return response(201, [{ id: PAIRING_ID }])
+        return mockResponse(201, [{ id: PAIRING_ID }])
       }
       throw new Error('Unexpected request: ' + address.pathname)
     },
@@ -147,7 +147,7 @@ test('pairing claim and completion require a valid Ed25519 challenge signature',
           claimed_at: new Date(1_800_000_000_000).toISOString(),
           completed_at: null,
         }
-        return response(200, [{
+        return mockResponse(200, [{
           pairing_id: PAIRING_ID,
           workspace_id: WORKSPACE_ID,
           gateway_id: GATEWAY_ID,
@@ -155,11 +155,11 @@ test('pairing claim and completion require a valid Ed25519 challenge signature',
         }])
       }
       if (address.pathname.endsWith('/tikora_vision_gateway_pairing_sessions')) {
-        return response(200, [sessionRecord])
+        return mockResponse(200, [sessionRecord])
       }
       if (address.pathname.endsWith('/rpc/tikora_vision_complete_gateway_pairing')) {
         assert.equal(JSON.parse(init.body).p_pairing_id, PAIRING_ID)
-        return response(200, true)
+        return mockResponse(200, true)
       }
       throw new Error('Unexpected request: ' + address.pathname)
     },
@@ -204,7 +204,7 @@ test('gateway heartbeat refuses unsigned requests and does not write to the data
   let requests = 0
   const handler = createVisionGatewayHandler({
     env: baseEnv(),
-    fetchImpl: async () => { requests += 1; return response(500, {}) },
+    fetchImpl: async () => { requests += 1; return mockResponse(500, {}) },
   })
   const response = await handler(new Request('https://edge.example/functions/v1/tikora-vision-gateway/v1/gateway/heartbeat', {
     method: 'POST',
@@ -219,7 +219,7 @@ test('malformed inventory payloads are rejected before signature or database pro
   let requests = 0
   const handler = createVisionGatewayHandler({
     env: baseEnv(),
-    fetchImpl: async () => { requests += 1; return response(500, {}) },
+    fetchImpl: async () => { requests += 1; return mockResponse(500, {}) },
   })
   const response = await handler(new Request('https://edge.example/functions/v1/tikora-vision-gateway/v1/gateway/inventory', {
     method: 'POST',
