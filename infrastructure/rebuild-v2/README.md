@@ -48,7 +48,7 @@ The API endpoints use the existing Supabase tables and RPC authorization. Do not
 
 GameWave is an integrated TIKORA module and uses the existing TIKORA Supabase project, Auth tenant, and LiveKit project. Its SQL files under the GameWave repository are source modules only; never apply them to a second project or create a second migration history.
 
-The canonical migration manifest is `supabase/migration-manifest.json`. GameWave room media grants are registered as TIKORA migration 231 (`20261228024000`, `231_GameWave_Room_Media_Permissions.sql`). The corresponding GameWave source module is `019_gamewave_room_media_permissions.sql`; it is a provenance copy and must not be independently applied.
+The canonical migration manifest is `supabase/migration-manifest.json`. GameWave room media grants, room chat/moderation, and room gifting are registered as TIKORA migrations 231 (`20261228024000`), 232 (`20261228035000`) and 233 (`20261228050000`). GameWave source modules 019–021 are provenance copies and must never be independently applied.
 
 For releases:
 1. Merge and validate the canonical migration in TIKORA first. The full disposable-database reset must pass before production release.
