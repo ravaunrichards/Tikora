@@ -57,6 +57,7 @@ const expectedJwt = {
   'tikora-provider-health': false,
   'tikora-network-api': true,
   'tikora-network-gateway': false,
+  'tikora-vision-gateway': false,
   'tikora-supabase-control': true,
   'livekit-admin-control': true,
   'render-admin-control': true,
@@ -98,6 +99,15 @@ for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-ap
 
 console.log('Verified CI type-check coverage and explicit JWT policy for all ' + functionDirectories.length + ' Supabase Edge Functions and shared PayPal code.')
 
+
+const visionGatewayHandler = readFileSync(join(functionsRoot, 'tikora-vision-gateway', 'handler.mjs'), 'utf8')
+assert.match(visionGatewayHandler, /crypto\\.subtle\\.verify/)
+assert.match(visionGatewayHandler, /tikora_vision_claim_gateway_pairing/)
+assert.match(visionGatewayHandler, /tikora_vision_complete_gateway_pairing/)
+assert.match(visionGatewayHandler, /tikora_vision_register_gateway_nonce/)
+assert.match(visionGatewayHandler, /tikora_vision_revoke_gateway|gateway-revoke-placeholder/)
+assert.match(visionGatewayHandler, /gateway_signature_invalid_or_replayed/)
+assert.match(visionGatewayHandler, /auth\\/v1\\/user/)
 
 const gatewayHandler = readFileSync(join(functionsRoot, 'tikora-network-gateway', 'handler.mjs'), 'utf8')
 assert.match(gatewayHandler, /crypto\.subtle\.verify/)
