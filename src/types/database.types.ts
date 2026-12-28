@@ -127,6 +127,7 @@ export type Database = {
       account_preferences: {
         Row: {
           activity_status_visible: boolean
+          advanced_settings: Json
           direct_message_policy: string
           home_layout: string
           home_theme: string
@@ -140,6 +141,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           activity_status_visible?: boolean
+          advanced_settings?: Json
           direct_message_policy?: string
           home_layout?: string
           home_theme?: string
