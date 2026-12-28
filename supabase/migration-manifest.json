@@ -1423,6 +1423,13 @@
       "file": "232_GameWave_Room_Chat_And_Moderation.sql",
       "gitBlobSha1": "2fe20dcbc3cf964ac6fec8654e5ede8cdf6e65ac",
       "releaseNote": "Realtime GameWave room chat, host moderation, per-member chat access and rate-limited message submission"
+    },
+    {
+      "sequence": 233,
+      "version": "20261228050000",
+      "file": "233_GameWave_Guest_Permissions_Fail_Closed.sql",
+      "gitBlobSha1": "9e3088f658836d74b987c09d31570567357361d8",
+      "releaseNote": "GameWave guest chat and multiplayer input are denied until the host explicitly grants each permission"
     }
   ]
 }
