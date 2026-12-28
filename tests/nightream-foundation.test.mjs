@@ -24,6 +24,8 @@ test('self-declared Yes never unlocks adult access', () => {
   assert.match(feature, /const chooseYes = \(\) => \{[\s\S]*?setGateStep\('verification-unavailable'\)/)
   assert.match(feature, /Selecting Yes is not proof of age/)
   assert.match(feature, /Your access has not been granted/)
+  assert.match(feature, /Independent age assurance required/)
+  assert.doesNotMatch(feature, /Verified adult creators/)
   assert.match(feature, /No adult media, creator profiles, galleries, live rooms or social discovery are exposed/)
 })
 
