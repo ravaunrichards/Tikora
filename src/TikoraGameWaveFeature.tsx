@@ -88,7 +88,7 @@ export default function TikoraGameWaveFeature({
     };
     const onMessage = async (event: MessageEvent) => {
       if (event.origin !== GAMEWAVE_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
-      const message = event.data as Partial<ProfileSyncAck & NativeCaptureRequest> | null;
+      const message = event.data as Record<string, unknown> | null;
       if (!message || typeof message !== 'object') return;
 
       if (message.type === 'GAMEWAVE_PROFILE_SYNC_ACK_V1' && message.version === 1) {
