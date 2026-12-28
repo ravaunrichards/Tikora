@@ -102,7 +102,7 @@ try {
     const trigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: categoryName }).first()
     await trigger.waitFor({ state: 'visible' })
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-    return page.locator('.sidebar-nav .menu-destination').filter({ hasText: label }).first()
+    return page.locator('.sidebar-nav .menu-destination').filter({ has: page.locator('.menu-destination-copy strong').getByText(label, { exact: true }) }).first()
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
