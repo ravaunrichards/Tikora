@@ -26,6 +26,8 @@ test('self-declared Yes never unlocks adult access', () => {
   assert.match(feature, /Your access has not been granted/)
   assert.match(feature, /Independent age assurance required/)
   assert.doesNotMatch(feature, /Verified adult creators/)
+  assert.match(feature, /Nightream-specific profile and privacy controls are not yet available/)
+  assert.doesNotMatch(feature, /Separate Nightream profile and privacy controls/)
   assert.match(feature, /No adult media, creator profiles, galleries, live rooms or social discovery are exposed/)
 })
 
