@@ -123,6 +123,9 @@ export default function StreamBayFeature({ client, userId, displayName, username
         const creator = creators.get(row.author_id)
         if (!mediaUrl || !creator) return null
         return { ...row, mediaUrl, thumbnailUrl: thumbnails.get(row.id) ?? null,
+          viewerLiked: likedIds.has(row.id),
+          viewerBookmarked: bookmarkedIds.has(row.id),
+          viewerReposted: repostedIds.has(row.id),
           creator } satisfies StreamItem
       }))
       setItems(mapped.filter((item): item is StreamItem => Boolean(item)))
