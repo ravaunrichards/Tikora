@@ -1430,6 +1430,13 @@
       "file": "233_GameWave_Guest_Permissions_Fail_Closed.sql",
       "gitBlobSha1": "9e3088f658836d74b987c09d31570567357361d8",
       "releaseNote": "GameWave guest chat and multiplayer input are denied until the host explicitly grants each permission"
+    },
+    {
+      "sequence": 234,
+      "version": "20261228060000",
+      "file": "234_GameWave_Room_Gifting_Ledger.sql",
+      "gitBlobSha1": "f5bf369386f2f809e38246e51e8f81bd811b88be",
+      "releaseNote": "GameWave room gifts using TIKORA wallets, catalogue, published assets and idempotent creator gross-earnings ledger"
     }
   ]
 }
