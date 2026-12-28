@@ -229,6 +229,31 @@ as $$
 $$;
 
 
+
+create or replace function public.get_tikora_profile_view_summary()
+returns table(total_views bigint, unique_visitors bigint, returning_visitors bigint, unread_notifications bigint)
+language sql stable security definer set search_path = '' set row_security = off
+as $
+  with visible_events as (
+    select e.id, e.viewer_id
+    from public.profile_view_events e
+    where e.profile_id = (select auth.uid()) and e.expires_at > now()
+      and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
+        from public.profile_view_settings s where s.user_id = e.viewer_id), true)
+      and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
+        from public.profile_view_settings s where s.user_id = (select auth.uid())), true)
+      and not public.is_tikora_user_blocked(e.viewer_id)
+  ), frequency as (
+    select viewer_id, count(*) as visits from visible_events group by viewer_id
+  )
+  select count(v.id), count(distinct v.viewer_id),
+    count(distinct v.viewer_id) filter (where f.visits > 1),
+    count(*) filter (where n.read_at is null)
+  from visible_events v
+  left join frequency f on f.viewer_id = v.viewer_id
+  left join public.profile_view_notifications n on n.event_id = v.id and n.user_id = (select auth.uid());
+$;
+
 create or replace function public.get_tikora_profile_view_analytics()
 returns table(view_date date, views bigint, unique_visitors bigint, returning_visitors bigint)
 language plpgsql stable security definer set search_path = '' set row_security = off
@@ -323,6 +348,7 @@ revoke all on function public.get_tikora_profile_view_access() from public, anon
 revoke all on function public.save_tikora_profile_view_settings(boolean,boolean,boolean,boolean,boolean,boolean,integer) from public, anon;
 revoke all on function public.record_tikora_profile_view(uuid,uuid) from public, anon;
 revoke all on function public.get_tikora_profile_viewers() from public, anon;
+revoke all on function public.get_tikora_profile_view_summary() from public, anon;
 revoke all on function public.get_tikora_profile_view_analytics() from public, anon;
 revoke all on function public.admin_get_tikora_profile_view_config() from public, anon, authenticated;
 revoke all on function public.admin_update_tikora_profile_view_config(boolean,boolean,integer,integer) from public, anon, authenticated;
@@ -331,6 +357,7 @@ grant execute on function public.get_tikora_profile_view_access() to authenticat
 grant execute on function public.save_tikora_profile_view_settings(boolean,boolean,boolean,boolean,boolean,boolean,integer) to authenticated;
 grant execute on function public.record_tikora_profile_view(uuid,uuid) to authenticated;
 grant execute on function public.get_tikora_profile_viewers() to authenticated;
+grant execute on function public.get_tikora_profile_view_summary() to authenticated;
 grant execute on function public.get_tikora_profile_view_analytics() to authenticated;
 grant execute on function public.admin_get_tikora_profile_view_config() to authenticated;
 grant execute on function public.admin_update_tikora_profile_view_config(boolean,boolean,integer,integer) to authenticated;
