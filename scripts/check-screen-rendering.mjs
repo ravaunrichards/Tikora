@@ -17,7 +17,9 @@ const registeredClose = app.indexOf(']', registeredOpen)
 assert.ok(registeredStart >= 0 && registeredAssignment >= 0 && registeredOpen >= 0 && registeredClose > registeredOpen, 'All destinations must be registered.')
 const registeredScreens = [...app.slice(registeredOpen + 1, registeredClose).matchAll(/'([^']+)'/g)].map((match) => match[1])
 assert.deepEqual([...registeredScreens].sort(), [...screens].sort(), 'Every declared screen must be registered.')
-const start = app.indexOf('<main className="main-content">')
+const mainOpenings = ['<main className="main-content">', '<main className="main-content" ref={mainContentRef}>']
+const mainOpening = mainOpenings.map((value) => ({ value, index: app.indexOf(value) })).find((entry) => entry.index >= 0)
+const start = mainOpening?.index ?? -1
 const end = app.indexOf('</main>', start)
 assert.ok(start >= 0 && end > start, 'Main page renderer must exist.')
 const renderer = app.slice(start, end)
