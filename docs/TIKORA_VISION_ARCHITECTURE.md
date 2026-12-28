@@ -98,8 +98,8 @@ A read-only ONVIF WS-Discovery probe was run from the connected Windows gateway 
 
 ## Production hardening requirements before live CCTV is enabled
 
-1. Implement a dedicated Vision gateway enrollment protocol using one-time pairing, device-held Ed25519 keys, signed requests, request nonces/replay protection, revocation and capability-scoped authorization.
-2. Build an ONVIF discovery and device adapter with WS-Discovery controls, model/firmware fingerprinting, Profile T/G/M negotiation and explicit vendor adapter contracts.
+1. Deploy the dedicated Vision gateway enrollment protocol and agent (one-time pairing, device-held Ed25519 keys, signed requests, nonce/replay protection, revocation and capability reporting are implemented in source).
+2. Extend the initial WS-Discovery agent with ONVIF model/firmware fingerprinting, Profile T/G/M negotiation and explicit vendor adapter contracts; validate against real camera hardware.
 3. Add RTSP credential handling and connection tests locally; redact secrets from errors and logs.
 4. Deploy and secure MediaMTX/go2rtc (or an equivalent supported media plane) with private ingress, per-user/per-camera authorization, short-lived stream grants, TLS and capacity controls.
 5. Implement WebRTC stream negotiation, reconnect, adaptive substreams, independent camera windows, audio routing, PTZ, imaging and two-way audio only where supported by camera hardware.
@@ -112,14 +112,16 @@ A read-only ONVIF WS-Discovery probe was run from the connected Windows gateway 
 
 The feature branch supplies the secure metadata schema, membership policies, application route, responsive control-room shell and regression check. It does **not** yet supply:
 
-- a separate TIKORA Vision repository or independent Render service;
-- a Vision gateway agent/enrollment endpoint;
-- ONVIF/RTSP discovery or actual camera stream ingestion;
-- a production MediaMTX/go2rtc media service;
-- authenticated WebRTC delivery, PTZ, intercom/talkback or camera settings calls;
-- a recording engine, private media bucket or signed video playback;
-- sensor gateway drivers or executable automation;
-- real camera hardware verification or production deployment.
+- a separate standalone TIKORA Vision repository or independent Render media service;
+- deployment of the `tikora-vision-gateway` Edge Function and migrations 236–237 to production;
+- installation and owner-authorized pairing of the local Vision gateway agent;
+- end-to-end ONVIF discovery on an actual camera VLAN (the current local probe returned zero camera responses);
+- RTSP camera authentication and stream ingestion;
+- a production MediaMTX/go2rtc media router and authenticated WebRTC delivery;
+- PTZ, camera settings and two-way audio calls;
+- a recording engine, private media bucket, retention policy and signed playback;
+- physical sensor gateway drivers and executable automation;
+- physical camera interoperability, recording-continuity and load testing.
 
 These are deliberately not represented as functioning controls. The existing TIKORA Network gateway is not a safe substitute.
 
