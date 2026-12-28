@@ -8,6 +8,8 @@
   "cleanup-stale-live-rooms",
   "cleanup-stale-meetwave-rooms",
   "delete-tikora-account",
+  "gamewave-broadcast",
+  "gamewave-state",
   "livekit-admin-control",
   "livekit-recording",
   "livekit-recording-webhook",
