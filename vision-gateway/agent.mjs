@@ -186,8 +186,11 @@ async function discoverOnvifCameras() {
       const xml = buffer.toString("utf8");
       if (!xml.includes("NetworkVideoTransmitter") && !xml.includes("XAddrs")) return;
       const xaddrs = tagValue(xml, "XAddrs").split(/\s+/).filter(Boolean);
-      const endpointReference = xml.match(/<(?:[A-Za-z0-9_]+:)?EndpointReference\\b[^>]*>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_]+:)?EndpointReference\\s*>/i);
-      const endpoint = endpointReference ? tagValue(endpointReference[1], "Address") : "";
+      const endpointOpen = xml.indexOf("EndpointReference");
+      const endpointStart = endpointOpen >= 0 ? xml.indexOf(">", endpointOpen) : -1;
+      const endpointEnd = endpointStart >= 0 ? xml.indexOf("</", endpointStart) : -1;
+      const endpointBlock = endpointEnd >= 0 ? xml.slice(endpointStart + 1, endpointEnd) : "";
+      const endpoint = endpointBlock ? tagValue(endpointBlock, "Address") : "";
       const scopes = tagValue(xml, "Scopes");
       const manufacturer = scopeValue(scopes, "hardware") || scopeValue(scopes, "name");
       const model = scopeValue(scopes, "hardware") || "";
