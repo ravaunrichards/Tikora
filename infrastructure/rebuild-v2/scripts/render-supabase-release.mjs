@@ -15,8 +15,9 @@ export const REQUIRED_GAMEWAVE_MIGRATIONS = Object.freeze([
   Object.freeze({ version: '20261228035000', file: '232_GameWave_Room_Chat_And_Moderation.sql' }),
   Object.freeze({ version: '20261228050000', file: '233_GameWave_Guest_Permissions_Fail_Closed.sql' }),
   Object.freeze({ version: '20261228060000', file: '234_GameWave_Room_Gifting_Ledger.sql' }),
+  Object.freeze({ version: '20261228070000', file: '235_GameWave_Private_Cloud_Replays.sql' }),
 ])
-export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228060000'
+export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228070000'
 export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
