@@ -315,7 +315,15 @@ export default function SettingsPrivacyCenter({
   }), [activeCategory, search])
 
   const saveTextPreferences = async () => {
-    const next = { ...preferencesRef.current, filterKeywords: filterDraft.slice(0, 2000), mutedAccounts: mutedDraft.slice(0, 2000) }
+    const next: Record<string, PreferenceValue> = {
+      ...preferencesRef.current,
+      filterKeywords: filterDraft.slice(0, 2000),
+      mutedAccounts: mutedDraft.slice(0, 2000),
+    }
+    const topicValue = next['selectedTopics']
+    const interestTopics: string[] = Array.isArray(topicValue)
+      ? topicValue.filter((topic): topic is string => typeof topic === 'string')
+      : []
     preferencesRef.current = next
     setPreferences(next)
     if (!session || !supabase) return
@@ -325,7 +333,7 @@ export default function SettingsPrivacyCenter({
       await saveQueue.current
       const { error } = await supabase.from('user_recommendation_preferences').upsert({
         user_id: session.user.id,
-        interest_topics: next.selectedTopics as string[],
+        interest_topics: interestTopics,
       }, { onConflict: 'user_id' })
       if (error) throw error
       onNotify('Your content preferences and recommendation topics were saved.')
