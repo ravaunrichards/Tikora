@@ -84,6 +84,8 @@ try {
   }
 
   const categoryForDestination = {
+    Home: 'Quick Access',
+    'For You': 'Quick Access',
     Friends: 'Discover & Community',
     Rankings: 'Discover & Community',
     'Send gifts': 'Live & Entertainment',
@@ -104,6 +106,16 @@ try {
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
+  const quickAccessTrigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: 'Quick Access' }).first()
+  await quickAccessTrigger.waitFor({ state: 'visible' })
+  if (await quickAccessTrigger.getAttribute('aria-expanded') === 'true') await quickAccessTrigger.click()
+  assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'false', 'Quick Access must collapse using the shared category control.')
+  assert.equal(await page.locator('.sidebar-nav .menu-destination').filter({ hasText: /^Home$/ }).count(), 0, 'Quick Access children must be hidden while collapsed.')
+  await quickAccessTrigger.click()
+  assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'true', 'Quick Access must expand using the shared category control.')
+  await page.locator('.sidebar-nav .menu-destination').filter({ hasText: /^Home$/ }).waitFor({ state: 'visible' })
+  await page.locator('.sidebar-nav .menu-destination').filter({ hasText: /^For You$/ }).waitFor({ state: 'visible' })
+
   const communityTrigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: 'Discover & Community' }).first()
   await communityTrigger.waitFor({ state: 'visible' })
   if (await communityTrigger.getAttribute('aria-expanded') === 'true') await communityTrigger.click()
@@ -223,7 +235,7 @@ try {
   }
 
   assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join('; ')}`)
-  console.log('PASS responsive UI smoke: 11 viewport widths, 9 desktop navigation destinations, 6 mobile sidebar destinations, persisted Dark/Light/AMOLED appearance and no uncaught browser errors.')
+  console.log('PASS responsive UI smoke: 11 viewport widths, Quick Access expand/collapse with Home and For You, 9 desktop navigation destinations, 6 mobile sidebar destinations, persisted Dark/Light/AMOLED appearance and no uncaught browser errors.')
 } finally {
   if (browser) await browser.close()
   server.kill('SIGTERM')
