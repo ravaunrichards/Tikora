@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 
 select ok(to_regclass('public.gamewave_recordings') is not null, 'GameWave private replay metadata table exists');
 select ok((select relrowsecurity from pg_class where oid='public.gamewave_recordings'::regclass), 'GameWave replay metadata RLS is enabled');
