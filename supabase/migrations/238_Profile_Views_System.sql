@@ -228,6 +228,51 @@ as $$
   order by e.viewed_at desc limit 200;
 $$;
 
+
+create or replace function public.get_tikora_profile_view_analytics()
+returns table(view_date date, views bigint, unique_visitors bigint, returning_visitors bigint)
+language plpgsql stable security definer set search_path = '' set row_security = off
+as $
+declare v_uid uuid := auth.uid(); v_premium boolean;
+begin
+  if v_uid is null then raise exception 'Sign in to view Profile Views insights' using errcode = '42501'; end if;
+  select coalesce(c.premium_enabled and e.user_id is not null
+    and (e.valid_until is null or e.valid_until > now()), false)
+  into v_premium
+  from public.profile_view_system_settings c
+  left join public.profile_view_premium_access e on e.user_id = v_uid
+  where c.id = 1;
+  if not coalesce(v_premium, false) then
+    raise exception 'An active TIKORA Premium entitlement is required for Profile Views insights'
+      using errcode = '42501';
+  end if;
+  return query
+  with visible_events as (
+    select e.viewer_id, e.viewed_at::date as visit_day
+    from public.profile_view_events e
+    where e.profile_id = v_uid and e.expires_at > now()
+      and e.viewed_at >= current_date - 29
+      and coalesce((select s.enabled and s.appear_in_viewer_lists
+        from public.profile_view_settings s where s.user_id = e.viewer_id), true)
+      and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
+        from public.profile_view_settings s where s.user_id = v_uid), true)
+      and not public.is_tikora_user_blocked(e.viewer_id)
+  ), visitor_frequency as (
+    select viewer_id, count(*) as visit_count
+    from visible_events group by viewer_id
+  ), calendar_days as (
+    select generate_series(current_date - 29, current_date, interval '1 day')::date as day
+  )
+  select d.day, count(v.visit_day),
+    count(distinct v.viewer_id),
+    count(distinct v.viewer_id) filter (where f.visit_count > 1)
+  from calendar_days d
+  left join visible_events v on v.visit_day = d.day
+  left join visitor_frequency f on f.viewer_id = v.viewer_id
+  group by d.day order by d.day;
+end;
+$;
+
 create or replace function public.admin_get_tikora_profile_view_config()
 returns table(enabled boolean, premium_enabled boolean, free_retention_days integer,
   premium_retention_days integer, active_events bigint, expiring_events bigint)
@@ -278,6 +323,7 @@ revoke all on function public.get_tikora_profile_view_access() from public, anon
 revoke all on function public.save_tikora_profile_view_settings(boolean,boolean,boolean,boolean,boolean,boolean,integer) from public, anon;
 revoke all on function public.record_tikora_profile_view(uuid,uuid) from public, anon;
 revoke all on function public.get_tikora_profile_viewers() from public, anon;
+revoke all on function public.get_tikora_profile_view_analytics() from public, anon;
 revoke all on function public.admin_get_tikora_profile_view_config() from public, anon, authenticated;
 revoke all on function public.admin_update_tikora_profile_view_config(boolean,boolean,integer,integer) from public, anon, authenticated;
 revoke all on function public.cleanup_expired_tikora_profile_views() from public, anon, authenticated;
@@ -285,6 +331,7 @@ grant execute on function public.get_tikora_profile_view_access() to authenticat
 grant execute on function public.save_tikora_profile_view_settings(boolean,boolean,boolean,boolean,boolean,boolean,integer) to authenticated;
 grant execute on function public.record_tikora_profile_view(uuid,uuid) to authenticated;
 grant execute on function public.get_tikora_profile_viewers() to authenticated;
+grant execute on function public.get_tikora_profile_view_analytics() to authenticated;
 grant execute on function public.admin_get_tikora_profile_view_config() to authenticated;
 grant execute on function public.admin_update_tikora_profile_view_config(boolean,boolean,integer,integer) to authenticated;
 grant execute on function public.cleanup_expired_tikora_profile_views() to service_role;
