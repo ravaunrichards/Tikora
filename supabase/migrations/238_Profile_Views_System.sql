@@ -192,6 +192,12 @@ begin
   v_days := case when v_owner_premium and v_config.premium_enabled
     then least(coalesce(v_owner_settings.retention_days, v_config.premium_retention_days), v_config.premium_retention_days)
     else least(coalesce(v_owner_settings.retention_days, v_config.free_retention_days), v_config.free_retention_days) end;
+  -- Bound repeat-trigger spam while still recording meaningful return visits.
+  if exists (select 1 from public.profile_view_events e
+    where e.viewer_id = v_viewer and e.profile_id = p_profile_id
+      and e.viewed_at > now() - interval '60 seconds' and e.expires_at > now()) then
+    return false;
+  end if;
   insert into public.profile_view_events(event_key, viewer_id, profile_id, expires_at)
   values (p_event_key, v_viewer, p_profile_id, now() + make_interval(days => v_days))
   on conflict (event_key) do nothing
