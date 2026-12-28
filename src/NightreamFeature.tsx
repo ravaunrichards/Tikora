@@ -9,19 +9,8 @@ type NightreamFeatureProps = {
 
 type GateStep = 'intro' | 'verification-unavailable' | 'denied'
 
-const sections = [
-  { id: 'discover', label: 'Discover', detail: 'Approved adult creators and entertainment' },
-  { id: 'live', label: 'Live', detail: 'Verified-host online performances' },
-  { id: 'creators', label: 'Creators', detail: 'Creator profiles, memberships and galleries' },
-  { id: 'education', label: 'Sex education', detail: 'Clinical anatomy, reproductive health and wellness' },
-  { id: 'dating', label: 'Connections', detail: 'Consensual adult social discovery' },
-  { id: 'wellness', label: 'Wellness shop', detail: 'Safety-reviewed sexual wellness products' },
-  { id: 'safety', label: 'Safety centre', detail: 'Consent, privacy, reporting and support' },
-] as const
-
 export default function NightreamFeature({ userId, isAdmin, onClose }: NightreamFeatureProps) {
   const [gateStep, setGateStep] = useState<GateStep>('intro')
-  const [selectedSection, setSelectedSection] = useState<(typeof sections)[number]['id']>('discover')
 
   const chooseYes = () => {
     // Fail closed until a trusted, jurisdiction-approved age-assurance provider
