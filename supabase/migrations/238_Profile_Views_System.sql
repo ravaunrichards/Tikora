@@ -89,8 +89,8 @@ create policy profile_view_events_mutual_owner_read on public.profile_view_event
     and expires_at > now()
     and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
       from public.profile_view_settings s where s.user_id = viewer_id), true)
-    and coalesce((select s.history_enabled from public.profile_view_settings s
-      where s.user_id = (select auth.uid())), true)
+    and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
+      from public.profile_view_settings s where s.user_id = (select auth.uid())), true)
   );
 
 drop policy if exists profile_view_notifications_owner_read on public.profile_view_notifications;
@@ -222,8 +222,8 @@ as $$
   where e.profile_id = (select auth.uid()) and e.expires_at > now()
     and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
       from public.profile_view_settings s where s.user_id = e.viewer_id), true)
-    and coalesce((select s.history_enabled from public.profile_view_settings s
-      where s.user_id = e.profile_id), true)
+    and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
+      from public.profile_view_settings s where s.user_id = e.profile_id), true)
     and not public.is_tikora_user_blocked(e.viewer_id)
   order by e.viewed_at desc limit 200;
 $$;
