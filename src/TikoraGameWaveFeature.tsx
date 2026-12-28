@@ -64,6 +64,8 @@ export default function TikoraGameWaveFeature({
   const [profileSyncTimedOut, setProfileSyncTimedOut] = useState(false);
   const [nativeCaptureActive, setNativeCaptureActive] = useState(false);
   const [nativeCaptureBusy, setNativeCaptureBusy] = useState(false);
+  const nativeCaptureActiveRef = useRef(false);
+  const nativeCaptureBusyRef = useRef(false);
   const profileRevision = createTikoraProfileRevision([
     userId,
     displayName.trim().slice(0, 80),
@@ -105,10 +107,11 @@ export default function TikoraGameWaveFeature({
       if (typeof requestId !== 'string' || !UUID_PATTERN.test(requestId) ||
           typeof roomId !== 'string' || !UUID_PATTERN.test(roomId) ||
           (captureRequest.action !== 'start' && captureRequest.action !== 'stop')) return;
-      if (nativeCaptureBusy) {
+      if (nativeCaptureBusyRef.current) {
         respondToCaptureRequest(requestId, false, nativeCaptureActive, 'A native capture operation is already in progress.');
         return;
       }
+      nativeCaptureBusyRef.current = true;
       setNativeCaptureBusy(true);
       try {
         if (captureRequest.action === 'start') {
@@ -122,15 +125,18 @@ export default function TikoraGameWaveFeature({
             accessToken,
           }, () => {
             if (!active) return;
+            nativeCaptureActiveRef.current = false;
             setNativeCaptureActive(false);
             respondToCaptureRequest(requestId, true, false, 'Android stopped screen capture.');
           });
           if (!active) return;
+          nativeCaptureActiveRef.current = true;
           setNativeCaptureActive(true);
           respondToCaptureRequest(requestId, true, true);
         } else {
           await stopNativeGameWaveCapture();
           if (!active) return;
+          nativeCaptureActiveRef.current = false;
           setNativeCaptureActive(false);
           respondToCaptureRequest(requestId, true, false);
         }
@@ -139,10 +145,11 @@ export default function TikoraGameWaveFeature({
         respondToCaptureRequest(
           requestId,
           false,
-          nativeCaptureActive,
+          nativeCaptureActiveRef.current,
           error instanceof Error ? error.message : 'Native GameWave screen capture could not be started.',
         );
       } finally {
+        nativeCaptureBusyRef.current = false;
         if (active) setNativeCaptureBusy(false);
       }
     };
@@ -151,7 +158,7 @@ export default function TikoraGameWaveFeature({
       active = false;
       window.removeEventListener('message', onMessage);
     };
-  }, [userId, accessToken, supabaseUrl, publishableKey, profileRevision, nativeCaptureBusy, nativeCaptureActive]);
+  }, [userId, accessToken, supabaseUrl, publishableKey, profileRevision]);
 
   useEffect(() => () => {
     if (isNativeGameWaveCaptureAvailable()) void stopNativeGameWaveCapture();
