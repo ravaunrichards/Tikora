@@ -76,6 +76,26 @@ This is an inventory and control-room foundation; it is not a camera stream serv
 - Clear schema-not-deployed and media-service-not-connected states.
 - PTZ, talk/listen, full-screen feed and playback controls intentionally remain disabled until their authenticated media/control services and physical-device capabilities are verified. No sample feeds or fake success states are used.
 
+
+## Independent Vision gateway enrollment added in migration 237
+
+Migration `237_Tikora_Vision_Independent_Gateway_Enrollment.sql` adds a dedicated `tikora_vision_gateways` identity registry, short-lived one-time pairing sessions and a gateway nonce ledger. Camera and sensor gateway foreign keys are moved onto the Vision gateway registry, keeping CCTV devices separate from the existing Network host gateway.
+
+The Supabase Edge Function `tikora-vision-gateway` is the custom-auth boundary:
+- Browser enrollment verifies the TIKORA access token with Supabase Auth and requires active workspace owner/admin membership.
+- Pairing codes are random, single-use, five-minute codes. Only their SHA-256 hashes are persisted.
+- The gateway submits a 32-byte Ed25519 public key, receives a random challenge and signs the pairing id plus challenge.
+- The Edge Function verifies the Ed25519 signature before the server-only completion RPC marks the gateway active.
+- Signed heartbeat, inventory and event requests bind method, full request path, timestamp, UUID nonce and SHA-256 body digest.
+- The database consumes each nonce atomically and rejects a replay.
+- Owners/admins can revoke a gateway; the signing endpoint accepts only active gateways.
+
+The `vision-gateway/` Node 20+ agent is dependency-free. It can pair, persist a local Ed25519 identity, heartbeat and perform read-only WS-Discovery. The initial agent capability flags explicitly report streaming, PTZ, two-way audio and recording as unavailable. It sends camera metadata only, never credentials, RTSP URLs or video bytes.
+
+## Physical-site discovery check
+
+A read-only ONVIF WS-Discovery probe was run from the connected Windows gateway computer against the standard ONVIF multicast group. It returned zero camera responses. This does not prove that no cameras exist on the property: multicast may be filtered, cameras may be on a different VLAN, or devices may be proprietary/non-ONVIF. No router or firewall settings were changed. No physical stream or camera-control test has been completed.
+
 ## Production hardening requirements before live CCTV is enabled
 
 1. Implement a dedicated Vision gateway enrollment protocol using one-time pairing, device-held Ed25519 keys, signed requests, request nonces/replay protection, revocation and capability-scoped authorization.
