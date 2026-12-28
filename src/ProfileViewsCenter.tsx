@@ -44,7 +44,7 @@ export function ProfileViewTracker({ viewerId, profileId }: { viewerId?: string 
     const client = supabase as any
     const eventKey = typeof crypto !== 'undefined' && 'randomUUID' in crypto
       ? crypto.randomUUID()
-      : [Date.now(), Math.random().toString(36).slice(2)].join('-')
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16) })
     void client.rpc('record_tikora_profile_view', { p_profile_id: profileId, p_event_key: eventKey })
       .then(({ error }: { error: { message: string } | null }) => {
         if (active && error) console.warn('Profile view could not be recorded:', error.message)
@@ -114,6 +114,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
   }, [viewers, tab])
   const uniqueVisitors = useMemo(() => new Set(viewers.map((item) => item.visitor_id)).size, [viewers])
   const returningVisitors = useMemo(() => new Set(viewers.filter((item) => Number(item.repeat_visits) > 1).map((item) => item.visitor_id)).size, [viewers])
+  const unreadNotifications = useMemo(() => viewers.filter((item) => item.notification_id && !item.notification_read_at).length, [viewers])
 
   async function saveSettings(next: ViewSettings) {
     if (!db || !session) return
@@ -136,6 +137,13 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Your Profile Views settings could not be saved.')
     } finally { setSaving(false) }
+  }
+
+  async function markNotificationsRead() {
+    if (!db || !session || !unreadNotifications) return
+    const { error: resultError } = await db.from('profile_view_notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.user.id).is('read_at', null)
+    if (resultError) { setError(resultError.message); return }
+    await load()
   }
 
   async function saveAdminConfig(next: AdminConfig) {
@@ -182,7 +190,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
   </section>
 
   return <section className="panel-card pv-panel">
-    <div className="pv-heading"><div><span className="eyebrow">YOUR PROFILE ACTIVITY</span><h2>Profile Views</h2><p>See people who visited your profile. This feature tracks profile visits only.</p></div><span className="pv-live"><i /> Real-time</span></div>
+    <div className="pv-heading"><div><span className="eyebrow">YOUR PROFILE ACTIVITY</span><h2>Profile Views</h2><p>See people who visited your profile. This feature tracks profile visits only.</p></div><div className="pv-heading-actions"><span className="pv-live"><i /> Real-time · {unreadNotifications} new</span>{unreadNotifications > 0 && <button type="button" className="pv-mark-read" onClick={() => void markNotificationsRead()}>Mark alerts read</button>}</div></div>
     {!access?.system_enabled && <div className="pv-note">Profile Views is temporarily disabled by TIKORA.</div>}
     <div className="pv-stats">
       <article><span>Total visits</span><strong>{viewers.length.toLocaleString()}</strong></article>
