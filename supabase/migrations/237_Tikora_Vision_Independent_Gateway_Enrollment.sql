@@ -350,6 +350,16 @@ begin
      set status = 'revoked', revoked_at = coalesce(revoked_at, now()), updated_at = now()
    where id = p_gateway_id and workspace_id = p_workspace_id;
 
+  update public.tikora_vision_cameras
+     set state = 'offline', updated_at = now()
+   where gateway_id = p_gateway_id
+     and state = 'online';
+
+  update public.tikora_vision_sensors
+     set state = 'offline', updated_at = now()
+   where gateway_id = p_gateway_id
+     and state in ('online', 'triggered');
+
   insert into public.tikora_vision_events(
     workspace_id, gateway_id, event_type, severity, occurred_at, details
   ) values (
