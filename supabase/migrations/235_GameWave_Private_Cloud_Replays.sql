@@ -74,7 +74,7 @@ create policy gamewave_recordings_delete_host
 -- Each owner's object path starts with their immutable auth user UUID.
 -- The metadata row must exist in uploading/ready state before an object can
 -- be inserted, read or replaced. The bucket is never public.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+insert into storage.buckets as existing_bucket (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'gamewave-replays',
   'gamewave-replays',
@@ -85,7 +85,7 @@ values (
 on conflict (id) do update set
   name = excluded.name,
   public = false,
-  file_size_limit = least(coalesce(storage.buckets.file_size_limit, excluded.file_size_limit), excluded.file_size_limit),
+  file_size_limit = least(coalesce(existing_bucket.file_size_limit, excluded.file_size_limit), excluded.file_size_limit),
   allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists gamewave_replays_insert_owned_upload on storage.objects;
