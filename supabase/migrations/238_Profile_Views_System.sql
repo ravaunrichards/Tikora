@@ -232,11 +232,9 @@ create or replace function public.admin_get_tikora_profile_view_config()
 returns table(enabled boolean, premium_enabled boolean, free_retention_days integer,
   premium_retention_days integer, active_events bigint, expiring_events bigint)
 language plpgsql stable security definer set search_path = '' set row_security = off
-as $$
+as $
 begin
-  if not exists (select 1 from public.tikora_admins a where a.user_id = auth.uid()) then
-    raise exception 'Administrator access required' using errcode = '42501';
-  end if;
+  perform public.require_tikora_admin();
   return query select c.enabled, c.premium_enabled, c.free_retention_days, c.premium_retention_days,
     (select count(*) from public.profile_view_events e where e.expires_at > now()),
     (select count(*) from public.profile_view_events e where e.expires_at <= now())
@@ -249,11 +247,9 @@ create or replace function public.admin_update_tikora_profile_view_config(
   p_premium_retention_days integer
 ) returns boolean
 language plpgsql security definer set search_path = '' set row_security = off
-as $$
+as $
 begin
-  if not exists (select 1 from public.tikora_admins a where a.user_id = auth.uid()) then
-    raise exception 'Administrator access required' using errcode = '42501';
-  end if;
+  perform public.require_tikora_admin();
   if p_free_retention_days not between 1 and 7 or p_premium_retention_days not between 30 and 365 then
     raise exception 'Retention limits are outside the supported range' using errcode = '22023';
   end if;
