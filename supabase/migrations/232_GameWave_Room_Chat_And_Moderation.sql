@@ -285,7 +285,9 @@ begin
   end if;
 
   update public.gamewave_room_chat_messages
-  set moderated_at = now(), moderated_by = v_actor
+  set body = '[message removed by host]',
+      moderated_at = now(),
+      moderated_by = v_actor
   where id = p_message_id and room_id = p_room_id and moderated_at is null;
   get diagnostics v_deleted = row_count;
   if v_deleted = 0 then
