@@ -1,5 +1,26 @@
 # TIKORA GameWave — Phase-Gated Delivery Checklist
 
+> **Current release snapshot — 2026-12-28 05:59 UTC**
+>
+> This is the current release status. Older tracking-branch, PR #533 and baseline-SHA statements below are preserved as historical project evidence and are not the latest release state.
+>
+> | Area | Verified current state |
+> |---|---|
+> | TIKORA main | `c577f504025eedbc1fba3932aa48098555825ca9` — PR #658 merged (migration-release fallback fix) |
+> | TIKORA CI / Android + website | PASS — runs `52234843824` / `52234843966` |
+> | GameWave integrated source | `ravaunrichards/GameWave` main `e32e2e2c9b3365d3a67d1655ce3595a33bec82dd` |
+> | GameWave CI / integration contract | PASS — `52235374942` (30/30) and `52235374964` |
+> | GameWave static frontend | LIVE — `https://gamewave-web.onrender.com`, Render deploy `dep-dcovl07lk1mc738bdcd0` |
+> | TIKORA backend | LIVE — Render deploy `dep-dcovk8mc6qcc739l4ul0` |
+> | Production Supabase | One TIKORA project `wqakxkumflxptmhwktoz`; migrations 231–234 present; release log verified 234 migrations and 40 approved Edge Functions |
+> | GameWave functions | `gamewave-state` and `gamewave-broadcast` ACTIVE, version 13, JWT verification enabled |
+> | Database security checks | No critical Supabase findings. Explicit guest chat and gameplay-input defaults are false. Gift RPCs are authenticated-only, with fixed private search paths and RLS-backed ledgers. |
+>
+> **Recent completed implementation:** fail-closed guest permissions; Custom layout drag/resize geometry wired into the canvas compositor; GameWave room gifting via existing TIKORA wallet/catalogue; transactional/idempotent sends and event ledger; browser retry-key persistence for uncertain responses; paginated active gift catalogue; corrected migration-release version fallback.
+>
+> **Overall acceptance: PARTIAL, not fully production-ready.** Automated browser CI, Android/website packaging, backend migrations/functions and both Render deployment commits are verified. Remaining acceptance gates include physical Android MediaProjection and stop/revocation tests; cross-account/two-device host/guest LiveKit/capture/gift tests; iOS and external console/device compatibility; advanced independent audio routing/game-audio validation; guest controller ownership and access controls; verified recording/replay; physical-device accessibility/performance; and approved production gift animation assets. The original-gift repository's current 3D packages remain explicitly marked prototypes; the production gift-assets table has zero published assets, so emoji/CSS is the current fallback. Do not promote prototypes as production assets or claim untested platform capabilities.
+
+
 **Tracking branch:** `feat/gamewave-premium-live-gaming-foundation`  
 **PR:** [#533](https://github.com/ravaunrichards/Tikora/pull/533)  
 **Latest exact-head verified CI SHA:** `a1cc76cff4d4963c5cedf016c66212f22f955d92`. Tikora CI run `51705310679`, Android/website delivery `51705310649`, Audio Service Integration `51705310738`, and dependency freshness `51705310691` all completed successfully on this SHA. Tikora CI included the GameWave contract check, full automated diagnostics/platform regression scripts, disposable Supabase migration checks, TypeScript check, production bundle build, and responsive UI browser smoke. Android APK/release-variant and APK/AAB/source packaging also passed. Production Supabase bundle verification and stable-release publishing were skipped by workflow configuration; no production deployment was performed. Tikora CI included the GameWave contract check, full automated diagnostics/platform regression scripts, disposable Supabase migration checks, TypeScript check, production bundle build, and responsive UI browser smoke. Android APK/release-variant and APK/AAB/source packaging also passed. Supabase Preview was skipped because no preview migration was needed. Physical-device and real multi-account runtime tests remain outstanding.  
