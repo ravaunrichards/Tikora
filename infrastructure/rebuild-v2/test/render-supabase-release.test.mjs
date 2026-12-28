@@ -47,29 +47,34 @@ test('the Supabase CLI is pinned for the isolated backend release workspace', ()
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
 })
 
-test('the production release requires GameWave media and room-chat migrations before deployment', () => {
+test('the production release requires GameWave media, chat, and wallet-backed gift migrations before deployment', () => {
   assert.deepEqual(REQUIRED_GAMEWAVE_MIGRATIONS, [
     { version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' },
     { version: '20261228035000', file: '232_GameWave_Room_Chat_And_Moderation.sql' },
+    { version: '20261228050000', file: '233_GameWave_Room_Gifting_Ledger.sql' },
   ])
-  assert.equal(REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION, '20261228035000')
+  assert.equal(REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION, '20261228050000')
   const complete = REQUIRED_GAMEWAVE_MIGRATIONS.map((item) => ({ ...item }))
-  assert.deepEqual(validateRequiredGameWaveMigration(complete), complete[1])
+  assert.deepEqual(validateRequiredGameWaveMigration(complete), complete[2])
   assert.throws(
-    () => validateRequiredGameWaveMigration(complete.slice(0, 1)),
-    /missing required GameWave migration 20261228035000/,
+    () => validateRequiredGameWaveMigration(complete.slice(0, 2)),
+    /missing required GameWave migration 20261228050000/,
   )
   assert.throws(
-    () => validateRequiredGameWaveMigration([{ ...complete[0], file: 'wrong.sql' }, complete[1]]),
+    () => validateRequiredGameWaveMigration([{ ...complete[0], file: 'wrong.sql' }, complete[1], complete[2]]),
     /missing required GameWave migration 20261228024000/,
   )
   assert.throws(
-    () => validateRequiredGameWaveMigration([complete[0], { ...complete[1], file: 'wrong.sql' }]),
+    () => validateRequiredGameWaveMigration([complete[0], { ...complete[1], file: 'wrong.sql' }, complete[2]]),
     /missing required GameWave migration 20261228035000/,
+  )
+  assert.throws(
+    () => validateRequiredGameWaveMigration([complete[0], complete[1], { ...complete[2], file: 'wrong.sql' }]),
+    /missing required GameWave migration 20261228050000/,
   )
   assert.equal(GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV, 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION')
   assert.throws(
-    () => validateRequiredGameWaveMigration(complete, '20261228024000'),
+    () => validateRequiredGameWaveMigration(complete, '20261228035000'),
     /must equal the reviewed latest GameWave migration version/,
   )
 })
