@@ -11,6 +11,7 @@ The native screen:
 - Requests one-hour signed playback and thumbnail URLs from the existing private `tikora-media` Storage bucket.
 - Separates `short_video` posts into the Shorts tab, with search across video captions and creator names.
 - Opens a native player with controls; playback is user initiated and records starts/completions through TIKORA's existing aggregate-only `record_tikora_post_view` RPC.
+- Uses existing `post_likes`, `post_bookmarks`, `post_reposts`, and `comments` tables for authenticated engagement; actions inherit existing TIKORA RLS and moderation/account checks.
 - Resolves the canonical avatar path through signed URLs instead of assuming a public avatar URL.
 - Sends publishing to the existing TIKORA Creator Studio and Go LIVE to the existing LIVE flow.
 

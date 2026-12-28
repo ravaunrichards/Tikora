@@ -6,6 +6,7 @@ import './streambay-feature.css'
 type Client = SupabaseClient<Database>
 type Tab = 'discover' | 'videos' | 'shorts'
 type Creator = { id: string; username: string; display_name: string; avatar_url: string | null; avatar_path: string | null }
+type StreamComment = { id: string; body: string; created_at: string; authorName: string; username: string }
 type PostRow = {
   id: string
   author_id: string
@@ -48,6 +49,11 @@ export default function StreamBayFeature({ client, userId, displayName, username
   const [tab, setTab] = useState<Tab>('discover')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<StreamItem | null>(null)
+  const [comments, setComments] = useState<StreamComment[]>([])
+  const [commentsLoading, setCommentsLoading] = useState(false)
+  const [commentDraft, setCommentDraft] = useState('')
+  const [commentSaving, setCommentSaving] = useState(false)
+  const [commentsError, setCommentsError] = useState('')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -73,12 +79,19 @@ export default function StreamBayFeature({ client, userId, displayName, username
       if (!rows.length) { setItems([]); return }
       const authorIds = [...new Set(rows.map((row) => row.author_id))]
       const ids = rows.map((row) => row.id)
-      const [profileResult, mediaResult] = await Promise.all([
+      const [profileResult, mediaResult, likesResult, bookmarksResult, repostsResult] = await Promise.all([
         db.from('profiles').select('id,username,display_name,avatar_url,avatar_path').in('id', authorIds),
         db.from('post_media_items').select('post_id,storage_path,media_type,position').in('post_id', ids)
           .eq('media_type', 'image').order('position', { ascending: true }),
+        db.from('post_likes').select('post_id').eq('user_id', userId).in('post_id', ids),
+        db.from('post_bookmarks').select('post_id').eq('user_id', userId).in('post_id', ids),
+        db.from('post_reposts').select('post_id').eq('user_id', userId).in('post_id', ids),
       ])
-      if (profileResult.error) throw profileResult.error
+      const actionError = profileResult.error ?? likesResult.error ?? bookmarksResult.error ?? repostsResult.error
+      if (actionError) throw actionError
+      const likedIds = new Set((likesResult.data ?? []).map((row: { post_id: string }) => row.post_id))
+      const bookmarkedIds = new Set((bookmarksResult.data ?? []).map((row: { post_id: string }) => row.post_id))
+      const repostedIds = new Set((repostsResult.data ?? []).map((row: { post_id: string }) => row.post_id))
       const creators = new Map<string, Creator>()
       await Promise.all(((profileResult.data ?? []) as Creator[]).map(async (profile) => {
         let signedAvatar = safeHttpsUrl(profile.avatar_url)
@@ -141,6 +154,101 @@ export default function StreamBayFeature({ client, userId, displayName, username
       .catch(() => reportedCompletions.current.delete(item.id))
   }
 
+  useEffect(() => {
+    if (!selected || !client) {
+      setComments([])
+      setCommentsLoading(false)
+      setCommentsError('')
+      return
+    }
+    let cancelled = false
+    setComments([])
+    setCommentsLoading(true)
+    setCommentsError('')
+    setCommentDraft('')
+    const loadComments = async () => {
+      try {
+        const db = client as any
+        const result = await db.from('comments')
+          .select('id,post_id,author_id,body,created_at')
+          .eq('post_id', selected.id)
+          .order('created_at', { ascending: true })
+          .limit(30)
+        if (result.error) throw result.error
+        const rows = result.data ?? []
+        const authorIds = [...new Set(rows.map((row: { author_id: string }) => row.author_id))]
+        const profiles = authorIds.length
+          ? await db.from('profiles').select('id,display_name,username').in('id', authorIds)
+          : { data: [], error: null }
+        if (profiles.error) throw profiles.error
+        const creators = new Map<string, { display_name: string; username: string }>()
+        for (const profile of profiles.data ?? []) creators.set(profile.id, profile)
+        const mapped: StreamComment[] = rows.map((row: { id: string; author_id: string; body: string; created_at: string }) => {
+          const author = creators.get(row.author_id)
+          return { id: row.id, body: row.body, created_at: row.created_at, authorName: author?.display_name || 'TIKORA creator', username: author?.username || '' }
+        })
+        if (!cancelled) setComments(mapped)
+      } catch (cause) {
+        if (!cancelled) setCommentsError(cause instanceof Error ? cause.message : 'Comments could not be loaded.')
+      } finally {
+        if (!cancelled) setCommentsLoading(false)
+      }
+    }
+    void loadComments()
+    return () => { cancelled = true }
+  }, [client, selected?.id])
+
+  async function togglePostAction(action: 'like' | 'bookmark' | 'repost') {
+    if (!client || !userId || !selected) return
+    const table = action === 'like' ? 'post_likes' : action === 'bookmark' ? 'post_bookmarks' : 'post_reposts'
+    const field = action === 'like' ? 'viewerLiked' : action === 'bookmark' ? 'viewerBookmarked' : 'viewerReposted'
+    const active = Boolean(selected[field])
+    const db = client as any
+    const result = active
+      ? await db.from(table).delete().eq('post_id', selected.id).eq('user_id', userId)
+      : await db.from(table).insert({ post_id: selected.id, user_id: userId })
+    if (result.error) { notifyRef.current(result.error.message); return }
+    const next = { ...selected, [field]: !active }
+    setSelected(next)
+    setItems((current) => current.map((item) => item.id === selected.id ? next : item))
+  }
+
+  async function submitComment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!client || !userId || !selected || commentSaving) return
+    const body = commentDraft.trim()
+    if (!body || body.length > 2000) return
+    setCommentSaving(true)
+    try {
+      const db = client as any
+      const result = await db.from('comments')
+        .insert({ post_id: selected.id, author_id: userId, body })
+        .select('id,post_id,author_id,body,created_at')
+        .single()
+      if (result.error) throw result.error
+      setComments((current) => [...current, {
+        id: result.data.id, body: result.data.body, created_at: result.data.created_at,
+        authorName: displayName, username,
+      }])
+      setCommentDraft('')
+      notifyRef.current('Comment published.')
+    } catch (cause) {
+      notifyRef.current(cause instanceof Error ? cause.message : 'Comment could not be published.')
+    } finally {
+      setCommentSaving(false)
+    }
+  }
+
+  async function shareSelectedVideo() {
+    if (!selected) return
+    const url = window.location.origin + '/post/' + selected.id
+    try {
+      if (navigator.share) await navigator.share({ title: selected.body.trim() || 'StreamBay video', url })
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); notifyRef.current('Video link copied.') }
+      else notifyRef.current('Sharing is not available in this browser.')
+    } catch { /* The user may dismiss the native share sheet. */ }
+  }
+
   const visibleItems = useMemo(() => {
     const term = query.trim().toLowerCase()
     return items.filter((item) => {
@@ -198,7 +306,28 @@ export default function StreamBayFeature({ client, userId, displayName, username
         <section className="streambay-player-dialog" role="dialog" aria-modal="true" aria-label="StreamBay video player">
           <header><div><strong>{selected.body.trim() || 'Untitled video'}</strong><small>{selected.creator.display_name} · {timeLabel(selected.published_at || selected.created_at)}</small></div><button type="button" onClick={() => setSelected(null)} aria-label="Close video">×</button></header>
           <video key={selected.id} src={selected.mediaUrl} poster={selected.thumbnailUrl ?? undefined} controls playsInline preload="metadata" onEnded={(event) => reportPlaybackCompleted(selected, event.currentTarget)} />
-          <footer><span>Published by {selected.creator.display_name}</span><button type="button" onClick={() => { setSelected(null); onOpenStudio() }}>Create in Creator Studio</button></footer>
+          <section className="streambay-player-actions" aria-label="Video actions">
+            <button type="button" aria-pressed={selected.viewerLiked} className={selected.viewerLiked ? 'active' : ''} onClick={() => void togglePostAction('like')}>♥ {selected.viewerLiked ? 'Liked' : 'Like'}</button>
+            <button type="button" aria-pressed={selected.viewerBookmarked} className={selected.viewerBookmarked ? 'active' : ''} onClick={() => void togglePostAction('bookmark')}>▣ {selected.viewerBookmarked ? 'Saved' : 'Save'}</button>
+            <button type="button" aria-pressed={selected.viewerReposted} className={selected.viewerReposted ? 'active' : ''} onClick={() => void togglePostAction('repost')}>↗ {selected.viewerReposted ? 'Reposted' : 'Repost'}</button>
+            <button type="button" onClick={() => void shareSelectedVideo()}>Share</button>
+            <button type="button" className="streambay-studio-link" onClick={() => { setSelected(null); onOpenStudio() }}>Create in Creator Studio</button>
+          </section>
+          <section className="streambay-comments" aria-label="Video comments">
+            <h3>Comments</h3>
+            {commentsLoading ? <small>Loading comments…</small> : commentsError ? <small role="alert">{commentsError}</small> : comments.length ? comments.map((comment) => (
+              <article key={comment.id} className="streambay-comment">
+                <strong>{comment.authorName}{comment.username ? <small> @{comment.username}</small> : null}</strong>
+                <p>{comment.body}</p>
+                <time>{timeLabel(comment.created_at)}</time>
+              </article>
+            )) : <small>No comments yet. Start the conversation.</small>}
+            <form className="streambay-comment-form" onSubmit={submitComment}>
+              <input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={2000} placeholder="Add a comment…" aria-label="Add a comment" />
+              <button type="submit" disabled={!commentDraft.trim() || commentSaving}>{commentSaving ? 'Posting…' : 'Comment'}</button>
+            </form>
+          </section>
+          <footer className="streambay-player-credit"><span>Published by {selected.creator.display_name}</span></footer>
         </section>
       </div>}
       <footer className="streambay-footer"><span>Signed in as {displayName}{username ? ' · @' + username : ''}</span><span>StreamBay uses your existing TIKORA account and media library.</span></footer>
