@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './types/database.types'
 import './streambay-feature.css'
@@ -213,7 +213,7 @@ export default function StreamBayFeature({ client, userId, displayName, username
     setItems((current) => current.map((item) => item.id === selected.id ? next : item))
   }
 
-  async function submitComment(event: React.FormEvent<HTMLFormElement>) {
+  async function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!client || !userId || !selected || commentSaving) return
     const body = commentDraft.trim()
