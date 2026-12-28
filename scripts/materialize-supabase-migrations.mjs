@@ -15,6 +15,8 @@ export const REMOTE_APPLIED_MIGRATION_MARKERS = [
   // Production reports this version as applied, but its original SQL filename
   // is not present in the canonical migration manifest. Preserve history only.
   { version: '20261227104549', name: '206_wipay_wallet_card_checkout' },
+  // Production contains this newer migration, but the canonical SQL is not in this repository.
+  { version: '20261228104653', name: 'lead_broadcast_core' },
 ]
 
 function readOutputArgument(args) {
