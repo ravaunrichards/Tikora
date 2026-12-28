@@ -91,7 +91,8 @@ test('pairing session is owner/admin scoped and only the one-time code hash is p
         return mockResponse(200, { id: USER_ID })
       }
       if (address.pathname.endsWith('/tikora_network_workspace_members')) {
-        assert.equal(init.headers.authorization, 'Bearer ' + SERVICE_KEY)
+        assert.equal(init.headers.get('authorization'), 'Bearer ' + SERVICE_KEY)
+        assert.equal(init.headers.get('apikey'), SERVICE_KEY)
         assert.match(address.search, new RegExp('workspace_id=eq.' + WORKSPACE_ID))
         assert.match(address.search, new RegExp('user_id=eq.' + USER_ID))
         return mockResponse(200, [{ role: 'owner', status: 'active' }])
