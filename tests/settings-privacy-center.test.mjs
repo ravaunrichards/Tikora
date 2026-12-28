@@ -10,7 +10,7 @@ const required = [
   'New followers', 'Reposts', 'Streaks', 'Who can voice call you', 'Who can video call you',
   'Direct message previews', 'New bulletins', 'Invitations', 'New members',
   'Creator ranking notifications', 'Promote order updates', 'Ads Manager',
-  'Email notifications', 'SMS notifications', 'Clear cache', 'Clear downloads', 'Help Centre',
+  'Email notifications', 'SMS notifications', 'Clear cache', 'Clear downloads', 'Refresh your For You feed', 'Help Centre',
 ]
 for (const label of required) {
   assert.ok(component.includes(label), 'Missing settings surface: ' + label)
