@@ -25,6 +25,7 @@ type Viewer = {
   notification_read_at: string | null
 }
 type AnalyticsDay = { view_date: string; views: number; unique_visitors: number; returning_visitors: number }
+type ViewSummary = { total_views: number; unique_visitors: number; returning_visitors: number; unread_notifications: number }
 type AdminConfig = {
   enabled: boolean
   premium_enabled: boolean
@@ -63,6 +64,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
   const [settings, setSettings] = useState<ViewSettings>(defaults)
   const [viewers, setViewers] = useState<Viewer[]>([])
   const [analyticsRows, setAnalyticsRows] = useState<AnalyticsDay[]>([])
+  const [summary, setSummary] = useState<ViewSummary | null>(null)
   const [access, setAccess] = useState<{ system_enabled: boolean; premium_enabled: boolean; is_premium: boolean; free_retention_days: number; premium_retention_days: number } | null>(null)
   const [adminConfig, setAdminConfig] = useState<AdminConfig | null>(null)
   const [tab, setTab] = useState<'all' | 'recent' | 'returning' | 'analytics' | 'settings'>('all')
@@ -82,18 +84,21 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
         const row = Array.isArray(data) ? data[0] : data
         if (row) setAdminConfig(row as AdminConfig)
       } else {
-        const [accessResult, settingsResult, viewersResult] = await Promise.all([
+        const [accessResult, settingsResult, viewersResult, summaryResult] = await Promise.all([
           db.rpc('get_tikora_profile_view_access'),
           db.from('profile_view_settings').select('*').eq('user_id', session.user.id).maybeSingle(),
           db.rpc('get_tikora_profile_viewers'),
+          db.rpc('get_tikora_profile_view_summary'),
         ])
         if (accessResult.error) throw accessResult.error
         if (settingsResult.error) throw settingsResult.error
         if (viewersResult.error) throw viewersResult.error
+        if (summaryResult.error) throw summaryResult.error
         const accessRow = Array.isArray(accessResult.data) ? accessResult.data[0] : accessResult.data
         setAccess(accessRow ?? null)
         setSettings({ ...defaults, ...(settingsResult.data ?? {}) })
         setViewers((viewersResult.data ?? []) as Viewer[])
+        setSummary((Array.isArray(summaryResult.data) ? summaryResult.data[0] : summaryResult.data) ?? null)
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Profile Views could not be loaded.')
@@ -114,9 +119,9 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
     if (tab === 'returning') return viewers.filter((item) => Number(item.repeat_visits) > 1)
     return viewers
   }, [viewers, tab])
-  const uniqueVisitors = useMemo(() => new Set(viewers.map((item) => item.visitor_id)).size, [viewers])
-  const returningVisitors = useMemo(() => new Set(viewers.filter((item) => Number(item.repeat_visits) > 1).map((item) => item.visitor_id)).size, [viewers])
-  const unreadNotifications = useMemo(() => viewers.filter((item) => item.notification_id && !item.notification_read_at).length, [viewers])
+  const uniqueVisitors = Number(summary?.unique_visitors ?? new Set(viewers.map((item) => item.visitor_id)).size)
+  const returningVisitors = Number(summary?.returning_visitors ?? new Set(viewers.filter((item) => Number(item.repeat_visits) > 1).map((item) => item.visitor_id)).size)
+  const unreadNotifications = Number(summary?.unread_notifications ?? viewers.filter((item) => item.notification_id && !item.notification_read_at).length)
   const weeklyViews = useMemo(() => analyticsRows.slice(-7).reduce((sum, item) => sum + Number(item.views), 0), [analyticsRows])
   const monthlyViews = useMemo(() => analyticsRows.reduce((sum, item) => sum + Number(item.views), 0), [analyticsRows])
   const peakDailyViews = useMemo(() => Math.max(0, ...analyticsRows.map(item => Number(item.views))), [analyticsRows])
@@ -209,7 +214,7 @@ export default function ProfileViewsCenter({ session, mode = 'user', onNotify }:
     <div className="pv-heading"><div><span className="eyebrow">YOUR PROFILE ACTIVITY</span><h2>Profile Views</h2><p>See people who visited your profile. This feature tracks profile visits only.</p></div><div className="pv-heading-actions"><span className="pv-live"><i /> Real-time · {unreadNotifications} new</span>{unreadNotifications > 0 && <button type="button" className="pv-mark-read" onClick={() => void markNotificationsRead()}>Mark alerts read</button>}</div></div>
     {!access?.system_enabled && <div className="pv-note">Profile Views is temporarily disabled by TIKORA.</div>}
     <div className="pv-stats">
-      <article><span>Total visits</span><strong>{viewers.length.toLocaleString()}</strong></article>
+      <article><span>Total visits</span><strong>{Number(summary?.total_views ?? viewers.length).toLocaleString()}</strong></article>
       <article><span>Unique visitors</span><strong>{uniqueVisitors.toLocaleString()}</strong></article>
       <article><span>Returning visitors</span><strong>{returningVisitors.toLocaleString()}</strong></article>
     </div>
