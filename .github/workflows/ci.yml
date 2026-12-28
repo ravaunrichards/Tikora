@@ -287,6 +287,9 @@ jobs:
       - name: Validate TIKORA Vision camera inventory, security, navigation and UI foundation
         run: npm run check:vision-foundation
 
+      - name: Validate the TIKORA Vision local gateway agent
+        run: npm run check:vision-agent
+
       - name: Validate MeetWave meeting architecture and security contracts
         run: npm run check:meetwave
 
