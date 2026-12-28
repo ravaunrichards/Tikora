@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_Descriptive_Title.sql",
   "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target.",
+  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target. GameWave global migration 235 (20261228070000) adds host-owned private cloud replay metadata and a private gamewave-replays Storage bucket; GameWave source module 023 is only a provenance mirror and must be applied through this TIKORA manifest.",
   "entries": [
     {
       "sequence": 1,
