@@ -225,7 +225,7 @@ export default function SettingsPrivacyCenter({
   onOpenHelp: () => void
   onOpenScreenTime: () => void
 }) {
-  const [preferences, setPreferences] = useState(defaultPreferences)
+  const [preferences, setPreferences] = useState<Record<string, PreferenceValue>>(defaultPreferences)
   const preferencesRef = useRef<Record<string, PreferenceValue>>(defaultPreferences)
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
   const [loading, setLoading] = useState(Boolean(session))
@@ -317,7 +317,6 @@ export default function SettingsPrivacyCenter({
     preferencesRef.current = next
     setPreferences(next)
     persist(next)
-    onNotify('Your content preference lists were saved.')
   }
 
   async function clearTikoraCache() {
