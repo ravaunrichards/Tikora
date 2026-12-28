@@ -10,7 +10,7 @@ const featureBridge = await readFile('src/TikoraGameWaveFeature.tsx', 'utf8')
 test('GameWave Android screen token is bound to an active authenticated room member', () => {
   assert.match(tokenFunction, /gameWaveRoomId\?: string/)
   assert.match(tokenFunction, /mediaSource !== 'android_screen'/)
-  assert.match(tokenFunction, /roomName !== expectedRoomName/)
+  assert.match(tokenFunction, /body\.roomName\?\.trim\(\) !== expectedRoomName/)
   assert.match(tokenFunction, /from\('gamewave_rooms'\)/)
   assert.match(tokenFunction, /from\('gamewave_room_members'\)/)
   assert.match(tokenFunction, /membership\.state !== 'connected'/)
