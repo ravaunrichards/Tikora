@@ -107,10 +107,10 @@ begin
   end if;
 
   select coalesce(
-    nullif(btrim(u.raw_user_meta_data ->> 'display_name'), ''),
-    nullif(btrim(u.raw_user_meta_data ->> 'full_name'), ''),
-    nullif(btrim(u.raw_user_meta_data ->> 'name'), ''),
-    nullif(btrim(u.raw_user_meta_data ->> 'username'), ''),
+    nullif(left(btrim(regexp_replace(coalesce(u.raw_user_meta_data ->> 'display_name', ''), '[[:cntrl:]]', '', 'g')), 80), ''),
+    nullif(left(btrim(regexp_replace(coalesce(u.raw_user_meta_data ->> 'full_name', ''), '[[:cntrl:]]', '', 'g')), 80), ''),
+    nullif(left(btrim(regexp_replace(coalesce(u.raw_user_meta_data ->> 'name', ''), '[[:cntrl:]]', '', 'g')), 80), ''),
+    nullif(left(btrim(regexp_replace(coalesce(u.raw_user_meta_data ->> 'username', ''), '[[:cntrl:]]', '', 'g')), 80), ''),
     'Player'
   )
     into v_display_name
