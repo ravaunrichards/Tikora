@@ -89,6 +89,8 @@ create policy profile_view_events_mutual_owner_read on public.profile_view_event
     and expires_at > now()
     and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
       from public.profile_view_settings s where s.user_id = viewer_id), true)
+    and coalesce((select s.history_enabled from public.profile_view_settings s
+      where s.user_id = (select auth.uid())), true)
   );
 
 drop policy if exists profile_view_notifications_owner_read on public.profile_view_notifications;
@@ -120,20 +122,20 @@ create or replace function public.save_tikora_profile_view_settings(
 ) returns boolean
 language plpgsql security definer set search_path = '' set row_security = off
 as $$
-declare v_uid uuid := auth.uid(); v_premium boolean; v_max integer;
+declare v_uid uuid := auth.uid(); v_premium boolean; v_free_max integer; v_premium_max integer;
 begin
   if v_uid is null then raise exception 'Sign in to manage Profile Views settings' using errcode = '42501'; end if;
   select coalesce(c.premium_enabled and e.user_id is not null
     and (e.valid_until is null or e.valid_until > now()), false),
     coalesce(c.free_retention_days, 7), coalesce(c.premium_retention_days, 90)
-  into v_premium, v_max, v_max
+  into v_premium, v_free_max, v_premium_max
   from public.profile_view_system_settings c
   left join public.profile_view_premium_access e on e.user_id = v_uid
   where c.id = 1;
   if not found then raise exception 'Profile Views is not configured'; end if;
   if p_retention_days not in (1,7,30,90) then raise exception 'Choose a supported retention period'; end if;
-  if not v_premium and p_retention_days > 7 then
-    raise exception 'Extended retention requires an active TIKORA Premium entitlement';
+  if p_retention_days > case when v_premium then v_premium_max else v_free_max end then
+    raise exception 'This retention period requires a higher TIKORA Profile Views entitlement';
   end if;
   insert into public.profile_view_settings(user_id, enabled, appear_in_viewer_lists,
     notifications_enabled, show_repeat_visits, show_visit_time, history_enabled,
@@ -220,6 +222,8 @@ as $$
   where e.profile_id = (select auth.uid()) and e.expires_at > now()
     and coalesce((select s.enabled and s.appear_in_viewer_lists and s.history_enabled
       from public.profile_view_settings s where s.user_id = e.viewer_id), true)
+    and coalesce((select s.history_enabled from public.profile_view_settings s
+      where s.user_id = e.profile_id), true)
     and not public.is_tikora_user_blocked(e.viewer_id)
   order by e.viewed_at desc limit 200;
 $$;
