@@ -57,6 +57,7 @@ import LiveGiftEffect from './LiveGiftEffect'
 import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import AccountSwitcherPanel from './AccountSwitcher'
+import SettingsPrivacyCenter from './SettingsPrivacyCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
 import MessagesComposer from './MessagesComposer'
@@ -7546,6 +7547,14 @@ function App() {
           </div>
           <p className="studio-note">{!accountPreferencesReady ? (session ? 'Loading your saved account preferences…' : 'Sign in to save preferences to your account.') : accountPreferencesSaving ? 'Saving your account preferences…' : 'Your preferences are saved to your Tikora account and sync across devices. These stored preferences do not override Tikora’s existing visibility, safety or message-delivery rules.'} LIVE gifting controls below are separately saved and enforced by the gift transaction service.</p>
         </section>
+        <SettingsPrivacyCenter
+          session={session}
+          onNotify={notify}
+          onOpenStudio={() => setScreen('studio')}
+          onOpenActivity={() => setScreen('activity-center')}
+          onOpenHelp={() => setScreen('faq')}
+          onOpenScreenTime={() => setScreen('screen-time')}
+        />
         <AudioLibrary session={session} />
         <AudioAssetAdmin session={session} />
         <section className="panel-card">
