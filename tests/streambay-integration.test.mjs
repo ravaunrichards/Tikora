@@ -25,6 +25,15 @@ test('StreamBay reads published public video posts and uses signed private media
   assert.match(feature, /from\('profiles'\)/)
   assert.match(feature, /from\('post_media_items'\)/)
   assert.doesNotMatch(feature, /SERVICE_ROLE|service_role/i)
+  assert.match(feature, /from\('post_likes'\)/)
+  assert.match(feature, /from\('post_bookmarks'\)/)
+  assert.match(feature, /from\('post_reposts'\)/)
+  assert.match(feature, /from\('comments'\)/)
+  assert.match(feature, /Video actions/)
+  assert.match(feature, /togglePostAction/)
+  assert.match(feature, /submitComment/)
+  assert.match(feature, /type FormEvent/)
+
 })
 test('StreamBay hands publishing and LIVE actions to existing TIKORA systems', () => {
   assert.match(app, /onOpenStudio=\{\(\) => setScreen\('studio'\)\}/)

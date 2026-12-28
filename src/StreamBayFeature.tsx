@@ -21,6 +21,9 @@ type PostRow = {
 type StreamItem = PostRow & {
   mediaUrl: string
   thumbnailUrl: string | null
+  viewerLiked: boolean
+  viewerBookmarked: boolean
+  viewerReposted: boolean
   creator: Creator
 }
 type Props = {
