@@ -263,7 +263,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
-  { id: 'media-player', icon: 'music', label: 'Media Player' },
+  { id: 'media-player', icon: 'audio', label: 'Media Player' },
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
   { id: 'vision', icon: 'camera', label: 'TIKORA Vision' },
   { id: 'themes', icon: 'palette', label: 'Tikora Themes' },
@@ -276,7 +276,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 ]
 
 const additionalMenuDestinations: NavigationAccordionItem[] = [
-  { id: 'media-player', icon: 'music', label: 'Media Player', description: 'Play and organize music and videos from your device or supported online sources.' },
+  { id: 'media-player', icon: 'audio', label: 'Media Player', description: 'Play and organize music and videos from your device or supported online sources.' },
   { id: 'status', icon: 'notifications', label: 'Status', description: 'Share photos and videos, and view your community updates.' },
   { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
