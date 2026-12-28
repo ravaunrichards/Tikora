@@ -10,6 +10,10 @@ import { loadVerifiedMigrationSet } from '../../../scripts/migration-manifest.mj
 export const PRODUCTION_BACKEND_SERVICE_ID = 'srv-dckcf13l550s73958iu0'
 export const SUPABASE_CLI_VERSION = '3.6.0'
 export const PRODUCTION_SUPABASE_PROJECT_REF = 'wqakxkumflxptmhwktoz'
+export const REQUIRED_GAMEWAVE_MIGRATION = Object.freeze({
+  version: '20261228024000',
+  file: '231_GameWave_Room_Media_Permissions.sql',
+})
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const serviceRoot = resolve(scriptDirectory, '..')
@@ -23,6 +27,18 @@ export function isProductionBackendRenderBuild(env = process.env) {
     env.RENDER_SERVICE_TYPE === 'web' &&
     env.RENDER_GIT_BRANCH === 'main' &&
     env.IS_PULL_REQUEST !== 'true'
+}
+
+export function validateRequiredGameWaveMigration(entries) {
+  if (!Array.isArray(entries)) throw new TypeError('The verified migration entries must be an array.')
+  const entry = entries.find((item) => item?.version === REQUIRED_GAMEWAVE_MIGRATION.version)
+  if (!entry || entry.file !== REQUIRED_GAMEWAVE_MIGRATION.file) {
+    throw new Error(
+      'The canonical TIKORA migration manifest is missing GameWave room media permissions migration ' +
+      REQUIRED_GAMEWAVE_MIGRATION.version + ' (' + REQUIRED_GAMEWAVE_MIGRATION.file + '). No production deployment was attempted.',
+    )
+  }
+  return entry
 }
 
 export function validateFunctionManifest(names, root = functionRoot) {
@@ -94,6 +110,12 @@ async function main() {
   }
 
   const { entries } = await loadVerifiedMigrationSet()
+  const requiredGameWaveMigration = validateRequiredGameWaveMigration(entries)
+  console.log(JSON.stringify({
+    event: 'tikora_gamewave_migration_preflight_passed',
+    version: requiredGameWaveMigration.version,
+    file: requiredGameWaveMigration.file,
+  }))
   const manifestPath = join(functionRoot, 'deploy-manifest.json')
   const functionNames = validateFunctionManifest(JSON.parse(await readFile(manifestPath, 'utf8')))
 
