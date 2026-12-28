@@ -15,8 +15,8 @@ function json(status, value, origin, allowedOrigin) {
     "referrer-policy": "no-referrer",
   });
   if (origin && allowedOrigin) {
-    headers.set("access-control-allow-origin", origin);
-    headers.set("vary", "Origin");
+    headers.set("access-control-allow-origin", allowedOrigin === "*" ? "*" : origin);
+    if (allowedOrigin !== "*") headers.set("vary", "Origin");
     headers.set("access-control-allow-headers", "authorization, apikey, content-type, x-tikora-vision-gateway-id, x-tikora-vision-timestamp, x-tikora-vision-nonce, x-tikora-vision-signature");
     headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
     headers.set("access-control-max-age", "600");
@@ -64,7 +64,7 @@ function allowedOrigins(env) {
   const fallback = [env.get("TIKORA_PUBLIC_APP_URL"), env.get("TIKORA_FRONTEND_URL"), env.get("SITE_URL")]
     .filter((x) => typeof x === "string" && x.trim())
     .map((x) => String(x).trim());
-  return new Set([...configured, ...fallback].map((value) => {
+  return new Set([...(configured.length || fallback.length ? [...configured, ...fallback] : ["*"])].map((value) => {
     try { return new URL(value).origin; } catch { return ""; }
   }).filter(Boolean));
 }
@@ -80,7 +80,7 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     if (!origin) return { ok: true, origin: null, allowedOrigin: false };
     let normalized;
     try { normalized = new URL(origin).origin; } catch { return { ok: false, origin, allowedOrigin: false }; }
-    return { ok: origins.has(normalized), origin: normalized, allowedOrigin: origins.has(normalized) };
+    return { ok: origins.has("*") || origins.has(normalized), origin: normalized, allowedOrigin: origins.has("*") ? "*" : origins.has(normalized) };
   }
 
   async function serviceRequest(path, method = "GET", body, prefer) {
@@ -206,7 +206,7 @@ export function createVisionGatewayHandler({ env, fetchImpl = fetch, now = () =>
     }
     const challenge = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     const claimed = firstRow(await rpc("tikora_vision_claim_gateway_pairing", {
-      p_code_hash: await sha256Hex(codeBytes),
+      p_code_hash: await sha256Hex(body.code),
       p_public_key: body.public_key,
       p_public_key_fingerprint: await sha256Hex(publicKeyBytes),
       p_challenge_hash: await sha256Hex(challenge),
