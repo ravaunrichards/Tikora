@@ -3147,10 +3147,13 @@ function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reposts' }, () => { void loadPersistentFeed() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_bookmarks' }, () => { void loadPersistentFeed() })
       .subscribe()
+    const refreshFeed = () => { if (!cancelled) void loadPersistentFeed() }
+    window.addEventListener('tikora:refresh-feed', refreshFeed)
     const refreshTimer = window.setInterval(() => { void loadPersistentFeed() }, 45_000)
     return () => {
       cancelled = true
       window.clearInterval(refreshTimer)
+      window.removeEventListener('tikora:refresh-feed', refreshFeed)
       void apiClient.removeChannel(channel)
     }
   }, [session?.user.id])
@@ -7554,6 +7557,7 @@ function App() {
           onOpenActivity={() => setScreen('activity-center')}
           onOpenHelp={() => setScreen('faq')}
           onOpenScreenTime={() => setScreen('screen-time')}
+          onRefreshFeed={() => { setScreen('for-you'); window.dispatchEvent(new Event('tikora:refresh-feed')) }}
         />
         <AudioLibrary session={session} />
         <AudioAssetAdmin session={session} />
