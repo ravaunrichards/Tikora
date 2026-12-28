@@ -64,3 +64,11 @@ Never place service-role keys, Supabase access tokens, LiveKit secrets, or any o
 ### GameWave permission release gate
 
 The production backend checks `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` (when configured) against the reviewed migration version `20261228024000` before the Supabase CLI is installed or any database/function deployment begins. This is a non-secret release guard, not a credential. It must never be set to an unreviewed migration number.
+### GameWave media and room chat release requirements
+
+The production backend preflight requires both canonical TIKORA migrations before deployment:
+- `20261228024000 / 231_GameWave_Room_Media_Permissions.sql`
+- `20261228035000 / 232_GameWave_Room_Chat_And_Moderation.sql`
+
+Set the non-secret `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` to the latest required version (`20261228035000`) only after both migrations have passed the complete CI migration reset and security tests. The release script fails closed if either manifest entry is missing or mismatched.
+

@@ -6,7 +6,8 @@ import {
   PRODUCTION_BACKEND_SERVICE_ID,
   SUPABASE_CLI_VERSION,
   validateFunctionManifest,
-  REQUIRED_GAMEWAVE_MIGRATION,
+  REQUIRED_GAMEWAVE_MIGRATIONS,
+  REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION,
   GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV,
   validateRequiredGameWaveMigration,
 } from '../scripts/render-supabase-release.mjs'
@@ -46,29 +47,29 @@ test('the Supabase CLI is pinned for the isolated backend release workspace', ()
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
 })
 
-test('the production release requires the canonical GameWave permission migration before deployment', () => {
-  assert.deepEqual(REQUIRED_GAMEWAVE_MIGRATION, {
-    version: '20261228024000',
-    file: '231_GameWave_Room_Media_Permissions.sql',
-  })
-  assert.deepEqual(
-    validateRequiredGameWaveMigration([{ version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' }]),
+test('the production release requires GameWave media and room-chat migrations before deployment', () => {
+  assert.deepEqual(REQUIRED_GAMEWAVE_MIGRATIONS, [
     { version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' },
+    { version: '20261228035000', file: '232_GameWave_Room_Chat_And_Moderation.sql' },
+  ])
+  assert.equal(REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION, '20261228035000')
+  const complete = REQUIRED_GAMEWAVE_MIGRATIONS.map((item) => ({ ...item }))
+  assert.deepEqual(validateRequiredGameWaveMigration(complete), complete[1])
+  assert.throws(
+    () => validateRequiredGameWaveMigration(complete.slice(0, 1)),
+    /missing required GameWave migration 20261228035000/,
   )
   assert.throws(
-    () => validateRequiredGameWaveMigration([{ version: '20261228024000', file: 'wrong.sql' }]),
-    /missing GameWave room media permissions migration/,
+    () => validateRequiredGameWaveMigration([{ ...complete[0], file: 'wrong.sql' }, complete[1]]),
+    /missing required GameWave migration 20261228024000/,
   )
   assert.throws(
-    () => validateRequiredGameWaveMigration([{ version: '20261227230018', file: '230_Advanced_Settings_Privacy_Preferences.sql' }]),
-    /missing GameWave room media permissions migration/,
+    () => validateRequiredGameWaveMigration([complete[0], { ...complete[1], file: 'wrong.sql' }]),
+    /missing required GameWave migration 20261228035000/,
   )
   assert.equal(GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV, 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION')
   assert.throws(
-    () => validateRequiredGameWaveMigration(
-      [{ version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' }],
-      '20261228035000',
-    ),
-    /must equal the reviewed GameWave migration version/,
+    () => validateRequiredGameWaveMigration(complete, '20261228024000'),
+    /must equal the reviewed latest GameWave migration version/,
   )
 })
