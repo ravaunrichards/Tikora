@@ -102,7 +102,7 @@ const immersiveScreens: ReadonlySet<Screen> = new Set([
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'themes', 'money-movement', 'wallet'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'money-movement', 'wallet'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -6478,6 +6478,11 @@ function App() {
         <h1>Sign in once to continue</h1>
         <p>Use your existing TIKORA account to open {featureName}. This feature uses the same account and session, with no separate sign-in or duplicate account.</p>
         <button type="button" className="button button-primary" onClick={() => openAuth('Sign in')}>Sign in to TIKORA</button>
+        <nav className="screen-fallback-navigation" aria-label="Feature access navigation">
+          <button type="button" className="button button-outline" onClick={navigateBack}>← Back to previous page</button>
+          <button type="button" className="button button-soft" onClick={() => setScreen('home')}>Home</button>
+          <button type="button" className="button button-soft" onClick={() => setScreen('more')}>All Features</button>
+        </nav>
       </section>
     )
   }
