@@ -93,9 +93,9 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'wallet' | 'status'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'quick-access' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'wallet' | 'status'
 const registeredScreens: readonly Screen[] = [
-  'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
+  'admin', 'profile-layout-studio', 'home', 'for-you', 'quick-access', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
   'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream',
@@ -258,6 +258,7 @@ type LiveRoom = {
 const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'home', icon: 'home', label: 'Home' },
   { id: 'for-you', icon: 'sparkles', label: 'For You' },
+  { id: 'quick-access', icon: 'more', label: 'Quick Access' },
 
   { id: 'discover', icon: 'friends', label: 'Friends' },
   { id: 'league', icon: 'rankings', label: 'Rankings' },
@@ -309,7 +310,7 @@ const additionalMenuDestinations: NavigationAccordionItem[] = [
 
 const allMenuDestinations: NavigationAccordionItem[] = [
   ...navigation
-    .filter((item) => item.id !== 'more')
+    .filter((item) => item.id !== 'more' && item.id !== 'quick-access')
     .map((item) => ({ ...item, description: 'Open ' + item.label + '.' })),
   ...additionalMenuDestinations,
 ]
@@ -7546,10 +7547,55 @@ function App() {
     )
   }
 
+  function renderQuickAccess() {
+    const selectDestination = (id: string) => {
+      if (id === 'profile') openOwnProfile()
+      else if (id === 'recharge') openRechargePage()
+      else setScreen(id as Screen)
+    }
+
+    return (
+      <div className="page-stack">
+        <PageHeading eyebrow="TIKORA SHORTCUTS" title="Quick Access" subtitle="Jump straight to your favorite TIKORA destinations and explore every feature from one place." />
+        <section className="panel-card feature-directory-panel">
+          <div className="section-heading-row compact">
+            <div><div className="eyebrow">YOUR MAIN DESTINATIONS</div><h2>Start here</h2></div>
+          </div>
+          <div className="quick-access-shortcuts">
+            {navigation.filter((item) => item.id === 'home' || item.id === 'for-you' || item.id === 'quick-access').map((item) => (
+              <button key={item.id} type="button" className="button button-secondary" onClick={() => setScreen(item.id)}>
+                <TikoraIcon3D name={item.icon} size={22} /> {item.label}
+              </button>
+            ))}
+            <button type="button" className="button button-secondary" onClick={() => setScreen('more')}>
+              <TikoraIcon3D name="more" size={22} /> All Features
+            </button>
+          </div>
+          <div className="section-heading-row compact">
+            <div><div className="eyebrow">FEATURE DIRECTORY</div><h2>Explore TIKORA</h2></div>
+            <span className="period-chip">{menuCategories.filter((category) => category.id !== 'quick-access').length} categories</span>
+          </div>
+          <p className="studio-muted">Choose a category to reveal its destinations. Existing features keep their current screens and access rules.</p>
+          <div className="feature-directory-groups">
+            {menuCategories.filter((category) => category.id !== 'quick-access').map((category) => (
+              <NavigationAccordion
+                key={category.id}
+                category={category}
+                activeScreen={screen}
+                variant="directory"
+                onSelect={selectDestination}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
   function renderMore() {
     const featureItems: NavigationAccordionItem[] = [
       ...(isAdmin ? [{ id: 'admin' as Screen, icon: 'admin', label: 'Admin Centre', description: 'Open platform administration and controls.' }] : []),
-      ...navigation.filter((item) => item.id !== 'more').map((item) => ({ ...item, description: 'Open ' + item.label + '.' })),
+      ...navigation.filter((item) => item.id !== 'more' && item.id !== 'quick-access').map((item) => ({ ...item, description: 'Open ' + item.label + '.' })),
       ...additionalMenuDestinations,
     ]
     const featureGroups: NavigationAccordionCategory[] = menuCategoryDefinitions.map((category) => ({
@@ -8419,7 +8465,7 @@ function App() {
   
   const isImmersiveScreen = immersiveScreens.has(screen)
   const routeTitle = screen.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
-  const mobileMoreActive = !(['home', 'for-you', 'discover', 'inbox'] as Screen[]).includes(screen)
+  const mobileMoreActive = !(['home', 'for-you', 'quick-access', 'discover', 'inbox'] as Screen[]).includes(screen)
 
   return (
     <div className={`app-frame${isImmersiveScreen ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'vision' ? ' tikora-feature-fullscreen-vision' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : screen === 'wallet' ? ' tikora-feature-fullscreen-wallet' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
@@ -8588,6 +8634,7 @@ function App() {
           {screen === 'home' && renderHome()}
           {screen === 'status' && <Stories client={supabase} userId={session?.user.id ?? null} onNotice={notify} featurePage onBack={() => setScreen('home')} />}
           {screen === 'for-you' && renderForYou()}
+          {screen === 'quick-access' && renderQuickAccess()}
           {screen === 'discover' && renderDiscover()}
           {screen === 'live' && renderLiveDirectory()}
           {screen === 'gifts' && <GiftGallery gifts={giftCatalog} favorites={favoriteGifts} loading={giftCatalogLoading} error={giftCatalogError} hasActiveLive={Boolean(activeRoom)} onToggleFavorite={toggleFavoriteGift} onSendGift={(gift, quantity) => sendGift(gift, quantity)} onOpenLive={() => setScreen('live')} />}
