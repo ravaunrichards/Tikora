@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_Descriptive_Title.sql",
   "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target.",
+  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target. GameWave global migration 235 (20261228070000) adds host-owned private cloud replay metadata and a private gamewave-replays Storage bucket; GameWave source module 023 is only a provenance mirror and must be applied through this TIKORA manifest.",
   "entries": [
     {
       "sequence": 1,
@@ -1437,6 +1437,12 @@
       "file": "234_GameWave_Room_Gifting_Ledger.sql",
       "gitBlobSha1": "dcf67f1de15944e724eb4ec74f002328fff2e3a8",
       "releaseNote": "Realtime GameWave room gifts using the existing TIKORA catalogue and wallet"
+    },
+    {
+      "sequence": 235,
+      "version": "20261228070000",
+      "file": "235_GameWave_Private_Cloud_Replays.sql",
+      "gitBlobSha1": "0830ac1593c9e598e7519e75255d4047ae256e7a"
     }
   ]
 }

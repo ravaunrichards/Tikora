@@ -1,4 +1,12 @@
-# TIKORA GameWave — Phase-Gated Delivery Checklist
+
+
+## Private GameWave cloud replay migration 235 — coordinated implementation
+
+- Canonical source: `supabase/migrations/235_GameWave_Private_Cloud_Replays.sql`, version `20261228070000`.
+- The migration adds host-owned replay metadata and a private `gamewave-replays` Storage bucket (50 MB, WebM/MP4 only). Object paths are locked to the host UUID and replay UUID; only the host may insert/update pending uploads, read ready replay files via authenticated access, or delete their own objects.
+- The migration is included in the canonical global manifest and the Render production migration release gate. GameWave source module 023 is a provenance mirror only.
+- **Release status: awaiting PR CI/review and controlled production migration.** The existing LIVE recording endpoint is not reused because it is tied to `live_rooms` and LIVE PRO; GameWave recording uses its own `gamewave_rooms` authorization and private Storage policies.
+- The GameWave browser recorder preserves local download and adds a host-only cloud replay path using the current TIKORA publishable client and authenticated session. Playback links expire after 15 minutes. No public URL or server-side secret is used.
 
 > **Current release snapshot — 2026-12-28 05:59 UTC**
 >
