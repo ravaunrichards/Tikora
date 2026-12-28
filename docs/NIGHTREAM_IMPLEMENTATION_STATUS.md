@@ -49,3 +49,12 @@
 ## Not claimed
 
 This branch is **not** a complete adult platform, is not cleared for production adult access, does not contain an operational creator library, live adult rooms, dating, paid content, payment settlement, age verification or deployed Nightream database policies. These require the blockers above to be resolved and then tested against real provider services.
+
+## Owner Administrator Centre visibility follow-up — 2026-12-28
+
+- Added a dedicated **Nightream management** navigation entry to the private owner Administrator Centre in `administrator-portal/src/UnifiedAdminPortal.tsx`.
+- The owner-only panel lists every known release gate and its current state: age assurance, jurisdiction/legal review, performer identity and consent, moderation, database/RLS/private media, LiveKit authorization, payment-provider approval, creator payouts, privacy/retention, and end-to-end testing.
+- The panel explicitly reports the current **NO-GO / LOCKED** release decision. It is a truthful status register, not a claim that missing provider integrations or operational controls are already implemented.
+- No production migration, provider activation, credential, or adult-access setting was changed. The existing TIKORA session and infrastructure remain unchanged.
+- Added `tests/nightream-admin-visibility.test.mjs` to guard the owner navigation entry and the fail-closed status disclosures.
+- The dashboard change is pending its own CI and merge. It does not deploy or unlock Nightream adult functionality.
