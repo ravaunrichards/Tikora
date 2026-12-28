@@ -190,7 +190,7 @@ begin
     where e.user_id = p_profile_id and (e.valid_until is null or e.valid_until > now()))
     into v_owner_premium;
   v_days := case when v_owner_premium and v_config.premium_enabled
-    then least(greatest(v_owner_settings.retention_days, 30), v_config.premium_retention_days)
+    then least(coalesce(v_owner_settings.retention_days, v_config.premium_retention_days), v_config.premium_retention_days)
     else least(coalesce(v_owner_settings.retention_days, v_config.free_retention_days), v_config.free_retention_days) end;
   insert into public.profile_view_events(event_key, viewer_id, profile_id, expires_at)
   values (p_event_key, v_viewer, p_profile_id, now() + make_interval(days => v_days))
