@@ -1032,14 +1032,13 @@ function App() {
   }, [])
 
   const navigateBack = useCallback(() => {
-    const currentScreen = screenRef.current
     if (screenHistoryRef.current.length > 0) {
       try {
         window.history.back()
         setMobileNavOpen(false)
         setImmersiveNavigationOpen(false)
         return
-      } catch { /* Fall back to the in-memory route stack. */ }
+      } catch { /* Fall back to Home when browser history is unavailable. */ }
     }
     const targetScreen: Screen = 'home'
     screenRef.current = targetScreen
