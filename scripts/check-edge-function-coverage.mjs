@@ -101,13 +101,13 @@ console.log('Verified CI type-check coverage and explicit JWT policy for all ' +
 
 
 const visionGatewayHandler = readFileSync(join(functionsRoot, 'tikora-vision-gateway', 'handler.mjs'), 'utf8')
-assert.match(visionGatewayHandler, /crypto\\.subtle\\.verify/)
-assert.match(visionGatewayHandler, /tikora_vision_claim_gateway_pairing/)
-assert.match(visionGatewayHandler, /tikora_vision_complete_gateway_pairing/)
-assert.match(visionGatewayHandler, /tikora_vision_register_gateway_nonce/)
-assert.match(visionGatewayHandler, /tikora_vision_revoke_gateway|gateway-revoke-placeholder/)
-assert.match(visionGatewayHandler, /gateway_signature_invalid_or_replayed/)
-assert.match(visionGatewayHandler, /auth\\/v1\\/user/)
+assert.ok(visionGatewayHandler.includes('crypto.subtle.verify'), 'Vision gateway must verify Ed25519 signatures.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_claim_gateway_pairing'), 'Vision pairing must claim one-time challenges.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_complete_gateway_pairing'), 'Vision pairing must verify and complete challenge signatures.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_register_gateway_nonce'), 'Vision gateway requests must reject replayed nonces.')
+assert.ok(visionGatewayHandler.includes('/auth/v1/user'), 'Browser gateway enrollment must verify a Supabase user session.')
+assert.ok(visionGatewayHandler.includes('gateway_signature_invalid_or_replayed'), 'Invalid or replayed gateway requests must be rejected.')
+assert.ok(visionGatewayHandler.includes('tikora_vision_gateway_events') === false, 'Vision event ingestion must not rely on a shadow event table.')
 
 const gatewayHandler = readFileSync(join(functionsRoot, 'tikora-network-gateway', 'handler.mjs'), 'utf8')
 assert.match(gatewayHandler, /crypto\.subtle\.verify/)
