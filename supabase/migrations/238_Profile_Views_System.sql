@@ -248,7 +248,7 @@ as $
   )
   select count(v.id), count(distinct v.viewer_id),
     count(distinct v.viewer_id) filter (where f.visits > 1),
-    count(*) filter (where n.read_at is null)
+    count(*) filter (where n.id is not null and n.read_at is null)
   from visible_events v
   left join frequency f on f.viewer_id = v.viewer_id
   left join public.profile_view_notifications n on n.event_id = v.id and n.user_id = (select auth.uid());
