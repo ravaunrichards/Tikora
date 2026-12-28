@@ -150,3 +150,7 @@ verify_jwt = true
 [functions.tikora-network-gateway]
 # Agent routes authenticate one-time pairing and every request with Ed25519 proofs.
 verify_jwt = false
+
+[functions.tikora-vision-gateway]
+# The handler validates TIKORA user JWTs for browser pairing and Ed25519 proofs for CCTV gateways.
+verify_jwt = false
