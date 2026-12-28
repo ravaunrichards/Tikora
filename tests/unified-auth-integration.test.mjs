@@ -9,7 +9,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
 
   assert.match(
     app,
-    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet'\]\)/,
+    /const sessionRequiredScreens = new Set<Screen>\(\['meetwave', 'gamewave', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet'\]\)/,
   );
   assert.match(
     app,
@@ -21,7 +21,7 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   assert.match(app, /screen-fallback-navigation[\s\S]*?navigateBack[\s\S]*?setScreen\('home'\)[\s\S]*?setScreen\('more'\)/);
   assert.match(app, /\{authOpen && <div className="modal-backdrop auth-backdrop"/);
 
-  for (const feature of ['MeetWave', 'GameWave', 'Tikora Academy', 'Recharge', 'Tikora Network', 'TIKORA Vision', 'Money & Transfers', 'Tikora Wallet']) {
+  for (const feature of ['MeetWave', 'GameWave', 'StreamBay', 'Tikora Academy', 'Recharge', 'Tikora Network', 'TIKORA Vision', 'Money & Transfers', 'Tikora Wallet']) {
     assert.ok(
       app.includes(`renderFeatureSignInRequired('${feature}')`),
       `${feature} must use the shared sign-in gate while signed out`,
