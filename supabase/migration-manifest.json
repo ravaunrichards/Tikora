@@ -1409,6 +1409,13 @@
       "file": "230_Advanced_Settings_Privacy_Preferences.sql",
       "gitBlobSha1": "393cd9a244932cdf94f387b408cc670fca7a6eef",
       "releaseNote": "Settings & Privacy Centre preference persistence and responsive interface"
+    },
+    {
+      "sequence": 231,
+      "version": "20261228024000",
+      "file": "231_GameWave_Room_Media_Permissions.sql",
+      "gitBlobSha1": "9ec558dce3c047aadd432df8c14d1c3a1ecf1bd7",
+      "releaseNote": "Per-participant GameWave camera, microphone, screen-share and gameplay permission controls"
     }
   ]
 }
