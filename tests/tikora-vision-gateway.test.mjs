@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { generateKeyPairSync, sign } from 'node:crypto'
 import { createVisionGatewayHandler } from '../supabase/functions/tikora-vision-gateway/handler.mjs'
 
 const SUPABASE_URL = 'https://project.supabase.co'
@@ -214,6 +215,61 @@ test('gateway heartbeat refuses unsigned requests and does not write to the data
   }))
   assert.equal(response.status, 401)
   assert.equal(requests, 0)
+})
+
+
+test('gateway heartbeat accepts a valid Ed25519 signature and atomically records its nonce', async () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const publicDer = publicKey.export({ format: 'der', type: 'spki' })
+  const publicRaw = publicDer.subarray(publicDer.length - 32)
+  const bodyText = '{}'
+  const timestamp = '1800000000000'
+  const nonce = '55555555-5555-4555-8555-555555555555'
+  const pathname = '/functions/v1/tikora-vision-gateway/v1/gateway/heartbeat'
+  const canonical = ['POST', pathname, timestamp, nonce, await hash(bodyText)].join('\n')
+  const signature = sign(null, Buffer.from(canonical), privateKey)
+  const seen = []
+  const handler = createVisionGatewayHandler({
+    env: baseEnv(),
+    now: () => Number(timestamp),
+    fetchImpl: async (url, init = {}) => {
+      const address = new URL(url)
+      seen.push({ path: address.pathname, method: init.method ?? 'GET' })
+      if (address.pathname.endsWith('/tikora_vision_gateways') && !init.method) {
+        return mockResponse(200, [{
+          id: GATEWAY_ID,
+          workspace_id: WORKSPACE_ID,
+          public_key: b64url(publicRaw),
+          status: 'active',
+        }])
+      }
+      if (address.pathname.endsWith('/rpc/tikora_vision_register_gateway_nonce')) {
+        const args = JSON.parse(init.body)
+        assert.equal(args.p_gateway_id, GATEWAY_ID)
+        assert.equal(args.p_nonce, nonce)
+        return mockResponse(200, true)
+      }
+      if (address.pathname.endsWith('/tikora_vision_gateways') && init.method === 'PATCH') {
+        assert.equal(JSON.parse(init.body).status, 'active')
+        return mockResponse(204, null)
+      }
+      throw new Error('Unexpected request: ' + address.pathname)
+    },
+  })
+  const result = await handler(new Request('https://edge.example' + pathname, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-tikora-vision-gateway-id': GATEWAY_ID,
+      'x-tikora-vision-timestamp': timestamp,
+      'x-tikora-vision-nonce': nonce,
+      'x-tikora-vision-signature': b64url(signature),
+    },
+    body: bodyText,
+  }))
+  assert.equal(result.status, 200)
+  assert.deepEqual(await result.json(), { status: 'active', server_time: new Date(Number(timestamp)).toISOString() })
+  assert.equal(seen.filter((item) => item.path.endsWith('/rpc/tikora_vision_register_gateway_nonce')).length, 1)
 })
 
 test('malformed inventory payloads are rejected before signature or database processing', async () => {
