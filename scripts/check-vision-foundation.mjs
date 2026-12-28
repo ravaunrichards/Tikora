@@ -75,6 +75,7 @@ assert.ok(gatewayMigration.includes('tikora_vision_revoke_gateway'), 'Workspace 
 assert.ok(gatewayMigration.includes('public.tikora_vision_gateways(workspace_id, id)'), 'Camera and sensor inventory must reference Vision gateways, not Network host agents.')
 assert.ok(!gatewayMigration.includes('public.tikora_network_gateways'), 'Vision camera gateway identities must remain separate from TIKORA Network host gateways.')
 assert.ok(gatewayMigration.includes('from public, anon, authenticated;'), 'Pairing challenges and nonce rows must be inaccessible to browser roles.')
+assert.ok(gatewayMigration.includes('alter publication supabase_realtime add table public.tikora_vision_gateways;'), 'Vision gateway status must publish to Supabase Realtime.')
 
 
 console.log('Verified: migration manifest integrity, workspace-scoped RLS, private camera metadata, authenticated app routing, responsive camera-wall UI, honest unavailable-media states and CI wiring.')
