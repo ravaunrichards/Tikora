@@ -602,12 +602,12 @@ body {
   min-width: 112px;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid rgba(229, 195, 129, .48);
+  border: 1px solid rgba(255, 239, 192, .95);
   border-radius: 14px;
-  color: #f7e5bf;
-  background: rgba(10, 14, 29, .96);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
-  font-size: 11px;
+  color: #141d2c;
+  background: linear-gradient(135deg, #ffe2a4, #d7ad5e);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .42), 0 0 0 3px rgba(245, 213, 154, .2);
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: .02em;
   cursor: pointer;
@@ -617,7 +617,8 @@ body {
   backdrop-filter: blur(18px);
 }
 .app-frame.tikora-feature-fullscreen .immersive-navigation-trigger > span:first-child {
-  font-size: 17px;
+  color: #141d2c;
+  font-size: 19px;
   line-height: 1;
 }
 .app-frame.tikora-feature-fullscreen .immersive-navigation-trigger:hover,
@@ -756,5 +757,34 @@ html[data-tikora-theme="light"] .app-frame.tikora-feature-fullscreen .immersive-
   .app-frame.tikora-feature-fullscreen .immersive-navigation-trigger,
   .app-frame.tikora-feature-fullscreen .immersive-navigation-panel button {
     transition: none;
+  }
+}
+
+/* A protected feature's sign-in gate still offers exits and alternate routes. */
+.screen-fallback-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+.screen-fallback-navigation .button {
+  min-height: 42px;
+  touch-action: manipulation;
+}
+@media (max-width: 420px) {
+  .screen-fallback-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .screen-fallback-navigation .button:first-child {
+    grid-column: 1 / -1;
+  }
+  .screen-fallback-navigation .button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 11px;
   }
 }
