@@ -6,6 +6,8 @@ import {
   PRODUCTION_BACKEND_SERVICE_ID,
   SUPABASE_CLI_VERSION,
   validateFunctionManifest,
+  REQUIRED_GAMEWAVE_MIGRATION,
+  validateRequiredGameWaveMigration,
 } from '../scripts/render-supabase-release.mjs'
 
 test('the release hook runs only for the TIKORA production backend on main', () => {
@@ -41,4 +43,23 @@ test('the Edge Function manifest rejects empty, duplicate and unsafe entries', (
 
 test('the Supabase CLI is pinned for the isolated backend release workspace', () => {
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
+})
+
+test('the production release requires the canonical GameWave permission migration before deployment', () => {
+  assert.deepEqual(REQUIRED_GAMEWAVE_MIGRATION, {
+    version: '20261228024000',
+    file: '231_GameWave_Room_Media_Permissions.sql',
+  })
+  assert.deepEqual(
+    validateRequiredGameWaveMigration([{ version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' }]),
+    { version: '20261228024000', file: '231_GameWave_Room_Media_Permissions.sql' },
+  )
+  assert.throws(
+    () => validateRequiredGameWaveMigration([{ version: '20261228024000', file: 'wrong.sql' }]),
+    /missing GameWave room media permissions migration/,
+  )
+  assert.throws(
+    () => validateRequiredGameWaveMigration([{ version: '20261227230018', file: '230_Advanced_Settings_Privacy_Preferences.sql' }]),
+    /missing GameWave room media permissions migration/,
+  )
 })
