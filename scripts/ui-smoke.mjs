@@ -105,10 +105,7 @@ try {
     const trigger = category.locator('.menu-accordion-trigger')
     await trigger.waitFor({ state: 'visible' })
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-    return category.locator('.menu-destination').filter({ has: page.locator('.menu-destination-copy strong').filter({ hasText: new RegExp('^' + label.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    const trigger = page.locator('.sidebar-nav .menu-accordion-trigger').filter({ hasText: categoryName }).first()
-    await trigger.waitFor({ state: 'visible' })
-    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-    return page.locator('.sidebar-nav .menu-destination').filter({ hasText: label }).first()') + '
+    return category.locator('.menu-destination').filter({ hasText: label }).first()
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
