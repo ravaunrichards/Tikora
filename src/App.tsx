@@ -6,7 +6,7 @@ import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import ProfileLayoutStudio from './ProfileLayoutStudio'
 import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { RoomEvent, Track, type Room } from 'livekit-client'
@@ -95,6 +95,10 @@ const registeredScreens: readonly Screen[] = [
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
   'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'themes', 'money-movement', 'wallet', 'status',
 ]
+
+const immersiveScreens: ReadonlySet<Screen> = new Set([
+  'admin', 'academy', 'meetwave', 'gamewave', 'recharge', 'network', 'themes', 'money-movement', 'wallet',
+])
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
@@ -978,7 +982,7 @@ function GuardianCountdown({ endsAt }: { endsAt: string }) {
 function App() {
   const demoMode = import.meta.env.DEV && import.meta.env.VITE_TIKORA_DEMO_MODE === 'true'
   const liveRecordingConfigured = import.meta.env.VITE_LIVEKIT_EGRESS_ENABLED === 'true'
-  const [screen, setScreen] = useState<Screen>(() => {
+  const [screen, setScreenState] = useState<Screen>(() => {
     try {
       const url = new URL(window.location.href)
       const requestedFeature = url.searchParams.get('tikoraFeature')
@@ -998,6 +1002,34 @@ function App() {
     return 'home'
   })
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const screenRef = useRef<Screen>(screen)
+  const screenHistoryRef = useRef<Screen[]>([])
+  const mainContentRef = useRef<HTMLElement | null>(null)
+
+  const setScreen = useCallback((nextScreen: Screen) => {
+    const currentScreen = screenRef.current
+    if (currentScreen !== nextScreen) {
+      screenHistoryRef.current = [...screenHistoryRef.current.slice(-39), currentScreen]
+      screenRef.current = nextScreen
+      setScreenState(nextScreen)
+    }
+    setMobileNavOpen(false)
+  }, [])
+
+  const navigateBack = useCallback(() => {
+    const currentScreen = screenRef.current
+    let previousScreen = screenHistoryRef.current.pop()
+    while (previousScreen === currentScreen) previousScreen = screenHistoryRef.current.pop()
+    const targetScreen = previousScreen ?? 'home'
+    screenRef.current = targetScreen
+    setScreenState(targetScreen)
+    setMobileNavOpen(false)
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    mainContentRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [screen])
 
   useEffect(() => {
     if (!mobileNavOpen) return
@@ -1026,12 +1058,8 @@ function App() {
         setMobileNavOpen(false)
         return
       }
-      if (screen === 'screen-time') {
-        setScreen('settings')
-        return
-      }
       if (screen !== 'home') {
-        setScreen('home')
+        navigateBack()
         return
       }
       void NativeApp.exitApp()
@@ -1047,7 +1075,7 @@ function App() {
       disposed = true
       removeBackButtonListener?.()
     }
-  }, [screen, mobileNavOpen])
+  }, [screen, mobileNavOpen, navigateBack])
   const [session, setSession] = useState<Session | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
@@ -8307,9 +8335,13 @@ function App() {
   }
 
 
+  
+  const isImmersiveScreen = immersiveScreens.has(screen)
+  const routeTitle = screen.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+  const mobileMoreActive = !(['home', 'for-you', 'discover', 'inbox'] as Screen[]).includes(screen)
 
   return (
-    <div className={`app-frame${screen === 'admin' || screen === 'academy' || screen === 'meetwave' || screen === 'gamewave' || screen === 'recharge' || screen === 'network' || screen === 'themes' || screen === 'money-movement' || screen === 'wallet' ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : screen === 'wallet' ? ' tikora-feature-fullscreen-wallet' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
+    <div className={`app-frame${isImmersiveScreen ? ' tikora-feature-fullscreen' + (screen === 'admin' ? ' tikora-feature-fullscreen-admin' : screen === 'gamewave' ? ' tikora-feature-fullscreen-gamewave' : screen === 'academy' ? ' tikora-feature-fullscreen-academy' : screen === 'recharge' ? ' tikora-feature-fullscreen-recharge' : screen === 'network' ? ' tikora-feature-fullscreen-network' : screen === 'money-movement' ? ' tikora-feature-fullscreen-money' : screen === 'wallet' ? ' tikora-feature-fullscreen-wallet' : '') : ''}${activeModeSettings?.reduce_motion ? ' tikora-mode-reduce-motion' : ''}${activeModeSettings?.dim_interface ? ' tikora-mode-dim' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
       {mobileNavOpen && (
         <button
           type="button"
@@ -8409,7 +8441,17 @@ function App() {
             <button className="button button-primary topbar-live" onClick={openStudio}><TikoraIcon3D name="live" size={18} /> Go LIVE</button>
           </div>
         </header>
-        <main className="main-content">
+        <main className="main-content" ref={mainContentRef}>
+          {screen !== 'home' && (
+            <nav className={'app-route-toolbar' + (isImmersiveScreen ? ' is-immersive' : '')} aria-label="TIKORA page navigation">
+              <div className="app-route-actions">
+                <button type="button" className="app-route-back" onClick={navigateBack} aria-label="Go back to the previous TIKORA page">← <span>Back</span></button>
+                <button type="button" onClick={() => setScreen('home')} aria-label="Go to TIKORA Home">⌂ <span>Home</span></button>
+                <button type="button" onClick={() => setScreen('more')} aria-label="Open all TIKORA features">▦ <span>All features</span></button>
+              </div>
+              <span className="app-route-title" aria-current="page">{routeTitle}</span>
+            </nav>
+          )}
           <ModesRoutinesCenter session={session} showControls={screen === 'modes-routines'} onActiveModeChange={(modeKey, settings) => { setActiveModeKey(modeKey); setActiveModeSettings(settings) }} onNotify={notify} />
           <ScreenRenderBoundary key={screen} screen={screen}>
             <>
@@ -8544,7 +8586,7 @@ function App() {
         <button className={screen === 'inbox' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('inbox')} aria-current={screen === 'inbox' ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="inbox" size={23} /></span><small>Messages</small>
         </button>
-        <button className={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'calendar' || screen === 'connections' || screen === 'modes-routines' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={screen === 'more' || screen === 'settings' || screen === 'screen-time' || screen === 'activity-center' || screen === 'offline-videos' || screen === 'qr-code' || screen === 'contacts' || screen === 'phone' || screen === 'calendar' || screen === 'connections' || screen === 'modes-routines' || screen === 'business' || screen === 'business-suite' || screen === 'promote' ? 'page' : undefined}>
+        <button className={mobileMoreActive ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setScreen('more')} aria-current={mobileMoreActive ? 'page' : undefined}>
           <span className="mobile-nav-icon"><TikoraIcon3D name="more" size={23} /></span><small>More</small>
         </button>
       </nav>
